@@ -3317,7 +3317,7 @@ export const SETTINGS_REGISTRY = {
     default: CONFIG_ENFORCE_STAFF_2FA,
     group: "Advanced",
     label: "Require 2FA for staff/admin panel access",
-    help: "When on, a staff or admin account without two-factor enabled loses access to every /admin route (they can still reach their own account settings to turn 2FA on). Off by default so enabling this doesn't instantly lock out existing staff.",
+    help: "On by default for new installs. While it is on, a staff or admin account without two-factor is refused by every /admin page and admin API, and can still reach Profile, Security to turn two-factor on and get back in. An upgrade from before 4.0.0 whose staff included an account without two-factor keeps it off, saved here as an explicit off, and the server log says how many; the Staff page lists them. Turn it on once they have enrolled.",
   },
   NEW_ACCOUNT_SCANS_PRIVATE: {
     tier: "runtime",

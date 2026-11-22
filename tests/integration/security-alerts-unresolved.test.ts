@@ -64,6 +64,10 @@ describeIntegration("the unresolved security alerts view", () => {
 
   beforeAll(async () => {
     admin = await createUser({ role: "admin" });
+    // ENFORCE_STAFF_2FA is on by default, so the admin needs a second factor.
+    await pool.query("UPDATE users SET totp_enabled = true WHERE id = $1", [
+      admin.id,
+    ]);
     sessionUserId = admin.id;
     subject = await createUser();
 

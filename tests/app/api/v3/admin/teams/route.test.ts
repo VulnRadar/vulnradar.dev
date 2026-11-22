@@ -59,8 +59,9 @@ const { GET, PATCH, DELETE } = routeModule;
 function withRole(role: string) {
   mockGetSession.mockResolvedValue({ userId: 1 });
   // requirePermission/requireAdmin do their own
-  // SELECT role, totp_enabled FROM users WHERE id=$1 lookup.
-  mockQuery.mockResolvedValueOnce({ rows: [{ role, totp_enabled: false }] });
+  // SELECT role, totp_enabled FROM users WHERE id=$1 lookup. Enrolled in
+  // two-factor, since ENFORCE_STAFF_2FA is on by default.
+  mockQuery.mockResolvedValueOnce({ rows: [{ role, totp_enabled: true }] });
 }
 
 function getRequest(url = "http://localhost/api/v3/admin/teams"): Request {

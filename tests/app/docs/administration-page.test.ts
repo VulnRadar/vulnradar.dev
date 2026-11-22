@@ -13,6 +13,37 @@ describe("/docs/administration SQL samples", () => {
   });
 });
 
+describe("/docs/administration staff two-factor", () => {
+  const page = readFileSync("app/docs/administration/page.tsx", "utf8")
+    .replace(/\{" "\}/g, " ")
+    .replace(/<\/?InlineCode>/g, "")
+    .replace(/\s+/g, " ");
+
+  it("says ENFORCE_STAFF_2FA is on for new installs, as the shipped default is", async () => {
+    const { CONFIG_ENFORCE_STAFF_2FA } =
+      await import("@/lib/config/config-values");
+    expect(CONFIG_ENFORCE_STAFF_2FA).toBe(true);
+    expect(page).toContain(
+      "ENFORCE_STAFF_2FA is on by default for new installs",
+    );
+    expect(page).not.toMatch(/ENFORCE_STAFF_2FA is off by default/);
+  });
+
+  it("says an upgrade with staff lacking two-factor keeps it off", () => {
+    expect(page).toContain("An upgrade from before 4.0.0 is not switched on");
+    expect(page).toContain("the server saves the setting as off");
+  });
+
+  it("describes the step-up in front of updates and impersonation", () => {
+    expect(page).toContain("applying an update");
+    expect(page).toContain("starting an impersonation");
+    expect(page).toContain("backup codes are not accepted here");
+    expect(page).toContain(
+      "An account with no password needs an authenticator app",
+    );
+  });
+});
+
 describe("/docs/administration backup sidecar", () => {
   // /docs/config says the IV and tag travel inside the file. A callout here
   // telling operators every backup dies without its .json contradicted it.

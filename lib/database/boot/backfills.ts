@@ -21,7 +21,10 @@
 
 import type { Pool } from "pg";
 import type { AuditAction } from "@/lib/admin/audit-actions";
+import { isEncryptionConfigured } from "@/lib/auth/crypto";
+import { APP_VERSION, STAFF_ROLE_HIERARCHY } from "@/lib/config/constants";
 import { SETTINGS_REGISTRY, isSecretSetting } from "@/lib/config/registry";
+import { isSealedSetting, sealSetting } from "@/lib/config/secret-settings";
 import { withBootClient } from "@/lib/database/boot/apply-boot-schema";
 import { DEFAULT_BADGES_SQL } from "@/lib/database/schema/seeds.mjs";
 import { logError } from "@/lib/logging/log";
@@ -56,7 +59,11 @@ export async function runBootBackfills(
   appName: string,
 ): Promise<void> {
   await backfillEncryptedSecrets();
+  await sealSecretSettings(pool, appName);
   await backfillAvatars(appName);
+  // Before the bootstrap, so the staff it counts are the ones this database
+  // already had rather than an account this boot has just promoted.
+  await decideStaffTwoFactorDefault(pool, appName);
   await bootstrapSuperAdmin(pool, appName);
   await reconcileStaffPlans(appName);
   await seedDefaultBadges(pool, appName);
@@ -245,6 +252,151 @@ export async function redactSecretSettingAuditRows(
     logError(
       "admin",
       "Failed to redact secret settings from the audit log (non-fatal)",
+      err,
+    );
+  }
+}
+
+/**
+ * Seal the secret settings stored in plain text (enc-1).
+ *
+ * Every row written before 4.0.0 holds its credential in the clear, and so
+ * does one saved while no API_KEY_ENCRYPTION_KEY was set. Without the key this
+ * does nothing, which is where the set action leaves those rows too. A sealed
+ * row is left alone whether or not it opens: one that does not is under a key
+ * this process lacks, and sealing it again would bury the original under a
+ * second layer that nothing could take off. '' is how a secret is cleared and
+ * stays ''. Re-checked in the WHERE so a save made since the SELECT is not
+ * replaced by the older value. Idempotent: a sealed row no longer matches.
+ */
+export async function sealSecretSettings(
+  pool: BackfillExecutor,
+  appName: string,
+): Promise<void> {
+  try {
+    if (!isEncryptionConfigured()) return;
+    const { rows } = await pool.query<{ key: string; value: string }>(
+      `SELECT key, value FROM system_settings WHERE key = ANY($1::text[])`,
+      [SECRET_SETTING_KEYS],
+    );
+    let sealed = 0;
+    for (const row of rows) {
+      if (row.value === "" || isSealedSetting(row.value)) continue;
+      const result = await pool.query(
+        `UPDATE system_settings SET value = $2 WHERE key = $1 AND value = $3`,
+        [row.key, sealSetting(row.value), row.value],
+      );
+      sealed += result.rowCount ?? 0;
+    }
+    if (sealed > 0) {
+      console.log(
+        `[${appName}] Encrypted ${sealed} secret setting(s) that were stored in plain text.`,
+      );
+    }
+  } catch (err) {
+    logError(
+      "admin",
+      "Failed to encrypt the secret settings stored in plain text (non-fatal)",
+      err,
+    );
+  }
+}
+
+/**
+ * The row that records decideStaffTwoFactorDefault has run on this database.
+ * Not a registry key, so the resolver never reads it as a setting and the
+ * settings page never shows it.
+ */
+export const STAFF_2FA_DEFAULT_DECIDED_KEY = "boot.staff_2fa_default_decided";
+
+/** Every role at or above support: the ones ENFORCE_STAFF_2FA applies to. */
+const TWO_FACTOR_STAFF_ROLES = Object.entries(STAFF_ROLE_HIERARCHY)
+  .filter(([, rank]) => rank >= STAFF_ROLE_HIERARCHY.support)
+  .map(([role]) => role);
+
+/**
+ * ENFORCE_STAFF_2FA on an upgrade (tm-staff-2fa-default).
+ *
+ * The setting ships on from 4.0.0. A database upgraded from an older release
+ * with no row for it would have it turn on underneath staff who never set up
+ * two-factor, and every admin page would refuse them with nothing having
+ * changed on their side. So the first boot of this code decides once: with no
+ * ENFORCE_STAFF_2FA row and at least one active staff account without
+ * two-factor, it saves an explicit 'false' and logs the count, never a name.
+ * Otherwise it saves nothing and the default applies. A fresh database has no
+ * accounts on its first boot, so it always lands in the second case.
+ *
+ * "Once" is the marker row, not the release the meta row records: db:migrate,
+ * which the self-updater runs before restarting, records the new release
+ * before its first boot, and nothing would stop a later boot from turning the
+ * setting back off after an admin reset it to the default or promoted someone
+ * new. Disabled accounts are not counted, since they cannot sign in at all.
+ *
+ * Every boot after that, while the setting resolves off and such an account
+ * exists, says so in one line.
+ */
+export async function decideStaffTwoFactorDefault(
+  pool: BackfillExecutor,
+  appName: string,
+): Promise<void> {
+  try {
+    const lacking = await pool.query<{ n: number }>(
+      `SELECT COUNT(*)::int AS n FROM users
+        WHERE role = ANY($1::text[])
+          AND disabled_at IS NULL
+          AND totp_enabled IS NOT TRUE`,
+      [TWO_FACTOR_STAFF_ROLES],
+    );
+    const count = lacking.rows[0]?.n ?? 0;
+
+    const decided = await pool.query(
+      `SELECT 1 FROM system_settings WHERE key = $1`,
+      [STAFF_2FA_DEFAULT_DECIDED_KEY],
+    );
+    if (decided.rowCount === 0) {
+      let keptOff = false;
+      if (count > 0) {
+        const written = await pool.query(
+          `INSERT INTO system_settings (key, value, description)
+           VALUES ('ENFORCE_STAFF_2FA', 'false', $1)
+           ON CONFLICT (key) DO NOTHING`,
+          [
+            `Kept off by the upgrade to ${APP_VERSION}: ${count} staff account(s) had no two-factor.`,
+          ],
+        );
+        keptOff = (written.rowCount ?? 0) > 0;
+      }
+      await pool.query(
+        `INSERT INTO system_settings (key, value, description)
+         VALUES ($1, $2, $3)
+         ON CONFLICT (key) DO NOTHING`,
+        [
+          STAFF_2FA_DEFAULT_DECIDED_KEY,
+          APP_VERSION,
+          "Written once at boot: whether an upgrade keeps ENFORCE_STAFF_2FA off has been decided. Not a setting.",
+        ],
+      );
+      if (keptOff) {
+        const { invalidateSettingsCache } =
+          await import("@/lib/config/runtime-config");
+        invalidateSettingsCache();
+        console.error(
+          `[${appName}] Require 2FA for staff (ENFORCE_STAFF_2FA) is on by default from 4.0.0 and was kept off for this upgrade, because ${count} staff account(s) have no two-factor. The Staff page of the admin panel names them; turn the setting on once they have enrolled.`,
+        );
+        return;
+      }
+    }
+
+    if (count === 0) return;
+    const { getSetting } = await import("@/lib/config/runtime-config");
+    if ((await getSetting("ENFORCE_STAFF_2FA")) === true) return;
+    console.error(
+      `[${appName}] Require 2FA for staff (ENFORCE_STAFF_2FA) is off, and ${count} staff account(s) have no two-factor, so each reaches the admin panel with a password alone. The Staff page of the admin panel names them.`,
+    );
+  } catch (err) {
+    logError(
+      "admin",
+      "Failed to decide the staff two-factor default (non-fatal)",
       err,
     );
   }

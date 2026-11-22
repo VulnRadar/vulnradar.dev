@@ -48,6 +48,7 @@ import {
   invalidateSettingsCache,
   getSettings,
 } from "@/lib/config/runtime-config";
+import { sealSetting } from "@/lib/config/secret-settings";
 
 const INVALID_IP_RULE_MESSAGE =
   "That is not an IP address or a CIDR range, for example 203.0.113.7 or 203.0.113.0/24.";
@@ -904,6 +905,10 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
             return NextResponse.json({ error: appUrlError }, { status: 400 });
           }
           storedValue = key === "APP_URL" ? new URL(checked).origin : checked;
+          // A credential is sealed at rest (enc-1), and only after the checks
+          // above: the registry max describes the plaintext, and the
+          // ciphertext is longer.
+          if (isSecretSetting(key)) storedValue = sealSetting(checked);
         }
 
         const oldResult = await pool.query(

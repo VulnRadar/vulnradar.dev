@@ -98,8 +98,9 @@ describe("importing settings when one request drops", () => {
     ) as HTMLInputElement;
     const file = new File(
       [
+        // Both differ from the shipped defaults, so both are changes to import.
         JSON.stringify({
-          ENFORCE_STAFF_2FA: true,
+          ENFORCE_STAFF_2FA: false,
           SCHEDULED_BACKUP_ENABLED: true,
         }),
       ],

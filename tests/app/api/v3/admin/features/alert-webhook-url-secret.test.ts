@@ -10,9 +10,10 @@
  * Same harness as route.test.ts: the database is mocked, requireAdmin() runs
  * for real, and logAction is a spy so the audit text can be read back.
  */
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { SETTINGS_REGISTRY, isSecretSetting } from "@/lib/config/registry";
+import { openSetting } from "@/lib/config/secret-settings";
 
 const mockQuery = vi.fn();
 vi.mock("@/lib/database/db", () => ({
@@ -63,13 +64,32 @@ function queueAdmin() {
   mockQuery.mockResolvedValueOnce({ rows: [{ id: 1, role: "admin" }] });
 }
 
+/** 32 bytes of 0x42: a test key, never a deployment's. */
+const TEST_KEY = "42".repeat(32);
+const savedKey = process.env.API_KEY_ENCRYPTION_KEY;
+
 beforeEach(() => {
   mockQuery.mockReset();
   mockLogAction.mockReset();
   mockGetSettings.mockReset();
   mockGetSession.mockReset();
   mockGetSession.mockResolvedValue({ userId: 1 });
+  process.env.API_KEY_ENCRYPTION_KEY = TEST_KEY;
 });
+
+afterEach(() => {
+  if (savedKey === undefined) delete process.env.API_KEY_ENCRYPTION_KEY;
+  else process.env.API_KEY_ENCRYPTION_KEY = savedKey;
+});
+
+/** The value the set action wrote: the second parameter of its upsert. */
+function storedValue(): unknown {
+  const upsert = mockQuery.mock.calls.find(([sql]) =>
+    String(sql).includes("INSERT INTO system_settings"),
+  );
+  expect(upsert).toBeDefined();
+  return (upsert![1] as unknown[])[1];
+}
 
 describe("ADMIN_ALERT_WEBHOOK_URL is registered as a credential", () => {
   it("is flagged secret in the registry", () => {
@@ -97,9 +117,12 @@ describe("POST /api/v3/admin/features, system_settings, for the webhook URL", ()
     );
     expect(res.status).toBe(200);
 
-    // The value is stored: the alert sender reads it back through getSetting.
-    const upsertParams = mockQuery.mock.calls[2][1] as unknown[];
-    expect(upsertParams[1]).toBe(NEW_URL);
+    // The value is stored sealed, and the alert sender reads it back through
+    // getSetting, which opens it.
+    const stored = storedValue() as string;
+    expect(stored.startsWith("enc:v1:")).toBe(true);
+    expect(stored).not.toContain("newtoken222");
+    expect(openSetting(stored)).toBe(NEW_URL);
 
     const message = mockLogAction.mock.calls[0][3] as string;
     expect(message).toContain(KEY);
@@ -118,6 +141,8 @@ describe("POST /api/v3/admin/features, system_settings, for the webhook URL", ()
       post({ section: "system_settings", action: "set", key: KEY, value: "" }),
     );
     expect(res.status).toBe(200);
+    // A cleared secret stays '', so it still reads as unset.
+    expect(storedValue()).toBe("");
     const message = mockLogAction.mock.calls[0][3] as string;
     expect(message).toContain("cleared");
     expect(message).not.toContain(OLD_URL);
@@ -194,5 +219,109 @@ describe("POST /api/v3/admin/features, system_settings, for the webhook URL", ()
       value: null,
       isSet: true,
     });
+  });
+});
+
+describe("POST /api/v3/admin/features, system_settings set, sealing at rest (enc-1)", () => {
+  it("seals every secret key and leaves a non-secret key as typed", async () => {
+    queueAdmin();
+    mockQuery.mockResolvedValueOnce({ rows: [] });
+    mockQuery.mockResolvedValueOnce({ rows: [] });
+    const secret = await POST(
+      post({
+        section: "system_settings",
+        action: "set",
+        key: "ADMIN_ALERT_WEBHOOK_SECRET",
+        value: "hmac-signing-secret",
+      }),
+    );
+    expect(secret.status).toBe(200);
+    const sealed = storedValue() as string;
+    expect(sealed.startsWith("enc:v1:")).toBe(true);
+    expect(sealed).not.toContain("hmac-signing-secret");
+    expect(openSetting(sealed)).toBe("hmac-signing-secret");
+
+    mockQuery.mockReset();
+    queueAdmin();
+    mockQuery.mockResolvedValueOnce({ rows: [] });
+    mockQuery.mockResolvedValueOnce({ rows: [] });
+    const plain = await POST(
+      post({
+        section: "system_settings",
+        action: "set",
+        key: "ENFORCE_STAFF_2FA",
+        value: "true",
+      }),
+    );
+    expect(plain.status).toBe(200);
+    expect(storedValue()).toBe("true");
+  });
+
+  it("applies the registry max to the plaintext, not to the longer ciphertext", async () => {
+    const max = (SETTINGS_REGISTRY[KEY] as { max?: number }).max!;
+    const prefix = "https://hooks.slack.test/";
+    const atMax = prefix + "a".repeat(max - prefix.length);
+    expect(atMax).toHaveLength(max);
+
+    queueAdmin();
+    mockQuery.mockResolvedValueOnce({ rows: [] });
+    mockQuery.mockResolvedValueOnce({ rows: [] });
+    const ok = await POST(
+      post({
+        section: "system_settings",
+        action: "set",
+        key: KEY,
+        value: atMax,
+      }),
+    );
+    expect(ok.status).toBe(200);
+    const sealed = storedValue() as string;
+    expect(sealed.length).toBeGreaterThan(max);
+    expect(openSetting(sealed)).toBe(atMax);
+
+    mockQuery.mockReset();
+    queueAdmin();
+    const tooLong = await POST(
+      post({
+        section: "system_settings",
+        action: "set",
+        key: KEY,
+        value: `${atMax}a`,
+      }),
+    );
+    expect(tooLong.status).toBe(400);
+    expect(
+      mockQuery.mock.calls.some(([sql]) =>
+        String(sql).includes("INSERT INTO system_settings"),
+      ),
+    ).toBe(false);
+  });
+
+  it("stores the plaintext when no encryption key is configured, as webhook secrets do", async () => {
+    delete process.env.API_KEY_ENCRYPTION_KEY;
+    queueAdmin();
+    mockQuery.mockResolvedValueOnce({ rows: [] });
+    mockQuery.mockResolvedValueOnce({ rows: [] });
+    const res = await POST(
+      post({
+        section: "system_settings",
+        action: "set",
+        key: KEY,
+        value: NEW_URL,
+      }),
+    );
+    expect(res.status).toBe(200);
+    expect(storedValue()).toBe(NEW_URL);
+  });
+
+  it("get still answers isSet only for a sealed row", async () => {
+    queueAdmin();
+    mockQuery.mockResolvedValueOnce({
+      rows: [{ value: "enc:v1:c2VhbGVkLXZhbHVlLWZvci10aGUtdGVzdA==" }],
+    });
+    const got = await POST(
+      post({ section: "system_settings", action: "get", key: KEY }),
+    );
+    expect(await got.json()).toEqual({ value: null, isSet: true });
   });
 });

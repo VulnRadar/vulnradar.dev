@@ -16,10 +16,12 @@ import { serverAppUrl } from "@/lib/config/server-app-url";
 import {
   SETTINGS_REGISTRY,
   coerceSettingValue,
+  isSecretSetting,
   isSettingKey,
   type SettingKey,
   type SettingValue,
 } from "./registry";
+import { openSetting } from "./secret-settings";
 import { globalSingleton } from "@/lib/runtime/global-singleton";
 
 const TTL_MS = 30_000;
@@ -70,6 +72,33 @@ export function invalidateSettingsCache(): void {
   if (cache.snapshot) cache.snapshot.freshUntil = 0;
 }
 
+/**
+ * Sealed rows already reported as unopenable, so a key that does not open is
+ * one log line per process rather than one per reload of the table.
+ */
+const reportedUnopenable = globalSingleton<Set<string>>(
+  "vulnradar.runtimeConfig.unopenable",
+  () => new Set(),
+);
+
+/**
+ * The plaintext of a stored row: a secret key is opened first, because the
+ * registry max describes the plaintext and the ciphertext is longer. Null for
+ * a sealed value neither encryption key opens, which then reads as unset.
+ */
+function storedPlaintext(key: SettingKey, value: string): string | null {
+  if (!isSecretSetting(key)) return value;
+  const opened = openSetting(value);
+  const reported = `${key}\0${value}`;
+  if (opened === null && !reportedUnopenable.has(reported)) {
+    reportedUnopenable.add(reported);
+    console.error(
+      `[RuntimeConfig] ${key} is sealed under a key that neither API_KEY_ENCRYPTION_KEY nor PREVIOUS_API_KEY_ENCRYPTION_KEY opens, so it reads as unset until it is saved again.`,
+    );
+  }
+  return opened;
+}
+
 /** The table as a map, or null when it could not be read. */
 async function query(): Promise<Map<SettingKey, unknown> | null> {
   try {
@@ -79,7 +108,9 @@ async function query(): Promise<Map<SettingKey, unknown> | null> {
     const values = new Map<SettingKey, unknown>();
     for (const row of rows) {
       if (!isSettingKey(row.key)) continue;
-      const coerced = coerceSettingValue(row.key, row.value);
+      const plaintext = storedPlaintext(row.key, row.value);
+      if (plaintext === null) continue;
+      const coerced = coerceSettingValue(row.key, plaintext);
       if (coerced !== undefined) values.set(row.key, coerced);
     }
     return values;

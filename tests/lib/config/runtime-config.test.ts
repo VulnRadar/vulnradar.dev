@@ -11,6 +11,7 @@ vi.mock("@/lib/database/db", () => ({
 }));
 
 const { SETTINGS_REGISTRY } = await import("@/lib/config/registry");
+const { encryptApiKey } = await import("@/lib/auth/crypto");
 const { getSetting, getSettings, getStoredSetting, invalidateSettingsCache } =
   await import("@/lib/config/runtime-config");
 
@@ -323,9 +324,13 @@ describe("fail open", () => {
 
 // A blip used to replace the whole snapshot with an empty map for a full TTL,
 // so a security switch an admin had turned on read as its shipped default.
+// The saved value is the opposite of the default, so falling back to the
+// default would show.
 describe("a failed load", () => {
   const down = () => new Error("connection terminated");
-  const enforced = rows({ key: "ENFORCE_STAFF_2FA", value: "true" });
+  const DEFAULT = SETTINGS_REGISTRY.ENFORCE_STAFF_2FA.default;
+  const SAVED = !DEFAULT;
+  const enforced = rows({ key: "ENFORCE_STAFF_2FA", value: String(SAVED) });
   let logged: ReturnType<typeof vi.spyOn>;
 
   beforeEach(() => {
@@ -339,12 +344,12 @@ describe("a failed load", () => {
 
   it("keeps the last good values when the reload after the TTL rejects", async () => {
     mockQuery.mockResolvedValueOnce(enforced);
-    expect(await getSetting("ENFORCE_STAFF_2FA")).toBe(true);
+    expect(await getSetting("ENFORCE_STAFF_2FA")).toBe(SAVED);
 
     vi.advanceTimersByTime(31_000);
     mockQuery.mockRejectedValueOnce(down());
 
-    expect(await getSetting("ENFORCE_STAFF_2FA")).toBe(true);
+    expect(await getSetting("ENFORCE_STAFF_2FA")).toBe(SAVED);
     expect(mockQuery).toHaveBeenCalledTimes(2);
     expect(logged).toHaveBeenCalled();
   });
@@ -357,9 +362,9 @@ describe("a failed load", () => {
     mockQuery.mockRejectedValue(down());
 
     expect(await getSettings(["ENFORCE_STAFF_2FA"])).toEqual({
-      ENFORCE_STAFF_2FA: true,
+      ENFORCE_STAFF_2FA: SAVED,
     });
-    expect(await getStoredSetting("ENFORCE_STAFF_2FA")).toBe(true);
+    expect(await getStoredSetting("ENFORCE_STAFF_2FA")).toBe(SAVED);
   });
 
   it("retries after a few seconds rather than a full TTL", async () => {
@@ -379,9 +384,9 @@ describe("a failed load", () => {
 
     vi.advanceTimersByTime(2_500);
     mockQuery.mockResolvedValueOnce(
-      rows({ key: "ENFORCE_STAFF_2FA", value: "false" }),
+      rows({ key: "ENFORCE_STAFF_2FA", value: String(DEFAULT) }),
     );
-    expect(await getSetting("ENFORCE_STAFF_2FA")).toBe(false);
+    expect(await getSetting("ENFORCE_STAFF_2FA")).toBe(DEFAULT);
     expect(mockQuery).toHaveBeenCalledTimes(3);
 
     // A good load is back on the full TTL.
@@ -392,13 +397,13 @@ describe("a failed load", () => {
 
   it("caches a cold-start failure as defaults for the same short backoff", async () => {
     mockQuery.mockRejectedValueOnce(down());
-    expect(await getSetting("ENFORCE_STAFF_2FA")).toBe(false);
-    expect(await getSetting("ENFORCE_STAFF_2FA")).toBe(false);
+    expect(await getSetting("ENFORCE_STAFF_2FA")).toBe(DEFAULT);
+    expect(await getSetting("ENFORCE_STAFF_2FA")).toBe(DEFAULT);
     expect(mockQuery).toHaveBeenCalledTimes(1);
 
     vi.advanceTimersByTime(5_000);
     mockQuery.mockResolvedValueOnce(enforced);
-    expect(await getSetting("ENFORCE_STAFF_2FA")).toBe(true);
+    expect(await getSetting("ENFORCE_STAFF_2FA")).toBe(SAVED);
     expect(mockQuery).toHaveBeenCalledTimes(2);
   });
 });
@@ -566,5 +571,112 @@ describe("getSettings", () => {
     );
     expect(resolved.BILLING_ENABLED).toBe(false);
     expect(mockQuery).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("secret settings sealed at rest (enc-1)", () => {
+  const KEY_A = "a1".repeat(32);
+  const KEY_B = "b2".repeat(32);
+  const savedKeys = {
+    current: process.env.API_KEY_ENCRYPTION_KEY,
+    previous: process.env.PREVIOUS_API_KEY_ENCRYPTION_KEY,
+  };
+  const SLACK = "https://hooks.slack.test/services/T000/B000/sealedtoken999";
+
+  /** What the set action stores for `plain` under the current key. */
+  function sealUnder(key: string, plain: string): string {
+    const before = process.env.API_KEY_ENCRYPTION_KEY;
+    process.env.API_KEY_ENCRYPTION_KEY = key;
+    try {
+      return `enc:v1:${encryptApiKey(plain)}`;
+    } finally {
+      process.env.API_KEY_ENCRYPTION_KEY = before;
+    }
+  }
+
+  beforeEach(() => {
+    process.env.API_KEY_ENCRYPTION_KEY = KEY_A;
+    delete process.env.PREVIOUS_API_KEY_ENCRYPTION_KEY;
+  });
+
+  afterEach(() => {
+    for (const [name, value] of [
+      ["API_KEY_ENCRYPTION_KEY", savedKeys.current],
+      ["PREVIOUS_API_KEY_ENCRYPTION_KEY", savedKeys.previous],
+    ] as const) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+  });
+
+  it("opens a sealed secret, so getSetting returns the plaintext", async () => {
+    mockQuery.mockResolvedValue(
+      rows({ key: "ADMIN_ALERT_WEBHOOK_URL", value: sealUnder(KEY_A, SLACK) }),
+    );
+    expect(await getSetting("ADMIN_ALERT_WEBHOOK_URL")).toBe(SLACK);
+    expect(await getStoredSetting("ADMIN_ALERT_WEBHOOK_URL")).toBe(SLACK);
+  });
+
+  it("opens before the registry max applies, since the ciphertext is longer than the plaintext", async () => {
+    const max = (SETTINGS_REGISTRY.ADMIN_ALERT_WEBHOOK_URL as { max?: number })
+      .max!;
+    const prefix = "https://hooks.slack.test/";
+    const atMax = prefix + "x".repeat(max - prefix.length);
+    const sealed = sealUnder(KEY_A, atMax);
+    expect(sealed.length).toBeGreaterThan(max);
+    mockQuery.mockResolvedValue(
+      rows({ key: "ADMIN_ALERT_WEBHOOK_URL", value: sealed }),
+    );
+    expect(await getSetting("ADMIN_ALERT_WEBHOOK_URL")).toBe(atMax);
+  });
+
+  it("opens a value sealed under the previous key during a rotation", async () => {
+    process.env.PREVIOUS_API_KEY_ENCRYPTION_KEY = KEY_B;
+    mockQuery.mockResolvedValue(
+      rows({
+        key: "STAFF_OIDC_CLIENT_SECRET",
+        value: sealUnder(KEY_B, "oidc-client-secret"),
+      }),
+    );
+    expect(await getSetting("STAFF_OIDC_CLIENT_SECRET")).toBe(
+      "oidc-client-secret",
+    );
+  });
+
+  it("still reads a legacy plaintext row and a cleared one", async () => {
+    mockQuery.mockResolvedValue(
+      rows(
+        { key: "ADMIN_ALERT_WEBHOOK_URL", value: SLACK },
+        { key: "ADMIN_ALERT_WEBHOOK_SECRET", value: "" },
+      ),
+    );
+    expect(await getSetting("ADMIN_ALERT_WEBHOOK_URL")).toBe(SLACK);
+    expect(await getSetting("ADMIN_ALERT_WEBHOOK_SECRET")).toBe("");
+  });
+
+  it("reads ciphertext under an unknown key as unset, and logs the key, never the value", async () => {
+    const sealed = sealUnder(KEY_B, SLACK);
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    mockQuery.mockResolvedValue(
+      rows({ key: "ADMIN_ALERT_WEBHOOK_URL", value: sealed }),
+    );
+
+    expect(await getSetting("ADMIN_ALERT_WEBHOOK_URL")).toBe(
+      SETTINGS_REGISTRY.ADMIN_ALERT_WEBHOOK_URL.default,
+    );
+    expect(await getStoredSetting("ADMIN_ALERT_WEBHOOK_URL")).toBeUndefined();
+    const logged = errors.mock.calls.map((args) => args.join(" ")).join("\n");
+    expect(logged).toContain("ADMIN_ALERT_WEBHOOK_URL");
+    expect(logged).not.toContain(sealed);
+    expect(logged).not.toContain(sealed.slice("enc:v1:".length, 20));
+    expect(logged).not.toContain("sealedtoken999");
+    errors.mockRestore();
+  });
+
+  it("leaves a non-secret key as stored, even one that looks sealed", async () => {
+    mockQuery.mockResolvedValue(
+      rows({ key: "MAINTENANCE_MESSAGE", value: "enc:v1:not-a-secret" }),
+    );
+    expect(await getSetting("MAINTENANCE_MESSAGE")).toBe("enc:v1:not-a-secret");
   });
 });

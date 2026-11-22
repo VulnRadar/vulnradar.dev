@@ -81,16 +81,37 @@ export default function AdministrationPage() {
           password, as do the other {PASSWORD_GATED_ACTIONS.size - 1}{" "}
           destructive admin actions.
         </p>
-        <DocsCallout variant="warning" title="Turn on 2FA enforcement">
+        <DocsCallout
+          variant="warning"
+          title="Staff need two-factor to use the panel"
+        >
           <p>
-            <InlineCode>ENFORCE_STAFF_2FA</InlineCode> is off by default so that
-            enabling the feature does not instantly lock out existing staff.
-            Turn it on once your staff have set up 2FA. It gates every
-            admin-panel route, not just the login. Someone locked out can still
-            reach the 2FA setup endpoint to enrol and get back in, so it is a
-            recoverable setting rather than a one-way door.
+            <InlineCode>ENFORCE_STAFF_2FA</InlineCode> is on by default for new
+            installs. It gates every admin-panel page and admin API, not just
+            the login: a staff account without two-factor is refused there until
+            it enrols. It can still reach Profile, Security to turn two-factor
+            on and get back in, so it is a detour rather than a lockout.
+          </p>
+          <p>
+            An upgrade from before 4.0.0 is not switched on underneath your
+            staff. If any active staff account had no two-factor on the first
+            boot of 4.0.0, the server saves the setting as off, logs how many
+            accounts that was (never who), and says so again on every boot while
+            it stays off. The Staff page of the admin panel names them. Turn the
+            setting on once they have enrolled.
           </p>
         </DocsCallout>
+        <p className="text-sm leading-relaxed text-muted-foreground">
+          Two actions ask for a second factor whatever this setting says,
+          because they reach furthest: applying an update, which runs code on
+          the host, and starting an impersonation, which signs you in as a
+          customer. After the password, an account with an authenticator app
+          enters a current code from it (backup codes are not accepted here),
+          and an account that uses email codes confirms with a freshly emailed
+          one, on a server that can send mail. An account with no password needs
+          an authenticator app for these two, since its mailbox would otherwise
+          be both factors.
+        </p>
       </DocsSection>
 
       <DocsSection id="roles" title="Staff roles">
@@ -489,11 +510,13 @@ export default function AdministrationPage() {
             your provider&rsquo;s own MFA is the control. But{" "}
             <InlineCode>ENFORCE_STAFF_2FA</InlineCode> looks at whether the
             account has two-factor enabled here, not at how it signed in. With
-            it on, a staff member who only ever uses SSO and never enrolled a
-            second factor lands on /admin and is refused until they turn it on
-            under Profile, Security. They can reach that page, so it is a detour
-            rather than a lockout, but plan for it before you switch SSO and the
-            enforcement on together.
+            it on, which is the default on a new install, a staff member who
+            only ever uses SSO and never enrolled a second factor lands on
+            /admin and is refused until they turn it on under Profile, Security.
+            They can reach that page, so it is a detour rather than a lockout,
+            but have staff enrol before you switch SSO on. One whose account has
+            no password needs an authenticator app rather than email codes to
+            apply an update or impersonate.
           </p>
         </DocsCallout>
         <p className="text-sm leading-relaxed text-muted-foreground">

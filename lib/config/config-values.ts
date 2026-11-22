@@ -600,14 +600,14 @@ export const CONFIG_DB_HEALTHCHECK_TIMEOUT_MS = 3000;
 export const CONFIG_ADMIN_ALERT_WEBHOOK_URL = "";
 export const CONFIG_ADMIN_ALERT_WEBHOOK_SECRET = "";
 
-// Staff/admin panel access already SHOWS which staff lack 2FA
-// (components/admin/staff/staff-list.tsx) but never enforced it -- a
-// password-only staff or admin account could still reach every admin
-// route. Off by default so flipping on this app's own audit doesn't
-// instantly lock out existing staff who haven't set up 2FA yet without
-// warning; an operator turns this on once their staff are ready. See
-// requireStaff/requireAdmin in lib/auth/authorization.ts.
-export const CONFIG_ENFORCE_STAFF_2FA = false;
+// A staff or admin account without two-factor is refused by every admin
+// route (requireStaff/requireAdmin in lib/auth/authorization.ts). On by
+// default from 4.0.0: off, one stolen staff password reached impersonation,
+// backups and every admin power. An upgrade is what must not lock anyone out
+// silently, so the first 4.0.0 boot of a database whose staff include an
+// account without two-factor saves an explicit "false" row for it and says so
+// in the log (decideStaffTwoFactorDefault in lib/database/boot/backfills.ts).
+export const CONFIG_ENFORCE_STAFF_2FA = true;
 
 // When on, an account created from then on starts with
 // users.scans_private_by_default = true, so its scans stay off the public

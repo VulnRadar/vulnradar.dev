@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 /**
  * Tests for lib/auth/authorization.ts: the role-hierarchy checks
@@ -42,11 +42,24 @@ vi.mock("@/lib/auth", () => ({
 }));
 
 let mockEnforce2fa = false;
-vi.mock("@/lib/config/runtime-config", () => ({
-  getSetting: vi.fn(async (key: string) =>
-    key === "ENFORCE_STAFF_2FA" ? mockEnforce2fa : undefined,
-  ),
-}));
+// When set, getSetting is the real resolver over the mocked pool, so the
+// shipped default is what answers rather than this file's stand-in.
+let useRealSettings = false;
+vi.mock("@/lib/config/runtime-config", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/lib/config/runtime-config")>();
+  return {
+    ...actual,
+    getSetting: vi.fn(async (key: string) => {
+      if (useRealSettings) {
+        return actual.getSetting(
+          key as Parameters<typeof actual.getSetting>[0],
+        );
+      }
+      return key === "ENFORCE_STAFF_2FA" ? mockEnforce2fa : undefined;
+    }),
+  };
+});
 
 const {
   requireStaff,
@@ -68,6 +81,7 @@ beforeEach(() => {
   queryImpl = async () => ({ rows: [] });
   mockSession = null;
   mockEnforce2fa = false;
+  useRealSettings = false;
 });
 
 describe("requireStaff", () => {
@@ -125,7 +139,7 @@ describe("requireStaff", () => {
   });
 
   describe("2FA enforcement (AUDIT-010, admin-feature-gap)", () => {
-    it("allows a staff account without 2FA when ENFORCE_STAFF_2FA is off (default)", async () => {
+    it("allows a staff account without 2FA when ENFORCE_STAFF_2FA is set off", async () => {
       mockSession = { userId: 1, email: "a@example.com" };
       mockEnforce2fa = false;
       queryImpl = async () => ({
@@ -233,6 +247,52 @@ describe("requireAdmin", () => {
       });
       expect(await requireAdmin()).not.toBeNull();
     });
+  });
+});
+
+describe("ENFORCE_STAFF_2FA with no saved row (tm-staff-2fa-default)", () => {
+  const savedEnv = process.env.ENFORCE_STAFF_2FA;
+
+  beforeEach(async () => {
+    delete process.env.ENFORCE_STAFF_2FA;
+    useRealSettings = true;
+    const { invalidateSettingsCache } =
+      await import("@/lib/config/runtime-config");
+    invalidateSettingsCache();
+    // An empty system_settings table, and the account row for everything else.
+    queryImpl = async (sql) =>
+      sql.includes("FROM system_settings")
+        ? { rows: [] }
+        : { rows: [{ id: 9, role: "admin", totp_enabled: false }] };
+  });
+
+  afterEach(() => {
+    if (savedEnv === undefined) delete process.env.ENFORCE_STAFF_2FA;
+    else process.env.ENFORCE_STAFF_2FA = savedEnv;
+  });
+
+  it("enforces by default, so a staff account without two-factor is refused", async () => {
+    mockSession = { userId: 9, email: "a@example.com" };
+    expect(await requireAdmin()).toBeNull();
+    expect(await requireStaff()).toBeNull();
+  });
+
+  it("still lets a staff account with two-factor in", async () => {
+    mockSession = { userId: 9, email: "a@example.com" };
+    queryImpl = async (sql) =>
+      sql.includes("FROM system_settings")
+        ? { rows: [] }
+        : { rows: [{ id: 9, role: "admin", totp_enabled: true }] };
+    expect(await requireAdmin()).not.toBeNull();
+  });
+
+  it("lets an explicit 'false' row, the one an upgrade writes, keep it off", async () => {
+    mockSession = { userId: 9, email: "a@example.com" };
+    queryImpl = async (sql) =>
+      sql.includes("FROM system_settings")
+        ? { rows: [{ key: "ENFORCE_STAFF_2FA", value: "false" }] }
+        : { rows: [{ id: 9, role: "admin", totp_enabled: false }] };
+    expect(await requireAdmin()).not.toBeNull();
   });
 });
 

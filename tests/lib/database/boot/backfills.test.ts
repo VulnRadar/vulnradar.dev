@@ -46,12 +46,33 @@ vi.mock("@/lib/scanner/finding-id-remap", () => ({
   remapLegacyFindingIds: (...args: unknown[]) => mockRemap(...args),
 }));
 
-const { runBootBackfills, backfillAiFeedbackSource, carryOverLegacyTriage } =
-  await import("@/lib/database/boot/backfills");
+const mockGetSetting = vi.fn();
+const mockInvalidate = vi.fn();
+vi.mock("@/lib/config/runtime-config", () => ({
+  getSetting: (...args: unknown[]) => mockGetSetting(...args),
+  invalidateSettingsCache: () => mockInvalidate(),
+}));
+
+const {
+  runBootBackfills,
+  backfillAiFeedbackSource,
+  carryOverLegacyTriage,
+  sealSecretSettings,
+  decideStaffTwoFactorDefault,
+  STAFF_2FA_DEFAULT_DECIDED_KEY,
+} = await import("@/lib/database/boot/backfills");
 const { DEFAULT_BADGES_SQL } = await import("@/lib/database/schema/seeds.mjs");
 const { AI_FEEDBACK_NOTE } = await import("@/lib/scanner/feedback-source");
+const { SETTINGS_REGISTRY, isSecretSetting } =
+  await import("@/lib/config/registry");
+const { openSetting } = await import("@/lib/config/secret-settings");
 
 const SQL_PHASES: Array<[string, (sql: string) => boolean]> = [
+  [
+    "seal-secret-settings",
+    (sql) => sql.includes("SELECT key, value FROM system_settings WHERE key"),
+  ],
+  ["staff-2fa-default", (sql) => sql.includes("totp_enabled IS NOT TRUE")],
   ["super-admin", (sql) => sql.includes("WHERE role = 'super_admin'")],
   ["badges", (sql) => sql === DEFAULT_BADGES_SQL],
   ["sub-daily-schedules", (sql) => sql.includes("FROM scheduled_scans")],
@@ -89,14 +110,23 @@ function bootPool() {
   return { pool, release, onClient };
 }
 
+/** 32 bytes of 0x5a: a test key, never a deployment's. */
+const TEST_KEY = "5a".repeat(32);
+const savedKey = process.env.API_KEY_ENCRYPTION_KEY;
+
 beforeEach(() => {
   order.length = 0;
+  mockGetSetting.mockReset();
+  mockInvalidate.mockReset();
+  process.env.API_KEY_ENCRYPTION_KEY = TEST_KEY;
   vi.spyOn(console, "log").mockImplementation(() => {});
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
 afterEach(() => {
   vi.restoreAllMocks();
+  if (savedKey === undefined) delete process.env.API_KEY_ENCRYPTION_KEY;
+  else process.env.API_KEY_ENCRYPTION_KEY = savedKey;
 });
 
 describe("runBootBackfills", () => {
@@ -105,8 +135,10 @@ describe("runBootBackfills", () => {
     await runBootBackfills(pool, "App");
     expect(order).toEqual([
       "encrypted-secrets",
+      "seal-secret-settings",
       "avatars-base64",
       "avatars-files",
+      "staff-2fa-default",
       "super-admin",
       "reconcile-staff-plans",
       "badges",
@@ -271,5 +303,234 @@ describe("carryOverLegacyTriage", () => {
       }),
     } as unknown as Pool;
     await expect(carryOverLegacyTriage(pool, "App")).resolves.toBeUndefined();
+  });
+});
+
+/**
+ * A system_settings table and a staff count for the two settings backfills.
+ * It answers the statements they send by shape, so what it proves is the
+ * decisions taken in TypeScript; the SQL itself is proved in
+ * tests/integration/secret-settings-seal.test.ts and staff-2fa-default.test.ts.
+ */
+function settingsTable(
+  initial: Record<string, string>,
+  opts: { staffWithoutTwoFactor?: number } = {},
+) {
+  const table = new Map(Object.entries(initial));
+  const query = vi.fn(async (sql: string, params: unknown[] = []) => {
+    if (sql.includes("totp_enabled IS NOT TRUE")) {
+      return { rows: [{ n: opts.staffWithoutTwoFactor ?? 0 }], rowCount: 1 };
+    }
+    if (
+      sql.includes("SELECT key, value FROM system_settings WHERE key = ANY")
+    ) {
+      const keys = params[0] as string[];
+      const rows = [...table]
+        .filter(([key]) => keys.includes(key))
+        .map(([key, value]) => ({ key, value }));
+      return { rows, rowCount: rows.length };
+    }
+    if (sql.includes("UPDATE system_settings SET value = $2")) {
+      const [key, value, expected] = params as string[];
+      if (table.get(key) !== expected) return { rows: [], rowCount: 0 };
+      table.set(key, value);
+      return { rows: [], rowCount: 1 };
+    }
+    if (sql.includes("SELECT 1 FROM system_settings WHERE key = $1")) {
+      const found = table.has(params[0] as string);
+      return { rows: found ? [{}] : [], rowCount: found ? 1 : 0 };
+    }
+    if (sql.includes("VALUES ('ENFORCE_STAFF_2FA', 'false', $1)")) {
+      if (table.has("ENFORCE_STAFF_2FA")) return { rows: [], rowCount: 0 };
+      table.set("ENFORCE_STAFF_2FA", "false");
+      return { rows: [], rowCount: 1 };
+    }
+    if (sql.includes("INSERT INTO system_settings")) {
+      const [key, value] = params as string[];
+      if (table.has(key)) return { rows: [], rowCount: 0 };
+      table.set(key, value);
+      return { rows: [], rowCount: 1 };
+    }
+    throw new Error(`unexpected statement: ${sql}`);
+  });
+  return { table, pool: { query } as unknown as Pool, query };
+}
+
+const SECRET_KEYS = Object.keys(SETTINGS_REGISTRY).filter(isSecretSetting);
+const SLACK = "https://hooks.slack.test/services/T000/B000/legacytoken"; // not a real hook
+
+describe("sealSecretSettings", () => {
+  it("seals every plaintext secret row and leaves other keys alone", async () => {
+    const { table, pool } = settingsTable({
+      ADMIN_ALERT_WEBHOOK_URL: SLACK,
+      STAFF_OIDC_CLIENT_SECRET: "legacy-oidc-secret",
+      STAFF_OIDC_CLIENT_ID: "client-id-stays-plain",
+    });
+    await sealSecretSettings(pool, "App");
+
+    const url = table.get("ADMIN_ALERT_WEBHOOK_URL")!;
+    expect(url.startsWith("enc:v1:")).toBe(true);
+    expect(url).not.toContain("legacytoken");
+    expect(openSetting(url)).toBe(SLACK);
+    expect(openSetting(table.get("STAFF_OIDC_CLIENT_SECRET")!)).toBe(
+      "legacy-oidc-secret",
+    );
+    expect(table.get("STAFF_OIDC_CLIENT_ID")).toBe("client-id-stays-plain");
+  });
+
+  it("asks for exactly the registry's secret keys", async () => {
+    const { pool, query } = settingsTable({});
+    await sealSecretSettings(pool, "App");
+    expect(query.mock.calls[0][1]).toEqual([SECRET_KEYS]);
+    expect(SECRET_KEYS).toEqual(
+      expect.arrayContaining([
+        "ADMIN_ALERT_WEBHOOK_URL",
+        "ADMIN_ALERT_WEBHOOK_SECRET",
+        "STAFF_OIDC_CLIENT_SECRET",
+      ]),
+    );
+  });
+
+  it("is a no-op the second time, and leaves a cleared secret as ''", async () => {
+    const { table, pool, query } = settingsTable({
+      ADMIN_ALERT_WEBHOOK_URL: SLACK,
+      ADMIN_ALERT_WEBHOOK_SECRET: "",
+    });
+    await sealSecretSettings(pool, "App");
+    const sealed = table.get("ADMIN_ALERT_WEBHOOK_URL");
+    query.mockClear();
+    await sealSecretSettings(pool, "App");
+    expect(table.get("ADMIN_ALERT_WEBHOOK_URL")).toBe(sealed);
+    expect(table.get("ADMIN_ALERT_WEBHOOK_SECRET")).toBe("");
+    expect(
+      query.mock.calls.some(([sql]) => String(sql).startsWith("UPDATE")),
+    ).toBe(false);
+  });
+
+  it("leaves a sealed row that does not open under this key strictly alone", async () => {
+    const foreign = "enc:v1:QUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUE=";
+    const { table, pool } = settingsTable({
+      STAFF_OIDC_CLIENT_SECRET: foreign,
+    });
+    await sealSecretSettings(pool, "App");
+    expect(table.get("STAFF_OIDC_CLIENT_SECRET")).toBe(foreign);
+  });
+
+  it("does nothing without the encryption key", async () => {
+    delete process.env.API_KEY_ENCRYPTION_KEY;
+    const { table, pool, query } = settingsTable({
+      ADMIN_ALERT_WEBHOOK_URL: SLACK,
+    });
+    await sealSecretSettings(pool, "App");
+    expect(query).not.toHaveBeenCalled();
+    expect(table.get("ADMIN_ALERT_WEBHOOK_URL")).toBe(SLACK);
+  });
+
+  it("never throws, so a boot is never stopped by it", async () => {
+    const pool = {
+      query: vi.fn(async () => {
+        throw new Error('relation "system_settings" does not exist');
+      }),
+    } as unknown as Pool;
+    await expect(sealSecretSettings(pool, "App")).resolves.toBeUndefined();
+  });
+});
+
+describe("decideStaffTwoFactorDefault", () => {
+  function errorLines(): string[] {
+    return (
+      console.error as unknown as ReturnType<typeof vi.fn>
+    ).mock.calls.map((args) => args.join(" "));
+  }
+
+  it("keeps the setting off on an upgrade with staff lacking two-factor, once, and logs the count", async () => {
+    const { table, pool } = settingsTable({}, { staffWithoutTwoFactor: 3 });
+    await decideStaffTwoFactorDefault(pool, "App");
+
+    expect(table.get("ENFORCE_STAFF_2FA")).toBe("false");
+    expect(table.has(STAFF_2FA_DEFAULT_DECIDED_KEY)).toBe(true);
+    expect(mockInvalidate).toHaveBeenCalled();
+    const lines = errorLines();
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toContain("3 staff account(s)");
+    expect(lines[0]).toContain("Staff page");
+  });
+
+  it("writes no setting when every staff account has two-factor, so the default applies", async () => {
+    const { table, pool } = settingsTable({}, { staffWithoutTwoFactor: 0 });
+    await decideStaffTwoFactorDefault(pool, "App");
+    expect(table.has("ENFORCE_STAFF_2FA")).toBe(false);
+    expect(table.has(STAFF_2FA_DEFAULT_DECIDED_KEY)).toBe(true);
+    expect(errorLines()).toEqual([]);
+  });
+
+  it("never overrides a row an admin saved", async () => {
+    const { table, pool } = settingsTable(
+      { ENFORCE_STAFF_2FA: "true" },
+      { staffWithoutTwoFactor: 2 },
+    );
+    mockGetSetting.mockResolvedValue(true);
+    await decideStaffTwoFactorDefault(pool, "App");
+    expect(table.get("ENFORCE_STAFF_2FA")).toBe("true");
+    expect(table.has(STAFF_2FA_DEFAULT_DECIDED_KEY)).toBe(true);
+    expect(errorLines()).toEqual([]);
+  });
+
+  it("decides only once: a reset to the default later is not turned back off", async () => {
+    const { table, pool } = settingsTable(
+      { [STAFF_2FA_DEFAULT_DECIDED_KEY]: "4.0.0" },
+      { staffWithoutTwoFactor: 1 },
+    );
+    mockGetSetting.mockResolvedValue(true);
+    await decideStaffTwoFactorDefault(pool, "App");
+    expect(table.has("ENFORCE_STAFF_2FA")).toBe(false);
+    expect(errorLines()).toEqual([]);
+  });
+
+  it("logs one line on a later boot while it is off and such an account exists", async () => {
+    const { table, pool } = settingsTable(
+      { [STAFF_2FA_DEFAULT_DECIDED_KEY]: "4.0.0", ENFORCE_STAFF_2FA: "false" },
+      { staffWithoutTwoFactor: 2 },
+    );
+    mockGetSetting.mockResolvedValue(false);
+    await decideStaffTwoFactorDefault(pool, "App");
+    expect(table.get("ENFORCE_STAFF_2FA")).toBe("false");
+    expect(mockGetSetting).toHaveBeenCalledWith("ENFORCE_STAFF_2FA");
+    const lines = errorLines();
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toContain("2 staff account(s)");
+  });
+
+  it("logs nothing on a later boot once every staff account has two-factor", async () => {
+    const { pool } = settingsTable(
+      { [STAFF_2FA_DEFAULT_DECIDED_KEY]: "4.0.0", ENFORCE_STAFF_2FA: "false" },
+      { staffWithoutTwoFactor: 0 },
+    );
+    await decideStaffTwoFactorDefault(pool, "App");
+    expect(mockGetSetting).not.toHaveBeenCalled();
+    expect(errorLines()).toEqual([]);
+  });
+
+  it("counts every role at support or above, and only active accounts", async () => {
+    const { pool, query } = settingsTable({});
+    await decideStaffTwoFactorDefault(pool, "App");
+    const [sql, params] = query.mock.calls[0];
+    expect(sql).toContain("disabled_at IS NULL");
+    const roles = (params as unknown[])[0] as string[];
+    expect(roles).toEqual(
+      expect.arrayContaining(["support", "admin", "super_admin", "billing"]),
+    );
+    expect(roles).not.toContain("user");
+  });
+
+  it("never throws, so a boot is never stopped by it", async () => {
+    const pool = {
+      query: vi.fn(async () => {
+        throw new Error("connection terminated");
+      }),
+    } as unknown as Pool;
+    await expect(
+      decideStaffTwoFactorDefault(pool, "App"),
+    ).resolves.toBeUndefined();
   });
 });

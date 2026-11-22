@@ -55,7 +55,10 @@ const { __resetForTests } = await import("@/lib/backup/job-store");
 
 function withAdmin(userId = 7, role = "admin") {
   mockGetSession.mockResolvedValue({ userId });
-  mockQuery.mockResolvedValueOnce({ rows: [{ id: userId, role }] });
+  // Enrolled in two-factor, since ENFORCE_STAFF_2FA is on by default.
+  mockQuery.mockResolvedValueOnce({
+    rows: [{ id: userId, role, totp_enabled: true }],
+  });
 }
 
 beforeEach(() => {
