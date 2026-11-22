@@ -85,7 +85,9 @@ ea3a396f581565fcfcdb8f4b2f6d601b80c8d456:lib/scanner/registry.ts:generic-api-key
 6326c3e39aaca83f9b53b93667e158c7220cf63e:lib/constants.ts:generic-api-key:26
 
 # The fixed encryption value the smoke test in ci.yml writes into its
-# throwaway .env, which .gitleaks.toml already allowlists by value.
+# throwaway .env. .gitleaks.toml allowlists that value, but on this line the
+# generic rule takes the closing slash of the sed expression into the match,
+# so the allowlist does not apply to it.
 b51a2b358660a3cad56296f98a06b77fc5a907fb:.github/workflows/ci.yml:generic-api-key:663
 
 # An AI verify eval case whose input is a documentation placeholder that the
