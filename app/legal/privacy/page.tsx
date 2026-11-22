@@ -383,9 +383,9 @@ export default async function PrivacyPage() {
           Session tokens are cryptographically random values; the token itself,
           not a hash of it, is what we look up on each request, the same way
           most session systems work, so protecting database access matters as
-          much as anything else here. API keys are kept only as a one-way
-          SHA-256 digest, so the raw key is shown to you once, at creation, and
-          cannot be shown again.
+          much as anything else here. API keys you generate are kept only as a
+          one-way SHA-256 digest, so the raw key is shown to you once, at
+          creation, and cannot be shown again.
         </p>
         <p className="mt-2">
           <strong className="text-foreground">Security Disclaimer:</strong>{" "}

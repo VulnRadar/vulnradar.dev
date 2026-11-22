@@ -27,9 +27,13 @@ describe("privacy policy claims about cookies and keys", () => {
   });
 
   // API keys are stored as a SHA-256 digest (lib/api/api-key-digest.ts), not
-  // encrypted, so nothing can show one again.
+  // encrypted, so nothing can show one again. The sentence names the keys the
+  // account generates: the AI provider key a user can connect is a different
+  // key, and that one is stored encrypted so it can be sent to the provider.
   it("describes API keys as a one-way digest", () => {
-    expect(text).toMatch(/API keys are kept only as a one-way SHA-256 digest/);
+    expect(text).toMatch(
+      /API keys you generate are kept only as a one-way SHA-256 digest/,
+    );
     expect(text).not.toMatch(/API keys are encrypted/);
     expect(text).not.toMatch(/bcrypt/);
   });
