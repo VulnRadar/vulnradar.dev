@@ -32,6 +32,10 @@ describe("/docs/administration staff two-factor", () => {
   it("says an upgrade with staff lacking two-factor keeps it off", () => {
     expect(page).toContain("An upgrade from before 4.0.0 is not switched on");
     expect(page).toContain("the server saves the setting as off");
+    // decideStaffTwoFactorDefault writes no row over an environment pin.
+    expect(page).toContain(
+      "ENFORCE_STAFF_2FA environment variable, if you set one, is left to decide instead",
+    );
   });
 
   it("describes the step-up in front of updates and impersonation", () => {

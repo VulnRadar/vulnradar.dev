@@ -23,7 +23,11 @@ import type { Pool } from "pg";
 import type { AuditAction } from "@/lib/admin/audit-actions";
 import { isEncryptionConfigured } from "@/lib/auth/crypto";
 import { APP_VERSION, STAFF_ROLE_HIERARCHY } from "@/lib/config/constants";
-import { SETTINGS_REGISTRY, isSecretSetting } from "@/lib/config/registry";
+import {
+  SETTINGS_REGISTRY,
+  coerceSettingValue,
+  isSecretSetting,
+} from "@/lib/config/registry";
 import { isSealedSetting, sealSetting } from "@/lib/config/secret-settings";
 import { withBootClient } from "@/lib/database/boot/apply-boot-schema";
 import { DEFAULT_BADGES_SQL } from "@/lib/database/schema/seeds.mjs";
@@ -314,6 +318,16 @@ const TWO_FACTOR_STAFF_ROLES = Object.entries(STAFF_ROLE_HIERARCHY)
   .filter(([, rank]) => rank >= STAFF_ROLE_HIERARCHY.support)
   .map(([role]) => role);
 
+/** Whether the environment sets ENFORCE_STAFF_2FA, read as the resolver reads it. */
+function environmentPinsStaffTwoFactor(): boolean {
+  const fromEnv = process.env.ENFORCE_STAFF_2FA;
+  return (
+    fromEnv !== undefined &&
+    fromEnv !== "" &&
+    coerceSettingValue("ENFORCE_STAFF_2FA", fromEnv) !== undefined
+  );
+}
+
 /**
  * ENFORCE_STAFF_2FA on an upgrade (tm-staff-2fa-default).
  *
@@ -331,6 +345,10 @@ const TWO_FACTOR_STAFF_ROLES = Object.entries(STAFF_ROLE_HIERARCHY)
  * before its first boot, and nothing would stop a later boot from turning the
  * setting back off after an admin reset it to the default or promoted someone
  * new. Disabled accounts are not counted, since they cannot sign in at all.
+ *
+ * An ENFORCE_STAFF_2FA environment variable is the operator's own choice and
+ * is left to decide: the resolver puts a saved row above the environment, so
+ * a 'false' row would switch off an enforcement the container pins on.
  *
  * Every boot after that, while the setting resolves off and such an account
  * exists, says so in one line.
@@ -355,7 +373,7 @@ export async function decideStaffTwoFactorDefault(
     );
     if (decided.rowCount === 0) {
       let keptOff = false;
-      if (count > 0) {
+      if (count > 0 && !environmentPinsStaffTwoFactor()) {
         const written = await pool.query(
           `INSERT INTO system_settings (key, value, description)
            VALUES ('ENFORCE_STAFF_2FA', 'false', $1)

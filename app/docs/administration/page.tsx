@@ -97,8 +97,10 @@ export default function AdministrationPage() {
             staff. If any active staff account had no two-factor on the first
             boot of 4.0.0, the server saves the setting as off, logs how many
             accounts that was (never who), and says so again on every boot while
-            it stays off. The Staff page of the admin panel names them. Turn the
-            setting on once they have enrolled.
+            it stays off and a staff account still has none. The Staff page of
+            the admin panel names them. Turn the setting on once they have
+            enrolled. An <InlineCode>ENFORCE_STAFF_2FA</InlineCode> environment
+            variable, if you set one, is left to decide instead.
           </p>
         </DocsCallout>
         <p className="text-sm leading-relaxed text-muted-foreground">

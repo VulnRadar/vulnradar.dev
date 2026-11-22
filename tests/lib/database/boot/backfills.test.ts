@@ -437,6 +437,15 @@ describe("sealSecretSettings", () => {
 });
 
 describe("decideStaffTwoFactorDefault", () => {
+  const savedEnv = process.env.ENFORCE_STAFF_2FA;
+  beforeEach(() => {
+    delete process.env.ENFORCE_STAFF_2FA;
+  });
+  afterEach(() => {
+    if (savedEnv === undefined) delete process.env.ENFORCE_STAFF_2FA;
+    else process.env.ENFORCE_STAFF_2FA = savedEnv;
+  });
+
   function errorLines(): string[] {
     return (
       console.error as unknown as ReturnType<typeof vi.fn>
@@ -474,6 +483,36 @@ describe("decideStaffTwoFactorDefault", () => {
     expect(table.get("ENFORCE_STAFF_2FA")).toBe("true");
     expect(table.has(STAFF_2FA_DEFAULT_DECIDED_KEY)).toBe(true);
     expect(errorLines()).toEqual([]);
+  });
+
+  describe("with ENFORCE_STAFF_2FA set in the environment", () => {
+    it("writes no row over an operator who pins it on, since a saved row beats the environment", async () => {
+      process.env.ENFORCE_STAFF_2FA = "true";
+      const { table, pool } = settingsTable({}, { staffWithoutTwoFactor: 2 });
+      mockGetSetting.mockResolvedValue(true);
+      await decideStaffTwoFactorDefault(pool, "App");
+      expect(table.has("ENFORCE_STAFF_2FA")).toBe(false);
+      expect(table.has(STAFF_2FA_DEFAULT_DECIDED_KEY)).toBe(true);
+      expect(errorLines()).toEqual([]);
+    });
+
+    it("leaves a pin off to the environment too, and still says it is off", async () => {
+      process.env.ENFORCE_STAFF_2FA = "false";
+      const { table, pool } = settingsTable({}, { staffWithoutTwoFactor: 2 });
+      mockGetSetting.mockResolvedValue(false);
+      await decideStaffTwoFactorDefault(pool, "App");
+      expect(table.has("ENFORCE_STAFF_2FA")).toBe(false);
+      const lines = errorLines();
+      expect(lines).toHaveLength(1);
+      expect(lines[0]).toContain("2 staff account(s)");
+    });
+
+    it("ignores an empty or invalid value, as the resolver does", async () => {
+      process.env.ENFORCE_STAFF_2FA = "maybe";
+      const { table, pool } = settingsTable({}, { staffWithoutTwoFactor: 1 });
+      await decideStaffTwoFactorDefault(pool, "App");
+      expect(table.get("ENFORCE_STAFF_2FA")).toBe("false");
+    });
   });
 
   it("decides only once: a reset to the default later is not turned back off", async () => {
