@@ -210,13 +210,45 @@ describe("a chunked body to the API, over a real socket", () => {
       "/%61pi/v3/contact",
       "/x/../api/v3/contact",
       "/api/v3/contact?next=/",
-      // The middleware unescapes the prefix one escape at a time, so a
-      // malformed one further along does not stop it judging the API.
-      "/%61pi/v3/contact/%zz",
     ]) {
       const answer = await send(port, path, randomBytes(2 * MiB));
       expect(answer.status, path).toBe(413);
     }
+  });
+
+  it("counts the API prefix past a malformed escape further along", async () => {
+    // The middleware unescapes the prefix one escape at a time, so a
+    // malformed one further along does not stop it judging the API. The
+    // front server's path guard answers such a path before Next sees it, so
+    // the cap is driven on its own here.
+    const seen: Seen[] = [];
+    const handler = readingHandler(seen);
+    server = http.createServer((req, res) => {
+      capRequestBody(req, res);
+      handler(req, res);
+    });
+    await new Promise<void>((done) => server!.listen(0, "127.0.0.1", done));
+    const { port } = server.address() as AddressInfo;
+
+    const answer = await send(
+      port,
+      "/%61pi/v3/contact/%zz",
+      randomBytes(2 * MiB),
+    );
+    expect(answer.status).toBe(413);
+  });
+
+  it("never hands a path that does not decode to the handler", async () => {
+    const seen: Seen[] = [];
+    const port = await listen(readingHandler(seen));
+
+    const answer = await send(
+      port,
+      "/%61pi/v3/contact/%zz",
+      randomBytes(2 * MiB),
+    );
+    expect(answer.status).toBe(404);
+    expect(seen).toEqual([]);
   });
 
   it("does not count a body sent to a page", async () => {
