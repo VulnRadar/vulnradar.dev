@@ -30,14 +30,21 @@ type Props = Map<string, ts.Expression>;
 type Site = { where: string; name: string };
 type Problem = string;
 
-function parse(file: string, text = readFileSync(file, "utf8")) {
-  return ts.createSourceFile(
+// Both walks below read every file in app/ and lib/; parse each one once.
+const parsed = new Map<string, ts.SourceFile>();
+
+function parse(file: string, text?: string) {
+  const cached = text === undefined ? parsed.get(file) : undefined;
+  if (cached) return cached;
+  const sf = ts.createSourceFile(
     file,
-    text,
+    text ?? readFileSync(file, "utf8"),
     ts.ScriptTarget.Latest,
     true,
     file.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
   );
+  if (text === undefined) parsed.set(file, sf);
+  return sf;
 }
 
 function unwrap(node: ts.Expression): ts.Expression {
@@ -357,6 +364,85 @@ const results = files.map((file) => checkSource(file));
 const allSites = results.flatMap((r) => r.sites);
 const allProblems = results.flatMap((r) => r.problems);
 
+/**
+ * Over HTTPS the two bearer cookies are __Host- prefixed and the plain names
+ * are what a sibling subdomain could plant, so only lib/auth/cookie-names.ts
+ * may turn a base name into a cookie name. A reader left on the plain constant
+ * (lib/auth/reauth.ts was one) finds no session over HTTPS, or a planted one.
+ * And Next's delete(name) writes no Secure, which a browser requires before
+ * it expires a __Host- cookie, so those two go through deleteAuthCookie.
+ */
+const NAME_OWNERS = new Map<string, Set<string>>([
+  [
+    "AUTH_SESSION_COOKIE_NAME",
+    new Set([
+      "lib/config/constants.ts",
+      "lib/auth/cookie-names.ts",
+      // The document names the cookie a browser holds over HTTPS, prefixed.
+      "lib/api/openapi-spec.ts",
+    ]),
+  ],
+  [
+    "vulnradar_session",
+    new Set(["lib/config/config-values.ts", "lib/auth/cookie-names.ts"]),
+  ],
+  ["imp_return_session", new Set(["lib/auth/cookie-names.ts"])],
+]);
+const PREFIXED_NAME_HELPERS = new Set([
+  "sessionCookieName",
+  "impersonationReturnCookieName",
+]);
+
+function sessionNameProblems(file: string, text?: string): Problem[] {
+  const sf = parse(file, text);
+  const stores = cookieStoreNames(sf);
+  const rel = relative(ROOT, file).split(sep).join("/");
+  const problems: Problem[] = [];
+  const at = (node: ts.Node) =>
+    `${rel}:${sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1}`;
+  const visit = (node: ts.Node) => {
+    const word = ts.isIdentifier(node)
+      ? node.text
+      : ts.isStringLiteralLike(node)
+        ? node.text
+        : undefined;
+    const owners = word === undefined ? undefined : NAME_OWNERS.get(word);
+    if (owners && !owners.has(rel)) {
+      problems.push(
+        `${at(node)} ${word}: name the cookie through lib/auth/cookie-names.ts`,
+      );
+    }
+    if (
+      ts.isCallExpression(node) &&
+      ts.isPropertyAccessExpression(node.expression) &&
+      node.expression.name.text === "delete" &&
+      isCookieReceiver(node.expression.expression, stores) &&
+      node.arguments[0]
+    ) {
+      const arg = unwrap(node.arguments[0]);
+      const nameExpr = ts.isObjectLiteralExpression(arg)
+        ? arg.properties
+            .filter(ts.isPropertyAssignment)
+            .find((p) => p.name.getText(sf) === "name")?.initializer
+        : arg;
+      const called = nameExpr && unwrap(nameExpr);
+      if (
+        called &&
+        ts.isCallExpression(called) &&
+        ts.isIdentifier(called.expression) &&
+        PREFIXED_NAME_HELPERS.has(called.expression.text)
+      ) {
+        problems.push(
+          `${at(node)} ${called.expression.text}(): expire it with deleteAuthCookie`,
+        );
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sf);
+  return problems;
+}
+
 describe("every Set-Cookie site", () => {
   it("carries httpOnly, sameSite, secure: cookiesRequireHttps() and path /", () => {
     expect(allProblems).toEqual([]);
@@ -387,6 +473,36 @@ describe("every Set-Cookie site", () => {
       true,
     );
     expect(allSites.length).toBeGreaterThanOrEqual(15);
+  });
+});
+
+describe("the session cookie names", () => {
+  it("are only ever built by lib/auth/cookie-names.ts and expired through it", () => {
+    expect(files.flatMap((file) => sessionNameProblems(file))).toEqual([]);
+  });
+
+  const fake = join(ROOT, "lib", "auth", "fake.ts");
+  it("fails a reader left on the plain constant", () => {
+    expect(
+      sessionNameProblems(
+        fake,
+        `import { AUTH_SESSION_COOKIE_NAME } from "@/lib/config/constants";\nexport const read = (s: { get(n: string): unknown }) => s.get(AUTH_SESSION_COOKIE_NAME);\n`,
+      ),
+    ).toEqual([
+      "lib/auth/fake.ts:1 AUTH_SESSION_COOKIE_NAME: name the cookie through lib/auth/cookie-names.ts",
+      "lib/auth/fake.ts:2 AUTH_SESSION_COOKIE_NAME: name the cookie through lib/auth/cookie-names.ts",
+    ]);
+  });
+
+  it("fails a bare delete of a prefixed cookie", () => {
+    expect(
+      sessionNameProblems(
+        fake,
+        `import { cookies } from "next/headers";\nexport async function out() {\n  const store = await cookies();\n  store.delete(sessionCookieName());\n}\n`,
+      ),
+    ).toEqual([
+      "lib/auth/fake.ts:4 sessionCookieName(): expire it with deleteAuthCookie",
+    ]);
   });
 });
 

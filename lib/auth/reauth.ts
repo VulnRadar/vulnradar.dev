@@ -8,7 +8,7 @@ import { domainToken } from "@/lib/auth/domain-token";
 import { hashSessionId } from "@/lib/auth/auth";
 import { cookiesRequireHttps } from "@/lib/auth/cookie-secure";
 import { isEmailConfigured } from "@/lib/email/email";
-import { AUTH_SESSION_COOKIE_NAME } from "@/lib/config/constants";
+import { sessionCookieName } from "@/lib/auth/cookie-names";
 import {
   STEP_UP_MAX_AGE_SECONDS,
   STEP_UP_WINDOW,
@@ -84,7 +84,7 @@ function stepUpHolds(
 /** sessions.id of the session this request carries, or null. */
 export async function currentSessionId(): Promise<string | null> {
   const store = await cookies();
-  const token = store.get(AUTH_SESSION_COOKIE_NAME)?.value;
+  const token = store.get(sessionCookieName())?.value;
   return token ? hashSessionId(token) : null;
 }
 

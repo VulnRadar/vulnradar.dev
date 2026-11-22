@@ -11,7 +11,7 @@
  * session that is itself a fresh sign-in.
  */
 import { createHash } from "node:crypto";
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 
 process.env.API_KEY_ENCRYPTION_KEY = "d".repeat(64);
 
@@ -230,5 +230,40 @@ describe("reauthRefusal", () => {
     // Account deletion answers both with 400.
     expect(reauthRefusal(wrong, 400, 400).status).toBe(400);
     expect((await reauthRefusal(wrong).json()).stepUp).toBeUndefined();
+  });
+});
+
+/**
+ * Over HTTPS the session cookie is __Host-vulnradar_session, and the plain
+ * name is only ever a pre-4.0.0 leftover or one a sibling subdomain planted.
+ * The step-up is bound to the session the prefixed cookie carries, so reading
+ * the plain name here left every password-less account unable to confirm it
+ * is them, and bound the check to whatever value the plain cookie held.
+ */
+describe("the session the step-up is bound to, over HTTPS", () => {
+  beforeEach(() => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("ALLOW_INSECURE_HTTP", "");
+    cookieState.clear();
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("reads the prefixed session cookie", async () => {
+    cookieState.set("__Host-vulnradar_session", SESSION_TOKEN);
+    cookieState.set(STEP_UP_COOKIE, signStepUpToken(1, SESSION_ID));
+    expect(await reauth.currentSessionId()).toBe(SESSION_ID);
+    expect(await verifyReauthPassword(1, undefined, MESSAGES)).toEqual({
+      ok: true,
+    });
+  });
+
+  it("never reads the plain-named one", async () => {
+    cookieState.set(AUTH_SESSION_COOKIE_NAME, SESSION_TOKEN);
+    cookieState.set(STEP_UP_COOKIE, signStepUpToken(1, SESSION_ID));
+    expect(await reauth.currentSessionId()).toBeNull();
+    const result = await verifyReauthPassword(1, undefined, MESSAGES);
+    expect(result).toMatchObject({ ok: false, stepUp: true });
   });
 });
