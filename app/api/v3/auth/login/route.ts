@@ -8,7 +8,6 @@ import {
 import pool from "@/lib/database/db";
 import {
   checkRateLimit,
-  peekRateLimit,
   resetRateLimit,
   getRateLimit,
   RATE_LIMITS,
@@ -50,8 +49,8 @@ import {
   loginLockAlertKey,
   loginLockKey,
   passesAccountLock,
-  resolveAccountLockLimit,
   spendLockedDeviceTry,
+  spendLoginTry,
 } from "@/lib/auth/login-lock";
 
 // The pending sign-ins the OAuth and Discord callbacks park while they wait
@@ -73,6 +72,50 @@ async function getDummyHash(): Promise<string> {
     "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000d";
   dummyHashCache = await hashPassword(fixed);
   return dummyHashCache;
+}
+
+/**
+ * Email the owner, at most once an hour (a separate one-shot key), that the
+ * address's bucket is full and someone is still trying it. Called for every
+ * refused address, account or not: the one-shot key is spent for unknown
+ * addresses too, so whether anyone is mailed costs no extra round trip an
+ * attacker could time. Entirely best-effort: a mail or database failure here
+ * must never change the refusal the caller receives.
+ */
+async function alertOwnerOfLock(
+  email: string,
+  user: Awaited<ReturnType<typeof getUserByEmail>>,
+  ip: string,
+): Promise<void> {
+  try {
+    const alertGate = await checkRateLimit({
+      key: loginLockAlertKey(email),
+      maxAttempts: 1,
+      windowSeconds: 3600,
+    });
+    if (!alertGate.allowed || !user) return;
+    const { maxAttempts } = await getRateLimit("login");
+    const userAgent = await getUserAgent();
+    setImmediate(() => {
+      sendNotificationEmail({
+        userId: user.id,
+        userEmail: user.email,
+        type: "security",
+        emailContent: failedLoginAttemptsEmail(maxAttempts, ip, {
+          ipAddress: ip,
+          userAgent,
+        }),
+      }).catch((err) =>
+        logError("auth", "failed-login alert email failed", err, {
+          userId: user.id,
+        }),
+      );
+    });
+  } catch (err) {
+    logError("auth", "failed-login detection failed", err, {
+      userId: user?.id,
+    });
+  }
 }
 
 export const POST = withErrorHandling(async (request: Request) => {
@@ -102,21 +145,21 @@ export const POST = withErrorHandling(async (request: Request) => {
     );
   }
 
-  // Hashed, keyed on the submitted address (see lib/auth/login-lock.ts).
-  const accountKey = loginLockKey(email);
+  const user = await getUserByEmail(email);
 
-  // Per-address lockout, read before the account is even looked up. The
-  // failed-password bookkeeping below records login-fail:<hash> across IPs,
-  // so a distributed brute force spread over many IPs is throttled (the IP
-  // gate above alone misses it). The window expires on its own, and the peek
-  // does not itself count.
+  // Per-address lockout. login-fail:<hash> counts across IPs, so a
+  // distributed brute force spread over many IPs is throttled (the IP gate
+  // above alone misses it). The window expires on its own.
   //
-  // Every address goes through this gate and every failure below fills it,
-  // whether or not an account exists or has a password. When only existing
-  // password accounts were counted, a 429 here was proof the address was
-  // registered, and the two IPs it takes to fill the bucket could lock out
-  // only the accounts that really existed. The refusal text names no
-  // account for the same reason.
+  // The try is spent here, before the password is weighed (spendLoginTry
+  // says why counting after the check let a parallel burst past the cap), and
+  // a correct password gives it back below by emptying the bucket.
+  //
+  // Every address spends a try, whether or not an account exists or has a
+  // password. When only existing password accounts were counted, a 429 here
+  // was proof the address was registered, and the two IPs it takes to fill
+  // the bucket could lock out only the accounts that really existed. The
+  // refusal text names no account for the same reason.
   //
   // Deliberately NOT the same bucket size as the per-IP gate above. Sharing
   // it made the lock trivially weaponizable: one attacker IP is allowed
@@ -131,109 +174,56 @@ export const POST = withErrorHandling(async (request: Request) => {
   // A full bucket is not a wall for the owner (ATK-8). Filling it takes a
   // few source addresses and can be redone every window, so refusing the
   // right password outright let anyone who knew an address keep its owner
-  // out. A locked request is therefore looked up and verified exactly as an
-  // unlocked one is, and passes only with the right password from a browser
+  // out. A locked request passes only with the right password from a browser
   // this account already trusts (passesAccountLock); everything else gets
-  // the same refusal it always did. That costs a scrypt verify per locked
-  // attempt where the gate used to skip it, which the per-IP limit above
-  // still bounds. The other way back in is a password reset, which empties
-  // the bucket.
-  const accountLockLimit = await resolveAccountLockLimit();
-  const accountLock = await peekRateLimit({
-    key: accountKey,
-    ...accountLockLimit,
-  });
+  // the same refusal it always did. The other way back in is a password
+  // reset, which empties the bucket.
+  const accountTry = await spendLoginTry(email);
 
   // The trusted-device way past a full bucket is rationed per device, before
   // anything is weighed: a stolen cookie must not buy a guess for every
-  // request the per-IP limit allows. Once this device has spent its tries the request is
-  // refused like any other locked one, and the account's hash is not even
-  // consulted, so the answer cannot depend on the password.
+  // request the per-IP limit allows.
   const deviceCookie = (request as unknown as NextRequest).cookies?.get?.(
     DEVICE_TRUST_COOKIE_NAME,
   )?.value;
-  const lockedDevice = accountLock.allowed
+  const lockedDevice = accountTry.allowed
     ? undefined
     : await spendLockedDeviceTry(email, deviceCookie);
-  const deviceSpent = !accountLock.allowed && !!deviceCookie && !lockedDevice;
 
-  const user = await getUserByEmail(email);
-
-  // No user, or an OAuth-only account with no password to check against
-  // (see lib/auth/auth.ts's createOAuthUser), runs a dummy check to equalize
-  // timing and gets the same generic 401 as a wrong password: revealing
-  // "this email exists but signs in with Google" would let an attacker
-  // enumerate which provider owns a given address.
+  // The account's own hash is weighed only when the answer can depend on it:
+  // a try was spent, or this is a device with tries left at a full bucket.
+  // Everything else runs the dummy check, which equalizes timing, so a
+  // refused request costs the same scrypt as a checked one and its answer
+  // cannot depend on the password. No user, or an OAuth-only account with
+  // no password to check against (see lib/auth/auth.ts's createOAuthUser),
+  // runs the dummy too and gets the same generic 401 as a wrong password:
+  // revealing "this email exists but signs in with Google" would let an
+  // attacker enumerate which provider owns a given address.
   const passwordHash = user?.password_hash ?? null;
   let valid = false;
-  if (passwordHash && !deviceSpent) {
+  if (passwordHash && (accountTry.allowed || lockedDevice)) {
     valid = await verifyPassword(password, passwordHash);
   } else await verifyPassword(password, await getDummyHash());
 
-  if (!accountLock.allowed) {
+  if (!accountTry.allowed) {
     const passes = await passesAccountLock({
       userId: user?.id ?? null,
       passwordValid: !!user && !!passwordHash && valid,
       deviceCookie: lockedDevice,
     });
     if (!passes) {
+      await alertOwnerOfLock(email, user, ip);
       return ApiResponse.tooManyRequests(
         TOO_MANY_ATTEMPTS(
           "failed sign-in attempts",
-          accountLock.retryAfterSeconds,
+          accountTry.retryAfterSeconds,
         ),
-        accountLock.retryAfterSeconds,
+        accountTry.retryAfterSeconds,
       );
     }
   }
 
   if (!user || !passwordHash || !valid) {
-    // Per-address brute-force detection. The gate at the top of this handler
-    // is keyed by IP, so it stops a single address hammering the form but
-    // misses a distributed attempt spread across many IPs at one account.
-    // This second counter is keyed by the address and accumulates across
-    // IPs; once it crosses the login threshold we email the owner, if there
-    // is one, at most once an hour (a separate one-shot key). Entirely
-    // best-effort: a mail/DB failure here must never change the 401 the
-    // caller receives.
-    try {
-      const fail = await checkRateLimit({
-        key: accountKey,
-        ...accountLockLimit,
-      });
-      if (!fail.allowed) {
-        // The one-shot key is spent for unknown addresses too, so whether
-        // anyone is mailed costs no extra round trip an attacker could time.
-        const alertGate = await checkRateLimit({
-          key: loginLockAlertKey(email),
-          maxAttempts: 1,
-          windowSeconds: 3600,
-        });
-        if (alertGate.allowed && user) {
-          const { maxAttempts } = await getRateLimit("login");
-          const userAgent = await getUserAgent();
-          setImmediate(() => {
-            sendNotificationEmail({
-              userId: user.id,
-              userEmail: user.email,
-              type: "security",
-              emailContent: failedLoginAttemptsEmail(maxAttempts, ip, {
-                ipAddress: ip,
-                userAgent,
-              }),
-            }).catch((err) =>
-              logError("auth", "failed-login alert email failed", err, {
-                userId: user.id,
-              }),
-            );
-          });
-        }
-      }
-    } catch (err) {
-      logError("auth", "failed-login detection failed", err, {
-        userId: user?.id,
-      });
-    }
     return ApiResponse.unauthorized(ERROR_MESSAGES.INVALID_CREDENTIALS);
   }
 
@@ -249,7 +239,7 @@ export const POST = withErrorHandling(async (request: Request) => {
   // deliberately NOT cleared: that one throttles the source address, not
   // the account, and clearing it would let one address reset its own quota
   // by interleaving a valid login. The device's tries at the lock go too.
-  await resetRateLimit(accountKey);
+  await resetRateLimit(loginLockKey(email));
   if (lockedDevice) await resetRateLimit(lockedDeviceKey(email, lockedDevice));
 
   // Check if account is disabled or email not verified

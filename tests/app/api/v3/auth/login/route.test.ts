@@ -328,16 +328,16 @@ describe("POST /api/v3/auth/login", () => {
     );
 
     // Bucket boundaries are quantized to the window, so the window each gate
-    // uses is readable straight off the peek/upsert parameters. Sharing one
+    // uses is readable straight off the upsert parameters. Sharing one
     // bucket size was the bug: an attacker IP's whole per-IP allowance was
     // exactly enough to fill the account bucket and lock the owner out.
-    const accountPeek = queries.find(
+    const accountSpend = queries.find(
       (q) =>
-        q.sql.startsWith('SELECT "count" FROM rate_limits') &&
+        q.sql.startsWith("INSERT INTO rate_limits") &&
         q.params[0] === accountKey("user@example.com"),
     );
-    expect(accountPeek).toBeDefined();
-    const accountBucket = (accountPeek!.params[1] as Date).getTime();
+    expect(accountSpend).toBeDefined();
+    const accountBucket = (accountSpend!.params[1] as Date).getTime();
     const FIFTEEN_MIN = 15 * 60 * 1000;
     // The per-IP gate uses the 15-minute login window; the account gate uses
     // four of them, so its boundary lands on an hour.
@@ -407,9 +407,8 @@ describe("POST /api/v3/auth/login", () => {
 
     expect(res.status).toBe(500);
     expect(sessionInsertCalls).toHaveLength(0);
-    // Nobody checked a password, so no failed-login counter moved. The
-    // address's bucket is read before the lookup (the read is what makes the
-    // lock answer the same for every address), but nothing is written to it.
+    // Nobody checked a password, so no failed-login counter moved: the
+    // account's try is spent after the lookup and before the check.
     expect(
       queries.some(
         (q) =>
@@ -747,13 +746,34 @@ describe("POST /api/v3/auth/login", () => {
       expect(keyedFailCounts!.get(accountKey("user@example.com"))).toBe(
         ACCOUNT_CAP,
       );
+      // One try is asked for, up front, and the guarded upsert refuses it
+      // without writing. Nothing after the check counts it a second time.
       expect(
-        queries.some(
+        queries.filter(
           (q) =>
             q.sql.startsWith("INSERT INTO rate_limits") &&
             q.params[0] === accountKey("user@example.com"),
         ),
-      ).toBe(false);
+      ).toHaveLength(1);
+    });
+
+    it("counts a wrong password once, with the try spent before the check", async () => {
+      userRow = baseUser();
+      keyedFailCounts!.set(accountKey("user@example.com"), 3);
+
+      const res = await POST(
+        postLogin({ email: "user@example.com", password: "wrong-pass-1" }),
+      );
+
+      expect(res.status).toBe(401);
+      expect(keyedFailCounts!.get(accountKey("user@example.com"))).toBe(4);
+      expect(
+        queries.filter(
+          (q) =>
+            q.sql.startsWith("INSERT INTO rate_limits") &&
+            q.params[0] === accountKey("user@example.com"),
+        ),
+      ).toHaveLength(1);
     });
   });
 

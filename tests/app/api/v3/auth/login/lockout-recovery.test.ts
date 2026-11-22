@@ -57,6 +57,12 @@ const resetTokens = new Map<
   { id: number; user_id: number; expires_at: string; used_at: string | null }
 >();
 let sessionInserts: unknown[][] = [];
+// What the route did to the account bucket and the password check, in order.
+const events: string[] = [];
+// The burst below comes from one attacker with as many source addresses as
+// it needs, so the per-IP gate is set aside there to measure the account
+// bucket on its own.
+let ipBucketsOpen = false;
 
 const userById = (id: unknown) => users.find((u) => u.id === Number(id));
 
@@ -66,6 +72,10 @@ async function fakeQuery(sql: string, params: unknown[] = []) {
   if (s.startsWith("INSERT INTO rate_limits")) {
     const key = params[0] as string;
     const cap = params[2] as number;
+    if (ipBucketsOpen && key.startsWith("login:")) {
+      return { rows: [{ count: "1" }] };
+    }
+    if (key.startsWith("login-fail:")) events.push(`spend:${key}`);
     const current = rateLimits.get(key) ?? 0;
     if (current >= cap) return { rows: [] };
     rateLimits.set(key, current + 1);
@@ -180,11 +190,20 @@ vi.mock("@/lib/email/email", async (importOriginal) => {
 vi.mock("@/lib/auth/password-hash", async (importOriginal) => {
   const actual =
     await importOriginal<typeof import("@/lib/auth/password-hash")>();
-  return { ...actual, verifyPassword: vi.fn(actual.verifyPassword) };
+  return {
+    ...actual,
+    verifyPassword: vi.fn(
+      async (...args: Parameters<typeof actual.verifyPassword>) => {
+        events.push("verify");
+        return actual.verifyPassword(...args);
+      },
+    ),
+  };
 });
 
 const { hashPassword, verifyPassword } =
   await import("@/lib/auth/password-hash");
+const { sendEmail } = await import("@/lib/email/email");
 const { hashDeviceFingerprint } = await import("@/lib/auth/device-trust");
 const { hashAuthToken } = await import("@/lib/auth/token-hash");
 const { invalidateSettingsCache } = await import("@/lib/config/runtime-config");
@@ -301,6 +320,8 @@ beforeEach(async () => {
   vi.mocked(verifyPassword).mockClear();
   resetTokens.clear();
   sessionInserts = [];
+  events.length = 0;
+  ipBucketsOpen = false;
   cookieState.clear();
   headerState.clear();
   headerState.set("user-agent", "vitest-agent");
@@ -318,6 +339,100 @@ afterEach(() => {
 function fillOwnerBucket() {
   rateLimits.set(accountKey(OWNER_EMAIL), ACCOUNT_CAP);
 }
+
+// The bucket used to be read before the password check and filled only after
+// it, so every request of a burst that landed inside one scrypt verify read an
+// open bucket and had its password weighed. The cap then held only up to the
+// per-IP cap times the attacker's addresses.
+describe("the account bucket is spent before the password is weighed", () => {
+  const ownerHashChecks = () =>
+    vi
+      .mocked(verifyPassword)
+      .mock.calls.filter(([, hash]) => hash === ownerHash).length;
+
+  it("lets at most the cap of a parallel burst reach the password check", async () => {
+    ipBucketsOpen = true;
+    freshAddress();
+    const BURST = 40;
+
+    const statuses = await Promise.all(
+      Array.from({ length: BURST }, (_, n) =>
+        login(loginRequest(OWNER_EMAIL, `wrong-burst-${n}`)).then(
+          (res) => res.status,
+        ),
+      ),
+    );
+
+    expect(ownerHashChecks()).toBeLessThanOrEqual(ACCOUNT_CAP);
+    expect(statuses.filter((s) => s === 401)).toHaveLength(ACCOUNT_CAP);
+    expect(statuses.filter((s) => s === 429)).toHaveLength(BURST - ACCOUNT_CAP);
+    expect(rateLimits.get(accountKey(OWNER_EMAIL))).toBe(ACCOUNT_CAP);
+    expect(sessionInserts).toHaveLength(0);
+  }, 120_000);
+
+  it("spends the try before verifyPassword runs, and a wrong password counts once", async () => {
+    freshAddress();
+
+    const res = await login(loginRequest(OWNER_EMAIL, "wrong-once"));
+
+    expect(res.status).toBe(401);
+    const spend = `spend:${accountKey(OWNER_EMAIL)}`;
+    expect(events.filter((e) => e === spend)).toHaveLength(1);
+    expect(events.indexOf(spend)).toBeGreaterThanOrEqual(0);
+    expect(events.indexOf(spend)).toBeLessThan(events.indexOf("verify"));
+    expect(rateLimits.get(accountKey(OWNER_EMAIL))).toBe(1);
+  });
+
+  it("still forgives a correct password, emptying the try it spent", async () => {
+    rateLimits.set(accountKey(OWNER_EMAIL), 3);
+    freshAddress();
+
+    const res = await login(loginRequest(OWNER_EMAIL, OWNER_PASSWORD));
+
+    expect(res.status).toBe(200);
+    expect(rateLimits.has(accountKey(OWNER_EMAIL))).toBe(false);
+  });
+
+  it("at a full bucket, weighs the account's own hash only for a device with tries left", async () => {
+    fillOwnerBucket();
+    freshAddress();
+
+    const res = await login(loginRequest(OWNER_EMAIL, OWNER_PASSWORD));
+
+    expect(res.status).toBe(429);
+    expect(ownerHashChecks()).toBe(0);
+    // One scrypt all the same, so the refusal takes as long as a check.
+    expect(vi.mocked(verifyPassword)).toHaveBeenCalledTimes(1);
+  });
+
+  it("mails the owner once when an attempt is refused at a full bucket, never below it", async () => {
+    const alertKey = `login-fail-alert:${sha256(OWNER_EMAIL)}`;
+    const mailedOwner = () =>
+      vi
+        .mocked(sendEmail)
+        .mock.calls.filter(
+          ([msg]) => (msg as { to: string }).to === OWNER_EMAIL,
+        ).length;
+    vi.mocked(sendEmail).mockClear();
+
+    rateLimits.set(accountKey(OWNER_EMAIL), ACCOUNT_CAP - 1);
+    freshAddress();
+    expect(
+      (await login(loginRequest(OWNER_EMAIL, "fills-the-bucket"))).status,
+    ).toBe(401);
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(rateLimits.has(alertKey)).toBe(false);
+
+    for (let n = 0; n < 2; n++) {
+      freshAddress();
+      expect((await login(loginRequest(OWNER_EMAIL, `over-${n}`))).status).toBe(
+        429,
+      );
+    }
+    await vi.waitFor(() => expect(mailedOwner()).toBe(1));
+    expect(rateLimits.get(alertKey)).toBe(1);
+  }, 30_000);
+});
 
 describe("a full account bucket", () => {
   it("fills after 25 failures from five addresses and refuses the 26th from a sixth", async () => {

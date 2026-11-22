@@ -6,10 +6,10 @@ import {
 import { checkRateLimit, getRateLimit } from "@/lib/rate-limiting/rate-limit";
 
 /**
- * The per-address sign-in lock. The login route fills it on every failed
- * password and empties it on a successful one; a password reset empties it
- * too (app/api/v3/auth/reset-password), which is why the key lives here
- * rather than in the route.
+ * The per-address sign-in lock. The login route spends a try from it before
+ * every password check and empties it on a successful one; a password reset
+ * empties it too (app/api/v3/auth/reset-password), which is why the key lives
+ * here rather than in the route.
  *
  * Keyed on the submitted address, hashed, rather than on users.id: only a
  * real account could ever have had an id-keyed counter, which made the lock
@@ -74,7 +74,7 @@ export async function spendLockedDeviceTry(
 const ACCOUNT_LOCK_ATTEMPT_MULTIPLIER = 5;
 const ACCOUNT_LOCK_WINDOW_MULTIPLIER = 4;
 
-export async function resolveAccountLockLimit(): Promise<{
+async function resolveAccountLockLimit(): Promise<{
   maxAttempts: number;
   windowSeconds: number;
 }> {
@@ -83,6 +83,29 @@ export async function resolveAccountLockLimit(): Promise<{
     maxAttempts: maxAttempts * ACCOUNT_LOCK_ATTEMPT_MULTIPLIER,
     windowSeconds: windowSeconds * ACCOUNT_LOCK_WINDOW_MULTIPLIER,
   };
+}
+
+/**
+ * Spend one of the address's tries, before its password is weighed. Refused
+ * means the bucket is full, and the guarded upsert writes nothing then.
+ *
+ * Counted first because counting after the check is a race the cap loses:
+ * the route used to read the bucket, run the scrypt verify and only then
+ * count the failure, so every request of a parallel burst that landed inside
+ * one verify read an open bucket and had its password checked, and the cap
+ * held only up to the per-IP cap times the attacker's addresses. One atomic
+ * statement is what lets exactly the cap through however the requests
+ * interleave. A correct password gives its try back by emptying the bucket.
+ */
+export async function spendLoginTry(email: string): Promise<{
+  allowed: boolean;
+  remaining: number;
+  retryAfterSeconds: number;
+}> {
+  return checkRateLimit({
+    key: loginLockKey(email),
+    ...(await resolveAccountLockLimit()),
+  });
 }
 
 /**

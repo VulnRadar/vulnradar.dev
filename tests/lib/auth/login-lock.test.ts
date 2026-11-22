@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 import { createHash, randomBytes } from "node:crypto";
 
 /**
- * The per-address sign-in lock: the bucket key the login route fills and the
+ * The per-address sign-in lock: the bucket key the login route spends and the
  * password reset empties, and the one combination that may pass a full
  * bucket (the right password from a device the account already trusts).
  */
@@ -40,6 +40,7 @@ const {
   lockedDeviceKey,
   passesAccountLock,
   spendLockedDeviceTry,
+  spendLoginTry,
 } = await import("@/lib/auth/login-lock");
 const { hashDeviceFingerprint } = await import("@/lib/auth/device-trust");
 
@@ -99,6 +100,49 @@ describe("lockedDeviceKey", () => {
     expect(lockedDeviceKey("owner@example.com", cookie)).not.toBe(
       lockedDeviceKey("someone@example.com", cookie),
     );
+  });
+});
+
+// The login route spends this before the password is checked. A read of the
+// bucket there, with the count written only after a failed check, let every
+// request of a parallel burst see an open bucket.
+describe("spendLoginTry", () => {
+  const ACCOUNT_CAP = 25;
+  const key = loginLockKey("owner@example.com");
+  const upserts = () =>
+    queries.filter(
+      (q) => q.sql.startsWith("INSERT INTO rate_limits") && q.params[0] === key,
+    );
+
+  it("spends a try from the address's bucket with the one guarded upsert, never a read", async () => {
+    const result = await spendLoginTry(" Owner@Example.com");
+
+    expect(result.allowed).toBe(true);
+    expect(buckets.get(key)).toBe(1);
+    expect(upserts()).toHaveLength(1);
+    expect(upserts()[0].params[2]).toBe(ACCOUNT_CAP);
+    expect(queries.some((q) => q.sql.startsWith('SELECT "count"'))).toBe(false);
+  });
+
+  it("buckets on four login windows, so the window starts on an hour", async () => {
+    await spendLoginTry("owner@example.com");
+    const windowStart = upserts()[0].params[1] as Date;
+    expect(windowStart.getTime() % (60 * 60 * 1000)).toBe(0);
+  });
+
+  it("allows the cap and refuses every try after it, without counting the refusals", async () => {
+    const results = await Promise.all(
+      Array.from({ length: 40 }, () => spendLoginTry("owner@example.com")),
+    );
+
+    expect(results.filter((r) => r.allowed)).toHaveLength(ACCOUNT_CAP);
+    expect(buckets.get(key)).toBe(ACCOUNT_CAP);
+    const refused = results.filter((r) => !r.allowed);
+    expect(refused).toHaveLength(40 - ACCOUNT_CAP);
+    for (const r of refused) {
+      expect(r.retryAfterSeconds).toBeGreaterThan(0);
+      expect(r.remaining).toBe(0);
+    }
   });
 });
 
