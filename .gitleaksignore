@@ -1,5 +1,114 @@
 # Reviewed gitleaks fingerprints for the full-history scan (scheduled.yml) and
 # the pull request scan (ci.yml), one per line, with the reason on the line
 # above it. A fingerprint is <commit>:<file>:<rule>:<line>, as gitleaks prints it.
-# Empty until a finding is reviewed: nothing here is a way to silence a secret
-# that is still live, so rotate first and list it second.
+# Nothing here is a way to silence a secret that is still live, so rotate
+# first and list it second. tests/repo/scheduled-reports.test.ts holds the
+# format.
+
+# Docs and README curl examples. The bearer value in each is a placeholder the
+# reader replaces with their own, never a real one.
+64990ddce550f1ebc766f3a022316b888e4a26aa:app/docs/setup/page.tsx:curl-auth-header:498
+ba17c1e348b94b1662fbd3f3b554ccde6c8fa472:app/docs/page.tsx:curl-auth-header:106
+ba17c1e348b94b1662fbd3f3b554ccde6c8fa472:app/docs/reports/page.tsx:curl-auth-header:414
+ea3a396f581565fcfcdb8f4b2f6d601b80c8d456:app/docs/reports/page.tsx:curl-auth-header:328
+f57d511a414118582d82b10ddb265f5147c27d91:app/docs/ai/page.tsx:curl-auth-header:343
+f57d511a414118582d82b10ddb265f5147c27d91:app/docs/ai/page.tsx:curl-auth-header:380
+f57d511a414118582d82b10ddb265f5147c27d91:app/docs/ai/page.tsx:curl-auth-header:384
+f57d511a414118582d82b10ddb265f5147c27d91:app/docs/reports/page.tsx:curl-auth-header:294
+f57d511a414118582d82b10ddb265f5147c27d91:app/docs/reports/page.tsx:curl-auth-header:449
+0390cea41845f0f40298bfa5febd58d763d61098:app/docs/api/page.tsx:curl-auth-header:706
+15e47d05e26d2f5b1f6c11fd6817c239c4e5958e:app/docs/setup/page.tsx:curl-auth-header:387
+d95137b6ce1849a0097975ab9fbbaae0d266bead:app/docs/setup/page.tsx:curl-auth-header:387
+49103b89a071d6b55fbefe78eb671cca6d591b11:app/docs/api/page.tsx:curl-auth-header:274
+49103b89a071d6b55fbefe78eb671cca6d591b11:app/docs/api/page.tsx:curl-auth-header:279
+49103b89a071d6b55fbefe78eb671cca6d591b11:app/docs/api/page.tsx:curl-auth-header:281
+49103b89a071d6b55fbefe78eb671cca6d591b11:app/docs/webhooks/page.tsx:curl-auth-header:331
+49103b89a071d6b55fbefe78eb671cca6d591b11:app/docs/webhooks/page.tsx:curl-auth-header:342
+913d2d7ed5696c5d6b859db169612d5f9f55343c:app/docs/api/page.tsx:curl-auth-header:274
+913d2d7ed5696c5d6b859db169612d5f9f55343c:app/docs/api/page.tsx:curl-auth-header:279
+913d2d7ed5696c5d6b859db169612d5f9f55343c:app/docs/api/page.tsx:curl-auth-header:281
+913d2d7ed5696c5d6b859db169612d5f9f55343c:app/docs/webhooks/page.tsx:curl-auth-header:331
+913d2d7ed5696c5d6b859db169612d5f9f55343c:app/docs/webhooks/page.tsx:curl-auth-header:342
+f02a16212a9e2911e5b0d8027b768aafec6ee1cd:app/docs/page.tsx:curl-auth-header:71
+f02a16212a9e2911e5b0d8027b768aafec6ee1cd:app/docs/api/page.tsx:curl-auth-header:224
+f02a16212a9e2911e5b0d8027b768aafec6ee1cd:app/docs/api/page.tsx:curl-auth-header:229
+f02a16212a9e2911e5b0d8027b768aafec6ee1cd:app/docs/api/page.tsx:curl-auth-header:231
+ff931ce77dead75d559e924994b36cb58aaecd55:app/docs/api/page.tsx:curl-auth-header:224
+ff931ce77dead75d559e924994b36cb58aaecd55:app/docs/api/page.tsx:curl-auth-header:229
+ff931ce77dead75d559e924994b36cb58aaecd55:app/docs/api/page.tsx:curl-auth-header:231
+ff931ce77dead75d559e924994b36cb58aaecd55:app/docs/page.tsx:curl-auth-header:71
+5cb74015c73b883eac03b6d1e12e5a23f80241ee:app/docs/api/page.tsx:curl-auth-header:12
+5cb74015c73b883eac03b6d1e12e5a23f80241ee:app/docs/api/page.tsx:curl-auth-header:22
+41ae3fb2d019889c49a809f384ef57c898b30244:app/docs/api/page.tsx:curl-auth-header:12
+41ae3fb2d019889c49a809f384ef57c898b30244:app/docs/api/page.tsx:curl-auth-header:22
+03c58463214b6fcf0ce22075a43e702908141405:README.md:curl-auth-header:229
+551d97a61e30ba377de91c5ac1cf06064a77419b:README.md:curl-auth-header:229
+5af2f48f9a153538b3c6ab3ad56eac767141825c:app/docs/page.tsx:curl-auth-header:301
+26e639c5442b535e67e875e4107ea0652f8504b3:app/docs/page.tsx:curl-auth-header:301
+
+# API docs response examples. key_prefix is the short public prefix the API
+# shows next to a stored credential, made up for the example.
+ea3a396f581565fcfcdb8f4b2f6d601b80c8d456:app/docs/api/page.tsx:generic-api-key:1013
+ea3a396f581565fcfcdb8f4b2f6d601b80c8d456:app/docs/api/page.tsx:generic-api-key:1045
+ea3a396f581565fcfcdb8f4b2f6d601b80c8d456:app/docs/api/page.tsx:generic-api-key:1091
+
+# The docs list of build-time variable names. The match is the name of the
+# Discord invite variable, not a value.
+7eab18f5e9e3d585c0e9d21acb09d3fccb350ba9:app/docs/config/build-time-variables.ts:discord-client-secret:16
+
+# The scanner's own detection patterns and remediation examples: the
+# private-key header regexes it looks for in other sites, and the truncated
+# Stripe placeholder its fix advice warns against.
+7c152cf8f69135fb00878e8cc0f68c46fa7658e3:lib/scanner/checks.ts:private-key:554
+7c152cf8f69135fb00878e8cc0f68c46fa7658e3:lib/scanner/checks-data.json:generic-api-key:967
+a02958b63c008182242d189bfe22443a580888ff:lib/scanner/checks.ts:private-key:554
+a02958b63c008182242d189bfe22443a580888ff:lib/scanner/checks-data.json:generic-api-key:967
+afc9dd7f30ee7f5aabafc5cff7e94c1be82b3535:lib/scanner/checks-data.json:generic-api-key:371
+d9c76aa35865081a5ced465052d0f049741cc119:lib/scanner/checks-data.json:generic-api-key:371
+afc9dd7f30ee7f5aabafc5cff7e94c1be82b3535:lib/scanner/checks.ts:private-key:412
+afc9dd7f30ee7f5aabafc5cff7e94c1be82b3535:lib/scanner/checks.ts:private-key:414
+d9c76aa35865081a5ced465052d0f049741cc119:lib/scanner/checks.ts:private-key:412
+d9c76aa35865081a5ced465052d0f049741cc119:lib/scanner/checks.ts:private-key:414
+d111381ce37df5b0041d3c88356cac3aaefe222b:lib/scanner/checks-data.json:generic-api-key:371
+3186a7beba09e4fadfc8f08a869eb849f621128d:lib/scanner/checks-data.json:generic-api-key:371
+5af2f48f9a153538b3c6ab3ad56eac767141825c:lib/scanner/checks.ts:generic-api-key:1538
+26e639c5442b535e67e875e4107ea0652f8504b3:lib/scanner/checks.ts:generic-api-key:1538
+
+# Check id maps and lists. The generic rule reads one check id as a name and
+# the next check id as its value.
+1324f47262abed0928faa17397a3b13606698020:lib/seo/check-page-ids.generated.ts:generic-api-key:32
+ea3a396f581565fcfcdb8f4b2f6d601b80c8d456:lib/scanner/registry.ts:generic-api-key:237
+29056e30132af05e60f87a3d2b9944544063dd91:scripts/_lib/scan-rewrite.mjs:generic-api-key:912
+
+# A cookie name constant (vulnradar_2fa_pending), not a value.
+83ef596185750a0a00e6c92fe40356a25b186f27:lib/constants.ts:generic-api-key:26
+6326c3e39aaca83f9b53b93667e158c7220cf63e:lib/constants.ts:generic-api-key:26
+
+# The fixed encryption value the smoke test in ci.yml writes into its
+# throwaway .env, which .gitleaks.toml already allowlists by value.
+b51a2b358660a3cad56296f98a06b77fc5a907fb:.github/workflows/ci.yml:generic-api-key:663
+
+# An AI verify eval case whose input is a documentation placeholder that the
+# model has to call a false positive.
+009fc55edafe0f602ca783c4ef19d10cb25c2ee8:lib/ai/verify-eval-cases.ts:curl-auth-header:277
+
+# Test fixtures: provider-shaped fakes, TOTP seeds and reset or verify links
+# made up for the test. None was ever issued by anything.
+20f04b5f386ea4d990e69bec5851af88e854cd83:tests/lib/api/api-keys.test.ts:generic-api-key:496
+06ef508a5a4d1860502680becde6f65d5b78151c:tests/components/profile/tabs/profile-ai-settings-tab-provider-dialog.test.tsx:generic-api-key:276
+06ef508a5a4d1860502680becde6f65d5b78151c:tests/components/profile/tabs/profile-ai-settings-tab-provider-dialog.test.tsx:generic-api-key:286
+a855497ea88b26beaad9123250f38a9ca4611569:tests/components/profile/tabs/profile-security-tab-dialogs.test.tsx:generic-api-key:606
+a9aad84727b49d3dd98e61cd70b9498cd9b23086:tests/lib/api/_bearer-scheme-cases.ts:generic-api-key:17
+11a93b87713aebcf5788c5ce5be18c5b8c80656d:tests/lib/api/bearer.test.ts:generic-api-key:4
+1d158ac0ff58cb1290bed618646f61f8172932e0:tests/lib/email/email.test.ts:generic-api-key:611
+1d158ac0ff58cb1290bed618646f61f8172932e0:tests/lib/email/email.test.ts:generic-api-key:615
+1d158ac0ff58cb1290bed618646f61f8172932e0:tests/lib/email/_template-corpus.ts:generic-api-key:47
+1d158ac0ff58cb1290bed618646f61f8172932e0:tests/lib/email/_template-corpus.ts:generic-api-key:62
+ea3a396f581565fcfcdb8f4b2f6d601b80c8d456:tests/lib/auth/security-migration.test.ts:generic-api-key:124
+ea3a396f581565fcfcdb8f4b2f6d601b80c8d456:tests/lib/auth/security-migration.test.ts:generic-api-key:125
+6818f9a5a75a440ecdf908c186da3bf2dc8f5d05:tests/lib/email/email.test.ts:generic-api-key:394
+
+# An encrypted backup of a local development database, added in 381cb42c. The
+# match is the AES-GCM tag in its metadata. Reviewed and accepted by the owner
+# on 2026-11-21.
+381cb42c6b57dc0881ba764cbab1d925494c585e:backups/vulnradar-backup-2026-09-04T03-38-18-064Z.sql.gz.enc.json:generic-api-key:4
