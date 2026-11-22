@@ -22,6 +22,13 @@
 //    Next's trailing-slash redirect, RSC responses, the plain-text 404 for
 //    subresource requests (Next 16.3), the header overrides middleware applies
 //    after NextResponse.next(), and the hashed static assets a page names.
+// 4. The front server's path guard. A path that does not decode, and a /_next
+//    address that is none of Next's files, get server.mjs's 404 with the
+//    middleware's security headers, while real assets, an encoded space and
+//    an encoded slash still reach Next, and every /_next URL a page names
+//    still loads.
+// 5. The front server's cap on a chunked API body, together with the copy of
+//    the body Next 16 makes for middleware.
 //
 // Every page probed is public (lib/config/public-paths.ts), because a
 // signed-out request for any other page is redirected to /login. The
@@ -127,6 +134,117 @@ export function staticAssets(html) {
   }
   return [...found].sort();
 }
+
+const NEXT_ATTR_RE = new RegExp(
+  '(?:src|href|srcset|imagesrcset)="([^"]*/_next/[^"]*)"',
+  "gi",
+);
+// Chunk and font paths the flight data in a page's scripts names, which the
+// browser loads as the page hydrates. Only whole file names: the runtime also
+// carries the bare "/_next/" prefix it builds URLs from, which is no file.
+const NEXT_FILE_IN_TEXT_RE = new RegExp(
+  "/_next/static/[A-Za-z0-9_\\-./~%]+\\.[A-Za-z0-9]+",
+  "g",
+);
+
+/**
+ * Every /_next URL a page references, each once: the attributes, with each
+ * srcset candidate on its own, and the static files its scripts name.
+ */
+export function nextUrls(html) {
+  const found = new Set();
+  for (const m of html.matchAll(NEXT_ATTR_RE)) {
+    for (const candidate of m[1].replaceAll("&amp;", "&").split(",")) {
+      const url = candidate.trim().split(/\s+/)[0];
+      if (url.startsWith("/_next/")) found.add(url);
+    }
+  }
+  for (const m of html.matchAll(NEXT_FILE_IN_TEXT_RE)) found.add(m[0]);
+  return [...found].sort();
+}
+
+/**
+ * The answer server.mjs's path guard gives (lib/server/http-front.mjs): a
+ * plain-text 404 that is never cached, with a CSP that allows nothing.
+ */
+export const GUARD_CSP = "default-src 'none'; frame-ancestors 'none'";
+
+/** The security headers the guard copies from the middleware's answers. */
+export const GUARD_COPIED_HEADERS = [
+  "strict-transport-security",
+  "x-content-type-options",
+  "x-frame-options",
+  "referrer-policy",
+  "permissions-policy",
+  "x-permitted-cross-domain-policies",
+  "cross-origin-opener-policy",
+  "cross-origin-resource-policy",
+  "cross-origin-embedder-policy",
+  "x-dns-prefetch-control",
+  "origin-agent-cluster",
+];
+
+/** Whether a response is the path guard's 404 rather than Next's answer. */
+export function isGuardAnswer(res) {
+  const csp = headerValues(res, "content-security-policy");
+  return res.status === 404 && csp.length === 1 && csp[0] === GUARD_CSP;
+}
+
+/**
+ * Whether `res` is the guard's 404 and carries each copied header with the
+ * value `reference`, a page answer the middleware built, carries.
+ *
+ * @returns {{ ok: boolean, message: string }}
+ */
+export function checkGuardAnswer(res, reference) {
+  if (!isGuardAnswer(res)) {
+    return {
+      ok: false,
+      message: `${res.status} with CSP ${JSON.stringify(headerValues(res, "content-security-policy"))}, expected 404 with ${GUARD_CSP}`,
+    };
+  }
+  const cache = headerValues(res, "cache-control");
+  if (cache.length !== 1 || cache[0] !== "no-store") {
+    return {
+      ok: false,
+      message: `cache-control ${JSON.stringify(cache)}, expected no-store`,
+    };
+  }
+  const wrong = [];
+  for (const name of GUARD_COPIED_HEADERS) {
+    const want = [...new Set(headerValues(reference, name))];
+    const got = headerValues(res, name);
+    if (want.length !== 1 || got.length !== 1 || got[0] !== want[0]) {
+      wrong.push(`${name} ${JSON.stringify(got)} vs ${JSON.stringify(want)}`);
+    }
+  }
+  if (wrong.length > 0) {
+    return { ok: false, message: `headers differ: ${wrong.join("; ")}` };
+  }
+  return {
+    ok: true,
+    message: `404 no-store with ${GUARD_COPIED_HEADERS.length + 1} security headers`,
+  };
+}
+
+/** Paths the guard answers: malformed escapes, and /_next that is no file. */
+export const GUARDED_PATHS = [
+  "/checks/%ff",
+  "/alternatives/%ff",
+  "/checks/%E0%A4%A",
+  "/%ff",
+  "/_next",
+  "/_next/",
+  "/_next/zzz",
+];
+
+/** Paths it must hand to Next, whatever Next then answers. */
+export const UNGUARDED_PATHS = [
+  "/checks/sql%20injection",
+  "/api%2Fv3%2Fhealth",
+  "/_next/static/chunks/x.js",
+  "/_next/image?url=%2Ficon.png&w=64&q=75",
+];
 
 /**
  * One request, with the path sent exactly as given. Every request says it
@@ -439,6 +557,83 @@ async function probeRouteTypes(base, report) {
   }
 }
 
+// A path Next cannot decode, and a /_next address that is none of its files,
+// used to get Next's own 500 or 308 before middleware ran, so with none of the
+// security headers. server.mjs answers them now, and must still hand a real
+// asset, an encoded space and an encoded slash to Next.
+async function probePathGuard(base, report) {
+  const reference = await request(base, { path: "/landing" });
+  for (const path of GUARDED_PATHS) {
+    const res = await request(base, { path });
+    const { ok, message } = checkGuardAnswer(res, reference);
+    report(ok, `${path}: ${message}`);
+  }
+  for (const path of UNGUARDED_PATHS) {
+    const res = await request(base, { path });
+    const guarded = isGuardAnswer(res);
+    report(
+      !guarded,
+      `${path}: ${res.status}${guarded ? ", answered by the path guard, expected Next" : " from Next (status recorded)"}`,
+    );
+  }
+
+  // Every /_next URL the home page and a check page reference loads.
+  for (const path of ["/", "/checks/hsts-missing"]) {
+    const page = await request(base, { path });
+    const urls = nextUrls(page.body);
+    if (page.status !== 200 || urls.length === 0) {
+      report(
+        false,
+        `${path}: ${page.status} naming ${urls.length} /_next URLs, expected 200 naming some`,
+      );
+      continue;
+    }
+    const failed = [];
+    for (const url of urls) {
+      const res = await request(base, { path: url });
+      if (res.status !== 200) failed.push(`${url} ${res.status}`);
+    }
+    report(
+      failed.length === 0,
+      failed.length === 0
+        ? `${path}: all ${urls.length} /_next URLs it references answer 200`
+        : `${path}: ${failed.length} of ${urls.length} /_next URLs did not answer 200: ${failed.join(", ")}`,
+    );
+  }
+}
+
+// The front server's cap on a chunked API body (lib/server/http-front.mjs),
+// against Next 16's own copy of the body for middleware, which its unit tests
+// replace with a stub. No Content-Length goes out, so node:http sends both
+// bodies chunked. The same-origin Origin lets the small one reach the route.
+async function probeChunkedBodyCap(base, report) {
+  const headers = {
+    "Content-Type": "application/json",
+    Origin: `https://${new URL(base).host}`,
+  };
+  const big = await request(base, {
+    method: "POST",
+    path: "/api/v3/contact",
+    headers,
+    body: " ".repeat(2 * 1024 * 1024),
+  });
+  const refused = big.status === 413 && big.body.includes("PAYLOAD_TOO_LARGE");
+  report(
+    refused,
+    `chunked 2 MiB POST /api/v3/contact: ${big.status}${refused ? " PAYLOAD_TOO_LARGE" : `, expected 413 PAYLOAD_TOO_LARGE: ${big.body.slice(0, 300)}`}`,
+  );
+  const small = await request(base, {
+    method: "POST",
+    path: "/api/v3/contact",
+    headers,
+    body: `{${" ".repeat(1022)}}`,
+  });
+  report(
+    small.status !== 413,
+    `chunked 1 KiB POST /api/v3/contact: ${small.status}${small.status === 413 ? ", refused for its size" : " (status recorded)"}`,
+  );
+}
+
 export async function runProbes(base) {
   const failures = [];
   const report = (ok, line) => {
@@ -452,6 +647,8 @@ export async function runProbes(base) {
   await probeNonces(base, report);
   await probeEscapedWrites(base, report);
   await probeRouteTypes(base, report);
+  await probePathGuard(base, report);
+  await probeChunkedBodyCap(base, report);
   return failures;
 }
 

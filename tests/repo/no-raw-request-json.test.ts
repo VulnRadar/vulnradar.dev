@@ -6,7 +6,8 @@ import { listApiRouteFiles, readRouteMoves } from "../_helpers/api-routes";
 
 /**
  * A route that calls request.json() itself reads a chunked body with no
- * limit. server.mjs caps those bytes for `npm start` and the image, but an
+ * limit, and so does one that reads it with .text(), .formData(),
+ * .arrayBuffer() or .blob(). server.mjs caps those bytes for `npm start` and the image, but an
  * install that runs the app some other way (`next start`, a platform's own
  * server) has only the middleware check, which reads the declared
  * Content-Length and nothing else. readJsonObject and parseBody count the
@@ -29,6 +30,9 @@ const BASELINE: readonly string[] = [
   "app/api/v3/admin/queue-status/cancel/route.ts",
   "app/api/v3/admin/route.ts",
   "app/api/v3/ai/chat/route.ts",
+  // Reads .text() and checks the length after buffering it. Moves to the
+  // capped parser in wave 4 (admin-broadcast-and-lists), which removes this.
+  "app/api/v3/ai/conversations/route.ts",
   "app/api/v3/ai/feedback/route.ts",
   "app/api/v3/auth/2fa/email-send/route.ts",
   "app/api/v3/auth/2fa/email-setup/route.ts",
@@ -43,16 +47,55 @@ const BASELINE: readonly string[] = [
   "app/api/v3/scan/github-issue/route.ts",
   "app/api/v3/scan/github/route.ts",
   "app/api/v3/scan/import-spec/route.ts",
+  // Stripe signs the exact bytes it sent, so the signature check needs the
+  // raw body. The front server's cap still holds it like any API body.
+  "app/api/v3/webhooks/stripe/route.ts",
 ];
 
+/** The names a route gives its request without a type that says so. */
 const RAW_RECEIVERS = new Set(["request", "req"]);
 
-/** Most route files never mention it, and those are not worth parsing. */
-const MENTIONS_RAW_CALL = /\b(?:request|req)\s*\.\s*json\s*\(/;
+/** Every way to read a whole body off a Request. */
+const RAW_METHODS = new Set([
+  "json",
+  "text",
+  "formData",
+  "arrayBuffer",
+  "blob",
+]);
+
+const REQUEST_TYPES = new Set(["Request", "NextRequest"]);
+
+/** Most route files never mention one, and those are not worth parsing. */
+const MENTIONS_RAW_CALL = /\.\s*(?:json|text|formData|arrayBuffer|blob)\s*\(/;
 
 /**
- * Lines with a `request.json()` or `req.json()` call, read from the syntax
- * tree so a comment or a string that mentions one does not count.
+ * The receivers that hold the incoming request: request and req, and any
+ * parameter declared as a Request or NextRequest, whatever it is called. A
+ * fetch Response read with .text() is not a request body, so it is not one.
+ */
+function requestNames(file: ts.SourceFile): Set<string> {
+  const names = new Set(RAW_RECEIVERS);
+  const visit = (node: ts.Node) => {
+    if (
+      ts.isParameter(node) &&
+      ts.isIdentifier(node.name) &&
+      node.type &&
+      ts.isTypeReferenceNode(node.type) &&
+      ts.isIdentifier(node.type.typeName) &&
+      REQUEST_TYPES.has(node.type.typeName.text)
+    ) {
+      names.add(node.name.text);
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(file);
+  return names;
+}
+
+/**
+ * Lines that read the raw request body, from the syntax tree so a comment or
+ * a string that mentions one does not count.
  */
 function rawJsonCallLines(source: string): number[] {
   if (!MENTIONS_RAW_CALL.test(source)) return [];
@@ -63,14 +106,15 @@ function rawJsonCallLines(source: string): number[] {
     true,
     ts.ScriptKind.TS,
   );
+  const receivers = requestNames(file);
   const lines: number[] = [];
   const visit = (node: ts.Node) => {
     if (
       ts.isCallExpression(node) &&
       ts.isPropertyAccessExpression(node.expression) &&
-      node.expression.name.text === "json" &&
+      RAW_METHODS.has(node.expression.name.text) &&
       ts.isIdentifier(node.expression.expression) &&
-      RAW_RECEIVERS.has(node.expression.expression.text)
+      receivers.has(node.expression.expression.text)
     ) {
       lines.push(file.getLineAndCharacterOfPosition(node.getStart()).line + 1);
     }
@@ -122,7 +166,7 @@ function checkRatchet(
   };
 }
 
-describe("no new raw request.json() in a route", () => {
+describe("no new raw request body read in a route", () => {
   it("finds no call outside the baseline", () => {
     const routes = listApiRouteFiles().map((route) => ({
       file: route.file,
@@ -136,12 +180,12 @@ describe("no new raw request.json() in a route", () => {
 
     if (stale.length > 0) {
       console.info(
-        `These no longer call request.json() and can come off the baseline in tests/repo/no-raw-request-json.test.ts:\n  ${stale.join("\n  ")}`,
+        `These no longer read the raw request body and can come off the baseline in tests/repo/no-raw-request-json.test.ts:\n  ${stale.join("\n  ")}`,
       );
     }
     expect(
       offenders,
-      "Read the body with readJsonObject or parseBody from lib/api/api-utils.ts: they stop at MAX_REQUEST_BODY_BYTES, and request.json() reads all of a chunked body.",
+      "Read the body with readJsonObject or parseBody from lib/api/api-utils.ts: they stop at MAX_REQUEST_BODY_BYTES, and request.json(), .text(), .formData(), .arrayBuffer() and .blob() read all of a chunked body.",
     ).toEqual([]);
   });
 
@@ -174,6 +218,41 @@ describe("the ratchet itself", () => {
       {},
     );
     expect(result.offenders).toEqual(["app/api/v3/a/route.ts:2"]);
+  });
+
+  for (const method of ["text", "formData", "arrayBuffer", "blob"]) {
+    it(`fails request.${method}() as well`, () => {
+      const result = checkRatchet(
+        [
+          {
+            file: "app/api/v3/a/route.ts",
+            source: raw.replace("request.json()", `request.${method}()`),
+          },
+        ],
+        [],
+        {},
+      );
+      expect(result.offenders).toEqual(["app/api/v3/a/route.ts:2"]);
+    });
+  }
+
+  it("follows the request under any name its type gives it", () => {
+    const named = `export async function POST(incoming: NextRequest) {\n  const form = await incoming.formData();\n  return Response.json(form);\n}\n`;
+    expect(
+      checkRatchet([{ file: "app/api/v3/a/route.ts", source: named }], [], {})
+        .offenders,
+    ).toEqual(["app/api/v3/a/route.ts:2"]);
+  });
+
+  it("leaves a fetch response read with .text() alone", () => {
+    const upstream = `export async function GET() {\n  const res = await fetch("https://example.com");\n  return new Response(await res.text());\n}\n`;
+    expect(
+      checkRatchet(
+        [{ file: "app/api/v3/a/route.ts", source: upstream }],
+        [],
+        {},
+      ).offenders,
+    ).toEqual([]);
   });
 
   it("ignores a call named only in a comment or a string", () => {

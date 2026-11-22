@@ -1,11 +1,18 @@
-import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
+import { NextRequest } from "next/server";
+import { createFrontServer } from "@/server.mjs";
 import {
+  GUARDED_PATHS,
   NEXT_THEMES_CALL,
+  UNGUARDED_PATHS,
+  checkGuardAnswer,
   checkPageScripts,
   cspNonce,
   headerValues,
+  isGuardAnswer,
+  nextUrls,
   request,
   staticAssets,
 } from "../../../scripts/ci/next16-runtime-probes.mjs";
@@ -215,5 +222,112 @@ describe("the probe transport", () => {
       "same-origin",
       "cross-origin",
     ]);
+  });
+
+  it("sends a body chunked when no length is declared", async () => {
+    await request(base, {
+      method: "POST",
+      path: "/api/v3/contact",
+      body: "{}",
+    });
+    expect(seen.at(-1)?.headers["transfer-encoding"]).toBe("chunked");
+    expect(seen.at(-1)?.headers["content-length"]).toBeUndefined();
+  });
+});
+
+describe("the /_next URLs a page references", () => {
+  it("reads attributes, each srcset candidate and files named in scripts", () => {
+    const html =
+      '<link rel="preload" href="/_next/static/media/f.woff2" as="font"/>' +
+      '<img srcset="/_next/image?url=%2Fa.png&amp;w=64 1x, /_next/image?url=%2Fa.png&amp;w=128 2x"/>' +
+      '<script src="/_next/static/chunks/a.js" nonce="n"></script>' +
+      '<script nonce="n">self.__next_f.push([1,"0:[\\"/_next/static/chunks/b.js\\"]"])</script>' +
+      '<script nonce="n">var p="/_next/";</script>' +
+      '<a href="/checks/_next/no">x</a><img src="/logo.png"/>';
+    expect(nextUrls(html)).toEqual([
+      "/_next/image?url=%2Fa.png&w=128",
+      "/_next/image?url=%2Fa.png&w=64",
+      "/_next/static/chunks/a.js",
+      "/_next/static/chunks/b.js",
+      "/_next/static/media/f.woff2",
+    ]);
+  });
+});
+
+describe("the path guard probe, against the real front server", () => {
+  let server: http.Server;
+  let base = "";
+  let reference: Awaited<ReturnType<typeof request>>;
+  const reached: string[] = [];
+
+  beforeAll(async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json({ maintenance: false })),
+    );
+    const { middleware } = await import("@/middleware");
+    const sent = middleware(new NextRequest("https://vulnradar.dev/landing"));
+    // A page answer carrying what the middleware sends, as /landing does.
+    server = createFrontServer(
+      () => (req, res) => {
+        reached.push(req.url ?? "");
+        for (const [name, value] of sent.headers) {
+          if (!name.startsWith("x-middleware-")) res.setHeader(name, value);
+        }
+        res.end("page");
+      },
+      {},
+    );
+    await new Promise<void>((resolve) =>
+      server.listen(0, "127.0.0.1", resolve),
+    );
+    base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    reference = await request(base, { path: "/landing" });
+  });
+
+  afterAll(async () => {
+    vi.unstubAllGlobals();
+    server.closeAllConnections();
+    await new Promise((resolve) => server.close(resolve));
+  });
+
+  it("passes every guarded path's answer", async () => {
+    for (const path of GUARDED_PATHS) {
+      const res = await request(base, { path });
+      expect(checkGuardAnswer(res, reference), path).toMatchObject({
+        ok: true,
+      });
+    }
+    expect(reached).not.toContain(GUARDED_PATHS[0]);
+  });
+
+  it("sees the unguarded paths reach Next", async () => {
+    for (const path of UNGUARDED_PATHS) {
+      const res = await request(base, { path });
+      expect(isGuardAnswer(res), path).toBe(false);
+      expect(reached.at(-1)).toBe(path);
+    }
+  });
+
+  it("fails a page answer, and a guard answer whose headers drifted", async () => {
+    expect(checkGuardAnswer(reference, reference).ok).toBe(false);
+    const guarded = await request(base, { path: "/_next/zzz" });
+    const drifted = {
+      ...reference,
+      rawHeaders: reference.rawHeaders.map((v) =>
+        v === "DENY" ? "SAMEORIGIN" : v,
+      ),
+    };
+    expect(checkGuardAnswer(guarded, drifted)).toMatchObject({
+      ok: false,
+      message: expect.stringContaining("x-frame-options"),
+    });
+    const cached = {
+      ...guarded,
+      rawHeaders: guarded.rawHeaders.map((v) =>
+        v === "no-store" ? "max-age=60" : v,
+      ),
+    };
+    expect(checkGuardAnswer(cached, reference).ok).toBe(false);
   });
 });
