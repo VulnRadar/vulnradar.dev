@@ -223,6 +223,17 @@ describe("buildOpenApiSpec", () => {
     expect(spec.security).toEqual([{ apiKey: [] }]);
   });
 
+  // The document describes the hosted service, which runs over HTTPS, where
+  // the session cookie carries the __Host- prefix. A spec consumer sending
+  // the plain name is signed out.
+  it("names the session cookie as production sets it", () => {
+    const cookie = spec.components.securitySchemes.cookieAuth;
+    expect(cookie.in).toBe("cookie");
+    expect(cookie.name).toBe("__Host-vulnradar_session");
+    expect(cookie.description).toMatch(/without HTTPS/);
+    expect(cookie.description).toContain("vulnradar_session");
+  });
+
   it("has no broken $refs: every $ref resolves within the document", () => {
     const refs: string[] = [];
     const walk = (v: any) => {

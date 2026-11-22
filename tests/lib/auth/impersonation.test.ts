@@ -88,8 +88,12 @@ const cookieStore = {
     cookieState.set(name, value);
     cookieOptions.set(name, opts ?? {});
   }),
-  delete: vi.fn((name: string) => {
-    cookieState.delete(name);
+  // Over HTTPS an auth cookie is expired with its attributes spelled out
+  // (lib/auth/cookie-names.ts deleteAuthCookie), so both forms reach here.
+  delete: vi.fn((nameOrOptions: string | { name: string }) => {
+    cookieState.delete(
+      typeof nameOrOptions === "string" ? nameOrOptions : nameOrOptions.name,
+    );
   }),
 };
 
@@ -102,6 +106,7 @@ const { startImpersonation, stopImpersonation } =
 const { hashSessionId } = await import("@/lib/auth/auth");
 const { invalidateSettingsCache } = await import("@/lib/config/runtime-config");
 const { AUTH_SESSION_COOKIE_NAME } = await import("@/lib/config/constants");
+const { sessionCookieName } = await import("@/lib/auth/cookie-names");
 
 /**
  * The cookie holds the raw bearer token; sessions.id holds its sha256
@@ -117,7 +122,7 @@ function seedAdminSession(sessionToken: string, remainingMs = 60 * 60 * 1000) {
     expires_at: new Date(Date.now() + remainingMs).toISOString(),
     impersonated_by: null,
   };
-  cookieState.set(AUTH_SESSION_COOKIE_NAME, sessionToken);
+  cookieState.set(sessionCookieName(), sessionToken);
 }
 
 beforeEach(() => {
@@ -376,5 +381,82 @@ describe("stopImpersonation", () => {
       expect(result.ok).toBe(false);
       expect(cookieState.get("vr_locale")).toBe("fr");
     });
+  });
+});
+
+/**
+ * Over HTTPS both cookies carry the __Host- prefix, so a sibling subdomain
+ * cannot plant either one. The plain names are never read there.
+ */
+describe("impersonation over HTTPS", () => {
+  beforeEach(() => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("ALLOW_INSECURE_HTTP", "");
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("start writes both cookies under the prefixed names", async () => {
+    seedAdminSession("admin-sess");
+    expect(cookieState.has("__Host-vulnradar_session")).toBe(true);
+
+    const result = await startImpersonation(1, 2);
+
+    expect(result.ok).toBe(true);
+    const impToken = cookieState.get("__Host-vulnradar_session");
+    expect(impToken).toBeDefined();
+    expect(impToken).not.toBe("admin-sess");
+    expect(cookieState.get("__Host-imp_return_session")).toBe("admin-sess");
+    expect(cookieState.has(AUTH_SESSION_COOKIE_NAME)).toBe(false);
+    expect(cookieState.has("imp_return_session")).toBe(false);
+    for (const name of [
+      "__Host-vulnradar_session",
+      "__Host-imp_return_session",
+    ]) {
+      expect(cookieOptions.get(name)).toMatchObject({
+        secure: true,
+        path: "/",
+      });
+      expect(cookieOptions.get(name)).not.toHaveProperty("domain");
+    }
+  });
+
+  it("stop restores the admin under the prefixed name and expires the parked one", async () => {
+    seedAdminSession("admin-sess");
+    await startImpersonation(1, 2);
+    cookieStore.delete.mockClear();
+
+    const result = await stopImpersonation();
+
+    expect(result.ok).toBe(true);
+    expect(cookieState.get("__Host-vulnradar_session")).toBe("admin-sess");
+    expect(cookieOptions.get("__Host-vulnradar_session")).toMatchObject({
+      secure: true,
+      path: "/",
+    });
+    expect(cookieState.has("__Host-imp_return_session")).toBe(false);
+    // A browser ignores a __Host- expiry that is not Secure with Path=/.
+    expect(cookieStore.delete).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: "__Host-imp_return_session",
+        secure: true,
+        path: "/",
+      }),
+    );
+  });
+
+  // The planting case: a subdomain sets a plain imp_return_session holding a
+  // token it wants restored. Stop must not see it.
+  it("stop ignores a plain-named parked cookie", async () => {
+    seedAdminSession("admin-sess");
+    await startImpersonation(1, 2);
+    cookieState.delete("__Host-imp_return_session");
+    cookieState.set("imp_return_session", "planted");
+
+    const result = await stopImpersonation();
+
+    expect(result.ok).toBe(false);
+    expect(cookieState.get("__Host-vulnradar_session")).not.toBe("planted");
   });
 });

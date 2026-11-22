@@ -1202,3 +1202,132 @@ describe("middleware: registry maintenance for anonymous pages", () => {
     expect(configClient).toHaveBeenCalledTimes(1);
   });
 });
+
+/**
+ * Over HTTPS the session cookie is __Host-vulnradar_session. Without the
+ * prefix a taken-over or hostile sibling subdomain could set vulnradar_session
+ * for the parent domain and sign a visitor into the attacker's session. 4.0.0
+ * signs everyone out once rather than reading the old name for a release,
+ * because a reader that falls back to it keeps that hole open.
+ */
+describe("middleware: the session cookie over HTTPS", () => {
+  const secure = () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("ALLOW_INSECURE_HTTP", "");
+  };
+  const setCookieFor = (res: Response, name: string) =>
+    res.headers.getSetCookie().find((c) => c.startsWith(`${name}=`));
+
+  it("treats a request carrying only the plain cookie as signed out", () => {
+    secure();
+    const page = middleware(
+      makeRequest("/history", { cookie: "vulnradar_session=planted" }),
+    );
+    expect(page.headers.get("location")).toContain("/login");
+
+    const api = middleware(
+      makeRequest("/api/v3/history", { cookie: "vulnradar_session=planted" }),
+    );
+    expect(api.status).toBe(401);
+  });
+
+  it("expires the plain cookie on the response that saw it", () => {
+    secure();
+    const res = middleware(
+      makeRequest("/history", { cookie: "vulnradar_session=planted" }),
+    );
+    const cleared = setCookieFor(res, "vulnradar_session");
+    expect(cleared).toMatch(/^vulnradar_session=;/);
+    expect(cleared).toContain("Path=/");
+    expect(cleared).toContain("Max-Age=0");
+    expect(cleared).toContain("Secure");
+  });
+
+  it("expires a plain parked admin cookie too", () => {
+    secure();
+    const res = middleware(
+      makeRequest("/landing", { cookie: "imp_return_session=planted" }),
+    );
+    expect(setCookieFor(res, "imp_return_session")).toMatch(
+      /^imp_return_session=;.*Max-Age=0/,
+    );
+  });
+
+  it("passes a request carrying the prefixed cookie", () => {
+    secure();
+    const page = middleware(
+      makeRequest("/history", { cookie: "__Host-vulnradar_session=abc123" }),
+    );
+    expect(page.headers.get("location")).toBeNull();
+    const api = middleware(
+      makeRequest("/api/v3/history", {
+        cookie: "__Host-vulnradar_session=abc123",
+      }),
+    );
+    expect(api.status).not.toBe(401);
+    expect(api.headers.getSetCookie()).toEqual([]);
+  });
+
+  it("expires only the plain cookie when both are present", () => {
+    secure();
+    const res = middleware(
+      makeRequest("/history", {
+        cookie: "vulnradar_session=planted; __Host-vulnradar_session=abc123",
+      }),
+    );
+    expect(res.headers.get("location")).toBeNull();
+    const setCookies = res.headers.getSetCookie();
+    expect(setCookies).toHaveLength(1);
+    expect(setCookies[0]).toMatch(/^vulnradar_session=;/);
+  });
+
+  // ALLOW_INSECURE_HTTP=1 and development run without TLS, where a browser
+  // would drop a Secure cookie, so the plain name is the session cookie there.
+  it("keeps the plain name as the session cookie without HTTPS", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("ALLOW_INSECURE_HTTP", "1");
+    const res = middleware(
+      makeRequest("/history", { cookie: "vulnradar_session=abc123" }),
+    );
+    expect(res.headers.get("location")).toBeNull();
+    expect(res.headers.getSetCookie()).toEqual([]);
+  });
+});
+
+/**
+ * SECURITY_ALLOW_NON_BROWSER_API=1 turns the CSRF check off for curl-based
+ * testing, and only outside production. The only guard on the production
+ * half used to be a source regex that `&&` changed to `||` would still
+ * satisfy, which would have turned CSRF off in production for anyone who had
+ * copied the variable into their environment.
+ */
+describe("middleware: the non-browser CSRF bypass is development only", () => {
+  const originlessWrite = () =>
+    makeRequest("/api/v3/history", {
+      method: "POST",
+      cookie: "vulnradar_session=abc123; __Host-vulnradar_session=abc123",
+    });
+
+  it("still refuses a write with no Origin in production", async () => {
+    vi.stubEnv("SECURITY_ALLOW_NON_BROWSER_API", "1");
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("ALLOW_INSECURE_HTTP", "");
+    const res = middleware(originlessWrite());
+    expect(res.status).toBe(403);
+    expect((await res.json()).code).toBe("CSRF_REJECTED");
+  });
+
+  it("lets the same write past the CSRF step outside production", () => {
+    vi.stubEnv("SECURITY_ALLOW_NON_BROWSER_API", "1");
+    vi.stubEnv("NODE_ENV", "test");
+    expect(middleware(originlessWrite()).status).not.toBe(403);
+  });
+
+  it("refuses it outside production when the variable is unset", async () => {
+    vi.stubEnv("SECURITY_ALLOW_NON_BROWSER_API", "");
+    vi.stubEnv("NODE_ENV", "test");
+    const res = middleware(originlessWrite());
+    expect(res.status).toBe(403);
+    expect((await res.json()).code).toBe("CSRF_REJECTED");
+  });
+});

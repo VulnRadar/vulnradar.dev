@@ -23,13 +23,14 @@
 import { cookies } from "next/headers";
 import { randomBytes } from "node:crypto";
 import pool from "@/lib/database/db";
-import { AUTH_SESSION_COOKIE_NAME } from "@/lib/config/constants";
 import { STAFF_ROLE_HIERARCHY } from "@/lib/config/client-constants";
-import {
-  hashSessionId,
-  IMPERSONATION_RETURN_COOKIE as RETURN_SESSION_COOKIE,
-} from "@/lib/auth/auth";
+import { hashSessionId } from "@/lib/auth/auth";
 import { cookiesRequireHttps } from "@/lib/auth/cookie-secure";
+import {
+  deleteAuthCookie,
+  impersonationReturnCookieName,
+  sessionCookieName,
+} from "@/lib/auth/cookie-names";
 import { getSetting } from "@/lib/config/runtime-config";
 import {
   LOCALE_COOKIE,
@@ -77,7 +78,7 @@ export async function startImpersonation(
   // (see createSession in lib/auth/auth.ts, AUDIT-012#auth-07). Every lookup
   // and delete in this file therefore hashes the cookie value first, and
   // every cookie write stores the raw token.
-  const currentSessionToken = cookieStore.get(AUTH_SESSION_COOKIE_NAME)?.value;
+  const currentSessionToken = cookieStore.get(sessionCookieName())?.value;
   if (!currentSessionToken) {
     return { ok: false, error: "No active admin session." };
   }
@@ -113,8 +114,12 @@ export async function startImpersonation(
     path: "/",
     maxAge,
   };
-  cookieStore.set(AUTH_SESSION_COOKIE_NAME, sessionToken, cookieOpts);
-  cookieStore.set(RETURN_SESSION_COOKIE, currentSessionToken, cookieOpts);
+  cookieStore.set(sessionCookieName(), sessionToken, cookieOpts);
+  cookieStore.set(
+    impersonationReturnCookieName(),
+    currentSessionToken,
+    cookieOpts,
+  );
 
   return { ok: true, targetEmail: target.email };
 }
@@ -124,11 +129,13 @@ export type StopImpersonationResult =
 
 export async function stopImpersonation(): Promise<StopImpersonationResult> {
   const cookieStore = await cookies();
-  const currentSessionToken = cookieStore.get(AUTH_SESSION_COOKIE_NAME)?.value;
-  const returnSessionToken = cookieStore.get(RETURN_SESSION_COOKIE)?.value;
+  const currentSessionToken = cookieStore.get(sessionCookieName())?.value;
+  const returnSessionToken = cookieStore.get(
+    impersonationReturnCookieName(),
+  )?.value;
 
   if (!currentSessionToken || !returnSessionToken) {
-    cookieStore.delete(RETURN_SESSION_COOKIE);
+    deleteAuthCookie(cookieStore, impersonationReturnCookieName());
     return { ok: false, error: "Not currently impersonating." };
   }
 
@@ -140,7 +147,7 @@ export async function stopImpersonation(): Promise<StopImpersonationResult> {
     [hashSessionId(currentSessionToken)],
   );
   if (!currentRes.rows[0]?.impersonated_by) {
-    cookieStore.delete(RETURN_SESSION_COOKIE);
+    deleteAuthCookie(cookieStore, impersonationReturnCookieName());
     return { ok: false, error: "Not currently impersonating." };
   }
 
@@ -169,7 +176,7 @@ export async function stopImpersonation(): Promise<StopImpersonationResult> {
   await pool.query("DELETE FROM sessions WHERE id = $1", [
     hashSessionId(currentSessionToken),
   ]);
-  cookieStore.delete(RETURN_SESSION_COOKIE);
+  deleteAuthCookie(cookieStore, impersonationReturnCookieName());
 
   // A language picked while impersonating lands only in this cookie (see
   // PUT /account/language), so it has to end with the impersonation.
@@ -186,7 +193,7 @@ export async function stopImpersonation(): Promise<StopImpersonationResult> {
   }
 
   if (!returnStillValid) {
-    cookieStore.delete(AUTH_SESSION_COOKIE_NAME);
+    deleteAuthCookie(cookieStore, sessionCookieName());
     return {
       ok: false,
       error: "Your admin session expired. Please log in again.",
@@ -206,7 +213,7 @@ export async function stopImpersonation(): Promise<StopImpersonationResult> {
       cookieMaxAgeDays * 24 * 60 * 60,
     ),
   );
-  cookieStore.set(AUTH_SESSION_COOKIE_NAME, returnSessionToken, {
+  cookieStore.set(sessionCookieName(), returnSessionToken, {
     httpOnly: true,
     secure: cookiesRequireHttps(),
     sameSite: "lax",

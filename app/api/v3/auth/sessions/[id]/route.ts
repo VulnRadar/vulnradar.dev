@@ -6,7 +6,7 @@ import {
   deleteSessionById,
   hashSessionId,
 } from "@/lib/auth";
-import { AUTH_SESSION_COOKIE_NAME } from "@/lib/config/constants";
+import { sessionCookieName } from "@/lib/auth/cookie-names";
 import { ApiResponse, withErrorHandling } from "@/lib/api/api-utils";
 
 /**
@@ -48,9 +48,7 @@ export const DELETE = withErrorHandling(
     }
 
     const cookieStore = await cookies();
-    const currentSessionToken = cookieStore.get(
-      AUTH_SESSION_COOKIE_NAME,
-    )?.value;
+    const currentSessionToken = cookieStore.get(sessionCookieName())?.value;
     // target.id is the stored id, which is the digest of the cookie's bearer
     // token, so the cookie has to be hashed before the two can be compared
     // (AUDIT-012#auth-07).

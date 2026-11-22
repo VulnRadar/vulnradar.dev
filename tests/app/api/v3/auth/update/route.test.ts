@@ -1,5 +1,13 @@
 import { dataUrl, realPng } from "../../../../../lib/uploads/_avatar-fixtures";
-import { describe, it, expect, beforeAll, beforeEach, vi } from "vitest";
+import {
+  describe,
+  it,
+  expect,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  vi,
+} from "vitest";
 import { NextRequest } from "next/server";
 import {
   makeCookieStore,
@@ -195,6 +203,7 @@ vi.mock("@/lib/email/email", async (importOriginal) => {
 const { hashPassword } = await import("@/lib/auth/password-hash");
 const { invalidateSettingsCache } = await import("@/lib/config/runtime-config");
 const { AUTH_SESSION_COOKIE_NAME } = await import("@/lib/config/constants");
+const { sessionCookieName } = await import("@/lib/auth/cookie-names");
 const { PATCH } = await import("@/app/api/v3/auth/update/route");
 
 const CURRENT_PASSWORD = "Existing-Password-42!";
@@ -216,7 +225,7 @@ function updateRequest(body: unknown) {
 }
 
 function logIn(userId = 7) {
-  cookieState.set(AUTH_SESSION_COOKIE_NAME, "session-1");
+  cookieState.set(sessionCookieName(), "session-1");
   sessionRow = defaultSessionRow({
     user_id: userId,
     email: "user@example.com",
@@ -1041,5 +1050,57 @@ describe("PATCH /api/v3/auth/update", () => {
     expect(emailUpdateCalls).toHaveLength(0);
     expect(avatarUpdateCalls).toHaveLength(0);
     expect(passwordUpdateCalls).toHaveLength(0);
+  });
+});
+
+/**
+ * The session swap after a password or email change writes the cookie on the
+ * response itself. Over HTTPS that has to be the __Host- name, or the caller
+ * is signed out by the change that was meant to keep them signed in.
+ */
+describe("PATCH /api/v3/auth/update over HTTPS", () => {
+  beforeEach(() => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("ALLOW_INSECURE_HTTP", "");
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  const sessionSetCookie = (res: Response) =>
+    res.headers
+      .getSetCookie()
+      .filter((c) => /^(__Host-)?vulnradar_session=/.test(c));
+
+  it("swaps in the new session under the prefixed name on a password change", async () => {
+    logIn(7);
+    const res = await PATCH(
+      updateRequest({
+        newPassword: "Another-Strong-Password-9!",
+        currentPassword: CURRENT_PASSWORD,
+      }),
+    );
+    expect(res.status).toBe(200);
+    const written = sessionSetCookie(res);
+    expect(written).toHaveLength(1);
+    expect(written[0]).toMatch(/^__Host-vulnradar_session=[0-9a-f]{64};/);
+    expect(written[0]).toContain("Path=/");
+    expect(written[0]).toContain("Secure");
+    expect(written[0].toLowerCase()).not.toContain("domain=");
+  }, 15_000);
+
+  it("swaps in the new session under the prefixed name on an email change", async () => {
+    logIn(7);
+    const res = await PATCH(
+      updateRequest({
+        email: "new-address@example.com",
+        currentPassword: CURRENT_PASSWORD,
+      }),
+    );
+    expect(res.status).toBe(200);
+    const written = sessionSetCookie(res);
+    expect(written).toHaveLength(1);
+    expect(written[0]).toMatch(/^__Host-vulnradar_session=[0-9a-f]{64};/);
+    expect(written[0]).toContain("Secure");
   });
 });

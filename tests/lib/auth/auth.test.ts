@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 /**
  * Tests for session IP binding (checkSessionIpBinding / getSession) plus a
@@ -87,8 +87,12 @@ const cookieStore = {
   set: vi.fn((name: string, value: string) => {
     cookieState.set(name, value);
   }),
-  delete: vi.fn((name: string) => {
-    cookieState.delete(name);
+  // Over HTTPS an auth cookie is expired with its attributes spelled out
+  // (lib/auth/cookie-names.ts deleteAuthCookie), so both forms reach here.
+  delete: vi.fn((nameOrOptions: string | { name: string }) => {
+    cookieState.delete(
+      typeof nameOrOptions === "string" ? nameOrOptions : nameOrOptions.name,
+    );
   }),
 };
 
@@ -117,6 +121,7 @@ vi.mock("@/lib/notifications/notifications", () => ({
 const {
   getSession,
   createSession,
+  destroySession,
   checkSessionIpBinding,
   createUser,
   createOAuthUser,
@@ -792,5 +797,95 @@ describe("deleteSessionById", () => {
     deleteByIdAndUserRowCount = 0;
     const ok = await deleteSessionById(7, "sess-not-mine");
     expect(ok).toBe(false);
+  });
+});
+
+/**
+ * Over HTTPS the session cookie is __Host-vulnradar_session, which a browser
+ * accepts only from this exact host. The plain name is what a sibling
+ * subdomain could plant, so it is never read there: 4.0.0 signs everyone out
+ * once instead of falling back to it.
+ */
+describe("the session cookie over HTTPS", () => {
+  beforeEach(() => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("ALLOW_INSECURE_HTTP", "");
+    // An earlier case pins get() to one value; this block needs the jar.
+    cookieStore.get.mockReset();
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("createSession writes the prefixed name, Secure, at Path=/", async () => {
+    const token = await createSession(7, "203.0.113.5", "test-ua");
+    expect(cookieStore.set).toHaveBeenCalledWith(
+      "__Host-vulnradar_session",
+      token,
+      expect.objectContaining({
+        httpOnly: true,
+        secure: true,
+        sameSite: "lax",
+        path: "/",
+      }),
+    );
+    expect(cookieStore.set).not.toHaveBeenCalledWith(
+      AUTH_SESSION_COOKIE_NAME,
+      expect.anything(),
+      expect.anything(),
+    );
+    expect(cookieStore.set).toHaveBeenCalledWith(
+      "__Host-vulnradar_session",
+      token,
+      expect.not.objectContaining({ domain: expect.anything() }),
+    );
+  });
+
+  it("getSession treats a plain-named cookie as signed out", async () => {
+    cookieState.set(AUTH_SESSION_COOKIE_NAME, "planted");
+    sessionRow = {
+      user_id: 666,
+      expires_at: new Date(Date.now() + 60_000).toISOString(),
+      ip_address: null,
+      email: "attacker@example.com",
+      name: "Attacker",
+      tos_accepted_at: null,
+      disabled_at: null,
+      role: "user",
+    };
+    expect(await getSession()).toBeNull();
+    expect(queries.some((q) => q.sql.includes("FROM sessions s"))).toBe(false);
+  });
+
+  it("getSession reads the prefixed cookie", async () => {
+    cookieState.set("__Host-vulnradar_session", "session-1");
+    sessionRow = {
+      user_id: 42,
+      expires_at: new Date(Date.now() + 60_000).toISOString(),
+      ip_address: null,
+      email: "user@example.com",
+      name: "User",
+      tos_accepted_at: null,
+      disabled_at: null,
+      role: "user",
+    };
+    expect((await getSession())?.userId).toBe(42);
+  });
+
+  // A browser ignores a __Host- expiry that is not Secure with Path=/, and
+  // Next's delete(name) writes no Secure, so sign-out spells it out.
+  it("destroySession expires both cookies with the attributes a browser accepts", async () => {
+    cookieState.set("__Host-vulnradar_session", "session-1");
+    cookieState.set("__Host-imp_return_session", "admin-1");
+    await destroySession();
+    for (const name of [
+      "__Host-vulnradar_session",
+      "__Host-imp_return_session",
+    ]) {
+      expect(cookieStore.delete).toHaveBeenCalledWith(
+        expect.objectContaining({ name, secure: true, path: "/", maxAge: 0 }),
+      );
+      expect(cookieState.has(name)).toBe(false);
+    }
   });
 });

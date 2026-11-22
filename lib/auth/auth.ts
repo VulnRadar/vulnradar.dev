@@ -7,10 +7,7 @@ import {
 import { randomBytes, createHash } from "node:crypto";
 import { hashPassword, needsRehash } from "@/lib/auth/password-hash";
 import pool from "@/lib/database/db";
-import {
-  AUTH_SESSION_COOKIE_NAME,
-  AUTH_CLEANUP_INTERVAL,
-} from "@/lib/config/constants";
+import { AUTH_CLEANUP_INTERVAL } from "@/lib/config/constants";
 import {
   getClientIp,
   getUserAgent,
@@ -20,9 +17,13 @@ import { getSetting, getSettings } from "@/lib/config/runtime-config";
 import { sendNotificationEmail } from "@/lib/notifications/notifications";
 import { newLoginEmail, isEmailConfigured } from "@/lib/email/email";
 import { cookiesRequireHttps } from "@/lib/auth/cookie-secure";
+import {
+  deleteAuthCookie,
+  impersonationReturnCookieName,
+  sessionCookieName,
+} from "@/lib/auth/cookie-names";
 import { logError } from "@/lib/logging/log";
 
-const SESSION_COOKIE = AUTH_SESSION_COOKIE_NAME;
 const CLEANUP_INTERVAL = AUTH_CLEANUP_INTERVAL;
 
 let lastCleanupTime = 0;
@@ -115,7 +116,7 @@ export async function createSession(
   );
 
   const cookieStore = await cookies();
-  cookieStore.set(SESSION_COOKIE, sessionToken, {
+  cookieStore.set(sessionCookieName(), sessionToken, {
     httpOnly: true,
     secure: cookiesRequireHttps(),
     sameSite: "lax",
@@ -169,7 +170,7 @@ function clearSessionCookie(
   cookieStore: Awaited<ReturnType<typeof cookies>>,
 ): void {
   try {
-    cookieStore.delete(SESSION_COOKIE);
+    deleteAuthCookie(cookieStore, sessionCookieName());
   } catch {
     // Read-only cookie store (server component render); see above.
   }
@@ -196,7 +197,7 @@ export async function getSession(): Promise<{
   }
 
   const cookieStore = await cookies();
-  const sessionToken = cookieStore.get(SESSION_COOKIE)?.value;
+  const sessionToken = cookieStore.get(sessionCookieName())?.value;
 
   if (!sessionToken) return null;
 
@@ -376,7 +377,7 @@ async function notifySessionIpMismatch(params: {
  */
 export async function revokeOtherSessions(userId: number): Promise<void> {
   const cookieStore = await cookies();
-  const sessionToken = cookieStore.get(SESSION_COOKIE)?.value;
+  const sessionToken = cookieStore.get(sessionCookieName())?.value;
   const keep = sessionToken ? hashSessionId(sessionToken) : null;
   await pool.query(
     keep
@@ -389,22 +390,16 @@ export async function revokeOtherSessions(userId: number): Promise<void> {
 
 export async function destroySession(): Promise<void> {
   const cookieStore = await cookies();
-  const sessionToken = cookieStore.get(SESSION_COOKIE)?.value;
+  const sessionToken = cookieStore.get(sessionCookieName())?.value;
 
   if (sessionToken) {
     await pool.query("DELETE FROM sessions WHERE id = $1", [
       hashSessionId(sessionToken),
     ]);
-    cookieStore.delete(SESSION_COOKIE);
+    deleteAuthCookie(cookieStore, sessionCookieName());
   }
   await destroyParkedAdminSession();
 }
-
-/**
- * The cookie lib/auth/impersonation.ts parks the admin's own session token in
- * while they act as someone else. It holds a raw bearer token.
- */
-export const IMPERSONATION_RETURN_COOKIE = "imp_return_session";
 
 /**
  * End the admin session parked by an impersonation, if this browser holds
@@ -417,12 +412,12 @@ export const IMPERSONATION_RETURN_COOKIE = "imp_return_session";
  */
 export async function destroyParkedAdminSession(): Promise<void> {
   const cookieStore = await cookies();
-  const returnToken = cookieStore.get(IMPERSONATION_RETURN_COOKIE)?.value;
+  const returnToken = cookieStore.get(impersonationReturnCookieName())?.value;
   if (!returnToken) return;
   await pool.query("DELETE FROM sessions WHERE id = $1", [
     hashSessionId(returnToken),
   ]);
-  cookieStore.delete(IMPERSONATION_RETURN_COOKIE);
+  deleteAuthCookie(cookieStore, impersonationReturnCookieName());
 }
 
 export const FIRST_ACCOUNT_LOCK = "users:first-account-role";

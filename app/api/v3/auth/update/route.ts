@@ -26,14 +26,12 @@ import {
   withErrorHandling,
 } from "@/lib/api/api-utils";
 import { getClientIp, getUserAgent } from "@/lib/api/request-utils";
-import {
-  AUTH_SESSION_COOKIE_NAME,
-  ERROR_MESSAGES,
-} from "@/lib/config/constants";
+import { ERROR_MESSAGES } from "@/lib/config/constants";
 import { getSetting } from "@/lib/config/runtime-config";
 import { sendEmailVerification } from "@/lib/auth/email-verification";
 import { refuseWhileImpersonating } from "@/lib/auth/impersonation-guard";
 import { cookiesRequireHttps } from "@/lib/auth/cookie-secure";
+import { sessionCookieName } from "@/lib/auth/cookie-names";
 
 /**
  * The re-authentication an email or password change has to pass, or the
@@ -521,7 +519,7 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
       // seconds) so this matches what createSession sets — a hardcoded
       // literal here would drift from the admin-configured value.
       const sessionMaxAgeDays = await getSetting("SESSION_MAX_AGE_DAYS");
-      response.cookies.set(AUTH_SESSION_COOKIE_NAME, newSessionId, {
+      response.cookies.set(sessionCookieName(), newSessionId, {
         httpOnly: true,
         secure: cookiesRequireHttps(),
         sameSite: "lax",
@@ -564,7 +562,7 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
         sessionInvalidated: true,
       });
       const sessionMaxAgeDays = await getSetting("SESSION_MAX_AGE_DAYS");
-      response.cookies.set(AUTH_SESSION_COOKIE_NAME, newSessionId, {
+      response.cookies.set(sessionCookieName(), newSessionId, {
         httpOnly: true,
         secure: cookiesRequireHttps(),
         sameSite: "lax",

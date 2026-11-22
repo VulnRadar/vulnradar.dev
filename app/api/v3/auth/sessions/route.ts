@@ -7,7 +7,7 @@ import {
   hashSessionId,
 } from "@/lib/auth";
 import { destroyParkedAdminSession } from "@/lib/auth/auth";
-import { AUTH_SESSION_COOKIE_NAME } from "@/lib/config/constants";
+import { sessionCookieName } from "@/lib/auth/cookie-names";
 import { ApiResponse, withErrorHandling } from "@/lib/api/api-utils";
 import { summarizeUserAgent } from "@/lib/auth/user-agent-summary";
 import pool from "@/lib/database/db";
@@ -37,7 +37,7 @@ export const GET = withErrorHandling(async () => {
   }
 
   const cookieStore = await cookies();
-  const currentSessionId = cookieStore.get(AUTH_SESSION_COOKIE_NAME)?.value;
+  const currentSessionId = cookieStore.get(sessionCookieName())?.value;
 
   const sessions = await listUserSessions(session.userId);
 
@@ -79,13 +79,12 @@ export const DELETE = withErrorHandling(async () => {
   // browser goes too (see destroyParkedAdminSession).
   await destroyParkedAdminSession();
 
-  // clear the actual session cookie. The
-  // previous code used the literal "session" name, which doesn't match
-  // the cookie set by `createSession` (default `vulnradar_session`).
-  // Use the cookie store directly to clear the correct cookie with
-  // the same options used at creation.
+  // Clear the session cookie with the options createSession set it with: the
+  // previous code used the literal name "session", which matched nothing,
+  // and over HTTPS the cookie is __Host- prefixed, which a browser only
+  // accepts an expiry for when it is Secure with Path=/.
   const cookieStore = await cookies();
-  cookieStore.set(AUTH_SESSION_COOKIE_NAME, "", {
+  cookieStore.set(sessionCookieName(), "", {
     httpOnly: true,
     secure: cookiesRequireHttps(),
     sameSite: "lax",

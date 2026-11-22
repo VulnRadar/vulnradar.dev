@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
 import {
   makeCookieStore,
   makeHeaderStore,
@@ -207,5 +207,66 @@ describe("DELETE /api/v3/auth/sessions", () => {
     expect(res.status).toBe(200);
     expect(sessionByIdDeleteCalls).toEqual([[hashSessionId("admin-token")]]);
     expect(cookieState.has("imp_return_session")).toBe(false);
+  });
+});
+
+/**
+ * "Sign out everywhere" clears the cookie this browser holds. Over HTTPS that
+ * is the __Host- one, and a browser only takes an expiry for it that is Secure
+ * with Path=/.
+ */
+describe("DELETE /api/v3/auth/sessions over HTTPS", () => {
+  beforeEach(() => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("ALLOW_INSECURE_HTTP", "");
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+  });
+
+  it("reads and clears the prefixed session cookie", async () => {
+    const set = vi.spyOn(cookieStore, "set");
+    cookieState.set("__Host-vulnradar_session", "session-1");
+    sessionRow = defaultSessionRow({ user_id: 33 });
+
+    const res = await DELETE();
+
+    expect(res.status).toBe(200);
+    expect(sessionsDeleteCalls).toEqual([[33]]);
+    expect(set).toHaveBeenCalledWith(
+      "__Host-vulnradar_session",
+      "",
+      expect.objectContaining({ secure: true, path: "/", maxAge: 0 }),
+    );
+    expect(cookieState.get("__Host-vulnradar_session")).toBe("");
+  });
+
+  it("treats a plain-named cookie as signed out", async () => {
+    cookieState.set(AUTH_SESSION_COOKIE_NAME, "planted");
+    sessionRow = defaultSessionRow({ user_id: 33 });
+
+    const res = await DELETE();
+
+    expect(res.status).toBe(401);
+    expect(sessionsDeleteCalls).toHaveLength(0);
+  });
+
+  it("expires the prefixed parked admin cookie", async () => {
+    const del = vi.spyOn(cookieStore, "delete");
+    cookieState.set("__Host-vulnradar_session", "imp-token");
+    cookieState.set("__Host-imp_return_session", "admin-token");
+    sessionRow = defaultSessionRow({ user_id: 33, impersonated_by: 7 });
+
+    await DELETE();
+
+    expect(sessionByIdDeleteCalls).toEqual([[hashSessionId("admin-token")]]);
+    expect(del).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: "__Host-imp_return_session",
+        secure: true,
+        path: "/",
+      }),
+    );
   });
 });

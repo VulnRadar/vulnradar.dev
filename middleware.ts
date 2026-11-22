@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse, type NextFetchEvent } from "next/server";
 import { PUBLIC_PATHS } from "./lib/config/public-paths";
-import { AUTH_SESSION_COOKIE_NAME, ROUTES, API } from "./lib/config/constants";
+import { ROUTES, API } from "./lib/config/constants";
+import {
+  deleteAuthCookie,
+  sessionCookieName,
+  unprefixedAuthCookieNames,
+} from "./lib/auth/cookie-names";
 import { SOCIAL_REDIRECTS } from "./lib/config/client-constants";
 import { CONFIG_API_SUPPORTED_VERSIONS } from "./lib/config/config-values";
 import { RETIRED_CHECK_REDIRECTS } from "./lib/seo/retired-checks";
@@ -731,8 +736,18 @@ export function middleware(request: NextRequest, event?: NextFetchEvent) {
   // AsyncLocalStorage to hand it over in (see lib/database/request-context.ts).
   // Minted before anything can answer, so every response carries it.
   const requestId = crypto.randomUUID();
-  const finish = (response: NextResponse) =>
-    applySecurityHeaders(response, nonce, requestId);
+  // Over HTTPS the session cookie is __Host- prefixed and the plain name is
+  // never read (lib/auth/cookie-names.ts). A browser signed in before 4.0.0
+  // still sends the plain one, so whatever answers this request expires it.
+  // One a sibling subdomain set with Domain= is out of this host's reach,
+  // which is why the plain name is never read rather than only cleared.
+  const unprefixed = unprefixedAuthCookieNames().filter((name) =>
+    request.cookies.has(name),
+  );
+  const finish = (response: NextResponse) => {
+    for (const name of unprefixed) deleteAuthCookie(response.cookies, name);
+    return applySecurityHeaders(response, nonce, requestId);
+  };
 
   // Normalize pathname: remove trailing slash except for root '/'
   const { pathname: rawPathname } = request.nextUrl;
@@ -885,7 +900,7 @@ export function middleware(request: NextRequest, event?: NextFetchEvent) {
     return response;
   };
 
-  const sessionCookie = request.cookies.get(AUTH_SESSION_COOKIE_NAME);
+  const sessionCookie = request.cookies.get(sessionCookieName());
 
   // Maintenance, before anything that could touch the app. Deliberately
   // ahead of the body-size and CSRF checks: a deployment in this state

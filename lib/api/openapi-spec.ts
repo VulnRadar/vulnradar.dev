@@ -4,6 +4,7 @@ import {
   AUTH_SESSION_COOKIE_NAME,
 } from "@/lib/config/constants";
 import { CONFIG_SUBDOMAIN_CACHE_TTL_HOURS } from "@/lib/config/config-values";
+import { HOST_COOKIE_PREFIX } from "@/lib/auth/cookie-names";
 import { FAILURE_KINDS } from "@/lib/scanner/failure-kinds";
 
 /**
@@ -1602,9 +1603,10 @@ export function buildOpenApiSpec(baseUrl: string): Record<string, unknown> {
         cookieAuth: {
           type: "apiKey",
           in: "cookie",
-          name: AUTH_SESSION_COOKIE_NAME,
-          description:
-            "A browser session cookie, set by signing in to the web app. These operations are session-only: an API key is not accepted.",
+          // The hosted service runs over HTTPS, so the document names the
+          // prefixed cookie (lib/auth/cookie-names.ts).
+          name: `${HOST_COOKIE_PREFIX}${AUTH_SESSION_COOKIE_NAME}`,
+          description: `A browser session cookie, set by signing in to the web app. These operations are session-only: an API key is not accepted. An install running without HTTPS drops the prefix and names it ${AUTH_SESSION_COOKIE_NAME}.`,
         },
       },
       responses: {
