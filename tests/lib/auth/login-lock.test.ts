@@ -118,6 +118,7 @@ describe("spendLoginTry", () => {
     const result = await spendLoginTry(" Owner@Example.com");
 
     expect(result.allowed).toBe(true);
+    expect(result.maxAttempts).toBe(ACCOUNT_CAP);
     expect(buckets.get(key)).toBe(1);
     expect(upserts()).toHaveLength(1);
     expect(upserts()[0].params[2]).toBe(ACCOUNT_CAP);

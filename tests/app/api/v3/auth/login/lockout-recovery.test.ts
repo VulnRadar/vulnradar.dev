@@ -430,7 +430,18 @@ describe("the account bucket is spent before the password is weighed", () => {
       );
     }
     await vi.waitFor(() => expect(mailedOwner()).toBe(1));
+    // The first mail can land before the second refusal has queued its own,
+    // so waiting for one proves nothing about a second. Give a wrongly sent
+    // second alert time to arrive before calling it one.
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(mailedOwner()).toBe(1);
     expect(rateLimits.get(alertKey)).toBe(1);
+    // It reports the account bucket's size, not the smaller per-IP cap.
+    const [alert] = vi
+      .mocked(sendEmail)
+      .mock.calls.map(([msg]) => msg as { to: string; text: string })
+      .filter((msg) => msg.to === OWNER_EMAIL);
+    expect(alert.text).toContain(`Failed attempts: ${ACCOUNT_CAP}\n`);
   }, 30_000);
 });
 

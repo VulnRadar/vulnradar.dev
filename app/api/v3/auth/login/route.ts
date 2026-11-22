@@ -9,7 +9,6 @@ import pool from "@/lib/database/db";
 import {
   checkRateLimit,
   resetRateLimit,
-  getRateLimit,
   RATE_LIMITS,
 } from "@/lib/rate-limiting/rate-limit";
 import { getSetting } from "@/lib/config/runtime-config";
@@ -81,11 +80,16 @@ async function getDummyHash(): Promise<string> {
  * addresses too, so whether anyone is mailed costs no extra round trip an
  * attacker could time. Entirely best-effort: a mail or database failure here
  * must never change the refusal the caller receives.
+ *
+ * `attempts` is the account bucket's size, the number of tries a full bucket
+ * means. It used to be the per-IP cap, which has been a fraction of it since
+ * the two buckets were sized apart, so the mail undercounted what happened.
  */
 async function alertOwnerOfLock(
   email: string,
   user: Awaited<ReturnType<typeof getUserByEmail>>,
   ip: string,
+  attempts: number,
 ): Promise<void> {
   try {
     const alertGate = await checkRateLimit({
@@ -94,14 +98,13 @@ async function alertOwnerOfLock(
       windowSeconds: 3600,
     });
     if (!alertGate.allowed || !user) return;
-    const { maxAttempts } = await getRateLimit("login");
     const userAgent = await getUserAgent();
     setImmediate(() => {
       sendNotificationEmail({
         userId: user.id,
         userEmail: user.email,
         type: "security",
-        emailContent: failedLoginAttemptsEmail(maxAttempts, ip, {
+        emailContent: failedLoginAttemptsEmail(attempts, ip, {
           ipAddress: ip,
           userAgent,
         }),
@@ -212,7 +215,7 @@ export const POST = withErrorHandling(async (request: Request) => {
       deviceCookie: lockedDevice,
     });
     if (!passes) {
-      await alertOwnerOfLock(email, user, ip);
+      await alertOwnerOfLock(email, user, ip, accountTry.maxAttempts);
       return ApiResponse.tooManyRequests(
         TOO_MANY_ATTEMPTS(
           "failed sign-in attempts",

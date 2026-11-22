@@ -96,16 +96,19 @@ async function resolveAccountLockLimit(): Promise<{
  * held only up to the per-IP cap times the attacker's addresses. One atomic
  * statement is what lets exactly the cap through however the requests
  * interleave. A correct password gives its try back by emptying the bucket.
+ *
+ * `maxAttempts` is the bucket's size, so a refusal means that many tries went
+ * by without a correct password; the lock alert reports it.
  */
 export async function spendLoginTry(email: string): Promise<{
   allowed: boolean;
   remaining: number;
   retryAfterSeconds: number;
+  maxAttempts: number;
 }> {
-  return checkRateLimit({
-    key: loginLockKey(email),
-    ...(await resolveAccountLockLimit()),
-  });
+  const limit = await resolveAccountLockLimit();
+  const spent = await checkRateLimit({ key: loginLockKey(email), ...limit });
+  return { ...spent, maxAttempts: limit.maxAttempts };
 }
 
 /**
