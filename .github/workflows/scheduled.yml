@@ -92,7 +92,7 @@ jobs:
           node scripts/ci/audit-report.mjs \
             --exceptions .github/audit-exceptions.json \
             --tree "root=$out/root.json" \
-            --report "$RUNNER_TEMP/report/report.md"
+            --report "$RUNNER_TEMP/report/audit.md"
 
       - name: Check the registry signatures of the tree
         if: always()
@@ -107,14 +107,14 @@ jobs:
             echo ""
             echo "### Registry signatures"
             echo ""
-          } >> "$RUNNER_TEMP/report/report.md"
+          } >> "$RUNNER_TEMP/report/audit.md"
           if summary=$(npm audit signatures 2>&1); then
-            echo "- every package has a verified signature." >> "$RUNNER_TEMP/report/report.md"
+            echo "- every package has a verified signature." >> "$RUNNER_TEMP/report/audit.md"
           else
             status=1
             echo "::error::npm audit signatures failed"
-            echo "- FAILED" >> "$RUNNER_TEMP/report/report.md"
-            printf '%s\n' "$summary" | head -20 | tr -cd '[:print:]\n' | sed 's/^/    /' >> "$RUNNER_TEMP/report/report.md"
+            echo "- FAILED" >> "$RUNNER_TEMP/report/audit.md"
+            printf '%s\n' "$summary" | head -20 | tr -cd '[:print:]\n' | sed 's/^/    /' >> "$RUNNER_TEMP/report/audit.md"
           fi
           exit "$status"
 
@@ -123,7 +123,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: report-audit
-          path: ${{ runner.temp }}/report/report.md
+          path: ${{ runner.temp }}/report/audit.md
           retention-days: 3
           if-no-files-found: warn
 
@@ -187,15 +187,15 @@ jobs:
             --node-index "$out/node-index.json" \
             --postgres-tags "$out/postgres-tags.json" \
             --prs "$out/prs.json" \
-            > "$RUNNER_TEMP/report/report.md"
-          cat "$RUNNER_TEMP/report/report.md" >> "$GITHUB_STEP_SUMMARY"
+            > "$RUNNER_TEMP/report/outdated.md"
+          cat "$RUNNER_TEMP/report/outdated.md" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload the report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: report-outdated
-          path: ${{ runner.temp }}/report/report.md
+          path: ${{ runner.temp }}/report/outdated.md
           retention-days: 3
           if-no-files-found: warn
 
@@ -380,7 +380,7 @@ jobs:
           # end the step before the report is written.
           set +e
           mkdir -p "$RUNNER_TEMP/report"
-          report="$RUNNER_TEMP/report/report.md"
+          report="$RUNNER_TEMP/report/image-scan.md"
           status=0
           {
             echo "### ghcr.io/vulnradar/vulnradar:latest"
@@ -416,7 +416,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: report-image-scan
-          path: ${{ runner.temp }}/report/report.md
+          path: ${{ runner.temp }}/report/image-scan.md
           retention-days: 3
           if-no-files-found: warn
 
@@ -449,7 +449,7 @@ jobs:
           # end the step before the report is written.
           set +e
           mkdir -p "$RUNNER_TEMP/report" "$RUNNER_TEMP/gitleaks"
-          report="$RUNNER_TEMP/report/report.md"
+          report="$RUNNER_TEMP/report/secrets-history.md"
           status=0
           docker run --rm --user "$(id -u):$(id -g)" \
             -e HOME=/tmp \
@@ -487,7 +487,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: report-secrets-history
-          path: ${{ runner.temp }}/report/report.md
+          path: ${{ runner.temp }}/report/secrets-history.md
           retention-days: 3
           if-no-files-found: warn
 
@@ -504,10 +504,16 @@ jobs:
     # script below is all there is, and it reads only the reports.
     steps:
       - name: Download the reports
+        # A pattern download puts a lone match straight into the folder and
+        # gives each of several matches a subfolder, so a daily run (one
+        # report) and a weekly run (four) would lay out differently. Every
+        # job names its report after itself and the download merges, so
+        # each report is reports/<job>.md whatever else ran.
         continue-on-error: true
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: report-*
+          merge-multiple: true
           path: ${{ runner.temp }}/reports
 
       - name: Edit each report's issue, or create it once
@@ -544,8 +550,8 @@ jobs:
               echo ""
               if [ "$id" = "live" ]; then
                 jq -r '.live.outputs.report // ""' <<< "$NEEDS" | tr -cd '[:print:]\n'
-              elif [ -s "$RUNNER_TEMP/reports/report-${id}/report.md" ]; then
-                cat "$RUNNER_TEMP/reports/report-${id}/report.md"
+              elif [ -s "$RUNNER_TEMP/reports/${id}.md" ]; then
+                cat "$RUNNER_TEMP/reports/${id}.md"
               else
                 echo "This job ended ${result} before it wrote a report. The run log has the reason."
               fi
