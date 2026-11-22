@@ -134,6 +134,12 @@ const UNKNOWN_NEXT = [
   "/_next/static/../zzz",
   "/%5Fnext/zzz",
   "/_next%2Fzzz",
+  // Spellings of a real file that Next redirects before middleware runs.
+  "/_next/static/",
+  "/_next/static/chunks/x.js/",
+  "/_next/static//chunks/x.js",
+  "/_next/static\\chunks/x.js",
+  "http://front.invalid/_next/static/chunks/x.js",
 ];
 
 describe("the front server's path guard", () => {
@@ -203,6 +209,7 @@ describe("the front server's path guard", () => {
     "/_next/static/chunks/x.js",
     "/_next/static/chunks/pages/blog/%5Bslug%5D-d4858831b91b69f6.js",
     "/_next/static/media/font.woff2",
+    "/_next/static/chunks/x.js?from=//cdn",
     "/_next/image?url=%2Ficon.png&w=64&q=75",
     "/_next/image?url=%ff",
     "/next/zzz",

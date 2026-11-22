@@ -236,6 +236,9 @@ export const GUARDED_PATHS = [
   "/_next",
   "/_next/",
   "/_next/zzz",
+  // Next's trailing-slash redirect would answer these, with no headers.
+  "/_next/static/",
+  "/_next/static/chunks/x.js/",
 ];
 
 /** Paths it must hand to Next, whatever Next then answers. */
