@@ -230,8 +230,8 @@ Two special cases:
 ## Rotating the encryption key
 
 `API_KEY_ENCRYPTION_KEY` protects two-factor seeds, OAuth tokens, saved AI
-keys, webhook secrets and addresses and the secret admin settings. Replacing it
-takes `db:rotate-key`, in this order:
+keys, webhook secrets and addresses, the secret admin settings and stored data
+exports. Replacing it takes `db:rotate-key`, in this order:
 
 ```bash
 npm run db:backup                     # 1. back up (still under the old key)

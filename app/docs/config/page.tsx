@@ -907,8 +907,8 @@ export default function ConfigPage() {
               <InlineCode>API_KEY_ENCRYPTION_KEY</InlineCode>: exactly 64 hex
               chars (32 bytes). Used to encrypt two-factor seeds, Discord and
               GitHub tokens, users&rsquo; AI provider keys, webhook signing
-              secrets and addresses, and the secret admin settings with
-              AES-256-GCM, and backups too while{" "}
+              secrets and addresses, the secret admin settings and the stored
+              copy of each data export with AES-256-GCM, and backups too while{" "}
               <InlineCode>BACKUP_ENCRYPTION_KEY</InlineCode> is unset. API keys
               are stored as a one-way digest and do not depend on it. Replacing
               it is a rotation, described under Key rotation below.

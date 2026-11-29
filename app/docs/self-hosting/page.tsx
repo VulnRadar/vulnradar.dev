@@ -1355,14 +1355,15 @@ cat backup-2026-06-18.sql | docker compose exec -T postgres psql -U vulnradar vu
             <InlineCode>API_KEY_ENCRYPTION_KEY</InlineCode> encrypts two-factor
             seeds, Discord and GitHub tokens, the AI provider keys users save,
             webhook signing secrets and webhook addresses, the secret admin
-            settings, and, while <InlineCode>BACKUP_ENCRYPTION_KEY</InlineCode>{" "}
-            is unset, your backups. Swap it for a new value with nothing else in
-            place and every one of those becomes unreadable at once. API keys
-            are not on that list: they are stored as a one-way digest, so a
-            rotation never touches them. The runbook below keeps the old key
-            readable while <InlineCode>npm run db:rotate-key</InlineCode> moves
-            every value onto the new one, and then lets you drop the old key for
-            good, which is the point when the old key has leaked.
+            settings, the stored copy of each data export, and, while{" "}
+            <InlineCode>BACKUP_ENCRYPTION_KEY</InlineCode> is unset, your
+            backups. Swap it for a new value with nothing else in place and
+            every one of those becomes unreadable at once. API keys are not on
+            that list: they are stored as a one-way digest, so a rotation never
+            touches them. The runbook below keeps the old key readable while{" "}
+            <InlineCode>npm run db:rotate-key</InlineCode> moves every value
+            onto the new one, and then lets you drop the old key for good, which
+            is the point when the old key has leaked.
           </p>
           <ol className="list-decimal pl-6 space-y-2 text-sm text-muted-foreground">
             <li>
