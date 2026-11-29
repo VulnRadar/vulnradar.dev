@@ -1002,8 +1002,10 @@ export default function ConfigPage() {
               overview. A socket, localhost or a single-label name such as the
               compose service <InlineCode>postgres</InlineCode> counts as local.
               The db scripts follow it too, on the connection they open: they
-              warn in production and refuse when it is{" "}
-              <InlineCode>true</InlineCode>. Any value other than{" "}
+              warn in production and, when it is{" "}
+              <InlineCode>true</InlineCode>, refuse whatever{" "}
+              <InlineCode>NODE_ENV</InlineCode> is, so a source install that
+              leaves it unset is covered. Any value other than{" "}
               <InlineCode>true</InlineCode> or <InlineCode>false</InlineCode> is
               refused.
             </li>

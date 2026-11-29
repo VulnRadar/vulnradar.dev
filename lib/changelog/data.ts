@@ -4343,7 +4343,7 @@ const CHANGELOG: Release[] = [
       {
         icon: Database,
         label: "Database Commands Follow the TLS Requirement",
-        desc: "The database commands, such as db:migrate, db:backup, db:restore and db:create, now apply the same database TLS rule as the app. In production they warn when they reach a remote PostgreSQL server without TLS, and they refuse to connect when DATABASE_SSL_REQUIRED=true. A socket, localhost or a single-label name such as postgres still counts as local. A value other than true or false is refused.",
+        desc: "The database commands, such as db:migrate, db:backup, db:restore and db:create, now apply the same database TLS rule as the app. In production they warn when they reach a remote PostgreSQL server without TLS, and they refuse to connect when DATABASE_SSL_REQUIRED=true, whatever NODE_ENV is, so an install run from source is covered too. A socket, localhost or a single-label name such as postgres still counts as local. A value other than true or false is refused.",
         category: "selfhost",
       },
       {

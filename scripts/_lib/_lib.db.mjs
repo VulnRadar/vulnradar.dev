@@ -68,6 +68,11 @@ const warnedPlaintext = new Set();
  * connection string the script is about to open, which is not always
  * DATABASE_URL (the target picker, db:create's copy).
  *
+ * The refusal does not wait for NODE_ENV=production the way the boot's does:
+ * the Docker image sets it, but `npm run db:migrate` on a source install runs
+ * with it unset, and DATABASE_SSL_REQUIRED=true is the operator saying this
+ * must not go out in plaintext whatever started the process.
+ *
  * checkDatabaseTls refuses on the literal "true" only. At boot,
  * lib/config/env.ts stops any other spelling first, but no script runs that
  * validation, so a "TRUE" or a "1" would only warn here and connect in
@@ -81,7 +86,14 @@ function checkScriptDatabaseTls(connectionString, env) {
       `DATABASE_SSL_REQUIRED must be "true" or "false", not "${required}".`,
     );
   }
-  const warning = checkDatabaseTls({ ...env, DATABASE_URL: connectionString });
+  const warning = checkDatabaseTls({
+    ...env,
+    DATABASE_URL: connectionString,
+    // The warning alone follows the production gate. A refusal is the
+    // operator's explicit requirement, and a source install runs these
+    // scripts with NODE_ENV unset, so it holds however the script started.
+    ...(required === "true" ? { NODE_ENV: "production" } : {}),
+  });
   if (warning && !warnedPlaintext.has(connectionString)) {
     warnedPlaintext.add(connectionString);
     warn(warning);

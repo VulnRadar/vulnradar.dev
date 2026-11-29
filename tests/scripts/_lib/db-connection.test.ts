@@ -216,9 +216,23 @@ describe("the database TLS opt-in", () => {
     expect(printed(log)).not.toMatch(TLS_WARNING);
   });
 
-  it("leaves a development run alone, as the boot does", () => {
+  it.each([undefined, "development", "test"])(
+    "refuses under DATABASE_SSL_REQUIRED=true whatever NODE_ENV is (%s)",
+    async (nodeEnv) => {
+      if (nodeEnv) vi.stubEnv("NODE_ENV", nodeEnv);
+      else delete process.env.NODE_ENV;
+      process.env.DATABASE_SSL_REQUIRED = "true";
+      process.env.DATABASE_URL = remoteUrl();
+      const built = vi.spyOn(pg, "Pool");
+      expect(() => createPool()).toThrow(TLS_WARNING);
+      expect(built).not.toHaveBeenCalled();
+      await expect(pgToolConnection(remoteUrl())).rejects.toThrow(TLS_WARNING);
+    },
+  );
+
+  it("only warns in production when DATABASE_SSL_REQUIRED is not set", () => {
     vi.stubEnv("NODE_ENV", "development");
-    process.env.DATABASE_SSL_REQUIRED = "true";
+    delete process.env.DATABASE_SSL_REQUIRED;
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
     process.env.DATABASE_URL = remoteUrl();
     expect(() => createPool()).not.toThrow();

@@ -1391,7 +1391,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Lock] **[SECURITY]** **Stored Data Export Encrypted at Rest**
   The copy of your data export that VulnRadar keeps so you can download it again is now encrypted in the database, like webhook addresses and other secrets. Exports saved before 4.0.0 are encrypted automatically at startup and still download unchanged.
 - [Database] **[SELFHOST]** **Database Commands Follow the TLS Requirement**
-  The database commands, such as db:migrate, db:backup, db:restore and db:create, now apply the same database TLS rule as the app. In production they warn when they reach a remote PostgreSQL server without TLS, and they refuse to connect when DATABASE_SSL_REQUIRED=true. A socket, localhost or a single-label name such as postgres still counts as local. A value other than true or false is refused.
+  The database commands, such as db:migrate, db:backup, db:restore and db:create, now apply the same database TLS rule as the app. In production they warn when they reach a remote PostgreSQL server without TLS, and they refuse to connect when DATABASE_SSL_REQUIRED=true, whatever NODE_ENV is, so an install run from source is covered too. A socket, localhost or a single-label name such as postgres still counts as local. A value other than true or false is refused.
 - [FileDown] **[FIXED]** **Re-Downloading Your Last Export Saves the File Again**
   The Re-download button on the Privacy tab saved your last data export as one long quoted line of text instead of the export itself. It now saves the same file you downloaded the first time.
 
