@@ -1,15 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 /**
- * Tests for lib/api/api-utils.ts: ApiResponse, requireAuth, Validate,
- * parseBody, safeQuery, and withErrorHandling. Every route in the app
+ * Tests for lib/api/api-utils.ts: ApiResponse, Validate, parseBody,
+ * safeQuery, and withErrorHandling. Every route in the app
  * depends on these helpers, so a gap here is a gap that potentially
  * affects every route.
  *
- * Mocked at the database boundary: pool.query. getSession is mocked
- * too, the same way tests/lib/auth/authorization.test.ts mocks it,
- * except api-utils.ts imports getSession from "@/lib/auth/auth"
- * directly rather than the "@/lib/auth" barrel.
+ * Mocked at the database boundary: pool.query.
  *
  * parseBody is exercised with real, unmocked Request/Headers objects
  * (Node's global fetch implementation) rather than a hand-rolled
@@ -36,15 +33,8 @@ vi.mock("@/lib/database/db", () => ({
   },
 }));
 
-let mockSession: { userId: number; email: string } | null = null;
-
-vi.mock("@/lib/auth/auth", () => ({
-  getSession: vi.fn(async () => mockSession),
-}));
-
 const {
   ApiResponse,
-  requireAuth,
   Validate,
   parseBody,
   safeQuery,
@@ -63,7 +53,6 @@ beforeEach(() => {
   mockQuery.mockClear();
   queries.length = 0;
   queryImpl = async () => ({ rows: [] });
-  mockSession = null;
 });
 
 describe("ApiResponse", () => {
@@ -286,49 +275,6 @@ describe("ApiResponse.fail", () => {
   it("always sends Retry-After on a 429", () => {
     const res = ApiResponse.fail({ message: "x", status: 429 });
     expect(Number(res.headers.get("Retry-After"))).toBeGreaterThan(0);
-  });
-});
-
-describe("requireAuth", () => {
-  it("is unauthorized when there is no session", async () => {
-    mockSession = null;
-    const result = await requireAuth();
-    expect(result.authorized).toBe(false);
-    expect(result.session).toBeNull();
-    expect(result.error?.status).toBe(401);
-  });
-
-  it("is authorized when the session's account is active (disabled_at null)", async () => {
-    mockSession = { userId: 1, email: "a@example.com" };
-    queryImpl = async () => ({ rows: [{ disabled_at: null }] });
-    const result = await requireAuth();
-    expect(result.authorized).toBe(true);
-    expect(result.error).toBeNull();
-    expect(result.session).toEqual(mockSession);
-  });
-
-  it("is forbidden with ACCOUNT_DISABLED when the account is disabled", async () => {
-    mockSession = { userId: 1, email: "a@example.com" };
-    queryImpl = async () => ({
-      rows: [{ disabled_at: "2024-01-01T00:00:00Z" }],
-    });
-    const result = await requireAuth();
-    expect(result.authorized).toBe(false);
-    expect(result.session).toBeNull();
-    expect(result.error?.status).toBe(403);
-    expect((await result.error!.json()).error).toBe(
-      ERROR_MESSAGES.ACCOUNT_DISABLED,
-    );
-  });
-
-  it("queries disabled_at by session.userId", async () => {
-    mockSession = { userId: 77, email: "a@example.com" };
-    queryImpl = async () => ({ rows: [{ disabled_at: null }] });
-    await requireAuth();
-    expect(queries[0].sql).toContain(
-      "SELECT disabled_at FROM users WHERE id = $1",
-    );
-    expect(queries[0].params).toEqual([77]);
   });
 });
 

@@ -61,10 +61,10 @@ interface Gate {
  * fails if one of these stops being exported where it says, or stops being
  * what any handler reaches, so the list cannot rot either.
  *
- * validateApiKey and requireAuth are not here on purpose: no handler calls
- * either. A key is checked through authenticateApiKey, which adds the scope,
- * Terms and network-binding checks validateApiKey alone does not make, so a
- * handler that called validateApiKey directly should be reported.
+ * validateApiKey is not here on purpose: no handler calls it. A key is
+ * checked through authenticateApiKey, which adds the scope, Terms and
+ * network-binding checks validateApiKey alone does not make, so a handler
+ * that called validateApiKey directly should be reported.
  *
  * Neither is verifyIpv4Token. GET /whoami-ip signs one for any anonymous
  * caller, so a valid token proves which address was seen, not who sent it.

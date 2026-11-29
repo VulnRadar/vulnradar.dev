@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
-import { getSession } from "@/lib/auth/auth";
 import pool from "@/lib/database/db";
 import { ERROR_MESSAGES } from "@/lib/config/constants";
 import { defaultCodeForStatus, type ErrorCode } from "@/lib/api/error-codes";
@@ -146,39 +145,6 @@ export const ApiResponse = {
   serverError: (message = ERROR_MESSAGES.SERVER_ERROR) =>
     legacyError(message, 500),
 };
-
-/**
- * Authentication guard for protected routes
- */
-export async function requireAuth() {
-  const session = await getSession();
-  if (!session) {
-    return {
-      authorized: false,
-      error: ApiResponse.unauthorized("Authentication required"),
-      session: null,
-    };
-  }
-
-  // Check if account is disabled
-  const userCheck = await pool.query(
-    "SELECT disabled_at FROM users WHERE id = $1",
-    [session.userId],
-  );
-  if (userCheck.rows[0]?.disabled_at) {
-    return {
-      authorized: false,
-      error: ApiResponse.forbidden(ERROR_MESSAGES.ACCOUNT_DISABLED),
-      session: null,
-    };
-  }
-
-  return {
-    authorized: true,
-    error: null,
-    session,
-  };
-}
 
 /**
  * An address someone is giving us for the first time: signup, a staff invite,
