@@ -101,6 +101,25 @@ function incompleteProgram(script: string): string {
   return (match as RegExpExecArray)[1];
 }
 
+/**
+ * The patterns of the `case` arm that sets incomplete_blocking=true, read from
+ * the script's code and not its comments, which name the same slugs.
+ */
+function blockingPatterns(script: string): string[] {
+  const arms = script
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => !line.startsWith("#"))
+    .filter((line) => /\)\s*incomplete_blocking=true\s*;;$/.test(line));
+  expect(arms, "one case arm that sets incomplete_blocking=true").toHaveLength(
+    1,
+  );
+  return arms[0]
+    .slice(0, arms[0].indexOf(")"))
+    .split("|")
+    .map((pattern) => pattern.trim());
+}
+
 describe("the areas the gates block on and the app's", () => {
   it("are areas the app reports as not checked", () => {
     for (const slug of BLOCKING_INCOMPLETE) {
@@ -108,9 +127,11 @@ describe("the areas the gates block on and the app's", () => {
     }
   });
 
-  it("are spelled the way the app spells them in both scripts", () => {
+  it("are the patterns of the case arm that blocks, in both scripts", () => {
     for (const script of [ACTION_SH, GITLAB_SH]) {
-      for (const slug of BLOCKING_INCOMPLETE) expect(script).toContain(slug);
+      expect(blockingPatterns(script).sort()).toEqual(
+        BLOCKING_INCOMPLETE.map((slug) => `*,${slug},*`).sort(),
+      );
     }
   });
 });
@@ -135,7 +156,9 @@ describe.each([
   });
 
   it("blocks on the same areas, with the same exit codes", () => {
-    for (const slug of BLOCKING_INCOMPLETE) expect(script).toContain(slug);
+    for (const slug of BLOCKING_INCOMPLETE) {
+      expect(blockingPatterns(script), slug).toContain(`*,${slug},*`);
+    }
     expect(script).toContain(`exit ${EXIT.GATE_FAILED}`);
     expect(script).toContain(`exit ${EXIT.ERROR}`);
     expect(script).toContain(`exit ${EXIT.INCOMPLETE}`);

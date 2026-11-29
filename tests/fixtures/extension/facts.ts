@@ -39,4 +39,6 @@ export const EXTENSION_FACTS = {
   popupFooterSettingsLabel: "Settings",
   /** src/options/options.ts: the button that checks and saves the key. */
   optionsTestAndSaveLabel: "Test & Save",
+  /** src/onboarding/welcome.ts: "the free tier includes 25 scans" a day. */
+  welcomeFreeDailyScans: 25,
 } as const;

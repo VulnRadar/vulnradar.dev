@@ -209,6 +209,15 @@ describe("the report", () => {
     expect(md).toContain("| passing | ready | 27 days |");
   });
 
+  it("says everything is current when npm outdated lists nothing", () => {
+    const { dir, files } = fixture();
+    writeFileSync(files.npmRoot, JSON.stringify({}));
+    const md = buildReport({ root: dir, files, now: NOW });
+    expect(md).toContain(
+      "### Outdated npm packages: the app\n\nEverything is current.",
+    );
+  });
+
   it("puts a pull request title in a code span, so it cannot mention anyone or link anywhere", () => {
     const { dir, files } = fixture();
     writeFileSync(

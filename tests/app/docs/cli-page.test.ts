@@ -1,6 +1,16 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { INCOMPLETE_LABELS } from "@/lib/scanner/incomplete-labels";
+import { BOT_CHALLENGE_INCOMPLETE } from "@/lib/scanner/bot-challenge";
+import { PAGE_UNREACHABLE_INCOMPLETE } from "@/lib/scanner/target-failure";
+import { CLI_FACTS } from "../../fixtures/cli/facts";
+
+/**
+ * The CLI lives in VulnRadar/vulnradar-cli. What it prints, the flags it
+ * takes and the Node it needs are recorded in tests/fixtures/cli/facts.ts,
+ * and this page is held to that record.
+ */
 
 const ROOT = path.resolve(__dirname, "../../..");
 const read = (rel: string) => readFileSync(path.join(ROOT, rel), "utf8");
@@ -43,16 +53,19 @@ describe("the example run", () => {
     .match(/code=\{`([^`]*)`\}/)![1]
     .split("\n");
 
+  const counts = (() => {
+    const line = block.find((l) => l.startsWith("Scan complete:")) ?? "";
+    const m =
+      /critical=(\d+) high=(\d+) medium=(\d+) low=(\d+) total=(\d+)/.exec(line);
+    if (!m) throw new Error("the example run has no Scan complete line");
+    const [critical, high, medium, low, total] = m.slice(1).map(Number);
+    return { critical, high, medium, low, total };
+  })();
+
   it("uses the lines the CLI prints", () => {
-    expect(block).toContain("Started scan 4821 for https://example.com");
+    expect(block).toContain(CLI_FACTS.startedLine(4821, "https://example.com"));
     expect(block.some((l) => l.startsWith("Scanning: "))).toBe(true);
-    expect(
-      block.some((l) =>
-        /^Scan complete: critical=\d+ high=\d+ medium=\d+ low=\d+ total=\d+$/.test(
-          l,
-        ),
-      ),
-    ).toBe(true);
+    expect(block).toContain(CLI_FACTS.completeLine(counts));
   });
 
   it("says which stream each line uses, as the CLI does without --json", () => {
@@ -65,14 +78,24 @@ describe("the example run", () => {
     expect(intro).toContain("The reason it failed goes to stderr");
   });
 
-  it("fails with the gate's code on counts over the limit it sets", () => {
-    const summary = block
-      .find((l) => l.startsWith("Scan complete:"))!
-      .match(/critical=(\d+) high=(\d+) medium=(\d+)/)!;
-    const [, critical, high] = summary.map(Number);
-    // The run sets --max-high 0 and leaves --max-critical at its default of 0.
-    expect(critical + high).toBeGreaterThan(0);
-    expect(block.slice(-2)).toEqual(["$ echo $?", "1"]);
+  it("fails for the reason, and with the code, the gate gives", () => {
+    // The run sets --max-high 0 and leaves --max-critical at its default of
+    // 0 and --max-medium off, so each nonzero critical or high count is a
+    // reason, printed the way the CLI prints it.
+    const reasons = [
+      ...(counts.critical > 0
+        ? [CLI_FACTS.gateReason(counts.critical, "critical", 0)]
+        : []),
+      ...(counts.high > 0
+        ? [CLI_FACTS.gateReason(counts.high, "high", 0)]
+        : []),
+    ];
+    expect(reasons.length).toBeGreaterThan(0);
+    for (const reason of reasons) expect(block).toContain(reason);
+    expect(block.slice(-2)).toEqual([
+      "$ echo $?",
+      String(CLI_FACTS.exitCodes.GATE_FAILED),
+    ]);
   });
 });
 
@@ -92,5 +115,54 @@ describe("the --json section", () => {
     for (const field of ["id", "title", "severity"]) {
       expect(shape).toMatch(new RegExp(`\\b${field}: `));
     }
+  });
+});
+
+describe("the page and the CLI it documents", () => {
+  it("lists every flag the CLI takes", () => {
+    const missing = CLI_FACTS.flags.filter((flag) => !page.includes(flag));
+    expect(missing).toEqual([]);
+  });
+
+  it("states the Node floor the CLI's package.json declares", () => {
+    const floor = /^>=(\d+)[.](\d+)[.]0$/.exec(CLI_FACTS.enginesNode);
+    expect(floor, CLI_FACTS.enginesNode).not.toBeNull();
+    expect(page).toContain(`Node ${floor![1]}.${floor![2]} or newer`);
+    expect(page).toContain(`engines.node &gt;=${floor![1]}.${floor![2]}.0`);
+  });
+
+  it("lists every exit code the CLI has", () => {
+    for (const code of Object.values(CLI_FACTS.exitCodes)) {
+      expect(page, `exit ${code}`).toContain(`code: "${code}"`);
+    }
+  });
+
+  it("names the two areas that make the CLI exit 3", () => {
+    expect([...CLI_FACTS.blockingIncomplete].sort()).toEqual(
+      [BOT_CHALLENGE_INCOMPLETE, PAGE_UNREACHABLE_INCOMPLETE].sort(),
+    );
+    // The page names them in words, the way the exit code row does.
+    const named: Record<string, string> = {
+      [BOT_CHALLENGE_INCOMPLETE]: "a bot challenge",
+      [PAGE_UNREACHABLE_INCOMPLETE]: "the page could not be fetched",
+    };
+    const exit3 = page.slice(page.indexOf('code: "3"'));
+    const row = exit3.slice(0, exit3.indexOf("}"));
+    for (const slug of CLI_FACTS.blockingIncomplete) {
+      expect(row, slug).toContain(named[slug]);
+    }
+  });
+});
+
+describe("the areas the app reports and the ones the CLI can name", () => {
+  it("are the same list", () => {
+    // A failure here means the app reports an area the CLI has no words for,
+    // or the CLI names one the app dropped. Change INCOMPLETE_LABELS in
+    // lib.mjs of VulnRadar/vulnradar-cli to match, release it, and then
+    // update incompleteLabelKeys in tests/fixtures/cli/facts.ts.
+    expect(
+      Object.keys(INCOMPLETE_LABELS).sort(),
+      "update the CLI's INCOMPLETE_LABELS (VulnRadar/vulnradar-cli) and tests/fixtures/cli/facts.ts",
+    ).toEqual([...CLI_FACTS.incompleteLabelKeys].sort());
   });
 });

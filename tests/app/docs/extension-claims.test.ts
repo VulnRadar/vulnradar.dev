@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
+import { PLANS } from "@/lib/billing/catalog";
 import { escapeRegExp } from "@/lib/scanner/_helpers";
 import { EXTENSION_FACTS } from "../../fixtures/extension/facts";
 
@@ -80,6 +81,17 @@ describe("docs/extension states the extension's real numbers", () => {
   it("describes the Site Alerts lookup as origin and path, never the query", () => {
     expect(DOCS).toMatch(/without (?:its|the) query string/);
     expect(DOCS).not.toMatch(/full URL|full page URL/i);
+  });
+
+  it("tells new users the free plan's daily scans, as the catalog has them", () => {
+    // The welcome page states it in its own copy, so a catalog change has to
+    // reach the extension too.
+    const free = PLANS.find((p) => p.id === "free");
+    expect(free, "a free plan in lib/billing/catalog.ts").toBeDefined();
+    expect(
+      EXTENSION_FACTS.welcomeFreeDailyScans,
+      "the extension's welcome page (VulnRadar/vulnradar-extension) and tests/fixtures/extension/facts.ts",
+    ).toBe(free!.limits.dailyScans);
   });
 
   it("has auto-scan off by default, as the page says", () => {
