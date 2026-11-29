@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import { NextRequest } from "next/server";
@@ -32,8 +32,10 @@ import {
  * never by its name alone, so a local function called requireAuth is not one.
  *
  * What this cannot see: whether the gate's answer is honoured. A handler that
- * calls getSession and carries on when it returns null passes here; the route
- * tests and the cross-tenant matrix own that.
+ * calls getSession and carries on when it returns null passes here, and so
+ * does one whose only gate is a lib helper reading the session for something
+ * else, such as checkStaff2FALockout; the route tests and the cross-tenant
+ * matrix own that.
  */
 
 type Reason =
@@ -54,15 +56,19 @@ interface Gate {
 
 /**
  * The gates. Session and key checks first, then the pending-sign-in resolver
- * the 2FA routes use, then the signed-state verifiers the OAuth, Discord and
- * IPv4-echo routes use, then the Stripe signature check. The last test in this
- * file fails if one of these stops being exported where it says, or stops
- * being what any handler reaches, so the list cannot rot either.
+ * the 2FA routes use, then the signed-state verifiers the OAuth and Discord
+ * callbacks use, then the Stripe signature check. The last test in this file
+ * fails if one of these stops being exported where it says, or stops being
+ * what any handler reaches, so the list cannot rot either.
  *
  * validateApiKey and requireAuth are not here on purpose: no handler calls
  * either. A key is checked through authenticateApiKey, which adds the scope,
  * Terms and network-binding checks validateApiKey alone does not make, so a
  * handler that called validateApiKey directly should be reported.
+ *
+ * Neither is verifyIpv4Token. GET /whoami-ip signs one for any anonymous
+ * caller, so a valid token proves which address was seen, not who sent it.
+ * The one route that verifies it calls getSession as well.
  */
 const GATES: readonly Gate[] = [
   { name: "getSession", module: "lib/auth/auth.ts" },
@@ -74,7 +80,6 @@ const GATES: readonly Gate[] = [
   { name: "resolvePendingUser", module: "lib/auth/pending-user.ts" },
   { name: "verifyOAuthState", module: "lib/auth/oauth-state.ts" },
   { name: "verifyDiscordState", module: "lib/auth/discord-state.ts" },
-  { name: "verifyIpv4Token", module: "lib/auth/ipv4-echo-token.ts" },
   { name: "constructEvent", module: "stripe" },
 ];
 
@@ -211,6 +216,14 @@ function hasExport(node: ts.Node): boolean {
   );
 }
 
+/** Every name a binding introduces, through destructuring. */
+function boundNames(name: ts.BindingName): string[] {
+  if (ts.isIdentifier(name)) return [name.text];
+  return name.elements.flatMap((element) =>
+    ts.isOmittedExpression(element) ? [] : boundNames(element.name),
+  );
+}
+
 function loadModule(abs: string): Mod {
   const cached = modules.get(abs);
   if (cached) return cached;
@@ -273,13 +286,16 @@ function loadModule(abs: string): Mod {
         mod.localExports.set(statement.name.text, statement.name.text);
       }
     } else if (ts.isVariableStatement(statement)) {
+      // `export const { GET, POST } = makeHandlers()` serves both names, and
+      // `export let POST` serves whatever is assigned later. Both are read
+      // here so neither drops out of the walk unseen: a destructured name is
+      // judged by its initialiser, and a name with none is reported.
       for (const declaration of statement.declarationList.declarations) {
-        if (!ts.isIdentifier(declaration.name) || !declaration.initializer) {
-          continue;
-        }
-        mod.locals.set(declaration.name.text, declaration.initializer);
-        if (hasExport(statement)) {
-          mod.localExports.set(declaration.name.text, declaration.name.text);
+        for (const name of boundNames(declaration.name)) {
+          if (declaration.initializer) {
+            mod.locals.set(name, declaration.initializer);
+          }
+          if (hasExport(statement)) mod.localExports.set(name, name);
         }
       }
     }
@@ -384,13 +400,31 @@ interface WalkContext {
  * identifier handed to a call as an argument (a handler passed to a wrapper,
  * a callback). Plus the node itself when it is a bare identifier, which is
  * `export const GET = notFound`.
+ *
+ * A name declared anywhere inside the body is dropped: the module-level
+ * lookup would otherwise take `const getSession = async () => null` inside a
+ * handler for the imported gate it shadows. Whatever such a local does is
+ * still read, because its body is part of this one.
  */
 function referencesIn(node: ts.Node): ts.Expression[] {
+  const declared = new Set<string>();
   const out: ts.Expression[] = [];
   if (ts.isIdentifier(node) || ts.isPropertyAccessExpression(node)) {
     out.push(node);
   }
   const visit = (current: ts.Node) => {
+    if (ts.isVariableDeclaration(current) || ts.isParameter(current)) {
+      for (const name of boundNames(current.name)) declared.add(name);
+    } else if (
+      current !== node &&
+      (ts.isFunctionDeclaration(current) ||
+        ts.isFunctionExpression(current) ||
+        ts.isClassDeclaration(current) ||
+        ts.isClassExpression(current)) &&
+      current.name
+    ) {
+      declared.add(current.name.text);
+    }
     if (ts.isCallExpression(current)) {
       out.push(current.expression);
       for (const argument of current.arguments) {
@@ -405,7 +439,22 @@ function referencesIn(node: ts.Node): ts.Expression[] {
     ts.forEachChild(current, visit);
   };
   visit(node);
-  return out;
+  const root = (reference: ts.Expression): ts.Expression =>
+    ts.isPropertyAccessExpression(reference)
+      ? root(reference.expression)
+      : reference;
+  return out.filter((reference) => {
+    // The Stripe client is usually built inside the handler, and its gate is
+    // matched by the method name, so the object it hangs off does not matter.
+    if (
+      ts.isPropertyAccessExpression(reference) &&
+      STRIPE_GATES.has(reference.name.text)
+    ) {
+      return true;
+    }
+    const base = root(reference);
+    return !ts.isIdentifier(base) || !declared.has(base.text);
+  });
 }
 
 /**
@@ -508,9 +557,37 @@ interface HandlerResult {
   /** The file and export the handler is written in, after following aliases. */
   file: string;
   handler: string;
+  /** The method the route serves it as. */
+  method: string;
   /** The file and export a route serves it under, before following aliases. */
   servedBy: string;
   gate: string[] | null;
+}
+
+/**
+ * Every name `mod` exports, through `export *` chains (which never carry a
+ * default), plus each `export *` the resolver could not follow. What such a
+ * module adds cannot be known, so the caller reports it rather than guess.
+ */
+function exportedNames(
+  mod: Mod,
+  seen = new Set<string>(),
+): { names: Set<string>; unresolved: string[] } {
+  const unresolved: string[] = [];
+  if (seen.has(mod.abs)) return { names: new Set(), unresolved };
+  seen.add(mod.abs);
+  const names = new Set([...mod.localExports.keys(), ...mod.reExports.keys()]);
+  for (const spec of mod.starExports) {
+    const abs = resolveSpec(spec, mod.abs);
+    if (!abs) {
+      unresolved.push(`${mod.file}: export * from "${spec}"`);
+      continue;
+    }
+    const inner = exportedNames(loadModule(abs), seen);
+    for (const name of inner.names) if (name !== "default") names.add(name);
+    unresolved.push(...inner.unresolved);
+  }
+  return { names, unresolved };
 }
 
 /** Each HTTP method `abs` exports, judged where it is written. */
@@ -520,25 +597,33 @@ function walkRouteModule(
   reached?: Set<string>,
 ): HandlerResult[] {
   const mod = loadModule(abs);
-  const names = [
-    ...mod.localExports.keys(),
-    ...mod.reExports.keys(),
-    ...mod.starExports.flatMap((spec) => {
-      const target = resolveSpec(spec, abs);
-      return target ? [...loadModule(target).localExports.keys()] : [];
-    }),
-  ].filter((name) => HTTP_METHODS.has(name));
-  return [...new Set(names)].map((name) => {
-    const target = resolveExport(mod, name);
-    const where = target?.node ? target : undefined;
-    const ctx: WalkContext = { followRoots, seen: new Set(), reached };
-    return {
-      file: where ? where.mod.file : mod.file,
-      handler: where ? where.name : name,
-      servedBy: `${mod.file} ${name}`,
-      gate: where ? gatePath(where.mod, where.node!, 1, ctx) : null,
-    };
-  });
+  const { names, unresolved } = exportedNames(mod);
+  const rows = [...names]
+    .filter((name) => HTTP_METHODS.has(name))
+    .map((name) => {
+      const target = resolveExport(mod, name);
+      const where = target?.node ? target : undefined;
+      const ctx: WalkContext = { followRoots, seen: new Set(), reached };
+      return {
+        file: where ? where.mod.file : mod.file,
+        handler: where ? where.name : name,
+        method: name,
+        servedBy: `${mod.file} ${name}`,
+        gate: where ? gatePath(where.mod, where.node!, 1, ctx) : null,
+      };
+    });
+  // A star export from a package or an unresolvable path may serve a method
+  // the walk cannot see, so it is reported as a handler with no gate.
+  return [
+    ...rows,
+    ...unresolved.map((star) => ({
+      file: mod.file,
+      handler: star,
+      method: star,
+      servedBy: star,
+      gate: null,
+    })),
+  ];
 }
 
 // ---------------------------------------------------------------------------
@@ -645,6 +730,46 @@ describe("the walk, on a route-shaped fixture", () => {
   });
 });
 
+describe("the walk, on export shapes a method list can miss", () => {
+  const walk = (file: string) =>
+    Object.fromEntries(
+      walkRouteModule(join(FIXTURES, file), FIXTURE_ROOTS).map((row) => [
+        row.handler,
+        row.gate,
+      ]),
+    );
+
+  it("judges destructured exports by their initialiser, and reports a method with none", () => {
+    const byHandler = walk("export-forms.ts");
+    expect(Object.keys(byHandler).sort()).toEqual(
+      ["DELETE", "GET", "PATCH", "POST", "PUT"].sort(),
+    );
+    expect(byHandler.GET).toBeNull();
+    expect(byHandler.DELETE).toEqual(["getSession"]);
+    expect(byHandler.POST).toBeNull();
+  });
+
+  it("does not take a local that shadows a gate for the gate", () => {
+    const byHandler = walk("export-forms.ts");
+    expect(byHandler.PUT).toBeNull();
+    expect(byHandler.PATCH).toEqual(["getSession"]);
+  });
+
+  it("follows export * through a named re-export", () => {
+    expect(walk("star-route.ts")).toEqual({
+      GET: ["currentUser", "getSession"],
+      POST: null,
+    });
+  });
+
+  it("reports an export * it cannot follow", () => {
+    expect(walk("package-star-route.ts")).toEqual({
+      'tests/fixtures/route-auth-guard/package-star-route.ts: export * from "next/server"':
+        null,
+    });
+  });
+});
+
 describe("baseline keys across the Move", () => {
   const moves = {
     "app/api/v3/history/route.ts": "app/api/v4/history/route.ts",
@@ -675,19 +800,47 @@ describe("every API handler reaches a gate or is on the reviewed anonymous list"
   const routeFiles = new Set(routes.map((route) => route.file));
   const pre40 = new Set(readPre40Routes().map((row) => row.file));
 
-  /** Every handler a route serves, deduplicated where an alias serves another route's. */
+  /**
+   * Every handler a route serves, deduplicated where an alias serves another
+   * route's. A handler written in a module that is not a route file belongs
+   * to the route serving it, under the method it is served as.
+   */
+  // Every gate any handler reaches, collected by the same walk rather than a
+  // second one inside a test, where it would count against CI's 5s timeout.
+  const reached = new Set<string>();
   const handlers = (() => {
     const seen = new Map<string, HandlerResult & { key: string }>();
     for (const route of routes) {
-      for (const row of walkRouteModule(route.abs)) {
-        const owner = routeFiles.has(row.file) ? row.file : route.file;
-        const key = baselineKeyOf(owner);
-        const id = `${key} ${row.handler}`;
-        if (!seen.has(id)) seen.set(id, { ...row, key });
+      for (const row of walkRouteModule(route.abs, ["lib/"], reached)) {
+        const inRoute = routeFiles.has(row.file);
+        const handler = inRoute ? row.handler : row.method;
+        const key = baselineKeyOf(inRoute ? row.file : route.file);
+        const id = `${key} ${handler}`;
+        if (!seen.has(id)) seen.set(id, { ...row, handler, key });
       }
     }
     return [...seen.values()];
   })();
+
+  it("reads every route file Next serves", () => {
+    // next.config.mjs serves route.tsx, .ts, .jsx and .js. A route file the
+    // walk does not list would be served with nothing checking it.
+    const unread: string[] = [];
+    const visit = (dir: string) => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const full = join(dir, entry.name);
+        if (entry.isDirectory()) visit(full);
+        else if (
+          /^route\.(?:tsx|ts|jsx|js)$/.test(entry.name) &&
+          !routeFiles.has(rel(full))
+        ) {
+          unread.push(rel(full));
+        }
+      }
+    };
+    visit(join(REPO_ROOT, "app", "api"));
+    expect(unread).toEqual([]);
+  });
 
   it("walks the whole tree", () => {
     // A floor, so a broken walk cannot pass by finding nothing: 170 route
@@ -764,8 +917,6 @@ describe("every API handler reaches a gate or is on the reviewed anonymous list"
   });
 
   it("names gates that exist where it says, and that some handler reaches", () => {
-    const reached = new Set<string>();
-    for (const route of routes) walkRouteModule(route.abs, ["lib/"], reached);
     for (const gate of GATES) {
       if (gate.module !== "stripe") {
         const target = resolveExport(
