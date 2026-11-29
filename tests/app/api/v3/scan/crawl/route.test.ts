@@ -443,6 +443,40 @@ describe("POST /api/v3/scan/crawl", () => {
     expect(insertCall![1][4]).toBe(false);
   });
 
+  // The extension's Deep mode posts here with an API key and no isPublic.
+  it("keeps an extension crawl that omits isPublic private, even on an account whose default is public", async () => {
+    mockValidateApiKey.mockResolvedValue({
+      keyId: 9,
+      userId: 42,
+      dailyLimit: 50,
+      needsTermsAcceptance: false,
+    });
+    mockQuery.mockImplementation(async (sql: string) =>
+      String(sql).includes("scans_private_by_default")
+        ? { rows: [{ scans_private_by_default: false }] }
+        : { rows: [{ id: 205 }] },
+    );
+
+    const res = await POST(
+      new NextRequest("http://localhost/api/v3/scan/crawl", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          authorization: "Bearer vr_live_testkey",
+          origin: "moz-extension://fd392e14-b4b3-4878-b372-5998e6413fc1",
+          "sec-fetch-mode": "cors",
+        },
+        body: JSON.stringify({ url: "https://example.com", urls: [] }),
+      }),
+    );
+
+    expect(res.status).toBe(200);
+    const insertCall = mockQuery.mock.calls.find(([sql]) =>
+      String(sql).includes("INSERT INTO scan_history"),
+    );
+    expect(insertCall![1][4]).toBe(false);
+  });
+
   it("rejects a non-http(s) URL before creating a row", async () => {
     const res = await POST(postRequest({ url: "ftp://example.com" }));
     expect(res.status).toBe(400);

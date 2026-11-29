@@ -215,6 +215,7 @@ export const POST = withErrorHandling(
       [preInvite.email.toLowerCase().trim()],
     );
     let passwordHash: string | null = null;
+    let scansPrivate = false;
     if (preUserRes.rows.length === 0) {
       const passwordError = await newAccountPasswordError(
         password,
@@ -223,6 +224,7 @@ export const POST = withErrorHandling(
       );
       if (passwordError) return ApiResponse.badRequest(passwordError);
       passwordHash = await hashPassword(password as string);
+      scansPrivate = await getSetting("NEW_ACCOUNT_SCANS_PRIVATE");
     }
 
     type Outcome =
@@ -319,8 +321,8 @@ export const POST = withErrorHandling(
           // verification.
           const insertRes = await client.query<{ id: number }>(
             `INSERT INTO users
-               (email, password_hash, name, plan, beta_access, role, auth_provider, email_verified_at, locale)
-             VALUES ($1, $2, $3, 'free', false, $4, 'password', NOW(), $5)
+               (email, password_hash, name, plan, beta_access, role, auth_provider, email_verified_at, locale, scans_private_by_default)
+             VALUES ($1, $2, $3, 'free', false, $4, 'password', NOW(), $5, $6)
              RETURNING id`,
             [
               invite.email,
@@ -328,6 +330,7 @@ export const POST = withErrorHandling(
               trimmedName || null,
               invite.role,
               locale,
+              scansPrivate,
             ],
           );
           await client.query(

@@ -13,7 +13,7 @@
   "cancelScan": "スキャンを中止",
   "newScan": "新しいスキャン",
   "keepPrivate": "このスキャンを非公開にする",
-  "keepPrivateHint": "終了すると、結果は公開ホストページに表示されます。",
+  "keepPrivateHint": "公開：誰でもサインインせずに公開ホストページで結果を閲覧できます。",
   "signInFirst": "先にサインイン",
   "signInFirstHint": "任意: ログイン状態のページとしてスキャンします",
   "captureScreenshot": "ページのスクリーンショットを取得",

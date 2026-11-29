@@ -4208,6 +4208,30 @@ const CHANGELOG: Release[] = [
         desc: "The browser extension now lives at github.com/VulnRadar/vulnradar-extension and the command-line tool at github.com/VulnRadar/vulnradar-cli. Nothing changes for you: the extension still installs and updates from the Chrome Web Store and Firefox Add-ons, the CLI is still the vulnradar package on npm, and the GitHub Action and GitLab template keep working as they are. A release of the website no longer attaches extension or CLI packages: they are released from their own repositories.",
         category: "changed",
       },
+      {
+        icon: Puzzle,
+        label: "The Extension's Scans Are Private Unless You Ask",
+        desc: "Scans from the browser extension were public. The extension never says whether a scan should be public, so the server used your account default, which is public unless you changed it, and the findings appeared on the public page at /host/<hostname> for anyone to read without signing in. That included the auto-scans it runs on sites you only visited. The server now recognises a request from the extension by the Origin header the browser adds to it (chrome-extension:// in Chrome, Edge and Brave, moz-extension:// in Firefox), and by an API-key request that carries the Sec-Fetch-Site header only a browser sends (the CLI and Node scripts do not). A web page cannot forge either. Such a scan, quick or deep, manual or automatic, is private unless the request sends isPublic: true. This covers copies of the extension that are already installed. Scans that were already public stay public: open one from History and switch it to private to take it off the host page.",
+        category: "security",
+      },
+      {
+        icon: Timer,
+        label: "Scheduled Scans Are Private",
+        desc: "A scheduled run used your account default too, so a weekly scan published its findings every week without anyone deciding that. Runs are private now. You can still make a single run public from its menu in History.",
+        category: "security",
+      },
+      {
+        icon: Lock,
+        label: "Plain Words Where a Scan Can Become Public",
+        desc: "The scan form's privacy switch and the account setting now say what public means: anyone can read the findings on the public host page without signing in. The scan form shows it on phones as well, where the hint used to be hidden.",
+        category: "changed",
+      },
+      {
+        icon: Database,
+        label: "Two Privacy Controls for Self-Hosters",
+        desc: "NEW_ACCOUNT_SCANS_PRIVATE, under Scanning in the admin settings, starts every account created after you turn it on with private scans. It is off by default and existing accounts keep their setting. npm run db:privatize-extension-scans is an optional one-time cleanup that makes public scans started with an API key before a cutoff private and clears the host pages they fed. It is a dry run unless you pass --apply. The database does not record which client started a scan, so it also catches public scans from the CLI and your own scripts.",
+        category: "selfhost",
+      },
     ],
   },
   {

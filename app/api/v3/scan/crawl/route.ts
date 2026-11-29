@@ -26,7 +26,10 @@ import {
   checkTargetScanLimit,
   targetScanLimitMessage,
 } from "@/lib/rate-limiting/target-limits";
-import { resolveScanIsPublic } from "@/lib/scanner/scan-privacy";
+import {
+  isBrowserExtensionRequest,
+  resolveScanIsPublic,
+} from "@/lib/scanner/scan-privacy";
 import { isUrlOwnedByUser } from "@/lib/domains/scope";
 import { requestsActiveProbing } from "@/lib/scanner/active-probe-catalog";
 import { parseScannerSelection } from "@/lib/scanner/scanner-selection";
@@ -455,12 +458,19 @@ const createCrawlScan = withErrorHandling(async (request: NextRequest) => {
   // so it is private unless THIS request explicitly sets isPublic:true --
   // never the is_public default and never the account "private by default"
   // setting, from either direction. Mirrors the single-page route's
-  // requestedIsPublic.
+  // requestedIsPublic. The extension's "deep" mode lands here, and like its
+  // single-page scans it never sends isPublic, so it is private unless asked.
   const requestedIsPublic = ephemeralAuth
     ? body.isPublic === true
     : await resolveScanIsPublic(
         authedUserId,
         typeof body.isPublic === "boolean" ? body.isPublic : undefined,
+        {
+          privateUnlessAsked: isBrowserExtensionRequest(
+            request.headers,
+            isApiKeyAuth,
+          ),
+        },
       );
 
   // Team assignment for the tracker row. Omitted means a personal crawl;

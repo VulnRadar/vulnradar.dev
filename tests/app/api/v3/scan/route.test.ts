@@ -1610,3 +1610,154 @@ describe("POST /api/v3/scan - the over-limit email", () => {
     expect(emailContent.html).toContain("CI deploy key");
   });
 });
+
+// Released extension builds (0.2.0 to 0.2.3) send Accept, Authorization and
+// Content-Type and nothing else, never isPublic. These are the headers
+// Chromium and Firefox add to that POST from an extension service worker or
+// background page, as captured from both browsers.
+const CHROME_EXTENSION_HEADERS = {
+  authorization: "Bearer vr_live_testkey",
+  accept: "application/json",
+  origin: "chrome-extension://bmoimimemejnjnoindjpdlldneedjkio",
+  "sec-fetch-site": "none",
+  "sec-fetch-mode": "cors",
+  "sec-fetch-dest": "empty",
+};
+const FIREFOX_EXTENSION_HEADERS = {
+  authorization: "Bearer vr_live_testkey",
+  accept: "application/json",
+  origin: "moz-extension://fd392e14-b4b3-4878-b372-5998e6413fc1",
+  "sec-fetch-site": "same-origin",
+  "sec-fetch-mode": "cors",
+  "sec-fetch-dest": "empty",
+};
+
+describe("POST /api/v3/scan - scans from the browser extension", () => {
+  beforeEach(() => {
+    mockValidateApiKey.mockResolvedValue({
+      keyId: 9,
+      userId: 42,
+      dailyLimit: 50,
+      needsTermsAcceptance: false,
+    });
+  });
+
+  function insertedIsPublic() {
+    const insertCall = mockQuery.mock.calls.find(([sql]) =>
+      String(sql).includes("INSERT INTO scan_history"),
+    );
+    return insertCall![1][5];
+  }
+
+  function accountDefaultIsPublic(id: number) {
+    mockQuery.mockImplementation(async (sql: string) =>
+      String(sql).includes("scans_private_by_default")
+        ? { rows: [{ scans_private_by_default: false }] }
+        : { rows: [{ id }] },
+    );
+  }
+
+  it.each([
+    ["Chrome", CHROME_EXTENSION_HEADERS],
+    ["Firefox", FIREFOX_EXTENSION_HEADERS],
+  ])(
+    "keeps a %s extension scan that omits isPublic private, even on an account whose default is public",
+    async (_browser, headers) => {
+      accountDefaultIsPublic(90);
+
+      const res = await POST(
+        postRequest(
+          { url: "https://example.com", scanners: ["headers", "ssl"] },
+          headers,
+        ),
+      );
+
+      expect(res.status).toBe(200);
+      expect(insertedIsPublic()).toBe(false);
+      expect(
+        mockQuery.mock.calls.some(([sql]) =>
+          String(sql).includes("scans_private_by_default"),
+        ),
+      ).toBe(false);
+    },
+  );
+
+  // An auto-scan is the same request as a manual one, minus the port sweep
+  // and the active-probes family. Nothing on the wire marks it.
+  it("keeps an extension auto-scan private", async () => {
+    accountDefaultIsPublic(91);
+
+    const res = await POST(
+      postRequest(
+        { url: "https://news.example.org/article", scanners: ["headers"] },
+        CHROME_EXTENSION_HEADERS,
+      ),
+    );
+
+    expect(res.status).toBe(200);
+    expect(insertedIsPublic()).toBe(false);
+  });
+
+  it("keeps a browser API-key request private when a privacy add-on stripped its Origin", async () => {
+    accountDefaultIsPublic(92);
+    const { origin: _stripped, ...headers } = CHROME_EXTENSION_HEADERS;
+
+    await POST(postRequest({ url: "https://example.com" }, headers));
+
+    expect(insertedIsPublic()).toBe(false);
+  });
+
+  it("publishes an extension scan that explicitly asks for isPublic: true", async () => {
+    accountDefaultIsPublic(93);
+
+    await POST(
+      postRequest(
+        { url: "https://example.com", isPublic: true },
+        CHROME_EXTENSION_HEADERS,
+      ),
+    );
+
+    expect(insertedIsPublic()).toBe(true);
+  });
+
+  // These are the headers Node's built-in fetch (undici) sends, which is what
+  // the CLI and most scripts use: Sec-Fetch-Mode, but no Sec-Fetch-Site.
+  it("leaves a CLI or script API-key scan on the account default", async () => {
+    accountDefaultIsPublic(94);
+
+    await POST(
+      postRequest(
+        { url: "https://example.com" },
+        {
+          authorization: "Bearer vr_live_testkey",
+          accept: "*/*",
+          "accept-language": "*",
+          "sec-fetch-mode": "cors",
+          "user-agent": "node",
+        },
+      ),
+    );
+
+    expect(insertedIsPublic()).toBe(true);
+  });
+
+  it("leaves a web-app scan on the account default", async () => {
+    mockValidateApiKey.mockReset();
+    accountDefaultIsPublic(95);
+
+    // The scan form's same-origin fetch: session cookie, the app's own
+    // Origin, Sec-Fetch headers, no Authorization.
+    await POST(
+      postRequest(
+        { url: "https://example.com" },
+        {
+          origin: "http://localhost",
+          "sec-fetch-site": "same-origin",
+          "sec-fetch-mode": "cors",
+        },
+      ),
+    );
+
+    expect(insertedIsPublic()).toBe(true);
+  });
+});

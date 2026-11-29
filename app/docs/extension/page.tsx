@@ -192,6 +192,10 @@ export default function ExtensionPage() {
           A scan started from the popup counts against the same daily limit as
           any other scan on your account and shows up in your regular scan
           history: there's no separate extension-only history to lose track of.
+          Every scan the extension runs, including auto-scans, is private: it
+          never appears on the public host page, whatever your account&apos;s
+          default is. Make one public from its menu in History if you want it
+          there.
         </p>
       </DocsSection>
 

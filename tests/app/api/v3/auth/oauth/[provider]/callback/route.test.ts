@@ -591,6 +591,8 @@ describe("GET /api/v3/auth/oauth/[provider]/callback", () => {
         googleUserFixture.email,
         googleUserFixture.name,
         googleUserFixture.picture,
+        // scans_private_by_default: NEW_ACCOUNT_SCANS_PRIVATE ships off.
+        false,
       ]);
       expect(locationOf(res).pathname).toBe("/dashboard");
       expect(sessionInsertCalls).toHaveLength(1);

@@ -16,7 +16,7 @@ import {
   getUserAgent,
   ipsInSameSubnet,
 } from "@/lib/api/request-utils";
-import { getSettings } from "@/lib/config/runtime-config";
+import { getSetting, getSettings } from "@/lib/config/runtime-config";
 import { sendNotificationEmail } from "@/lib/notifications/notifications";
 import { newLoginEmail, isEmailConfigured } from "@/lib/email/email";
 import { cookiesRequireHttps } from "@/lib/auth/cookie-secure";
@@ -500,15 +500,23 @@ export async function createUser(
   // get. Where the instance CAN send mail, nothing changes and verification is
   // still required.
   const autoVerify = !isEmailConfigured();
+  const scansPrivate = await getSetting("NEW_ACCOUNT_SCANS_PRIVATE");
 
   return insertUserRow(
-    `INSERT INTO users (email, password_hash, name, plan, beta_access, role, auth_provider, email_verified_at)
+    `INSERT INTO users (email, password_hash, name, plan, beta_access, role, auth_provider, email_verified_at, scans_private_by_default)
        VALUES ($1, $2, $3, 'free', false,
          CASE WHEN NOT EXISTS (SELECT 1 FROM users) THEN 'super_admin' ELSE 'user' END,
          'password',
-         CASE WHEN $4::boolean THEN NOW() ELSE NULL END)
+         CASE WHEN $4::boolean THEN NOW() ELSE NULL END,
+         $5)
        RETURNING id, email, name, plan, beta_access, role`,
-    [email.toLowerCase().trim(), passwordHash, name || null, autoVerify],
+    [
+      email.toLowerCase().trim(),
+      passwordHash,
+      name || null,
+      autoVerify,
+      scansPrivate,
+    ],
   );
 }
 
@@ -576,16 +584,17 @@ export async function createOAuthUser(
 ) {
   const normalizedEmail = email.toLowerCase().trim();
   const columns = OAUTH_IDENTITY_COLUMNS[provider];
+  const scansPrivate = await getSetting("NEW_ACCOUNT_SCANS_PRIVATE");
 
   if (columns && providerIdentity?.id) {
     return insertUserRow(
       `INSERT INTO users (
          email, password_hash, name, plan, beta_access, role, auth_provider, email_verified_at,
-         ${columns.id}, ${columns.email}, ${columns.name}, ${columns.avatarUrl}
+         ${columns.id}, ${columns.email}, ${columns.name}, ${columns.avatarUrl}, scans_private_by_default
        )
        VALUES ($1, NULL, $2, 'free', false,
          CASE WHEN NOT EXISTS (SELECT 1 FROM users) THEN 'super_admin' ELSE 'user' END,
-         $3, NOW(), $4, $5, $6, $7)
+         $3, NOW(), $4, $5, $6, $7, $8)
        RETURNING id, email, name, plan, beta_access, role`,
       [
         normalizedEmail,
@@ -595,17 +604,18 @@ export async function createOAuthUser(
         normalizedEmail,
         name || null,
         providerIdentity.avatarUrl || null,
+        scansPrivate,
       ],
     );
   }
 
   return insertUserRow(
-    `INSERT INTO users (email, password_hash, name, plan, beta_access, role, auth_provider, email_verified_at)
+    `INSERT INTO users (email, password_hash, name, plan, beta_access, role, auth_provider, email_verified_at, scans_private_by_default)
        VALUES ($1, NULL, $2, 'free', false,
          CASE WHEN NOT EXISTS (SELECT 1 FROM users) THEN 'super_admin' ELSE 'user' END,
-         $3, NOW())
+         $3, NOW(), $4)
        RETURNING id, email, name, plan, beta_access, role`,
-    [normalizedEmail, name || null, provider],
+    [normalizedEmail, name || null, provider, scansPrivate],
   );
 }
 

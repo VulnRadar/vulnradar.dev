@@ -217,6 +217,7 @@ import {
   CONFIG_ADMIN_ALERT_WEBHOOK_URL,
   CONFIG_ADMIN_ALERT_WEBHOOK_SECRET,
   CONFIG_ENFORCE_STAFF_2FA,
+  CONFIG_NEW_ACCOUNT_SCANS_PRIVATE,
   CONFIG_STAFF_OIDC_ISSUER_URL,
   CONFIG_STAFF_OIDC_CLIENT_ID,
   CONFIG_STAFF_OIDC_CLIENT_SECRET,
@@ -3317,6 +3318,14 @@ export const SETTINGS_REGISTRY = {
     group: "Advanced",
     label: "Require 2FA for staff/admin panel access",
     help: "When on, a staff or admin account without two-factor enabled loses access to every /admin route (they can still reach their own account settings to turn 2FA on). Off by default so enabling this doesn't instantly lock out existing staff.",
+  },
+  NEW_ACCOUNT_SCANS_PRIVATE: {
+    tier: "runtime",
+    type: "bool",
+    default: CONFIG_NEW_ACCOUNT_SCANS_PRIVATE,
+    group: "Scanning",
+    label: "New accounts keep scans private",
+    help: "When on, accounts created from now on start with 'Scans are public by default' switched off, so their scans stay off the public /host page until they choose otherwise. Existing accounts are not changed.",
   },
   STAFF_OIDC_ISSUER_URL: {
     tier: "runtime",

@@ -139,6 +139,12 @@ export interface DueSchedule {
    * that omitted it was silently private to the schedule's owner.
    */
   team_id: number | null;
+  /**
+   * The visibility the schedule's owner chose for its runs, or null when none
+   * was chosen (every schedule made before the column existed). Null means
+   * private: see processSchedule.
+   */
+  is_public?: boolean | null;
 }
 
 export interface ProcessOutcome {
@@ -170,7 +176,7 @@ export async function claimDueSchedules(
   try {
     await client.query("BEGIN");
     const { rows } = await client.query<DueSchedule>(
-      `SELECT id, user_id, url, frequency, preferred_hour_utc, preferred_day_of_week, preferred_day_of_month, team_id
+      `SELECT id, user_id, url, frequency, preferred_hour_utc, preferred_day_of_week, preferred_day_of_month, team_id, is_public
        FROM scheduled_scans
        WHERE active = true AND next_run_at <= NOW()
        ORDER BY next_run_at ASC
@@ -407,11 +413,17 @@ export async function processSchedule(
     const plannedAsync = getPlannedAsyncBranches(normalizedUrl, null);
     const categoriesTotal = plannedSync.length + plannedAsync.length;
 
-    // A schedule has no per-run privacy UI of its own, so this always
-    // falls back to the account's "scans are private by default" setting
-    // (same helper manual scans use when their own request omits
-    // isPublic) rather than hardcoding true.
-    const isPublic = await resolveScanIsPublic(schedule.user_id, undefined);
+    // A run starts with nobody watching, so it is private unless the schedule
+    // itself says public (scheduled_scans.is_public = true). It used to fall
+    // back to the account default, which is public unless changed, so every
+    // scheduled run published its findings to /host/<hostname> without anyone
+    // having asked for that. A single run can still be made public afterwards
+    // from its own menu.
+    const isPublic = await resolveScanIsPublic(
+      schedule.user_id,
+      schedule.is_public ?? undefined,
+      { privateUnlessAsked: true },
+    );
 
     // team_id is carried over from the schedule row. Every manual scan route
     // writes it, and the team-scoped history reads filter on it, so a

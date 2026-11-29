@@ -50,7 +50,10 @@ import {
   targetScanLimitMessage,
 } from "@/lib/rate-limiting/target-limits";
 import { checkAccessRules } from "@/lib/scanner/access-rules";
-import { resolveScanIsPublic } from "@/lib/scanner/scan-privacy";
+import {
+  isBrowserExtensionRequest,
+  resolveScanIsPublic,
+} from "@/lib/scanner/scan-privacy";
 import {
   resolveNewScanTeamIds,
   attachNewScanTeams,
@@ -325,12 +328,20 @@ const createScan = withErrorHandling(async (request: NextRequest) => {
         : Promise.resolve(true),
       // Public unless the request explicitly says otherwise, or (when it
       // says nothing) the account's own "scans are private by default"
-      // setting says otherwise. See lib/scanner/scan-jobs.ts's
-      // finalizeScanSuccess, which skips upsertHostReputation for a scan
-      // whose is_public ends up false here.
+      // setting says otherwise. A request from the browser extension never
+      // says, and it auto-scans pages the user only visited, so it is
+      // private unless it asks for isPublic: true. See lib/scanner/
+      // scan-jobs.ts's finalizeScanSuccess, which skips upsertHostReputation
+      // for a scan whose is_public ends up false here.
       resolveScanIsPublic(
         authedUserId,
         typeof isPublic === "boolean" ? isPublic : undefined,
+        {
+          privateUnlessAsked: isBrowserExtensionRequest(
+            request.headers,
+            isApiKeyAuth,
+          ),
+        },
       ),
       // Team assignment. Omitted means a personal scan, which is what every
       // scan was before this: no creation path wrote the column, so GET
