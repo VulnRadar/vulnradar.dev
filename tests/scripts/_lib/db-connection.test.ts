@@ -220,7 +220,7 @@ describe("the database TLS opt-in", () => {
     "refuses under DATABASE_SSL_REQUIRED=true whatever NODE_ENV is (%s)",
     async (nodeEnv) => {
       if (nodeEnv) vi.stubEnv("NODE_ENV", nodeEnv);
-      else delete process.env.NODE_ENV;
+      else delete (process.env as Record<string, string | undefined>).NODE_ENV;
       process.env.DATABASE_SSL_REQUIRED = "true";
       process.env.DATABASE_URL = remoteUrl();
       const built = vi.spyOn(pg, "Pool");
