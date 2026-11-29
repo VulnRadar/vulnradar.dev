@@ -18,6 +18,23 @@ and full description.
 
 ---
 
+## v3.9.3 - November 28, 2026
+**Extension Scans Stay Private**
+
+Scans from the browser extension were public. The extension never says whether a scan should be public, so the server used your account default, and that default is public unless you changed it. Its findings then appeared on the public page at /host/<hostname>, readable without signing in, and that included the auto-scans it runs on sites you only visited. From this release the server keeps every scan from the extension private unless the request explicitly asks for a public one, and scheduled scans are private too. This protects copies of the extension that are already installed, so there is nothing to update in your browser. Scans you start from the web app, the CLI or your own scripts work as before. If you self-host, pull v3.9.3 or rebuild from source. No database migration is needed.
+
+### Changes
+- [Puzzle] **[SECURITY]** **The Extension's Scans Are Private Unless You Ask**
+  The server now recognises a scan that comes from the extension by the Origin header the browser adds to it (chrome-extension:// in Chrome, Edge and Brave, moz-extension:// in Firefox), and by an API-key request that carries the Sec-Fetch-Site header only a browser sends (the CLI and Node scripts do not). A web page cannot forge either. Such a scan, quick or deep, manual or automatic, is private unless the request sends isPublic: true. Scans that were already public stay public: open one from History and switch it to private to take it off the public host page.
+- [Timer] **[SECURITY]** **Scheduled Scans Are Private**
+  A scheduled run used your account default too, so a weekly scan published its findings every week without anyone deciding that. Runs are private now. You can still make a single run public from its menu in History.
+- [Lock] **[CHANGED]** **Plain Words Where a Scan Can Become Public**
+  The scan form's privacy switch and the account setting now say what public means: anyone can read the findings at /host/<hostname> without signing in. The scan form shows it on phones as well, where the hint used to be hidden.
+- [Database] **[ADDED]** **Two Privacy Controls for Self-Hosters**
+  NEW_ACCOUNT_SCANS_PRIVATE, under Scanning in the admin settings, starts every account created after you turn it on with private scans. It is off by default and existing accounts keep their setting. npm run db:privatize-extension-scans is an optional one-time cleanup that makes public scans started with an API key before a cutoff private and clears the host pages they fed. It is a dry run unless you pass --apply. The database does not record which client started a scan, so it also catches public scans from the CLI and your own scripts.
+
+---
+
 ## v3.9.2 - November 21, 2026
 **Nothing You Use Changed**
 
@@ -2341,7 +2358,7 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 
 ## Quick reference
 
-- **Total releases:** 73
-- **Total changes documented:** 864
-- **Latest:** v3.9.2 (November 21, 2026) - Nothing You Use Changed
+- **Total releases:** 74
+- **Total changes documented:** 868
+- **Latest:** v3.9.3 (November 28, 2026) - Extension Scans Stay Private
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release
