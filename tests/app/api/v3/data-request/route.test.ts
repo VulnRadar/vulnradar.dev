@@ -50,6 +50,24 @@ const DEVICE_TRUST_ROW = {
   expires_at: "2026-02-01T00:00:00.000Z",
 };
 
+const SECRET_URL = "https://discord.com/api/webhooks/1/s3cr3t-token";
+
+/**
+ * The stored copy is sealed under API_KEY_ENCRYPTION_KEY, which the unit tier
+ * does not set globally, so the tests that need it set it for their own body.
+ */
+async function withEncryptionKey(body: () => Promise<void>): Promise<void> {
+  const previous = process.env.API_KEY_ENCRYPTION_KEY;
+  process.env.API_KEY_ENCRYPTION_KEY = "a".repeat(64);
+  try {
+    await body();
+  } finally {
+    if (previous === undefined) delete process.env.API_KEY_ENCRYPTION_KEY;
+    else process.env.API_KEY_ENCRYPTION_KEY = previous;
+    vi.restoreAllMocks();
+  }
+}
+
 beforeEach(() => {
   mockQuery.mockReset();
   mockGetSession.mockReset();
@@ -252,6 +270,88 @@ describe("GET /api/v3/data-request", () => {
     expect(mockQuery).toHaveBeenCalledTimes(1);
   });
 
+  it("opens a stored copy that is ciphertext and serves the export it holds", async () => {
+    await withEncryptionKey(async () => {
+      const { encryptApiKey } = await import("@/lib/auth/crypto");
+      const data = JSON.stringify({ webhooks: [{ url: SECRET_URL }] }, null, 2);
+      mockQuery.mockResolvedValueOnce({
+        rows: [
+          {
+            data: encryptApiKey(data),
+            downloaded_at: new Date().toISOString(),
+          },
+        ],
+      });
+
+      const json = await (await GET()).json();
+
+      expect(json.data).toBe(data);
+      expect(mockQuery).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it("still serves a plaintext copy stored before the export was encrypted", async () => {
+    await withEncryptionKey(async () => {
+      const data = JSON.stringify({ webhooks: [{ url: SECRET_URL }] }, null, 2);
+      mockQuery.mockResolvedValueOnce({
+        rows: [{ data, downloaded_at: new Date().toISOString() }],
+      });
+
+      expect((await (await GET()).json()).data).toBe(data);
+    });
+  });
+
+  it("serves nothing for a stored copy that does not decrypt, rather than the ciphertext", async () => {
+    await withEncryptionKey(async () => {
+      const { encryptApiKey } = await import("@/lib/auth/crypto");
+      const foreign = encryptApiKey("{}");
+      process.env.API_KEY_ENCRYPTION_KEY = "b".repeat(64);
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      mockQuery.mockResolvedValueOnce({
+        rows: [{ data: foreign, downloaded_at: new Date().toISOString() }],
+      });
+
+      const json = await (await GET()).json();
+
+      expect(json.hasData).toBe(true);
+      expect(json.data).toBeNull();
+      expect(JSON.stringify(json)).not.toContain(foreign);
+    });
+  });
+
+  it("writes the scrubbed copy back encrypted, guarded on the ciphertext it read", async () => {
+    await withEncryptionKey(async () => {
+      const { decryptApiKey, encryptApiKey } =
+        await import("@/lib/auth/crypto");
+      const plaintext = JSON.stringify(
+        {
+          deviceTrust: [{ id: 1, device_fingerprint: FIXTURE_FINGERPRINT }],
+          webhooks: [{ url: SECRET_URL }],
+        },
+        null,
+        2,
+      );
+      const ciphertext = encryptApiKey(plaintext);
+      mockQuery.mockResolvedValueOnce({
+        rows: [{ data: ciphertext, downloaded_at: new Date().toISOString() }],
+      });
+      mockQuery.mockResolvedValueOnce({ rows: [], rowCount: 1 });
+
+      const json = await (await GET()).json();
+      expect(json.data).not.toContain(FIXTURE_FINGERPRINT);
+      expect(JSON.parse(json.data).webhooks[0].url).toBe(SECRET_URL);
+
+      const writeBack = mockQuery.mock.calls.find((c) =>
+        /UPDATE data_requests SET data/.test(String(c[0])),
+      );
+      const written = String(writeBack![1][1]);
+      expect(written).not.toContain(SECRET_URL);
+      expect(written).not.toContain("deviceTrust");
+      expect(decryptApiKey(written)).toBe(json.data);
+      expect(writeBack![1][2]).toBe(ciphertext);
+    });
+  });
+
   it("fails open to the 'no data yet' shape on a database error", async () => {
     mockQuery.mockRejectedValueOnce(new Error("db down"));
     const res = await GET();
@@ -398,6 +498,48 @@ describe("POST /api/v3/data-request", () => {
       else process.env.API_KEY_ENCRYPTION_KEY = previous;
     }
   });
+
+  // The export opens every webhook address, so a plaintext stored copy would
+  // put back in the database exactly what url_encrypted took out of it.
+  it.each([
+    ["an existing row", 1],
+    ["a new row", 0],
+  ])(
+    "stores the copy for re-download encrypted, in %s",
+    async (_label, updateRowCount) => {
+      await withEncryptionKey(async () => {
+        const { decryptApiKey, encryptApiKey } =
+          await import("@/lib/auth/crypto");
+        const ciphertext = encryptApiKey(SECRET_URL);
+        routeQueries({ priorDownloadAt: null, updateRowCount });
+        const base = mockQuery.getMockImplementation()!;
+        mockQuery.mockImplementation(async (sql: string, params: unknown[]) => {
+          if (/FROM webhooks WHERE user_id/.test(sql)) {
+            return {
+              rows: [
+                { id: 9, url: "", url_encrypted: ciphertext, name: "Ops" },
+              ],
+            };
+          }
+          return base(sql, params);
+        });
+
+        const json = await (await POST(postRequest())).json();
+        expect(json.data.webhooks[0].url).toBe(SECRET_URL);
+
+        const write = mockQuery.mock.calls.find(
+          (c) =>
+            /(UPDATE|INSERT INTO) data_requests/.test(String(c[0])) &&
+            (updateRowCount === 1 || /INSERT/.test(String(c[0]))),
+        );
+        const stored = String(write![1][1]);
+        expect(stored).not.toContain(SECRET_URL);
+        expect(stored).not.toContain("user@example.com");
+        expect(stored.startsWith("{")).toBe(false);
+        expect(decryptApiKey(stored)).toBe(JSON.stringify(json.data, null, 2));
+      });
+    },
+  );
 
   it("never writes a device trust token into the export or its stored copy", async () => {
     routeQueries({ priorDownloadAt: null });

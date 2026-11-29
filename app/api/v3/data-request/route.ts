@@ -7,6 +7,7 @@ import { getClientIp, getUserAgent } from "@/lib/api/request-utils";
 import { sendNotificationEmail } from "@/lib/notifications/notifications";
 import { dataRequestCreatedEmail } from "@/lib/email/email";
 import { readWebhookUrl } from "@/lib/webhooks/secret";
+import { openStoredExport, sealStoredExport } from "@/lib/auth/stored-export";
 
 /**
  * How many of the export's table reads run at once.
@@ -121,19 +122,19 @@ export async function GET() {
     const canDownloadNew = new Date() >= cooldownEnd;
 
     const stored = result.rows[0].data;
-    let data = stored;
-    const scrubbed = scrubDeviceTrustTokens(stored);
+    let data = openStoredExport(stored);
+    const scrubbed = scrubDeviceTrustTokens(data);
     if (scrubbed !== null) {
       data = scrubbed;
       // Written back so the token is gone from storage too, not only from
       // this response. Best effort: the caller is owed the scrubbed copy
-      // whether or not the write lands. Only over the text that was read: a
-      // new export saved since then holds no token, and this would otherwise
-      // overwrite it with the older one.
+      // whether or not the write lands. Only over the value that was read,
+      // ciphertext included: a new export saved since then holds no token,
+      // and this would otherwise overwrite it with the older one.
       await pool
         .query(
           `UPDATE data_requests SET data = $2 WHERE user_id = $1 AND downloaded_at IS NOT NULL AND data = $3`,
-          [session.userId, scrubbed, stored],
+          [session.userId, sealStoredExport(scrubbed), stored],
         )
         .catch((err) =>
           console.error("[data-request] Failed to scrub a stored export:", err),
@@ -1019,20 +1020,22 @@ export async function POST(_request: NextRequest) {
       aiMessageFeedback: aiMessageFeedbackData.rows,
     };
 
-    const jsonString = JSON.stringify(exportData, null, 2);
+    // Stored for future re-downloads, encrypted: the file holds the webhook
+    // addresses opened above, and a plaintext copy would put them back in the
+    // database in the clear.
+    const storedCopy = sealStoredExport(JSON.stringify(exportData, null, 2));
 
-    // Store the data for future re-downloads
     // Perform an update first; if no rows were updated, insert a new row.
     // This avoids relying on a UNIQUE constraint for `user_id` which may not exist.
     const updateResult = await pool.query(
       `UPDATE data_requests SET data = $2, downloaded_at = NOW() WHERE user_id = $1`,
-      [session.userId, jsonString],
+      [session.userId, storedCopy],
     );
 
     if (updateResult.rowCount === 0) {
       await pool.query(
         `INSERT INTO data_requests (user_id, data, downloaded_at) VALUES ($1, $2, NOW())`,
-        [session.userId, jsonString],
+        [session.userId, storedCopy],
       );
     }
 

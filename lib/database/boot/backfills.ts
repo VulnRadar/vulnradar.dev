@@ -22,6 +22,7 @@
 import type { Pool } from "pg";
 import type { AuditAction } from "@/lib/admin/audit-actions";
 import { isEncryptionConfigured } from "@/lib/auth/crypto";
+import { sealStoredExport } from "@/lib/auth/stored-export";
 import { APP_VERSION, STAFF_ROLE_HIERARCHY } from "@/lib/config/constants";
 import {
   SETTINGS_REGISTRY,
@@ -76,6 +77,7 @@ export async function runBootBackfills(
     await backfillSubDailyScheduleSlots(executor, appName);
     await canonicalizeStoredScanUrls(executor);
     await redactSecretSettingAuditRows(executor);
+    await encryptStoredDataExports(executor, appName);
     // Awaited, unlike the finding id remap that follows it (see
     // carryOverLegacyTriage): every read that hides a finding goes by
     // source, so an AI row still marked human would suppress a finding from
@@ -465,6 +467,71 @@ export async function canonicalizeStoredScanUrls(
     logError(
       "scan",
       "Failed to rewrite stored scan URLs to their parsed form (non-fatal)",
+      err,
+    );
+  }
+}
+
+/**
+ * Rows per page of the stored-export walk. Small on purpose: each row is a
+ * whole data export, and a large account's runs to megabytes.
+ */
+const STORED_EXPORT_PAGE = 20;
+
+/**
+ * STORED DATA EXPORTS IN PLAINTEXT.
+ *
+ * Before 4.0.0 POST /api/v3/data-request kept the copy it stores for a
+ * re-download as plain JSON, webhook addresses included, so every account that
+ * ever exported had its data back in the database in the clear. This seals
+ * each such copy with the key the route now uses (lib/auth/stored-export.ts).
+ *
+ * left(data, 1) = '{' is the whole test: a plaintext copy is JSON.stringify of
+ * an object, and ciphertext is base64, which never holds a "{". So a sealed
+ * row is never selected again, and a second boot writes nothing. The UPDATE is
+ * guarded on the value read, so an export saved in between is not replaced
+ * with the older one. With no usable key there is nothing to seal with, and
+ * the route keeps writing plaintext as well, so this does nothing.
+ *
+ * Not reversible in place: a 3.9.x binary on an upgraded database would serve
+ * the stored export as ciphertext, so the rollback is the pre-upgrade backup,
+ * as for the other encrypted columns.
+ */
+export async function encryptStoredDataExports(
+  pool: BackfillExecutor,
+  appName: string,
+): Promise<void> {
+  if (!isEncryptionConfigured()) return;
+  try {
+    let afterId = 0;
+    let sealed = 0;
+    for (;;) {
+      const { rows } = await pool.query<{ id: number; data: string }>(
+        `SELECT id, data FROM data_requests
+          WHERE id > $1 AND left(data, 1) = '{'
+          ORDER BY id
+          LIMIT $2`,
+        [afterId, STORED_EXPORT_PAGE],
+      );
+      for (const row of rows) {
+        const result = await pool.query(
+          `UPDATE data_requests SET data = $2 WHERE id = $1 AND data = $3`,
+          [row.id, sealStoredExport(row.data), row.data],
+        );
+        sealed += result.rowCount ?? 0;
+      }
+      if (rows.length < STORED_EXPORT_PAGE) break;
+      afterId = rows[rows.length - 1].id;
+    }
+    if (sealed > 0) {
+      console.log(
+        `[${appName}] Encrypted ${sealed} stored data export(s) that were held in plaintext.`,
+      );
+    }
+  } catch (err) {
+    logError(
+      "db",
+      "Failed to encrypt stored data exports held in plaintext (non-fatal)",
       err,
     );
   }
