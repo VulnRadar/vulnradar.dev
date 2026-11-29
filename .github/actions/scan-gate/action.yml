@@ -124,7 +124,21 @@ runs:
         # started a ::set-output or ::add-mask of its choosing, and it decodes
         # %0A, %0D and %25 inside a command's message. Control characters and
         # the percent sign go, since no nesting of escapes brings those back.
-        log_safe() { printf '%s' "$1" | tr -d '\000-\037\177%'; }
+        # The runner also reads ##[ anywhere in a line as a command, and a
+        # character that shows nothing does not stop it matching one. So jq
+        # takes out the upper control characters (U+0080 to U+009F), every
+        # format or invisible character, and the line and paragraph
+        # separators a browser draws as a line break, and only then breaks
+        # ##[, ##vso[, ##teamcity[ and a leading :: with a backslash, which
+        # keeps the text readable. The same rule as logSafe in
+        # VulnRadar/vulnradar-cli, and the same line as the GitLab template's.
+        #
+        # Only the first 4096 bytes are read, so a huge reply cannot stall
+        # jq 1.6, whose gsub is quadratic. Where jq is missing or cannot run
+        # the filter, the text keeps only its ASCII and sed breaks the same
+        # openers, so the message is still printed and the step does not
+        # stop with an exit code the gate does not document.
+        log_safe() { log_safe_text=$(printf '%s' "$1" | head -c 4096 | tr -d '\000-\037\177%') || :; printf '%s' "$log_safe_text" | jq -Rsj 'gsub("[\\p{Cc}\\p{Cf}\\p{Default_Ignorable_Code_Point}\\p{Zl}\\p{Zp}]"; "") | gsub("##(?=\\[|vso\\[|teamcity\\[)"; "##\\") | if test("^[\\s\\p{Zs}]*::") then sub("::"; "\\::") else . end' 2>/dev/null || printf '%s' "$log_safe_text" | LC_ALL=C tr -d '\200-\377' | sed -e 's/##\[/##\\[/g' -e 's/##vso\[/##\\vso[/g' -e 's/##teamcity\[/##\\teamcity[/g' -e 's/^\([[:space:]]*\)::/\1\\::/' || :; return 0; }
 
         if [ -z "$VR_API_KEY" ]; then
           # The dollar sign comes in through printf: the runner expands an
