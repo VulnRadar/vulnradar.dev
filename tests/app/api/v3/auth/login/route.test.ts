@@ -533,24 +533,59 @@ describe("POST /api/v3/auth/login", () => {
       expect(keyedCounts!.has(accountKey("user@example.com"))).toBe(false);
     }, 60_000);
 
-    it("alerts the owner once, with the account bucket's size as the count", async () => {
+    // The send is queued with setImmediate and awaits the one-shot key and
+    // the preferences lookup first, so give any mail every chance to land
+    // before counting.
+    const settle = async () => {
+      for (let n = 0; n < 5; n++) {
+        await new Promise((resolve) => setImmediate(resolve));
+      }
+    };
+
+    it("alerts the owner from the wrong password that filled the bucket, naming its address", async () => {
+      userRow = baseUser();
+      keyedCounts!.set(accountKey("user@example.com"), ACCOUNT_CAP - 1);
+
+      headerState.set("x-forwarded-for", "203.0.113.7");
+      expect(await attempt("wrong-fills-bucket")).toBe(401);
+      headerState.set("x-forwarded-for", "198.51.100.9");
+      expect(await attempt("wrong-at-full-bucket")).toBe(429);
+      expect(await attempt("wrong-again")).toBe(429);
+      await settle();
+
+      expect(mockSendEmail).toHaveBeenCalledTimes(1);
+      const mail = mockSendEmail.mock.calls[0][0] as { text: string };
+      expect(mail.text).toContain(`Failed attempts: ${ACCOUNT_CAP}\n`);
+      expect(mail.text).not.toContain(`Failed attempts: ${PER_IP_CAP}\n`);
+      expect(mail.text).toContain("IP address: 203.0.113.7");
+      expect(mail.text).not.toContain("198.51.100.9");
+    });
+
+    it("sends nothing on refused tries", async () => {
       userRow = baseUser();
       keyedCounts!.set(accountKey("user@example.com"), ACCOUNT_CAP);
 
       expect(await attempt("wrong-at-full-bucket")).toBe(429);
       expect(await attempt("wrong-again")).toBe(429);
-      // The send is queued with setImmediate and then awaits the preferences
-      // lookup, so give a second mail every chance to land before counting.
-      for (let n = 0; n < 5; n++) {
-        await new Promise((resolve) => setImmediate(resolve));
-      }
+      await settle();
 
-      expect(mockSendEmail).toHaveBeenCalledTimes(1);
-      const mail = mockSendEmail.mock.calls[0][0] as { text: string };
-      expect(mail.text).toContain(`Failed attempts: ${ACCOUNT_CAP}
-`);
-      expect(mail.text).not.toContain(`Failed attempts: ${PER_IP_CAP}
-`);
+      expect(mockSendEmail).not.toHaveBeenCalled();
+    });
+
+    it("sends nothing when the correct password uses the last try", async () => {
+      userRow = baseUser();
+      userInfoRow = baseUserInfo({ totp_enabled: false });
+      keyedCounts!.set(accountKey("user@example.com"), ACCOUNT_CAP - 1);
+
+      expect(await attempt(REAL_PASSWORD)).toBe(200);
+      await settle();
+
+      // The new-session notice is the only mail, not the lock alert.
+      for (const [params] of mockSendEmail.mock.calls) {
+        expect((params as { text: string }).text).not.toContain(
+          "Failed attempts:",
+        );
+      }
     });
   });
 });

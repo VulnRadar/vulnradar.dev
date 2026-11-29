@@ -158,36 +158,6 @@ export const POST = withErrorHandling(async (request: Request) => {
     ...accountLockLimit,
   });
   if (!accountTry.allowed) {
-    // The bucket is full and someone is still trying: email the owner, at
-    // most once an hour (a separate one-shot key), with the size of the
-    // account bucket that filled. Entirely best-effort: a mail/DB failure
-    // here must never change the 429 the caller receives.
-    try {
-      const alertGate = await checkRateLimit({
-        key: `login-fail-alert:${accountKey}`,
-        maxAttempts: 1,
-        windowSeconds: 3600,
-      });
-      if (alertGate.allowed) {
-        const userAgent = await getUserAgent();
-        setImmediate(() => {
-          sendNotificationEmail({
-            userId: user.id,
-            userEmail: user.email,
-            type: "security",
-            emailContent: failedLoginAttemptsEmail(
-              accountLockLimit.maxAttempts,
-              ip,
-              { ipAddress: ip, userAgent },
-            ),
-          }).catch((err) =>
-            console.error("Failed to send failed-login alert:", err),
-          );
-        });
-      }
-    } catch (err) {
-      console.error("Failed-login detection error:", err);
-    }
     const minutes = Math.ceil(accountTry.retryAfterSeconds / 60);
     return ApiResponse.tooManyRequests(
       `Too many failed attempts for this account. Try again in ${minutes} minute(s).`,
@@ -197,11 +167,44 @@ export const POST = withErrorHandling(async (request: Request) => {
 
   const valid = await verifyPassword(password, user.password_hash);
   if (!valid) {
+    // This wrong password used the account's last try, so the bucket is now
+    // full: email the owner, naming the address that filled it. Exactly one
+    // request per fill sees remaining 0, and the one-shot key keeps it to
+    // one email an hour on top of that. Sent from here rather than from the
+    // refused path above, where an attacker who stops at the cap never
+    // arrives and the owner's own locked-out attempt would be the one
+    // reported. Everything runs after the response, so this 401 takes no
+    // longer than any other, and a mail/DB failure never changes it.
+    if (accountTry.remaining === 0) {
+      const userAgent = await getUserAgent();
+      setImmediate(async () => {
+        try {
+          const alertGate = await checkRateLimit({
+            key: `login-fail-alert:${accountKey}`,
+            maxAttempts: 1,
+            windowSeconds: 3600,
+          });
+          if (!alertGate.allowed) return;
+          await sendNotificationEmail({
+            userId: user.id,
+            userEmail: user.email,
+            type: "security",
+            emailContent: failedLoginAttemptsEmail(
+              accountLockLimit.maxAttempts,
+              ip,
+              { ipAddress: ip, userAgent },
+            ),
+          });
+        } catch (err) {
+          console.error("Failed to send failed-login alert:", err);
+        }
+      });
+    }
     return ApiResponse.unauthorized(ERROR_MESSAGES.INVALID_CREDENTIALS);
   }
 
-  // The password was correct, so forgive the account's failure counter. The
-  // counter exists to detect a brute-force in progress; leaving it standing
+  // The password was correct, so empty the account's bucket, this try
+  // included. The bucket exists to stop a brute-force in progress; leaving it standing
   // after the real owner has just proved they hold the password meant a
   // half-full bucket kept counting toward a lockout the owner could do
   // nothing about (there is no unlock-by-email path). The per-IP bucket is
