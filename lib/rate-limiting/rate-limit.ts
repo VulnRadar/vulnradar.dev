@@ -164,8 +164,8 @@ export async function checkRateLimit(
   // window's duration: 10 login attempts in 15 minutes rather than 5
   // (AUDIT-012#abuse-13). That is the deliberate residual of the
   // quantisation, which fixes the strictly worse bug described above, and it
-  // is not the only defence: the per-account counters (login-fail:${userId},
-  // and the 2FA-verify equivalent) are what actually bound an attack on one
+  // is not the only defence: the per-account counters (login-fail:<sha256 of the
+  // address>, and the 2FA-verify equivalent) are what actually bound an attack on one
   // account. Tightening it means a two-bucket weighted sliding window,
   // reading the current and previous bucket in one statement and rejecting
   // when prev * (1 - elapsed/windowMs) + curr >= maxAttempts.
@@ -219,49 +219,6 @@ export async function checkRateLimit(
     );
   }
 
-  return {
-    allowed: true,
-    remaining: Math.max(0, maxAttempts - count),
-    retryAfterSeconds: 0,
-  };
-}
-
-/**
- * Read-only view of a limiter bucket: the current count for the active
- * window and whether the NEXT attempt would be rejected, WITHOUT
- * incrementing. Use this to gate a request on a counter that a different code
- * path records (e.g. gate a login on the per-account failure counter that
- * only the failed-password branch increments), so the gate does not itself
- * inflate the count.
- */
-export async function peekRateLimit(
-  config: RateLimitConfig,
-): Promise<RateLimitResult> {
-  const { key } = config;
-  const { maxAttempts, windowSeconds } = config.limit
-    ? await getRateLimit(config.limit)
-    : { maxAttempts: config.maxAttempts, windowSeconds: config.windowSeconds };
-
-  const now = new Date();
-  const windowMs = windowSeconds * 1000;
-  const bucketStart = new Date(Math.floor(now.getTime() / windowMs) * windowMs);
-
-  const result = await pool.query<{ count: string }>(
-    `SELECT "count" FROM rate_limits WHERE key = $1 AND window_start = $2`,
-    [key, bucketStart],
-  );
-  const count = Number(result.rows[0]?.count ?? 0);
-
-  // The bucket is full at count === maxAttempts (the last allowed attempt),
-  // so the next increment would be rejected once count >= maxAttempts.
-  if (count >= maxAttempts) {
-    const nextBucket = new Date(bucketStart.getTime() + windowMs);
-    const retryAfter = Math.max(
-      1,
-      Math.ceil((nextBucket.getTime() - now.getTime()) / 1000),
-    );
-    return { allowed: false, remaining: 0, retryAfterSeconds: retryAfter };
-  }
   return {
     allowed: true,
     remaining: Math.max(0, maxAttempts - count),

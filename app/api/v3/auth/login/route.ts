@@ -160,8 +160,8 @@ export const POST = withErrorHandling(async (request: Request) => {
   //
   // Every address spends a try, whether or not an account exists or has a
   // password. When only existing password accounts were counted, a 429 here
-  // was proof the address was registered, and the two IPs it takes to fill
-  // the bucket could lock out only the accounts that really existed. The
+  // was proof the address was registered, and the five per-IP allowances it
+  // takes to fill the bucket could lock out only the accounts that really existed. The
   // refusal text names no account for the same reason.
   //
   // Deliberately NOT the same bucket size as the per-IP gate above. Sharing
