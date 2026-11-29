@@ -358,7 +358,7 @@ describe("processSchedule", () => {
       "https://example.com",
       expect.any(String), // DEFAULT_SCAN_NOTE
       expect.any(Number), // categoriesTotal
-      true, // is_public: resolveScanIsPublic's account default (no preference set here)
+      false, // is_public: a scheduled run is private, whatever the account default
       null, // team_id: personal schedule
     ]);
     expect(insertArgs![0]).toContain("'scheduled'");
@@ -376,6 +376,29 @@ describe("processSchedule", () => {
     );
     expect(rescheduleCall).toBeDefined();
     expect(rescheduleCall![1][1]).toBe(7);
+  });
+
+  // A run starts with nobody watching and no per-run choice, so it must not
+  // publish to /host/<hostname> just because the account default is public.
+  it("creates the scan_history row as private even when the owner's account default is public", async () => {
+    const schedule = makeSchedule({ id: 16, user_id: 99 });
+    mockPoolQuery.mockImplementation(async (sql: string) => {
+      if (sql.includes("SELECT scans_private_by_default")) {
+        return { rows: [{ scans_private_by_default: false }] };
+      }
+      if (sql.includes("INSERT INTO scan_history")) {
+        return { rows: [{ id: 557 }], rowCount: 1 };
+      }
+      return { rows: [], rowCount: 1 };
+    });
+
+    const result = await processSchedule(schedule);
+
+    expect(result.outcome).toBe("scanned");
+    const insertArgs = mockPoolQuery.mock.calls.find(([sql]) =>
+      String(sql).includes("INSERT INTO scan_history"),
+    );
+    expect(insertArgs![1].at(-2)).toBe(false);
   });
 
   it("creates the scan_history row as private when the owner's account has scans_private_by_default set", async () => {

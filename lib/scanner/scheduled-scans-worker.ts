@@ -407,11 +407,15 @@ export async function processSchedule(
     const plannedAsync = getPlannedAsyncBranches(normalizedUrl, null);
     const categoriesTotal = plannedSync.length + plannedAsync.length;
 
-    // A schedule has no per-run privacy UI of its own, so this always
-    // falls back to the account's "scans are private by default" setting
-    // (same helper manual scans use when their own request omits
-    // isPublic) rather than hardcoding true.
-    const isPublic = await resolveScanIsPublic(schedule.user_id, undefined);
+    // A schedule has no per-run privacy choice of its own, and a run starts
+    // with nobody watching, so it is private. It used to fall back to the
+    // account default, which is public unless changed, so every scheduled
+    // run published its findings to /host/<hostname> without anyone having
+    // asked for that. A single run can still be made public afterwards from
+    // its own menu.
+    const isPublic = await resolveScanIsPublic(schedule.user_id, undefined, {
+      privateUnlessAsked: true,
+    });
 
     // team_id is carried over from the schedule row. Every manual scan route
     // writes it, and the team-scoped history reads filter on it, so a

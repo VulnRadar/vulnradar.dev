@@ -654,6 +654,10 @@ npm run dev
               what: "Reset the Postgres identity sequences, which is what causes duplicate-key errors on insert after a restore",
             },
             {
+              cmd: "npm run db:privatize-extension-scans",
+              what: "Optional one-off: make public scans started with an API key before a cutoff private. A dry run unless you pass --apply",
+            },
+            {
               cmd: "npm run db:backup",
               what: "Write a full dump. Run this before any upgrade or repair",
             },

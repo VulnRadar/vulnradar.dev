@@ -13,7 +13,7 @@
   "cancelScan": "Scan abbrechen",
   "newScan": "Neuer Scan",
   "keepPrivate": "Diesen Scan privat halten",
-  "keepPrivateHint": "Die Ergebnisse erscheinen nach Abschluss auf der öffentlichen Host-Seite.",
+  "keepPrivateHint": "Öffentlich: Jeder kann die Ergebnisse ohne Anmeldung auf der öffentlichen Host-Seite lesen.",
   "signInFirst": "Zuerst anmelden",
   "signInFirstHint": "Optional: die Seite als angemeldeter Nutzer scannen",
   "captureScreenshot": "Screenshot der Seite aufnehmen",

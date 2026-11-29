@@ -1346,6 +1346,14 @@ The largest release since 3.0, and a pass over the whole product rather than one
   A production install that reaches a remote PostgreSQL server without TLS now logs a warning at startup and shows it on the admin System Health overview. Setting DATABASE_SSL_REQUIRED=true makes the app refuse to start in that state instead. The database commands, such as db:migrate and db:backup, do not check it yet.
 - [Package] **[CHANGED]** **The Extension and the CLI Have Their Own Repositories**
   The browser extension now lives at github.com/VulnRadar/vulnradar-extension and the command-line tool at github.com/VulnRadar/vulnradar-cli. Nothing changes for you: the extension still installs and updates from the Chrome Web Store and Firefox Add-ons, the CLI is still the vulnradar package on npm, and the GitHub Action and GitLab template keep working as they are. A release of the website no longer attaches extension or CLI packages: they are released from their own repositories.
+- [Puzzle] **[SECURITY]** **The Extension's Scans Are Private Unless You Ask**
+  Scans from the browser extension were public. The extension never says whether a scan should be public, so the server used your account default, which is public unless you changed it, and the findings appeared on the public page at /host/<hostname> for anyone to read without signing in. That included the auto-scans it runs on sites you only visited. The server now recognises a request from the extension by the Origin header the browser adds to it (chrome-extension:// in Chrome, Edge and Brave, moz-extension:// in Firefox), and by an API-key request that carries the Sec-Fetch headers only a browser sends. A web page cannot forge either. Such a scan, quick or deep, manual or automatic, is private unless the request sends isPublic: true. This covers copies of the extension that are already installed. Scans that were already public stay public: open one from History and switch it to private to take it off the host page.
+- [Timer] **[SECURITY]** **Scheduled Scans Are Private**
+  A scheduled run used your account default too, so a weekly scan published its findings every week without anyone deciding that. Runs are private now. You can still make a single run public from its menu in History.
+- [Lock] **[CHANGED]** **Plain Words Where a Scan Can Become Public**
+  The scan form's privacy switch and the account setting now say what public means: anyone can read the findings on the public host page without signing in. The scan form shows it on phones as well, where the hint used to be hidden.
+- [Database] **[SELFHOST]** **Two Privacy Controls for Self-Hosters**
+  NEW_ACCOUNT_SCANS_PRIVATE, under Scanning in the admin settings, starts every account created after you turn it on with private scans. It is off by default and existing accounts keep their setting. npm run db:privatize-extension-scans is an optional one-time cleanup that makes public scans started with an API key before a cutoff private and clears the host pages they fed. It is a dry run unless you pass --apply. The database does not record which client started a scan, so it also catches public scans from the CLI and your own scripts.
 
 ---
 
@@ -3654,6 +3662,6 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 ## Quick reference
 
 - **Total releases:** 73
-- **Total changes documented:** 1519
+- **Total changes documented:** 1523
 - **Latest:** v4.0.0 (Unreleased) - The Things That Were Written Down Twice
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release

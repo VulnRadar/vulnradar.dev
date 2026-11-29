@@ -1961,7 +1961,7 @@ export function buildOpenApiSpec(baseUrl: string): Record<string, unknown> {
             isPublic: {
               type: "boolean",
               description:
-                "Whether the resulting scans are public. Omit to use your account's default.",
+                "Whether the resulting scans are public. Omit to use your account's default, except from a browser extension or a browser calling with an API key, where omitting it keeps the scans private.",
             },
           },
         },

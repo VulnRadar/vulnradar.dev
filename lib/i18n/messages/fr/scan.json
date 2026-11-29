@@ -13,7 +13,7 @@
   "cancelScan": "Annuler l'analyse",
   "newScan": "Nouvelle analyse",
   "keepPrivate": "Garder cette analyse privée",
-  "keepPrivateHint": "Les résultats iront sur la page publique de l'hôte une fois l'analyse terminée.",
+  "keepPrivateHint": "Public : tout le monde peut lire les résultats sur la page publique de l'hôte, sans se connecter.",
   "signInFirst": "Se connecter d'abord",
   "signInFirstHint": "Facultatif : analyser la page en tant qu'utilisateur connecté",
   "captureScreenshot": "Capturer la page",

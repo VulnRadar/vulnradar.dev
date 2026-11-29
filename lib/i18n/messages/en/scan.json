@@ -13,7 +13,7 @@
   "cancelScan": "Cancel scan",
   "newScan": "New scan",
   "keepPrivate": "Keep this scan private",
-  "keepPrivateHint": "Findings go to the public host page when this finishes.",
+  "keepPrivateHint": "Public: anyone can read the findings on the public host page, without signing in.",
   "signInFirst": "Sign in first",
   "signInFirstHint": "Optional: scan the page as a logged-in user",
   "captureScreenshot": "Capture page screenshot",

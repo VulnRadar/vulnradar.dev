@@ -13,7 +13,7 @@
   "cancelScan": "Cancelar escaneamento",
   "newScan": "Novo escaneamento",
   "keepPrivate": "Manter este escaneamento privado",
-  "keepPrivateHint": "Os resultados vão para a página pública do host quando terminar.",
+  "keepPrivateHint": "Público: qualquer pessoa pode ler os resultados na página pública do host sem entrar.",
   "signInFirst": "Entrar primeiro",
   "signInFirstHint": "Opcional: escanear a página como usuário conectado",
   "captureScreenshot": "Capturar a página",

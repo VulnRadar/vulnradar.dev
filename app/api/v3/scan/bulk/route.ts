@@ -29,7 +29,10 @@ import {
 } from "@/lib/rate-limiting/target-limits";
 import { isUrlOwnedByUser } from "@/lib/domains/scope";
 import { getUserPlanLimits, planLimitMessage } from "@/lib/billing/plan-limits";
-import { resolveScanIsPublic } from "@/lib/scanner/scan-privacy";
+import {
+  isBrowserExtensionRequest,
+  resolveScanIsPublic,
+} from "@/lib/scanner/scan-privacy";
 import {
   resolveNewScanTeamIds,
   attachNewScanTeams,
@@ -365,6 +368,12 @@ async function createBulkScan(request: NextRequest): Promise<NextResponse> {
   const requestedIsPublic = await resolveScanIsPublic(
     authedUserId!,
     typeof isPublic === "boolean" ? isPublic : undefined,
+    {
+      privateUnlessAsked: isBrowserExtensionRequest(
+        request.headers,
+        isApiKeyAuth,
+      ),
+    },
   );
 
   // One team assignment for the whole batch, same shape as the privacy flag

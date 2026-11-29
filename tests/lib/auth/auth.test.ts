@@ -406,10 +406,22 @@ describe("createUser", () => {
       // already verified. With SMTP configured this is false and verification
       // is still required.
       true,
+      // scans_private_by_default: NEW_ACCOUNT_SCANS_PRIVATE ships off.
+      false,
     ]);
     expect(insertCall!.sql).toContain(
       "CASE WHEN $4::boolean THEN NOW() ELSE NULL END",
     );
+  }, 20000);
+
+  it("starts a new account with private scans once NEW_ACCOUNT_SCANS_PRIVATE is on", async () => {
+    settingsRows = [{ key: "NEW_ACCOUNT_SCANS_PRIVATE", value: "true" }];
+
+    await createUser("third@example.com", "password123");
+
+    const insertCall = queries.find((q) => q.sql.includes("INSERT INTO users"));
+    expect(insertCall!.sql).toContain("scans_private_by_default");
+    expect(insertCall!.params[4]).toBe(true);
   }, 20000);
 
   it("returns the role reported back by the database (server-decided, not client-decided)", async () => {
@@ -550,6 +562,32 @@ describe("createOAuthUser", () => {
     expect(insertCall!.sql).toContain("email_verified_at");
     expect(insertCall!.sql).toContain("NOW()");
     expect(insertCall!.params[0]).toBe("fallback@example.com");
+  }, 20000);
+
+  it.each([
+    ["identity", { id: "1234567890", avatarUrl: null }],
+    ["fallback", undefined],
+  ] as const)(
+    "starts a social sign-up with private scans once NEW_ACCOUNT_SCANS_PRIVATE is on (%s branch)",
+    async (_branch, identity) => {
+      settingsRows = [{ key: "NEW_ACCOUNT_SCANS_PRIVATE", value: "true" }];
+
+      await createOAuthUser("Social@Example.com", "Social", "github", identity);
+
+      const insertCall = queries.find((q) =>
+        q.sql.includes("INSERT INTO users"),
+      );
+      expect(insertCall!.sql).toContain("scans_private_by_default");
+      expect(insertCall!.params.at(-1)).toBe(true);
+    },
+    20000,
+  );
+
+  it("leaves a social sign-up on public-by-default while the setting is off", async () => {
+    await createOAuthUser("Off@Example.com", "Off", "google");
+
+    const insertCall = queries.find((q) => q.sql.includes("INSERT INTO users"));
+    expect(insertCall!.params.at(-1)).toBe(false);
   }, 20000);
 });
 
