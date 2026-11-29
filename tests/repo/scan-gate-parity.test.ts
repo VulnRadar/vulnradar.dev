@@ -404,7 +404,7 @@ function runGateStart(script: string, shell: "bash" | "sh", scanId: string) {
         '  if [ -n "$out" ]; then echo \'{}\' > "$out"; printf \'%s\' "$code";',
         "  else printf '{}\\n%s' \"$code\"; fi",
         "}",
-        "jq() { if [ \"$1\" = \"-Rsj\" ]; then cat; return 0; fi; cat > /dev/null; printf '%s\\n' \"$FAKE_SCAN_ID\"; }",
+        'jq() { if [ "$1" = "-Rsj" ]; then cat; return 0; fi; cat > /dev/null; printf \'%s\\n\' "$FAKE_SCAN_ID"; }',
         script,
       ].join("\n"),
     );
@@ -1173,23 +1173,87 @@ describe("what the server says stays on one line of the gate's output", () => {
     /** [label, what the server sent, what log_safe prints]. */
     const MARKED: [string, string, string][] = [
       ["a plain ##[error]", "##[error]forged", `##${SLASH}[error]forged`],
-      ["a zero-width space in ##[", `#${ZWSP}#[error]forged`, `##${SLASH}[error]forged`],
-      ["a C1 next line in ##[", `#${NEL}#[error]forged`, `##${SLASH}[error]forged`],
-      ["a C1 CSI in ##[", `#${CSI}#[add-mask]forged`, `##${SLASH}[add-mask]forged`],
-      ["a soft hyphen in ##[", `#${SHY}#[error]forged`, `##${SLASH}[error]forged`],
-      ["a bidi override in ##[", `#${RLO}#[error]forged`, `##${SLASH}[error]forged`],
-      ["a bidi isolate before ##[", `${LRI}##[error]forged`, `##${SLASH}[error]forged`],
-      ["a word joiner in ##[", `#${WJ}#[error]forged`, `##${SLASH}[error]forged`],
-      ["a tag character in ##[", `#${TAG}#[error]forged`, `##${SLASH}[error]forged`],
+      [
+        "a zero-width space in ##[",
+        `#${ZWSP}#[error]forged`,
+        `##${SLASH}[error]forged`,
+      ],
+      [
+        "a C1 next line in ##[",
+        `#${NEL}#[error]forged`,
+        `##${SLASH}[error]forged`,
+      ],
+      [
+        "a C1 CSI in ##[",
+        `#${CSI}#[add-mask]forged`,
+        `##${SLASH}[add-mask]forged`,
+      ],
+      [
+        "a soft hyphen in ##[",
+        `#${SHY}#[error]forged`,
+        `##${SLASH}[error]forged`,
+      ],
+      [
+        "a bidi override in ##[",
+        `#${RLO}#[error]forged`,
+        `##${SLASH}[error]forged`,
+      ],
+      [
+        "a bidi isolate before ##[",
+        `${LRI}##[error]forged`,
+        `##${SLASH}[error]forged`,
+      ],
+      [
+        "a word joiner in ##[",
+        `#${WJ}#[error]forged`,
+        `##${SLASH}[error]forged`,
+      ],
+      [
+        "a tag character in ##[",
+        `#${TAG}#[error]forged`,
+        `##${SLASH}[error]forged`,
+      ],
       ["a percent sign in ##[", "#%#[error]forged", `##${SLASH}[error]forged`],
-      ["##vso[", "##vso[task.complete result=Succeeded;]forged", `##${SLASH}vso[task.complete result=Succeeded;]forged`],
-      ["##teamcity[ split by a zero-width space", `##team${ZWSP}city[buildStatus]forged`, `##${SLASH}teamcity[buildStatus]forged`],
-      ["::warning:: at the start", "::warning::forged", `${SLASH}::warning::forged`],
-      ["::warning:: after spaces", "  ::warning::forged", `  ${SLASH}::warning::forged`],
-      ["::warning:: after a BOM", `${BOM}::warning::forged`, `${SLASH}::warning::forged`],
-      ["::warning:: after a bidi override", `${RLO}::warning::forged`, `${SLASH}::warning::forged`],
-      ["a :: split by a zero-width space", `:${ZWSP}:warning::forged`, `${SLASH}::warning::forged`],
-      ["::warning:: after a newline in the value", `boom${NL}::warning::forged`, "boom::warning::forged"],
+      [
+        "##vso[",
+        "##vso[task.complete result=Succeeded;]forged",
+        `##${SLASH}vso[task.complete result=Succeeded;]forged`,
+      ],
+      [
+        "##teamcity[ split by a zero-width space",
+        `##team${ZWSP}city[buildStatus]forged`,
+        `##${SLASH}teamcity[buildStatus]forged`,
+      ],
+      [
+        "::warning:: at the start",
+        "::warning::forged",
+        `${SLASH}::warning::forged`,
+      ],
+      [
+        "::warning:: after spaces",
+        "  ::warning::forged",
+        `  ${SLASH}::warning::forged`,
+      ],
+      [
+        "::warning:: after a BOM",
+        `${BOM}::warning::forged`,
+        `${SLASH}::warning::forged`,
+      ],
+      [
+        "::warning:: after a bidi override",
+        `${RLO}::warning::forged`,
+        `${SLASH}::warning::forged`,
+      ],
+      [
+        "a :: split by a zero-width space",
+        `:${ZWSP}:warning::forged`,
+        `${SLASH}::warning::forged`,
+      ],
+      [
+        "::warning:: after a newline in the value",
+        `boom${NL}::warning::forged`,
+        "boom::warning::forged",
+      ],
     ];
 
     /** Text the gates must print exactly as the server sent it. */
@@ -1269,16 +1333,22 @@ describe("what the server says stays on one line of the gate's output", () => {
       expect(SARIF_RAW.split(NL).some((line) => opensCommand(line))).toBe(true);
     });
 
-    describe.skipIf(!shellAvailable || !jqAvailable).each([
-      ["action.yml", ACTION_SH, "bash"],
-      ["the GitLab template", GITLAB_SH, "sh"],
-      ...(dashAvailable ? [["the GitLab template", GITLAB_SH, "dash"]] : []),
-    ])("%s's log_safe, run by %s", (_name, script, shell) => {
+    describe
+      .skipIf(!shellAvailable || !jqAvailable)
+      .each([
+        ["action.yml", ACTION_SH, "bash"],
+        ["the GitLab template", GITLAB_SH, "sh"],
+        ...(dashAvailable ? [["the GitLab template", GITLAB_SH, "dash"]] : []),
+      ])("%s's log_safe, run by %s", (_name, script, shell) => {
       let marked: string[] = [];
       let plain: string[] = [];
       let sarif: string[] = [];
       beforeAll(() => {
-        marked = logSafeOf(script, shell, MARKED.map(([, input]) => input));
+        marked = logSafeOf(
+          script,
+          shell,
+          MARKED.map(([, input]) => input),
+        );
         plain = logSafeOf(script, shell, PLAIN);
         sarif = logSafeOf(script, shell, [SARIF, SARIF_RAW]);
       }, 60_000);
@@ -1306,53 +1376,54 @@ describe("what the server says stays on one line of the gate's output", () => {
     });
 
     const JOINED = MARKED.map(([, input]) => input).join(NL);
-    const RUNS: [string, Record<string, string>, number, "both" | "action"][] = [
+    const RUNS: [string, Record<string, string>, number, "both" | "action"][] =
       [
-        "a start that fails",
-        { FAKE_CREATE_CODE: "500", FAKE_CREATE_BODY: JOINED },
-        EXIT.ERROR,
-        "both",
-      ],
-      [
-        "a start that fails with a SARIF body",
-        { FAKE_CREATE_CODE: "500", FAKE_CREATE_BODY: SARIF_RAW },
-        EXIT.ERROR,
-        "both",
-      ],
-      [
-        "a scan that failed",
-        {
-          FAKE_STATUS_BODY: JSON.stringify({
-            status: "failed",
-            error: JOINED,
-            failureKind: "##[error]forged",
-          }),
-        },
-        EXIT.ERROR,
-        "both",
-      ],
-      [
-        "polls that keep failing with a SARIF body",
-        { FAKE_STATUS_CODE: "502", FAKE_STATUS_BODY: SARIF_RAW },
-        EXIT.ERROR,
-        "action",
-      ],
-      [
-        "a page it could not reach",
-        {
-          FAKE_STATUS_BODY: JSON.stringify({
-            status: "completed",
-            result: {
-              summary: {},
-              incomplete: ["page-unreachable"],
-              pageUnreachable: { message: JOINED, redirectHost: JOINED },
-            },
-          }),
-        },
-        0,
-        "both",
-      ],
-    ];
+        [
+          "a start that fails",
+          { FAKE_CREATE_CODE: "500", FAKE_CREATE_BODY: JOINED },
+          EXIT.ERROR,
+          "both",
+        ],
+        [
+          "a start that fails with a SARIF body",
+          { FAKE_CREATE_CODE: "500", FAKE_CREATE_BODY: SARIF_RAW },
+          EXIT.ERROR,
+          "both",
+        ],
+        [
+          "a scan that failed",
+          {
+            FAKE_STATUS_BODY: JSON.stringify({
+              status: "failed",
+              error: JOINED,
+              failureKind: "##[error]forged",
+            }),
+          },
+          EXIT.ERROR,
+          "both",
+        ],
+        [
+          "polls that keep failing with a SARIF body",
+          { FAKE_STATUS_CODE: "502", FAKE_STATUS_BODY: SARIF_RAW },
+          EXIT.ERROR,
+          "action",
+        ],
+        [
+          "a page it could not reach",
+          {
+            FAKE_STATUS_BODY: JSON.stringify({
+              status: "completed",
+              result: {
+                summary: {},
+                incomplete: ["page-unreachable"],
+                pageUnreachable: { message: JOINED, redirectHost: JOINED },
+              },
+            }),
+          },
+          0,
+          "both",
+        ],
+      ];
 
     describe.each([
       ["action.yml", ACTION_SH, "bash" as const],
@@ -1364,7 +1435,9 @@ describe("what the server says stays on one line of the gate's output", () => {
       const own = shell === "bash" ? ["::error::", "::warning::"] : [];
       it
         .skipIf(!runnable)
-        .each(RUNS.filter(([, , , where]) => where === "both" || shell === "bash"))(
+        .each(
+          RUNS.filter(([, , , where]) => where === "both" || shell === "bash"),
+        )(
         "prints %s without a command of the server's",
         (_label, scenario, exit) => {
           const run = runScenario(script, shell, false, scenario);
@@ -1387,7 +1460,10 @@ describe("what the server says stays on one line of the gate's output", () => {
         () => {
           const reason = PLAIN[0];
           const run = runScenario(script, shell, false, {
-            FAKE_STATUS_BODY: JSON.stringify({ status: "failed", error: reason }),
+            FAKE_STATUS_BODY: JSON.stringify({
+              status: "failed",
+              error: reason,
+            }),
           });
           expect(run.status, run.out).toBe(EXIT.ERROR);
           expect(run.out).toContain(
