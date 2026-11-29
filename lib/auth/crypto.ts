@@ -22,8 +22,9 @@ function getEncryptionKey(): Buffer {
  * The key a previous deployment used, kept readable during a rotation.
  *
  * One key protects TOTP seeds, Discord and GitHub OAuth tokens, user AI
- * provider keys and webhook secrets and addresses, and rotating it used to be
- * impossible without
+ * provider keys, webhook secrets and addresses, the secret admin settings
+ * (lib/config/secret-settings.ts) and the stored copy of a data export
+ * (lib/auth/stored-export.ts). Rotating it used to be impossible without
  * hand-editing the database: every existing ciphertext became garbage the
  * moment the environment variable changed, and there was no second key to
  * fall back to (AUDIT-007#auth-02).
@@ -33,12 +34,15 @@ function getEncryptionKey(): Buffer {
  * so "try the current key, then the previous one" cannot silently mis-decode
  * a value, and no key_version column or migration script is needed to tell
  * the two apart. Writes always use the CURRENT key, so every value that gets
- * rewritten for any other reason (a rotated API key, a re-linked OAuth
- * account, a re-enrolled TOTP seed) migrates itself.
+ * rewritten for any other reason (a re-linked OAuth account, a re-enrolled
+ * TOTP seed) migrates itself, but most values are never rewritten, so
+ * waiting for that leaves the old key opening them indefinitely.
  *
- * Operator procedure: set PREVIOUS_API_KEY_ENCRYPTION_KEY to the old value,
- * set API_KEY_ENCRYPTION_KEY to the new one, restart. Remove the previous
- * key once everything has been rewritten under the new one. API keys do not
+ * Operator procedure: back up the database, set PREVIOUS_API_KEY_ENCRYPTION_KEY
+ * to the old value and API_KEY_ENCRYPTION_KEY to the new one, restart, then
+ * run npm run db:rotate-key (a dry run), then again with --apply, which
+ * re-encrypts everything still on the old key. Remove the previous key once
+ * the command reports that it is safe. API keys do not
  * depend on this key at all: they are stored as a one-way digest
  * (lib/api/api-key-digest.ts), and the boot migration converts any row still
  * held as ciphertext, under either key, before it is needed.
