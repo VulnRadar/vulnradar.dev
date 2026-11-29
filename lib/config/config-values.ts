@@ -286,6 +286,12 @@ export const CONFIG_SECURITY_EMAIL = "security@vulnradar.dev";
 export const CONFIG_ENTERPRISE_EMAIL = "enterprise@vulnradar.dev";
 export const CONFIG_NOREPLY_EMAIL = "noreply@vulnradar.dev";
 export const CONFIG_TERMS_UPDATED_AT = "2026-08-14";
+// The date the privacy page shows as its "last updated". It is separate from
+// CONFIG_TERMS_UPDATED_AT on purpose: that one decides who must re-accept the
+// terms (and an extension session is refused with 403 TERMS_ACCEPTANCE_REQUIRED
+// until they do), so a privacy-only edit moves this date and leaves the terms
+// date alone.
+export const CONFIG_PRIVACY_UPDATED_AT = "2026-11-29";
 // Short admin-editable note describing what changed, shown in the re-accept
 // modal's "what changed" callout alongside CONFIG_TERMS_UPDATED_AT. Empty
 // hides that callout entirely.
