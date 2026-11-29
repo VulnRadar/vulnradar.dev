@@ -27,7 +27,7 @@ Sign-in attempts are now counted before the password is checked, so many attempt
 
 ### Changes
 - [Lock] **[SECURITY]** **Attempts Are Counted Before the Password Is Checked**
-  Every sign-in now uses up one of the account's attempts before its password is checked, so no more than the hourly limit are checked however many arrive at once. A correct password still clears the count, and the email that warns you about a locked account now gives the account's limit as the number of blocked attempts.
+  Every sign-in now uses up one of the account's attempts before its password is checked, so no more than the hourly limit are checked however many arrive at once. A correct password still clears the count. When someone uses up the limit with wrong passwords, you now get an email saying so, with the number of failed attempts and the address the last one came from. Before, it was only sent when many attempts arrived at the same moment, so a steady run of wrong passwords never set it off.
 
 ---
 
