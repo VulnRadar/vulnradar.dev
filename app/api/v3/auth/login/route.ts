@@ -9,7 +9,6 @@ import {
 import pool from "@/lib/database/db";
 import {
   checkRateLimit,
-  peekRateLimit,
   resetRateLimit,
   getRateLimit,
   RATE_LIMITS,
@@ -129,13 +128,20 @@ export const POST = withErrorHandling(async (request: Request) => {
     return ApiResponse.unauthorized(ERROR_MESSAGES.INVALID_CREDENTIALS);
   }
 
-  // Per-account lockout gate. The failed-password branch below records
-  // login-fail:<address> across IPs; once that counter is exhausted the
-  // account is temporarily locked here, before the expensive scrypt verify,
-  // so a distributed brute-force spread across many IPs is actually
-  // throttled (the IP gate above alone would miss it) and stops burning CPU
-  // on a locked account. The window auto-expires, so the backoff is
-  // temporary. Read-only peek so this gate does not itself inflate the count.
+  // Per-account lockout gate. login-fail:<address> counts across IPs, so a
+  // distributed brute-force spread across many IPs is actually throttled
+  // (the IP gate above alone would miss it), and a locked account stops
+  // burning CPU on the expensive scrypt verify. The window auto-expires, so
+  // the backoff is temporary.
+  //
+  // The try is spent here, before the password is checked, and a correct
+  // password gives it back below by emptying the bucket. This used to peek
+  // at the bucket first and count the failure only after the verify, so
+  // every request of a parallel burst that landed inside one verify read an
+  // open bucket and had its password checked, and the cap held only up to
+  // the per-IP cap times the attacker's addresses. checkRateLimit's single
+  // upsert hands each request its own count, so exactly the cap gets through
+  // however the requests interleave.
   //
   // Deliberately NOT the same bucket size as the per-IP gate above. Sharing
   // it made the lock trivially weaponizable: one attacker IP is allowed
@@ -147,59 +153,50 @@ export const POST = withErrorHandling(async (request: Request) => {
   // a longer window: filling it now takes several source addresses, which is
   // what a genuine distributed attempt looks like.
   const accountLockLimit = await resolveAccountLockLimit();
-  const accountLock = await peekRateLimit({
+  const accountTry = await checkRateLimit({
     key: `login-fail:${accountKey}`,
     ...accountLockLimit,
   });
-  if (!accountLock.allowed) {
-    const minutes = Math.ceil(accountLock.retryAfterSeconds / 60);
+  if (!accountTry.allowed) {
+    // The bucket is full and someone is still trying: email the owner, at
+    // most once an hour (a separate one-shot key), with the size of the
+    // account bucket that filled. Entirely best-effort: a mail/DB failure
+    // here must never change the 429 the caller receives.
+    try {
+      const alertGate = await checkRateLimit({
+        key: `login-fail-alert:${accountKey}`,
+        maxAttempts: 1,
+        windowSeconds: 3600,
+      });
+      if (alertGate.allowed) {
+        const userAgent = await getUserAgent();
+        setImmediate(() => {
+          sendNotificationEmail({
+            userId: user.id,
+            userEmail: user.email,
+            type: "security",
+            emailContent: failedLoginAttemptsEmail(
+              accountLockLimit.maxAttempts,
+              ip,
+              { ipAddress: ip, userAgent },
+            ),
+          }).catch((err) =>
+            console.error("Failed to send failed-login alert:", err),
+          );
+        });
+      }
+    } catch (err) {
+      console.error("Failed-login detection error:", err);
+    }
+    const minutes = Math.ceil(accountTry.retryAfterSeconds / 60);
     return ApiResponse.tooManyRequests(
       `Too many failed attempts for this account. Try again in ${minutes} minute(s).`,
-      accountLock.retryAfterSeconds,
+      accountTry.retryAfterSeconds,
     );
   }
 
   const valid = await verifyPassword(password, user.password_hash);
   if (!valid) {
-    // Per-account brute-force detection. The gate at the top of this handler
-    // is keyed by IP, so it stops a single address hammering the form but
-    // misses a distributed attempt spread across many IPs at one account.
-    // This second counter is keyed by the account and accumulates across
-    // IPs; once it crosses the login threshold we email the owner, at most
-    // once an hour (a separate one-shot key). Entirely best-effort: a
-    // mail/DB failure here must never change the 401 the caller receives.
-    try {
-      const fail = await checkRateLimit({
-        key: `login-fail:${accountKey}`,
-        ...accountLockLimit,
-      });
-      if (!fail.allowed) {
-        const alertGate = await checkRateLimit({
-          key: `login-fail-alert:${accountKey}`,
-          maxAttempts: 1,
-          windowSeconds: 3600,
-        });
-        if (alertGate.allowed) {
-          const { maxAttempts } = await getRateLimit("login");
-          const userAgent = await getUserAgent();
-          setImmediate(() => {
-            sendNotificationEmail({
-              userId: user.id,
-              userEmail: user.email,
-              type: "security",
-              emailContent: failedLoginAttemptsEmail(maxAttempts, ip, {
-                ipAddress: ip,
-                userAgent,
-              }),
-            }).catch((err) =>
-              console.error("Failed to send failed-login alert:", err),
-            );
-          });
-        }
-      }
-    } catch (err) {
-      console.error("Failed-login detection error:", err);
-    }
     return ApiResponse.unauthorized(ERROR_MESSAGES.INVALID_CREDENTIALS);
   }
 
