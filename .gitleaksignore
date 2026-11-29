@@ -109,6 +109,7 @@ a9aad84727b49d3dd98e61cd70b9498cd9b23086:tests/lib/api/_bearer-scheme-cases.ts:g
 ea3a396f581565fcfcdb8f4b2f6d601b80c8d456:tests/lib/auth/security-migration.test.ts:generic-api-key:124
 ea3a396f581565fcfcdb8f4b2f6d601b80c8d456:tests/lib/auth/security-migration.test.ts:generic-api-key:125
 6818f9a5a75a440ecdf908c186da3bf2dc8f5d05:tests/lib/email/email.test.ts:generic-api-key:394
+a51a8c7a7530d0fdbed05368e686d83794d24f2f:tests/scripts/maintenance/db-repair.test.ts:generic-api-key:361
 
 # An encrypted backup of a local development database, added in 381cb42c. The
 # match is the AES-GCM tag in its metadata. Reviewed and accepted by the owner
