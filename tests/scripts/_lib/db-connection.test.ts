@@ -98,6 +98,107 @@ describe("every connection a script opens", () => {
   });
 });
 
+/**
+ * DATABASE_SSL_REQUIRED used to govern register() alone, so db:migrate,
+ * db:backup and the maintenance scripts sent the password to a remote
+ * database in plaintext with neither the boot's warning nor its refusal.
+ */
+describe("the database TLS opt-in", () => {
+  const TLS_WARNING =
+    /DATABASE_URL points at a database across the network and the connection is not encrypted/;
+  let remote = 0;
+
+  function remoteUrl() {
+    remote += 1;
+    return `postgresql://user:s3cret@db${remote}.example.test:5432/app`;
+  }
+
+  function printed(spy: { mock: { calls: unknown[][] } }) {
+    return spy.mock.calls.map((call) => String(call[0])).join("\n");
+  }
+
+  beforeEach(() => {
+    vi.stubEnv("NODE_ENV", "production");
+    delete process.env.DATABASE_SSL_REQUIRED;
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("warns in production for a remote host without TLS, once, and still connects", () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    process.env.DATABASE_URL = remoteUrl();
+    expect(createPool()).toBeInstanceOf(pg.Pool);
+    createPool();
+    expect(printed(log)).toMatch(TLS_WARNING);
+    expect(
+      log.mock.calls.filter((c) => TLS_WARNING.test(String(c[0]))),
+    ).toHaveLength(1);
+    expect(printed(log)).not.toContain("s3cret");
+  });
+
+  it("checks the connection string it is given, not only DATABASE_URL", () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    process.env.DATABASE_URL = "postgresql://u:p@localhost:5432/app";
+    pgPoolOptions(remoteUrl());
+    expect(printed(log)).toMatch(TLS_WARNING);
+  });
+
+  it("refuses with DATABASE_SSL_REQUIRED=true before any pool is built", async () => {
+    process.env.DATABASE_SSL_REQUIRED = "true";
+    process.env.DATABASE_URL = remoteUrl();
+    const built = vi.spyOn(pg, "Pool");
+    expect(() => createPool()).toThrow(TLS_WARNING);
+    expect(built).not.toHaveBeenCalled();
+    await expect(pgToolConnection(remoteUrl())).rejects.toThrow(TLS_WARNING);
+  });
+
+  it("refuses for a remote host listed through the target picker", async () => {
+    process.env.DATABASE_SSL_REQUIRED = "true";
+    const built = vi.spyOn(pg, "Pool");
+    await expect(listDatabases(parseDbUrl(remoteUrl()))).rejects.toThrow(
+      TLS_WARNING,
+    );
+    expect(built).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    "postgresql://user:s3cret@localhost:5432/app",
+    "postgresql://user:s3cret@127.0.0.1:5432/app",
+    "postgresql://user:s3cret@postgres:5432/app",
+    "postgresql://user:s3cret@localhost/app?host=/var/run/postgresql",
+  ])("exempts a local host exactly as at boot (%s)", async (url) => {
+    process.env.DATABASE_SSL_REQUIRED = "true";
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    process.env.DATABASE_URL = url;
+    expect(() => createPool()).not.toThrow();
+    const { cleanup } = await pgToolConnection(url);
+    await cleanup();
+    expect(printed(log)).not.toMatch(TLS_WARNING);
+  });
+
+  it("says nothing once the connection is encrypted", async () => {
+    process.env.DATABASE_SSL_REQUIRED = "true";
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    process.env.DATABASE_URL = `${remoteUrl()}?sslmode=verify-full`;
+    expect(() => createPool()).not.toThrow();
+    useTls();
+    process.env.DATABASE_URL = remoteUrl();
+    expect(() => createPool()).not.toThrow();
+    expect(printed(log)).not.toMatch(TLS_WARNING);
+  });
+
+  it("leaves a development run alone, as the boot does", () => {
+    vi.stubEnv("NODE_ENV", "development");
+    process.env.DATABASE_SSL_REQUIRED = "true";
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    process.env.DATABASE_URL = remoteUrl();
+    expect(() => createPool()).not.toThrow();
+    expect(printed(log)).not.toMatch(TLS_WARNING);
+  });
+});
+
 describe("pgPoolOptions", () => {
   it("uses the connection string it is given, not DATABASE_URL", () => {
     expect(

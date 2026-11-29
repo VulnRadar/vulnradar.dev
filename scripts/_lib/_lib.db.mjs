@@ -10,8 +10,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import tls from "node:tls";
 import pg from "pg";
-import { pgConnectionString, pgSslConfig } from "../../lib/database/pg-ssl.mjs";
+import {
+  checkDatabaseTls,
+  pgConnectionString,
+  pgSslConfig,
+} from "../../lib/database/pg-ssl.mjs";
 import { splitDbUrlForEnv } from "./_lib.db-url.mjs";
+import { warn } from "./_lib.output.mjs";
 
 // ── Database URL parsing ───────────────────────────────────────────────────
 export function parseDbUrl(url) {
@@ -48,6 +53,29 @@ export function buildConnectionString(parsed, database) {
   return url.toString();
 }
 
+/** Connection strings already warned about, so one run says it once. */
+const warnedPlaintext = new Set();
+
+/**
+ * The boot's database TLS check (checkDatabaseTls), for a script connection.
+ *
+ * DATABASE_SSL_REQUIRED used to govern register() alone, so db:migrate,
+ * db:backup and the maintenance scripts sent the password and every query to
+ * a remote database in plaintext without a word. Same rule and same text as
+ * at boot: a warning for a remote host without TLS in production, a refusal
+ * with DATABASE_SSL_REQUIRED=true, raised before anything connects, and a
+ * local host (a socket, loopback, a single-label name) exempt. Judged on the
+ * connection string the script is about to open, which is not always
+ * DATABASE_URL (the target picker, db:create's copy).
+ */
+function checkScriptDatabaseTls(connectionString, env) {
+  const warning = checkDatabaseTls({ ...env, DATABASE_URL: connectionString });
+  if (warning && !warnedPlaintext.has(connectionString)) {
+    warnedPlaintext.add(connectionString);
+    warn(warning);
+  }
+}
+
 /**
  * The connection half of a pg.Pool config, under the app's TLS rule.
  *
@@ -60,6 +88,7 @@ export function pgPoolOptions(
   connectionString = process.env.DATABASE_URL,
   env = process.env,
 ) {
+  checkScriptDatabaseTls(connectionString, env);
   const ssl = pgSslConfig(env);
   return {
     connectionString: pgConnectionString(connectionString, env),
@@ -91,6 +120,7 @@ export async function pgToolConnection(
   connectionString,
   baseEnv = process.env,
 ) {
+  checkScriptDatabaseTls(connectionString, baseEnv);
   const { connArg, env } = splitDbUrlForEnv(
     pgConnectionString(connectionString, baseEnv),
     baseEnv,
