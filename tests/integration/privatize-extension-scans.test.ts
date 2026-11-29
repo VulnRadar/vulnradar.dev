@@ -24,6 +24,7 @@ describeIntegration("privatize-extension-scans", () => {
   let otherUserId: number;
   const ids: Record<string, number> = {};
   const host = `${unique("host")}.example.test`;
+  const saved: number[][] = [];
 
   async function insertScan(
     owner: number,
@@ -103,9 +104,15 @@ describeIntegration("privatize-extension-scans", () => {
       apply: true,
       before: cutoff(),
       userIds: [userId],
+      saveIds: async (_path: string, record: { ids: number[] }) => {
+        saved.push(record.ids);
+        return "ids.json";
+      },
     });
 
     expect(result).toMatchObject({ updated: 1, hostPagesCleared: 1 });
+    expect(saved[0]).toEqual([ids.apiPublic]);
+    expect(result.reversal).toContain(`ARRAY[${ids.apiPublic}]`);
     expect(await isPublic(ids.apiPublic)).toBe(false);
     expect(await isPublic(ids.webPublic)).toBe(true);
     expect(await isPublic(ids.scheduledPublic)).toBe(true);
@@ -123,6 +130,10 @@ describeIntegration("privatize-extension-scans", () => {
       apply: true,
       before: cutoff(),
       userIds: [userId],
+      saveIds: async (_path: string, record: { ids: number[] }) => {
+        saved.push(record.ids);
+        return "ids.json";
+      },
     });
     expect(result).toMatchObject({ scans: 0, updated: 0 });
   });

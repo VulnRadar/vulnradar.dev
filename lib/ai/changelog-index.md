@@ -27,7 +27,7 @@ Scans from the browser extension were public. The extension never says whether a
 
 ### Changes
 - [Puzzle] **[SECURITY]** **The Extension's Scans Are Private Unless You Ask**
-  The server now recognises a scan that comes from the extension by the Origin header the browser adds to it (chrome-extension:// in Chrome, Edge and Brave, moz-extension:// in Firefox), and by an API-key request that carries the Sec-Fetch headers only a browser sends. A web page cannot forge either. Such a scan, quick or deep, manual or automatic, is private unless the request sends isPublic: true. Scans that were already public stay public: open one from History and switch it to private to take it off the public host page.
+  The server now recognises a scan that comes from the extension by the Origin header the browser adds to it (chrome-extension:// in Chrome, Edge and Brave, moz-extension:// in Firefox), and by an API-key request that carries the Sec-Fetch-Site header only a browser sends (the CLI and Node scripts do not). A web page cannot forge either. Such a scan, quick or deep, manual or automatic, is private unless the request sends isPublic: true. Scans that were already public stay public: open one from History and switch it to private to take it off the public host page.
 - [Timer] **[SECURITY]** **Scheduled Scans Are Private**
   A scheduled run used your account default too, so a weekly scan published its findings every week without anyone deciding that. Runs are private now. You can still make a single run public from its menu in History.
 - [Lock] **[CHANGED]** **Plain Words Where a Scan Can Become Public**

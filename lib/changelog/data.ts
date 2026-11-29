@@ -152,7 +152,7 @@ const CHANGELOG: Release[] = [
       {
         icon: Puzzle,
         label: "The Extension's Scans Are Private Unless You Ask",
-        desc: "The server now recognises a scan that comes from the extension by the Origin header the browser adds to it (chrome-extension:// in Chrome, Edge and Brave, moz-extension:// in Firefox), and by an API-key request that carries the Sec-Fetch headers only a browser sends. A web page cannot forge either. Such a scan, quick or deep, manual or automatic, is private unless the request sends isPublic: true. Scans that were already public stay public: open one from History and switch it to private to take it off the public host page.",
+        desc: "The server now recognises a scan that comes from the extension by the Origin header the browser adds to it (chrome-extension:// in Chrome, Edge and Brave, moz-extension:// in Firefox), and by an API-key request that carries the Sec-Fetch-Site header only a browser sends (the CLI and Node scripts do not). A web page cannot forge either. Such a scan, quick or deep, manual or automatic, is private unless the request sends isPublic: true. Scans that were already public stay public: open one from History and switch it to private to take it off the public host page.",
         category: "security",
       },
       {

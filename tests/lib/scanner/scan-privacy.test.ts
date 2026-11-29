@@ -109,10 +109,32 @@ describe("isBrowserExtensionRequest", () => {
     expect(isBrowserExtensionRequest(headers({ origin }), false)).toBe(true);
   });
 
-  it("recognises an API-key request made by a browser even without an Origin", () => {
+  it.each(["none", "same-origin"])(
+    "recognises an API-key request made by a browser even without an Origin (Sec-Fetch-Site: %s)",
+    (site) => {
+      expect(
+        isBrowserExtensionRequest(
+          headers({ "sec-fetch-site": site, "sec-fetch-mode": "cors" }),
+          true,
+        ),
+      ).toBe(true);
+    },
+  );
+
+  // Node's built-in fetch (undici) adds Sec-Fetch-Mode but not Sec-Fetch-Site,
+  // which is what the CLI and most scripts send.
+  it("does not treat a Node fetch API-key request as one", () => {
     expect(
-      isBrowserExtensionRequest(headers({ "sec-fetch-mode": "cors" }), true),
-    ).toBe(true);
+      isBrowserExtensionRequest(
+        headers({
+          "sec-fetch-mode": "cors",
+          "user-agent": "node",
+          accept: "*/*",
+          "accept-language": "*",
+        }),
+        true,
+      ),
+    ).toBe(false);
   });
 
   it("does not treat the web app's own session-cookie request as one", () => {

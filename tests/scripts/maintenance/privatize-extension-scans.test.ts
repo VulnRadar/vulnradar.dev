@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import {
   parseArgs,
+  reversalStatement,
   runPrivatizeExtensionScans,
   targetPredicate,
 } from "../../../scripts/maintenance/privatize-extension-scans.mjs";
@@ -15,11 +16,13 @@ import {
 const BEFORE = new Date("2026-11-29T00:00:00.000Z");
 
 function buildPool(counts = { scans: 3, accounts: 2, host_pages: 1 }) {
-  const clientQuery = vi.fn(async (sql: string) =>
-    sql.startsWith("DELETE") || sql.startsWith("UPDATE")
-      ? { rows: [], rowCount: sql.startsWith("DELETE") ? 1 : 3 }
-      : { rows: [] },
-  );
+  const clientQuery = vi.fn(async (sql: string, _params?: unknown[]) => {
+    if (sql.startsWith("UPDATE")) {
+      return { rows: [{ id: 11 }, { id: 12 }, { id: 13 }], rowCount: 3 };
+    }
+    if (sql.startsWith("DELETE")) return { rows: [], rowCount: 1 };
+    return { rows: [] };
+  });
   const release = vi.fn();
   const query = vi.fn(async (sql: string) => {
     if (sql.includes("COUNT(*)")) return { rows: [counts] };
@@ -79,27 +82,71 @@ describe("privatize-extension-scans", () => {
     }
   });
 
-  it("applies in one transaction: clears the host pages, then makes the scans private", async () => {
+  it("applies in one transaction: makes the scans private, clears their host pages by id, saves the ids, then commits", async () => {
     const pool = buildPool();
+    const saveIds = vi.fn(async (path: string) => `/abs/${path}`);
 
     const result = await runPrivatizeExtensionScans(pool, {
       apply: true,
       before: BEFORE,
+      out: "ids.json",
+      saveIds,
     });
 
     const statements = pool.clientQuery.mock.calls.map(
       ([sql]) => String(sql).trim().split(/\s+/)[0],
     );
-    expect(statements).toEqual(["BEGIN", "DELETE", "UPDATE", "COMMIT"]);
-    expect(String(pool.clientQuery.mock.calls[2][0])).toContain(
-      "SET is_public = false",
+    expect(statements).toEqual(["BEGIN", "UPDATE", "DELETE", "COMMIT"]);
+    const [updateSql] = pool.clientQuery.mock.calls[1];
+    expect(String(updateSql)).toContain("SET is_public = false");
+    expect(String(updateSql)).toContain("RETURNING sh.id");
+    const [deleteSql, deleteParams] = pool.clientQuery.mock.calls[2];
+    expect(String(deleteSql)).toContain("source_scan_id = ANY($1::int[])");
+    expect(deleteParams).toEqual([[11, 12, 13]]);
+    expect(saveIds).toHaveBeenCalledWith("ids.json", {
+      before: BEFORE.toISOString(),
+      userIds: null,
+      ids: [11, 12, 13],
+    });
+    // The id list is on disk before the transaction commits.
+    expect(saveIds.mock.invocationCallOrder[0]).toBeLessThan(
+      pool.clientQuery.mock.invocationCallOrder[3],
     );
     expect(result).toMatchObject({
       dryRun: false,
       updated: 3,
       hostPagesCleared: 1,
+      ids: [11, 12, 13],
+      idsFile: "/abs/ids.json",
+      reversal: reversalStatement([11, 12, 13]),
     });
     expect(pool.release).toHaveBeenCalledTimes(1);
+  });
+
+  it("rolls back when the id list cannot be saved", async () => {
+    const pool = buildPool();
+
+    await expect(
+      runPrivatizeExtensionScans(pool, {
+        apply: true,
+        before: BEFORE,
+        saveIds: async () => {
+          throw new Error("disk full");
+        },
+      }),
+    ).rejects.toThrow("disk full");
+
+    const statements = pool.clientQuery.mock.calls.map(
+      ([sql]) => String(sql).trim().split(/\s+/)[0],
+    );
+    expect(statements).toEqual(["BEGIN", "UPDATE", "DELETE", "ROLLBACK"]);
+    expect(pool.release).toHaveBeenCalledTimes(1);
+  });
+
+  it("prints a reversal that restores exactly the changed ids", () => {
+    expect(reversalStatement([11, 12])).toBe(
+      "UPDATE scan_history SET is_public = true WHERE id = ANY(ARRAY[11,12]::int[]);",
+    );
   });
 
   it("does not open a transaction when nothing matches", async () => {
@@ -116,13 +163,29 @@ describe("privatize-extension-scans", () => {
       apply: false,
       before: now,
       userIds: null,
+      out: "privatize-extension-scans-2026-11-28T12-00-00-000Z.json",
     });
     expect(
       parseArgs(
-        ["--apply", "--before=2026-11-29T00:00:00Z", "--user=4,9"],
+        [
+          "--apply",
+          "--before=2026-11-29T00:00:00Z",
+          "--user=4,9",
+          "--out=ids.json",
+        ],
         now,
       ),
-    ).toEqual({ apply: true, before: BEFORE, userIds: [4, 9] });
+    ).toEqual({
+      apply: true,
+      before: BEFORE,
+      userIds: [4, 9],
+      out: "ids.json",
+    });
+  });
+
+  it("refuses --apply without an explicit --before", () => {
+    expect(() => parseArgs(["--apply"])).toThrow(/--before/);
+    expect(() => parseArgs(["--apply", "--user=4"])).toThrow(/--before/);
   });
 
   it("refuses a cutoff or account list it cannot read", () => {
