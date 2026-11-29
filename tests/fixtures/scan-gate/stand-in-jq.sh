@@ -12,9 +12,14 @@
 #
 # log_safe's jq stage (-Rsj) passes its input through unchanged, so a run here
 # still goes through the tr stage in front of it. What the jq stage takes out
-# and breaks is tested against the real jq.
+# and breaks is tested against the real jq. With FAKE_LOG_SAFE_JQ_EXIT set, that
+# stage fails with that status instead, as a jq that cannot run it would.
 jq() {
   if [ "${1:-}" = "-Rsj" ]; then
+    if [ -n "${FAKE_LOG_SAFE_JQ_EXIT:-}" ]; then
+      cat > /dev/null
+      return "$FAKE_LOG_SAFE_JQ_EXIT"
+    fi
     cat
     return 0
   fi

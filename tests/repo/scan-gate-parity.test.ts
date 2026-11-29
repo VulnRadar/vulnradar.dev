@@ -1156,7 +1156,8 @@ describe("what the server says stays on one line of the gate's output", () => {
     // line, and :: at its start, and its comparison skips characters that
     // show nothing. log_safe removes those characters first and then breaks
     // what is left with a backslash, as logSafe in VulnRadar/vulnradar-cli
-    // does.
+    // does. Where jq cannot run the filter it keeps only the ASCII and sed
+    // breaks the same openers.
     const cp = (...points: number[]) => String.fromCodePoint(...points);
     const SLASH = String.fromCharCode(92);
     const ZWSP = cp(0x200b);
@@ -1169,6 +1170,10 @@ describe("what the server says stays on one line of the gate's output", () => {
     const BOM = cp(0xfeff);
     const TAG = cp(0xe0041);
     const NBSP = cp(0xa0);
+    const IDSP = cp(0x3000);
+    const LS = cp(0x2028);
+    const PS = cp(0x2029);
+    const E_ACUTE = cp(0xe9);
 
     /** [label, what the server sent, what log_safe prints]. */
     const MARKED: [string, string, string][] = [
@@ -1235,6 +1240,16 @@ describe("what the server says stays on one line of the gate's output", () => {
         `  ${SLASH}::warning::forged`,
       ],
       [
+        "::warning:: after a no-break space",
+        `${NBSP}::warning::forged`,
+        `${NBSP}${SLASH}::warning::forged`,
+      ],
+      [
+        "::warning:: after an ideographic space",
+        `${IDSP}::warning::forged`,
+        `${IDSP}${SLASH}::warning::forged`,
+      ],
+      [
         "::warning:: after a BOM",
         `${BOM}::warning::forged`,
         `${SLASH}::warning::forged`,
@@ -1254,16 +1269,64 @@ describe("what the server says stays on one line of the gate's output", () => {
         `boom${NL}::warning::forged`,
         "boom::warning::forged",
       ],
+      [
+        "::warning:: after a line separator",
+        `boom${LS}::warning::forged`,
+        "boom::warning::forged",
+      ],
+      [
+        "##[ after a paragraph separator",
+        `boom${PS}##[error]forged`,
+        `boom##${SLASH}[error]forged`,
+      ],
     ];
 
     /** Text the gates must print exactly as the server sent it. */
     const PLAIN = [
       "Connection refused (ECONNREFUSED) for https://example.com/a?b=c#frag",
       "## Heading [1], C# [x], a::b, #[x] and a trailing ##",
-      `Unicode stays: caf${cp(0xe9)}, ${cp(0x65e5, 0x672c, 0x8a9e)}, ${cp(0x1f642)}, a${NBSP}b`,
+      `Unicode stays: caf${E_ACUTE}, ${cp(0x65e5, 0x672c, 0x8a9e)}, ${cp(0x1f642)}, a${NBSP}b`,
       `a ${SLASH}n and a ${SLASH}u200b stay as they are`,
       "",
     ];
+
+    /** [what the server sent, what log_safe prints when jq cannot run]. */
+    const ASCII_ONLY: [string, string][] = [
+      [`caf${E_ACUTE} #${ZWSP}#[error]forged`, `caf ##${SLASH}[error]forged`],
+      [`${NBSP}::warning::forged`, `${SLASH}::warning::forged`],
+      [`${IDSP}::warning::forged`, `${SLASH}::warning::forged`],
+      ["  ::warning::forged", `  ${SLASH}::warning::forged`],
+      [`boom${NL}::warning::forged`, "boom::warning::forged"],
+      [`boom${LS}::warning::forged`, "boom::warning::forged"],
+      [
+        `##vso[x] ##team${ZWSP}city[y] #${NEL}#[z] 50% done`,
+        `##${SLASH}vso[x] ##${SLASH}teamcity[y] ##${SLASH}[z] 50 done`,
+      ],
+      [PLAIN[0], PLAIN[0]],
+      [PLAIN[1], PLAIN[1]],
+      [PLAIN[3], PLAIN[3]],
+      ["", ""],
+    ];
+
+    /** The first 4096 bytes, as head -c reads them. */
+    const capped = (text: string) =>
+      Buffer.from(text, "utf8").subarray(0, 4096).toString("utf8");
+    const breakOpeners = (text: string, lead: RegExp) => {
+      const out = text.replace(/##(?=\[|vso\[|teamcity\[)/g, `##${SLASH}`);
+      return lead.test(out) ? out.replace("::", `${SLASH}::`) : out;
+    };
+    /** What log_safe prints with jq, the rule written out again here. */
+    const safeWithJq = (text: string) =>
+      breakOpeners(
+        capped(text).replace(
+          /[\p{Cc}\p{Cf}\p{Default_Ignorable_Code_Point}\p{Zl}\p{Zp}%]/gu,
+          "",
+        ),
+        /^[\s\p{Zs}]*::/u,
+      );
+    /** And where jq cannot run: printable ASCII only. */
+    const safeWithoutJq = (text: string) =>
+      breakOpeners(capped(text).replace(/[^ -~]|%/g, ""), /^ *::/);
 
     /** The line with what shows nothing removed, as the runner compares it. */
     const seen = (line: string) =>
@@ -1275,6 +1338,12 @@ describe("what the server says stays on one line of the gate's output", () => {
       const rest = seen(own === undefined ? line : line.slice(own.length));
       return MARKER.test(rest) || (own === undefined && /^\s*::/.test(rest));
     };
+    /** The lines a browser draws, which also break at U+2028 and U+2029. */
+    const drawnLines = (text: string) =>
+      text
+        .split(NL)
+        .flatMap((line) => line.split(LS))
+        .flatMap((line) => line.split(PS));
 
     const SARIF = JSON.stringify(
       {
@@ -1298,33 +1367,79 @@ describe("what the server says stays on one line of the gate's output", () => {
     // starts with :: is the shape a pretty-printer never produces.
     const SARIF_RAW = `${SARIF}${NL}::warning::forged${NL}#${ZWSP}#[error]forged`;
 
-    /** log_safe as each script defines it, run by `shell` on every input. */
-    function logSafeOf(script: string, shell: string, inputs: string[]) {
+    const LONG_PLAIN = "a".repeat(5000);
+    const LONG_MARKED = `##[error]${"b".repeat(5000)}`;
+    const LONG_SHOWN = [
+      "a".repeat(4096),
+      `##${SLASH}[error]${"b".repeat(4096 - "##[error]".length)}`,
+    ];
+
+    /** A jq that cannot run the filter, the two ways that happens. */
+    const BROKEN_JQ: [string, string][] = [
+      ["exits 5", "jq() { cat > /dev/null; return 5; }"],
+      ["is not there", "jq() { return 127; }"],
+    ];
+
+    const filterOf = (script: string) => {
       const filter = /^\s*(log_safe\(\) \{.*\})\s*$/m.exec(script);
       expect(filter, "a log_safe function").not.toBeNull();
-      const quote = (s: string) => `'${s.split("'").join(`'"'"'`)}'`;
-      const body = [
-        (filter as RegExpExecArray)[1],
-        ...inputs.map((input) => `log_safe ${quote(input)}; echo`),
-      ].join(NL);
+      return (filter as RegExpExecArray)[1];
+    };
+
+    /** Run `lines` after the script's log_safe, by `shell`, in one file. */
+    function runShell(shell: string, lines: string[]) {
       const dir = mkdtempSync(path.join(tmpdir(), "scan-gate-safe-"));
       try {
         const file = path.join(dir, "safe.sh").split(SLASH).join("/");
-        writeFileSync(file, `${body}${NL}`);
-        const run = spawnSync(shell, [file], { encoding: "utf8" });
-        expect(run.stderr).toBe("");
-        expect(run.status).toBe(0);
-        return run.stdout.split(NL).slice(0, inputs.length);
+        writeFileSync(file, `${lines.join(NL)}${NL}`);
+        return spawnSync(shell, [file], { encoding: "utf8" });
       } finally {
         rmSync(dir, { recursive: true, force: true });
       }
     }
 
-    it("has fixtures the runner would read as commands", () => {
+    /** log_safe as each script defines it, run by `shell` on every input. */
+    function logSafeOf(
+      script: string,
+      shell: string,
+      inputs: string[],
+      prelude = "",
+    ) {
+      const quote = (s: string) => `'${s.split("'").join(`'"'"'`)}'`;
+      const run = runShell(shell, [
+        prelude,
+        filterOf(script),
+        ...inputs.map((input) => `log_safe ${quote(input)}; echo`),
+      ]);
+      expect(run.stderr).toBe("");
+      expect(run.status).toBe(0);
+      return run.stdout.split(NL).slice(0, inputs.length);
+    }
+
+    /**
+     * A 200 KB value through log_safe under the shell's strictest options,
+     * on its own and piped on as url_shown is. The pipe into head closes
+     * early, which under pipefail stopped the step.
+     */
+    function lengthsOfHugeValue(script: string, shell: string, prelude = "") {
+      const run = runShell(shell, [
+        shell === "bash" ? "set -euo pipefail" : "set -eu",
+        prelude,
+        filterOf(script),
+        "big=$(printf '%0200000d' 0)",
+        'out=$(log_safe "$big")',
+        "printf '%s\\n' \"${#out}\"",
+        "piped=$(log_safe \"$big\" | sed 's/0/1/g')",
+        "printf '%s\\n' \"${#piped}\"",
+      ]);
+      return { status: run.status, out: `${run.stdout}${run.stderr}` };
+    }
+
+    it("has fixtures a runner or a browser would read as commands", () => {
       for (const [label, input] of MARKED) {
         // The % is taken out before the markers are broken, so one it splits
         // is broken as well.
-        const lines = input.split("%").join("").split(NL);
+        const lines = drawnLines(input.split("%").join(""));
         expect(
           lines.some((line) => opensCommand(line)),
           label,
@@ -1333,148 +1448,322 @@ describe("what the server says stays on one line of the gate's output", () => {
       expect(SARIF_RAW.split(NL).some((line) => opensCommand(line))).toBe(true);
     });
 
-    describe
-      .skipIf(!shellAvailable || !jqAvailable)
-      .each([
-        ["action.yml", "bash", ACTION_SH],
-        ["the GitLab template", "sh", GITLAB_SH],
-        ...(dashAvailable ? [["the GitLab template", "dash", GITLAB_SH]] : []),
-      ])("log_safe in %s, run by %s", (_name, shell, script) => {
-      let marked: string[] = [];
-      let plain: string[] = [];
-      let sarif: string[] = [];
-      beforeAll(() => {
-        marked = logSafeOf(
-          script,
-          shell,
-          MARKED.map(([, input]) => input),
-        );
-        plain = logSafeOf(script, shell, PLAIN);
-        sarif = logSafeOf(script, shell, [SARIF, SARIF_RAW]);
-      }, 60_000);
-
-      it.each(MARKED.map(([label, , want], i) => [label, want, i] as const))(
-        "breaks %s and keeps it readable",
-        (_label, want, i) => {
-          expect(marked[i]).toBe(want);
-          expect(opensCommand(marked[i])).toBe(false);
-        },
-      );
-
-      it("leaves ordinary text as it was", () => {
-        expect(plain).toEqual(PLAIN);
-      });
-
-      it("prints a SARIF report carrying them as one inert line", () => {
-        for (const line of sarif) {
-          expect(opensCommand(line), line).toBe(false);
-          expect(line).toContain(`##${SLASH}[error]forged`);
-          expect(line).toContain('"version": "2.1.0"');
-        }
-        expect(sarif[1]).toContain("}::warning::forged##");
-      });
+    it("writes out the rule the way the fixtures expect it", () => {
+      for (const [label, input, want] of MARKED) {
+        expect(safeWithJq(input), label).toBe(want);
+      }
+      for (const [input, want] of ASCII_ONLY) {
+        expect(safeWithoutJq(input), input).toBe(want);
+      }
+      expect(PLAIN.map(safeWithJq)).toEqual(PLAIN);
     });
 
-    const JOINED = MARKED.map(([, input]) => input).join(NL);
-    const RUNS: [string, Record<string, string>, number, "both" | "action"][] =
-      [
-        [
-          "a start that fails",
-          { FAKE_CREATE_CODE: "500", FAKE_CREATE_BODY: JOINED },
-          EXIT.ERROR,
-          "both",
-        ],
-        [
-          "a start that fails with a SARIF body",
-          { FAKE_CREATE_CODE: "500", FAKE_CREATE_BODY: SARIF_RAW },
-          EXIT.ERROR,
-          "both",
-        ],
-        [
-          "a scan that failed",
-          {
-            FAKE_STATUS_BODY: JSON.stringify({
-              status: "failed",
-              error: JOINED,
-              failureKind: "##[error]forged",
-            }),
-          },
-          EXIT.ERROR,
-          "both",
-        ],
-        [
-          "polls that keep failing with a SARIF body",
-          { FAKE_STATUS_CODE: "502", FAKE_STATUS_BODY: SARIF_RAW },
-          EXIT.ERROR,
-          "action",
-        ],
-        [
-          "a page it could not reach",
-          {
-            FAKE_STATUS_BODY: JSON.stringify({
-              status: "completed",
-              result: {
-                summary: {},
-                incomplete: ["page-unreachable"],
-                pageUnreachable: { message: JOINED, redirectHost: JOINED },
-              },
-            }),
-          },
-          0,
-          "both",
-        ],
-      ];
+    const SHELLS: [string, string, string][] = [
+      ["action.yml", "bash", ACTION_SH],
+      ["the GitLab template", "sh", GITLAB_SH],
+      ...(dashAvailable
+        ? [
+            ["the GitLab template", "dash", GITLAB_SH] as [
+              string,
+              string,
+              string,
+            ],
+          ]
+        : []),
+    ];
 
-    describe.each([
+    describe.skipIf(!shellAvailable || !jqAvailable).each(SHELLS)(
+      "log_safe in %s, run by %s",
+      (_name, shell, script) => {
+        let marked: string[] = [];
+        let plain: string[] = [];
+        let sarif: string[] = [];
+        let long: string[] = [];
+        beforeAll(() => {
+          marked = logSafeOf(
+            script,
+            shell,
+            MARKED.map(([, input]) => input),
+          );
+          plain = logSafeOf(script, shell, PLAIN);
+          sarif = logSafeOf(script, shell, [SARIF, SARIF_RAW]);
+          long = logSafeOf(script, shell, [LONG_PLAIN, LONG_MARKED]);
+        }, 60_000);
+
+        it.each(MARKED.map(([label, , want], i) => [label, want, i] as const))(
+          "breaks %s and keeps it readable",
+          (_label, want, i) => {
+            expect(marked[i]).toBe(want);
+            expect(opensCommand(marked[i])).toBe(false);
+          },
+        );
+
+        it("leaves ordinary text as it was", () => {
+          expect(plain).toEqual(PLAIN);
+        });
+
+        it("prints a SARIF report carrying them as one inert line", () => {
+          expect(sarif).toEqual([SARIF, SARIF_RAW].map(safeWithJq));
+          for (const line of sarif) {
+            expect(opensCommand(line), line).toBe(false);
+            expect(drawnLines(line)).toHaveLength(1);
+          }
+          expect(sarif[1]).toContain(
+            `}::warning::forged##${SLASH}[error]forged`,
+          );
+        });
+
+        it("prints the first 4096 bytes of a longer value", () => {
+          expect(long).toEqual(LONG_SHOWN);
+        });
+
+        it("keeps a 200 KB value, cut, under the script's own options", () => {
+          const run = lengthsOfHugeValue(script, shell);
+          expect(run.status, run.out).toBe(0);
+          expect(run.out).toBe(`4096${NL}4096${NL}`);
+        });
+      },
+    );
+
+    describe
+      .skipIf(!shellAvailable)
+      .each(
+        SHELLS.flatMap(([name, shell, script]) =>
+          BROKEN_JQ.map(
+            ([how, stub]) => [name, shell, how, script, stub] as const,
+          ),
+        ),
+      )(
+      "log_safe in %s, run by %s, where jq %s",
+      (_name, shell, _how, script, stub) => {
+        it("prints the ASCII of each value, openers broken", () => {
+          const shown = logSafeOf(
+            script,
+            shell,
+            ASCII_ONLY.map(([input]) => input),
+            stub,
+          );
+          expect(shown).toEqual(ASCII_ONLY.map(([, want]) => want));
+        });
+
+        it("leaves nothing to act on in any fixture or the SARIF", () => {
+          const inputs = [...MARKED.map(([, input]) => input), SARIF_RAW];
+          const shown = logSafeOf(script, shell, inputs, stub);
+          expect(shown).toEqual(inputs.map(safeWithoutJq));
+          for (const line of shown) {
+            expect(opensCommand(line), line).toBe(false);
+          }
+        });
+
+        it("prints the first 4096 bytes of a longer value", () => {
+          expect(
+            logSafeOf(script, shell, [LONG_PLAIN, LONG_MARKED], stub),
+          ).toEqual(LONG_SHOWN);
+        });
+
+        it("keeps a 200 KB value, cut, under the script's own options", () => {
+          const run = lengthsOfHugeValue(script, shell, stub);
+          expect(run.status, run.out).toBe(0);
+          expect(run.out).toBe(`4096${NL}4096${NL}`);
+        });
+      },
+    );
+
+    const JOINED = MARKED.map(([, input]) => input).join(NL);
+    /** [severity, the script's own text, the server's text after it]. */
+    type Printed = ["E" | "W", string, string];
+    const RUNS: [
+      string,
+      Record<string, string>,
+      number,
+      "both" | "action",
+      Printed[],
+    ][] = [
+      [
+        "a start that fails",
+        { FAKE_CREATE_CODE: "500", FAKE_CREATE_BODY: JOINED },
+        EXIT.ERROR,
+        "both",
+        [["E", "Failed to start scan (HTTP 500): ", JOINED]],
+      ],
+      [
+        "a start that fails with a SARIF body",
+        { FAKE_CREATE_CODE: "500", FAKE_CREATE_BODY: SARIF_RAW },
+        EXIT.ERROR,
+        "both",
+        [["E", "Failed to start scan (HTTP 500): ", SARIF_RAW]],
+      ],
+      [
+        "a scan that failed",
+        {
+          FAKE_STATUS_BODY: JSON.stringify({
+            status: "failed",
+            error: JOINED,
+            failureKind: "##[error]forged",
+          }),
+        },
+        EXIT.ERROR,
+        "both",
+        [["E", "Scan failed: ", `${JOINED} [##[error]forged]`]],
+      ],
+      [
+        "polls that keep failing with a SARIF body",
+        { FAKE_STATUS_CODE: "502", FAKE_STATUS_BODY: SARIF_RAW },
+        EXIT.ERROR,
+        "action",
+        [
+          [
+            "E",
+            "Lost contact with the API while polling scan abc123 (HTTP 502): ",
+            SARIF_RAW,
+          ],
+        ],
+      ],
+      [
+        "a page it could not reach",
+        {
+          FAKE_STATUS_BODY: JSON.stringify({
+            status: "completed",
+            result: {
+              summary: {},
+              incomplete: ["page-unreachable"],
+              pageUnreachable: { message: JOINED, redirectHost: JOINED },
+            },
+          }),
+        },
+        0,
+        "both",
+        [
+          ["W", "Page unreachable: ", JOINED],
+          ["W", "It redirects to another host: ", JOINED],
+        ],
+      ],
+    ];
+
+    const E2E_SHELLS = [
       ["action.yml", "bash" as const, ACTION_SH],
       ["the GitLab template", "sh" as const, GITLAB_SH],
       ["the GitLab template", "dash" as const, GITLAB_SH],
-    ])("%s, run by %s with jq", (_name, shell, script) => {
-      const runnable =
-        shellAvailable && jqAvailable && (shell !== "dash" || dashAvailable);
-      // The commands the Action writes itself, the key's mask among them.
-      const own =
-        shell === "bash" ? ["::error::", "::warning::", "::add-mask::"] : [];
-      it
-        .skipIf(!runnable)
-        .each(
-          RUNS.filter(([, , , where]) => where === "both" || shell === "bash"),
-        )(
-        "prints %s without a command of the server's",
-        (_label, scenario, exit) => {
-          const run = runScenario(script, shell, false, scenario);
-          expect(run.status, run.out).toBe(exit);
-          const lines = run.out.split(/\r\n|\r|\n/);
-          for (const line of lines) {
-            expect(opensCommand(line, own), line).toBe(false);
-          }
-          expect(
-            lines.some((line) => line.includes(`##${SLASH}[error]forged`)),
-            run.out,
-          ).toBe(true);
-          expect(run.output).not.toContain("forged");
-        },
-        FULL_RUN_MS,
-      );
+    ] as const;
+    // The commands the Action writes itself, the key's mask among them.
+    const ownOf = (shell: string) =>
+      shell === "bash" ? ["::error::", "::warning::", "::add-mask::"] : [];
+    const commandOf = (shell: string, severity: "E" | "W") =>
+      shell === "bash" ? (severity === "E" ? "::error::" : "::warning::") : "";
 
-      it.skipIf(!runnable)(
-        "prints a plain failure reason as the server wrote it",
-        () => {
-          const reason = PLAIN[0];
-          const run = runScenario(script, shell, false, {
-            FAKE_STATUS_BODY: JSON.stringify({
-              status: "failed",
-              error: reason,
-            }),
-          });
-          expect(run.status, run.out).toBe(EXIT.ERROR);
-          expect(run.out).toContain(
-            `${shell === "bash" ? "::error::" : ""}Scan failed: ${reason}${NL}`,
-          );
-        },
-        FULL_RUN_MS,
-      );
-    });
+    describe.each(E2E_SHELLS)(
+      "%s, run by %s with jq",
+      (_name, shell, script) => {
+        const runnable =
+          shellAvailable && jqAvailable && (shell !== "dash" || dashAvailable);
+        it
+          .skipIf(!runnable)
+          .each(
+            RUNS.filter(
+              ([, , , where]) => where === "both" || shell === "bash",
+            ),
+          )(
+          "prints %s without a command of the server's",
+          (_label, scenario, exit, _where, printed) => {
+            const run = runScenario(script, shell, false, scenario);
+            expect(run.status, run.out).toBe(exit);
+            const lines = run.out.split(/\r\n|\r|\n/);
+            for (const line of lines) {
+              expect(opensCommand(line, ownOf(shell)), line).toBe(false);
+            }
+            for (const [severity, text, value] of printed) {
+              expect(lines, run.out).toContain(
+                `${commandOf(shell, severity)}${text}${safeWithJq(value)}`,
+              );
+            }
+            expect(run.output).not.toContain("forged");
+          },
+          FULL_RUN_MS,
+        );
+
+        it.skipIf(!runnable)(
+          "prints a plain failure reason as the server wrote it",
+          () => {
+            const reason = PLAIN[0];
+            const run = runScenario(script, shell, false, {
+              FAKE_STATUS_BODY: JSON.stringify({
+                status: "failed",
+                error: reason,
+              }),
+            });
+            expect(run.status, run.out).toBe(EXIT.ERROR);
+            expect(run.out).toContain(
+              `${commandOf(shell, "E")}Scan failed: ${reason}${NL}`,
+            );
+          },
+          FULL_RUN_MS,
+        );
+
+        // An environment value this long is refused on Windows.
+        it.skipIf(!runnable || process.platform === "win32")(
+          "prints the first 4096 bytes of a 100 KB reply",
+          () => {
+            const run = runScenario(script, shell, false, {
+              FAKE_CREATE_CODE: "500",
+              FAKE_CREATE_BODY: "x".repeat(100_000),
+            });
+            expect(run.status, run.out).toBe(EXIT.ERROR);
+            expect(run.out).toContain(
+              `${commandOf(shell, "E")}Failed to start scan (HTTP 500): ${"x".repeat(4096)}${NL}`,
+            );
+          },
+          FULL_RUN_MS,
+        );
+      },
+    );
+
+    describe.each(E2E_SHELLS)(
+      "%s, run by %s, where jq cannot run the filter",
+      (_name, shell, script) => {
+        const runnable = shellAvailable && (shell !== "dash" || dashAvailable);
+        it.skipIf(!runnable).each([
+          [
+            "a start that fails",
+            { FAKE_CREATE_CODE: "500", FAKE_CREATE_BODY: JOINED },
+            EXIT.ERROR,
+            "E" as const,
+            "Failed to start scan (HTTP 500): ",
+          ],
+          [
+            "a page it could not reach",
+            {
+              FAKE_INCOMPLETE: "page-unreachable",
+              FAKE_PAGE_MESSAGE: JOINED,
+            },
+            0,
+            "W" as const,
+            "Page unreachable: ",
+          ],
+        ])(
+          "still prints %s, in ASCII, with the documented exit code",
+          (_label, scenario, exit, severity, text) => {
+            const run = runScenario(script, shell, true, {
+              ...scenario,
+              FAKE_LOG_SAFE_JQ_EXIT: "5",
+            });
+            expect(run.status, run.out).toBe(exit);
+            const lines = run.out.split(/\r\n|\r|\n/);
+            if (exit === 0) {
+              expect(lines).toContain(
+                `Started scan abc123 for https://example.com`,
+              );
+            }
+            expect(lines, run.out).toContain(
+              `${commandOf(shell, severity)}${text}${safeWithoutJq(JOINED)}`,
+            );
+            for (const line of lines) {
+              expect(opensCommand(line, ownOf(shell)), line).toBe(false);
+            }
+          },
+          FULL_RUN_MS,
+        );
+      },
+    );
 
     it("never prints the SARIF report, only where it was written", () => {
       for (const script of [ACTION_SH, GITLAB_SH]) {

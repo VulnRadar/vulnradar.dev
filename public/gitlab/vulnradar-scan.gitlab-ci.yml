@@ -70,10 +70,13 @@ vulnradar_scan:
       # returns, so a reply could otherwise forge or overwrite lines in it.
       # Printed with printf rather than echo: where sh is dash (Debian, Ubuntu),
       # echo decodes a backslash-n in the text into the line break this removed.
-      # jq then takes out the upper control characters and every format or
-      # invisible character, and breaks ##[, ##vso[, ##teamcity[ and a leading
-      # :: with a backslash: the same line as the Action's, which says why.
-      log_safe() { printf '%s' "$1" | tr -d '\000-\037\177%' | jq -Rsj 'gsub("[\\p{Cc}\\p{Cf}\\p{Default_Ignorable_Code_Point}]"; "") | gsub("##(?=\\[|vso\\[|teamcity\\[)"; "##\\") | if test("^\\s*::") then sub("::"; "\\::") else . end'; }
+      # jq then takes out the upper control characters, every format or
+      # invisible character and the line and paragraph separators, and breaks
+      # ##[, ##vso[, ##teamcity[ and a leading :: with a backslash. Only the
+      # first 4096 bytes are read, and where jq cannot run the filter the text
+      # keeps only its ASCII and sed breaks the same openers: the same line as
+      # the Action's, which says why.
+      log_safe() { log_safe_text=$(printf '%s' "$1" | head -c 4096 | tr -d '\000-\037\177%') || :; printf '%s' "$log_safe_text" | jq -Rsj 'gsub("[\\p{Cc}\\p{Cf}\\p{Default_Ignorable_Code_Point}\\p{Zl}\\p{Zp}]"; "") | gsub("##(?=\\[|vso\\[|teamcity\\[)"; "##\\") | if test("^[\\s\\p{Zs}]*::") then sub("::"; "\\::") else . end' 2>/dev/null || printf '%s' "$log_safe_text" | LC_ALL=C tr -d '\200-\377' | sed -e 's/##\[/##\\[/g' -e 's/##vso\[/##\\vso[/g' -e 's/##teamcity\[/##\\teamcity[/g' -e 's/^\([[:space:]]*\)::/\1\\::/' || :; return 0; }
 
       if [ -z "${VULNRADAR_TOKEN:-}" ]; then
         echo "VULNRADAR_TOKEN is not set. Add it as a masked CI/CD variable."; exit 2
