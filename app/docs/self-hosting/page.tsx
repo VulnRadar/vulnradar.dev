@@ -1405,10 +1405,10 @@ cat backup-2026-06-18.sql | docker compose exec -T postgres psql -U vulnradar vu
               Run it: <InlineCode>npm run db:rotate-key -- --apply</InlineCode>.
               It asks you to confirm the backup from step 1 before it starts
               (pass <InlineCode>--backup-taken</InlineCode> to answer that in a
-              script), then re-encrypts every value still on the old key, 200
-              rows per transaction, while the app keeps running. A value someone
-              saves while it runs keeps their version. Stopping it half way
-              loses nothing: run it again and it carries on.
+              script), then re-encrypts every value still on the old key, at
+              most 200 rows per transaction, while the app keeps running. A
+              value someone saves while it runs keeps their version. Stopping it
+              half way loses nothing: run it again and it carries on.
             </li>
             <li>
               Check: run <InlineCode>npm run db:rotate-key</InlineCode> once

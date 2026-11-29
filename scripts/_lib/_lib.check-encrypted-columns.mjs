@@ -170,7 +170,12 @@ export async function diagnose(pool, ctx) {
           severity: "needs-human",
           table,
           column: col.column,
-          description: `${onPreviousIds.length} row(s) in ${table}.${col.column} are still encrypted under PREVIOUS_API_KEY_ENCRYPTION_KEY. They work, and keep working only while that variable stays set: nothing to repair, and npm run db:rotate-key moves them to the current key.`,
+          // db:rotate-key never re-encrypts a pre-4.0.0 API key, so pointing
+          // at it would leave the key stranded once the variable is removed.
+          description:
+            col === LEGACY_API_KEY_COLUMN
+              ? `${onPreviousIds.length} pre-4.0.0 API key(s) in ${table}.${col.column} are still encrypted under PREVIOUS_API_KEY_ENCRYPTION_KEY. Nothing to repair: restart the app with that variable set and its boot step stores each one as a digest. Do not remove it before then.`
+              : `${onPreviousIds.length} row(s) in ${table}.${col.column} are still encrypted under PREVIOUS_API_KEY_ENCRYPTION_KEY. They work, and keep working only while that variable stays set: nothing to repair, and npm run db:rotate-key moves them to the current key.`,
           count: onPreviousIds.length,
           examples: onPreviousIds.slice(0, 5).map((id) => ({ pk: id })),
         });

@@ -50,6 +50,7 @@ import {
 import { askExact } from "../_lib/_lib.prompts.mjs";
 import {
   ENCRYPTED_COLUMNS,
+  LEGACY_API_KEY_COLUMN,
   TOTP_SECRET_COLUMN,
   ciphertextOf,
   storedFormOf,
@@ -66,6 +67,16 @@ export const BATCH_SIZE = 200;
 
 /** Every column a rotation has to move, in the order it moves them. */
 export const ROTATION_COLUMNS = [...ENCRYPTED_COLUMNS, TOTP_SECRET_COLUMN];
+
+/**
+ * Read and counted, never moved: the pre-4.0.0 API key ciphertext. The boot
+ * migration turns each one into a digest under either key, and re-encrypting
+ * one would only keep a reversible copy of a customer's key alive. But one
+ * the boot has not converted yet still opens only under the previous key, so
+ * it counts against removing that key like any other value: drop the key
+ * first and the boot can never convert it.
+ */
+const COUNTED_ONLY = [LEGACY_API_KEY_COLUMN];
 
 /**
  * Why this run cannot go ahead, or null.
@@ -165,11 +176,14 @@ export async function runRotation(
 
   const present = await presentColumns(pool);
   const columns = [];
-  for (const col of ROTATION_COLUMNS) {
+  for (const col of [...ROTATION_COLUMNS, ...COUNTED_ONLY]) {
     if (!present.has(`${col.table}.${col.column}`)) continue;
+    const countOnly = COUNTED_ONLY.includes(col);
+    const size = Math.min(batchSize, col.rotationBatchSize ?? batchSize);
     const counts = {
       table: col.table,
       column: col.column,
+      countOnly,
       current: 0,
       previous: 0,
       unreadable: 0,
@@ -179,7 +193,7 @@ export async function runRotation(
     };
     let after;
     for (;;) {
-      const rows = await readBatch(pool, col, after, batchSize);
+      const rows = await readBatch(pool, col, after, size);
       if (rows.length === 0) break;
       after = rows[rows.length - 1].pk;
       const moves = [];
@@ -194,6 +208,7 @@ export async function runRotation(
         else if (opened.status !== "previous") counts.unreadable++;
         else {
           counts.previous++;
+          if (countOnly) continue;
           moves.push({
             pk: row.pk,
             old: row.value,
@@ -205,7 +220,7 @@ export async function runRotation(
         }
       }
       if (apply && moves.length > 0) await writeBatch(pool, col, moves, counts);
-      if (rows.length < batchSize) break;
+      if (rows.length < size) break;
     }
     columns.push(counts);
   }
@@ -263,7 +278,8 @@ function printColumns(result) {
       `unreadable ${col.unreadable}`,
     ];
     if (col.plaintext > 0) parts.push(`not encrypted yet ${col.plaintext}`);
-    if (result.apply)
+    if (col.countOnly) parts.push("never re-encrypted, see below");
+    else if (result.apply)
       parts.push(`moved ${col.moved}`, `skipped ${col.skipped}`);
     log(`  ${c.bold}${col.table}.${col.column}${c.reset}  ${parts.join(", ")}`);
   }
@@ -338,6 +354,9 @@ to the old key and API_KEY_ENCRYPTION_KEY to the new one, and apply it to the ap
     printColumns(result);
     log("");
 
+    const movable = result.columns
+      .filter((col) => !col.countOnly)
+      .reduce((sum, col) => sum + col.previous, 0);
     let final = result;
     if (args.apply) {
       success(
@@ -351,9 +370,17 @@ to the old key and API_KEY_ENCRYPTION_KEY to the new one, and apply it to the ap
       // Read once more, so the last line is about the database now rather
       // than about what this run meant to do.
       final = await runRotation(pool);
-    } else if (result.totals.previous > 0) {
+    } else if (movable > 0) {
       info(
-        `Dry run only. Run ${c.bold}npm run db:rotate-key -- --apply${c.reset} to move ${result.totals.previous} value(s) to the current key.`,
+        `Dry run only. Run ${c.bold}npm run db:rotate-key -- --apply${c.reset} to move ${movable} value(s) to the current key.`,
+      );
+    }
+    const legacyKeys = final.columns
+      .filter((col) => col.countOnly)
+      .reduce((sum, col) => sum + col.previous, 0);
+    if (legacyKeys > 0) {
+      info(
+        `${legacyKeys} API key(s) from before 4.0.0 are still under the previous key. This command does not re-encrypt them: restart the app with both keys set, and its boot step stores each one as a digest.`,
       );
     }
     if (final.totals.unreadable > 0) {

@@ -32,6 +32,9 @@
  *     the boot backfill encrypts. Such a value is neither broken nor on a key.
  *   - `isGenuine(plaintext)`: a check on what opened, for a column where AES
  *     succeeding is not proof enough (the TOTP seed).
+ *   - `rotationBatchSize`: fewer rows per db:rotate-key batch than its default,
+ *     for a column whose values are large enough that 200 of them at once
+ *     would not fit in memory.
  *
  * `repairKind` records the ONE safe repair for each column, each
  * mirroring an already-existing, precedented app action for "this
@@ -170,11 +173,15 @@ export const ENCRYPTED_COLUMNS = [
     // The copy of a data export kept for a re-download. A value that opens
     // under neither key costs its owner nothing but a new export. One still
     // in plain JSON was written before the copy was encrypted and is the boot
-    // backfill's to seal; base64 never starts with "{".
+    // backfill's to seal; base64 never starts with "{". One export can hold
+    // up to 10,000 scans with their findings (EXPORT_MAX_SCANS in the
+    // data-request route), and db:rotate-key holds a whole batch in memory,
+    // in the container the app is running in.
     table: "data_requests",
     column: "data",
     nullable: true,
     repairKind: "clear_column",
+    rotationBatchSize: 10,
     isPlaintext: (stored) => stored.trimStart().startsWith("{"),
     source: "app/api/v3/data-request/route.ts",
   },

@@ -267,6 +267,13 @@ describe("encrypted columns during a key rotation", () => {
       apiKeyCtx,
     );
     expect(repairs(findings)).toEqual([]);
+    // db:rotate-key never re-encrypts these, so the report must not send the
+    // operator there: the boot step is what converts them.
+    const onPrevious = findings.find(
+      (f) => f.category === "encrypted_column_on_previous_key",
+    );
+    expect(onPrevious?.description).toMatch(/boot step stores each one/);
+    expect(onPrevious?.description).not.toMatch(/db:rotate-key/);
   });
 
   it("revokes a pre-4.0.0 API key only when neither key opens it", async () => {

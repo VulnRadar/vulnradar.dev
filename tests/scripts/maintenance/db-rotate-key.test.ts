@@ -294,6 +294,33 @@ describe("--apply", () => {
     expect(new Set(limits)).toEqual(new Set([200]));
   });
 
+  it("reads stored exports in smaller batches, since one can be very large", async () => {
+    const rows = Array.from({ length: 25 }, (_, i) => ({
+      id: i + 1,
+      data: encryptUnder(OLD_HEX, JSON.stringify({ n: i })),
+    }));
+    const db = fakeDatabase({ data_requests: rows });
+    const result = await runRotation(db.pool, { apply: true });
+    expect(db.transactions.map((t) => t.length)).toEqual([10, 10, 5]);
+    expect(result.totals.moved).toBe(25);
+  });
+
+  it("never re-encrypts a pre-4.0.0 API key, but counts one on the previous key against removing it", async () => {
+    // The boot step converts it to a digest under either key; dropping the
+    // previous key before that strands the key for good.
+    const legacy = encryptUnder(OLD_HEX, "vr_live_legacy");
+    const db = fakeDatabase({ api_keys: [{ id: 1, key_encrypted: legacy }] });
+    const result = await runRotation(db.pool, { apply: true });
+    expect(db.tables.api_keys[0].key_encrypted).toBe(legacy);
+    expect(db.pool.connect).not.toHaveBeenCalled();
+    expect(result.columns.find((c) => c.table === "api_keys")).toEqual(
+      expect.objectContaining({ countOnly: true, previous: 1, moved: 0 }),
+    );
+    expect(summaryLine(result)).toMatch(
+      /Keep PREVIOUS_API_KEY_ENCRYPTION_KEY: 1 stored value/,
+    );
+  });
+
   it("keeps a concurrent edit and reports the row as skipped", async () => {
     const db = fakeDatabase({
       webhooks: [{ id: 1, secret: encryptUnder(OLD_HEX, "old"), url: "" }],

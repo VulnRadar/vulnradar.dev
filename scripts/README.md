@@ -247,8 +247,9 @@ npm run db:rotate-key                 # 5. check: the last line says whether the
 
 `--apply` refuses to start without a previous key, or with one equal to the
 current key, and asks you to type `backed-up` before it writes; pass
-`--backup-taken` instead when it runs from a script. It works in batches of
-200 rows, each its own transaction, and each row's update only lands if the row
+`--backup-taken` instead when it runs from a script. It works in batches of at
+most 200 rows (10 for stored data exports, which can be large), each its own
+transaction, and each row's update only lands if the row
 still holds the value it read, so the app can stay up and an edit saved while
 it runs wins. Stopping it half way is safe: run it again and it carries on, and
 a run with nothing left to move changes nothing. A value neither key opens is
