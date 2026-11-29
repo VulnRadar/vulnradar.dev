@@ -3540,6 +3540,10 @@ export const NEVER_CONFIGURABLE = {
     "The assistant introduces itself by this name in its own welcome message, in the aria-label of every control in the chat panel, and in the product tour's copy about it. All three are client components that read the build-time constant, so a runtime edit would rename it in a settings row and nowhere the reader can see. Edit it in config-values.ts and rebuild.",
   APP_VERSION:
     "Describes the running code. Editing it makes the app lie about itself.",
+  EXTENSION_REPO:
+    "Where the browser extension's source lives. Only the docs link to it, and a fork that ships its own extension edits it in config-values.ts and rebuilds.",
+  CLI_REPO:
+    "Where the CLI's source lives. Only the docs link to it, and a fork that ships its own CLI edits it in config-values.ts and rebuilds.",
   ENGINE_VERSION:
     "Describes the running detection engine and is stamped onto every stored scan result.",
   MIN_SCHEMA_VERSION:

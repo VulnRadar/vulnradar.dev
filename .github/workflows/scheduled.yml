@@ -69,19 +69,16 @@ jobs:
           # security: nothing is cached or restored in a job that installs.
           package-manager-cache: false
 
-      - name: Install every tree, without running install scripts
+      - name: Install the tree, without running install scripts
         # An audit needs the tree and not the install scripts, and a scheduled
         # job has no reason to run package code.
         run: |
           set -euo pipefail
           npm ci --ignore-scripts --no-audit --no-fund
-          (cd extension && npm ci --ignore-scripts --no-audit --no-fund)
-          (cd .github/tools/web-ext && npm ci --ignore-scripts --no-audit --no-fund)
 
-      - name: Audit every tree, dev dependencies included
+      - name: Audit the tree, dev dependencies included
         # No --omit=dev: the other jobs audit only what the app ships, and the
-        # root dev tree runs `next build` while the extension's dev tree is
-        # the one that emits content.js. A high or critical advisory fails
+        # dev tree runs `next build`. A high or critical advisory fails
         # unless .github/audit-exceptions.json names it with a reason and a
         # date to revisit; everything below high goes to the report.
         run: |
@@ -92,16 +89,12 @@ jobs:
           out="$RUNNER_TEMP/audit"
           mkdir -p "$out" "$RUNNER_TEMP/report"
           npm audit --json > "$out/root.json" || true
-          (cd extension && npm audit --json > "$out/extension.json") || true
-          (cd .github/tools/web-ext && npm audit --json > "$out/web-ext.json") || true
           node scripts/ci/audit-report.mjs \
             --exceptions .github/audit-exceptions.json \
             --tree "root=$out/root.json" \
-            --tree "extension=$out/extension.json" \
-            --tree "web-ext=$out/web-ext.json" \
             --report "$RUNNER_TEMP/report/report.md"
 
-      - name: Check the registry signatures of every tree
+      - name: Check the registry signatures of the tree
         if: always()
         run: |
           set -uo pipefail
@@ -115,32 +108,15 @@ jobs:
             echo "### Registry signatures"
             echo ""
           } >> "$RUNNER_TEMP/report/report.md"
-          for tree in . extension .github/tools/web-ext; do
-            if summary=$(cd "$tree" && npm audit signatures 2>&1); then
-              echo "- ${tree}: every package has a verified signature." >> "$RUNNER_TEMP/report/report.md"
-            else
-              status=1
-              echo "::error::npm audit signatures failed in ${tree}"
-              echo "- ${tree}: FAILED" >> "$RUNNER_TEMP/report/report.md"
-              printf '%s\n' "$summary" | head -20 | tr -cd '[:print:]\n' | sed 's/^/    /' >> "$RUNNER_TEMP/report/report.md"
-            fi
-          done
+          if summary=$(npm audit signatures 2>&1); then
+            echo "- every package has a verified signature." >> "$RUNNER_TEMP/report/report.md"
+          else
+            status=1
+            echo "::error::npm audit signatures failed"
+            echo "- FAILED" >> "$RUNNER_TEMP/report/report.md"
+            printf '%s\n' "$summary" | head -20 | tr -cd '[:print:]\n' | sed 's/^/    /' >> "$RUNNER_TEMP/report/report.md"
+          fi
           exit "$status"
-
-      - name: The CLI still has no dependencies
-        if: always()
-        run: |
-          set -euo pipefail
-          node -e "
-            const p = require('./cli/package.json');
-            const kinds = ['dependencies', 'optionalDependencies', 'peerDependencies'];
-            const bad = kinds.filter((k) => p[k] && Object.keys(p[k]).length > 0);
-            if (bad.length > 0) {
-              console.log('::error::cli/package.json declares ' + bad.join(', ') + '; the CLI ships with none.');
-              process.exit(1);
-            }
-            console.log('cli/package.json declares no dependencies.');
-          "
 
       - name: Upload the report
         if: always()
@@ -174,11 +150,10 @@ jobs:
           node-version-file: .nvmrc
           package-manager-cache: false
 
-      - name: Install both trees, without running install scripts
+      - name: Install the tree, without running install scripts
         run: |
           set -euo pipefail
           npm ci --ignore-scripts --no-audit --no-fund
-          (cd extension && npm ci --ignore-scripts --no-audit --no-fund)
 
       - name: Read what is newest, and what is waiting
         # Everything this job reads from outside is a read-only GET of a
@@ -199,11 +174,8 @@ jobs:
           # `npm outdated` exits 1 when anything is outdated, which is the
           # normal case, so its status says nothing.
           npm outdated --json > "$out/root.json" || true
-          (cd extension && npm outdated --json > "$out/extension.json") || true
 
-          npm_major=$(grep -oE 'npm@[0-9]+' .github/workflows/release.yml | head -1 | cut -d@ -f2)
           pg_major=$(grep -oE '^FROM postgres:[0-9]+' .github/tools/Dockerfile | head -1 | cut -d: -f2)
-          npm view "npm@^${npm_major}" version --json > "$out/npm.json" || echo '[]' > "$out/npm.json"
           curl -sS --max-time 30 --proto '=https' -o "$out/node-index.json" https://nodejs.org/dist/index.json || echo '[]' > "$out/node-index.json"
           curl -sS --max-time 30 --proto '=https' -o "$out/postgres-tags.json" "https://hub.docker.com/v2/repositories/library/postgres/tags?name=${pg_major}.&page_size=100" || echo '{}' > "$out/postgres-tags.json"
           gh pr list --state open --limit 200 \
@@ -212,8 +184,6 @@ jobs:
 
           node scripts/ci/outdated-report.mjs --root . \
             --npm-root "$out/root.json" \
-            --npm-extension "$out/extension.json" \
-            --npm-versions "$out/npm.json" \
             --node-index "$out/node-index.json" \
             --postgres-tags "$out/postgres-tags.json" \
             --prs "$out/prs.json" \

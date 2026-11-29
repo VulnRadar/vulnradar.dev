@@ -877,7 +877,7 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
     // worst failure mode this executor had. ref: AUDIT-014#state-03
     // A challenge on some pages while others were read is not a challenge on
     // the site, and a CI gate fails on "bot-challenge" as "nothing was looked
-    // at" (BLOCKING_INCOMPLETE in cli/lib.mjs). That stays true only of a
+    // at" (BLOCKING_INCOMPLETE in the CLI). That stays true only of a
     // challenged main page (hostChallenged below) or a crawl that read nothing.
     const pageIncomplete = (slug: string) =>
       slug === BOT_CHALLENGE_INCOMPLETE && readPages.length > 0

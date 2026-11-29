@@ -118,12 +118,7 @@ describe("Pull Request Process", () => {
     const names = (line ?? "")
       .split(",")
       .map((n) => n.replace(/\(.*\)/, "").trim());
-    expect(names).toEqual([
-      "Integration",
-      "Extension",
-      "Build",
-      "Self-host smoke test",
-    ]);
+    expect(names).toEqual(["Integration", "Build", "Self-host smoke test"]);
     for (const name of names) expect(ci).toContain(`name: ${name}\n`);
   });
 

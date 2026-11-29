@@ -34,15 +34,7 @@ import ts from "typescript";
 
 const ROOT = path.resolve(__dirname, "../..");
 
-const SCAN_DIRS = [
-  "app",
-  "components",
-  "hooks",
-  "lib",
-  "scripts",
-  "cli",
-  "extension/src",
-];
+const SCAN_DIRS = ["app", "components", "hooks", "lib", "scripts"];
 const SCAN_FILES = ["middleware.ts", "instrumentation.ts"];
 const SKIP_DIRS = new Set(["node_modules", ".next", ".git", "dist", "tests"]);
 const SOURCE = /\.(?:ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
@@ -159,11 +151,6 @@ const DEBT: Record<string, string> = {
   "components/admin/features/engine-feedback-manager.tsx":
     "an empty-state sentence naming a route",
   "components/landing/landing-api-example.tsx": "the marketing request sample",
-  "extension/src/lib/api.ts":
-    "the extension's request paths; ext-v4-migration moves them",
-  "extension/src/onboarding/welcome.ts":
-    "onboarding copy naming a route; ext-v4-migration moves it",
-  "cli/lib.mjs": "the CLI's default base URL; cli-v4-native moves it",
   "lib/ai/system-prompt.ts": "the assistant's summary of the public API",
   "lib/api/openapi-spec.ts": "the document's servers entry",
   "lib/billing/stripe-webhook-setup.ts": "the registered webhook URL",

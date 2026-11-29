@@ -200,6 +200,10 @@ export const CONFIG_TOTAL_CHECKS_LABEL = GENERATED_CHECKS_LABEL;
 // Self-hosters override this with NEXT_PUBLIC_APP_URL for their own domain.
 export const CONFIG_APP_URL = "https://vulnradar.dev";
 export const CONFIG_APP_REPO = "VulnRadar/vulnradar.dev";
+// The browser extension and the CLI live in repositories of their own. Their
+// store listings and the npm package name are unchanged.
+export const CONFIG_EXTENSION_REPO = "VulnRadar/vulnradar-extension";
+export const CONFIG_CLI_REPO = "VulnRadar/vulnradar-cli";
 // The three values below are VulnRadar's OWN community and store listings,
 // not empty placeholders. That matters because components/seo/structured-
 // data.tsx puts all three into the JSON-LD Organization node's `sameAs`
@@ -219,8 +223,8 @@ export const CONFIG_APP_REPO = "VulnRadar/vulnradar.dev";
 export const CONFIG_DISCORD_INVITE_URL = "https://discord.gg/Y7R6hdGbNe";
 export const CONFIG_CHROME_WEB_STORE_URL =
   "https://chromewebstore.google.com/detail/nbmifpplhhejdfokaglpomdnbaifngfj";
-// Firefox AMO review passed 2026-08-15 -- see extension/README.md's status
-// section, updated alongside this.
+// Firefox AMO review passed 2026-08-15 -- see the status section of the
+// extension repository's README, updated alongside this.
 export const CONFIG_FIREFOX_ADDON_URL =
   "https://addons.mozilla.org/en-US/firefox/addon/vulnradar-website-scanner/";
 

@@ -275,7 +275,7 @@ runs:
         # GET /scan/status/{id} reports status=completed.
         status="running"
         result=""
-        # An unset timeout follows the scan, matching cli/lib.mjs.
+        # An unset timeout follows the scan, matching the CLI (lib.mjs in VulnRadar/vulnradar-cli).
         #
         # This defaulted to 300 whatever the mode, and a crawl runs under a
         # much larger server-side budget, so `crawl: true` in a workflow
@@ -358,7 +358,7 @@ runs:
         fi
 
         # The counts the gate judges, the same rule as the vulnradar CLI
-        # (cli/lib.mjs gateCounts): taken from the findings, leaving out the
+        # (gateCounts in VulnRadar/vulnradar-cli lib.mjs): taken from the findings, leaving out the
         # ones you marked a false positive unless include-suppressed is true.
         # The summary counts them, so gating on it failed the next run on a
         # finding the dashboard and the SARIF report had hidden. With no

@@ -27,7 +27,7 @@ describe("Where things live", () => {
 
   it("reads the listing rather than guarding against a miss", () => {
     expect(REPO_DIRS.top).toEqual(
-      expect.arrayContaining(["tests", "extension", "cli", "audits"]),
+      expect.arrayContaining(["tests", "scripts", "audits"]),
     );
     expect(REPO_DIRS.lib.length).toBeGreaterThan(20);
     expect(REPO_DIRS.components.length).toBeGreaterThan(20);

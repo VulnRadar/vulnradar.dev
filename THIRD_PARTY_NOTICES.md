@@ -5,7 +5,8 @@ is in `LICENSE`. Packages installed from npm keep their own licenses, which
 ship inside each package. This file lists third-party material that is part of
 this repository's own files instead.
 
-The browser extension has its own list in `extension/THIRD-PARTY.md`.
+The browser extension has its own list in `THIRD-PARTY.md` of its repository,
+https://github.com/VulnRadar/vulnradar-extension.
 
 ## JetBrains Mono (the wordmark's letter shapes)
 

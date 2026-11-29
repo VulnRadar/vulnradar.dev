@@ -167,10 +167,6 @@ describe("the report", () => {
     mkdirSync(path.join(dir, ".github", "tools"), { recursive: true });
     writeFileSync(path.join(dir, ".nvmrc"), "22.23.3\n");
     writeFileSync(
-      path.join(dir, ".github", "workflows", "release.yml"),
-      '          npm install --global "npm@11.21.1"\n',
-    );
-    writeFileSync(
       path.join(dir, ".github", "tools", "Dockerfile"),
       "FROM postgres:16.15-alpine@sha256:aa AS postgres\n",
     );
@@ -189,8 +185,6 @@ describe("the report", () => {
         npmRoot: write("o.json", {
           left: { current: "1.0.0", wanted: "1.0.1", latest: "2.0.0" },
         }),
-        npmExtension: write("e.json", {}),
-        npmVersions: write("n.json", ["11.21.1", "11.21.2"]),
         nodeIndex: write("node.json", [
           { version: "v22.23.4" },
           { version: "v22.23.3" },
@@ -205,10 +199,6 @@ describe("the report", () => {
     const { dir, files } = fixture();
     const md = buildReport({ root: dir, files, now: NOW });
     expect(md).toContain("| `left` | 1.0.0 | 1.0.1 | 2.0.0 | major |");
-    expect(md).toContain("Everything is current.");
-    expect(md).toContain(
-      "| npm in release.yml (11.x) | 11.21.1 | 11.21.2 | behind |",
-    );
     expect(md).toContain(
       "| Node in .nvmrc (22.x) | 22.23.3 | 22.23.4 | behind |",
     );
@@ -217,6 +207,15 @@ describe("the report", () => {
     );
     expect(md).toContain("| #7 `Fix _ pipe` | 10 days | someone |");
     expect(md).toContain("| passing | ready | 27 days |");
+  });
+
+  it("says everything is current when npm outdated lists nothing", () => {
+    const { dir, files } = fixture();
+    writeFileSync(files.npmRoot, JSON.stringify({}));
+    const md = buildReport({ root: dir, files, now: NOW });
+    expect(md).toContain(
+      "### Outdated npm packages: the app\n\nEverything is current.",
+    );
   });
 
   it("puts a pull request title in a code span, so it cannot mention anyone or link anywhere", () => {
@@ -262,10 +261,6 @@ describe("a table whose source could not be read", () => {
       mkdirSync(path.join(dir, ".github", "workflows"), { recursive: true });
       mkdirSync(path.join(dir, ".github", "tools"), { recursive: true });
       writeFileSync(path.join(dir, ".nvmrc"), "22.23.3\n");
-      writeFileSync(
-        path.join(dir, ".github", "workflows", "release.yml"),
-        "npm@11.21.1\n",
-      );
       writeFileSync(
         path.join(dir, ".github", "tools", "Dockerfile"),
         "FROM postgres:16.15-alpine@sha256:aa AS postgres\n",

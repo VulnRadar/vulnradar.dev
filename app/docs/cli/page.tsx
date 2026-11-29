@@ -12,8 +12,8 @@ import {
 import {
   API_VERSION,
   APP_NAME,
-  APP_REPO,
   APP_URL,
+  CLI_REPO,
 } from "@/lib/config/constants";
 import {
   CONFIG_BILLING_FREE_CRAWL_PAGES,
@@ -81,8 +81,8 @@ export default function CliPage() {
 vulnradar scan https://example.com --api-key vr_live_...`}
         />
         <p className="text-sm text-muted-foreground">
-          It needs Node 22.12 or newer (
-          <InlineCode>cli/package.json</InlineCode> declares{" "}
+          It needs Node 22.12 or newer (its{" "}
+          <InlineCode>package.json</InlineCode> declares{" "}
           <InlineCode>engines.node &gt;=22.12.0</InlineCode>, the first Node 22
           release where the JSON import it reads its own version with is
           stable), and has no dependencies of its own.
@@ -94,13 +94,13 @@ vulnradar scan https://example.com --api-key vr_live_...`}
           </p>
           <CodeBlock
             language="bash"
-            code={`git clone https://github.com/${APP_REPO}.git
-cd vulnradar.dev/cli
+            code={`git clone https://github.com/${CLI_REPO}.git
+cd vulnradar-cli
 npm install -g .`}
           />
           <p className="max-w-[68ch] text-sm text-muted-foreground">
             Or run the entrypoint directly with{" "}
-            <InlineCode>node cli/vulnradar.mjs scan &lt;url&gt;</InlineCode>, no
+            <InlineCode>node vulnradar.mjs scan &lt;url&gt;</InlineCode>, no
             install at all.
           </p>
         </DocsSubSection>

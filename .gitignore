@@ -89,10 +89,13 @@ scripts/storage/
 # even when they're false positives).
 engine/data/host-json/
 
-# Note: the extension/ directory has its OWN .gitignore that handles
-# its own build outputs (dist-*/, node_modules/, *.tsbuildinfo).
-# The main .gitignore must NOT add extension/* here or it would
-# ignore ALL of the extension source, which is wrong.
+# The browser extension and the CLI moved to their own repositories
+# (VulnRadar/vulnradar-extension and VulnRadar/vulnradar-cli). Pulling the
+# move removes their tracked files but leaves what they ignored themselves
+# (node_modules, dist-*), so a checkout made before it still has the two
+# folders. Ignored here so those leftovers never show up as untracked.
+/extension/
+/cli/
 
 # Marketing / Remotion video project. The WHOLE directory stays local: it
 # carries node_modules, rendered video, downloaded audio and API keys, none of

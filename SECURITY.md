@@ -89,13 +89,12 @@ tests that hold them to what is written here are in `tests/repo`, and
 
 - **CodeQL** runs as GitHub's default setup for JavaScript, TypeScript and
   GitHub Actions, with the extended query suite.
-- **Dependabot** covers the app and extension npm trees, the package that pins
-  the extension linter, the Dockerfiles (including the pinned CI tool images), the compose
-  files and every GitHub Action, weekly.
+- **Dependabot** covers the app's npm tree, the Dockerfiles (including the
+  pinned CI tool images), the compose files and every GitHub Action, weekly.
 - **Dependency review** blocks a pull request that adds or bumps a dependency
-  with a known high advisory. A daily audit also covers every dependency tree
+  with a known high advisory. A daily audit also covers the dependency tree
   with its dev dependencies, which a pull request check does not see, and
-  checks the registry signatures of each.
+  checks its registry signatures.
 - **Secret scanning** is GitHub's push protection, plus gitleaks over the
   commits of every pull request and push (redacted, because this repository's
   logs are public), a repository test for VulnRadar's own key shapes, and a
@@ -122,9 +121,8 @@ tests that hold them to what is written here are in `tests/repo`, and
   protocol and the days left before expiry. It reads no page and probes no
   protocol version.
 - **Release gates.** A release is built only from a commit whose CI passed,
-  for every way it can be started. Each package's version is checked against
-  what shipped before it, and the CLI against the bytes already on npm. Every
-  signature is verified in the pipeline, with the identities in the next
+  for every way it can be started. Every signature is verified in the
+  pipeline, with the identities in the next
   section, right after it is made. The publish jobs read no cache, run on a
   pinned BuildKit, and the arm64 image has to boot before it joins a release
   tag.
@@ -139,21 +137,11 @@ Every tagged release on GitHub is accompanied by:
 
 - **Source tarball** (`vulnradar-vX.Y.Z.tar.gz`): a git-archive of the
   tagged commit
-- **Browser extension packages** (`vulnradar-chrome-vE.E.E.zip` and
-  `vulnradar-firefox-vE.E.E.zip`): built from the same tag. These carry the
-  extension's own version, which is not the app version, so do not assume
-  `vX.Y.Z` here
-- **CLI package** (`vulnradar-cli-vC.C.C.tgz`): the npm tarball for the
-  `vulnradar` CLI, packed from the same tag. Like the extension zips it
-  carries its own version, not the app version. npm is the primary install
-  path (`npx vulnradar`); this is here so a registry-pinned or airgapped
-  consumer can take exactly what a given tag shipped and verify it
 - **`sha256sums.txt`** (lowercase, exactly): checksums for every release
-  artifact, i.e. the tarball, both extension zips, the CLI package, and both
-  SBOMs. The updater looks this file up by exact name, so the case matters
-- **CycloneDX SBOMs**: `vulnradar-vX.Y.Z.sbom.cdx.json` for the app image and
-  `vulnradar-extension-vE.E.E.sbom.cdx.json` for the browser extension. Neither
-  is individually signed; both are covered by their entry in `sha256sums.txt`
+  artifact, i.e. the tarball and the SBOM. The updater looks this file up by
+  exact name, so the case matters
+- **CycloneDX SBOM**: `vulnradar-vX.Y.Z.sbom.cdx.json` for the app image. It
+  is not individually signed; it is covered by its entry in `sha256sums.txt`
 - **Cosign signature bundles**, two of them, keyless via Sigstore Fulcio +
   Rekor and in cosign's unified bundle format (certificate, signature, and
   Rekor entry in one file):
@@ -163,9 +151,14 @@ Every tagged release on GitHub is accompanied by:
     manifest served from the same host as the artifacts it describes, so
     anyone who could replace a release asset could replace it too. Verify
     this bundle first, then every hash in the file means something,
-    including the extension zips and the SBOMs
+    including the SBOM's
 
   The matching Docker image is signed with `cosign sign` in the same release.
+
+The browser extension and the CLI are released from their own repositories,
+[VulnRadar/vulnradar-extension](https://github.com/VulnRadar/vulnradar-extension)
+and [VulnRadar/vulnradar-cli](https://github.com/VulnRadar/vulnradar-cli). Their
+packages are not part of a release of this repository.
 
 ### Release flow
 
@@ -206,7 +199,7 @@ cosign verify-blob \
   sha256sums.txt
 
 # 2. Now the hashes can be trusted. sha256sums.txt lists every release
-# artifact (tarball, both extension zips, both SBOMs), so --ignore-missing is
+# artifact (the tarball and the SBOM), so --ignore-missing is
 # required: without it sha256sum reports the artifacts you did not download
 # as failures and exits non-zero on a perfectly good release, which is
 # indistinguishable from a real tamper signal. Drop the flag only if you

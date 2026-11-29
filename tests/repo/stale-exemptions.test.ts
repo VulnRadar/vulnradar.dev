@@ -25,8 +25,7 @@ const stale = readWorkflow("stale.yml");
  * exempt. Each says which blocks apply it.
  */
 const COVERED_BY_DEPENDABOT: Record<string, string> = {
-  dependencies: "the root and extension npm blocks",
-  extension: "the extension npm block",
+  dependencies: "the npm block",
   docker: "the docker and docker-compose blocks",
   "github-actions": "the github-actions block",
 };

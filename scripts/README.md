@@ -75,8 +75,13 @@ scripts/
 ├── ai/
 │   └── run-verify-eval.mjs        # npm run eval:verify: the AI verification eval, against .env.local
 │
-├── ci/                            # Run by the workflows in .github/workflows
-│   └── package-versions.mjs       # Each package's version against the last stable tag (release.yml fails, ci.yml warns)
+├── ci/                            # Run by the workflows in .github/workflows, never by hand
+│   ├── next16-build-checks.mjs    # Build job: Edge middleware and its compiled matchers in .next
+│   ├── next16-runtime-probes.mjs  # Self-host job: script nonces, escaped API prefixes, route types
+│   ├── site-checks/               # Self-host job: SEO and link checks over every sitemap page (check-site.mjs)
+│   ├── extract-action-script.mjs  # Pulls the scan-gate Action's script out for shellcheck (ci.yml)
+│   ├── audit-report.mjs           # The daily dependency audit report (scheduled.yml)
+│   └── outdated-report.mjs        # The weekly outdated packages and waiting pull requests report (scheduled.yml)
 │
 ├── spike/                         # Routing spike for the v4 alias design (.github/workflows/spike-api-rewrite.yml, or by hand)
 │   ├── run.mjs                    # Builds tests/spike/fixture and runs the checks of SPIKE 1 to 6 against dev, start and the image
@@ -86,10 +91,6 @@ scripts/
 │   ├── mutations.mjs              # Deliberate breakages that prove the checks can fail
 │   ├── checks/                    # One module per SPIKE item
 │   └── lib/                       # HTTP, fixture, server and report helpers
-│
-├── ci/                            # Run by .github/workflows/ci.yml, never by hand
-│   ├── next16-build-checks.mjs    # Build job: Edge middleware and its compiled matchers in .next
-│   └── next16-runtime-probes.mjs  # Self-host job: script nonces, escaped API prefixes, route types
 │
 ├── backup-db.mjs                  # Full dump. Path pinned by lib/backup/run-backup.ts
 ├── restore-db.mjs                 # Restore a dump written by backup-db

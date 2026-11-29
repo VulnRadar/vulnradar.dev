@@ -16,12 +16,15 @@ const readJson = (rel: string) =>
 /** The id of the GitHub Actions app, which reports every check ci.yml makes. */
 const GITHUB_ACTIONS_APP = 15368;
 
-/** What the ruleset required before the CLI, scan gate, lint and review jobs. */
+/**
+ * What the ruleset required before the scan gate, lint and review jobs. The
+ * Extension and CLI checks left with the extension and the CLI, which moved
+ * to their own repositories.
+ */
 const ORIGINAL_CONTEXTS = [
   "Lint",
   "Typecheck",
   "Test",
-  "Extension",
   "Build",
   "Self-host smoke test",
   "Integration",
@@ -72,12 +75,11 @@ describe(".github/rulesets/main.json", () => {
         "Dependency review",
         "Secret scan",
         "Workflow and Dockerfile lint",
-        "CLI",
         "Scan gate action",
       ]),
     );
     expect(new Set(contexts).size).toBe(contexts.length);
-    expect(contexts).toHaveLength(12);
+    expect(contexts).toHaveLength(10);
   });
 
   it("requires no matrix leg, whose name changes with the matrix", () => {
@@ -89,7 +91,6 @@ describe(".github/rulesets/main.json", () => {
   it("does not require the path-filtered or report-only checks", () => {
     const contexts = checks.map((c) => c.context);
     for (const optional of [
-      "Package versions",
       "ARM64 image builds and boots",
       "ZAP baseline",
       "Lighthouse",

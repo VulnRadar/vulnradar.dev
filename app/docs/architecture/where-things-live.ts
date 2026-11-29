@@ -28,17 +28,9 @@ const NOTES: Record<RepoPath, { what: string; doc: string }> = {
     what: "Past audit runs, one folder each, with the findings behind them.",
     doc: "audits/README.md",
   },
-  cli: {
-    what: "The vulnradar npm package: one entrypoint and its library.",
-    doc: "/docs/cli",
-  },
   components: {
     what: "React components, one folder per product surface. Listed below.",
     doc: "/docs/architecture#layout-components",
-  },
-  extension: {
-    what: "The Chrome and Firefox extension, with its own package and build.",
-    doc: "/docs/extension",
   },
   hooks: {
     what: "The subscription verification hook. The other shared hooks are in lib/hooks.",

@@ -96,7 +96,7 @@ export default [
       // covered by neither `npm run lint` nor `npx tsc --noEmit`. A migration
       // script importing a symbol from a path that does not resolve failed on
       // an operator's populated database instead of in CI. They are linted
-      // now; see the scripts/cli block near the bottom of this file for the
+      // now; see the scripts block near the bottom of this file for the
       // rule set that applies to them.
       //
       // Two exceptions stay ignored: generated/data-only schema modules and
@@ -115,12 +115,12 @@ export default [
       // repository. Gitignored, so CI never has them, but locally `eslint .`
       // linted every one of them as well as the real tree.
       ".claude/**",
-      // Vite's build output for the browser extension (gitignored by
-      // extension/.gitignore, so CI never has it). It is minified bundle
-      // code, so `eslint .` on a machine that has run `npm run build` in
-      // extension/ reported thirty no-empty hits in files nobody can fix by
-      // editing them.
-      "extension/dist-*/**",
+      // The extension and the CLI moved to their own repositories. A
+      // checkout from before the move keeps what they ignored themselves
+      // (node_modules, minified dist-* builds), and `eslint .` reported
+      // thirty no-empty hits in those bundles that nobody can fix here.
+      "extension/**",
+      "cli/**",
       "tsconfig.tsbuildinfo",
     ],
   },
@@ -320,8 +320,8 @@ export default [
     },
   },
   {
-    // Plain Node ESM: the migration/backup/repair scripts and the standalone
-    // CLI package. These run outside Next.js entirely, so the React, Next and
+    // Plain Node ESM: the migration/backup/repair scripts. These run outside
+    // Next.js entirely, so the React, Next and
     // browser-oriented rules that the shared blocks above turn on do not
     // apply and are switched off here rather than left to produce noise on
     // files they were never written for.
@@ -330,7 +330,7 @@ export default [
     // undefined identifier, an unreachable branch or a duplicated else-if is
     // a real defect in a script that runs against a live database, and until
     // now nothing in the repository would have reported one.
-    files: ["scripts/**/*.mjs", "cli/**/*.mjs"],
+    files: ["scripts/**/*.mjs"],
     languageOptions: {
       ecmaVersion: "latest",
       sourceType: "module",

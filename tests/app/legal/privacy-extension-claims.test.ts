@@ -1,13 +1,15 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { VULNRADAR } from "../../../extension/src/lib/constants";
+import { EXTENSION_FACTS } from "../../fixtures/extension/facts";
 
 /**
  * The privacy policy states how often the extension's Site Alerts may look a
- * site up. The number lives in extension/src/lib/constants.ts; the policy is
- * prose, so it is written out by hand, and a legal statement about data
- * collection is the last place a stale number belongs.
+ * site up. The number lives in the extension's src/lib/constants.ts, in its
+ * own repository (VulnRadar/vulnradar-extension), and is recorded here in
+ * tests/fixtures/extension/facts.ts; the policy is prose, so it is written
+ * out by hand, and a legal statement about data collection is the last place
+ * a stale number belongs.
  */
 const ROOT = path.resolve(__dirname, "..", "..", "..");
 
@@ -20,7 +22,9 @@ describe("privacy policy claims about the browser extension", () => {
   it("states the Site Alerts lookup interval the extension actually uses", () => {
     const stated = /at\s+most\s+once\s+every\s+(\d+)\s+seconds/.exec(policy);
     expect(stated, "interval sentence not found").toBeTruthy();
-    expect(Number(stated![1])).toBe(VULNRADAR.reputationThrottleMs / 1000);
+    expect(Number(stated![1])).toBe(
+      EXTENSION_FACTS.reputationThrottleMs / 1000,
+    );
   });
 
   it("does not claim page titles are sent", () => {

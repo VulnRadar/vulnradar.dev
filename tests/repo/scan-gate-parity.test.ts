@@ -6,13 +6,17 @@
  * against the same fields. They drifted: the CLI learned to read
  * `result.incomplete` and to leave out findings the owner marked a false
  * positive while the other two kept judging `result.summary`, so the same scan
- * passed in one pipeline and failed in another. These tests hold the fields,
- * the counting rule, the label list and the documented flags to one
- * description, so the next change to the gate has to be made in all three.
+ * passed in one pipeline and failed in another. These tests hold the Action
+ * and the template to each other, to the areas the app's scanner reports
+ * (lib/scanner/incomplete-labels.ts and the two blocking slugs beside it), and
+ * to the exit codes /docs/cli documents.
  *
  * The jq half runs the filters the two CI files actually contain through a
- * real `jq` and compares the answer with the CLI's. It skips where there is no
- * jq (CI runners have it).
+ * real `jq` and compares the answer with the counting rule written out below.
+ * It skips where there is no jq (CI runners have it).
+ *
+ * The CLI lives in its own repository, VulnRadar/vulnradar-cli, and its own
+ * tests hold it to the same rule.
  */
 import { describe, it, expect, beforeAll } from "vitest";
 import { spawnSync } from "node:child_process";
@@ -30,22 +34,25 @@ import { INCOMPLETE_LABELS as APP_INCOMPLETE_LABELS } from "@/lib/scanner/incomp
 import { BOT_CHALLENGE_INCOMPLETE } from "@/lib/scanner/bot-challenge";
 import { PAGE_UNREACHABLE_INCOMPLETE } from "@/lib/scanner/target-failure";
 import { canonicalScanUrl } from "@/lib/scanner/scan-identity";
-import {
-  BLOCKING_INCOMPLETE,
-  EXIT,
-  INCOMPLETE_LABELS as CLI_INCOMPLETE_LABELS,
-  USAGE,
-  gateCounts,
-  hasSummary,
-  incompleteOutcome,
-} from "../../cli/lib.mjs";
+
+/**
+ * The exit codes every gate shares, as /docs/cli documents them: 1 when a
+ * threshold was crossed, 2 when the gate could not produce a result, 3 when
+ * the scan ran but never read the target.
+ */
+const EXIT = { OK: 0, GATE_FAILED: 1, ERROR: 2, INCOMPLETE: 3 } as const;
+
+/** The areas that mean the page was never read, so a gate cannot pass it. */
+const BLOCKING_INCOMPLETE = [
+  BOT_CHALLENGE_INCOMPLETE,
+  PAGE_UNREACHABLE_INCOMPLETE,
+] as const;
 
 const read = (relative: string) =>
   readFileSync(path.join(process.cwd(), relative), "utf8");
 
 const ACTION = read(".github/actions/scan-gate/action.yml");
 const GITLAB = read("public/gitlab/vulnradar-scan.gitlab-ci.yml");
-const CLI_README = read("cli/README.md");
 const CLI_DOCS_PAGE = read("app/docs/cli/page.tsx");
 
 /** The first shell block scalar (`run: |` or `- |`) of a CI file, dedented. */
@@ -94,24 +101,45 @@ function incompleteProgram(script: string): string {
   return (match as RegExpExecArray)[1];
 }
 
-describe("the CLI's label list and the app's", () => {
-  it("names exactly the areas the app can report as not checked", () => {
-    expect(Object.keys(CLI_INCOMPLETE_LABELS).sort()).toEqual(
-      Object.keys(APP_INCOMPLETE_LABELS).sort(),
-    );
+/**
+ * The patterns of the `case` arm that sets incomplete_blocking=true, read from
+ * the script's code and not its comments, which name the same slugs.
+ */
+function blockingPatterns(script: string): string[] {
+  const arms = script
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => !line.startsWith("#"))
+    .filter((line) => /\)\s*incomplete_blocking=true\s*;;$/.test(line));
+  expect(arms, "one case arm that sets incomplete_blocking=true").toHaveLength(
+    1,
+  );
+  return arms[0]
+    .slice(0, arms[0].indexOf(")"))
+    .split("|")
+    .map((pattern) => pattern.trim());
+}
+
+describe("the areas the gates block on and the app's", () => {
+  it("are areas the app reports as not checked", () => {
+    for (const slug of BLOCKING_INCOMPLETE) {
+      expect(Object.keys(APP_INCOMPLETE_LABELS), slug).toContain(slug);
+    }
   });
 
-  it("blocks on the two areas that mean the page was never read", () => {
-    expect([...BLOCKING_INCOMPLETE].sort()).toEqual(
-      [BOT_CHALLENGE_INCOMPLETE, PAGE_UNREACHABLE_INCOMPLETE].sort(),
-    );
+  it("are the patterns of the case arm that blocks, in both scripts", () => {
+    for (const script of [ACTION_SH, GITLAB_SH]) {
+      expect(blockingPatterns(script).sort()).toEqual(
+        BLOCKING_INCOMPLETE.map((slug) => `*,${slug},*`).sort(),
+      );
+    }
   });
 });
 
 describe.each([
   ["action.yml", ACTION, ACTION_SH],
   ["the GitLab template", GITLAB, GITLAB_SH],
-])("%s reads what the CLI reads", (_name, source, script) => {
+])("%s reads what the API returns", (_name, source, script) => {
   it("judges findings, the summary object, incomplete areas and the failure kind", () => {
     for (const field of [
       "findings",
@@ -128,13 +156,15 @@ describe.each([
   });
 
   it("blocks on the same areas, with the same exit codes", () => {
-    for (const slug of BLOCKING_INCOMPLETE) expect(script).toContain(slug);
+    for (const slug of BLOCKING_INCOMPLETE) {
+      expect(blockingPatterns(script), slug).toContain(`*,${slug},*`);
+    }
     expect(script).toContain(`exit ${EXIT.GATE_FAILED}`);
     expect(script).toContain(`exit ${EXIT.ERROR}`);
     expect(script).toContain(`exit ${EXIT.INCOMPLETE}`);
   });
 
-  it("offers the same two knobs as the CLI's flags", () => {
+  it("offers the two knobs the CLI has as flags", () => {
     expect(source).toMatch(/fail-on-incomplete|FAIL_ON_INCOMPLETE/);
     expect(source).toMatch(/include-suppressed|INCLUDE_SUPPRESSED/);
   });
@@ -518,6 +548,43 @@ const finding = (severity: string, suppressed?: boolean) => ({
   ...(suppressed ? { suppressed: true } : {}),
 });
 
+/**
+ * What the gate counts for each result, with include-suppressed off and on.
+ * The rule: when the result carries a findings array, count its objects by
+ * severity, leaving out the ones marked suppressed unless include-suppressed
+ * is on, and report how many were left out; otherwise read the summary, with
+ * a missing count as 0.
+ */
+const COUNTED: Record<
+  string,
+  [Record<string, number>, Record<string, number>]
+> = {
+  "open and suppressed findings": [
+    { critical: 1, high: 0, medium: 1, low: 1, total: 4, suppressed: 2 },
+    { critical: 2, high: 1, medium: 1, low: 1, total: 6, suppressed: 0 },
+  ],
+  "only suppressed findings": [
+    { critical: 0, high: 0, medium: 0, low: 0, total: 0, suppressed: 2 },
+    { critical: 1, high: 1, medium: 0, low: 0, total: 2, suppressed: 0 },
+  ],
+  "an empty findings array": [
+    { critical: 0, high: 0, medium: 0, low: 0, total: 0, suppressed: 0 },
+    { critical: 0, high: 0, medium: 0, low: 0, total: 0, suppressed: 0 },
+  ],
+  "no findings array, so the summary": [
+    { critical: 3, high: 2, medium: 1, low: 4, total: 11, suppressed: 0 },
+    { critical: 3, high: 2, medium: 1, low: 4, total: 11, suppressed: 0 },
+  ],
+  "a summary with missing counts": [
+    { critical: 1, high: 0, medium: 0, low: 0, total: 0, suppressed: 0 },
+    { critical: 1, high: 0, medium: 0, low: 0, total: 0, suppressed: 0 },
+  ],
+  "findings with entries that are not objects": [
+    { critical: 0, high: 1, medium: 0, low: 0, total: 1, suppressed: 0 },
+    { critical: 0, high: 1, medium: 0, low: 0, total: 1, suppressed: 0 },
+  ],
+};
+
 const RESULTS: Record<string, unknown> = {
   "open and suppressed findings": {
     summary: SUMMARY,
@@ -543,43 +610,36 @@ const RESULTS: Record<string, unknown> = {
   },
 };
 
-describe.skipIf(!jqAvailable)("the jq filters give the CLI's answers", () => {
+describe.skipIf(!jqAvailable)("the jq filters give the gate's answers", () => {
+  it("has an expected answer for every result", () => {
+    expect(Object.keys(COUNTED).sort()).toEqual(Object.keys(RESULTS).sort());
+  });
+
   it.each(Object.entries(RESULTS))(
-    "counts the same for %s, with and without --include-suppressed",
-    (_name, result) => {
-      for (const includeSuppressed of [false, true]) {
+    "counts %s as the rule says, with and without include-suppressed",
+    (name, result) => {
+      [false, true].forEach((includeSuppressed, i) => {
         const fromJq = jq(
           countsProgram(ACTION_SH),
           { status: "completed", result },
           ["--argjson", "inc", String(includeSuppressed)],
         );
-        const { critical, high, medium, low, total, suppressed } = gateCounts(
-          result,
-          { includeSuppressed },
-        );
-        expect(fromJq).toEqual({
-          critical,
-          high,
-          medium,
-          low,
-          total,
-          suppressed,
-        });
-      }
+        expect(fromJq).toEqual(COUNTED[name][i]);
+      });
     },
   );
 
   it.each([
-    ["a summary object", { summary: {} }],
-    ["no summary", { findings: [] }],
-    ["a summary array", { summary: [] }],
-    ["a summary string", { summary: "1" }],
-    ["a null summary", { summary: null }],
-  ])("accepts or refuses %s as the CLI does", (_name, result) => {
+    ["a summary object", { summary: {} }, true],
+    ["no summary", { findings: [] }, false],
+    ["a summary array", { summary: [] }, false],
+    ["a summary string", { summary: "1" }, false],
+    ["a null summary", { summary: null }, false],
+  ])("accepts or refuses %s", (_name, result, accepted) => {
     const guard = spawnSync("jq", ["-e", guardProgram(ACTION_SH)], {
       input: JSON.stringify({ status: "completed", result }),
     });
-    expect(guard.status === 0).toBe(hasSummary(result));
+    expect(guard.status === 0).toBe(accepted);
   });
 
   it("refuses a result that is not an object", () => {
@@ -588,17 +648,24 @@ describe.skipIf(!jqAvailable)("the jq filters give the CLI's answers", () => {
         input: JSON.stringify({ status: "completed", result }),
       });
       expect(guard.status === 0, JSON.stringify(result)).toBe(false);
-      expect(hasSummary(result)).toBe(false);
     }
   });
 
   it.each([
-    ["two areas", { incomplete: ["page-unreachable", "dns"] }],
-    ["one area", { incomplete: ["bot-challenge"] }],
-    ["none listed", { incomplete: [] }],
-    ["no field", {}],
-    ["entries that are not strings", { incomplete: ["dns", 3, null, "tls"] }],
-    ["a field that is not a list", { incomplete: "dns" }],
+    [
+      "two areas",
+      { incomplete: ["page-unreachable", "dns"] },
+      "page-unreachable,dns",
+    ],
+    ["one area", { incomplete: ["bot-challenge"] }, "bot-challenge"],
+    ["none listed", { incomplete: [] }, ""],
+    ["no field", {}, ""],
+    [
+      "entries that are not strings",
+      { incomplete: ["dns", 3, null, "tls"] },
+      "dns,tls",
+    ],
+    ["a field that is not a list", { incomplete: "dns" }, ""],
     [
       "entries that are not shaped like a slug",
       {
@@ -614,19 +681,16 @@ describe.skipIf(!jqAvailable)("the jq filters give the CLI's answers", () => {
           "tls",
         ],
       },
+      "dns,tls",
     ],
-  ])("lists %s as the CLI does", (_name, extra) => {
+  ])("lists %s", (_name, extra, expected) => {
     const result = { summary: SUMMARY, ...extra };
     const fromJq = spawnSync("jq", ["-r", incompleteProgram(ACTION_SH)], {
       input: JSON.stringify({ status: "completed", result }),
       encoding: "utf8",
     });
     expect(fromJq.status).toBe(0);
-    expect(fromJq.stdout.trim()).toBe(
-      incompleteOutcome(result)
-        .areas.map((area: { slug: string }) => area.slug)
-        .join(","),
-    );
+    expect(fromJq.stdout.trim()).toBe(expected);
   });
 });
 
@@ -835,42 +899,6 @@ describe.each([
     );
   },
 );
-
-describe("the CLI refuses the summary counts the two scripts refuse", () => {
-  // Number(value) || 0 read "lots" and NaN as 0 and took -1 and a fraction
-  // as they were, so a summary-only result failed open in the CLI alone.
-  // 2.0 is left out: JSON.parse reads it as the whole number 2, which only
-  // jq 1.7 prints back as written.
-  it.each(REFUSALS.filter(([, label]) => label !== "2.0"))(
-    "names a %s count that is %s",
-    (field, _label, value) => {
-      const summary = { critical: 0, high: 0, medium: 0, low: 0, total: 0 };
-      const counts = gateCounts({
-        summary: { ...summary, [field]: JSON.parse(value.literal) },
-      });
-      expect(counts.unreadable).toBe(field);
-    },
-  );
-
-  it.each([
-    ["a word", "lots"],
-    ["NaN", NaN],
-  ])("names a count that is %s", (_l, value) => {
-    expect(gateCounts({ summary: { critical: value } }).unreadable).toBe(
-      "critical",
-    );
-  });
-
-  it.each([
-    ["a null count", null, 0],
-    ["a missing count", undefined, 0],
-    ["the largest nine-digit count", 999_999_999, 999_999_999],
-  ])("reads %s as the scripts do", (_label, value, expected) => {
-    const counts = gateCounts({ summary: { critical: value } });
-    expect(counts.unreadable).toBeNull();
-    expect(counts.critical).toBe(expected);
-  });
-});
 
 describe("what the server says stays on one line of the gate's output", () => {
   // A line in a job log that starts with ::error:: or ::set-output is a
@@ -1123,40 +1151,9 @@ describe("what the server says stays on one line of the gate's output", () => {
   );
 });
 
-describe("the documented flags and exit codes are the ones the CLI has", () => {
-  const flags = [
-    ...new Set(
-      USAGE.split("\n")
-        .filter((line: string) => /^ {2}-/.test(line))
-        .flatMap((line: string) => line.match(/--[a-z][a-z-]*/g) ?? []),
-    ),
-  ] as string[];
-
-  it("finds the flags in the usage text", () => {
-    expect(flags).toEqual(
-      expect.arrayContaining([
-        "--allow-incomplete",
-        "--fail-on-incomplete",
-        "--include-suppressed",
-        "--cancel-on-timeout",
-        "--allow-insecure",
-        "--report",
-      ]),
-    );
-  });
-
-  it.each(["the CLI README", "the /docs/cli page"])(
-    "lists every flag in %s",
-    (which) => {
-      const text = which === "the CLI README" ? CLI_README : CLI_DOCS_PAGE;
-      const missing = flags.filter((flag) => !text.includes(flag));
-      expect(missing).toEqual([]);
-    },
-  );
-
-  it("lists every exit code in both", () => {
+describe("the exit codes the gates share are the documented ones", () => {
+  it("lists every one in the /docs/cli page", () => {
     for (const code of Object.values(EXIT) as number[]) {
-      expect(CLI_README, `README exit ${code}`).toContain(`\`${code}\``);
       expect(CLI_DOCS_PAGE, `docs exit ${code}`).toContain(`code: "${code}"`);
     }
   });
@@ -1164,8 +1161,6 @@ describe("the documented flags and exit codes are the ones the CLI has", () => {
 
 describe("where the files send you for a key", () => {
   it.each([
-    ["cli/README.md", CLI_README],
-    ["cli/vulnradar.mjs", read("cli/vulnradar.mjs")],
     ["action.yml", ACTION],
     ["the GitLab template", GITLAB],
   ])("%s names Profile > Developer > API Keys, not Settings", (_name, text) => {
@@ -1174,7 +1169,6 @@ describe("where the files send you for a key", () => {
   });
 
   it("does not repeat plan caps that live in code", () => {
-    expect(CLI_README).not.toMatch(/25\/50\/100\/250/);
     expect(ACTION).not.toMatch(/from 25 upwards/);
     expect(GITLAB).not.toMatch(/starts at 25/);
   });
