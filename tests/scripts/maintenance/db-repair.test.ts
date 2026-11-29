@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
 import {
   runRepairPlan,
   runRepair,
@@ -304,5 +304,123 @@ describe("runRepair: apply mode", () => {
     expect(okClient.query).toHaveBeenCalledWith("COMMIT");
     expect(failingClient.release).toHaveBeenCalled();
     expect(okClient.release).toHaveBeenCalled();
+  });
+});
+
+describe("the encrypted-column repairs 4.0.0 adds", () => {
+  const col = (table_name: string, column_name: string) => ({
+    table_name,
+    column_name,
+    data_type: "text",
+    is_nullable: "YES",
+    column_default: null,
+  });
+
+  const saved = {
+    current: process.env.API_KEY_ENCRYPTION_KEY,
+    previous: process.env.PREVIOUS_API_KEY_ENCRYPTION_KEY,
+  };
+  afterEach(() => {
+    for (const [name, value] of [
+      ["API_KEY_ENCRYPTION_KEY", saved.current],
+      ["PREVIOUS_API_KEY_ENCRYPTION_KEY", saved.previous],
+    ] as const) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+  });
+
+  /** A pre-4.0.0 API key and a webhook address that open under no key. */
+  function poolWithLostCiphertext() {
+    process.env.API_KEY_ENCRYPTION_KEY = "ab".repeat(32);
+    delete process.env.PREVIOUS_API_KEY_ENCRYPTION_KEY;
+    return makeLenientPool({
+      tableNames: ["users", "api_keys", "webhooks"],
+      columnsRows: [
+        ...SCHEMA_WITH_SESSIONS.columnsRows.filter(
+          (c) => c.table_name === "users",
+        ),
+        col("api_keys", "id"),
+        col("api_keys", "key_encrypted"),
+        col("webhooks", "id"),
+        col("webhooks", "url"),
+        col("webhooks", "url_encrypted"),
+      ],
+      primaryKeyRows: [
+        { table_name: "users", column_name: "id" },
+        { table_name: "api_keys", column_name: "id" },
+        { table_name: "webhooks", column_name: "id" },
+      ],
+      overrides: [
+        {
+          match: (sql) => sql.includes('FROM "api_keys" WHERE'),
+          handler: () => ({
+            rows: [
+              {
+                id: 21,
+                key_encrypted: "Zm9yZ290dGVuLWtleS1jaXBoZXJ0ZXh0LXZhbHVl",
+              },
+            ],
+          }),
+        },
+        {
+          match: (sql) =>
+            sql.includes('FROM "webhooks" WHERE') &&
+            sql.includes('"url_encrypted" IS NOT NULL'),
+          handler: () => ({
+            rows: [
+              {
+                id: 31,
+                url_encrypted: "bG9zdC1hZGRyZXNzLWNpcGhlcnRleHQtdmFsdWU=",
+              },
+            ],
+          }),
+        },
+        {
+          match: (sql) =>
+            sql.includes("SELECT id, email, role FROM users WHERE id = $1"),
+          handler: () => ({
+            rows: [{ id: 10, email: "admin@example.com", role: "admin" }],
+          }),
+        },
+      ],
+    });
+  }
+
+  it("lists the revoke and the pause like every other repair", async () => {
+    const { autoFixable } = await runRepairPlan(poolWithLostCiphertext());
+    const sql = autoFixable.map((f) => f.repair?.sql);
+    expect(sql).toContain(
+      'UPDATE "api_keys" SET "key_encrypted" = NULL, key_locator = NULL, revoked_at = COALESCE(revoked_at, NOW()) WHERE "id" IN (21)',
+    );
+    expect(sql).toContain(
+      'UPDATE "webhooks" SET active = false, "url_encrypted" = NULL WHERE "id" IN (31)',
+    );
+  });
+
+  it("applies each in its own transaction with an audit row", async () => {
+    const pool = poolWithLostCiphertext();
+    const clients = [0, 1].map(() =>
+      buildMockClient(async () => ({ rows: [] })),
+    );
+    pool.connect = vi
+      .fn()
+      .mockResolvedValueOnce(clients[0])
+      .mockResolvedValueOnce(clients[1]);
+    const result = await runRepair(pool, {
+      apply: true,
+      adminId: 10,
+      writeBackupFile: () => "/x.json",
+    });
+    expect(result.results.map((r) => [r.table, r.ok])).toEqual([
+      ["webhooks", true],
+      ["api_keys", true],
+    ]);
+    for (const client of clients) {
+      const sql = client.query.mock.calls.map((c) => String(c[0]));
+      expect(sql[0]).toBe("BEGIN");
+      expect(sql.some((s) => s.includes("admin_audit_log"))).toBe(true);
+      expect(sql.at(-1)).toBe("COMMIT");
+    }
   });
 });

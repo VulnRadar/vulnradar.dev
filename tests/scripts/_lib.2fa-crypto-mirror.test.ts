@@ -4,6 +4,7 @@ import { encryptApiKey, decryptApiKey } from "@/lib/auth/crypto";
 import { generateSecret } from "@/lib/auth/totp";
 import {
   decryptApiKeyMirror,
+  encryptApiKeyMirror,
   looksLikeTotpSecret,
   getEncryptionKey,
   isEncryptionConfigured,
@@ -86,6 +87,39 @@ describe("decryptApiKeyMirror interoperates with the real lib/auth/crypto.ts", (
     const encrypted = encryptApiKey("secret-under-key-a");
     const wrongKey = randomBytes(32);
     expect(() => decryptApiKeyMirror(encrypted, wrongKey)).toThrow();
+  });
+});
+
+describe("encryptApiKeyMirror writes what the real lib/auth/crypto.ts reads", () => {
+  // db:rotate-key writes with the mirror and the app reads with crypto.ts,
+  // so a layout drift here would turn a rotation into a mass lock-out.
+  it("the real decryptApiKey opens what the mirror wrote", () => {
+    const plaintext = generateSecret();
+    const key = Buffer.from(KEY_HEX, "hex");
+    expect(decryptApiKey(encryptApiKeyMirror(plaintext, key))).toBe(plaintext);
+  });
+
+  it("the mirror opens what the real encryptApiKey wrote, and its own output", () => {
+    const key = Buffer.from(KEY_HEX, "hex");
+    const plaintext = "https://hooks.example.test/services/T/B/ünïcode";
+    expect(decryptApiKeyMirror(encryptApiKey(plaintext), key)).toBe(plaintext);
+    expect(decryptApiKeyMirror(encryptApiKeyMirror(plaintext, key), key)).toBe(
+      plaintext,
+    );
+  });
+
+  it("uses a fresh IV, so the same plaintext never repeats a ciphertext", () => {
+    const key = Buffer.from(KEY_HEX, "hex");
+    expect(encryptApiKeyMirror("same", key)).not.toBe(
+      encryptApiKeyMirror("same", key),
+    );
+  });
+
+  it("writes under the key it is given, not the configured one", () => {
+    const other = randomBytes(32);
+    const written = encryptApiKeyMirror("under-another-key", other);
+    expect(() => decryptApiKey(written)).toThrow();
+    expect(decryptApiKeyMirror(written, other)).toBe("under-another-key");
   });
 });
 

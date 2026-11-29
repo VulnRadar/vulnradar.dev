@@ -13,7 +13,6 @@ import {
   getPreviousEncryptionKey,
   isEncryptionConfigured,
 } from "../../../scripts/_lib/_lib.2fa-crypto-mirror.mjs";
-import { computeApiKeyLocatorMirror } from "../../../scripts/_lib/_lib.api-key-locator-mirror.mjs";
 import { makeQueryRouterPool, containsAll } from "../_query-router-mock";
 
 /**
@@ -209,6 +208,21 @@ describe("encrypted columns during a key rotation", () => {
       ["id", "access_token", "refresh_token"],
       (value) => ({ id: 1, access_token: value, refresh_token: value }),
     ],
+    [
+      "webhooks",
+      ["id", "url", "url_encrypted"],
+      (value) => ({ id: 1, url: "", url_encrypted: value }),
+    ],
+    ["data_requests", ["id", "data"], (value) => ({ id: 1, data: value })],
+    [
+      "system_settings",
+      ["id", "key", "value"],
+      (value) => ({
+        id: 1,
+        key: "STAFF_OIDC_CLIENT_SECRET",
+        value: `enc:v1:${value}`,
+      }),
+    ],
   ];
 
   it.each(CASES)(
@@ -243,49 +257,22 @@ describe("encrypted columns during a key rotation", () => {
   const apiKeyCtx = ctxFor("api_keys", ["id", "key_encrypted", "key_locator"]);
   const RAW = "vr_live_rotationcase";
 
-  it("does not revoke an API key whose ciphertext and locator predate the rotation", async () => {
+  it("does not revoke a pre-4.0.0 API key whose ciphertext is on the previous key", async () => {
+    // The boot migration opens it under either key and stores its digest.
     const { findings } = await diagnose(
       poolReturning("api_keys", [
-        {
-          id: 1,
-          key_encrypted: encryptUnder(OLD_HEX, RAW),
-          key_locator: computeApiKeyLocatorMirror(RAW, OLD_KEY),
-        },
+        { id: 1, key_encrypted: encryptUnder(OLD_HEX, RAW) },
+        { id: 2, key_encrypted: encryptUnder(NEW_HEX, RAW) },
       ]),
       apiKeyCtx,
     );
     expect(repairs(findings)).toEqual([]);
   });
 
-  it("accepts a locator from either key, whichever key opened the ciphertext", async () => {
-    // A row is rewritten on first use after a rotation, so the two columns
-    // are not guaranteed to have moved together.
+  it("revokes a pre-4.0.0 API key only when neither key opens it", async () => {
     const { findings } = await diagnose(
       poolReturning("api_keys", [
-        {
-          id: 1,
-          key_encrypted: encryptUnder(NEW_HEX, RAW),
-          key_locator: computeApiKeyLocatorMirror(RAW, OLD_KEY),
-        },
-        {
-          id: 2,
-          key_encrypted: encryptUnder(OLD_HEX, RAW),
-          key_locator: computeApiKeyLocatorMirror(RAW, NEW_KEY),
-        },
-      ]),
-      apiKeyCtx,
-    );
-    expect(repairs(findings)).toEqual([]);
-  });
-
-  it("still revokes a key whose locator matches under neither key", async () => {
-    const { findings } = await diagnose(
-      poolReturning("api_keys", [
-        {
-          id: 3,
-          key_encrypted: encryptUnder(OLD_HEX, RAW),
-          key_locator: "00000000",
-        },
+        { id: 3, key_encrypted: encryptUnder(OTHER_HEX, RAW) },
       ]),
       apiKeyCtx,
     );

@@ -39,6 +39,7 @@
     "db:repair": "node scripts/maintenance/db-repair.mjs",
     "db:repair-2fa": "node scripts/maintenance/db-repair-2fa.mjs",
     "db:repair-sequences": "node scripts/maintenance/db-repair-sequences.mjs",
+    "db:rotate-key": "node scripts/maintenance/db-rotate-key.mjs",
     "db:privatize-extension-scans": "node scripts/maintenance/privatize-extension-scans.mjs",
     "db:backup": "node scripts/backup-db.mjs",
     "db:restore": "node scripts/restore-db.mjs",

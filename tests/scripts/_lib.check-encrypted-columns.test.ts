@@ -1,12 +1,18 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { randomBytes } from "node:crypto";
 import { encryptApiKey } from "@/lib/auth/crypto";
+import { SEALED_SETTING_PREFIX } from "@/lib/config/secret-settings";
+import { isSecretSetting, SETTINGS_REGISTRY } from "@/lib/config/registry";
 import { diagnose } from "../../scripts/_lib/_lib.check-encrypted-columns.mjs";
-import { computeApiKeyLocatorMirror } from "../../scripts/_lib/_lib.api-key-locator-mirror.mjs";
+import {
+  ENCRYPTED_COLUMNS,
+  LEGACY_API_KEY_COLUMN,
+  SECRET_SETTING_KEYS,
+  SEALED_PREFIX,
+} from "../../scripts/_lib/_lib.encrypted-columns.mjs";
 import { makeQueryRouterPool, containsAll } from "./_query-router-mock";
 
 const KEY_HEX = randomBytes(32).toString("hex");
-const KEY_BUF = Buffer.from(KEY_HEX, "hex");
 const originalKey = process.env.API_KEY_ENCRYPTION_KEY;
 beforeAll(() => {
   process.env.API_KEY_ENCRYPTION_KEY = KEY_HEX;
@@ -29,7 +35,40 @@ function ctxWith(
   };
 }
 
-describe("encrypted-columns: api_keys.key_encrypted", () => {
+describe("the registry", () => {
+  const registered = ENCRYPTED_COLUMNS.map(
+    (c: { table: string; column: string }) => `${c.table}.${c.column}`,
+  );
+
+  it("no longer rotates api_keys.key_encrypted, which 4.0.0 empties", () => {
+    // The boot migration turns every one into a digest, so re-encrypting it
+    // under the new key would only keep a reversible copy of the key alive.
+    expect(registered).not.toContain("api_keys.key_encrypted");
+    expect(LEGACY_API_KEY_COLUMN).toMatchObject({
+      table: "api_keys",
+      column: "key_encrypted",
+      repairKind: "revoke_and_clear_api_key",
+    });
+  });
+
+  it("covers this release's ciphertext", () => {
+    expect(registered).toEqual(
+      expect.arrayContaining([
+        "webhooks.url_encrypted",
+        "system_settings.value",
+        "data_requests.data",
+      ]),
+    );
+  });
+
+  it("lists exactly the settings the app seals", () => {
+    const sealed = Object.keys(SETTINGS_REGISTRY).filter(isSecretSetting);
+    expect([...SECRET_SETTING_KEYS].sort()).toEqual(sealed.sort());
+    expect(SEALED_PREFIX).toBe(SEALED_SETTING_PREFIX);
+  });
+});
+
+describe("encrypted-columns: legacy api_keys.key_encrypted", () => {
   const ctx = ctxWith(["api_keys"], {
     api_keys: [
       { name: "id" },
@@ -38,63 +77,29 @@ describe("encrypted-columns: api_keys.key_encrypted", () => {
     ],
   });
 
-  it("flags a row that fails to decrypt outright", async () => {
+  it("revokes and clears a key neither key opens, which the boot reports on every start", async () => {
     const pool = makeQueryRouterPool([
       {
         match: containsAll('FROM "api_keys"'),
         handler: () => ({
-          rows: [
-            {
-              id: 1,
-              key_encrypted: "not-valid-ciphertext",
-              key_locator: "deadbeef",
-            },
-          ],
+          rows: [{ id: 1, key_encrypted: "not-valid-ciphertext" }],
         }),
       },
     ]);
     const { findings } = await diagnose(pool, ctx);
     expect(findings).toHaveLength(1);
     expect(findings[0].severity).toBe("auto-fixable");
-    expect(findings[0].repair?.sql).toContain(
-      "revoked_at = COALESCE(revoked_at, NOW())",
+    expect(findings[0].repair?.sql).toBe(
+      'UPDATE "api_keys" SET "key_encrypted" = NULL, key_locator = NULL, revoked_at = COALESCE(revoked_at, NOW()) WHERE "id" IN (1)',
     );
-    expect(findings[0].repair?.sql).toContain("IN (1)");
   });
 
-  it("flags a row that decrypts cleanly but whose locator doesn't match (double-encryption-style corruption)", async () => {
-    const rawKey = "vr_live_realkeyvalue";
-    const encrypted = encryptApiKey(rawKey);
-    const wrongLocator = "ffffffff"; // does not equal computeApiKeyLocatorMirror(rawKey, KEY_BUF)
-    const realLocator = computeApiKeyLocatorMirror(rawKey, KEY_BUF);
-    expect(wrongLocator).not.toBe(realLocator);
-
+  it("leaves a key that opens alone: the next boot turns it into a digest", async () => {
     const pool = makeQueryRouterPool([
       {
         match: containsAll('FROM "api_keys"'),
         handler: () => ({
-          rows: [
-            { id: 2, key_encrypted: encrypted, key_locator: wrongLocator },
-          ],
-        }),
-      },
-    ]);
-    const { findings } = await diagnose(pool, ctx);
-    expect(findings).toHaveLength(1);
-    expect(findings[0].severity).toBe("auto-fixable");
-    expect(findings[0].examples[0].pk).toBe(2);
-  });
-
-  it("does not flag a row that decrypts cleanly and matches its locator", async () => {
-    const rawKey = "vr_live_realkeyvalue";
-    const encrypted = encryptApiKey(rawKey);
-    const realLocator = computeApiKeyLocatorMirror(rawKey, KEY_BUF);
-
-    const pool = makeQueryRouterPool([
-      {
-        match: containsAll('FROM "api_keys"'),
-        handler: () => ({
-          rows: [{ id: 3, key_encrypted: encrypted, key_locator: realLocator }],
+          rows: [{ id: 3, key_encrypted: encryptApiKey("vr_live_real") }],
         }),
       },
     ]);
@@ -175,6 +180,160 @@ describe("encrypted-columns: user_ai_configs.api_key_encrypted (clear_column)", 
     expect(findings[0].repair?.sql).toBe(
       'UPDATE "user_ai_configs" SET "api_key_encrypted" = NULL WHERE "id" IN (4)',
     );
+  });
+});
+
+describe("encrypted-columns: webhooks", () => {
+  const ctx = ctxWith(["webhooks"], {
+    webhooks: [
+      { name: "id" },
+      { name: "secret" },
+      { name: "url" },
+      { name: "url_encrypted" },
+    ],
+  });
+
+  it("pauses a webhook whose address opens under neither key", async () => {
+    const pool = makeQueryRouterPool([
+      {
+        match: containsAll('FROM "webhooks"', "\"url\" = ''"),
+        handler: () => ({ rows: [{ id: 5, url_encrypted: "garbage" }] }),
+      },
+      {
+        match: containsAll('FROM "webhooks"'),
+        handler: () => ({ rows: [] }),
+      },
+    ]);
+    const { findings } = await diagnose(pool, ctx);
+    expect(findings).toHaveLength(1);
+    expect(findings[0].column).toBe("url_encrypted");
+    expect(findings[0].repair?.sql).toBe(
+      'UPDATE "webhooks" SET active = false, "url_encrypted" = NULL WHERE "id" IN (5)',
+    );
+  });
+
+  it("only reads an address whose plaintext column is empty", async () => {
+    // A row with url set is read from url, so its ciphertext is not what
+    // delivery depends on, and pausing it would stop a working webhook.
+    const pool = makeQueryRouterPool([
+      {
+        match: containsAll('FROM "webhooks"'),
+        handler: () => ({ rows: [] }),
+      },
+    ]);
+    await diagnose(pool, ctx);
+    const addressQuery = pool.query.mock.calls
+      .map(([sql]) => String(sql))
+      .find((sql) => sql.includes('"url_encrypted" IS NOT NULL'));
+    expect(addressQuery).toContain(`"url" = ''`);
+  });
+
+  it("does not clear a signing secret still stored in plain text", async () => {
+    // A 64-hex secret is what 3.x stored and readWebhookSecret still signs
+    // with; the boot backfill encrypts it. It never opened under a key, and
+    // that is not corruption.
+    const pool = makeQueryRouterPool([
+      {
+        match: containsAll('FROM "webhooks"', '"secret" IS NOT NULL'),
+        handler: () => ({ rows: [{ id: 6, secret: "a".repeat(64) }] }),
+      },
+      {
+        match: containsAll('FROM "webhooks"'),
+        handler: () => ({ rows: [] }),
+      },
+    ]);
+    const { findings } = await diagnose(pool, ctx);
+    expect(findings).toHaveLength(0);
+  });
+});
+
+describe("encrypted-columns: system_settings.value (sealed secret settings)", () => {
+  const ctx = ctxWith(["system_settings"], {
+    system_settings: [{ name: "id" }, { name: "key" }, { name: "value" }],
+  });
+
+  function poolWith(rows: Record<string, unknown>[]) {
+    return makeQueryRouterPool([
+      {
+        match: containsAll('FROM "system_settings"', '"key" = ANY($1'),
+        handler: (_sql, params) => {
+          expect(params?.[0]).toEqual(SECRET_SETTING_KEYS);
+          return { rows };
+        },
+      },
+    ]);
+  }
+
+  it("resets a sealed setting neither key opens to its default, as the admin reset does", async () => {
+    const { findings } = await diagnose(
+      poolWith([
+        {
+          id: 7,
+          value: SEALED_SETTING_PREFIX + "bm90LWNpcGhlcnRleHQtYXQtYWxsLWhlcmU=",
+        },
+      ]),
+      ctx,
+    );
+    expect(findings).toHaveLength(1);
+    expect(findings[0].repair?.sql).toBe(
+      'DELETE FROM "system_settings" WHERE "id" IN (7)',
+    );
+  });
+
+  it("opens the value after the prefix", async () => {
+    const { findings } = await diagnose(
+      poolWith([
+        { id: 8, value: SEALED_SETTING_PREFIX + encryptApiKey("oidc-secret") },
+      ]),
+      ctx,
+    );
+    expect(findings).toHaveLength(0);
+  });
+
+  it("leaves an unsealed value and a cleared one alone", async () => {
+    const { findings } = await diagnose(
+      poolWith([
+        { id: 9, value: "https://hooks.slack.test/services/T/B/legacy" },
+        { id: 10, value: "" },
+      ]),
+      ctx,
+    );
+    expect(findings).toHaveLength(0);
+  });
+});
+
+describe("encrypted-columns: data_requests.data (the stored export)", () => {
+  const ctx = ctxWith(["data_requests"], {
+    data_requests: [{ name: "id" }, { name: "data" }],
+  });
+
+  it("clears a stored export neither key opens, which only costs a re-export", async () => {
+    const pool = makeQueryRouterPool([
+      {
+        match: containsAll('FROM "data_requests"'),
+        handler: () => ({
+          rows: [{ id: 11, data: "garbagegarbagegarbagegarbage==" }],
+        }),
+      },
+    ]);
+    const { findings } = await diagnose(pool, ctx);
+    expect(findings).toHaveLength(1);
+    expect(findings[0].repair?.sql).toBe(
+      'UPDATE "data_requests" SET "data" = NULL WHERE "id" IN (11)',
+    );
+  });
+
+  it("leaves an export written in plain JSON for the boot backfill", async () => {
+    const pool = makeQueryRouterPool([
+      {
+        match: containsAll('FROM "data_requests"'),
+        handler: () => ({
+          rows: [{ id: 12, data: JSON.stringify({ user: {} }, null, 2) }],
+        }),
+      },
+    ]);
+    const { findings } = await diagnose(pool, ctx);
+    expect(findings).toHaveLength(0);
   });
 });
 

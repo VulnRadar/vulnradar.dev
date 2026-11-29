@@ -3,15 +3,16 @@
  *
  * Same constraint as _lib.2fa-hash-mirror.mjs: scripts/ is plain .mjs run
  * with plain `node`, so it cannot `import` lib/auth/crypto.ts directly.
- * This module ports decryptApiKey()'s AES-256-GCM framing verbatim
- * (algorithm, IV/tag lengths, base64 layout) so the diagnostic can
- * attempt the exact same decrypt the app would perform.
+ * This module ports decryptApiKey()'s and encryptApiKey()'s AES-256-GCM
+ * framing verbatim (algorithm, IV/tag lengths, base64 layout) so the
+ * diagnostic can attempt the exact same decrypt the app would perform, and
+ * db:rotate-key can write what the app will read.
  *
  * tests/scripts/_lib.2fa-crypto-mirror.test.ts cross-checks this against
  * the real lib/auth/crypto.ts (encrypt with one, decrypt with the other)
  * so drift between the two fails a test instead of going unnoticed.
  */
-import { createDecipheriv } from "node:crypto";
+import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 
 // Mirrors lib/auth/crypto.ts's constants.
 const ALGORITHM = "aes-256-gcm";
@@ -92,6 +93,23 @@ export function decryptApiKeyMirror(encryptedBase64, key) {
     decipher.final(),
   ]);
   return decrypted.toString("utf8");
+}
+
+/**
+ * Mirrors lib/auth/crypto.ts's encryptApiKey(), with the key passed in.
+ *
+ * db:rotate-key writes with this and the app reads with decryptApiKey(), so
+ * the layout has to be exactly the app's: a fresh 12-byte IV, then
+ * base64(iv | ciphertext | tag).
+ */
+export function encryptApiKeyMirror(plaintext, key) {
+  const iv = randomBytes(IV_LENGTH);
+  const cipher = createCipheriv(ALGORITHM, key, iv);
+  const encrypted = Buffer.concat([
+    cipher.update(plaintext, "utf8"),
+    cipher.final(),
+  ]);
+  return Buffer.concat([iv, encrypted, cipher.getAuthTag()]).toString("base64");
 }
 
 /**

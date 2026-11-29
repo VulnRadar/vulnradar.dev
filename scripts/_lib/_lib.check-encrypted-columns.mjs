@@ -1,22 +1,22 @@
 /**
  * VulnRadar — Encrypted-column decrypt-failure detection.
  *
- * Covers every column in ENCRYPTED_COLUMNS (see
- * _lib.encrypted-columns.mjs for how that list was built and why
- * users.totp_secret is deliberately excluded -- that one is already
+ * Covers every column in ENCRYPTED_COLUMNS plus the pre-4.0.0 API key
+ * ciphertext (see _lib.encrypted-columns.mjs for how that list was built and
+ * why users.totp_secret is deliberately excluded -- that one is already
  * owned by scripts/maintenance/db-diagnose-2fa.mjs / scripts/maintenance/db-repair-2fa.mjs).
  *
  * For each row with a non-null value in an encrypted column:
- *   1. Neither API_KEY_ENCRYPTION_KEY nor PREVIOUS_API_KEY_ENCRYPTION_KEY
+ *   1. A value the column calls plaintext (a legacy row the boot backfill has
+ *      not sealed yet, or a secret setting without its prefix) is skipped. It
+ *      never opened under a key, and that is not corruption.
+ *   2. Neither API_KEY_ENCRYPTION_KEY nor PREVIOUS_API_KEY_ENCRYPTION_KEY
  *      opens it -> repair-eligible per the column's registered repairKind.
- *   2. A key opens it, but (for api_keys.key_encrypted only, where a
- *      key_locator gives us something independent to check against) the
- *      recomputed locator matches under neither key -> same repair, same
- *      reasoning as (1): the plaintext isn't real.
  *   3. Only the previous key opens it -> reported as still on the previous
  *      key and never repaired. That is a healthy row in the middle of the
  *      documented rotation (lib/auth/crypto.ts); treating it as corrupt is
  *      how a rotation used to end in revoked keys and deleted connections.
+ *      `npm run db:rotate-key` is what moves it.
  *
  * If PREVIOUS_API_KEY_ENCRYPTION_KEY is set but malformed, a failed decrypt
  * proves nothing, so the columns are reported as unchecked instead.
@@ -26,13 +26,16 @@
  * silently reporting nothing -- mirrors the 2FA tool's
  * ENCRYPTION_NOT_CONFIGURED category exactly.
  */
-import { ENCRYPTED_COLUMNS } from "./_lib.encrypted-columns.mjs";
+import {
+  ENCRYPTED_COLUMNS,
+  LEGACY_API_KEY_COLUMN,
+  ciphertextOf,
+} from "./_lib.encrypted-columns.mjs";
 import {
   getKnownKeys,
   isPreviousKeyUnusable,
   openWithKnownKeys,
 } from "./_lib.2fa-crypto-mirror.mjs";
-import { computeApiKeyLocatorMirror } from "./_lib.api-key-locator-mirror.mjs";
 
 function sqlIdLiteral(id) {
   // Primary keys in this schema are always SERIAL/BIGSERIAL integers or
@@ -41,16 +44,6 @@ function sqlIdLiteral(id) {
   return typeof id === "number"
     ? String(id)
     : `'${String(id).replace(/'/g, "''")}'`;
-}
-
-/**
- * The stored locator was computed with whichever key was current when the row
- * was last written, which need not be the key that opens its ciphertext today.
- */
-function locatorMatchesAnyKey(plaintext, stored, keys) {
-  return [keys.current, keys.previous].some(
-    (key) => key && computeApiKeyLocatorMirror(plaintext, key) === stored,
-  );
 }
 
 function buildRepair(col, badIds, pk) {
@@ -64,16 +57,23 @@ function buildRepair(col, badIds, pk) {
   }
   if (col.repairKind === "revoke_and_clear_api_key") {
     return {
-      sql: `UPDATE "${col.table}" SET "${col.column}" = NULL, revoked_at = COALESCE(revoked_at, NOW()) WHERE "${pk}" IN (${idList})`,
+      sql: `UPDATE "${col.table}" SET "${col.column}" = NULL, key_locator = NULL, revoked_at = COALESCE(revoked_at, NOW()) WHERE "${pk}" IN (${idList})`,
       params: [],
-      description: `Clear ${col.table}.${col.column} and mark revoked for ${badIds.length} key(s) that already cannot authenticate (see file header).`,
+      description: `Clear ${col.table}.${col.column} and mark revoked for ${badIds.length} pre-4.0.0 key(s) that already cannot authenticate (see _lib.encrypted-columns.mjs).`,
+    };
+  }
+  if (col.repairKind === "deactivate_webhook") {
+    return {
+      sql: `UPDATE "${col.table}" SET active = false, "${col.column}" = NULL WHERE "${pk}" IN (${idList})`,
+      params: [],
+      description: `Pause ${badIds.length} webhook(s) whose address cannot be decrypted and clear it; each owner enters the URL again.`,
     };
   }
   if (col.repairKind === "delete_row") {
     return {
       sql: `DELETE FROM "${col.table}" WHERE "${pk}" IN (${idList})`,
       params: [],
-      description: `Delete ${badIds.length} ${col.table} row(s) with an undecryptable token (equivalent to the user reconnecting).`,
+      description: `Delete ${badIds.length} ${col.table} row(s) with a value that cannot be decrypted (see _lib.encrypted-columns.mjs for why that is the safe repair).`,
     };
   }
   return undefined;
@@ -91,15 +91,18 @@ export async function diagnose(pool, ctx) {
   const previousUnusable = isPreviousKeyUnusable();
   let stillOnPreviousKey = 0;
 
-  // Group by table so "delete_row" columns (access_token/refresh_token
-  // pair) produce ONE finding per table, not two overlapping deletes.
-  const byTable = new Map();
-  for (const col of ENCRYPTED_COLUMNS) {
-    if (!byTable.has(col.table)) byTable.set(col.table, []);
-    byTable.get(col.table).push(col);
+  // Group by table and row filter, so the delete_row pair (access_token and
+  // refresh_token) produces ONE finding per table, not two overlapping
+  // deletes, while a column that reads only some rows gets its own SELECT.
+  const groups = new Map();
+  for (const col of [...ENCRYPTED_COLUMNS, LEGACY_API_KEY_COLUMN]) {
+    const id = `${col.table}\u0000${col.rowFilter?.sql ?? ""}`;
+    if (!groups.has(id)) groups.set(id, []);
+    groups.get(id).push(col);
   }
 
-  for (const [table, cols] of byTable) {
+  for (const cols of groups.values()) {
+    const table = cols[0].table;
     if (!tables.has(table)) continue;
     const presentCols = cols.filter((c) =>
       columnsDetailed[table]?.some((dc) => dc.name === c.column),
@@ -135,14 +138,17 @@ export async function diagnose(pool, ctx) {
     }
 
     const pk = (primaryKeys[table] || ["id"])[0];
+    const filter = presentCols[0].rowFilter;
     const selectCols = [pk, ...presentCols.map((c) => c.column)]
       .map((c) => `"${c}"`)
       .join(", ");
     const whereCols = presentCols
       .map((c) => `"${c.column}" IS NOT NULL`)
       .join(" OR ");
+    const where = filter ? `(${whereCols}) AND ${filter.sql}` : whereCols;
     const rows = await pool.query(
-      `SELECT ${selectCols} FROM "${table}" WHERE ${whereCols}`,
+      `SELECT ${selectCols} FROM "${table}" WHERE ${where}`,
+      filter?.params ?? [],
     );
 
     const deleteRowIds = new Set();
@@ -150,15 +156,9 @@ export async function diagnose(pool, ctx) {
       const badIds = [];
       const onPreviousIds = [];
       for (const row of rows.rows) {
-        const raw = row[col.column];
-        if (raw === null || raw === undefined) continue;
-        const locator = col.locatorColumn && row[col.locatorColumn];
-        const { status } = openWithKnownKeys(
-          raw,
-          keys,
-          (plaintext) =>
-            !locator || locatorMatchesAnyKey(plaintext, locator, keys),
-        );
+        const ciphertext = ciphertextOf(col, row[col.column]);
+        if (ciphertext === null) continue;
+        const { status } = openWithKnownKeys(ciphertext, keys);
         if (status === "previous") onPreviousIds.push(row[pk]);
         else if (status !== "current") badIds.push(row[pk]);
       }
@@ -170,7 +170,7 @@ export async function diagnose(pool, ctx) {
           severity: "needs-human",
           table,
           column: col.column,
-          description: `${onPreviousIds.length} row(s) in ${table}.${col.column} are still encrypted under PREVIOUS_API_KEY_ENCRYPTION_KEY. They work, and keep working only while that variable stays set: nothing to repair, but do not remove it yet.`,
+          description: `${onPreviousIds.length} row(s) in ${table}.${col.column} are still encrypted under PREVIOUS_API_KEY_ENCRYPTION_KEY. They work, and keep working only while that variable stays set: nothing to repair, and npm run db:rotate-key moves them to the current key.`,
           count: onPreviousIds.length,
           examples: onPreviousIds.slice(0, 5).map((id) => ({ pk: id })),
         });
@@ -197,16 +197,18 @@ export async function diagnose(pool, ctx) {
 
     if (deleteRowIds.size > 0) {
       const ids = [...deleteRowIds];
-      const pairedCol = presentCols.find((c) => c.repairKind === "delete_row");
+      const deleteCols = presentCols.filter(
+        (c) => c.repairKind === "delete_row",
+      );
       findings.push({
         category: "encrypted_column",
         severity: "auto-fixable",
         table,
-        column: presentCols.map((c) => c.column).join("/"),
-        description: `${ids.length} row(s) in ${table} have an undecryptable access_token or refresh_token. Both are read together (lib/discord/discord-utils.ts), so the connection is already unusable; safe repair matches the existing self-service "disconnect" action.`,
+        column: deleteCols.map((c) => c.column).join("/"),
+        description: `${ids.length} row(s) in ${table} have a value in ${deleteCols.map((c) => c.column).join(" or ")} that opens under neither key, so the row is already unusable; the safe repair is the one the app itself offers (a disconnect, or a setting's reset), see _lib.encrypted-columns.mjs.`,
         count: ids.length,
         examples: ids.slice(0, 5).map((id) => ({ pk: id })),
-        repair: buildRepair(pairedCol ?? presentCols[0], ids, pk),
+        repair: buildRepair(deleteCols[0], ids, pk),
       });
     }
   }
