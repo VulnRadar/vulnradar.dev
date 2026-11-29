@@ -204,7 +204,12 @@ export function ProfilePrivacyTab({
       if (res.ok) {
         const data = await res.json();
         if (data.data) {
-          const jsonString = JSON.stringify(data.data, null, 2);
+          // The route returns the stored file itself, already serialised.
+          // Stringifying it again saved one quoted string literal instead.
+          const jsonString =
+            typeof data.data === "string"
+              ? data.data
+              : JSON.stringify(data.data, null, 2);
           const blob = new Blob([jsonString], { type: "application/json" });
           downloadBlob(
             blob,
