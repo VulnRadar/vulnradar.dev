@@ -84,12 +84,15 @@ const EXTENSION_ORIGIN = /^(chrome|moz|safari-web)-extension:\/\//i;
  *     carries `chrome-extension://<id>` in Chromium (Chrome, Edge, Brave,
  *     Opera) and `moz-extension://<uuid>` in Firefox. Both scan-starting
  *     calls are POSTs.
- *   - `Sec-Fetch-Mode`. Every current browser adds it to every fetch, and no
- *     command-line client or HTTP library does. The web app signs in with a
- *     session cookie, so a Bearer-key request carrying it was made by a
- *     browser: the extension, or the API playground at /docs/api/playground,
- *     whose request form can still send `isPublic`. This one still holds if
- *     a privacy add-on strips Origin.
+ *   - `Sec-Fetch-Site`. Every current browser adds it to every fetch
+ *     (Chromium sends `none` from an extension, Firefox `same-origin`). Node's
+ *     built-in fetch does not: undici sends `Sec-Fetch-Mode: cors` and
+ *     `User-Agent: node` but no Sec-Fetch-Site or Sec-Fetch-Dest, so the CLI
+ *     and any Node script are not matched, and neither is curl. The web app
+ *     signs in with a session cookie, so a Bearer-key request carrying it was
+ *     made by a browser: the extension, or the API playground at
+ *     /docs/api/playground, whose request form can still send `isPublic`.
+ *     This one still holds if a privacy add-on strips Origin.
  *
  * Both are forbidden header names: a web page cannot set or change them, so
  * a page cannot make a scan look like it came from somewhere else. Any
@@ -103,5 +106,5 @@ export function isBrowserExtensionRequest(
 ): boolean {
   const origin = headers.get("origin") ?? "";
   if (EXTENSION_ORIGIN.test(origin.trim())) return true;
-  return isApiKeyAuth && Boolean(headers.get("sec-fetch-mode"));
+  return isApiKeyAuth && Boolean(headers.get("sec-fetch-site"));
 }

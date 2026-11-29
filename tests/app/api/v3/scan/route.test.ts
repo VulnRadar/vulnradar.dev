@@ -1720,6 +1720,8 @@ describe("POST /api/v3/scan - scans from the browser extension", () => {
     expect(insertedIsPublic()).toBe(true);
   });
 
+  // These are the headers Node's built-in fetch (undici) sends, which is what
+  // the CLI and most scripts use: Sec-Fetch-Mode, but no Sec-Fetch-Site.
   it("leaves a CLI or script API-key scan on the account default", async () => {
     accountDefaultIsPublic(94);
 
@@ -1728,7 +1730,10 @@ describe("POST /api/v3/scan - scans from the browser extension", () => {
         { url: "https://example.com" },
         {
           authorization: "Bearer vr_live_testkey",
-          "user-agent": "vulnradar-cli/1.4.0",
+          accept: "*/*",
+          "accept-language": "*",
+          "sec-fetch-mode": "cors",
+          "user-agent": "node",
         },
       ),
     );

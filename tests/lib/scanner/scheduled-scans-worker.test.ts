@@ -380,6 +380,44 @@ describe("processSchedule", () => {
 
   // A run starts with nobody watching and no per-run choice, so it must not
   // publish to /host/<hostname> just because the account default is public.
+  it.each([
+    [true, true],
+    [false, false],
+    [null, false],
+  ])(
+    "uses the schedule's own is_public (%s) and falls back to private, never to the account default",
+    async (scheduleIsPublic, expected) => {
+      const schedule = makeSchedule({ id: 17, is_public: scheduleIsPublic });
+      mockPoolQuery.mockImplementation(async (sql: string) => {
+        if (sql.includes("SELECT scans_private_by_default")) {
+          return { rows: [{ scans_private_by_default: false }] };
+        }
+        if (sql.includes("INSERT INTO scan_history")) {
+          return { rows: [{ id: 558 }], rowCount: 1 };
+        }
+        return { rows: [], rowCount: 1 };
+      });
+
+      await processSchedule(schedule);
+
+      const insertArgs = mockPoolQuery.mock.calls.find(([sql]) =>
+        String(sql).includes("INSERT INTO scan_history"),
+      );
+      expect(insertArgs![1].at(-2)).toBe(expected);
+    },
+  );
+
+  it("claims schedules with their is_public column", async () => {
+    mockClientQuery.mockResolvedValue({ rows: [] });
+
+    await claimDueSchedules();
+
+    const claim = mockClientQuery.mock.calls.find(([sql]) =>
+      String(sql).includes("FOR UPDATE SKIP LOCKED"),
+    );
+    expect(String(claim![0])).toContain("is_public");
+  });
+
   it("creates the scan_history row as private even when the owner's account default is public", async () => {
     const schedule = makeSchedule({ id: 16, user_id: 99 });
     mockPoolQuery.mockImplementation(async (sql: string) => {
