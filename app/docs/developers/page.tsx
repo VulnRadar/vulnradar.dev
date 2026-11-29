@@ -1010,7 +1010,9 @@ npm run lint:fix    # oxlint --fix, then eslint --fix`}
           <li>
             <strong className="text-foreground">Auth issues:</strong> inspect
             the session cookie in browser devtools (name:{" "}
-            <InlineCode>vulnradar_session</InlineCode>)
+            <InlineCode>__Host-vulnradar_session</InlineCode> over HTTPS,{" "}
+            <InlineCode>vulnradar_session</InlineCode> on an install running
+            without HTTPS)
           </li>
           <li>
             <strong className="text-foreground">Build issues:</strong> the

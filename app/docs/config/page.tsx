@@ -311,7 +311,10 @@ export default function ConfigPage() {
           <ul className="list-disc pl-6 space-y-1 text-sm text-muted-foreground">
             <li>
               <InlineCode>CONFIG_SESSION_COOKIE_NAME</InlineCode>,{" "}
-              <InlineCode>CONFIG_SESSION_MAX_AGE_DAYS</InlineCode>
+              <InlineCode>CONFIG_SESSION_MAX_AGE_DAYS</InlineCode>. Over HTTPS
+              the session cookie gets the <InlineCode>__Host-</InlineCode>{" "}
+              prefix in front of this name, so a browser accepts it only from
+              this exact site
             </li>
             <li>
               <InlineCode>CONFIG_VERSION_COOKIE_NAME</InlineCode>,{" "}
