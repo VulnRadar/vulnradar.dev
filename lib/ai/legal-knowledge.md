@@ -375,14 +375,11 @@ database is self-hosted and managed directly by us.
 ### 5. Data Storage and Security
 Your data is stored in a PostgreSQL database hosted on our own
 infrastructure. Passwords are hashed using scrypt with random salts.
-Session tokens are cryptographically random values; the token itself,
-not a hash of it, is what we look up on each request, the same way
-most session systems work, so protecting database access matters as
-much as anything else here. API keys are encrypted at rest
-(AES-256-GCM) using a server-side key the operator controls, or, if
-that key isn&apos;t configured, hashed with bcrypt instead; either way
-the raw key is shown to you once, at creation, and never displayed
-again.
+Session tokens are cryptographically random values, and the database
+keeps only a SHA-256 hash of each one, so a copy of the sessions table
+cannot be used to sign in as anyone. API keys you generate are kept
+only as a one-way SHA-256 digest, so the raw key is shown to you once,
+at creation, and cannot be shown again.
 
 Security Disclaimer:
 While we implement industry-standard security measures, no method of
@@ -474,9 +471,12 @@ require your consent.
 
 HTTP-only (not readable by page scripts)
 
-- vulnradar_session
+- __Host-vulnradar_session
 
-: maintains your login state.
+: maintains your login state. The __Host- prefix means your
+browser accepts it only from this exact site, never from another
+subdomain. A self-hosted install running without HTTPS drops the
+prefix, because a browser accepts it only over HTTPS.
 - vulnradar_2fa_pending
 
 : short-lived, set only mid-login while a two-factor code is being
@@ -489,10 +489,15 @@ for a two-factor code on it again.
 
 : short-lived (10 minutes), set when an account that has no
 password confirms a security change with a code from its email.
-- vr_oauth_nonce
+- __Host-vr_oauth_nonce
 
-: short-lived, set while an OAuth sign-in (Google, GitHub, or
-Discord) is in progress to protect the flow against CSRF.
+/
+
+__Host-vr_discord_nonce
+
+: short-lived, set while an OAuth sign-in (Google and GitHub, or
+Discord) is in progress to protect the flow against CSRF. Like the
+session cookie, they have no prefix without HTTPS.
 - oauth_pending_login
 
 /
@@ -504,14 +509,15 @@ an OAuth provider and two-factor authentication is required to
 finish.
 - Staff-only, when applicable:
 
-staff_oidc_nonce
+__Host-staff_oidc_nonce
 
 (staff single sign-on) and
 
-imp_return_session
+__Host-imp_return_session
 
 (lets an administrator return to their own session after a logged,
-time-limited impersonation).
+time-limited impersonation; without HTTPS it has no prefix
+either).
 
 Preference cookies (not HTTP-only, no personal data)
 

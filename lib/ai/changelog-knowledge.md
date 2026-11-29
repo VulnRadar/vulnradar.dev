@@ -1333,7 +1333,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Webhook] **[SECURITY]** **Webhook Addresses Encrypted at Rest**
   A Discord or Slack webhook address works like a password for posting into your channel, and it used to be stored as plain text beside its encrypted signing secret. Webhook addresses are now encrypted the same way, existing webhooks are moved on the first start after upgrading, and only the service's host is kept readable for display. If an address can no longer be read, its owner is asked to enter it again.
 - [Database] **[BREAKING]** **Rolling Back Needs the Pre-Upgrade Backup**
-  After upgrading to 4.0.0, the database no longer holds webhook addresses in plain text or API keys in a form 3.9.1 can check, so an older version running on that database sends no webhook deliveries and accepts no API key. To roll back, restore the backup taken before the upgrade. Upgrade every instance that shares a database at the same time: a key created by a 3.9.1 instance after the upgrade only starts working on the next 4.0.0 start.
+  After upgrading to 4.0.0, the database no longer holds webhook addresses in plain text or API keys in a form 3.9.1 can check, so an older version running on that database sends no webhook deliveries and accepts no API key. The staff single sign-on client secret and the admin alert webhook address and secret are stored encrypted too, so on 3.9.1 staff sign-on and the alert webhook stop working until they are saved again. To roll back, restore the backup taken before the upgrade. Upgrade every instance that shares a database at the same time: a key created by a 3.9.1 instance after the upgrade only starts working on the next 4.0.0 start.
 - [KeyRound] **[SECURITY]** **API Keys Stored as a One-Way Digest**
   API keys are now stored only as a SHA-256 digest, never as a copy that can be decrypted, and the first 4.0.0 start converts existing keys automatically. Following the documented encryption key rotation used to make every existing API key stop working; the digest does not depend on that key, so rotating it, or removing the previous key afterwards, leaves every key working. Keys that stopped working in an earlier release stay refused.
 - [Network] **[SECURITY]** **IPv6 SIIT and Local NAT64 Targets Refused**
@@ -1354,6 +1354,32 @@ The largest release since 3.0, and a pass over the whole product rather than one
   The scan form's privacy switch and the account setting now say what public means: anyone can read the findings on the public host page without signing in. The scan form shows it on phones as well, where the hint used to be hidden.
 - [Database] **[SELFHOST]** **Two Privacy Controls for Self-Hosters**
   NEW_ACCOUNT_SCANS_PRIVATE, under Scanning in the admin settings, starts every account created after you turn it on with private scans. It is off by default and existing accounts keep their setting. npm run db:privatize-extension-scans is an optional one-time cleanup that makes public scans started with an API key before a cutoff private and clears the host pages they fed. It is a dry run unless you pass --apply. The database does not record which client started a scan, so it also catches public scans from the CLI and your own scripts.
+- [Lock] **[SECURITY]** **Secret Settings Encrypted at Rest**
+  The admin alert webhook address and signing secret and the staff single sign-on client secret are now stored encrypted, like webhook secrets and two-factor seeds. Values saved before 4.0.0 are encrypted on the first start once an encryption key is set.
+- [ShieldCheck] **[SECURITY]** **Staff Two-Factor Is On by Default**
+  Require 2FA for staff is now on for new installs, so a staff account without two-factor is refused by the admin panel until it enrols. An upgrade whose staff include an account without two-factor keeps it off, saved as an explicit setting, and the server log says how many accounts still need it. An ENFORCE_STAFF_2FA value set in the environment always wins over that default.
+- [Shield] **[SECURITY]** **Sign-In Cookies Under the __Host- Prefix**
+  Over HTTPS the session cookie is now __Host-vulnradar_session, the cookie that returns an administrator from an impersonation is __Host-imp_return_session, and the cookies that bind a Google, GitHub, Discord or staff single sign-on flow to your browser carry the same prefix. A browser accepts these only from this exact site, so a hostile or taken-over subdomain can no longer sign you into someone else's account. An install running without HTTPS keeps the plain names.
+- [KeyRound] **[BREAKING]** **Everyone Signs In Again Once After Upgrading**
+  Upgrading to 4.0.0 signs every user out once, because over HTTPS the old session cookie name is no longer read. Signing back in sets the new cookie. A sign-in that was halfway through when the upgrade happened has to be started again.
+- [FileText] **[CHANGED]** **Privacy Policy Names the Real Cookies**
+  The privacy policy now lists the sign-in cookies as production sets them, says the database keeps only a hash of each session token, and says API keys you generate are kept only as a one-way digest that cannot be shown again.
+- [Users] **[SECURITY]** **Cross-Tenant Isolation Tested on a Real Database**
+  Every per-user resource (scans, share links, schedules, webhooks, API keys, domains, support tickets, assistant conversations, tags, screenshots, browser sessions and team invitations) is now checked against a real database. Each is called by a stranger, by a read-only teammate and with no session: the call must be refused, must not return the owner's data, and must leave it unchanged. The owner's own call must still succeed.
+- [Image] **[SECURITY]** **Screenshot Endpoints Tested**
+  Both screenshot endpoints are now tested: a private scan's screenshot for strangers and missing captures, and a share link's screenshot for malformed, expired, revoked and badge tokens. Both must serve the image under a policy that stops it from running scripts.
+- [FileText] **[FIXED]** **Daily Audit Report Reaches Its Issue**
+  The scheduled dependency audit issue now shows the report from every daily run. Before, it said the job had ended before writing a report, even though it had written one.
+- [Key] **[SECURITY]** **Full-History Secret Scan Exceptions**
+  The weekly secret scan over the whole repository history now skips findings that were reviewed one by one, such as placeholder keys in docs examples and fake values in tests. Each one is listed by exact commit and line with its reason, so no rule or folder is switched off.
+- [Server] **[SECURITY]** **Malformed Paths Get a Proper 404**
+  A URL with a broken percent-escape, or a /_next address that is not one of the app's own files, used to get a bare error or redirect with no security headers. Self-hosted servers started with npm start or the Docker image now answer these with a plain 404 that is never cached and carries the full set of security headers.
+- [Code] **[IMPROVED]** **More Body Reads Count Toward the Size Limit Check**
+  The repository check that stops API routes from reading a whole request body without the size limit now also covers text, form data, array buffer and blob reads, not only JSON.
+- [Lock] **[SECURITY]** **Sign-In Lock Holds Under Parallel Guesses**
+  The per-address sign-in lock now spends an attempt before the password is checked. A burst of simultaneous guesses at one account can no longer get past the hourly cap, and only the attempts inside the cap have their password checked. A correct password still clears the count, and the trusted-browser way back in is unchanged.
+- [Mail] **[FIXED]** **Sign-In Lock Alert Email Goes Out**
+  The email that warns an account owner about repeated failed sign-ins is now sent the first time an attempt is refused at the lock, at most once an hour. Before, it was only sent when guesses happened to arrive at the same moment. It reports the account's real limit rather than the per-address one, and names the address it shows as the latest of possibly several.
 
 ---
 
@@ -3662,6 +3688,6 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 ## Quick reference
 
 - **Total releases:** 73
-- **Total changes documented:** 1523
+- **Total changes documented:** 1536
 - **Latest:** v4.0.0 (Unreleased) - The Things That Were Written Down Twice
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release

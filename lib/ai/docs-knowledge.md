@@ -2434,13 +2434,21 @@ Route: /docs/administration
 - **Cleanup and retention** (`#cleanup`)
 
 ### Callouts
-> **WARNING: Turn on 2FA enforcement**
-> ENFORCE_STAFF_2FA is off by default so that
-enabling the feature does not instantly lock out existing staff.
-Turn it on once your staff have set up 2FA. It gates every
-admin-panel route, not just the login. Someone locked out can still
-reach the 2FA setup endpoint to enrol and get back in, so it is a
-recoverable setting rather than a one-way door.
+> **WARNING: Staff need two-factor to use the panel**
+> ENFORCE_STAFF_2FA is on by default for new
+installs. It gates every admin-panel page and admin API, not just
+the login: a staff account without two-factor is refused there until
+it enrols. It can still reach Profile, Security to turn two-factor
+on and get back in, so it is a detour rather than a lockout.
+
+An upgrade from before 4.0.0 is not switched on underneath your
+staff. If any active staff account had no two-factor on the first
+boot of 4.0.0, the server saves the setting as off, logs how many
+accounts that was (never who), and says so again on every boot while
+it stays off and a staff account still has none. The Staff page of
+the admin panel names them. Turn the setting on once they have
+enrolled. An ENFORCE_STAFF_2FA environment
+variable, if you set one, is left to decide instead.
 
 > **INFO: An admin cannot act on another admin**
 > Every action on a user account requires the target to be strictly
@@ -2479,11 +2487,13 @@ is queryable rather than destroying the record.
 your provider&rsquo;s own MFA is the control. But
 ENFORCE_STAFF_2FA looks at whether the
 account has two-factor enabled here, not at how it signed in. With
-it on, a staff member who only ever uses SSO and never enrolled a
-second factor lands on /admin and is refused until they turn it on
-under Profile, Security. They can reach that page, so it is a detour
-rather than a lockout, but plan for it before you switch SSO and the
-enforcement on together.
+it on, which is the default on a new install, a staff member who
+only ever uses SSO and never enrolled a second factor lands on
+/admin and is refused until they turn it on under Profile, Security.
+They can reach that page, so it is a detour rather than a lockout,
+but have staff enrol before you switch SSO on. One whose account has
+no password needs an authenticator app rather than email codes to
+apply an update or impersonate.
 
 > **WARNING: Older backups need their sidecar**
 > A backup carries the values needed to decrypt it in a header at the
@@ -2504,14 +2514,14 @@ a large broadcast immediately before a deploy.
 ### Notes
 - The very first account created on a fresh instance becomes the super admin. That role cannot be granted through the panel afterwards, which is what stops an escalation path existing at all: there is exactly one way to become super admin, and it is being first. The one safety net is on boot: if no account holds the role at all, the server promotes the lowest-id account that is verified and not disabled, and records it in the audit log. That is how a first account demoted by mistake comes back, and it means a restart, not a screen, is what restores the role.
 - Everyone else is invited. An admin sends a staff invite for a specific email and a specific role; the link expires in seven days, the token is stored hashed rather than in plain text, and a pending invite can be revoked by deleting it. Sending an invite requires re-entering your password, as do the other destructive admin actions.
-- ENFORCE_STAFF_2FA is off by default so that enabling the feature does not instantly lock out existing staff. Turn it on once your staff have set up 2FA. It gates every admin-panel route, not just the login. Someone locked out can still reach the 2FA setup endpoint to enrol and get back in, so it is a recoverable setting rather than a one-way door.
+- ENFORCE_STAFF_2FA is on by default for new installs. It gates every admin-panel page and admin API, not just the login: a staff account without two-factor is refused there until it enrols. It can still reach Profile, Security to turn two-factor on and get back in, so it is a detour rather than a lockout.
+- An upgrade from before 4.0.0 is not switched on underneath your staff. If any active staff account had no two-factor on the first boot of 4.0.0, the server saves the setting as off, logs how many accounts that was (never who), and says so again on every boot while it stays off and a staff account still has none. The Staff page of the admin panel names them. Turn the setting on once they have enrolled. An ENFORCE_STAFF_2FA environment variable, if you set one, is left to decide instead.
+- Two actions ask for a second factor whatever this setting says, because they reach furthest: applying an update, which runs code on the host, and starting an impersonation, which signs you in as a customer. After the password, an account with an authenticator app enters a current code from it (backup codes are not accepted here), and an account that uses email codes confirms with a freshly emailed one, on a server that can send mail. An account with no password needs an authenticator app for these two, since its mailbox would otherwise be both factors.
 - Roles are not a single ladder. Four of them sit at the same rank as each other and differ only in what they are for, so you can give someone billing access without giving them session and 2FA controls.
 - Every action on a user account requires the target to be strictly lower-ranked than you, with the super admin the only exception and your own account exempt for benign actions. That is what stops one admin disabling, demoting or deleting a peer. It also means two same-rank specialists cannot act on each other, which is intentional.
 - The panel has destinations in groups, and each one is filtered by your role, so what you see depends on what you hold. Groups are the question an operator is trying to answer, not the kind of row the data is, and they are ordered by how often that question gets asked. The Overview tab is the one to check first: it is a worst-first health list covering the scanner queue, failed scans in the last day, when the last backup ran, errors logged in the last hour, failed emails, unresolved security alerts, tickets waiting on staff, and pending staff invites.
 - Two are worth knowing about before you need them. Error Logs captures every console.error the application emits, with credentials, API keys, tokens and email addresses scrubbed before storage, so you can diagnose a production failure without shell access. Email Logs records every outbound send attempt with a redacted preview that never contains a working link or code; its status is the mail server&rsquo;s accept or reject, which is not the same as delivered.
 - Almost everything configurable is a typed entry in one registry rather than an environment variable you have to redeploy to change. Each entry declares its type, its bounds, the group it belongs to, and help text, and its default is the same constant the code ships with, so the form cannot drift from what the application actually does.
-- Database value, then environment variable, then the shipped default. The database wins because that is the layer the admin panel edits. Values are cached for 30 seconds, and saving invalidates the cache for the process handling the save, so you see your own change immediately while other processes converge within the window.
-- If a read of the table fails, the process keeps the values it last loaded and tries again a few seconds later, so a database blip does not switch off a setting an admin turned on. A process that has not managed to read the table at all fails open: every key falls back to its environment or shipped value rather than everything reading as off.
 
 ## ai
 Route: /docs/ai
@@ -3314,7 +3324,7 @@ individual URLs instead.
 | `/docs/architecture` | - | 5 | 1 | 0 | 2 | 0 | 0 | 9 | 0 |
 | `/docs/developers` | - | 16 | 3 | 0 | 11 | 0 | 0 | 21 | 9 |
 | `/docs/account-security` | - | 6 | 3 | 0 | 1 | 0 | 0 | 20 | 0 |
-| `/docs/administration` | - | 12 | 8 | 0 | 0 | 0 | 0 | 38 | 0 |
+| `/docs/administration` | - | 12 | 8 | 0 | 0 | 0 | 0 | 39 | 0 |
 | `/docs/ai` | - | 11 | 1 | 0 | 2 | 0 | 0 | 23 | 0 |
 | `/docs/billing` | - | 8 | 7 | 0 | 0 | 0 | 0 | 21 | 0 |
 | `/docs/cli` | - | 9 | 1 | 0 | 10 | 0 | 0 | 20 | 0 |
