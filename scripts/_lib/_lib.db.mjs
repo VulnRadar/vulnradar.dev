@@ -67,8 +67,20 @@ const warnedPlaintext = new Set();
  * local host (a socket, loopback, a single-label name) exempt. Judged on the
  * connection string the script is about to open, which is not always
  * DATABASE_URL (the target picker, db:create's copy).
+ *
+ * checkDatabaseTls refuses on the literal "true" only. At boot,
+ * lib/config/env.ts stops any other spelling first, but no script runs that
+ * validation, so a "TRUE" or a "1" would only warn here and connect in
+ * plaintext where the operator asked for a refusal. An empty value is unset,
+ * as it is at boot.
  */
 function checkScriptDatabaseTls(connectionString, env) {
+  const required = env.DATABASE_SSL_REQUIRED;
+  if (required && required !== "true" && required !== "false") {
+    throw new Error(
+      `DATABASE_SSL_REQUIRED must be "true" or "false", not "${required}".`,
+    );
+  }
   const warning = checkDatabaseTls({ ...env, DATABASE_URL: connectionString });
   if (warning && !warnedPlaintext.has(connectionString)) {
     warnedPlaintext.add(connectionString);

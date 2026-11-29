@@ -154,6 +154,33 @@ describe("the database TLS opt-in", () => {
     await expect(pgToolConnection(remoteUrl())).rejects.toThrow(TLS_WARNING);
   });
 
+  // The boot refuses these spellings in lib/config/env.ts before its TLS
+  // check runs. Nothing validates the scripts' environment that way, and the
+  // check reads the literal "true", so each of these used to warn and connect.
+  it.each(["TRUE", "1", "yes", "true "])(
+    "refuses DATABASE_SSL_REQUIRED=%j rather than reading it as unset",
+    async (value) => {
+      process.env.DATABASE_SSL_REQUIRED = value;
+      process.env.DATABASE_URL = remoteUrl();
+      const built = vi.spyOn(pg, "Pool");
+      expect(() => createPool()).toThrow(/DATABASE_SSL_REQUIRED must be/);
+      expect(built).not.toHaveBeenCalled();
+      await expect(pgToolConnection(remoteUrl())).rejects.toThrow(
+        /DATABASE_SSL_REQUIRED must be/,
+      );
+    },
+  );
+
+  it.each(["", "false"])(
+    "reads DATABASE_SSL_REQUIRED=%j as no refusal, as the boot does",
+    (value) => {
+      vi.spyOn(console, "log").mockImplementation(() => {});
+      process.env.DATABASE_SSL_REQUIRED = value;
+      process.env.DATABASE_URL = remoteUrl();
+      expect(() => createPool()).not.toThrow();
+    },
+  );
+
   it("refuses for a remote host listed through the target picker", async () => {
     process.env.DATABASE_SSL_REQUIRED = "true";
     const built = vi.spyOn(pg, "Pool");
