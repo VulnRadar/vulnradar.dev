@@ -182,7 +182,7 @@ export const ENCRYPTED_COLUMNS = [
     nullable: true,
     repairKind: "clear_column",
     rotationBatchSize: 10,
-    isPlaintext: (stored) => stored.trimStart().startsWith("{"),
+    isPlaintext: (stored) => stored.startsWith("{"),
     source: "app/api/v3/data-request/route.ts",
   },
 ];

@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { randomBytes } from "node:crypto";
 import { encryptApiKey } from "@/lib/auth/crypto";
+import { isPlaintextStoredExport } from "@/lib/auth/stored-export";
 import { SEALED_SETTING_PREFIX } from "@/lib/config/secret-settings";
 import { isSecretSetting, SETTINGS_REGISTRY } from "@/lib/config/registry";
 import { diagnose } from "../../scripts/_lib/_lib.check-encrypted-columns.mjs";
@@ -65,6 +66,28 @@ describe("the registry", () => {
     const sealed = Object.keys(SETTINGS_REGISTRY).filter(isSecretSetting);
     expect([...SECRET_SETTING_KEYS].sort()).toEqual(sealed.sort());
     expect(SEALED_PREFIX).toBe(SEALED_SETTING_PREFIX);
+  });
+
+  it("calls a stored export plaintext exactly when the app does", () => {
+    const column = ENCRYPTED_COLUMNS.find(
+      (c) => c.table === "data_requests" && c.column === "data",
+    );
+    expect(column?.isPlaintext).toBeTypeOf("function");
+    const samples = [
+      '{"user":{}}',
+      "{",
+      ' {"user":{}}',
+      '\n{"user":{}}',
+      "\t{",
+      encryptApiKey('{"user":{}}'),
+      "plain text",
+      "",
+    ];
+    for (const sample of samples) {
+      expect(column?.isPlaintext?.(sample), JSON.stringify(sample)).toBe(
+        isPlaintextStoredExport(sample),
+      );
+    }
   });
 });
 
