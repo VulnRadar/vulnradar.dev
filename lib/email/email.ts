@@ -1851,15 +1851,19 @@ export function failedLoginAttemptsEmail(
 ) {
   return {
     template: "failedLoginAttempts",
-    preheader: `${attempts} attempts from ${ipAddress}, all blocked. Your account is fine.`,
+    preheader: `${attempts} failed sign-in attempts, so new ones are refused for now. Your account is fine.`,
     subject: `Failed sign-in attempts on your ${APP_NAME} account`,
-    text: `We blocked ${attempts} failed sign-in attempts on your ${APP_NAME} account in a short window. Your account is protected for now.\n\nFailed attempts: ${attempts}\nIP address: ${ipAddress}\nDevice: ${textDevice(details.userAgent)}\n\nIf that was you, no action is needed. If not, change your password and turn on two-factor authentication now.`,
+    text: `There were ${attempts} failed sign-in attempts on your ${APP_NAME} account in a short window, so new attempts are refused for now. They can come from more than one address: the one below is the latest.\n\nFailed attempts: ${attempts}\nLatest IP address: ${ipAddress}\nDevice: ${textDevice(details.userAgent)}\n\nIf that was you, no action is needed. If not, change your password and turn on two-factor authentication now.`,
     html: `
       ${emailHeading("Repeated failed sign-in attempts")}
-      ${emailLead(`We blocked ${attempts} failed sign-in attempts on your ${APP_NAME} account in a short window. Your account is protected for now.`)}
+      ${emailLead(`There were ${attempts} failed sign-in attempts on your ${APP_NAME} account in a short window, so new attempts are refused for now. They can come from more than one address: the one below is the latest.`)}
       ${emailDetailPanel([
         { label: "Failed attempts", value: String(attempts) },
-        { label: "IP address", value: escapeHtml(ipAddress), mono: true },
+        {
+          label: "Latest IP address",
+          value: escapeHtml(ipAddress),
+          mono: true,
+        },
         deviceRow(details.userAgent),
       ])}
       ${emailNote(
