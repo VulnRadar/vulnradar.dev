@@ -405,7 +405,7 @@ describe("the account bucket is spent before the password is weighed", () => {
     expect(vi.mocked(verifyPassword)).toHaveBeenCalledTimes(1);
   });
 
-  it("mails the owner once when an attempt is refused at a full bucket, never below it", async () => {
+  describe("the lock alert", () => {
     const alertKey = `login-fail-alert:${sha256(OWNER_EMAIL)}`;
     const mailedOwner = () =>
       vi
@@ -413,36 +413,118 @@ describe("the account bucket is spent before the password is weighed", () => {
         .mock.calls.filter(
           ([msg]) => (msg as { to: string }).to === OWNER_EMAIL,
         ).length;
-    vi.mocked(sendEmail).mockClear();
+    const ownerAlerts = () =>
+      vi
+        .mocked(sendEmail)
+        .mock.calls.map(([msg]) => msg as { to: string; text: string })
+        .filter((msg) => msg.to === OWNER_EMAIL);
 
-    rateLimits.set(accountKey(OWNER_EMAIL), ACCOUNT_CAP - 1);
-    freshAddress();
-    expect(
-      (await login(loginRequest(OWNER_EMAIL, "fills-the-bucket"))).status,
-    ).toBe(401);
-    await new Promise((resolve) => setImmediate(resolve));
-    expect(rateLimits.has(alertKey)).toBe(false);
+    beforeEach(() => {
+      vi.mocked(sendEmail).mockClear();
+    });
 
-    for (let n = 0; n < 2; n++) {
+    it("comes from the wrong password that fills the bucket, naming that address, after the response", async () => {
+      rateLimits.set(accountKey(OWNER_EMAIL), ACCOUNT_CAP - 1);
+      fromAddress("203.0.113.7");
+
+      const res = await login(loginRequest(OWNER_EMAIL, "fills-the-bucket"));
+
+      expect(res.status).toBe(401);
+      // The gate and the send run after the response, so this 401 took no
+      // longer than any other.
+      expect(rateLimits.has(alertKey)).toBe(false);
+      expect(mailedOwner()).toBe(0);
+
+      await vi.waitFor(() => expect(mailedOwner()).toBe(1));
+      const [alert] = ownerAlerts();
+      // It reports the account bucket's size, not the smaller per-IP cap.
+      expect(alert.text).toContain(`Failed attempts: ${ACCOUNT_CAP}\n`);
+      expect(alert.text).toContain("203.0.113.7");
+    });
+
+    it("is not held back by an attacker who stops at exactly the cap", async () => {
+      rateLimits.set(accountKey(OWNER_EMAIL), ACCOUNT_CAP - 1);
       freshAddress();
-      expect((await login(loginRequest(OWNER_EMAIL, `over-${n}`))).status).toBe(
-        429,
+
+      expect(
+        (await login(loginRequest(OWNER_EMAIL, "last-try-of-the-attacker")))
+          .status,
+      ).toBe(401);
+
+      await vi.waitFor(() => expect(mailedOwner()).toBe(1));
+    });
+
+    it("is sent nothing for a try below the cap", async () => {
+      rateLimits.set(accountKey(OWNER_EMAIL), ACCOUNT_CAP - 2);
+      freshAddress();
+
+      expect((await login(loginRequest(OWNER_EMAIL, "one-short"))).status).toBe(
+        401,
       );
-    }
-    await vi.waitFor(() => expect(mailedOwner()).toBe(1));
-    // The first mail can land before the second refusal has queued its own,
-    // so waiting for one proves nothing about a second. Give a wrongly sent
-    // second alert time to arrive before calling it one.
-    await new Promise((resolve) => setTimeout(resolve, 100));
-    expect(mailedOwner()).toBe(1);
-    expect(rateLimits.get(alertKey)).toBe(1);
-    // It reports the account bucket's size, not the smaller per-IP cap.
-    const [alert] = vi
-      .mocked(sendEmail)
-      .mock.calls.map(([msg]) => msg as { to: string; text: string })
-      .filter((msg) => msg.to === OWNER_EMAIL);
-    expect(alert.text).toContain(`Failed attempts: ${ACCOUNT_CAP}\n`);
-  }, 30_000);
+      await new Promise((resolve) => setTimeout(resolve, 50));
+
+      expect(mailedOwner()).toBe(0);
+      expect(rateLimits.has(alertKey)).toBe(false);
+    });
+
+    it("is never sent from a refused try, the owner's own included", async () => {
+      fillOwnerBucket();
+
+      for (const password of ["over-1", OWNER_PASSWORD, "over-2"]) {
+        freshAddress();
+        expect((await login(loginRequest(OWNER_EMAIL, password))).status).toBe(
+          429,
+        );
+      }
+      await new Promise((resolve) => setTimeout(resolve, 100));
+
+      expect(mailedOwner()).toBe(0);
+      expect(rateLimits.has(alertKey)).toBe(false);
+    });
+
+    it("is sent once for the burst that fills the bucket", async () => {
+      ipBucketsOpen = true;
+      freshAddress();
+      const BURST = ACCOUNT_CAP + 10;
+
+      await Promise.all(
+        Array.from({ length: BURST }, (_, n) =>
+          login(loginRequest(OWNER_EMAIL, `wrong-burst-${n}`)),
+        ),
+      );
+      await vi.waitFor(() => expect(mailedOwner()).toBe(1));
+      // Give a wrongly sent second alert time to arrive before calling it one.
+      await new Promise((resolve) => setTimeout(resolve, 100));
+
+      expect(mailedOwner()).toBe(1);
+      expect(rateLimits.get(alertKey)).toBe(1);
+    }, 120_000);
+
+    it("is not sent when the correct password uses the last try", async () => {
+      rateLimits.set(accountKey(OWNER_EMAIL), ACCOUNT_CAP - 1);
+      freshAddress();
+
+      const res = await login(loginRequest(OWNER_EMAIL, OWNER_PASSWORD));
+      await new Promise((resolve) => setTimeout(resolve, 100));
+
+      expect(res.status).toBe(200);
+      expect(
+        ownerAlerts().filter((m) => m.text.includes("Failed attempts")),
+      ).toHaveLength(0);
+    });
+
+    it("is not sent for an address with no account", async () => {
+      rateLimits.set(accountKey("nobody@example.com"), ACCOUNT_CAP - 1);
+      freshAddress();
+
+      expect(
+        (await login(loginRequest("nobody@example.com", "whatever"))).status,
+      ).toBe(401);
+      await new Promise((resolve) => setTimeout(resolve, 50));
+
+      expect(vi.mocked(sendEmail)).not.toHaveBeenCalled();
+    });
+  });
 });
 
 describe("a full account bucket", () => {

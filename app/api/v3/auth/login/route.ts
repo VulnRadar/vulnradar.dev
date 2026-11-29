@@ -75,32 +75,36 @@ async function getDummyHash(): Promise<string> {
 
 /**
  * Email the owner, at most once an hour (a separate one-shot key), that the
- * address's bucket is full and someone is still trying it. Called for every
- * refused address, account or not: the one-shot key is spent for unknown
- * addresses too, so whether anyone is mailed costs no extra round trip an
- * attacker could time. Entirely best-effort: a mail or database failure here
- * must never change the refusal the caller receives.
+ * wrong password just sent filled the address's bucket, naming the address
+ * that sent it. Called from the wrong-password branch for the one try whose
+ * remaining count is 0, never from the refused path: an attacker who stops
+ * at exactly the cap never reaches the refused path, and the owner's own
+ * refused sign-in would be the one reported, with the owner's own address.
+ *
+ * Both the one-shot gate and the send run after the response, so the 401 takes
+ * no longer than any other. Entirely best-effort: a mail or database failure
+ * here must never change the answer the caller receives.
  *
  * `attempts` is the account bucket's size, the number of tries a full bucket
  * means. It used to be the per-IP cap, which has been a fraction of it since
  * the two buckets were sized apart, so the mail undercounted what happened.
  */
-async function alertOwnerOfLock(
+function alertOwnerOfLock(
   email: string,
-  user: Awaited<ReturnType<typeof getUserByEmail>>,
+  user: NonNullable<Awaited<ReturnType<typeof getUserByEmail>>>,
   ip: string,
   attempts: number,
-): Promise<void> {
-  try {
-    const alertGate = await checkRateLimit({
-      key: loginLockAlertKey(email),
-      maxAttempts: 1,
-      windowSeconds: 3600,
-    });
-    if (!alertGate.allowed || !user) return;
-    const userAgent = await getUserAgent();
-    setImmediate(() => {
-      sendNotificationEmail({
+  userAgent: string,
+): void {
+  setImmediate(async () => {
+    try {
+      const alertGate = await checkRateLimit({
+        key: loginLockAlertKey(email),
+        maxAttempts: 1,
+        windowSeconds: 3600,
+      });
+      if (!alertGate.allowed) return;
+      await sendNotificationEmail({
         userId: user.id,
         userEmail: user.email,
         type: "security",
@@ -108,17 +112,13 @@ async function alertOwnerOfLock(
           ipAddress: ip,
           userAgent,
         }),
-      }).catch((err) =>
-        logError("auth", "failed-login alert email failed", err, {
-          userId: user.id,
-        }),
-      );
-    });
-  } catch (err) {
-    logError("auth", "failed-login detection failed", err, {
-      userId: user?.id,
-    });
-  }
+      });
+    } catch (err) {
+      logError("auth", "failed-login alert failed", err, {
+        userId: user.id,
+      });
+    }
+  });
 }
 
 export const POST = withErrorHandling(async (request: Request) => {
@@ -215,7 +215,6 @@ export const POST = withErrorHandling(async (request: Request) => {
       deviceCookie: lockedDevice,
     });
     if (!passes) {
-      await alertOwnerOfLock(email, user, ip, accountTry.maxAttempts);
       return ApiResponse.tooManyRequests(
         TOO_MANY_ATTEMPTS(
           "failed sign-in attempts",
@@ -227,6 +226,17 @@ export const POST = withErrorHandling(async (request: Request) => {
   }
 
   if (!user || !passwordHash || !valid) {
+    // A wrong password that used the bucket's last try is the one that
+    // filled it, so it is the one that tells the owner (alertOwnerOfLock).
+    if (user && accountTry.allowed && accountTry.remaining === 0) {
+      alertOwnerOfLock(
+        email,
+        user,
+        ip,
+        accountTry.maxAttempts,
+        await getUserAgent(),
+      );
+    }
     return ApiResponse.unauthorized(ERROR_MESSAGES.INVALID_CREDENTIALS);
   }
 
