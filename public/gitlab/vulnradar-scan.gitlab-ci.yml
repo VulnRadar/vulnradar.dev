@@ -70,7 +70,10 @@ vulnradar_scan:
       # returns, so a reply could otherwise forge or overwrite lines in it.
       # Printed with printf rather than echo: where sh is dash (Debian, Ubuntu),
       # echo decodes a backslash-n in the text into the line break this removed.
-      log_safe() { printf '%s' "$1" | tr -d '\000-\037\177%'; }
+      # jq then takes out the upper control characters and every format or
+      # invisible character, and breaks ##[, ##vso[, ##teamcity[ and a leading
+      # :: with a backslash: the same line as the Action's, which says why.
+      log_safe() { printf '%s' "$1" | tr -d '\000-\037\177%' | jq -Rsj 'gsub("[\\p{Cc}\\p{Cf}\\p{Default_Ignorable_Code_Point}]"; "") | gsub("##(?=\\[|vso\\[|teamcity\\[)"; "##\\") | if test("^\\s*::") then sub("::"; "\\::") else . end'; }
 
       if [ -z "${VULNRADAR_TOKEN:-}" ]; then
         echo "VULNRADAR_TOKEN is not set. Add it as a masked CI/CD variable."; exit 2

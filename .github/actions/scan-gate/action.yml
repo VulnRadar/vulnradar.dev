@@ -124,7 +124,14 @@ runs:
         # started a ::set-output or ::add-mask of its choosing, and it decodes
         # %0A, %0D and %25 inside a command's message. Control characters and
         # the percent sign go, since no nesting of escapes brings those back.
-        log_safe() { printf '%s' "$1" | tr -d '\000-\037\177%'; }
+        # The runner also reads ##[ anywhere in a line as a command, and a
+        # character that shows nothing does not stop it matching one. So jq
+        # takes out the upper control characters (U+0080 to U+009F) and every
+        # format or invisible character, and only then breaks ##[, ##vso[,
+        # ##teamcity[ and a leading :: with a backslash, which keeps the text
+        # readable. The same rule as logSafe in VulnRadar/vulnradar-cli, and
+        # the same line as the GitLab template's.
+        log_safe() { printf '%s' "$1" | tr -d '\000-\037\177%' | jq -Rsj 'gsub("[\\p{Cc}\\p{Cf}\\p{Default_Ignorable_Code_Point}]"; "") | gsub("##(?=\\[|vso\\[|teamcity\\[)"; "##\\") | if test("^\\s*::") then sub("::"; "\\::") else . end'; }
 
         if [ -z "$VR_API_KEY" ]; then
           # The dollar sign comes in through printf: the runner expands an

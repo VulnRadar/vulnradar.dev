@@ -9,7 +9,15 @@
 # reads the counts raw sees what it would see against the real jq. FAKE_SCAN_ID,
 # FAKE_STATUS, FAKE_ERROR, FAKE_INCOMPLETE, FAKE_PAGE_MESSAGE and
 # FAKE_REDIRECT_HOST replace what the other reads print, as jq -r would.
+#
+# log_safe's jq stage (-Rsj) passes its input through unchanged, so a run here
+# still goes through the tr stage in front of it. What the jq stage takes out
+# and breaks is tested against the real jq.
 jq() {
+  if [ "${1:-}" = "-Rsj" ]; then
+    cat
+    return 0
+  fi
   cat > /dev/null
   raw=false
   for arg in "$@"; do
