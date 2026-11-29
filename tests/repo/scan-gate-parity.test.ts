@@ -1336,10 +1336,10 @@ describe("what the server says stays on one line of the gate's output", () => {
     describe
       .skipIf(!shellAvailable || !jqAvailable)
       .each([
-        ["action.yml", ACTION_SH, "bash"],
-        ["the GitLab template", GITLAB_SH, "sh"],
-        ...(dashAvailable ? [["the GitLab template", GITLAB_SH, "dash"]] : []),
-      ])("%s's log_safe, run by %s", (_name, script, shell) => {
+        ["action.yml", "bash", ACTION_SH],
+        ["the GitLab template", "sh", GITLAB_SH],
+        ...(dashAvailable ? [["the GitLab template", "dash", GITLAB_SH]] : []),
+      ])("log_safe in %s, run by %s", (_name, shell, script) => {
       let marked: string[] = [];
       let plain: string[] = [];
       let sarif: string[] = [];
@@ -1426,13 +1426,15 @@ describe("what the server says stays on one line of the gate's output", () => {
       ];
 
     describe.each([
-      ["action.yml", ACTION_SH, "bash" as const],
-      ["the GitLab template", GITLAB_SH, "sh" as const],
-      ["the GitLab template", GITLAB_SH, "dash" as const],
-    ])("%s, run by %s with jq", (_name, script, shell) => {
+      ["action.yml", "bash" as const, ACTION_SH],
+      ["the GitLab template", "sh" as const, GITLAB_SH],
+      ["the GitLab template", "dash" as const, GITLAB_SH],
+    ])("%s, run by %s with jq", (_name, shell, script) => {
       const runnable =
         shellAvailable && jqAvailable && (shell !== "dash" || dashAvailable);
-      const own = shell === "bash" ? ["::error::", "::warning::"] : [];
+      // The commands the Action writes itself, the key's mask among them.
+      const own =
+        shell === "bash" ? ["::error::", "::warning::", "::add-mask::"] : [];
       it
         .skipIf(!runnable)
         .each(
