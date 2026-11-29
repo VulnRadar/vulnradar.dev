@@ -2530,6 +2530,10 @@ export const downgrade = {
     "4.0.0 stores keys only as a one-way digest and clears " +
     "api_keys.key_encrypted and key_locator at boot, so no older binary can " +
     "validate any key; restore the pre-upgrade backup to keep them. " +
+    "Also leaves the staff SSO client secret and the admin alert webhook " +
+    "URL and secret unreadable: 4.0.0 stores them encrypted in " +
+    "system_settings, so an older binary cannot use them until the " +
+    "pre-upgrade backup is restored or they are saved again. " +
     "Re-adds the five unused v2.0.0 " +
     "columns the upgrade dropped (AUDIT-011 drift-17), empty, so the " +
     "result is a true v2.0.0 shape.",
