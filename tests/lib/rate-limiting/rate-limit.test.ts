@@ -63,6 +63,30 @@ describe("checkRateLimit", () => {
     expect(result.retryAfterSeconds).toBeLessThanOrEqual(60);
   });
 
+  it("sets an over-cap row back to the cap only while it is still over the cap", async () => {
+    mockQuery.mockResolvedValueOnce({ rows: [] });
+    mockQuery.mockResolvedValueOnce({ rows: [{ count: "4" }] });
+    mockQuery.mockResolvedValueOnce({ rows: [] });
+
+    await checkRateLimit({
+      key: "test:setback",
+      maxAttempts: 3,
+      windowSeconds: 60,
+    });
+
+    // Between the upsert and the set-back the bucket can be emptied and a
+    // fresh row started (a correct password resets the sign-in lock). An
+    // unconditional set-back would write the cap into that new row and lock
+    // the account again, so the cap rides in $2 and the row must exceed it.
+    const [sql, params] = mockQuery.mock.calls[2] as [string, unknown[]];
+    expect(sql).toMatch(/^UPDATE rate_limits/);
+    expect(sql.replace(/\s+/g, " ")).toContain(
+      'WHERE key = $1 AND window_start = $3 AND "count" > $2',
+    );
+    expect(params[0]).toBe("test:setback");
+    expect(params[1]).toBe(3);
+  });
+
   it("increments and allows when count < maxAttempts", async () => {
     // Query 1: cleanup DELETE
     mockQuery.mockResolvedValueOnce({ rows: [] });

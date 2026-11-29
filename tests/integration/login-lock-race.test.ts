@@ -72,6 +72,8 @@ vi.mock("@/lib/auth", async (importOriginal) => {
   };
 });
 
+const { sendNotificationEmail } =
+  await import("@/lib/notifications/notifications");
 const { hashPassword } = await import("@/lib/auth/password-hash");
 const { rateLimitIpKey } = await import("@/lib/api/request-utils");
 const { POST: login } = await import("@/app/api/v3/auth/login/route");
@@ -95,6 +97,7 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   weighed.length = 0;
+  vi.mocked(sendNotificationEmail).mockClear();
   await setSettings({
     RATE_LIMIT_LOGIN_ATTEMPTS: 5,
     RATE_LIMIT_LOGIN_WINDOW_MINUTES: 15,
@@ -151,6 +154,20 @@ async function bucketCount(key: string): Promise<number> {
   return rows[0].count;
 }
 
+/** Fill the account's bucket for the current hour, as a finished burst leaves it. */
+async function fillBucket(email: string): Promise<void> {
+  const hourStart = new Date(Math.floor(Date.now() / 3_600_000) * 3_600_000);
+  await pool.query(
+    `INSERT INTO rate_limits (key, "count", window_start) VALUES ($1, $2, $3)`,
+    [lockKey(email), ACCOUNT_CAP, hourStart],
+  );
+}
+
+/** The alert is sent after the response, so let it finish before counting. */
+async function settle(): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve, 500));
+}
+
 async function sessionsFor(userId: number): Promise<number> {
   const { rows } = await pool.query<{ n: number }>(
     "SELECT COUNT(*)::int AS n FROM sessions WHERE user_id = $1",
@@ -163,6 +180,7 @@ describeIntegration("the sign-in lock under a parallel burst", () => {
   it("lets at most the cap of 40 concurrent wrong passwords reach the password check", async () => {
     const user = await passwordAccount();
 
+    const burstIps = usedIps.length;
     const statuses = await Promise.all(
       Array.from({ length: BURST }, (_, n) =>
         attempt(user.email, `wrong-burst-${n}`).then((res) => res.status),
@@ -176,6 +194,22 @@ describeIntegration("the sign-in lock under a parallel burst", () => {
     expect(statuses.filter((s) => s === 429)).toHaveLength(BURST - ACCOUNT_CAP);
     expect(await bucketCount(lockKey(user.email))).toBe(ACCOUNT_CAP);
     expect(await sessionsFor(user.id)).toBe(0);
+
+    // The one wrong password that filled the bucket mailed the owner, once,
+    // naming one of the burst's addresses and the account bucket's size.
+    await settle();
+    const alerts = vi.mocked(sendNotificationEmail).mock.calls;
+    expect(alerts).toHaveLength(1);
+    const alert = alerts[0][0] as unknown as {
+      emailContent: { text: string };
+    };
+    expect(alert.emailContent.text).toContain(
+      `Failed attempts: ${ACCOUNT_CAP}`,
+    );
+    const named = usedIps
+      .slice(burstIps, burstIps + BURST)
+      .filter((ip) => alert.emailContent.text.includes(`IP address: ${ip}`));
+    expect(named).toHaveLength(1);
 
     // A full bucket refuses the right password too, without weighing it.
     weighed.length = 0;
@@ -201,4 +235,47 @@ describeIntegration("the sign-in lock under a parallel burst", () => {
     expect(await sessionsFor(user.id)).toBe(1);
     expect(await bucketCount(lockKey(user.email))).toBe(0);
   }, 180_000);
+
+  it("does not let a refused try's set-back lock a bucket the owner emptied", async () => {
+    const user = await passwordAccount();
+    await fillBucket(user.email);
+    const key = lockKey(user.email);
+
+    // Between a refused try's upsert (cap + 1) and its set-back to the cap,
+    // the owner signs in, which empties the bucket, and one new try starts a
+    // fresh row at 1. The set-back must leave that row alone.
+    const realQuery = pool.query.bind(pool) as (
+      sql: string,
+      params?: unknown[],
+    ) => Promise<unknown>;
+    const spy = vi.spyOn(pool, "query").mockImplementation((async (
+      sql: string,
+      params?: unknown[],
+    ) => {
+      if (
+        typeof sql === "string" &&
+        sql.trimStart().startsWith("UPDATE rate_limits") &&
+        params?.[0] === key
+      ) {
+        await realQuery("DELETE FROM rate_limits WHERE key = $1", [key]);
+        await realQuery(
+          `INSERT INTO rate_limits (key, "count", window_start) VALUES ($1, 1, $2)`,
+          [key, params[2]],
+        );
+      }
+      return realQuery(sql, params);
+    }) as never);
+
+    let status: number;
+    try {
+      status = (await attempt(user.email, "wrong-at-full-bucket")).status;
+    } finally {
+      spy.mockRestore();
+    }
+
+    expect(status).toBe(429);
+    expect(await bucketCount(key)).toBe(1);
+    await settle();
+    expect(sendNotificationEmail).not.toHaveBeenCalled();
+  }, 60_000);
 });
