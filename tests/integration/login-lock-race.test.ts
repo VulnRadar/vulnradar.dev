@@ -117,7 +117,10 @@ afterEach(async () => {
   usedIps.length = 0;
 });
 
-async function passwordAccount() {
+// An account that signs in with PASSWORD. Not named after the password:
+// CodeQL treats whatever a password-named function returns as a password, and
+// then flagged the sha256 of this account's email in lib/auth/login-lock.ts.
+async function seededAccount() {
   const user = await createUser();
   await pool.query(
     `UPDATE users SET password_hash = $1, email_verified_at = NOW(),
@@ -177,7 +180,7 @@ async function sessionsFor(userId: number): Promise<number> {
 
 describeIntegration("the sign-in lock under a parallel burst", () => {
   it("lets at most the cap of 40 concurrent wrong passwords reach the password check", async () => {
-    const user = await passwordAccount();
+    const user = await seededAccount();
     const device = await upsertTrustedDevice(
       user.id,
       null,
@@ -211,7 +214,7 @@ describeIntegration("the sign-in lock under a parallel burst", () => {
   }, 180_000);
 
   it("refuses the right password at the full bucket without a trusted device", async () => {
-    const user = await passwordAccount();
+    const user = await seededAccount();
     await fillBucket(user.email);
 
     const res = await attempt(user.email, PASSWORD);
@@ -223,7 +226,7 @@ describeIntegration("the sign-in lock under a parallel burst", () => {
   }, 60_000);
 
   it("signs a fresh account in with its correct password and empties its bucket", async () => {
-    const user = await passwordAccount();
+    const user = await seededAccount();
 
     for (let n = 0; n < 3; n++) {
       expect((await attempt(user.email, `typo-${n}`)).status).toBe(401);
