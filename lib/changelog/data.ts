@@ -4199,7 +4199,7 @@ const CHANGELOG: Release[] = [
       {
         icon: Lock,
         label: "Warning When the Database Connection Is Unencrypted",
-        desc: "A production install that reaches a remote PostgreSQL server without TLS now logs a warning at startup and shows it on the admin System Health overview. Setting DATABASE_SSL_REQUIRED=true makes the app refuse to start in that state instead. The database commands, such as db:migrate and db:backup, follow the same rule.",
+        desc: "A production install that reaches a remote PostgreSQL server without TLS now logs a warning at startup and shows it on the admin System Health overview. Setting DATABASE_SSL_REQUIRED=true makes the app refuse to start in that state instead.",
         category: "security",
       },
       {
@@ -4313,19 +4313,13 @@ const CHANGELOG: Release[] = [
       {
         icon: KeyRound,
         label: "Finish an Encryption Key Rotation",
-        desc: "A new database command, npm run db:rotate-key, re-encrypts everything still on the previous encryption key: two-factor seeds, OAuth tokens, saved AI keys, webhook secrets and addresses, secret admin settings and stored data exports. It is a dry run by default, asks you to confirm a fresh backup before it writes, works in small batches while the app stays up, and is safe to stop and run again. Its last line says when the previous key can be removed, so a leaked key no longer keeps opening old data.",
+        desc: "A new database command, npm run db:rotate-key, re-encrypts everything still on the previous encryption key: two-factor seeds, OAuth tokens, saved AI keys, webhook secrets and addresses, secret admin settings and stored data exports. It is a dry run by default, asks you to confirm a fresh backup before it writes, works in small batches while the app stays up, and is safe to stop and run again. Its last line says when the previous key can be removed, so a leaked key no longer keeps opening old data. The self-hosting guide walks through the whole rotation, from the backup to dropping the previous key.",
         category: "security",
-      },
-      {
-        icon: BookOpen,
-        label: "Key Rotation Runbook",
-        desc: "The self-hosting guide now walks through a rotation step by step: back up, set the new key with the old one as the previous key, dry run, run, check, then remove the previous key and take a fresh backup.",
-        category: "selfhost",
       },
       {
         icon: Wrench,
         label: "Safer Database Repairs",
-        desc: "Database repair can now revoke an old API key that no encryption key opens, which ends the warning about it on every start. It no longer offers to clear a webhook signing secret saved before secrets were encrypted. It checks webhook addresses and secret admin settings too: a webhook whose address cannot be opened is paused rather than deleted.",
+        desc: "Database repair can now revoke an old API key that no encryption key opens, which ends the warning about it on every start. It no longer offers to clear a webhook signing secret saved before secrets were encrypted. It checks webhook addresses and secret admin settings too: a webhook whose address cannot be opened is paused and its address cleared, and a stored data export that neither key opens is cleared, which costs its owner only a new export.",
         category: "fixed",
       },
       {

@@ -1343,7 +1343,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Server] **[SECURITY]** **Chunked API Uploads Are Capped**
   An API request sent in chunks with no declared length is now refused with a 413 once it passes 1 MiB, the same limit and error a declared length already got. Before, a route that read its own body kept reading whatever the client sent, including on the unsubscribe link endpoint, which needs no sign-in. This applies to installs started with npm start and to the Docker image.
 - [Lock] **[SECURITY]** **Warning When the Database Connection Is Unencrypted**
-  A production install that reaches a remote PostgreSQL server without TLS now logs a warning at startup and shows it on the admin System Health overview. Setting DATABASE_SSL_REQUIRED=true makes the app refuse to start in that state instead. The database commands, such as db:migrate and db:backup, follow the same rule.
+  A production install that reaches a remote PostgreSQL server without TLS now logs a warning at startup and shows it on the admin System Health overview. Setting DATABASE_SSL_REQUIRED=true makes the app refuse to start in that state instead.
 - [Package] **[CHANGED]** **The Extension and the CLI Have Their Own Repositories**
   The browser extension now lives at github.com/VulnRadar/vulnradar-extension and the command-line tool at github.com/VulnRadar/vulnradar-cli. Nothing changes for you: the extension still installs and updates from the Chrome Web Store and Firefox Add-ons, the CLI is still the vulnradar package on npm, and the GitHub Action and GitLab template keep working as they are. A release of the website no longer attaches extension or CLI packages: they are released from their own repositories.
 - [Puzzle] **[SECURITY]** **The Extension's Scans Are Private Unless You Ask**
@@ -1381,11 +1381,9 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Mail] **[FIXED]** **Sign-In Lock Alert Email Goes Out**
   The email that warns an account owner about repeated failed sign-ins is now sent the first time an attempt is refused at the lock, at most once an hour. Before, it was only sent when guesses happened to arrive at the same moment. It reports the account's real limit rather than the per-address one, and names the address it shows as the latest of possibly several.
 - [KeyRound] **[SECURITY]** **Finish an Encryption Key Rotation**
-  A new database command, npm run db:rotate-key, re-encrypts everything still on the previous encryption key: two-factor seeds, OAuth tokens, saved AI keys, webhook secrets and addresses, secret admin settings and stored data exports. It is a dry run by default, asks you to confirm a fresh backup before it writes, works in small batches while the app stays up, and is safe to stop and run again. Its last line says when the previous key can be removed, so a leaked key no longer keeps opening old data.
-- [BookOpen] **[SELFHOST]** **Key Rotation Runbook**
-  The self-hosting guide now walks through a rotation step by step: back up, set the new key with the old one as the previous key, dry run, run, check, then remove the previous key and take a fresh backup.
+  A new database command, npm run db:rotate-key, re-encrypts everything still on the previous encryption key: two-factor seeds, OAuth tokens, saved AI keys, webhook secrets and addresses, secret admin settings and stored data exports. It is a dry run by default, asks you to confirm a fresh backup before it writes, works in small batches while the app stays up, and is safe to stop and run again. Its last line says when the previous key can be removed, so a leaked key no longer keeps opening old data. The self-hosting guide walks through the whole rotation, from the backup to dropping the previous key.
 - [Wrench] **[FIXED]** **Safer Database Repairs**
-  Database repair can now revoke an old API key that no encryption key opens, which ends the warning about it on every start. It no longer offers to clear a webhook signing secret saved before secrets were encrypted. It checks webhook addresses and secret admin settings too: a webhook whose address cannot be opened is paused rather than deleted.
+  Database repair can now revoke an old API key that no encryption key opens, which ends the warning about it on every start. It no longer offers to clear a webhook signing secret saved before secrets were encrypted. It checks webhook addresses and secret admin settings too: a webhook whose address cannot be opened is paused and its address cleared, and a stored data export that neither key opens is cleared, which costs its owner only a new export.
 - [ShieldCheck] **[SECURITY]** **Every API Handler Is Checked for an Authentication Gate**
   A new repository test now fails when any API handler can be reached without signing in, unless it is on a reviewed list of routes that are public by design, each with its reason. Before, a handler that forgot its own check was only covered by its own unit test.
 - [Lock] **[SECURITY]** **Stored Data Export Encrypted at Rest**
@@ -3702,6 +3700,6 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 ## Quick reference
 
 - **Total releases:** 73
-- **Total changes documented:** 1543
+- **Total changes documented:** 1542
 - **Latest:** v4.0.0 (Unreleased) - The Things That Were Written Down Twice
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release
