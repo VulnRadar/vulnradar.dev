@@ -4,7 +4,7 @@
  * getStaffOidcConfig/getDiscoveryDocument, and next/headers for the
  * response cookie jar. signOAuthState runs for real.
  */
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { NextRequest } from "next/server";
 
 process.env.API_KEY_ENCRYPTION_KEY = "f".repeat(64);
@@ -119,5 +119,35 @@ describe("GET /api/v3/auth/staff-oidc", () => {
       "nonce",
     );
     expect(nonce1).not.toBe(nonce2);
+  });
+});
+
+describe("GET /api/v3/auth/staff-oidc over HTTPS", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  // A plain-named nonce could be planted by a sibling subdomain; the browser
+  // accepts a __Host- one only from this host, with Secure and Path=/.
+  it("sets the nonce cookie under the __Host- prefix", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("ALLOW_INSECURE_HTTP", "");
+    mockGetStaffOidcConfig.mockResolvedValue({
+      issuerUrl: "https://idp.example.com",
+      clientId: "id",
+      clientSecret: "secret",
+    });
+    mockGetDiscoveryDocument.mockResolvedValue({
+      issuer: "https://idp.example.com",
+      authorization_endpoint: "https://idp.example.com/authorize",
+      token_endpoint: "https://idp.example.com/token",
+      jwks_uri: "https://idp.example.com/jwks",
+    });
+    const res = await GET(makeRequest());
+    const setCookie = res.headers.get("set-cookie") || "";
+    expect(setCookie.startsWith("__Host-staff_oidc_nonce=")).toBe(true);
+    expect(setCookie).toContain("Secure");
+    expect(setCookie).toContain("Path=/");
+    expect(setCookie.toLowerCase()).not.toContain("domain=");
   });
 });

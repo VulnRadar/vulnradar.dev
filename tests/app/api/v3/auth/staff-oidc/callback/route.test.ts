@@ -12,7 +12,7 @@
  * here would be redundant), the pg pool, and next/headers. verifyOAuthState
  * and createSession run for real against the mocked pool/cookie jar.
  */
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { makeCookieStore, makeHeaderStore } from "../../_test-harness";
 
 process.env.API_KEY_ENCRYPTION_KEY = "f".repeat(64);
@@ -401,6 +401,40 @@ describe("GET /api/v3/auth/staff-oidc/callback", () => {
       VALID_DOC,
       "the-nonce",
     );
+  });
+
+  // Over HTTPS the nonce cookie is __Host- prefixed, which a browser accepts
+  // only from this exact host. A plain-named one is what a sibling subdomain
+  // could plant for the nonce of a flow the attacker started for their own
+  // staff account, so it must never satisfy the check.
+  describe("over HTTPS", () => {
+    beforeEach(() => {
+      vi.stubEnv("NODE_ENV", "production");
+      vi.stubEnv("ALLOW_INSECURE_HTTP", "");
+    });
+    afterEach(() => {
+      vi.unstubAllEnvs();
+    });
+
+    it("ignores a plain-named nonce cookie", async () => {
+      userByEmailRow = { id: 5, role: "admin", disabled_at: null };
+      const res = await GET(makeRequest(`?code=abc&state=${validState()}`));
+      expect(res.headers.get("location")).toContain("error=oauth_expired");
+      expect(mockVerifyStaffOidcIdToken).not.toHaveBeenCalled();
+    });
+
+    it("reads the __Host- nonce cookie and expires it", async () => {
+      userByEmailRow = { id: 5, role: "admin", disabled_at: null };
+      cookieState.set("__Host-staff_oidc_nonce", "host-nonce");
+      await GET(makeRequest(`?code=abc&state=${validState()}`));
+      expect(mockVerifyStaffOidcIdToken).toHaveBeenCalledWith(
+        "token",
+        VALID_CONFIG,
+        VALID_DOC,
+        "host-nonce",
+      );
+      expect(cookieState.has("__Host-staff_oidc_nonce")).toBe(false);
+    });
   });
 
   // An email match only says the row CLAIMS the address. PATCH

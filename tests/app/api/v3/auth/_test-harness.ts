@@ -28,8 +28,9 @@ export function makeCookieStore() {
     set: (name: string, value: string) => {
       state.set(name, value);
     },
-    delete: (name: string) => {
-      state.delete(name);
+    // deleteAuthCookie passes an options object over HTTPS.
+    delete: (name: string | { name: string }) => {
+      state.delete(typeof name === "string" ? name : name.name);
     },
   };
   return { state, store };

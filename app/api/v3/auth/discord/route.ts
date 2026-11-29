@@ -11,6 +11,7 @@ import {
   DISCORD_STATE_TTL_MS,
 } from "@/lib/auth/discord-state";
 import { cookiesRequireHttps } from "@/lib/auth/cookie-secure";
+import { loginNonceCookieName } from "@/lib/auth/cookie-names";
 import { refuseWhileImpersonating } from "@/lib/auth/impersonation-guard";
 import { reauthRefusal, verifyReauthPassword } from "@/lib/auth/reauth";
 import { getClientIp } from "@/lib/api/request-utils";
@@ -103,7 +104,7 @@ export async function GET(request: Request) {
   );
 
   const response = NextResponse.redirect(discordAuthUrl.toString());
-  response.cookies.set(DISCORD_NONCE_COOKIE, loginNonce, {
+  response.cookies.set(loginNonceCookieName(DISCORD_NONCE_COOKIE), loginNonce, {
     httpOnly: true,
     secure: cookiesRequireHttps(),
     sameSite: "lax", // must survive the top-level redirect back from Discord

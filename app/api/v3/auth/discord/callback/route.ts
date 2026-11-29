@@ -30,6 +30,10 @@ import { encryptApiKey } from "@/lib/auth/crypto";
 import { getClientIp } from "@/lib/api/request-utils";
 import { loginsPausedReasonFor } from "@/lib/admin/service-state";
 import { cookiesRequireHttps } from "@/lib/auth/cookie-secure";
+import {
+  deleteAuthCookie,
+  loginNonceCookieName,
+} from "@/lib/auth/cookie-names";
 import { refuseWhileImpersonating } from "@/lib/auth/impersonation-guard";
 import { linkWouldTakeCreatingSlot } from "@/lib/auth/creating-identity";
 
@@ -160,13 +164,14 @@ export async function GET(request: Request) {
   // The cookie is single-use, cleared whichever way this goes.
   if (action !== "connect") {
     const nonceStore = await cookies();
-    const nonceCookie = nonceStore.get(DISCORD_NONCE_COOKIE)?.value ?? "";
+    const nonceName = loginNonceCookieName(DISCORD_NONCE_COOKIE);
+    const nonceCookie = nonceStore.get(nonceName)?.value ?? "";
     const stateNonce = verified.payload.nonce;
     const nonceOk =
       nonceCookie.length > 0 &&
       nonceCookie.length === stateNonce.length &&
       timingSafeEqual(Buffer.from(nonceCookie), Buffer.from(stateNonce));
-    nonceStore.delete(DISCORD_NONCE_COOKIE);
+    deleteAuthCookie(nonceStore, nonceName);
     if (!nonceOk) {
       return NextResponse.redirect(
         `${baseUrl}/login?error=discord_invalid_state`,

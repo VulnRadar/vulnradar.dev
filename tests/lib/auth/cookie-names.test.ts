@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import {
   deleteAuthCookie,
   impersonationReturnCookieName,
+  loginNonceCookieName,
   sessionCookieName,
   unprefixedAuthCookieNames,
 } from "@/lib/auth/cookie-names";
@@ -42,6 +43,18 @@ describe("auth cookie names over HTTPS", () => {
     expect(impersonationReturnCookieName()).toBe("__Host-imp_return_session");
   });
 
+  // A planted sign-in nonce lets the callback accept an attacker's code and
+  // state in the victim's browser, signing the victim in as the attacker.
+  it("prefixes the sign-in nonce cookies", () => {
+    secureMode();
+    expect(loginNonceCookieName("vr_oauth_nonce")).toBe(
+      "__Host-vr_oauth_nonce",
+    );
+    expect(loginNonceCookieName("staff_oidc_nonce")).toBe(
+      "__Host-staff_oidc_nonce",
+    );
+  });
+
   it("lists the plain names the prefixed ones replaced, for expiry", () => {
     secureMode();
     expect(unprefixedAuthCookieNames()).toEqual([
@@ -76,6 +89,7 @@ describe("auth cookie names without HTTPS", () => {
     vi.stubEnv("ALLOW_INSECURE_HTTP", "1");
     expect(sessionCookieName()).toBe("vulnradar_session");
     expect(impersonationReturnCookieName()).toBe("imp_return_session");
+    expect(loginNonceCookieName("vr_oauth_nonce")).toBe("vr_oauth_nonce");
     expect(unprefixedAuthCookieNames()).toEqual([]);
   });
 

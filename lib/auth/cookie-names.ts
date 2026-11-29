@@ -49,6 +49,18 @@ export function impersonationReturnCookieName(): string {
 }
 
 /**
+ * The cookie that binds a sign-in started here (OAuth, Discord, staff OIDC)
+ * to the browser that started it, `__Host-<base>` over HTTPS. Under a plain
+ * name a sibling subdomain could plant the nonce of a flow the attacker began
+ * for their own account, and the callback, handed the attacker's code and
+ * state, would accept it and sign the victim in as the attacker: the same
+ * login CSRF the session prefix closes, one step earlier.
+ */
+export function loginNonceCookieName(base: string): string {
+  return hostOnly(base);
+}
+
+/**
  * The plain names the prefixed ones replaced, which a browser signed in
  * before 4.0.0 still sends. Over HTTPS they are never read: falling back to
  * one for a release would keep the planting hole open for that release, so

@@ -24,6 +24,7 @@ import {
   OAUTH_STATE_TTL_MS,
 } from "@/lib/auth/oauth-state";
 import { cookiesRequireHttps } from "@/lib/auth/cookie-secure";
+import { loginNonceCookieName } from "@/lib/auth/cookie-names";
 import { refuseWhileImpersonating } from "@/lib/auth/impersonation-guard";
 import { reauthRefusal, verifyReauthPassword } from "@/lib/auth/reauth";
 import { safeRedirect } from "@/lib/auth/safe-redirect";
@@ -163,7 +164,7 @@ export async function GET(
   );
 
   const response = NextResponse.redirect(authUrl.toString());
-  response.cookies.set(OAUTH_NONCE_COOKIE, loginNonce, {
+  response.cookies.set(loginNonceCookieName(OAUTH_NONCE_COOKIE), loginNonce, {
     httpOnly: true,
     secure: cookiesRequireHttps(),
     sameSite: "lax", // must survive the top-level redirect back from the IdP

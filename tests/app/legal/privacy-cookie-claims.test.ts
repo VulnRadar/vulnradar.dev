@@ -22,6 +22,14 @@ describe("privacy policy claims about cookies and keys", () => {
     expect(policy).toContain("__Host-imp_return_session");
   });
 
+  // The sign-in nonce cookies are prefixed too (loginNonceCookieName), since
+  // a planted nonce signs a victim into the attacker's account.
+  it("names the sign-in nonce cookies as production sets them", () => {
+    expect(policy).toContain("__Host-vr_oauth_nonce");
+    expect(policy).toContain("__Host-vr_discord_nonce");
+    expect(policy).toContain("__Host-staff_oidc_nonce");
+  });
+
   it("says the prefix is dropped only without HTTPS", () => {
     expect(text).toMatch(/without HTTPS/);
   });

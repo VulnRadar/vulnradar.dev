@@ -530,6 +530,31 @@ describe("GET /api/v3/auth/discord/callback", () => {
       expect(mockFetch).not.toHaveBeenCalled();
     });
 
+    // Over HTTPS the nonce cookie is __Host- prefixed, and the plain name is
+    // what a sibling subdomain could plant with the attacker's nonce.
+    it("ignores a matching nonce under the plain name over HTTPS", async () => {
+      vi.stubEnv("NODE_ENV", "production");
+      vi.stubEnv("ALLOW_INSECURE_HTTP", "");
+      try {
+        existingConnectionUserId = 42;
+        cookieState.set(DISCORD_NONCE_COOKIE, "attacker-nonce");
+        const state = signDiscordState({
+          action: "login",
+          nonce: "attacker-nonce",
+        });
+
+        const res = await GET(callbackRequest({ code: "somecode", state }));
+
+        expect(locationOf(res).searchParams.get("error")).toBe(
+          "discord_invalid_state",
+        );
+        expect(sessionInsertCalls).toHaveLength(0);
+        expect(mockFetch).not.toHaveBeenCalled();
+      } finally {
+        vi.unstubAllEnvs();
+      }
+    });
+
     it("rejects a sign-in state whose nonce does not match this browser's cookie", async () => {
       existingConnectionUserId = 42;
       cookieState.set(DISCORD_NONCE_COOKIE, "some-other-browsers-nonce");

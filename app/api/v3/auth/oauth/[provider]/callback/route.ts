@@ -65,6 +65,10 @@ import {
   signupsPausedReason,
 } from "@/lib/admin/service-state";
 import { cookiesRequireHttps } from "@/lib/auth/cookie-secure";
+import {
+  deleteAuthCookie,
+  loginNonceCookieName,
+} from "@/lib/auth/cookie-names";
 import { refuseWhileImpersonating } from "@/lib/auth/impersonation-guard";
 import { linkWouldTakeCreatingSlot } from "@/lib/auth/creating-identity";
 import { safeRedirect } from "@/lib/auth/safe-redirect";
@@ -151,13 +155,14 @@ export async function GET(
   // this check, because the victim's browser never received the matching cookie.
   // The cookie is single-use: clear it whichever way this goes.
   const cookieStore = await cookies();
-  const nonceCookie = cookieStore.get(OAUTH_NONCE_COOKIE)?.value ?? "";
+  const nonceName = loginNonceCookieName(OAUTH_NONCE_COOKIE);
+  const nonceCookie = cookieStore.get(nonceName)?.value ?? "";
   const stateNonce = verified.payload.nonce;
   const nonceOk =
     nonceCookie.length > 0 &&
     nonceCookie.length === stateNonce.length &&
     timingSafeEqual(Buffer.from(nonceCookie), Buffer.from(stateNonce));
-  cookieStore.delete(OAUTH_NONCE_COOKIE);
+  deleteAuthCookie(cookieStore, nonceName);
   if (!nonceOk) {
     return NextResponse.redirect(`${baseUrl}/login?error=oauth_invalid_state`);
   }

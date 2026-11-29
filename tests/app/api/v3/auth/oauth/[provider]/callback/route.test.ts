@@ -466,6 +466,33 @@ describe("GET /api/v3/auth/oauth/[provider]/callback", () => {
     expect(insertUserCalls).toHaveLength(0);
   });
 
+  // Over HTTPS the nonce cookie is __Host- prefixed. A sibling subdomain can
+  // set the plain name for the parent domain, carrying the nonce of a flow
+  // the attacker started for their own account, so the plain name must not
+  // satisfy the check even when its value matches the state.
+  it("ignores a matching nonce under the plain name over HTTPS", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("ALLOW_INSECURE_HTTP", "");
+    try {
+      const state = signOAuthState("google", {
+        intent: "login",
+        nonce: "attacker-nonce",
+      });
+      cookieState.set(OAUTH_NONCE_COOKIE, "attacker-nonce");
+      const res = await GET(
+        callbackRequest("google", { code: "somecode", state }),
+        ctx("google"),
+      );
+      expect(locationOf(res).searchParams.get("error")).toBe(
+        "oauth_invalid_state",
+      );
+      expect(mockFetch).not.toHaveBeenCalled();
+      expect(sessionInsertCalls).toHaveLength(0);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("rejects a sign-in whose nonce cookie does not match the state", async () => {
     const state = signOAuthState("google", { intent: "login" });
     cookieState.set(OAUTH_NONCE_COOKIE, "a-different-nonce");

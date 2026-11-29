@@ -23,7 +23,14 @@ import {
   exchangeStaffOidcCode,
   verifyStaffOidcIdToken,
 } from "@/lib/auth/staff-oidc";
-import { verifyOAuthState } from "@/lib/auth/oauth-state";
+import {
+  STAFF_OIDC_NONCE_COOKIE,
+  verifyOAuthState,
+} from "@/lib/auth/oauth-state";
+import {
+  deleteAuthCookie,
+  loginNonceCookieName,
+} from "@/lib/auth/cookie-names";
 import { recordUnverifiedStaffSsoRefusal } from "@/lib/auth/staff-invite-refusal";
 
 export async function GET(request: Request) {
@@ -50,8 +57,9 @@ export async function GET(request: Request) {
   if (!config) return fail("oauth_not_configured");
 
   const cookieStore = await cookies();
-  const nonce = cookieStore.get("staff_oidc_nonce")?.value;
-  cookieStore.delete("staff_oidc_nonce");
+  const nonceName = loginNonceCookieName(STAFF_OIDC_NONCE_COOKIE);
+  const nonce = cookieStore.get(nonceName)?.value;
+  deleteAuthCookie(cookieStore, nonceName);
   if (!nonce) return fail("oauth_expired");
 
   try {

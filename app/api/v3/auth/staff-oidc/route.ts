@@ -9,8 +9,12 @@ import {
   getStaffOidcConfig,
   getDiscoveryDocument,
 } from "@/lib/auth/staff-oidc";
-import { signOAuthState } from "@/lib/auth/oauth-state";
+import {
+  signOAuthState,
+  STAFF_OIDC_NONCE_COOKIE,
+} from "@/lib/auth/oauth-state";
 import { cookiesRequireHttps } from "@/lib/auth/cookie-secure";
+import { loginNonceCookieName } from "@/lib/auth/cookie-names";
 
 export async function GET(request: Request) {
   const baseUrl = await resolveAppUrl(request);
@@ -55,7 +59,7 @@ export async function GET(request: Request) {
   // against, so it travels in a short-lived, httpOnly cookie instead of
   // being embedded in the state payload (state is provider-agnostic and
   // already at its intended shape).
-  response.cookies.set("staff_oidc_nonce", nonce, {
+  response.cookies.set(loginNonceCookieName(STAFF_OIDC_NONCE_COOKIE), nonce, {
     httpOnly: true,
     secure: cookiesRequireHttps(),
     sameSite: "lax",

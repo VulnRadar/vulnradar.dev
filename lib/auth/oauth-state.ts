@@ -161,3 +161,9 @@ export const OAUTH_STATE_TTL_MS = STATE_TTL_MS;
  * already bound to a session via the state's userId.
  */
 export const OAUTH_NONCE_COOKIE = "vr_oauth_nonce";
+
+/**
+ * The staff SSO flow's nonce cookie. It holds the value the ID token's nonce
+ * claim must match, so it binds the flow to this browser the same way.
+ */
+export const STAFF_OIDC_NONCE_COOKIE = "staff_oidc_nonce";

@@ -564,10 +564,15 @@ export default async function PrivacyPage() {
             </>,
             <>
               <code className="text-xs bg-muted px-1.5 py-0.5 rounded">
-                vr_oauth_nonce
+                __Host-vr_oauth_nonce
+              </code>{" "}
+              /{" "}
+              <code className="text-xs bg-muted px-1.5 py-0.5 rounded">
+                __Host-vr_discord_nonce
               </code>
-              : short-lived, set while an OAuth sign-in (Google, GitHub, or
-              Discord) is in progress to protect the flow against CSRF.
+              : short-lived, set while an OAuth sign-in (Google and GitHub, or
+              Discord) is in progress to protect the flow against CSRF. Like the
+              session cookie, they have no prefix without HTTPS.
             </>,
             <>
               <code className="text-xs bg-muted px-1.5 py-0.5 rounded">
@@ -584,7 +589,7 @@ export default async function PrivacyPage() {
             <>
               Staff-only, when applicable:{" "}
               <code className="text-xs bg-muted px-1.5 py-0.5 rounded">
-                staff_oidc_nonce
+                __Host-staff_oidc_nonce
               </code>{" "}
               (staff single sign-on) and{" "}
               <code className="text-xs bg-muted px-1.5 py-0.5 rounded">
