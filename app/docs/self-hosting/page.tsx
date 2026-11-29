@@ -1951,6 +1951,10 @@ UPDATE users
                 what: "Fixes only the rows db:diagnose-2fa proved corrupt. It cannot unlock a healthy account.",
               },
               {
+                command: "npm run db:rotate-key",
+                what: "Re-encrypts every value still on PREVIOUS_API_KEY_ENCRYPTION_KEY under the current key, as the last step of a key rotation. Dry run by default; --apply asks you to confirm a fresh backup first.",
+              },
+              {
                 command: "npm run db:repair-sequences",
                 what: "Resets the Postgres identity sequences, which is what causes duplicate-key errors on insert after a restore.",
               },
