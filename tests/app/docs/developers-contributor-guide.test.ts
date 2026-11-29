@@ -120,7 +120,6 @@ describe("Pull Request Process", () => {
       .map((n) => n.replace(/\(.*\)/, "").trim());
     expect(names).toEqual([
       "Integration",
-      "Extension",
       "Build",
       "Self-host smoke test",
     ]);

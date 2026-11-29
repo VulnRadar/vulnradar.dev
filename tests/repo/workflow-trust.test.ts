@@ -182,13 +182,7 @@ describe("the expression evaluator these tests rely on", () => {
   });
 });
 
-const RELEASE_JOBS = [
-  "gate",
-  "build",
-  "lint-firefox",
-  "release",
-  "publish-npm",
-];
+const RELEASE_JOBS = ["gate", "release"];
 
 describe.each(RELEASE_JOBS)(
   "release.yml job %s runs only for this repository's own tag pushes",
@@ -830,7 +824,7 @@ describe("dependabot-auto-merge.yml merges only the head CI checked", () => {
   it("requires the checks the ruleset requires, by name and app, exactly as it lists them", () => {
     const listed = JSON.parse(blockValue(gate.raw, "REQUIRED_CHECKS"));
     expect(listed).toEqual(rulesetRequiredChecks());
-    expect(listed).toHaveLength(12);
+    expect(listed).toHaveLength(10);
     const body = runBody(gate.code);
     expect(body).toContain('--argjson required "$REQUIRED_CHECKS"');
     // A successful check run of that name from that app; a commit status

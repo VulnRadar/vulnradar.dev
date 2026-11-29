@@ -4202,6 +4202,12 @@ const CHANGELOG: Release[] = [
         desc: "A production install that reaches a remote PostgreSQL server without TLS now logs a warning at startup and shows it on the admin System Health overview. Setting DATABASE_SSL_REQUIRED=true makes the app refuse to start in that state instead. The database commands, such as db:migrate and db:backup, do not check it yet.",
         category: "security",
       },
+      {
+        icon: Package,
+        label: "The Extension and the CLI Have Their Own Repositories",
+        desc: "The browser extension now lives at github.com/VulnRadar/vulnradar-extension and the command-line tool at github.com/VulnRadar/vulnradar-cli. Nothing changes for you: the extension still installs and updates from the Chrome Web Store and Firefox Add-ons, the CLI is still the vulnradar package on npm, and the GitHub Action and GitLab template keep working as they are. A release of the website no longer attaches extension or CLI packages: they are released from their own repositories.",
+        category: "changed",
+      },
     ],
   },
   {

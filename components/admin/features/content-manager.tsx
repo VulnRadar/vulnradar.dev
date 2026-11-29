@@ -41,7 +41,7 @@ import { useConfirm } from "@/components/shared/use-confirm";
 /**
  * The 0-4 safe / 5-7 caution / 8-10 unsafe bands that getDangerScore anchors
  * its tierBase/tierCap to (lib/scanner/safety-rating.ts), and that
- * components/host/danger-score-trend-utils.ts and extension/src/lib/badge.ts
+ * components/host/danger-score-trend-utils.ts and the extension's src/lib/badge.ts
  * both encode. This table used to bucket at 4 and 7 instead of 5 and 8, so a
  * score of 4 (top of the safe band) rendered amber and a 7 (top of caution)
  * rendered red, disagreeing with the engine's own verdict on the same host.

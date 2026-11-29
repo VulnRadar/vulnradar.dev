@@ -1,6 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { EXTENSION_REPO } from "@/lib/config/client-constants";
+import { EXTENSION_FACTS } from "../../fixtures/extension/facts";
 
 const ROOT = path.resolve(__dirname, "../../..");
 const read = (rel: string) => readFileSync(path.join(ROOT, rel), "utf8");
@@ -29,15 +31,22 @@ describe("the extension page's install section", () => {
   });
 
   it("names controls the extension really has", () => {
-    const popup = read("extension/src/popup/popup.ts").replace(/\s+/g, " ");
-    expect(popup).toMatch(/class="footer-settings"[^>]*> Settings/);
-    expect(read("extension/src/options/options.ts")).toContain("Test & Save");
-    expect(install).toContain("open Settings from the popup's footer");
-    expect(install).toContain("press Test & Save");
+    // The extension's source is in its own repository; its labels as of the
+    // move are in tests/fixtures/extension/facts.ts.
+    expect(EXTENSION_FACTS.popupFooterSettingsLabel).toBe("Settings");
+    expect(EXTENSION_FACTS.optionsTestAndSaveLabel).toBe("Test & Save");
+    expect(install).toContain(
+      `open ${EXTENSION_FACTS.popupFooterSettingsLabel} from the popup's footer`,
+    );
+    expect(install).toContain(
+      `press ${EXTENSION_FACTS.optionsTestAndSaveLabel}`,
+    );
   });
 
   it("links the source from where a builder needs it", () => {
-    expect(install).toContain("github.com/${APP_REPO}/tree/main/extension");
+    expect(install).toContain("github.com/${EXTENSION_REPO}");
+    expect(EXTENSION_REPO).toBe("VulnRadar/vulnradar-extension");
+    expect(page).not.toContain("tree/main/extension");
   });
 });
 

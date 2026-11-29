@@ -173,21 +173,6 @@ describe("the Docker-only variable list", () => {
   });
 });
 
-describe("the CLI page's Node floor", () => {
-  it("matches cli/package.json's engines range", () => {
-    const engines = JSON.parse(read("cli/package.json")).engines?.node as
-      string | undefined;
-    const major = engines?.match(/(\d+)/)?.[1];
-    expect(major, "cli/package.json declares no engines.node").toBeTruthy();
-    expect(
-      read("app/docs/cli/page.tsx").includes(`Node ${major}`),
-      `/docs/cli must state the Node floor cli/package.json actually ` +
-        `declares (${engines}). It advertised Node 18 for a year after the ` +
-        `CLI moved to ${engines}.`,
-    ).toBe(true);
-  });
-});
-
 /**
  * Toolchain numbers the contributor docs transcribe.
  *

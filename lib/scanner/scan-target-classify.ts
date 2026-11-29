@@ -7,7 +7,8 @@
  *
  * Pure and client-safe (no DB or server-only imports) so the web app's scan
  * form and result views import it directly. The browser extension keeps its own
- * small copy of classifyScanTarget (it's a separate build).
+ * small copy of classifyScanTarget in its own repository,
+ * VulnRadar/vulnradar-extension.
  */
 
 // Known search engines. Scanning a search results page tells you about the

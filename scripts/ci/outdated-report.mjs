@@ -6,14 +6,13 @@
 // external-targets.test.ts reads it.
 //
 //   node scripts/ci/outdated-report.mjs --root . \
-//     --npm-root outdated-root.json --npm-extension outdated-extension.json \
-//     --npm-versions npm-11.json --node-index node-index.json \
+//     --npm-root outdated-root.json --node-index node-index.json \
 //     --postgres-tags postgres-tags.json --prs prs.json [--now 2026-11-15T00:00:00Z]
 //
 // Three parts: npm packages with a newer version, the pins raised by hand
-// (the npm the release installs, .nvmrc, the Postgres tag) against what is
-// newest on their sources, and every open pull request with why it is
-// waiting and how long until stale.yml marks it.
+// (.nvmrc, the Postgres tag) against what is newest on their sources, and
+// every open pull request with why it is waiting and how long until
+// stale.yml marks it.
 //
 // No dependencies.
 
@@ -252,22 +251,13 @@ function readJson(file, fallback) {
 export function buildReport({ root, files, now }) {
   const text = (rel) => readFileSync(path.join(root, rel), "utf8");
   const nvmrc = text(".nvmrc").trim();
-  const npmPin =
-    /npm@(\d+[.]\d+[.]\d+)/.exec(text(".github/workflows/release.yml"))?.[1] ??
-    "unknown";
   const postgresPin =
     /^FROM postgres:(\S+?)@/m.exec(text(".github/tools/Dockerfile"))?.[1] ??
     "unknown";
-  const npmMajor = npmPin.split(".")[0];
   const nodeMajor = nvmrc.split(".")[0];
   const postgresMajor = postgresPin.split(".")[0];
 
   const pins = [
-    {
-      name: `npm in release.yml (${npmMajor}.x)`,
-      current: npmPin,
-      newest: highestOf(readJson(files.npmVersions, null)),
-    },
     {
       name: `Node in .nvmrc (${nodeMajor}.x)`,
       current: nvmrc,
@@ -293,10 +283,6 @@ export function buildReport({ root, files, now }) {
       "Outdated npm packages: the app",
       readJson(files.npmRoot, null),
     ),
-    ...outdatedTable(
-      "Outdated npm packages: the extension",
-      readJson(files.npmExtension, null),
-    ),
     ...pinsTable(pins),
     ...prTable(prs, stale, now),
   ].join("\n");
@@ -318,8 +304,6 @@ export function main(argv) {
   }
   const files = {
     npmRoot: argValue(argv, "--npm-root"),
-    npmExtension: argValue(argv, "--npm-extension"),
-    npmVersions: argValue(argv, "--npm-versions"),
     nodeIndex: argValue(argv, "--node-index"),
     postgresTags: argValue(argv, "--postgres-tags"),
     prs: argValue(argv, "--prs"),

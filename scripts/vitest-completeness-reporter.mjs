@@ -32,10 +32,10 @@ const ROOT = resolve(import.meta.dirname, "..");
 const TESTS_DIR = join(ROOT, "tests");
 /**
  * Every root the root config's `include` collects from, with the same file
- * shapes. extension/tests joined the include without joining this count, and
- * `.tsx` suites were never counted, so a run that lost either still matched.
+ * shapes. `.tsx` suites were once never counted, so a run that lost them
+ * still matched.
  */
-const TEST_ROOTS = [TESTS_DIR, join(ROOT, "extension", "tests")];
+const TEST_ROOTS = [TESTS_DIR];
 
 /**
  * tests/integration/ is excluded from the root config's `include`, so its
@@ -100,7 +100,7 @@ export default class CompletenessReporter {
       // verbatim, and an escape sequence there is literal noise sitting in
       // front of the one line that says the run proved nothing.
       `\n${RED}${BOLD}INCOMPLETE TEST RUN${RESET}\n` +
-        `  ${ranCount} test files ran, but ${onDisk} exist under tests/ and extension/tests/.\n` +
+        `  ${ranCount} test files ran, but ${onDisk} exist under tests/.\n` +
         `  ${missing} file${missing === 1 ? "" : "s"} never executed, ` +
         `almost certainly a forks worker that failed to start.\n` +
         `  This run proves nothing about the missing files. Re-run it.\n`,

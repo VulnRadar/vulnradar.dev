@@ -17,29 +17,18 @@ name: Attach Release Artifacts
 #   - checks whether a release for the tag exists
 #   - creates it if not, otherwise attaches to the existing one
 #   - idempotent: re-running on the same tag updates the same release
-#   - publishes the CLI (cli/) to npm as `vulnradar` with trusted
-#     publishing and provenance, for stable tags whose CLI version is not
-#     on the registry yet (the publish-npm job)
 #
-# security: five jobs, because `npm ci` runs third-party install scripts and
-# Dependabot auto-merges patch bumps of the tree it installs. All of this used
-# to be one job holding contents: write and an OIDC token, so one poisoned
-# patch release could rewrite the source tarball before cosign signed it, and
-# the in-app updater installs that tarball.
+# The browser extension and the CLI used to be built, packed and published
+# here too. They live in their own repositories now
+# (github.com/VulnRadar/vulnradar-extension and
+# github.com/VulnRadar/vulnradar-cli) and are released from there, so a
+# release of this repository carries the website only.
+#
+# security: two jobs, and neither installs a package, so no third-party code
+# runs next to the signing key or the write token.
 #   - gate: waits for a green CI run on the commit the tag names, with
-#     contents: read and actions: read; installs nothing
-#   - build: runs the package code, with contents: read and no token
-#   - lint-firefox: runs web-ext over a copy of the Firefox build, with
-#     contents: read, no secret, and nothing uploaded; the release job waits
-#     for it and never takes anything from it
-#   - release: no package installs; makes the source tarball from git itself,
-#     signs, and uploads
-#   - publish-npm: no package installs but the pinned npm; publishes the
-#     tag's cli/, which has no dependencies
-# What the build job produces (the extension zips, the CLI tarball) is covered
-# by the signed sums file like any other asset, and that signature says only
-# that this workflow attached them. Nothing it produces can reach the source
-# tarball or the npm package.
+#     contents: read and actions: read
+#   - release: makes the source tarball from git itself, signs, and uploads
 #
 # Self-hosters verifying a release can do what SECURITY.md "Verifying a
 # Release" gives, with the same identities this workflow and the two image
@@ -58,8 +47,7 @@ name: Attach Release Artifacts
 #     --certificate-oidc-issuer 'https://token.actions.githubusercontent.com' \
 #     sha256sums.txt
 #
-#   # Then the hashes, which cover the source tarball, the extension zips,
-#   # the CLI package and the SBOMs
+#   # Then the hashes, which cover the source tarball and the image SBOM
 #   sha256sum --ignore-missing -c sha256sums.txt
 #
 #   # The tarball's own bundle (keyless, tied to GitHub Actions OIDC)
@@ -115,9 +103,9 @@ jobs:
   # security: a release is built only from a commit CI passed. docker-publish
   # already refuses to publish an image for a red commit, but a `release:
   # published` run never went through it, so a release made by hand built,
-  # signed, attached and npm-published a tag whose CI may have been red. A job
-  # of its own, so the build job stays at contents: read and the token that
-  # reads Actions never shares a runner with `npm ci`.
+  # signed and attached a tag whose CI may have been red. A job of its own, so
+  # the token that reads Actions never shares a runner with the token that
+  # writes the release.
   gate:
     name: Require a green CI run for the tag
     if: >-
@@ -259,502 +247,9 @@ jobs:
             sleep 30
           done
 
-  build:
-    name: Build release artifacts
-    needs: gate
-    # release: only build the GitHub release when the upstream Docker
-    # publish succeeded (workflow_run path) OR the release was
-    # published by a human (release: published path).
-    #
-    # security: and only for a run that was a push to THIS repository, the
-    # same gate as docker-publish-arm64.yml. workflow_run matches the upstream
-    # workflow by name, so a fork's pull request that adds a workflow called
-    # "Build, Sign, and Publish Docker Image" completes a matching run too.
-    # Gated on the conclusion alone, this workflow then ran with contents:
-    # write and an OIDC token, took the fork's branch name as its tag, and
-    # signed and uploaded the fork run's artifact as the image SBOM. Each job
-    # states this condition itself, so no credential depends on how needs:
-    # treats another job being skipped.
-    if: >-
-      github.event_name == 'release' ||
-      (github.event.workflow_run.conclusion == 'success' &&
-       github.event.workflow_run.event == 'push' &&
-       github.event.workflow_run.head_repository.full_name == github.repository)
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    # security: no Actions cache in any job of this workflow. It runs on
-    # workflow_run with the default branch's cache scope, so a write here
-    # would be read by the next CI run, and a read would put whatever an
-    # earlier job saved next to a credential.
-    cache-mode: none
-    permissions:
-      contents: read
-
-    steps:
-      # First, so "Resolve tag" can check the tag exists before anything
-      # reads it. On workflow_run this is the default branch, not the tag:
-      # every later step that needs the tagged tree runs `git archive`
-      # against it.
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          # security: nothing here pushes with git, so no token stays behind in
-          # .git/config for a later step to read.
-          persist-credentials: false
-
-      - name: Resolve tag
-        id: vars
-        env:
-          # security: pass untrusted event fields in via env, never
-          # interpolate ${{ }} directly into the script body below --
-          # head_branch/tag_name reach here from the triggering event and
-          # a value containing shell metacharacters could otherwise break
-          # out of string context and execute as code (CodeQL
-          # actions/code-injection/critical). env-var substitution can't
-          # do that: the value is only ever read as a plain string.
-          EVENT_NAME: ${{ github.event_name }}
-          RELEASE_TAG_NAME: ${{ github.event.release.tag_name }}
-          WORKFLOW_RUN_HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
-          WORKFLOW_RUN_HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
-          WORKFLOW_RUN_PATH: ${{ github.event.workflow_run.path }}
-        run: |
-          set -euo pipefail
-          # workflow_run.head_branch is the tag for tag pushes -- NOT
-          # GITHUB_REF_NAME, which on a workflow_run-triggered job
-          # reflects this workflow file's own ref (the default branch,
-          # e.g. "main"), not the ref that triggered the upstream
-          # workflow. For the release: published trigger, the tag is
-          # in the event payload.
-          if [ "$EVENT_NAME" = "release" ]; then
-            TAG="$RELEASE_TAG_NAME"
-          else
-            TAG="$WORKFLOW_RUN_HEAD_BRANCH"
-          fi
-
-          # security: TAG names the release, the tarball and the artifacts,
-          # and is written to GITHUB_ENV and GITHUB_OUTPUT below. Both checks
-          # run before any of that. The pattern is anchored at both ends and
-          # its suffix class has no whitespace, quote or newline, so the value
-          # cannot add a line to either file (CodeQL actions/envvar-injection,
-          # actions/output-clobbering). The rev-parse makes it a tag that
-          # exists here, not a branch name that merely looks like one. The
-          # value is not printed until it has matched the pattern.
-          TAG_PATTERN='^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'
-          if [[ ! "$TAG" =~ $TAG_PATTERN ]]; then
-            echo "::error::The triggering ref is not a version tag (vX.Y.Z or vX.Y.Z-suffix); refusing to release it."
-            exit 1
-          fi
-          if ! git rev-parse --verify --quiet "refs/tags/${TAG}" >/dev/null; then
-            echo "::error::Tag ${TAG} does not exist in this repository; refusing to release it."
-            exit 1
-          fi
-
-          # security: on the workflow_run path, the tag must name the commit the
-          # Docker publish built, in the Docker publish workflow. workflow_run
-          # matches the upstream run by NAME, so a workflow file of another name
-          # on a branch of this repository called like a tag completes a
-          # matching push run; and a tag moved after its publish points at a
-          # commit no CI or publish run checked (v3.8.4 was published from two
-          # commits 30 minutes apart). The run's path can carry an @ref suffix,
-          # so only the part before it is compared. The checkout above is a
-          # snapshot, so every later `git archive "${TAG}"` reads the ref
-          # verified here.
-          if [ "$EVENT_NAME" = "workflow_run" ]; then
-            if [ "${WORKFLOW_RUN_PATH%%@*}" != ".github/workflows/docker-publish.yml" ]; then
-              echo "::error::The triggering run is not .github/workflows/docker-publish.yml; refusing to release from it."
-              exit 1
-            fi
-            TAG_COMMIT=$(git rev-parse "refs/tags/${TAG}^{commit}")
-            if [ "$TAG_COMMIT" != "$WORKFLOW_RUN_HEAD_SHA" ]; then
-              echo "::error::Tag ${TAG} points at ${TAG_COMMIT}, but the Docker publish built ${WORKFLOW_RUN_HEAD_SHA}: the tag moved after it was published. Refusing to release it."
-              exit 1
-            fi
-          fi
-
-          echo "TAG=${TAG}" >> "$GITHUB_ENV"
-          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
-          echo "Workflow: $EVENT_NAME"
-
-      - name: Setup Node.js
-        # release: needed to build the browser extension below. Same pin as
-        # ci.yml, read from the same file (Node 22 LTS, see
-        # package.json#engines).
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: .nvmrc
-          # security: see the same line in the publish-npm job. Here it also
-          # keeps a run that executed package code from saving a cache.
-          package-manager-cache: false
-
-      - name: Check each package's version against what already shipped
-        # release: the CLI and the extension ship on their own version lines,
-        # and nothing checked that a package whose shipped files changed was
-        # bumped. cli/ changed in every shipped file between v3.9.1 and main
-        # while cli/package.json stayed 0.2.0, so the next release would have
-        # attached a tarball and offered an npm version that named different
-        # bytes than the 0.2.0 already out there. scripts/ci/package-versions.mjs
-        # compares each package with the last stable tag and fails on a change
-        # without a bump, a version that went down, or one that is not semver.
-        #
-        # Then, for a tag publish-npm would publish, the npm content check: if
-        # this CLI version is already on npm, the bytes npm serves must be the
-        # tag's cli/. Without it, publish-npm says "already on npm; nothing to
-        # publish" and the release page and npm carry different bytes under
-        # one version. Only a 404 counts as absent, as in publish-npm. This job
-        # holds no credential, so a registry read here costs nothing.
-        env:
-          TAG: ${{ steps.vars.outputs.tag }}
-        run: |
-          set -euo pipefail
-          node scripts/ci/package-versions.mjs --mode release --ref "${TAG}"
-
-          case "${TAG}" in
-            *-*|v1.*|v2.*|v3.*)
-              echo "${TAG} is not published to npm, so the npm content check does not apply."
-              exit 0
-              ;;
-          esac
-          CLI_VERSION=$(git show "${TAG}:cli/package.json" | jq -r .version)
-          VIEW_ERR=$(mktemp)
-          VIEW=$(npm view "vulnradar@${CLI_VERSION}" version 2>"${VIEW_ERR}") && STATUS=0 || STATUS=$?
-          if [ "${STATUS}" -ne 0 ] && ! grep -q "E404" "${VIEW_ERR}"; then
-            echo "::error::Could not tell whether vulnradar@${CLI_VERSION} is on npm: $(tr '\n' ' ' < "${VIEW_ERR}")"
-            exit 1
-          fi
-          if [ "${STATUS}" -ne 0 ] || [ "${VIEW}" != "${CLI_VERSION}" ]; then
-            echo "vulnradar@${CLI_VERSION} is not on npm yet; publish-npm will publish the tag's cli/."
-            exit 0
-          fi
-          PACK_DIR="${RUNNER_TEMP}/npm-cli"
-          rm -rf "${PACK_DIR}"
-          mkdir -p "${PACK_DIR}/npm" "${PACK_DIR}/tag"
-          # A registry spec: npm runs pack scripts only for a directory, so
-          # nothing from the package runs here, and the job keeps the build
-          # job's rule of no --ignore-scripts anywhere (owner decision D8).
-          npm pack "vulnradar@${CLI_VERSION}" --pack-destination "${PACK_DIR}"
-          tar -xzf "${PACK_DIR}/vulnradar-${CLI_VERSION}.tgz" -C "${PACK_DIR}/npm"
-          git archive "${TAG}" -- cli | tar -x -C "${PACK_DIR}/tag"
-          node scripts/ci/package-versions.mjs --compare-npm "${PACK_DIR}/npm/package" "${PACK_DIR}/tag/cli"
-
-      - name: Build + package browser extension
-        # release: the workflow_run trigger does NOT check out the tagged
-        # commit (actions/checkout on a workflow_run event defaults to the
-        # default branch) -- git archive against ${TAG} explicitly, same
-        # reasoning the source-tarball step below already uses, so the
-        # packaged extension always matches what's actually tagged even if
-        # main has moved on by the time this job runs.
-        #
-        # Zips are written straight into ARTIFACT_DIR, the one directory this
-        # job uploads for the release job to sign.
-        #
-        # npm ci keeps its install scripts (owner decision D8: native packages
-        # need them, and tests/repo/package-deps-guard.test.ts is the control
-        # on the root tree). That is the reason this job has no write access
-        # and no OIDC token: see the note at the top of this file.
-        env:
-          TAG: ${{ steps.vars.outputs.tag }}
-        run: |
-          set -euo pipefail
-          ARTIFACT_DIR="${RUNNER_TEMP}/release-artifacts"
-          mkdir -p "${ARTIFACT_DIR}"
-
-          EXT_DIR="${RUNNER_TEMP}/extension-src"
-          mkdir -p "${EXT_DIR}"
-          git archive "${TAG}" -- extension | tar -x -C "${EXT_DIR}"
-          cd "${EXT_DIR}/extension"
-          npm ci
-          # `npm run build`, not build:chrome + build:firefox + a hand-rolled
-          # `zip -r`. The full chain also runs scripts/package.mjs, whose
-          # release gate refuses to ship a build containing sourcemaps, and
-          # scripts/package-source.mjs, which produces the source archive AMO
-          # review asks for (extension/README.md). Building the two targets
-          # and zipping the output by hand skipped both: the gate never ran
-          # against the artifacts actually attached here, and the one archive
-          # a Firefox reviewer asks for was the only release artifact with no
-          # tagged, signed, checksummed provenance -- whoever submitted to AMO
-          # had to build it locally, off whatever their tree happened to be.
-          npm run build
-          EXT_VERSION=$(node -p "require('./package.json').version")
-          VERSION_PATTERN='^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'
-          if [[ ! "$EXT_VERSION" =~ $VERSION_PATTERN ]]; then
-            echo "::error::extension/package.json's version is not a plain version number."
-            exit 1
-          fi
-          echo "EXT_VERSION=${EXT_VERSION}" >> "$GITHUB_ENV"
-          # package.mjs and package-source.mjs write into the extension root.
-          mv "vulnradar-chrome-v${EXT_VERSION}.zip" \
-             "vulnradar-firefox-v${EXT_VERSION}.zip" \
-             "vulnradar-extension-v${EXT_VERSION}-source.zip" \
-             "${ARTIFACT_DIR}/"
-
-      - name: Check the extension's registry signatures
-        # release: npm ci above installed the extension's whole dev tree, and
-        # that tree is the one that emits content.js. `npm audit signatures`
-        # checks that every package in it carries a valid registry signature,
-        # so a tarball swapped after publish, or a package served by something
-        # that is not the registry, fails here and not in a store review. It
-        # fails on an invalid signature. This job holds no credential.
-        working-directory: ${{ runner.temp }}/extension-src/extension
-        run: npm audit signatures
-
-      - name: Pack the CLI tarball
-        # The release already ships the extension; the CLI was the one
-        # first-party artifact you could not get from the release page, even
-        # though it is the piece a CI pipeline consumes. npm is the primary
-        # install path, but a tarball attached here means an airgapped or
-        # registry-pinned consumer can fetch exactly what a given tag shipped
-        # and verify it against sha256sums.txt like everything else.
-        #
-        # Packed from `git archive` of the TAG rather than the checkout, for
-        # the same reason the extension is: it guarantees the artifact matches
-        # what was actually tagged. The CLI has no dependencies, so there is
-        # nothing to install first.
-        # security: TAG arrives as an environment variable, never as a
-        # ${{ }} substitution inside the script body. See the note at the top
-        # of the "Resolve tag" step: the value originates in event data, so
-        # interpolating it lets a tag name inject shell.
-        env:
-          TAG: ${{ steps.vars.outputs.tag }}
-        run: |
-          set -euo pipefail
-          ARTIFACT_DIR="${RUNNER_TEMP}/release-artifacts"
-          mkdir -p "${ARTIFACT_DIR}"
-
-          CLI_DIR="${RUNNER_TEMP}/cli-src"
-          rm -rf "${CLI_DIR}"
-          mkdir -p "${CLI_DIR}"
-          git archive "${TAG}" -- cli | tar -x -C "${CLI_DIR}"
-          cd "${CLI_DIR}/cli"
-
-          CLI_VERSION=$(node -p "require('./package.json').version")
-          VERSION_PATTERN='^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'
-          if [[ ! "$CLI_VERSION" =~ $VERSION_PATTERN ]]; then
-            echo "::error::cli/package.json's version is not a plain version number."
-            exit 1
-          fi
-          echo "CLI_VERSION=${CLI_VERSION}" >> "$GITHUB_ENV"
-
-          # --pack-destination writes straight into ARTIFACT_DIR. npm names
-          # the file after the package, which would put vulnradar-0.1.1.tgz
-          # next to vulnradar-v3.8.0.tar.gz: near-identical names carrying
-          # unrelated versions. Renamed to match the extension's convention so
-          # it is obvious which artifact is which.
-          npm pack --pack-destination "${ARTIFACT_DIR}"
-          mv "${ARTIFACT_DIR}/vulnradar-${CLI_VERSION}.tgz" \
-             "${ARTIFACT_DIR}/vulnradar-cli-v${CLI_VERSION}.tgz"
-          ls -l "${ARTIFACT_DIR}"/vulnradar-cli-*.tgz
-
-      - name: Generate extension SBOM (CycloneDX, JSON)
-        # release: docker-publish.yml's SBOM is generated against the server
-        # IMAGE, so it describes nothing about the two extension zips
-        # attached to this same release: separate package, separate
-        # lockfile, none of it inside the image. SECURITY.md calls the
-        # release SBOM a full bill of materials, which was only true of half
-        # the release. This scans the extension source tree (node_modules
-        # included, since npm ci has already run there) and writes into the
-        # same ARTIFACT_DIR, so it travels with the zips it describes.
-        uses: anchore/sbom-action@66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c # v0.24.3
-        with:
-          path: ${{ runner.temp }}/extension-src/extension
-          format: cyclonedx-json
-          output-file: ${{ runner.temp }}/release-artifacts/vulnradar-extension-v${{ env.EXT_VERSION }}.sbom.cdx.json
-          # The file is attached to the release directly below; there is no
-          # second workflow that needs to download it as an Actions artifact.
-          upload-artifact: false
-
-      - name: Upload the built artifacts
-        # The only thing the release job takes from this job. It takes the
-        # five files it expects out of this by name, and derives every value
-        # it needs (the tag, the package versions) for itself rather than
-        # from an output of this job, which package code could have
-        # influenced.
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: release-build
-          path: ${{ runner.temp }}/release-artifacts/
-          if-no-files-found: error
-          # Long enough to re-run the release job by hand after a failure.
-          retention-days: 7
-          # A re-run of this job replaces the artifact instead of failing on
-          # the name already being taken.
-          overwrite: true
-
-      - name: Upload the Firefox build for the lint
-        # The unpacked Firefox build, as AMO's linter reads it, for the
-        # lint-firefox job and nothing else. The release job never downloads
-        # it, so nothing the linter's tree does to this copy reaches a
-        # release file.
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: firefox-build
-          path: ${{ runner.temp }}/extension-src/extension/dist-firefox/
-          if-no-files-found: error
-          # Every file of the build, dotfiles included, as the lint read the
-          # directory in place before it had a job of its own.
-          include-hidden-files: true
-          retention-days: 7
-          overwrite: true
-
-  # security: web-ext and its dependency tree are third-party code, and they
-  # run when the linter does, whatever the install did. In the build job they
-  # ran beside ARTIFACT_DIR, so a compromised package in that tree could have
-  # rewritten the zips or the CLI tarball before the release job signed them.
-  # Here they get a copy of the Firefox build and nothing else: no secret, no
-  # write scope and nothing uploaded, and the release job, which needs this
-  # one, takes nothing from it.
-  lint-firefox:
-    name: Lint the Firefox package the way AMO does
-    needs: build
-    if: >-
-      github.event_name == 'release' ||
-      (github.event.workflow_run.conclusion == 'success' &&
-       github.event.workflow_run.event == 'push' &&
-       github.event.workflow_run.head_repository.full_name == github.repository)
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    # security: no Actions cache in any job of this workflow. It runs on
-    # workflow_run with the default branch's cache scope, so a write here
-    # would be read by the next CI run, and a read would put whatever an
-    # earlier job saved next to a credential.
-    cache-mode: none
-    permissions:
-      # The checkout, which the tag's tool tree is read from.
-      contents: read
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          # security: nothing here pushes with git, so no token stays behind in
-          # .git/config for a later step to read.
-          persist-credentials: false
-
-      - name: Resolve tag
-        id: vars
-        env:
-          # security: pass untrusted event fields in via env, never
-          # interpolate ${{ }} directly into the script body below --
-          # head_branch/tag_name reach here from the triggering event and
-          # a value containing shell metacharacters could otherwise break
-          # out of string context and execute as code (CodeQL
-          # actions/code-injection/critical). env-var substitution can't
-          # do that: the value is only ever read as a plain string.
-          EVENT_NAME: ${{ github.event_name }}
-          RELEASE_TAG_NAME: ${{ github.event.release.tag_name }}
-          WORKFLOW_RUN_HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
-          WORKFLOW_RUN_HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
-          WORKFLOW_RUN_PATH: ${{ github.event.workflow_run.path }}
-        run: |
-          set -euo pipefail
-          # workflow_run.head_branch is the tag for tag pushes -- NOT
-          # GITHUB_REF_NAME, which on a workflow_run-triggered job
-          # reflects this workflow file's own ref (the default branch,
-          # e.g. "main"), not the ref that triggered the upstream
-          # workflow. For the release: published trigger, the tag is
-          # in the event payload.
-          if [ "$EVENT_NAME" = "release" ]; then
-            TAG="$RELEASE_TAG_NAME"
-          else
-            TAG="$WORKFLOW_RUN_HEAD_BRANCH"
-          fi
-
-          # security: TAG names the release, the tarball and the artifacts,
-          # and is written to GITHUB_ENV and GITHUB_OUTPUT below. Both checks
-          # run before any of that. The pattern is anchored at both ends and
-          # its suffix class has no whitespace, quote or newline, so the value
-          # cannot add a line to either file (CodeQL actions/envvar-injection,
-          # actions/output-clobbering). The rev-parse makes it a tag that
-          # exists here, not a branch name that merely looks like one. The
-          # value is not printed until it has matched the pattern.
-          TAG_PATTERN='^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'
-          if [[ ! "$TAG" =~ $TAG_PATTERN ]]; then
-            echo "::error::The triggering ref is not a version tag (vX.Y.Z or vX.Y.Z-suffix); refusing to release it."
-            exit 1
-          fi
-          if ! git rev-parse --verify --quiet "refs/tags/${TAG}" >/dev/null; then
-            echo "::error::Tag ${TAG} does not exist in this repository; refusing to release it."
-            exit 1
-          fi
-
-          # security: on the workflow_run path, the tag must name the commit the
-          # Docker publish built, in the Docker publish workflow. workflow_run
-          # matches the upstream run by NAME, so a workflow file of another name
-          # on a branch of this repository called like a tag completes a
-          # matching push run; and a tag moved after its publish points at a
-          # commit no CI or publish run checked (v3.8.4 was published from two
-          # commits 30 minutes apart). The run's path can carry an @ref suffix,
-          # so only the part before it is compared. The checkout above is a
-          # snapshot, so every later `git archive "${TAG}"` reads the ref
-          # verified here.
-          if [ "$EVENT_NAME" = "workflow_run" ]; then
-            if [ "${WORKFLOW_RUN_PATH%%@*}" != ".github/workflows/docker-publish.yml" ]; then
-              echo "::error::The triggering run is not .github/workflows/docker-publish.yml; refusing to release from it."
-              exit 1
-            fi
-            TAG_COMMIT=$(git rev-parse "refs/tags/${TAG}^{commit}")
-            if [ "$TAG_COMMIT" != "$WORKFLOW_RUN_HEAD_SHA" ]; then
-              echo "::error::Tag ${TAG} points at ${TAG_COMMIT}, but the Docker publish built ${WORKFLOW_RUN_HEAD_SHA}: the tag moved after it was published. Refusing to release it."
-              exit 1
-            fi
-          fi
-
-          echo "TAG=${TAG}" >> "$GITHUB_ENV"
-          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
-          echo "Workflow: $EVENT_NAME"
-
-      - name: Setup Node.js
-        # Same pin as ci.yml, read from the same file.
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: .nvmrc
-          # security: see the same line in the publish-npm job. Nothing is
-          # restored here, and nothing is saved.
-          package-manager-cache: false
-
-      - name: Download the Firefox build
-        # The one thing this job takes from the build job, and an artifact
-        # the release job never downloads.
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: firefox-build
-          path: ${{ runner.temp }}/dist-firefox
-
-      - name: Lint the Firefox package the way AMO does
-        # release: the package the stores receive, linted by the tool AMO's
-        # own review runs. web-ext is installed from the TAG's
-        # .github/tools/web-ext, with the report script, by git archive, the
-        # way the extension itself is, so the lint a release runs is the one
-        # the tag was reviewed with. An older tag has no such directory, and
-        # a release rebuilt from one is not held to a check it never had.
-        # --ignore-scripts, as in ci.yml: nothing in that tree needs to run
-        # code to install (tests/repo/package-deps-guard.test.ts). Errors
-        # fail, and the release job waits for this one; warnings go to the
-        # job summary.
-        env:
-          TAG: ${{ steps.vars.outputs.tag }}
-        run: |
-          set -euo pipefail
-          if ! git cat-file -e "${TAG}:.github/tools/web-ext/package-lock.json" 2> /dev/null; then
-            echo "::notice::${TAG} has no .github/tools/web-ext, so there is no web-ext lint for it."
-            exit 0
-          fi
-          TOOL_DIR="${RUNNER_TEMP}/web-ext-tool"
-          rm -rf "${TOOL_DIR}"
-          mkdir -p "${TOOL_DIR}"
-          git archive "${TAG}" -- .github/tools/web-ext scripts/ci/web-ext-lint-report.mjs | tar -x -C "${TOOL_DIR}"
-          cd "${TOOL_DIR}/.github/tools/web-ext"
-          npm ci --ignore-scripts --no-audit --no-fund
-          npx --no-install web-ext lint \
-            --source-dir "${RUNNER_TEMP}/dist-firefox" \
-            --output json > "${RUNNER_TEMP}/web-ext-lint.json" || true
-          node "${TOOL_DIR}/scripts/ci/web-ext-lint-report.mjs" \
-            "${RUNNER_TEMP}/web-ext-lint.json" lint-exceptions.json
-
   release:
     name: Sign and attach the release
-    needs: [build, lint-firefox]
+    needs: gate
     if: >-
       github.event_name == 'release' ||
       (github.event.workflow_run.conclusion == 'success' &&
@@ -858,34 +353,6 @@ jobs:
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
           echo "Workflow: $EVENT_NAME"
 
-      - name: Read the package versions from the tag
-        # security: from the tag's own tree, not from an output of the build
-        # job. These name the files this job attaches, and anything the build
-        # job computes after `npm ci` is something package code could set.
-        env:
-          TAG: ${{ steps.vars.outputs.tag }}
-        run: |
-          set -euo pipefail
-          VERSION_PATTERN='^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'
-          EXT_VERSION=$(git show "${TAG}:extension/package.json" | jq -r .version)
-          CLI_VERSION=$(git show "${TAG}:cli/package.json" | jq -r .version)
-          for v in "${EXT_VERSION}" "${CLI_VERSION}"; do
-            if [[ ! "$v" =~ $VERSION_PATTERN ]]; then
-              echo "::error::A package version in ${TAG} is not a plain version number; refusing to name release files after it."
-              exit 1
-            fi
-          done
-          echo "EXT_VERSION=${EXT_VERSION}" >> "$GITHUB_ENV"
-          echo "CLI_VERSION=${CLI_VERSION}" >> "$GITHUB_ENV"
-
-      - name: Download the built artifacts
-        # From this run's build job, into its own directory: the next steps
-        # copy out only the files they expect.
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: release-build
-          path: ${{ runner.temp }}/release-build
-
       - name: Download image SBOM (with retry)
         id: sbom_download
         # release: if the user publishes the release while docker-publish
@@ -940,23 +407,6 @@ jobs:
           ARTIFACT_DIR="${RUNNER_TEMP}/release-artifacts"
           mkdir -p "${ARTIFACT_DIR}"
 
-          # security: by exact name, and a missing file stops the job. A glob
-          # here would sum, sign and attach whatever else the build job put
-          # in its artifact.
-          BUILD_DIR="${RUNNER_TEMP}/release-build"
-          for f in \
-            "vulnradar-chrome-v${EXT_VERSION}.zip" \
-            "vulnradar-firefox-v${EXT_VERSION}.zip" \
-            "vulnradar-extension-v${EXT_VERSION}-source.zip" \
-            "vulnradar-extension-v${EXT_VERSION}.sbom.cdx.json" \
-            "vulnradar-cli-v${CLI_VERSION}.tgz"; do
-            if [ ! -f "${BUILD_DIR}/$f" ]; then
-              echo "::error::The build job's artifact has no $f."
-              exit 1
-            fi
-            cp "${BUILD_DIR}/$f" "${ARTIFACT_DIR}/"
-          done
-
           # git archive must run while cwd is still inside the checkout
           # (this step runs before any `cd` away from it) -- writing
           # straight into ARTIFACT_DIR via an absolute -o path, rather
@@ -977,8 +427,7 @@ jobs:
           # Build the SHA256SUMS file. If the SBOM is missing
           # (release: published fired before docker-publish uploaded
           # it), the user can re-run this job after docker-publish
-          # completes and the SHA256SUMS will be regenerated. *.zip
-          # covers the extension packages copied in above.
+          # completes and the SHA256SUMS will be regenerated.
           #
           # infra: nullglob so a pattern with no matches (e.g. *.cdx.json
           # when the SBOM download above didn't find anything) expands to
@@ -987,9 +436,7 @@ jobs:
           # and with pipefail that silently kills this whole step (the
           # old `2>/dev/null` hid the message but not the exit code).
           shopt -s nullglob
-          # *.tgz is the CLI: npm pack emits that extension, not .tar.gz, so
-          # without it the tarball would ship unverifiable.
-          SUM_FILES=(*.tar.gz *.tgz *.zip *.cdx.json)
+          SUM_FILES=(*.tar.gz *.cdx.json)
           shopt -u nullglob
           sha256sum "${SUM_FILES[@]}" | sort -k2 > sha256sums.txt
           cat sha256sums.txt
@@ -1011,8 +458,8 @@ jobs:
           # attacker who could alter release assets would simply alter too.
           # A signed sums file is the anchor that makes the checksum check
           # mean something on its own: verify this bundle, then trust every
-          # hash in the file, including the extension zips and the SBOMs
-          # which are not individually signed.
+          # hash in the file, including the image SBOM, which is not
+          # individually signed.
           cosign sign-blob --yes \
             --bundle "sha256sums.txt.cert" \
             "sha256sums.txt"
@@ -1051,11 +498,6 @@ jobs:
           for f in \
             "vulnradar-${TAG}.tar.gz" \
             "vulnradar-${TAG}.tar.gz.cert" \
-            "vulnradar-chrome-v${EXT_VERSION}.zip" \
-            "vulnradar-firefox-v${EXT_VERSION}.zip" \
-            "vulnradar-extension-v${EXT_VERSION}-source.zip" \
-            "vulnradar-extension-v${EXT_VERSION}.sbom.cdx.json" \
-            "vulnradar-cli-v${CLI_VERSION}.tgz" \
             "sha256sums.txt" \
             "sha256sums.txt.cert"; do
             if [ -f "$f" ]; then
@@ -1166,215 +608,3 @@ jobs:
           echo "Trigger: ${EVENT_NAME}"
           echo "Artifacts:"
           cat files.txt
-
-  publish-npm:
-    name: Publish the CLI to npm
-    needs: release
-    if: >-
-      github.event_name == 'release' ||
-      (github.event.workflow_run.conclusion == 'success' &&
-       github.event.workflow_run.event == 'push' &&
-       github.event.workflow_run.head_repository.full_name == github.repository)
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    # security: no Actions cache in any job of this workflow. It runs on
-    # workflow_run with the default branch's cache scope, so a write here
-    # would be read by the next CI run, and a read would put whatever an
-    # earlier job saved next to a credential.
-    cache-mode: none
-    permissions:
-      contents: read
-      # The only credential trusted publishing uses.
-      id-token: write
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          # security: nothing here pushes with git, so no token stays behind in
-          # .git/config for a later step to read.
-          persist-credentials: false
-
-      - name: Resolve tag
-        id: vars
-        env:
-          # security: pass untrusted event fields in via env, never
-          # interpolate ${{ }} directly into the script body below --
-          # head_branch/tag_name reach here from the triggering event and
-          # a value containing shell metacharacters could otherwise break
-          # out of string context and execute as code (CodeQL
-          # actions/code-injection/critical). env-var substitution can't
-          # do that: the value is only ever read as a plain string.
-          EVENT_NAME: ${{ github.event_name }}
-          RELEASE_TAG_NAME: ${{ github.event.release.tag_name }}
-          WORKFLOW_RUN_HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
-          WORKFLOW_RUN_HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
-          WORKFLOW_RUN_PATH: ${{ github.event.workflow_run.path }}
-        run: |
-          set -euo pipefail
-          # workflow_run.head_branch is the tag for tag pushes -- NOT
-          # GITHUB_REF_NAME, which on a workflow_run-triggered job
-          # reflects this workflow file's own ref (the default branch,
-          # e.g. "main"), not the ref that triggered the upstream
-          # workflow. For the release: published trigger, the tag is
-          # in the event payload.
-          if [ "$EVENT_NAME" = "release" ]; then
-            TAG="$RELEASE_TAG_NAME"
-          else
-            TAG="$WORKFLOW_RUN_HEAD_BRANCH"
-          fi
-
-          # security: TAG names the release, the tarball and the artifacts,
-          # and is written to GITHUB_ENV and GITHUB_OUTPUT below. Both checks
-          # run before any of that. The pattern is anchored at both ends and
-          # its suffix class has no whitespace, quote or newline, so the value
-          # cannot add a line to either file (CodeQL actions/envvar-injection,
-          # actions/output-clobbering). The rev-parse makes it a tag that
-          # exists here, not a branch name that merely looks like one. The
-          # value is not printed until it has matched the pattern.
-          TAG_PATTERN='^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'
-          if [[ ! "$TAG" =~ $TAG_PATTERN ]]; then
-            echo "::error::The triggering ref is not a version tag (vX.Y.Z or vX.Y.Z-suffix); refusing to release it."
-            exit 1
-          fi
-          if ! git rev-parse --verify --quiet "refs/tags/${TAG}" >/dev/null; then
-            echo "::error::Tag ${TAG} does not exist in this repository; refusing to release it."
-            exit 1
-          fi
-
-          # security: on the workflow_run path, the tag must name the commit the
-          # Docker publish built, in the Docker publish workflow. workflow_run
-          # matches the upstream run by NAME, so a workflow file of another name
-          # on a branch of this repository called like a tag completes a
-          # matching push run; and a tag moved after its publish points at a
-          # commit no CI or publish run checked (v3.8.4 was published from two
-          # commits 30 minutes apart). The run's path can carry an @ref suffix,
-          # so only the part before it is compared. The checkout above is a
-          # snapshot, so every later `git archive "${TAG}"` reads the ref
-          # verified here.
-          if [ "$EVENT_NAME" = "workflow_run" ]; then
-            if [ "${WORKFLOW_RUN_PATH%%@*}" != ".github/workflows/docker-publish.yml" ]; then
-              echo "::error::The triggering run is not .github/workflows/docker-publish.yml; refusing to release from it."
-              exit 1
-            fi
-            TAG_COMMIT=$(git rev-parse "refs/tags/${TAG}^{commit}")
-            if [ "$TAG_COMMIT" != "$WORKFLOW_RUN_HEAD_SHA" ]; then
-              echo "::error::Tag ${TAG} points at ${TAG_COMMIT}, but the Docker publish built ${WORKFLOW_RUN_HEAD_SHA}: the tag moved after it was published. Refusing to release it."
-              exit 1
-            fi
-          fi
-
-          echo "TAG=${TAG}" >> "$GITHUB_ENV"
-          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
-          echo "Workflow: $EVENT_NAME"
-
-      - name: Setup Node.js
-        # Same pin as ci.yml. registry-url points npm at the public registry
-        # for the publish step. It writes an .npmrc whose token is a
-        # placeholder; trusted publishing replaces it with an OIDC exchange,
-        # so no registry credential exists in this workflow.
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: .nvmrc
-          registry-url: "https://registry.npmjs.org"
-          # security: setup-node restores ~/.npm by itself when package.json
-          # names a packageManager, which ours does, under a key made from the
-          # root lockfile alone. That is the same key every `npm ci` in ci.yml
-          # saves under with install scripts on, so a poisoned package there
-          # could plant a doctored npm in the cache, and the next step installs
-          # npm in the one job holding the OIDC token.
-          package-manager-cache: false
-
-      - name: Install npm 11.21.1
-        # Trusted publishing (OIDC, no stored token) is only implemented from
-        # npm 11.5.1. The npm bundled with the pinned Node 22 is 10.x, which
-        # would look for a token this workflow does not have and fail with
-        # ENEEDAUTH, so a newer npm is installed first and its version is
-        # asserted rather than assumed: a registry hiccup that leaves the old
-        # one in place fails here with a readable message instead of at
-        # publish time.
-        #
-        # In a job of its own after the release is attached: a release page
-        # must never be held back by a registry problem.
-        #
-        # Skipped for prerelease tags (v4.0.0-rc.1), which "Find or create
-        # GitHub release" also marks as prereleases: a release candidate must
-        # not move the `latest` tag on npm. Skipped for v1 to v3 tags too, see
-        # the publish step.
-        #
-        # An exact version, like every other tool the release runs: this job
-        # publishes with provenance and holds the OIDC token to do it, so a
-        # floating range would let a new npm release run here unreviewed, and
-        # it is the one package this job installs. Dependabot does not see this
-        # line; raise it by hand, and never below 11.5.1.
-        if: ${{ !contains(steps.vars.outputs.tag, '-') && !startsWith(steps.vars.outputs.tag, 'v1.') && !startsWith(steps.vars.outputs.tag, 'v2.') && !startsWith(steps.vars.outputs.tag, 'v3.') }}
-        run: |
-          set -euo pipefail
-          npm install --global "npm@11.21.1"
-          NPM_VERSION=$(npm --version)
-          echo "npm ${NPM_VERSION}"
-          if [ "$(printf '%s\n' 11.5.1 "${NPM_VERSION}" | sort -V | head -n1)" != "11.5.1" ]; then
-            echo "::error::npm ${NPM_VERSION} is older than 11.5.1, the first version that can publish with trusted publishing."
-            exit 1
-          fi
-
-      - name: Publish the CLI to npm
-        # Trusted publishing: npmjs.com trusts this workflow (release.yml in
-        # this repository) to publish the package `vulnradar`, and the OIDC
-        # token the job's `id-token: write` permission mints is the only
-        # credential. There is no NPM_TOKEN secret to leak or rotate, and
-        # --provenance attaches a signed statement of which commit and
-        # workflow built the tarball. The owner registers the Trusted
-        # Publisher once on npmjs.com (package settings, repository
-        # VulnRadar/vulnradar.dev, workflow release.yml); until then this
-        # step fails and everything above it has already shipped.
-        #
-        # security: extracted here from the tag rather than taken from the
-        # build job's artifact. That artifact has been on a runner where
-        # package code ran, and this job's token signs what it publishes. The
-        # CLI has no dependencies, so nothing is installed to do this.
-        #
-        # If npm ever rejects provenance for a run started by workflow_run,
-        # drop that path for this job only (publish on release: published) and
-        # keep the same guard on it.
-        #
-        # Published from the tag's cli/, the same tree "Pack the CLI tarball"
-        # packed, and only when that exact version is not on the registry yet,
-        # so a re-run, or the second of the two triggers, is a no-op. Only a
-        # 404 counts as "not published": a network error or a 5xx must stop
-        # the job instead of being read as permission to publish. The output
-        # of `npm view` and its diagnostics are kept apart, so a warning npm
-        # prints next to a version that IS published cannot make that version
-        # look absent and send the job into a publish that the registry
-        # would refuse.
-        #
-        # Never for a v1 to v3 tag. A release run always uses main's copy of
-        # this workflow, and a 3.9.x patch is cut from the 3.9.1 tag, whose
-        # cli/package.json already says 0.2.0, a number npm has never seen: the
-        # patch would publish the old CLI as 0.2.0 and the 4.0.0 CLI, with its
-        # new exit codes, could never have it.
-        if: ${{ !contains(steps.vars.outputs.tag, '-') && !startsWith(steps.vars.outputs.tag, 'v1.') && !startsWith(steps.vars.outputs.tag, 'v2.') && !startsWith(steps.vars.outputs.tag, 'v3.') }}
-        env:
-          TAG: ${{ steps.vars.outputs.tag }}
-        run: |
-          set -euo pipefail
-          CLI_DIR="${RUNNER_TEMP}/cli-src"
-          mkdir -p "${CLI_DIR}"
-          git archive "${TAG}" -- cli | tar -x -C "${CLI_DIR}"
-          cd "${RUNNER_TEMP}/cli-src/cli"
-          CLI_VERSION=$(node -p "require('./package.json').version")
-          VIEW_ERR=$(mktemp)
-          VIEW=$(npm view "vulnradar@${CLI_VERSION}" version 2>"${VIEW_ERR}") && STATUS=0 || STATUS=$?
-          if [ "${STATUS}" -eq 0 ] && [ "${VIEW}" = "${CLI_VERSION}" ]; then
-            echo "vulnradar@${CLI_VERSION} is already on npm; nothing to publish."
-            exit 0
-          fi
-          if [ "${STATUS}" -ne 0 ] && ! grep -q "E404" "${VIEW_ERR}"; then
-            echo "::error::Could not tell whether vulnradar@${CLI_VERSION} is on npm: $(tr '\n' ' ' < "${VIEW_ERR}")"
-            exit 1
-          fi
-          # --ignore-scripts: cli/ declares no lifecycle scripts
-          # (tests/repo/release-npm-publish.test.ts), and none may run in the
-          # job that holds the OIDC token.
-          npm publish --ignore-scripts --provenance --access public

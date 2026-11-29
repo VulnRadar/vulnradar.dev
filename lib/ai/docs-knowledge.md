@@ -2202,13 +2202,10 @@ instrumentation.ts (server startup only)
 On push to main / PR (.github/workflows/ci.yml)
   ├── Lint (Oxlint, then ESLint 10 with the flat config in eslint.config.mjs, then prettier --check)
   ├── Typecheck (tsc --noEmit, npm audit, the build:knowledge diff)
-  ├── Test (vitest run --coverage, then the CLI tests)
-  ├── CLI (Linux, macOS and Windows, each on Node 22.12.0, the pinned version and the current LTS: npm test, then the packed tarball installed and run)
+  ├── Test (vitest run --coverage)
   ├── Integration (tests/integration against a real PostgreSQL)
-  ├── Extension (typecheck, format check, build and package)
   ├── Build (next build)
   ├── Self-host smoke test (builds the image, boots it on an empty database, self-scans every published route)
-  ├── Package versions (pull requests only, report-only: a CLI or extension change without a version bump)
   ├── Scan gate action (runs .github/actions/scan-gate on Linux, macOS and Windows against a stand-in API on loopback)
   ├── Dependency review (pull requests only: a dependency the change adds with a high or critical advisory)
   ├── Secret scan (gitleaks over the commits the change adds, redacted)
@@ -2680,9 +2677,9 @@ with a raw request. Authentication is the same Bearer API key.
 - The vulnradar CLI wraps the scan API: it starts a scan, polls until it finishes, prints a summary, and exits non-zero when the finding counts go over the limits you set. That exit code is the whole point: drop it into a pipeline step and a regression fails the build.
 - The CLI is on npm as vulnradar. npx needs no install at all, which is usually what you want in CI:
 - For a permanent command on your PATH:
-- It needs Node 22.12 or newer ( cli/package.json declares engines.node >=22.12.0, the first Node 22 release where the JSON import it reads its own version with is stable), and has no dependencies of its own.
+- It needs Node 22.12 or newer ( its package.json declares engines.node >=22.12.0, the first Node 22 release where the JSON import it reads its own version with is stable), and has no dependencies of its own.
 - Only needed to work on the CLI itself, or to run a change that is not released yet:
-- Or run the entrypoint directly with node cli/vulnradar.mjs scan <url>, no install at all.
+- Or run the entrypoint directly with node vulnradar.mjs scan <url>, no install at all.
 - Pass your key with --api-key or the VULNRADAR_TOKEN environment variable. Create the key under Profile > Developer > API Keys. Prefer the variable in CI so the key never lands in shell history or logs. --api-base has the same env form, VULNRADAR_API_BASE, so a self-hosted CI does not repeat the flag on every invocation. An explicit flag beats the variable in both cases.
 - A site with two high findings and a limit of zero. The scan prints one line each time it moves on, then the counts. The reason it failed goes to stderr, and the exit code is what a pipeline reads:
 - A report that cannot be fetched or written fails the run with 2, but never hides a failed gate: that still exits 1. An incomplete scan ( 3) outranks a failed report.
@@ -2695,7 +2692,7 @@ VULNRADAR_TOKEN=vr_live_... npx vulnradar scan https://example.com --max-high 0
 
 ```text
 git clone https://github.com/<value>.git
-cd vulnradar.dev/cli
+cd vulnradar-cli
 npm install -g .
 ```
 

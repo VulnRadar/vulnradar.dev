@@ -12,7 +12,24 @@ import {
   startMockApi,
   statusBody,
 } from "../fixtures/scan-gate/mock-api.mjs";
-import { gateCounts, hasSummary } from "../../cli/lib.mjs";
+
+/** Open findings by severity, the counts the gates judge. */
+function openCounts(result: { findings?: unknown[] }) {
+  const open = (result.findings ?? []).filter(
+    (f): f is { severity: string; suppressed?: boolean } =>
+      typeof f === "object" &&
+      f !== null &&
+      (f as { suppressed?: unknown }).suppressed !== true,
+  );
+  const of = (severity: string) =>
+    open.filter((f) => f.severity === severity).length;
+  return {
+    critical: of("critical"),
+    high: of("high"),
+    medium: of("medium"),
+    total: open.length,
+  };
+}
 
 /**
  * ci.yml's Scan gate action job runs the action against
@@ -104,15 +121,14 @@ describe("the stand-in API", () => {
     expect(status.code).toBe(200);
     const body = JSON.parse(status.body);
     expect(body.status).toBe("completed");
-    expect(hasSummary(body.result)).toBe(true);
-    expect(gateCounts(body.result, { includeSuppressed: false })).toMatchObject(
-      {
-        critical: 0,
-        high: 0,
-        medium: 0,
-        total: 0,
-      },
-    );
+    expect(typeof body.result.summary).toBe("object");
+    expect(Array.isArray(body.result.summary)).toBe(false);
+    expect(openCounts(body.result)).toEqual({
+      critical: 0,
+      high: 0,
+      medium: 0,
+      total: 0,
+    });
   });
 
   it("answers a failing round trip with 2 critical and 1 high", async () => {
@@ -121,14 +137,12 @@ describe("the stand-in API", () => {
     const { scanId } = JSON.parse(start.body);
     const status = await poll(scanId);
     const body = JSON.parse(status.body);
-    expect(gateCounts(body.result, { includeSuppressed: false })).toMatchObject(
-      {
-        critical: 2,
-        high: 1,
-        medium: 0,
-        total: 3,
-      },
-    );
+    expect(openCounts(body.result)).toEqual({
+      critical: 2,
+      high: 1,
+      medium: 0,
+      total: 3,
+    });
   });
 
   it("serves the SARIF report the action downloads by default", async () => {

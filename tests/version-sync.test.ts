@@ -28,13 +28,9 @@ import { CHANGELOG } from "@/lib/changelog/data";
  * each other, so the file the release process actually bumps is the source of
  * truth and the others follow it.
  *
- * The CLI (cli/package.json) and the extension (extension/package.json and
- * its manifests) are NOT checked here, and that is correct: they are
- * separately shippable products on their own version lines, the release
- * workflow reads each package.json independently to name its artifacts, and
- * the extension reads its own version live from
- * browser.runtime.getManifest(). Tying them to the app version would be
- * inventing a constraint the product does not have.
+ * The CLI and the browser extension are NOT checked here: they are separate
+ * products on their own version lines, released from their own repositories
+ * (VulnRadar/vulnradar-cli and VulnRadar/vulnradar-extension).
  */
 
 const ROOT = path.resolve(__dirname, "..");

@@ -8,9 +8,9 @@
  * decides the redirect notice stored on every result). ref: AUDIT-013#cov-18
  *
  * The cases are written as tables because the browser extension keeps its own
- * copy of classifyScanTarget (extension/src/lib/scan-target.ts, exercised by
- * tests/extension/pure-modules.test.ts). Keeping both suites' inputs in the
- * same shape is what makes a divergence between the two copies visible.
+ * copy of classifyScanTarget (src/lib/scan-target.ts in
+ * VulnRadar/vulnradar-extension). Keeping both suites' inputs in the same
+ * shape is what makes a divergence between the two copies visible.
  */
 
 import { describe, it, expect } from "vitest";

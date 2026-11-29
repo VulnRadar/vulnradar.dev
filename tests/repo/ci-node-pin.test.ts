@@ -91,7 +91,11 @@ const NODE_WORKFLOWS = readdirSync(path.join(ROOT, ".github", "workflows"))
 
 it("finds the workflows that set up Node", () => {
   expect(NODE_WORKFLOWS).toEqual(
-    expect.arrayContaining(["ci.yml", "release.yml", "spike-api-rewrite.yml"]),
+    expect.arrayContaining([
+      "ci.yml",
+      "scheduled.yml",
+      "spike-api-rewrite.yml",
+    ]),
   );
 });
 
@@ -118,32 +122,15 @@ describe.each(NODE_WORKFLOWS)("%s", (file) => {
     }
   });
 
-  it("names a Node version only in the CLI matrix, the one place that proves a range", () => {
-    // The CLI job tests the range the package publishes, not the image's
-    // runtime, so it needs more than one Node. Its `pinned` leg leaves the
-    // version empty so setup-node falls back to .nvmrc, and the `floor` leg
-    // is the engines floor, so the range it proves is the range
-    // cli/package.json claims. Every other job keeps .nvmrc and nothing else.
+  it("names a Node version in no job", () => {
+    // Every job runs on the image's Node, read from .nvmrc. The one job that
+    // named versions was the CLI matrix, which proved the range the CLI
+    // publishes, and it left this repository with the CLI.
     for (const job of jobsOf(workflow)) {
       for (const step of job.steps) {
         if (!/uses:\s*actions\/setup-node@/.test(step.code)) continue;
         const named = /^\s+node-version:\s*(.+?)\s*$/m.exec(step.code)?.[1];
-        if (job.id !== "cli-matrix") {
-          expect(named, `${file} ${job.id} names a Node version`).toBe(
-            undefined,
-          );
-          continue;
-        }
-        expect(named).toBe("${{ matrix.version }}");
-        const floor = /^>=(\d+[.]\d+[.]\d+)$/.exec(
-          JSON.parse(read("cli/package.json")).engines.node,
-        )?.[1];
-        expect(
-          floor,
-          "cli/package.json engines.node is >=<exact patch>",
-        ).toEqual(expect.any(String));
-        expect(job.strategy).toMatch(/^\s+version: ""\s*$/m);
-        expect(job.strategy).toContain(`version: "${floor}"`);
+        expect(named, `${file} ${job.id} names a Node version`).toBe(undefined);
       }
     }
   });

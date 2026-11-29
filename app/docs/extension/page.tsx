@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { ExternalLink } from "lucide-react";
 import {
   APP_NAME,
-  APP_REPO,
+  EXTENSION_REPO,
   ROUTES,
   TOTAL_CHECKS_LABEL,
   CHROME_WEB_STORE_URL,
@@ -162,7 +162,7 @@ export default function ExtensionPage() {
           <p>
             Working on the extension, or want to run an unreleased build? The{" "}
             <a
-              href={`https://github.com/${APP_REPO}/tree/main/extension`}
+              href={`https://github.com/${EXTENSION_REPO}`}
               target="_blank"
               rel="noopener noreferrer"
             >
@@ -451,15 +451,15 @@ export default function ExtensionPage() {
             yourself.
           </li>
           <li>
-            Fully open source, same license as the rest of {APP_NAME}. Read the
-            extension's source in the{" "}
+            Fully open source, same license as the rest of {APP_NAME}. Read its
+            source in the{" "}
             <a
-              href={`https://github.com/${APP_REPO}/tree/main/extension`}
+              href={`https://github.com/${EXTENSION_REPO}`}
               className="text-primary underline-offset-2 hover:underline"
               target="_blank"
               rel="noopener noreferrer"
             >
-              extension folder of the GitHub repository
+              extension's own GitHub repository
             </a>
             .
           </li>

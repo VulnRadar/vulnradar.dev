@@ -31,7 +31,9 @@ install. GPL-3.0 and self-hostable.
   disclosure, client-side risks, supply chain exposure, and common
   AI-generated code antipatterns
 - **A CLI and a GitHub Action** that poll a scan to completion and exit
-  non-zero when findings cross a threshold you set
+  non-zero when findings cross a threshold you set. The CLI is published to
+  npm as `vulnradar` from its own repository,
+  [VulnRadar/vulnradar-cli](https://github.com/VulnRadar/vulnradar-cli)
 - **A self-updating embed badge**: generate it once and it always shows that
   URL's most recent completed scan, with no new embed code to paste
 - **Scan diffing and shareable report links**, so a fix can be shown to have
@@ -44,7 +46,9 @@ install. GPL-3.0 and self-hostable.
   person without a second API call
 - **Exports** to PDF, JSON, CSV, SARIF, Markdown, or a compliance crosswalk, so
   findings go into the tool your team already uses
-- **A browser extension** for Chrome and Firefox that scans the tab you are on
+- **A browser extension** for Chrome and Firefox that scans the tab you are on,
+  developed in its own repository,
+  [VulnRadar/vulnradar-extension](https://github.com/VulnRadar/vulnradar-extension)
 - **Runs on your own hardware** under GPL-3.0, with no telemetry. Besides the
   integrations you configure (SMTP, Stripe, OAuth, an AI provider, Browserbase),
   it asks the GitHub releases API for the latest version and each scan queries

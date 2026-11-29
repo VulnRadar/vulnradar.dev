@@ -4,8 +4,8 @@
 //
 // A committed file rather than a readdir in the page, because the page cannot
 // do it itself: the docs layouts read the CSP nonce, so the page renders per
-// request, and the published image carries no app/, components/, tests/ or
-// extension/ to list. tests/app/docs/architecture-where-things-live.test.ts
+// request, and the published image carries no app/, components/ or tests/ to
+// list. tests/app/docs/architecture-where-things-live.test.ts
 // fails when the committed list and the checkout disagree.
 //
 // Run: `node scripts/docs/generate-repo-dirs.mjs`

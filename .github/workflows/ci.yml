@@ -11,10 +11,10 @@ name: CI
 # claim they blocked merges, which was never true.
 #
 # To make them real, add a ruleset on `main` requiring the Lint, Typecheck,
-# Test, Integration, Extension, Build, Self-host smoke test, Dependency review,
-# Secret scan, Workflow and Dockerfile lint, CLI and Scan gate action check
-# names, plus a code-owner review, and blocking force pushes.
-# .github/rulesets/main.json is that ruleset, listing exactly those twelve
+# Test, Integration, Build, Self-host smoke test, Dependency review, Secret
+# scan, Workflow and Dockerfile lint and Scan gate action check names, plus a
+# code-owner review, and blocking force pushes.
+# .github/rulesets/main.json is that ruleset, listing exactly those ten
 # names, ready to import under Settings > Rules > Rulesets > New ruleset >
 # Import a ruleset; it lives in the repository so the configuration is
 # reviewable here rather than only in the web UI. Two things to know before
@@ -39,9 +39,8 @@ on:
   pull_request:
     branches: [main]
   # A merge queue builds the merge result and asks for these checks before it
-  # lands. Every job runs on it except Dependency review and Package versions,
-  # which are skipped by their `if:` (a skipped job reports success to a
-  # required check).
+  # lands. Every job runs on it except Dependency review, which is skipped by
+  # its `if:` (a skipped job reports success to a required check).
   merge_group:
     types: [checks_requested]
   workflow_dispatch:
@@ -297,124 +296,6 @@ jobs:
       - name: Run unit tests with coverage
         run: npm run test:coverage
 
-      # The CLI (cli/) is a standalone, dependency-free Node package excluded
-      # from the app's tsc/eslint/vitest, so its node:test suite runs here.
-      # `npm test` rather than a bare `node --test` so the package's own
-      # script (which turns on --experimental-test-coverage) is what runs:
-      # the CLI's tested fraction used to be simply unknown.
-      - name: Run CLI tests
-        run: npm test
-        working-directory: cli
-
-  # The CLI claims every Node from the engines floor up and ships for three
-  # operating systems, and until this job it was only ever run on Linux, on
-  # the one Node the image carries. Each leg runs the suite, then installs the
-  # tarball `npm pack` produces into an empty project and runs the binary the
-  # way a user does, so a file missing from `files` or a Windows shim that
-  # cannot start Node fails here and not on a user's machine. The suite's
-  # server is a stand-in on 127.0.0.1, so nothing leaves the runner.
-  #
-  # The `pinned` leg reads .nvmrc (an empty `version` falls back to it), the
-  # `floor` leg is the lowest Node cli/package.json promises, and `lts` is
-  # whatever the newest long-term-support line is today, which changes about
-  # once a year and is the point of it. tests/repo/ci-node-pin.test.ts lets
-  # this job, and only this one, name a Node version, and tests/repo/
-  # cli-package.test.ts holds `floor` equal to the package's engines.
-  cli-matrix:
-    name: CLI on ${{ matrix.os }}, Node ${{ matrix.node }}
-    runs-on: ${{ matrix.os }}
-    # The suite took 146 s on a loaded Windows machine.
-    timeout-minutes: 15
-    permissions:
-      contents: read
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
-        node: [pinned, floor, lts]
-        include:
-          - node: pinned
-            version: ""
-          - node: floor
-            version: "22.12.0"
-          - node: lts
-            version: "lts/*"
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: .nvmrc
-          node-version: ${{ matrix.version }}
-          # The CLI has no dependencies and no lockfile to key a cache on.
-          package-manager-cache: false
-
-      - name: Run the CLI tests
-        run: npm test
-        working-directory: cli
-
-      - name: Install the packed CLI and run it
-        shell: bash
-        run: |
-          set -euo pipefail
-          version=$(node -p "require('./cli/package.json').version")
-
-          cd cli
-          # The tarball holds exactly what `files` lists, plus package.json.
-          npm pack --dry-run --json --ignore-scripts | node -e "
-            const fs = require('node:fs');
-            const packed = JSON.parse(fs.readFileSync(0, 'utf8'))[0].files.map((f) => f.path).sort();
-            const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
-            const wanted = [...pkg.files, 'package.json'].sort();
-            if (JSON.stringify(packed) !== JSON.stringify(wanted)) {
-              console.log('::error::npm pack lists ' + packed.join(', ') + ' but package.json files plus package.json is ' + wanted.join(', '));
-              process.exit(1);
-            }
-            console.log('the tarball holds ' + packed.join(', '));
-          "
-
-          tarball=$(npm pack --ignore-scripts --json --pack-destination "$RUNNER_TEMP" | node -p "JSON.parse(require('node:fs').readFileSync(0, 'utf8'))[0].filename")
-          consumer="$RUNNER_TEMP/vr-cli-consumer"
-          rm -rf "$consumer"
-          mkdir -p "$consumer"
-          cd "$consumer"
-          npm init -y > /dev/null
-          npm install --ignore-scripts --no-audit --no-fund "../$tarball"
-
-          # Through npx, so the Windows .cmd shim is what starts Node.
-          got=$(npx --no-install vulnradar --version | tr -d '[:cntrl:]')
-          if [ "$got" != "$version" ]; then
-            echo "::error::The installed CLI printed '$got' for --version, cli/package.json says '$version'."
-            exit 1
-          fi
-          npx --no-install vulnradar --help > /dev/null
-          echo "The installed CLI ${got} starts and prints its help."
-
-  # The one check name the ruleset can require. Matrix leg names change
-  # whenever the matrix does; this one does not.
-  cli:
-    name: CLI
-    needs: [cli-matrix]
-    if: always()
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions: {}
-
-    steps:
-      - name: Every leg passed
-        env:
-          NEEDS_RESULT: ${{ needs.cli-matrix.result }}
-        run: |
-          if [ "$NEEDS_RESULT" != "success" ]; then
-            echo "::error::The CLI did not pass on every platform and Node version: ${NEEDS_RESULT}."
-            exit 1
-          fi
-
   # The only job that executes real SQL. tests/integration/ is excluded from
   # the root vitest config so `npm test` stays green without a database, which
   # means this job is the ONLY thing that runs it: nothing else in the repo
@@ -554,151 +435,6 @@ jobs:
             echo "::error::psql imported only $TABLES tables; the dump is not a usable backup."
             exit 1
           fi
-
-  extension:
-    name: Extension
-    runs-on: ubuntu-latest
-    # 10 before web-ext was installed and run.
-    timeout-minutes: 15
-    permissions:
-      contents: read
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          # security: nothing in this job pushes with git, so no token stays
-          # behind in .git/config for a later step or package script to read.
-          persist-credentials: false
-
-      - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: .nvmrc
-          cache: "npm"
-          cache-dependency-path: extension/package-lock.json
-
-      # The browser extension is a separate package (extension/) with its own
-      # deps, tsconfig, and build. It was previously not covered by CI at all,
-      # so a change that broke its typecheck, formatting, or build could land
-      # unnoticed. This job type-checks it, enforces formatting, and builds
-      # both the Chrome and Firefox targets.
-      - name: Guard the extension lockfile
-        # The same Windows trap the root lockfile is guarded against, which the
-        # extension had no equivalent check for. Its dev tree is now native-
-        # heavy - vite 8 pulls in rolldown and lightningcss, and sharp builds
-        # the icons - so a lockfile regenerated on Windows resolves only the
-        # win32 binaries. `npm ci` below still succeeds; `npm run build` then
-        # fails inside rolldown with a native-binding error that says nothing
-        # about lockfiles. CI goes red either way, so nothing ships broken -
-        # this just turns an afternoon of confusion into one line.
-        run: |
-          set -euo pipefail
-          missing=""
-          for pkg in @rolldown/binding-linux-x64-gnu lightningcss-linux-x64-gnu @img/sharp-linux-x64; do
-            grep -q "\"node_modules/${pkg}\"" package-lock.json || missing="${missing} ${pkg}"
-          done
-          if [ -n "${missing}" ]; then
-            echo "::error::extension/package-lock.json is missing Linux native bindings:${missing}. It was almost certainly regenerated on Windows. Graft the entries back rather than re-resolving."
-            exit 1
-          fi
-          echo "Extension lockfile carries the Linux native bindings."
-        working-directory: extension
-
-      - name: Install extension dependencies
-        run: npm ci
-        working-directory: extension
-
-      - name: Audit extension dependencies
-        # No `--omit=dev` here, unlike the root audit in the typecheck job.
-        # The extension has 2 runtime dependencies and 191 dev ones, and the
-        # dev tree (vite, rollup, esbuild, sharp, archiver) is what emits
-        # content.js, the script injected into every page the user visits.
-        # A compromised build dependency writes straight into a
-        # browser-privileged artifact shipped through the Chrome Web Store
-        # and AMO, so for this package the dev tree IS the shipped tree.
-        run: npm audit --audit-level=high
-        working-directory: extension
-
-      - name: Typecheck extension
-        run: npm run typecheck
-        working-directory: extension
-
-      - name: Check extension formatting
-        run: npm run format:check
-        working-directory: extension
-
-      - name: Build and package the extension
-        # `npm run build`, not build:chrome && build:firefox. Those two skip
-        # scripts/package.mjs and package-source.mjs, so the only step CI never
-        # ran was the one that produces the artifact actually uploaded to the
-        # Chrome Web Store and AMO -- and it was broken: archiver 8 dropped its
-        # default export, so the documented build command threw at module load
-        # while CI stayed green.
-        run: npm run build
-        working-directory: extension
-
-      - name: The packaged zips must exist and carry this version
-        # A build that emits no zip, or one labelled with a stale version, is
-        # a release that fails add-on review rather than a red CI run. Both
-        # halves matter: build:chrome followed by package would zip the other
-        # target's older dist under today's version number.
-        run: |
-          set -euo pipefail
-          VERSION=$(node -p 'require("./package.json").version')
-          for target in chrome firefox; do
-            zip="vulnradar-${target}-v${VERSION}.zip"
-            if [ ! -f "$zip" ]; then
-              echo "::error::missing $zip"
-              exit 1
-            fi
-            manifest=$(node -p "require('./dist-${target}/manifest.json').version")
-            if [ "$manifest" != "$VERSION" ]; then
-              echo "::error::dist-${target} manifest is $manifest, package.json is $VERSION"
-              exit 1
-            fi
-            echo "ok: $zip (manifest $manifest)"
-          done
-        working-directory: extension
-
-      - name: Check what the built extension asks for
-        # The permissions, the CSP, the icons, the two background shapes and
-        # the size of each store zip, read from what the build above emitted
-        # rather than from the templates. Any permission the built manifests
-        # request that extension/manifest/permissions.allowlist.json does not
-        # record fails here, and that file is CODEOWNERS-reviewed, so a new
-        # permission cannot arrive as a side effect of a feature. It also
-        # fails on a VulnRadar API key anywhere in either dist.
-        run: node scripts/verify-dist.mjs
-        working-directory: extension
-
-      - name: Lint the Firefox package the way AMO does
-        # web-ext is AMO's own linter. It runs from .github/tools/web-ext, a
-        # package of its own, so its tree never joins the one that emits
-        # content.js, and with --ignore-scripts because nothing in it needs to
-        # run code to install. Its exit code is not read: the report decides.
-        # Errors fail, warnings and notices go to the job summary, and a name
-        # in lint-exceptions.json that no longer matches an error fails too.
-        run: |
-          set -euo pipefail
-          npm ci --ignore-scripts --no-audit --no-fund
-          npx --no-install web-ext lint \
-            --source-dir "$GITHUB_WORKSPACE/extension/dist-firefox" \
-            --output json > "$RUNNER_TEMP/web-ext-lint.json" || true
-          node "$GITHUB_WORKSPACE/scripts/ci/web-ext-lint-report.mjs" \
-            "$RUNNER_TEMP/web-ext-lint.json" lint-exceptions.json
-        working-directory: .github/tools/web-ext
-
-      - name: Upload the store packages for review
-        # The exact zips this run built, for whoever reviews the pull request
-        # or submits to the stores: the Chrome and Firefox packages and the
-        # source archive AMO asks for.
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: extension-packages
-          path: extension/vulnradar-*.zip
-          retention-days: 7
-          if-no-files-found: error
 
   build:
     name: Build
@@ -1162,40 +898,6 @@ jobs:
         if: failure()
         run: docker logs vr-smoke || true
 
-  # Report-only, and not in the ruleset: every pull request that touches the
-  # CLI would warn until the CLI is bumped. It names the package, so the bump
-  # happens in the pull request that makes it necessary rather than when the
-  # release build fails on it.
-  package-versions:
-    name: Package versions
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: read
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          # Every tag and both sides of the pull request: the previous release
-          # is found with git describe, and the diff is the pull request's own.
-          fetch-depth: 0
-          persist-credentials: false
-
-      - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: .nvmrc
-          # Nothing is installed: the script has no dependencies.
-          package-manager-cache: false
-
-      - name: Report packages changed without a version bump
-        env:
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: node scripts/ci/package-versions.mjs --mode pr --ref "$HEAD_SHA" --base "$BASE_SHA"
-
   # The scan-gate composite action is what users add to their own CI, and it
   # only ever ran in this repository as a script extracted by the repo tests.
   # This runs it as an action, `uses: ./.github/actions/scan-gate`, on the
@@ -1334,9 +1036,8 @@ jobs:
           fi
 
   # Only the dependencies a pull request adds or changes, against GitHub's
-  # advisory database, at the bar both npm audit steps use. Runtime and
-  # development scopes both: the extension's dev tree is the tree that emits
-  # content.js, and the root dev tree runs `next build`. No comment on the
+  # advisory database, at the bar the npm audit step uses. Runtime and
+  # development scopes both: the dev tree runs `next build`. No comment on the
   # pull request, so it needs no write scope and works on forks. Skipped
   # outside pull requests, which reports success to a required check.
   dependency-review:

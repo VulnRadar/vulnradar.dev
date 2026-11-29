@@ -51,8 +51,10 @@ export const STRIP_PREFIXES = [
   // Test suites and the config that runs them.
   "tests",
   "vitest.config.ts",
-  // Separate products that ship from this repository and are not this app.
-  // The CLI is published to npm as `vulnradar`, so `npx vulnradar` keeps
+  // Separate products that are not this app. They have their own
+  // repositories now (VulnRadar/vulnradar-extension, VulnRadar/vulnradar-cli),
+  // but the release tarball of every tag from before the move still carries
+  // them. The CLI is published to npm as `vulnradar`, so `npx vulnradar` keeps
   // working with the bundled copy gone.
   "extension",
   "cli",
