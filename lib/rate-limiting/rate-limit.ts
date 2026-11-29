@@ -148,7 +148,7 @@ export async function checkRateLimit(
   // window's duration: 10 login attempts in 15 minutes rather than 5
   // (AUDIT-012#abuse-13). That is the deliberate residual of the
   // quantisation, which fixes the strictly worse bug described above, and it
-  // is not the only defence: the per-account counters (login-fail:${userId},
+  // is not the only defence: the per-account counters (login-fail:<address hash>,
   // and the 2FA-verify equivalent) are what actually bound an attack on one
   // account. Tightening it means a two-bucket weighted sliding window,
   // reading the current and previous bucket in one statement and rejecting
@@ -187,10 +187,15 @@ export async function checkRateLimit(
     // stays pinned at the cap rather than drifting upward on every call.
     // (`> maxAttempts` means this attempt is the (maxAttempts+1)-th, which
     // must be rejected; the previous row sat at maxAttempts exactly.)
+    //
+    // Only a row that is still over the cap is set back. Between the upsert
+    // above and this statement the bucket can be emptied (a correct password
+    // resets the sign-in lock) and a fresh row started; an unconditional set
+    // back would write the cap into that new row and lock the account again.
     await pool.query(
       `UPDATE rate_limits
        SET "count" = $2
-       WHERE key = $1 AND window_start = $3`,
+       WHERE key = $1 AND window_start = $3 AND "count" > $2`,
       [key, maxAttempts, bucketStart],
     );
     // Retry-after equals how long until the bucket rolls over.
@@ -216,10 +221,14 @@ export async function checkRateLimit(
 /**
  * Read-only view of a limiter bucket: the current count for the active
  * window and whether the NEXT attempt would be rejected, WITHOUT
- * incrementing. Use this to gate a request on a counter that a different code
- * path records (e.g. gate a login on the per-account failure counter that
- * only the failed-password branch increments), so the gate does not itself
- * inflate the count.
+ * incrementing, for gating a request on a counter that a different code path
+ * records, so the gate does not itself inflate the count.
+ *
+ * Nothing calls it today. The sign-in lock used to, and it was the bug that
+ * peeking before the password check and counting after it let a parallel
+ * burst through, so a gate that must hold under concurrency spends its try
+ * with checkRateLimit instead. (Bulk scans use the API-key limiter's own
+ * peekRateLimit in lib/api/api-keys.ts, not this one.)
  */
 export async function peekRateLimit(
   config: RateLimitConfig,
@@ -259,10 +268,11 @@ export async function peekRateLimit(
 /**
  * Drop every bucket for `key`, so the next attempt starts from zero.
  *
- * Exists for counters that record FAILURES and should be forgiven by a
- * success: the per-account failed-login counter is the only such case today.
- * Without it a lockout window had to expire on its own even after the real
- * owner proved they hold the password.
+ * Exists for counters that a success should forgive: the per-account sign-in
+ * lock is the only such case today. It counts every try, right or wrong,
+ * before the password is checked, and a correct password empties it. Without
+ * this a lockout window had to expire on its own even after the real owner
+ * proved they hold the password.
  *
  * Best-effort by design: the caller is on a success path, so a transient DB
  * error here must never turn a valid sign-in into an error.

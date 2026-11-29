@@ -44,6 +44,11 @@ let userRow: Record<string, unknown> | null = null;
 let userInfoRow: Record<string, unknown> | null = null;
 let trustedDeviceRow: Record<string, unknown> | null = null;
 let rateLimitCount = 0;
+// When set, rate_limits rows are counted per key the way Postgres keeps them,
+// and every per-IP key (login:<ip>) reads as a fresh one: the attacker this
+// lock exists for has as many source addresses as it needs.
+let keyedCounts: Map<string, number> | null = null;
+let settingsRows: { key: string; value: string }[] = [];
 let sessionInsertCalls: unknown[][] = [];
 let email2FAInsertCalls: unknown[][] = [];
 
@@ -51,6 +56,29 @@ const mockQuery = vi.fn(async (sql: string, params: unknown[] = []) => {
   const s = sql.trim();
   queries.push({ sql: s, params });
 
+  if (keyedCounts && s.startsWith("INSERT INTO rate_limits")) {
+    const key = String(params[0]);
+    if (key.startsWith("login:")) return { rows: [{ count: "1" }] };
+    const next = (keyedCounts.get(key) ?? 0) + 1;
+    keyedCounts.set(key, next);
+    return { rows: [{ count: String(next) }] };
+  }
+  if (keyedCounts && s.startsWith("UPDATE rate_limits")) {
+    keyedCounts.set(String(params[0]), Number(params[1]));
+    return { rows: [] };
+  }
+  if (keyedCounts && s.startsWith('SELECT "count" FROM rate_limits')) {
+    const count = keyedCounts.get(String(params[0]));
+    return { rows: count === undefined ? [] : [{ count: String(count) }] };
+  }
+  if (
+    keyedCounts &&
+    s.startsWith("DELETE FROM rate_limits") &&
+    params.length === 1
+  ) {
+    keyedCounts.delete(String(params[0]));
+    return { rows: [] };
+  }
   if (s.startsWith("DELETE FROM rate_limits")) return { rows: [] };
   if (s.startsWith("UPDATE rate_limits")) return { rows: [] };
   if (s.startsWith("INSERT INTO rate_limits")) {
@@ -58,7 +86,7 @@ const mockQuery = vi.fn(async (sql: string, params: unknown[] = []) => {
     return { rows: [{ count: String(rateLimitCount) }] };
   }
   if (s.startsWith("SELECT key, value FROM system_settings")) {
-    return { rows: [] };
+    return { rows: settingsRows };
   }
   if (s.includes("WHERE email = $1") && s.includes("password_hash")) {
     return { rows: userRow ? [userRow] : [] };
@@ -189,6 +217,8 @@ beforeEach(async () => {
   userInfoRow = null;
   trustedDeviceRow = null;
   rateLimitCount = 0;
+  keyedCounts = null;
+  settingsRows = [];
   sessionInsertCalls = [];
   email2FAInsertCalls = [];
   invalidateSettingsCache();
@@ -263,16 +293,16 @@ describe("POST /api/v3/auth/login", () => {
     );
 
     // Bucket boundaries are quantized to the window, so the window each gate
-    // uses is readable straight off the peek/upsert parameters. Sharing one
+    // uses is readable straight off the upsert parameters. Sharing one
     // bucket size was the bug: an attacker IP's whole per-IP allowance was
     // exactly enough to fill the account bucket and lock the owner out.
-    const accountPeek = queries.find(
+    const accountSpend = queries.find(
       (q) =>
-        q.sql.startsWith('SELECT "count" FROM rate_limits') &&
+        q.sql.startsWith("INSERT INTO rate_limits") &&
         q.params[0] === accountKey("user@example.com"),
     );
-    expect(accountPeek).toBeDefined();
-    const accountBucket = (accountPeek!.params[1] as Date).getTime();
+    expect(accountSpend).toBeDefined();
+    const accountBucket = (accountSpend!.params[1] as Date).getTime();
     const FIFTEEN_MIN = 15 * 60 * 1000;
     // The per-IP gate uses the 15-minute login window; the account gate uses
     // four of them, so its boundary lands on an hour.
@@ -440,5 +470,122 @@ describe("POST /api/v3/auth/login", () => {
     expect(json.requires2FA).toBeUndefined();
     expect(json.user.email).toBe("user@example.com");
     expect(sessionInsertCalls).toHaveLength(1);
+  });
+
+  describe("the account lock under a parallel burst", () => {
+    // RATE_LIMIT_LOGIN_ATTEMPTS 2 per IP, so the account bucket is five times
+    // that. Small on purpose: every request that gets past the lock runs a
+    // real scrypt verify.
+    const PER_IP_CAP = 2;
+    const ACCOUNT_CAP = PER_IP_CAP * 5;
+
+    beforeEach(() => {
+      keyedCounts = new Map();
+      settingsRows = [
+        { key: "RATE_LIMIT_LOGIN_ATTEMPTS", value: String(PER_IP_CAP) },
+      ];
+    });
+
+    const attempt = (password: string) =>
+      POST(postLogin({ email: "user@example.com", password })).then(
+        (res) => res.status,
+      );
+
+    it("lets at most the cap of concurrent wrong passwords reach the password check", async () => {
+      userRow = baseUser();
+      const BURST = ACCOUNT_CAP * 2;
+
+      const statuses = await Promise.all(
+        Array.from({ length: BURST }, (_, n) => attempt(`wrong-burst-${n}`)),
+      );
+
+      // A 401 is a request whose password was checked; a 429 never got that
+      // far. Counting the failure after the verify let every one of these
+      // through, since each read the bucket before any had been counted.
+      expect(statuses.filter((s) => s === 401)).toHaveLength(ACCOUNT_CAP);
+      expect(statuses.filter((s) => s === 429)).toHaveLength(
+        BURST - ACCOUNT_CAP,
+      );
+      expect(keyedCounts!.get(accountKey("user@example.com"))).toBe(
+        ACCOUNT_CAP,
+      );
+      expect(sessionInsertCalls).toHaveLength(0);
+    }, 60_000);
+
+    it("signs in with the correct password after a failed burst", async () => {
+      userRow = baseUser();
+      userInfoRow = baseUserInfo({ totp_enabled: false });
+
+      const statuses = await Promise.all(
+        Array.from({ length: ACCOUNT_CAP - 1 }, (_, n) =>
+          attempt(`wrong-burst-${n}`),
+        ),
+      );
+      expect(statuses.every((s) => s === 401)).toBe(true);
+      // Each wrong password is counted once, by the try it spent up front.
+      expect(keyedCounts!.get(accountKey("user@example.com"))).toBe(
+        ACCOUNT_CAP - 1,
+      );
+
+      expect(await attempt(REAL_PASSWORD)).toBe(200);
+      expect(sessionInsertCalls).toHaveLength(1);
+      // The correct password empties the bucket, its own try included.
+      expect(keyedCounts!.has(accountKey("user@example.com"))).toBe(false);
+    }, 60_000);
+
+    // The send is queued with setImmediate and awaits the one-shot key and
+    // the preferences lookup first, so give any mail every chance to land
+    // before counting.
+    const settle = async () => {
+      for (let n = 0; n < 5; n++) {
+        await new Promise((resolve) => setImmediate(resolve));
+      }
+    };
+
+    it("alerts the owner from the wrong password that filled the bucket, naming its address", async () => {
+      userRow = baseUser();
+      keyedCounts!.set(accountKey("user@example.com"), ACCOUNT_CAP - 1);
+
+      headerState.set("x-forwarded-for", "203.0.113.7");
+      expect(await attempt("wrong-fills-bucket")).toBe(401);
+      headerState.set("x-forwarded-for", "198.51.100.9");
+      expect(await attempt("wrong-at-full-bucket")).toBe(429);
+      expect(await attempt("wrong-again")).toBe(429);
+      await settle();
+
+      expect(mockSendEmail).toHaveBeenCalledTimes(1);
+      const mail = mockSendEmail.mock.calls[0][0] as { text: string };
+      expect(mail.text).toContain(`Failed attempts: ${ACCOUNT_CAP}\n`);
+      expect(mail.text).not.toContain(`Failed attempts: ${PER_IP_CAP}\n`);
+      expect(mail.text).toContain("IP address: 203.0.113.7");
+      expect(mail.text).not.toContain("198.51.100.9");
+    });
+
+    it("sends nothing on refused tries", async () => {
+      userRow = baseUser();
+      keyedCounts!.set(accountKey("user@example.com"), ACCOUNT_CAP);
+
+      expect(await attempt("wrong-at-full-bucket")).toBe(429);
+      expect(await attempt("wrong-again")).toBe(429);
+      await settle();
+
+      expect(mockSendEmail).not.toHaveBeenCalled();
+    });
+
+    it("sends nothing when the correct password uses the last try", async () => {
+      userRow = baseUser();
+      userInfoRow = baseUserInfo({ totp_enabled: false });
+      keyedCounts!.set(accountKey("user@example.com"), ACCOUNT_CAP - 1);
+
+      expect(await attempt(REAL_PASSWORD)).toBe(200);
+      await settle();
+
+      // The new-session notice is the only mail, not the lock alert.
+      for (const [params] of mockSendEmail.mock.calls) {
+        expect((params as { text: string }).text).not.toContain(
+          "Failed attempts:",
+        );
+      }
+    });
   });
 });

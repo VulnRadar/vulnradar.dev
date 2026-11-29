@@ -20,6 +20,17 @@ app version (UI/backend) are tracked separately in the config (see
 
 ---
 
+## v3.9.4 - November 29, 2026
+**Sign-In Lock Counts First**
+
+Sign-in attempts are now counted before the password is checked, so many attempts at once can't get past the lock. Each account allows a fixed number of attempts per hour across all addresses, but an attempt used to be counted only after its password had been checked, so a burst of attempts sent at the same moment all got checked before any of them counted. If you self-host, pull v3.9.4 or rebuild from source. No database migration is needed.
+
+### Changes
+- [Lock] **[SECURITY]** **Attempts Are Counted Before the Password Is Checked**
+  Every sign-in now uses up one of the account's attempts before its password is checked, so no more than the hourly limit are checked however many arrive at once. A correct password still clears the count. When someone uses up the limit with wrong passwords, you now get an email saying so, with the number of failed attempts and the address the last one came from. Before, it was only sent when many attempts arrived at the same moment, so a steady run of wrong passwords never set it off.
+
+---
+
 ## v3.9.3 - November 28, 2026
 **Extension Scans Stay Private**
 
@@ -1468,7 +1479,7 @@ entry is retrieved.
 
 ## Quick reference
 
-- **Total releases:** 74
-- **Total changes documented:** 868
-- **Latest:** v3.9.3 (November 28, 2026) - Extension Scans Stay Private
+- **Total releases:** 75
+- **Total changes documented:** 869
+- **Latest:** v3.9.4 (November 29, 2026) - Sign-In Lock Counts First
 - **Earliest:** v1.0.0 (February 9, 2026) - First Release

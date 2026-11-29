@@ -142,6 +142,22 @@ interface Release {
 
 const CHANGELOG: Release[] = [
   {
+    version: "3.9.4",
+    date: "November 29, 2026",
+    title: "Sign-In Lock Counts First",
+    highlights: false,
+    summary:
+      "Sign-in attempts are now counted before the password is checked, so many attempts at once can't get past the lock. Each account allows a fixed number of attempts per hour across all addresses, but an attempt used to be counted only after its password had been checked, so a burst of attempts sent at the same moment all got checked before any of them counted. If you self-host, pull v3.9.4 or rebuild from source. No database migration is needed.",
+    changes: [
+      {
+        icon: Lock,
+        label: "Attempts Are Counted Before the Password Is Checked",
+        desc: "Every sign-in now uses up one of the account's attempts before its password is checked, so no more than the hourly limit are checked however many arrive at once. A correct password still clears the count. When someone uses up the limit with wrong passwords, you now get an email saying so, with the number of failed attempts and the address the last one came from. Before, it was only sent when many attempts arrived at the same moment, so a steady run of wrong passwords never set it off.",
+        category: "security",
+      },
+    ],
+  },
+  {
     version: "3.9.3",
     date: "November 28, 2026",
     title: "Extension Scans Stay Private",
