@@ -1333,7 +1333,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Webhook] **[SECURITY]** **Webhook Addresses Encrypted at Rest**
   A Discord or Slack webhook address works like a password for posting into your channel, and it used to be stored as plain text beside its encrypted signing secret. Webhook addresses are now encrypted the same way, existing webhooks are moved on the first start after upgrading, and only the service's host is kept readable for display. If an address can no longer be read, its owner is asked to enter it again.
 - [Database] **[BREAKING]** **Rolling Back Needs the Pre-Upgrade Backup**
-  After upgrading to 4.0.0, the database no longer holds webhook addresses in plain text or API keys in a form 3.9.1 can check, so an older version running on that database sends no webhook deliveries and accepts no API key. The staff single sign-on client secret and the admin alert webhook address and secret are stored encrypted too, so on 3.9.1 staff sign-on and the alert webhook stop working until they are saved again. To roll back, restore the backup taken before the upgrade. Upgrade every instance that shares a database at the same time: a key created by a 3.9.1 instance after the upgrade only starts working on the next 4.0.0 start.
+  After upgrading to 4.0.0, the database no longer holds webhook addresses in plain text or API keys in a form 3.9.1 can check, so an older version running on that database sends no webhook deliveries and accepts no API key. The staff single sign-on client secret and the admin alert webhook address and secret are stored encrypted too, so on 3.9.1 staff sign-on and the alert webhook stop working until they are saved again. The stored copy of each data export is encrypted as well, so 3.9.1 offers it for re-download as unreadable text. To roll back, restore the backup taken before the upgrade. Upgrade every instance that shares a database at the same time: a key created by a 3.9.1 instance after the upgrade only starts working on the next 4.0.0 start.
 - [KeyRound] **[SECURITY]** **API Keys Stored as a One-Way Digest**
   API keys are now stored only as a SHA-256 digest, never as a copy that can be decrypted, and the first 4.0.0 start converts existing keys automatically. Following the documented encryption key rotation used to make every existing API key stop working; the digest does not depend on that key, so rotating it, or removing the previous key afterwards, leaves every key working. Keys that stopped working in an earlier release stay refused.
 - [Network] **[SECURITY]** **IPv6 SIIT and Local NAT64 Targets Refused**
@@ -1343,7 +1343,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Server] **[SECURITY]** **Chunked API Uploads Are Capped**
   An API request sent in chunks with no declared length is now refused with a 413 once it passes 1 MiB, the same limit and error a declared length already got. Before, a route that read its own body kept reading whatever the client sent, including on the unsubscribe link endpoint, which needs no sign-in. This applies to installs started with npm start and to the Docker image.
 - [Lock] **[SECURITY]** **Warning When the Database Connection Is Unencrypted**
-  A production install that reaches a remote PostgreSQL server without TLS now logs a warning at startup and shows it on the admin System Health overview. Setting DATABASE_SSL_REQUIRED=true makes the app refuse to start in that state instead. The database commands, such as db:migrate and db:backup, do not check it yet.
+  A production install that reaches a remote PostgreSQL server without TLS now logs a warning at startup and shows it on the admin System Health overview. Setting DATABASE_SSL_REQUIRED=true makes the app refuse to start in that state instead. The database commands, such as db:migrate and db:backup, follow the same rule.
 - [Package] **[CHANGED]** **The Extension and the CLI Have Their Own Repositories**
   The browser extension now lives at github.com/VulnRadar/vulnradar-extension and the command-line tool at github.com/VulnRadar/vulnradar-cli. Nothing changes for you: the extension still installs and updates from the Chrome Web Store and Firefox Add-ons, the CLI is still the vulnradar package on npm, and the GitHub Action and GitLab template keep working as they are. A release of the website no longer attaches extension or CLI packages: they are released from their own repositories.
 - [Puzzle] **[SECURITY]** **The Extension's Scans Are Private Unless You Ask**
@@ -1380,6 +1380,20 @@ The largest release since 3.0, and a pass over the whole product rather than one
   The per-address sign-in lock now spends an attempt before the password is checked. A burst of simultaneous guesses at one account can no longer get past the hourly cap, and only the attempts inside the cap have their password checked. A correct password still clears the count, and the trusted-browser way back in is unchanged.
 - [Mail] **[FIXED]** **Sign-In Lock Alert Email Goes Out**
   The email that warns an account owner about repeated failed sign-ins is now sent the first time an attempt is refused at the lock, at most once an hour. Before, it was only sent when guesses happened to arrive at the same moment. It reports the account's real limit rather than the per-address one, and names the address it shows as the latest of possibly several.
+- [KeyRound] **[SECURITY]** **Finish an Encryption Key Rotation**
+  A new database command, npm run db:rotate-key, re-encrypts everything still on the previous encryption key: two-factor seeds, OAuth tokens, saved AI keys, webhook secrets and addresses, secret admin settings and stored data exports. It is a dry run by default, asks you to confirm a fresh backup before it writes, works in small batches while the app stays up, and is safe to stop and run again. Its last line says when the previous key can be removed, so a leaked key no longer keeps opening old data.
+- [BookOpen] **[SELFHOST]** **Key Rotation Runbook**
+  The self-hosting guide now walks through a rotation step by step: back up, set the new key with the old one as the previous key, dry run, run, check, then remove the previous key and take a fresh backup.
+- [Wrench] **[FIXED]** **Safer Database Repairs**
+  Database repair can now revoke an old API key that no encryption key opens, which ends the warning about it on every start. It no longer offers to clear a webhook signing secret saved before secrets were encrypted. It checks webhook addresses and secret admin settings too: a webhook whose address cannot be opened is paused rather than deleted.
+- [ShieldCheck] **[SECURITY]** **Every API Handler Is Checked for an Authentication Gate**
+  A new repository test now fails when any API handler can be reached without signing in, unless it is on a reviewed list of routes that are public by design, each with its reason. Before, a handler that forgot its own check was only covered by its own unit test.
+- [Lock] **[SECURITY]** **Stored Data Export Encrypted at Rest**
+  The copy of your data export that VulnRadar keeps so you can download it again is now encrypted in the database, like webhook addresses and other secrets. Exports saved before 4.0.0 are encrypted automatically at startup and still download unchanged.
+- [Database] **[SELFHOST]** **Database Commands Follow the TLS Requirement**
+  The database commands, such as db:migrate, db:backup, db:restore and db:create, now apply the same database TLS rule as the app. In production they warn when they reach a remote PostgreSQL server without TLS, and they refuse to connect when DATABASE_SSL_REQUIRED=true. A socket, localhost or a single-label name such as postgres still counts as local. A value other than true or false is refused.
+- [FileDown] **[FIXED]** **Re-Downloading Your Last Export Saves the File Again**
+  The Re-download button on the Privacy tab saved your last data export as one long quoted line of text instead of the export itself. It now saves the same file you downloaded the first time.
 
 ---
 
@@ -3688,6 +3702,6 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 ## Quick reference
 
 - **Total releases:** 73
-- **Total changes documented:** 1536
+- **Total changes documented:** 1543
 - **Latest:** v4.0.0 (Unreleased) - The Things That Were Written Down Twice
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release

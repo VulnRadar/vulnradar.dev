@@ -411,33 +411,32 @@ explicit way past it, for when you already hold a backup of your
 own.
 
 > **WARNING: Keep the old key longer than you expect**
-> There is no command that re-encrypts everything. Values move to
-the new key only when something rewrites them: a user re-enrolling
-two-factor, reconnecting Discord or GitHub, saving their AI key
-again, rotating a webhook secret, or saving a webhook&rsquo;s URL
-again. Until then those rows are readable only through the old
-key, and dropping it makes each one undecryptable: a two-factor
-seed locks its owner out (see Locked out of your own instance
-under Troubleshooting), a webhook whose secret is still under the
-old key is delivered unsigned, and a webhook whose address is
-still under the old key sends nothing until its owner enters the
-URL again. A backup taken before the rotation needs the old key to
-restore: set it as BACKUP_ENCRYPTION_KEY
-for that restore. Keep the old key until every backup that needs
-it has been retired.
+> Out of .env is not out of use. Every
+backup taken before the rotation still needs the old key to
+restore, and a restored database is back on the old key until
+npm run db:rotate-key runs on it again.
+For that restore, set the old key as
+BACKUP_ENCRYPTION_KEY, and as
+PREVIOUS_API_KEY_ENCRYPTION_KEY until the
+rotation has been run again. Keep a copy of the old key somewhere
+safe until every backup that needs it has been retired. If the old
+key leaked, those backups are as exposed as it is: retire them
+first.
 
 > **WARNING: Do not run db:repair mid-rotation**
 > npm run db:diagnose and
-npm run db:diagnose-2fa read only
-API_KEY_ENCRYPTION_KEY, so while
-PREVIOUS_API_KEY_ENCRYPTION_KEY is
-covering for rows that still sit under the old key, they report
-those rows as undecryptable. The repairs for them,
+npm run db:diagnose-2fa try both keys, so
+a value still on the old key is reported as on the previous key,
+not as broken. What they call broken is a value neither key opens,
+and in the middle of a rotation that is most often a value under a
+key you have not set: one from before an earlier rotation, or from
+a restored backup. The repairs for it,
 npm run db:repair and
 npm run db:repair-2fa, clear the value,
-delete the row, revoke the key or reset two-factor, which is
-exactly the loss the rotation was set up to avoid. Read a report
-if you like; do not apply the repair.
+delete the row, revoke the key, pause the webhook or reset
+two-factor, which cannot be undone without the backup. Finish the
+rotation first, rule out an older key, and only then apply a
+repair.
 
 > **WARNING: Why step 4 uses the new image**
 > Two things make the ordering matter.
@@ -3315,7 +3314,7 @@ individual URLs instead.
 | `/docs` | ✓ | 5 | 0 | 0 | 1 | 0 | 0 | 9 | 1 |
 | `/docs/setup` | - | 12 | 3 | 0 | 19 | 0 | 0 | 31 | 25 |
 | `/docs/extension` | ✓ | 11 | 1 | 0 | 0 | 0 | 0 | 16 | 2 |
-| `/docs/self-hosting` | - | 18 | 19 | 0 | 21 | 0 | 0 | 65 | 3 |
+| `/docs/self-hosting` | - | 18 | 19 | 0 | 21 | 0 | 0 | 64 | 3 |
 | `/docs/config` | - | 10 | 5 | 0 | 2 | 0 | 0 | 43 | 0 |
 | `/docs/api` | - | 8 | 5 | 0 | 6 | 42 | 0 | 18 | 5 |
 | `/docs/api/playground` | - | 2 | 1 | 0 | 0 | 0 | 0 | 3 | 0 |

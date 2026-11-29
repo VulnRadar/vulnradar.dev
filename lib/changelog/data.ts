@@ -4169,7 +4169,7 @@ const CHANGELOG: Release[] = [
       {
         icon: Database,
         label: "Rolling Back Needs the Pre-Upgrade Backup",
-        desc: "After upgrading to 4.0.0, the database no longer holds webhook addresses in plain text or API keys in a form 3.9.1 can check, so an older version running on that database sends no webhook deliveries and accepts no API key. The staff single sign-on client secret and the admin alert webhook address and secret are stored encrypted too, so on 3.9.1 staff sign-on and the alert webhook stop working until they are saved again. To roll back, restore the backup taken before the upgrade. Upgrade every instance that shares a database at the same time: a key created by a 3.9.1 instance after the upgrade only starts working on the next 4.0.0 start.",
+        desc: "After upgrading to 4.0.0, the database no longer holds webhook addresses in plain text or API keys in a form 3.9.1 can check, so an older version running on that database sends no webhook deliveries and accepts no API key. The staff single sign-on client secret and the admin alert webhook address and secret are stored encrypted too, so on 3.9.1 staff sign-on and the alert webhook stop working until they are saved again. The stored copy of each data export is encrypted as well, so 3.9.1 offers it for re-download as unreadable text. To roll back, restore the backup taken before the upgrade. Upgrade every instance that shares a database at the same time: a key created by a 3.9.1 instance after the upgrade only starts working on the next 4.0.0 start.",
         category: "breaking",
       },
       {
@@ -4199,7 +4199,7 @@ const CHANGELOG: Release[] = [
       {
         icon: Lock,
         label: "Warning When the Database Connection Is Unencrypted",
-        desc: "A production install that reaches a remote PostgreSQL server without TLS now logs a warning at startup and shows it on the admin System Health overview. Setting DATABASE_SSL_REQUIRED=true makes the app refuse to start in that state instead. The database commands, such as db:migrate and db:backup, do not check it yet.",
+        desc: "A production install that reaches a remote PostgreSQL server without TLS now logs a warning at startup and shows it on the admin System Health overview. Setting DATABASE_SSL_REQUIRED=true makes the app refuse to start in that state instead. The database commands, such as db:migrate and db:backup, follow the same rule.",
         category: "security",
       },
       {
@@ -4308,6 +4308,48 @@ const CHANGELOG: Release[] = [
         icon: Mail,
         label: "Sign-In Lock Alert Email Goes Out",
         desc: "The email that warns an account owner about repeated failed sign-ins is now sent the first time an attempt is refused at the lock, at most once an hour. Before, it was only sent when guesses happened to arrive at the same moment. It reports the account's real limit rather than the per-address one, and names the address it shows as the latest of possibly several.",
+        category: "fixed",
+      },
+      {
+        icon: KeyRound,
+        label: "Finish an Encryption Key Rotation",
+        desc: "A new database command, npm run db:rotate-key, re-encrypts everything still on the previous encryption key: two-factor seeds, OAuth tokens, saved AI keys, webhook secrets and addresses, secret admin settings and stored data exports. It is a dry run by default, asks you to confirm a fresh backup before it writes, works in small batches while the app stays up, and is safe to stop and run again. Its last line says when the previous key can be removed, so a leaked key no longer keeps opening old data.",
+        category: "security",
+      },
+      {
+        icon: BookOpen,
+        label: "Key Rotation Runbook",
+        desc: "The self-hosting guide now walks through a rotation step by step: back up, set the new key with the old one as the previous key, dry run, run, check, then remove the previous key and take a fresh backup.",
+        category: "selfhost",
+      },
+      {
+        icon: Wrench,
+        label: "Safer Database Repairs",
+        desc: "Database repair can now revoke an old API key that no encryption key opens, which ends the warning about it on every start. It no longer offers to clear a webhook signing secret saved before secrets were encrypted. It checks webhook addresses and secret admin settings too: a webhook whose address cannot be opened is paused rather than deleted.",
+        category: "fixed",
+      },
+      {
+        icon: ShieldCheck,
+        label: "Every API Handler Is Checked for an Authentication Gate",
+        desc: "A new repository test now fails when any API handler can be reached without signing in, unless it is on a reviewed list of routes that are public by design, each with its reason. Before, a handler that forgot its own check was only covered by its own unit test.",
+        category: "security",
+      },
+      {
+        icon: Lock,
+        label: "Stored Data Export Encrypted at Rest",
+        desc: "The copy of your data export that VulnRadar keeps so you can download it again is now encrypted in the database, like webhook addresses and other secrets. Exports saved before 4.0.0 are encrypted automatically at startup and still download unchanged.",
+        category: "security",
+      },
+      {
+        icon: Database,
+        label: "Database Commands Follow the TLS Requirement",
+        desc: "The database commands, such as db:migrate, db:backup, db:restore and db:create, now apply the same database TLS rule as the app. In production they warn when they reach a remote PostgreSQL server without TLS, and they refuse to connect when DATABASE_SSL_REQUIRED=true. A socket, localhost or a single-label name such as postgres still counts as local. A value other than true or false is refused.",
+        category: "selfhost",
+      },
+      {
+        icon: FileDown,
+        label: "Re-Downloading Your Last Export Saves the File Again",
+        desc: "The Re-download button on the Privacy tab saved your last data export as one long quoted line of text instead of the export itself. It now saves the same file you downloaded the first time.",
         category: "fixed",
       },
     ],
