@@ -1001,7 +1001,11 @@ export default function ConfigPage() {
               logs a warning at startup and shows it on the admin System Health
               overview. A socket, localhost or a single-label name such as the
               compose service <InlineCode>postgres</InlineCode> counts as local.
-              The db scripts do not read it.
+              The db scripts follow it too, on the connection they open: they
+              warn in production and refuse when it is{" "}
+              <InlineCode>true</InlineCode>. Any value other than{" "}
+              <InlineCode>true</InlineCode> or <InlineCode>false</InlineCode> is
+              refused.
             </li>
           </ul>
         </DocsSubSection>
