@@ -14,7 +14,7 @@ them means editing those files in the same change.
 
 ```
 scripts/
-├── _lib/                          # Shared helpers (28 files). Highlights:
+├── _lib/                          # Shared helpers (27 files). Highlights:
 │   ├── _lib.mjs                   # Barrel that re-exports the rest
 │   ├── _lib.output.mjs            # Colours, banner, section, log/info/success/warn/error
 │   ├── _lib.prompts.mjs           # ask, askYesNo, askDanger, askExact
@@ -37,9 +37,8 @@ scripts/
 │   ├── _lib.2fa-diagnostics.mjs   # What db:diagnose-2fa / db:repair-2fa act on
 │   ├── _lib.2fa-crypto-mirror.mjs # Mirrors lib/auth crypto so scripts stay dependency-free
 │   ├── _lib.2fa-hash-mirror.mjs
-│   ├── _lib.api-key-locator-mirror.mjs
 │   ├── _lib.app-enums.mjs         # Enum values mirrored from the app
-│   └── _lib.encrypted-columns.mjs # Which columns are expected to be encrypted
+│   └── _lib.encrypted-columns.mjs # Which columns are encrypted: what db:diagnose checks and db:rotate-key moves
 │
 ├── maintenance/                   # Diagnose, repair, one-off data migrations
 │   ├── db-diagnose.mjs            # Report data corruption (read-only)
@@ -47,6 +46,7 @@ scripts/
 │   ├── db-diagnose-2fa.mjs        # Report inconsistent 2FA rows (read-only)
 │   ├── db-repair-2fa.mjs          # Fix only the rows db-diagnose-2fa proved corrupt
 │   ├── db-repair-sequences.mjs    # Reset identity sequences after a restore
+│   ├── db-rotate-key.mjs          # Re-encrypt what is still on the previous key (dry run by default)
 │   ├── privatize-extension-scans.mjs # One-off: public API-key scans -> private (dry run first)
 │   ├── find-duplicate-ids.mjs     # Repo check: duplicate check IDs (run by hand)
 │   ├── snapshot-api-routes.mjs    # Freeze the route inventory the 4.0 move is proved against (refuses to overwrite)
@@ -153,6 +153,7 @@ With `DATABASE_SSL=true` the scripts connect the way the app does: the certifica
 | `npm run db:diagnose-2fa`              | Report accounts whose 2FA columns are internally inconsistent. Read-only.                                                                                                                                                      |
 | `npm run db:repair-2fa`                | Fix only the rows `db:diagnose-2fa` proved corrupt. It cannot unlock a healthy account.                                                                                                                                        |
 | `npm run db:repair-sequences`          | Reset identity sequences, the cause of duplicate-key errors on insert after a restore.                                                                                                                                         |
+| `npm run db:rotate-key`                | Re-encrypt every value still on `PREVIOUS_API_KEY_ENCRYPTION_KEY` with the current key, and say when the previous key is safe to remove. Dry run by default; `--apply` asks you to confirm a fresh backup first. See below.    |
 | `npm run db:privatize-extension-scans` | Optional one-off: public scans started with an API key before a cutoff become private and leave the public host page. Dry run unless `--apply`.                                                                                |
 | `npm run db:backup`                    | Write a full dump. Run this before any upgrade or repair.                                                                                                                                                                      |
 | `npm run db:restore`                   | Restore a dump written by `db:backup`.                                                                                                                                                                                         |
@@ -225,6 +226,34 @@ Two special cases:
   report nothing to do. The escape is a direct `UPDATE` on the account: see
   "Locked out of your own instance" in the
   [self-hosting docs](https://vulnradar.dev/docs/self-hosting#troubleshooting).
+
+## Rotating the encryption key
+
+`API_KEY_ENCRYPTION_KEY` protects two-factor seeds, OAuth tokens, saved AI
+keys, webhook secrets and addresses and the secret admin settings. Replacing it
+takes `db:rotate-key`, in this order:
+
+```bash
+npm run db:backup                     # 1. back up (still under the old key)
+# 2. in .env: PREVIOUS_API_KEY_ENCRYPTION_KEY=<old>, API_KEY_ENCRYPTION_KEY=<new>,
+#    then restart the app
+npm run db:rotate-key                 # 3. dry run: per column, how many values
+                                      #    are on each key, writes nothing
+npm run db:rotate-key -- --apply      # 4. re-encrypt (confirms the backup first)
+npm run db:rotate-key                 # 5. check: the last line says whether the
+                                      #    previous key is safe to remove
+# 6. remove PREVIOUS_API_KEY_ENCRYPTION_KEY, restart, take a fresh backup
+```
+
+`--apply` refuses to start without a previous key, or with one equal to the
+current key, and asks you to type `backed-up` before it writes; pass
+`--backup-taken` instead when it runs from a script. It works in batches of
+200 rows, each its own transaction, and each row's update only lands if the row
+still holds the value it read, so the app can stay up and an edit saved while
+it runs wins. Stopping it half way is safe: run it again and it carries on, and
+a run with nothing left to move changes nothing. A value neither key opens is
+left as it is and counted; `db:diagnose` reports it, and the full runbook is in
+the [self-hosting docs](https://vulnradar.dev/docs/self-hosting#key-rotation).
 
 ## One-off scripts (removed)
 

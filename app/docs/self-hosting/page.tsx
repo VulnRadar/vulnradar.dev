@@ -1354,20 +1354,22 @@ cat backup-2026-06-18.sql | docker compose exec -T postgres psql -U vulnradar vu
           <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
             <InlineCode>API_KEY_ENCRYPTION_KEY</InlineCode> encrypts two-factor
             seeds, Discord and GitHub tokens, the AI provider keys users save,
-            webhook signing secrets and webhook addresses, and, while{" "}
-            <InlineCode>BACKUP_ENCRYPTION_KEY</InlineCode> is unset, your
-            backups. Swap it for a new value with nothing else in place and
-            every one of those becomes unreadable at once. API keys are not on
-            that list: they are stored as a one-way digest, so a rotation never
-            touches them. The runbook below keeps the old key readable while the
-            new one takes over.
+            webhook signing secrets and webhook addresses, the secret admin
+            settings, and, while <InlineCode>BACKUP_ENCRYPTION_KEY</InlineCode>{" "}
+            is unset, your backups. Swap it for a new value with nothing else in
+            place and every one of those becomes unreadable at once. API keys
+            are not on that list: they are stored as a one-way digest, so a
+            rotation never touches them. The runbook below keeps the old key
+            readable while <InlineCode>npm run db:rotate-key</InlineCode> moves
+            every value onto the new one, and then lets you drop the old key for
+            good, which is the point when the old key has leaked.
           </p>
           <ol className="list-decimal pl-6 space-y-2 text-sm text-muted-foreground">
             <li>
-              Take a backup now. Unless you already set{" "}
-              <InlineCode>BACKUP_ENCRYPTION_KEY</InlineCode>, it is encrypted
-              with the key you are about to retire, which is the one you will
-              need if the rotation has to be undone.
+              Back up: <InlineCode>npm run db:backup</InlineCode>. Unless you
+              already set <InlineCode>BACKUP_ENCRYPTION_KEY</InlineCode>, the
+              backup is encrypted with the key you are about to retire, which is
+              the one you will need if the rotation has to be undone.
             </li>
             <li>
               Generate the new key with the same command as the first one (64
@@ -1383,15 +1385,45 @@ cat backup-2026-06-18.sql | docker compose exec -T postgres psql -U vulnradar vu
               the new one. Apply it with{" "}
               <InlineCode>docker compose up -d app</InlineCode>, or restart the
               process on a source install. Reads try the new key and fall back
-              to the old one; every write uses the new one.
+              to the old one; every write uses the new one. Check the logs and
+              Admin, Error Logs for a line saying{" "}
+              <InlineCode>PREVIOUS_API_KEY_ENCRYPTION_KEY</InlineCode> is not a
+              64-character hex string: it was ignored, so nothing is reading the
+              old values.
             </li>
             <li>
-              Check the logs and Admin, Error Logs for a line saying{" "}
-              <InlineCode>PREVIOUS_API_KEY_ENCRYPTION_KEY</InlineCode> is not a
-              64-character hex string (it was ignored, so nothing is protecting
-              the old values), or a count of stored API keys from before 4.0.0
-              that could not be decrypted under the current or previous key to
-              be converted to a digest.
+              Dry run: <InlineCode>npm run db:rotate-key</InlineCode> (in the
+              image,{" "}
+              <InlineCode>
+                docker compose exec app npm run db:rotate-key
+              </InlineCode>
+              ). It writes nothing, and prints for each encrypted column how
+              many values are on the new key, how many are still on the old one,
+              and how many neither key opens.
+            </li>
+            <li>
+              Run it: <InlineCode>npm run db:rotate-key -- --apply</InlineCode>.
+              It asks you to confirm the backup from step 1 before it starts
+              (pass <InlineCode>--backup-taken</InlineCode> to answer that in a
+              script), then re-encrypts every value still on the old key, 200
+              rows per transaction, while the app keeps running. A value someone
+              saves while it runs keeps their version. Stopping it half way
+              loses nothing: run it again and it carries on.
+            </li>
+            <li>
+              Check: run <InlineCode>npm run db:rotate-key</InlineCode> once
+              more. Its last line says whether{" "}
+              <InlineCode>PREVIOUS_API_KEY_ENCRYPTION_KEY</InlineCode> is safe
+              to remove, or how many values are still on it. Values neither key
+              opens are left alone and counted; that is a job for{" "}
+              <InlineCode>npm run db:diagnose</InlineCode>, see below.
+            </li>
+            <li>
+              Drop the old key: once the check reports zero, remove{" "}
+              <InlineCode>PREVIOUS_API_KEY_ENCRYPTION_KEY</InlineCode> from{" "}
+              <InlineCode>.env</InlineCode> and apply it the same way, with{" "}
+              <InlineCode>docker compose up -d app</InlineCode> or a restart of
+              the process on a source install.
             </li>
             <li>
               Take a fresh backup. From here on it is written under the new key.
@@ -1408,20 +1440,17 @@ cat backup-2026-06-18.sql | docker compose exec -T postgres psql -U vulnradar vu
             title="Keep the old key longer than you expect"
           >
             <p>
-              There is no command that re-encrypts everything. Values move to
-              the new key only when something rewrites them: a user re-enrolling
-              two-factor, reconnecting Discord or GitHub, saving their AI key
-              again, rotating a webhook secret, or saving a webhook&rsquo;s URL
-              again. Until then those rows are readable only through the old
-              key, and dropping it makes each one undecryptable: a two-factor
-              seed locks its owner out (see Locked out of your own instance
-              under Troubleshooting), a webhook whose secret is still under the
-              old key is delivered unsigned, and a webhook whose address is
-              still under the old key sends nothing until its owner enters the
-              URL again. A backup taken before the rotation needs the old key to
-              restore: set it as <InlineCode>BACKUP_ENCRYPTION_KEY</InlineCode>{" "}
-              for that restore. Keep the old key until every backup that needs
-              it has been retired.
+              Out of <InlineCode>.env</InlineCode> is not out of use. Every
+              backup taken before the rotation still needs the old key to
+              restore, and a restored database is back on the old key until{" "}
+              <InlineCode>npm run db:rotate-key</InlineCode> runs on it again.
+              For that restore, set the old key as{" "}
+              <InlineCode>BACKUP_ENCRYPTION_KEY</InlineCode>, and as{" "}
+              <InlineCode>PREVIOUS_API_KEY_ENCRYPTION_KEY</InlineCode> until the
+              rotation has been run again. Keep a copy of the old key somewhere
+              safe until every backup that needs it has been retired. If the old
+              key leaked, those backups are as exposed as it is: retire them
+              first.
             </p>
           </DocsCallout>
           <DocsCallout
@@ -1430,16 +1459,18 @@ cat backup-2026-06-18.sql | docker compose exec -T postgres psql -U vulnradar vu
           >
             <p>
               <InlineCode>npm run db:diagnose</InlineCode> and{" "}
-              <InlineCode>npm run db:diagnose-2fa</InlineCode> read only{" "}
-              <InlineCode>API_KEY_ENCRYPTION_KEY</InlineCode>, so while{" "}
-              <InlineCode>PREVIOUS_API_KEY_ENCRYPTION_KEY</InlineCode> is
-              covering for rows that still sit under the old key, they report
-              those rows as undecryptable. The repairs for them,{" "}
+              <InlineCode>npm run db:diagnose-2fa</InlineCode> try both keys, so
+              a value still on the old key is reported as on the previous key,
+              not as broken. What they call broken is a value neither key opens,
+              and in the middle of a rotation that is most often a value under a
+              key you have not set: one from before an earlier rotation, or from
+              a restored backup. The repairs for it,{" "}
               <InlineCode>npm run db:repair</InlineCode> and{" "}
               <InlineCode>npm run db:repair-2fa</InlineCode>, clear the value,
-              delete the row, revoke the key or reset two-factor, which is
-              exactly the loss the rotation was set up to avoid. Read a report
-              if you like; do not apply the repair.
+              delete the row, revoke the key, pause the webhook or reset
+              two-factor, which cannot be undone without the backup. Finish the
+              rotation first, rule out an older key, and only then apply a
+              repair.
             </p>
           </DocsCallout>
         </DocsSubSection>

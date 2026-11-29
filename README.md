@@ -190,6 +190,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 | `npm run db:create`       | Clone the DB to a new name at a chosen schema version        |
 | `npm run db:diagnose`     | Read-only database corruption report. `db:repair` fixes      |
 | `npm run db:backup`       | Full dump. `db:restore` puts one back                        |
+| `npm run db:rotate-key`   | Move encrypted data off the previous key. Dry run by default |
 
 Tests live in `tests/`, mirroring the source tree. See
 [tests/README.md](tests/README.md) for the layout and conventions.

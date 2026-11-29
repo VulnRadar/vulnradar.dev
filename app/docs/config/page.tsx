@@ -906,8 +906,9 @@ export default function ConfigPage() {
             <li>
               <InlineCode>API_KEY_ENCRYPTION_KEY</InlineCode>: exactly 64 hex
               chars (32 bytes). Used to encrypt two-factor seeds, Discord and
-              GitHub tokens, users&rsquo; AI provider keys, and webhook signing
-              secrets and addresses with AES-256-GCM, and backups too while{" "}
+              GitHub tokens, users&rsquo; AI provider keys, webhook signing
+              secrets and addresses, and the secret admin settings with
+              AES-256-GCM, and backups too while{" "}
               <InlineCode>BACKUP_ENCRYPTION_KEY</InlineCode> is unset. API keys
               are stored as a one-way digest and do not depend on it. Replacing
               it is a rotation, described under Key rotation below.
@@ -950,16 +951,19 @@ export default function ConfigPage() {
               value of <InlineCode>API_KEY_ENCRYPTION_KEY</InlineCode>, set only
               during a rotation, in the same 64-hex-character shape. Reads try
               the current key and fall back to this one; writes always use the
-              current key. Anything else logs an error and is ignored. Leave it
-              unset otherwise.
+              current key. Anything else logs an error and is ignored. Remove it
+              once <InlineCode>npm run db:rotate-key</InlineCode> reports that
+              it is safe to, and leave it unset otherwise.
             </li>
           </ul>
           <p className="max-w-[68ch] text-sm text-muted-foreground">
-            Nothing moves to the new key on its own: each value stays under the
-            old key until something rewrites it, so the old key has to stay set
-            for a long time. API keys are not affected, because they are stored
-            as a one-way digest rather than encrypted. The order of steps, what
-            to check, and the repair command to avoid are in{" "}
+            Values do not move to the new key on their own.{" "}
+            <InlineCode>npm run db:rotate-key</InlineCode> re-encrypts every one
+            still on the old key (a dry run first, then{" "}
+            <InlineCode>--apply</InlineCode>), and says when nothing is left on
+            it. API keys are not affected, because they are stored as a one-way
+            digest rather than encrypted. The order of steps, what to check, and
+            the repair command to avoid are in{" "}
             <a
               href="/docs/self-hosting#key-rotation"
               className="text-primary underline-offset-2 hover:underline"
