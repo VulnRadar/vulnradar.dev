@@ -7,8 +7,8 @@ coverage/
 node_modules/
 # Leftovers of the extension and the CLI in a checkout from before they moved
 # to their own repositories (see .gitignore).
-extension/
-cli/
+/extension/
+/cli/
 
 # Written by scripts/assets/build-brand-kit.mjs. The README's bytes are also
 # inside the kit's ZIP, so reformatting the file on disk would make it differ

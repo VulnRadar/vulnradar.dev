@@ -81,8 +81,8 @@ export default function CliPage() {
 vulnradar scan https://example.com --api-key vr_live_...`}
         />
         <p className="text-sm text-muted-foreground">
-          It needs Node 22.12 or newer (
-          its <InlineCode>package.json</InlineCode> declares{" "}
+          It needs Node 22.12 or newer (its{" "}
+          <InlineCode>package.json</InlineCode> declares{" "}
           <InlineCode>engines.node &gt;=22.12.0</InlineCode>, the first Node 22
           release where the JSON import it reads its own version with is
           stable), and has no dependencies of its own.
