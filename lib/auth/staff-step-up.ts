@@ -17,7 +17,8 @@ import {
 /**
  * A second factor in front of the two staff powers that reach furthest:
  * applying an update, which runs code on the host, and impersonation, which
- * signs in as a customer. ENFORCE_STAFF_2FA ships off, and with it off both
+ * signs in as a customer. ENFORCE_STAFF_2FA used to ship off (an upgrade
+ * whose staff lack two-factor still keeps it off), and with it off both
  * asked for the staff password and nothing more, so one stolen staff
  * password was enough for either. This runs after verifyReauthPassword and
  * ignores that setting: the setting decides who reaches the panel at all,
