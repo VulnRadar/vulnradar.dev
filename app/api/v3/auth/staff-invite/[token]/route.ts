@@ -191,16 +191,23 @@ export const POST = withErrorHandling(
         }
 
         const passwordHash = await hashPassword(password as string);
+        const scansPrivate = await getSetting("NEW_ACCOUNT_SCANS_PRIVATE");
         // email_verified_at is set immediately: the invite token already
         // proved control of this inbox, same reasoning
         // lib/auth/auth.ts::createOAuthUser uses for its own immediate
         // verification.
         const insertRes = await client.query<{ id: number }>(
           `INSERT INTO users
-             (email, password_hash, name, plan, beta_access, role, auth_provider, email_verified_at)
-           VALUES ($1, $2, $3, 'free', false, $4, 'password', NOW())
+             (email, password_hash, name, plan, beta_access, role, auth_provider, email_verified_at, scans_private_by_default)
+           VALUES ($1, $2, $3, 'free', false, $4, 'password', NOW(), $5)
            RETURNING id`,
-          [invite.email, passwordHash, trimmedName || null, invite.role],
+          [
+            invite.email,
+            passwordHash,
+            trimmedName || null,
+            invite.role,
+            scansPrivate,
+          ],
         );
         userId = insertRes.rows[0].id;
       }

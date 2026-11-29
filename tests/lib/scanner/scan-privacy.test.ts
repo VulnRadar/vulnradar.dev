@@ -10,7 +10,8 @@ vi.mock("@/lib/database/db", () => ({
   default: { query: (...args: unknown[]) => mockQuery(...args) },
 }));
 
-const { resolveScanIsPublic } = await import("@/lib/scanner/scan-privacy");
+const { isBrowserExtensionRequest, resolveScanIsPublic } =
+  await import("@/lib/scanner/scan-privacy");
 
 beforeEach(() => {
   mockQuery.mockReset();
@@ -71,5 +72,78 @@ describe("resolveScanIsPublic", () => {
 
     expect(result).toBe(false);
     consoleErrorSpy.mockRestore();
+  });
+
+  it("keeps a scan nobody chose a visibility for private, without reading the account default", async () => {
+    mockQuery.mockResolvedValue({
+      rows: [{ scans_private_by_default: false }],
+    });
+
+    const result = await resolveScanIsPublic(42, undefined, {
+      privateUnlessAsked: true,
+    });
+
+    expect(result).toBe(false);
+    expect(mockQuery).not.toHaveBeenCalled();
+  });
+
+  it("still honours an explicit isPublic: true on a scan nobody else chose for", async () => {
+    const result = await resolveScanIsPublic(42, true, {
+      privateUnlessAsked: true,
+    });
+
+    expect(result).toBe(true);
+  });
+});
+
+describe("isBrowserExtensionRequest", () => {
+  const headers = (h: Record<string, string>) => new Headers(h);
+
+  it.each([
+    "chrome-extension://bmoimimemejnjnoindjpdlldneedjkio",
+    "moz-extension://fd392e14-b4b3-4878-b372-5998e6413fc1",
+    "safari-web-extension://3C0B6A4E-0000-4000-8000-000000000000",
+    "Chrome-Extension://UPPERCASE",
+  ])("recognises the extension Origin %s", (origin) => {
+    expect(isBrowserExtensionRequest(headers({ origin }), true)).toBe(true);
+    expect(isBrowserExtensionRequest(headers({ origin }), false)).toBe(true);
+  });
+
+  it("recognises an API-key request made by a browser even without an Origin", () => {
+    expect(
+      isBrowserExtensionRequest(headers({ "sec-fetch-mode": "cors" }), true),
+    ).toBe(true);
+  });
+
+  it("does not treat the web app's own session-cookie request as one", () => {
+    expect(
+      isBrowserExtensionRequest(
+        headers({
+          origin: "https://vulnradar.dev",
+          "sec-fetch-mode": "cors",
+          "sec-fetch-site": "same-origin",
+        }),
+        false,
+      ),
+    ).toBe(false);
+  });
+
+  it("does not treat a CLI or script API-key request as one", () => {
+    expect(
+      isBrowserExtensionRequest(
+        headers({ "user-agent": "vulnradar-cli/1.4.0" }),
+        true,
+      ),
+    ).toBe(false);
+    expect(isBrowserExtensionRequest(headers({}), true)).toBe(false);
+  });
+
+  it("does not match a web origin that merely contains the word extension", () => {
+    expect(
+      isBrowserExtensionRequest(
+        headers({ origin: "https://chrome-extension.example.com" }),
+        false,
+      ),
+    ).toBe(false);
   });
 });

@@ -251,6 +251,9 @@ const FOCUS_RING =
  *  not a spec, and JSON.parse on it would lock the tab up. */
 const SPEC_MAX_BYTES = 5 * 1024 * 1024;
 
+const PUBLIC_SCAN_NOTICE =
+  "Public: anyone can read the findings at /host/<hostname> without signing in.";
+
 const DOMAIN_REGEX =
   /^[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?(\.[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?)*(\.[a-zA-Z]{2,})?(:\d+)?(\/.*)?$/;
 
@@ -836,7 +839,7 @@ export function ScanForm({
             Privacy) via the defaultPrivate prop. */}
         <div
           {...tourAnchor("scanPrivacy")}
-          className="flex items-center gap-2.5 border-b border-border bg-muted/10 px-3 py-2"
+          className="flex flex-wrap items-center gap-x-2.5 gap-y-1 border-b border-border bg-muted/10 px-3 py-2"
         >
           <Lock
             aria-hidden
@@ -859,7 +862,7 @@ export function ScanForm({
                 ? "Uses your account default."
                 : keepPrivate
                   ? "Skips the public host page."
-                  : "Findings go to the public host page when this finishes."}
+                  : PUBLIC_SCAN_NOTICE}
           </span>
           <Switch
             id="scan-keep-private"
@@ -872,6 +875,14 @@ export function ScanForm({
             aria-label="Keep this scan private"
             className={cn("ml-auto", privacyPending && "opacity-50")}
           />
+          {/* The hint above is hidden on a phone to keep the row on one
+              line, but "this will be public" is the one state nobody should
+              have to discover afterwards, so it gets its own line there. */}
+          {privacyKnown && !keepPrivate && (
+            <p className="basis-full text-[11px] text-muted-foreground sm:hidden">
+              {PUBLIC_SCAN_NOTICE}
+            </p>
+          )}
         </div>
 
         {/* Single-target form */}

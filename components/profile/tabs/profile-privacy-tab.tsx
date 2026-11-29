@@ -309,7 +309,11 @@ export function ProfilePrivacyTab({
                   ? "We could not load this setting, so it is not shown. Guessing it either way would tell you the opposite of what your account actually does with a new scan. Reload the page to try again."
                   : scansPrivateByDefault
                     ? 'New scans skip the public page at /host/<hostname>. You can still make a single scan public from that scan\'s menu, or by checking "public" before you run it.'
-                    : "New scans publish to the public page at /host/<hostname> as soon as they finish. Turn this off to keep new scans private unless you say otherwise per scan."}
+                    : "New scans you start publish to the public page at /host/<hostname> as soon as they finish, and anyone can read their findings there without signing in. Turn this off to keep new scans private unless you say otherwise per scan."}
+              </p>
+              <p className="text-xs text-muted-foreground mt-1 leading-relaxed max-w-md">
+                Scans from the browser extension and scheduled scans stay
+                private whichever way this is set.
               </p>
             </div>
             {/* No switch while the real value is unknown: a switch has only
