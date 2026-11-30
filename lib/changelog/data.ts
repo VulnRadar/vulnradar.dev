@@ -4307,7 +4307,7 @@ const CHANGELOG: Release[] = [
       {
         icon: Mail,
         label: "Sign-In Lock Alert Email Goes Out",
-        desc: "The email that warns an account owner about repeated failed sign-ins is now sent the first time an attempt is refused at the lock, at most once an hour. Before, it was only sent when guesses happened to arrive at the same moment. It reports the account's real limit rather than the per-address one, and names the address it shows as the latest of possibly several.",
+        desc: "The email that warns an account owner about repeated failed sign-ins is now sent by the wrong password that uses up the account's last attempt, naming the address it came from, at most once an hour. Before, it went out only when someone tried again after the lock, so an attacker who stopped at the limit was never reported, and the owner's own refused sign-in set it off with the owner's address. It reports the account's real limit rather than the per-address one.",
         category: "fixed",
       },
       {
