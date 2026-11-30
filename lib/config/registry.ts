@@ -3553,6 +3553,8 @@ export const NEVER_CONFIGURABLE = {
     "Where the browser extension's source lives. Only the docs link to it, and a fork that ships its own extension edits it in config-values.ts and rebuilds.",
   CLI_REPO:
     "Where the CLI's source lives. Only the docs link to it, and a fork that ships its own CLI edits it in config-values.ts and rebuilds.",
+  PRIVACY_UPDATED_AT:
+    "The date the privacy page says its text last changed. It moves with the policy text in the same commit, so an edit in Admin would claim a revision that never happened. Unlike TERMS_UPDATED_AT it never asks anyone to re-accept anything.",
   ENGINE_VERSION:
     "Describes the running detection engine and is stamped onto every stored scan result.",
   MIN_SCHEMA_VERSION:

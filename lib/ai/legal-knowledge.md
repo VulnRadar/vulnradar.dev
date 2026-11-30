@@ -262,9 +262,24 @@ up against past scans to show a result or a one-click scan offer,
 at most once every 45 seconds per site, and auto-scan, which scans
 pages in the background without you clicking anything. Site Alerts
 are on by default and auto-scan is off by default; both can be
-turned off in Settings. A Site Alerts lookup only reads existing
-scans and does not store the address. If both features are off,
-the extension does not report page visits at all.
+turned off in Settings. Auto-scan skips the major search engines.
+A Site Alerts lookup only reads existing scans and does not store
+the address. If both features are off, the extension does not
+report page visits at all.
+
+Data categories the extension declares to Firefox
+
+Firefox asks every extension to declare what kinds of data it
+collects. Ours declares four, and they are the same four described
+above, in plain words:
+
+- Browsing activity: the pages it checks.
+- Authentication information: your API key.
+- Website content: the links you right-click to
+scan.
+- Search terms: the address of a search results
+page, when you scan one manually. Auto-scan skips the major search
+engines, so it never sends one.
 
 What the extension does NOT do
 
@@ -587,12 +602,54 @@ knowingly collect personal information from children under 13. If we
 learn we have collected such information, we will delete it as quickly
 as possible.
 
-### 12. Changes to This Policy
+### 12. Support Messages (ModMail)
+This section applies only if you message VulnRadar&apos;s support bot
+on Discord and open a ticket.
+
+- Where the conversation goes: it is copied into a
+staff channel on our Discord server. Staff with access to that
+channel read it and may add private notes.
+- What we keep: when the ticket is closed, the
+channel is deleted and we keep a transcript in our database: your
+Discord user ID and username, the channel name, when the ticket
+was opened and closed, who closed it, and each message&apos;s
+text, time, author ID and name, plus links to attachments. The
+attachment files stay on Discord, so the links may stop working.
+Staff notes are not saved.
+- Blacklist: if you are blacklisted from the bot,
+we keep your user ID and the reason until the entry is removed.
+Each change is also posted to a staff log channel.
+- Bot logs: the bot&apos;s server logs can contain
+user IDs and error details. Only a limited number of recent log
+files are kept.
+- Retention: transcripts do not expire
+automatically.
+- Your access and deletion: you can read your own
+closed tickets at
+
+modmail.vulnradar.dev
+
+and ask there for your data to be deleted. When an administrator
+approves, your tickets, their messages, your sign-ins and your
+account record are removed. The record of your request, the
+administrators&apos; activity log and any blacklist entry remain.
+- Who can see closed tickets: you, the
+dashboard&apos;s administrators, and those who run the server and
+database.
+- Discord: Discord also processes these messages
+under its own
+
+privacy policy
+
+, and your direct messages with the bot remain in your Discord
+history.
+
+### 13. Changes to This Policy
 We may update this Privacy Policy at any time. When we make material
 changes, we will notify you by displaying a prominent notice within
 the Service or by sending you an email.
 
-### 13. Contact
+### 14. Contact
 For questions about this Privacy Policy, please contact us at
 
 our legal team

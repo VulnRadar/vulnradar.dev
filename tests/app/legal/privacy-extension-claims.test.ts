@@ -27,6 +27,15 @@ describe("privacy policy claims about the browser extension", () => {
     );
   });
 
+  it("lists the data categories declared to Firefox and the search-engine skip", () => {
+    const text = policy.replace(/\s+/g, " ");
+    for (const category of EXTENSION_FACTS.firefoxDataCategories) {
+      expect(text, category).toContain(`<strong>${category}</strong>`);
+    }
+    expect(EXTENSION_FACTS.autoScanSkipsSearchEngines).toBe(true);
+    expect(text).toContain("Auto-scan skips the major search engines");
+  });
+
   it("does not claim page titles are sent", () => {
     expect(policy).not.toMatch(/\(and page title\)/);
   });
