@@ -13,7 +13,8 @@ interface LegalPageHeaderProps {
   title: string;
   /**
    * ISO date (YYYY-MM-DD), from `TERMS_UPDATED_AT` in
-   * `lib/config/constants.ts`. Formatted for display here rather than in
+   * `lib/config/constants.ts` (the privacy page uses its own
+   * `CONFIG_PRIVACY_UPDATED_AT`). Formatted for display here rather than in
    * every page, so there is exactly one place that turns "2026-03-16" into
    * "March 16, 2026".
    */

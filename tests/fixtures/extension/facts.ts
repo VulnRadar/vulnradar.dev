@@ -35,6 +35,18 @@ export const EXTENSION_FACTS = {
     showScanResults: true,
     showScanPrompts: true,
   },
+  /** Extension 0.2.4: auto-scan does not scan the major search engines. */
+  autoScanSkipsSearchEngines: true,
+  /**
+   * Extension 0.2.4, the data categories declared to Firefox in the manifest
+   * (data_collection_permissions), in the privacy policy's plain words.
+   */
+  firefoxDataCategories: [
+    "Browsing activity",
+    "Authentication information",
+    "Website content",
+    "Search terms",
+  ],
   /** src/popup/popup.ts: the footer's settings button reads "Settings". */
   popupFooterSettingsLabel: "Settings",
   /** src/options/options.ts: the button that checks and saves the key. */

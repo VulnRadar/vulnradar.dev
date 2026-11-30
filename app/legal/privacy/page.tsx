@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { APP_NAME, APP_URL } from "@/lib/config/constants";
+import { CONFIG_PRIVACY_UPDATED_AT } from "@/lib/config/config-values";
 import { getSettings } from "@/lib/config/runtime-config";
 import {
   LegalPageHeader,
@@ -21,8 +22,9 @@ const SECTIONS = [
   { id: "gdpr", label: "9. GDPR (EEA Residents)" },
   { id: "ccpa", label: "10. CCPA/CPRA (California Residents)" },
   { id: "childrens-privacy", label: "11. Children's Privacy" },
-  { id: "changes-to-policy", label: "12. Changes to This Policy" },
-  { id: "contact", label: "13. Contact" },
+  { id: "modmail", label: "12. Support Messages (ModMail)" },
+  { id: "changes-to-policy", label: "13. Changes to This Policy" },
+  { id: "contact", label: "14. Contact" },
 ];
 
 export default async function PrivacyPage() {
@@ -36,8 +38,9 @@ export default async function PrivacyPage() {
   // than one. getSettings returns Record<K, SettingValue<K>>, so a single call
   // mixing the two distributes into `string | number` for every field and the
   // date below stops typechecking. Both calls read the same cached snapshot.
-  const { LEGAL_EMAIL: legalEmail, TERMS_UPDATED_AT: termsUpdatedAt } =
-    await getSettings(["LEGAL_EMAIL", "TERMS_UPDATED_AT"] as const);
+  const { LEGAL_EMAIL: legalEmail } = await getSettings([
+    "LEGAL_EMAIL",
+  ] as const);
   const {
     CLEANUP_API_USAGE_RETENTION_DAYS: apiUsageDays,
     AI_CHAT_HISTORY_DAYS: aiChatDays,
@@ -67,7 +70,7 @@ export default async function PrivacyPage() {
     <article className="space-y-8">
       <LegalPageHeader
         title="Privacy Policy"
-        lastUpdated={termsUpdatedAt}
+        lastUpdated={CONFIG_PRIVACY_UPDATED_AT}
         type="privacy"
       />
 
@@ -210,9 +213,37 @@ export default async function PrivacyPage() {
               at most once every 45 seconds per site, and auto-scan, which scans
               pages in the background without you clicking anything. Site Alerts
               are on by default and auto-scan is off by default; both can be
-              turned off in Settings. A Site Alerts lookup only reads existing
-              scans and does not store the address. If both features are off,
-              the extension does not report page visits at all.
+              turned off in Settings. Auto-scan skips the major search engines.
+              A Site Alerts lookup only reads existing scans and does not store
+              the address. If both features are off, the extension does not
+              report page visits at all.
+            </>,
+          ]}
+        />
+        <p className="font-medium text-foreground mt-4">
+          Data categories the extension declares to Firefox
+        </p>
+        <p>
+          Firefox asks every extension to declare what kinds of data it
+          collects. Ours declares four, and they are the same four described
+          above, in plain words:
+        </p>
+        <LegalList
+          items={[
+            <>
+              <strong>Browsing activity</strong>: the pages it checks.
+            </>,
+            <>
+              <strong>Authentication information</strong>: your API key.
+            </>,
+            <>
+              <strong>Website content</strong>: the links you right-click to
+              scan.
+            </>,
+            <>
+              <strong>Search terms</strong>: the address of a search results
+              page, when you scan one manually. Auto-scan skips the major search
+              engines, so it never sends one.
             </>,
           ]}
         />
@@ -730,7 +761,77 @@ export default async function PrivacyPage() {
         </p>
       </LegalSection>
 
-      <LegalSection id="changes-to-policy" title="12. Changes to This Policy">
+      <LegalSection id="modmail" title="12. Support Messages (ModMail)">
+        <p>
+          This section applies only if you message {APP_NAME}&apos;s support bot
+          on Discord and open a ticket.
+        </p>
+        <LegalList
+          items={[
+            <>
+              <strong>Where the conversation goes</strong>: it is copied into a
+              staff channel on our Discord server. Staff with access to that
+              channel read it and may add private notes.
+            </>,
+            <>
+              <strong>What we keep</strong>: when the ticket is closed, the
+              channel is deleted and we keep a transcript in our database: your
+              Discord user ID and username, the channel name, when the ticket
+              was opened and closed, who closed it, and each message&apos;s
+              text, time, author ID and name, plus links to attachments. The
+              attachment files stay on Discord, so the links may stop working.
+              Staff notes are not saved.
+            </>,
+            <>
+              <strong>Blacklist</strong>: if you are blacklisted from the bot,
+              we keep your user ID and the reason until the entry is removed.
+              Each change is also posted to a staff log channel.
+            </>,
+            <>
+              <strong>Bot logs</strong>: the bot&apos;s server logs can contain
+              user IDs and error details. Only a limited number of recent log
+              files are kept.
+            </>,
+            <>
+              <strong>Retention</strong>: transcripts do not expire
+              automatically.
+            </>,
+            <>
+              <strong>Your access and deletion</strong>: you can read your own
+              closed tickets at{" "}
+              <a
+                href="https://modmail.vulnradar.dev"
+                className="text-primary hover:underline"
+              >
+                modmail.vulnradar.dev
+              </a>{" "}
+              and ask there for your data to be deleted. When an administrator
+              approves, your tickets, their messages, your sign-ins and your
+              account record are removed. The record of your request, the
+              administrators&apos; activity log and any blacklist entry remain.
+            </>,
+            <>
+              <strong>Who can see closed tickets</strong>: you, the
+              dashboard&apos;s administrators, and those who run the server and
+              database.
+            </>,
+            <>
+              <strong>Discord</strong>: Discord also processes these messages
+              under its own{" "}
+              <a
+                href="https://discord.com/privacy"
+                className="text-primary hover:underline"
+              >
+                privacy policy
+              </a>
+              , and your direct messages with the bot remain in your Discord
+              history.
+            </>,
+          ]}
+        />
+      </LegalSection>
+
+      <LegalSection id="changes-to-policy" title="13. Changes to This Policy">
         <p>
           We may update this Privacy Policy at any time. When we make material
           changes, we will notify you by displaying a prominent notice within
@@ -738,7 +839,7 @@ export default async function PrivacyPage() {
         </p>
       </LegalSection>
 
-      <LegalSection id="contact" title="13. Contact">
+      <LegalSection id="contact" title="14. Contact">
         <p>
           For questions about this Privacy Policy, please contact us at{" "}
           <EmailLink
