@@ -541,7 +541,15 @@ function ProfileContent() {
     } finally {
       setLoading(false);
     }
-  }, [router, setLoadFailed, setLoading]);
+  }, [
+    router,
+    setError,
+    setApiKeys,
+    setWebhooks,
+    setSchedules,
+    setLoadFailed,
+    setLoading,
+  ]);
 
   useEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect -- fetch-on-mount: setState only fires after the request resolves, not synchronously in this effect

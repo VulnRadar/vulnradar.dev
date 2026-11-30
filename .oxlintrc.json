@@ -38,6 +38,8 @@
     "marketing/**",
     // Agent worktrees: whole local checkouts of this repo, never in CI.
     ".claude/**",
+    // A local tool folder, gitignored, so CI never has it.
+    ".opencode/**",
     // Left behind by the extension and the CLI, which moved to their own
     // repositories: a checkout from before the move keeps their ignored
     // node_modules and minified dist-* builds (see .gitignore).

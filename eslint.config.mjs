@@ -115,6 +115,9 @@ export default [
       // repository. Gitignored, so CI never has them, but locally `eslint .`
       // linted every one of them as well as the real tree.
       ".claude/**",
+      // A local tool folder, gitignored: CI never has it, but `eslint .`
+      // reported its files as warnings on a machine that does.
+      ".opencode/**",
       // The extension and the CLI moved to their own repositories. A
       // checkout from before the move keeps what they ignored themselves
       // (node_modules, minified dist-* builds), and `eslint .` reported

@@ -96,6 +96,10 @@ export function SaveConfirmationModal({
   const [notifyUser, setNotifyUser] = React.useState(true);
   const [success, setSuccess] = React.useState(false);
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
+  // When the dialog was opened, stamped in the effect below. Reading the clock
+  // in render gave a different value on every re-render and made the shown
+  // time drift while the dialog sat open.
+  const [openedAt, setOpenedAt] = React.useState<Date | null>(null);
 
   // Detect if account-related fields are being changed
   const emailChange = changes.find(
@@ -151,6 +155,7 @@ export function SaveConfirmationModal({
       // oxlint-disable-next-line react/set-state-in-effect -- resets the modal's success state when it re-opens; gated to isOpen so it doesn't fire on every render
       setSuccess(false);
       setErrorMessage(null);
+      setOpenedAt(new Date());
       // Auto-enable notification for account changes
       if (requireNotification) {
         setNotifyUser(true);
@@ -333,18 +338,20 @@ export function SaveConfirmationModal({
             )}
 
             {/* Timestamp */}
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <Clock className="h-3 w-3" aria-hidden="true" />
-              <span>
-                {new Date().toLocaleDateString("en-US", {
-                  weekday: "short",
-                  month: "short",
-                  day: "numeric",
-                  hour: "numeric",
-                  minute: "2-digit",
-                })}
-              </span>
-            </div>
+            {openedAt && (
+              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                <Clock className="h-3 w-3" aria-hidden="true" />
+                <span>
+                  {openedAt.toLocaleDateString("en-US", {
+                    weekday: "short",
+                    month: "short",
+                    day: "numeric",
+                    hour: "numeric",
+                    minute: "2-digit",
+                  })}
+                </span>
+              </div>
+            )}
 
             {/* Notify User Toggle (Admin Actions) */}
             {isAdminAction && affectedUser && (

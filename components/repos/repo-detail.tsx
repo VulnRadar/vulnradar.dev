@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -113,7 +113,7 @@ export function RepoDetail({
 
   // One scan opens at a time. Without this, opening scan A and then scan B
   // and having A answer last left B's row showing A's findings.
-  const detailRequest = useRef(createLatestRequest()).current;
+  const [detailRequest] = useState(createLatestRequest);
 
   const loadScans = async () => {
     setLoadingScans(true);
