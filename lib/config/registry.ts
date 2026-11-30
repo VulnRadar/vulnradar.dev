@@ -3377,6 +3377,8 @@ export const NEVER_CONFIGURABLE = {
     "The assistant introduces itself by this name in its own welcome message, in the aria-label of every control in the chat panel, and in the product tour's copy about it. All three are client components that read the build-time constant, so a runtime edit would rename it in a settings row and nowhere the reader can see. Edit it in config-values.ts and rebuild.",
   APP_VERSION:
     "Describes the running code. Editing it makes the app lie about itself.",
+  PRIVACY_UPDATED_AT:
+    "The date the privacy page says its text last changed. It moves with the policy text in the same commit, so an edit in Admin would claim a revision that never happened. Unlike TERMS_UPDATED_AT it never asks anyone to re-accept anything.",
   ENGINE_VERSION:
     "Describes the running detection engine and is stamped onto every stored scan result.",
   MIN_SCHEMA_VERSION:
