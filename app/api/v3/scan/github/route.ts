@@ -14,7 +14,11 @@ import {
 } from "@/lib/scanner/safety-rating";
 import type { ScanResult, Vulnerability } from "@/lib/scanner/types";
 import { getDecryptedGithubToken } from "@/lib/github/github-connections";
-import { getRepoInfo, listRepoTree } from "@/lib/github/github-api";
+import {
+  GithubApiError,
+  getRepoInfo,
+  listRepoTree,
+} from "@/lib/github/github-api";
 import {
   filterScannableFiles,
   type RepoFilterCaps,
@@ -81,6 +85,18 @@ export async function POST(request: Request) {
       );
     }
     const [owner, repo] = repoFullName.split("/");
+
+    // 255 is git's own limit on a ref name's length.
+    if (
+      body.ref != null &&
+      (typeof body.ref !== "string" || body.ref.length > 255)
+    ) {
+      return NextResponse.json(
+        { error: "ref must be a branch, tag or commit SHA." },
+        { status: 400 },
+      );
+    }
+    const requestedRef = body.ref?.trim() || null;
 
     // Optional team assignment, same contract as the URL scan routes.
     // Omitted means a personal scan: nothing here is shared with a team
@@ -162,19 +178,35 @@ export async function POST(request: Request) {
     }
 
     const repoInfo = await getRepoInfo(token, owner, repo);
-    const ref = body.ref?.trim() || repoInfo.defaultBranch;
+    const ref = requestedRef || repoInfo.defaultBranch;
 
-    const tree = await listRepoTree(token, owner, repo, ref);
+    let tree: Awaited<ReturnType<typeof listRepoTree>>;
+    try {
+      tree = await listRepoTree(token, owner, repo, ref);
+    } catch (err) {
+      // The repo lookup above already succeeded, so a 404 here is the ref.
+      if (
+        requestedRef &&
+        err instanceof GithubApiError &&
+        (err.status === 404 || err.status === 422)
+      ) {
+        return NextResponse.json(
+          {
+            error: `No branch, tag or commit named "${requestedRef}" was found in ${repoFullName}.`,
+          },
+          { status: 422 },
+        );
+      }
+      throw err;
+    }
 
     const caps: RepoFilterCaps = {
       maxFiles: await getSetting("GITHUB_REVIEW_MAX_FILES"),
       maxTotalBytes: await getSetting("GITHUB_REVIEW_MAX_TOTAL_BYTES"),
       maxFileBytes: await getSetting("GITHUB_REVIEW_MAX_FILE_BYTES"),
     };
-    const { selected, truncatedByCaps } = filterScannableFiles(
-      tree.entries,
-      caps,
-    );
+    const { selected, filesSkippedByCaps, filesSkippedByRules } =
+      filterScannableFiles(tree.entries, caps);
 
     if (selected.length === 0) {
       return NextResponse.json(
@@ -351,7 +383,12 @@ export async function POST(request: Request) {
     // something a teammate the scan is shared with should read.
     const aiReview = {
       filesScanned: files.length,
-      filesSkippedByCaps: truncatedByCaps,
+      filesSkippedByCaps,
+      // Vendor and build directories, binaries and lockfiles.
+      filesSkippedByRules,
+      // GitHub listed only part of the tree, so files past that point were
+      // never seen by either pass.
+      treeTruncated: tree.truncated,
       aiReviewSkipped: aiResult.noEndpoint,
       // True when the account has AI switched off, so no file was sent to a
       // model and nothing was reserved or charged.
@@ -447,6 +484,10 @@ export async function POST(request: Request) {
       aiReviewAllowanceMessage: allowanceMessage,
     });
   } catch (error) {
+    if (error instanceof GithubApiError) {
+      const mapped = githubErrorResponse(error);
+      if (mapped) return mapped;
+    }
     console.error(
       `[${APP_NAME}] GitHub repo scan error:`,
       error instanceof Error ? error.message : error,
@@ -455,6 +496,51 @@ export async function POST(request: Request) {
       { error: "An unexpected error occurred during the repo scan." },
       { status: 500 },
     );
+  }
+}
+
+/**
+ * GitHub's 4xx answers say what the user has to fix, so they are passed on as
+ * that instead of a 500. Null for anything this route cannot explain.
+ */
+function githubErrorResponse(err: GithubApiError): NextResponse | null {
+  if (err.rateLimited) {
+    return NextResponse.json(
+      {
+        error:
+          "GitHub's rate limit for your connected account is used up. Try again once it resets.",
+      },
+      {
+        status: 429,
+        headers: { "Retry-After": String(err.retryAfterSeconds ?? 60) },
+      },
+    );
+  }
+  switch (err.status) {
+    case 401:
+      return NextResponse.json(
+        {
+          error:
+            "Your GitHub connection expired. Reconnect GitHub in Social settings and scan again.",
+        },
+        { status: 400 },
+      );
+    case 403:
+    case 404:
+      return NextResponse.json(
+        {
+          error:
+            "Repository not found or not accessible with your GitHub connection.",
+        },
+        { status: 404 },
+      );
+    case 409:
+      return NextResponse.json(
+        { error: "This repository is empty, so there is nothing to scan." },
+        { status: 422 },
+      );
+    default:
+      return null;
   }
 }
 

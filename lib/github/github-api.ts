@@ -38,6 +38,51 @@ function githubFetch(url: string, init: RequestInit): Promise<Response> {
   });
 }
 
+/**
+ * GitHub answered with an error status. Callers that map GitHub's answer onto
+ * their own (the repo scan route: a revoked token, a missing repo, an empty
+ * repo and a rate limit each need a different reply) read `status` and
+ * `rateLimited` instead of parsing the message.
+ */
+export class GithubApiError extends Error {
+  readonly status: number;
+  /** A 429, or a 403 GitHub sent because of a rate limit rather than access. */
+  readonly rateLimited: boolean;
+  /** How long GitHub asked to wait, when it said. */
+  readonly retryAfterSeconds: number | null;
+
+  constructor(
+    message: string,
+    status: number,
+    opts: { rateLimited?: boolean; retryAfterSeconds?: number | null } = {},
+  ) {
+    super(message);
+    this.name = "GithubApiError";
+    this.status = status;
+    this.rateLimited = opts.rateLimited ?? false;
+    this.retryAfterSeconds = opts.retryAfterSeconds ?? null;
+  }
+}
+
+function githubError(what: string, res: Response): GithubApiError {
+  const rateLimited =
+    (res.status === 403 || res.status === 429) && isRateLimited(res);
+  return new GithubApiError(`${what} HTTP ${res.status}`, res.status, {
+    rateLimited,
+    retryAfterSeconds: rateLimited ? retryAfterSeconds(res) : null,
+  });
+}
+
+/** Retry-After when GitHub sent it, else the wait until the primary limit resets. */
+function retryAfterSeconds(res: Response): number | null {
+  const retryAfter = Number(res.headers.get("retry-after"));
+  if (Number.isFinite(retryAfter) && retryAfter > 0)
+    return Math.ceil(retryAfter);
+  const reset = Number(res.headers.get("x-ratelimit-reset"));
+  if (!Number.isFinite(reset) || reset <= 0) return null;
+  return Math.max(1, Math.ceil(reset - Date.now() / 1000));
+}
+
 /** AbortSignal.timeout() rejects with a DOMException named TimeoutError. */
 export function isGithubTimeout(err: unknown): boolean {
   return err instanceof Error && err.name === "TimeoutError";
@@ -75,7 +120,7 @@ export async function listUserRepos(
       headers: authHeaders(token),
     });
     if (!res.ok) {
-      throw new Error(`GitHub repo list HTTP ${res.status}`);
+      throw githubError("GitHub repo list", res);
     }
     const data = (await res.json()) as Array<{
       full_name: string;
@@ -151,7 +196,7 @@ async function getRepoSummary(
   }
   if (res.status === 403 && !isRateLimited(res)) return null;
   if (!res.ok) {
-    throw new Error(`GitHub repo lookup HTTP ${res.status}`);
+    throw githubError("GitHub repo lookup", res);
   }
   const data = (await res.json()) as {
     full_name: string;
@@ -273,7 +318,7 @@ export async function getRepoInfo(
     headers: authHeaders(token),
   });
   if (!res.ok) {
-    throw new Error(`GitHub repo lookup HTTP ${res.status}`);
+    throw githubError("GitHub repo lookup", res);
   }
   const data = (await res.json()) as {
     default_branch?: string;
@@ -317,7 +362,7 @@ export async function createRepoIssue(
   );
   if (!res.ok) {
     // 403 (no write scope / issues disabled), 404 (no access), 410 (issues off).
-    throw new Error(`GitHub issue creation HTTP ${res.status}`);
+    throw githubError("GitHub issue creation", res);
   }
   const data = (await res.json()) as {
     number?: number;
@@ -359,7 +404,7 @@ export async function listRepoTree(
     { headers: authHeaders(token) },
   );
   if (!res.ok) {
-    throw new Error(`GitHub tree fetch HTTP ${res.status}`);
+    throw githubError("GitHub tree fetch", res);
   }
   const data = (await res.json()) as {
     tree?: Array<{
@@ -404,7 +449,7 @@ export async function getBlobContent(
     { headers: authHeaders(token) },
   );
   if (!res.ok) {
-    throw new Error(`GitHub blob fetch HTTP ${res.status}`);
+    throw githubError("GitHub blob fetch", res);
   }
   const data = (await res.json()) as { content?: string; encoding?: string };
   if (!data.content || data.encoding !== "base64") return null;

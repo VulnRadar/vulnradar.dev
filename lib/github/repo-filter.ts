@@ -29,7 +29,9 @@ const SKIP_DIR_SEGMENTS = new Set([
   ".pytest_cache",
   ".tox",
   "bower_components",
-  "packages", // NuGet
+  // Not "packages": that is where a JS monorepo keeps its source, and skipping
+  // it left a paid review reading only the root. NuGet's packages folder holds
+  // .nupkg and .dll files, which the extension list below already drops.
   ".terraform",
   ".gradle",
   "cdk.out",
@@ -90,8 +92,18 @@ const BINARY_EXTENSIONS = new Set([
   ".db",
   ".sqlite",
   ".sqlite3",
-  ".lock", // package-lock.json etc are text but huge and low-signal; excluded on purpose
+  ".lock", // yarn.lock, Cargo.lock and the like: text, but huge and low-signal
+  ".nupkg",
   ".map", // source maps: huge, generated, not source
+]);
+
+// Lockfiles skipped for the same reason as .lock, named because their
+// extension (.json, .yaml) is one that has to stay reviewable.
+const SKIP_FILENAMES = new Set([
+  "package-lock.json",
+  "pnpm-lock.yaml",
+  "npm-shrinkwrap.json",
+  "composer.lock",
 ]);
 
 function isInSkippedDir(path: string): boolean {
@@ -118,8 +130,10 @@ export interface FilteredRepoFiles {
   selected: GithubTreeEntry[];
   /** How many blob entries existed before filtering (for reporting). */
   totalBlobCount: number;
-  /** True if the file cap or byte cap cut the list short. */
-  truncatedByCaps: boolean;
+  /** Files dropped by the directory, filename and extension rules. */
+  filesSkippedByRules: number;
+  /** Files that passed the rules but did not fit the size and count caps. */
+  filesSkippedByCaps: number;
 }
 
 /**
@@ -135,30 +149,30 @@ export function filterScannableFiles(
 ): FilteredRepoFiles {
   const blobs = entries.filter((e) => e.type === "blob");
 
-  const candidates = blobs.filter((e) => {
-    if (isInSkippedDir(e.path)) return false;
-    if (hasBinaryExtension(e.path)) return false;
-    if (typeof e.size === "number" && e.size > caps.maxFileBytes) return false;
-    return true;
-  });
+  const candidates = blobs.filter(
+    (e) =>
+      !isInSkippedDir(e.path) &&
+      !SKIP_FILENAMES.has(e.path.slice(e.path.lastIndexOf("/") + 1)) &&
+      !hasBinaryExtension(e.path),
+  );
 
   const selected: GithubTreeEntry[] = [];
   let totalBytes = 0;
-  let truncatedByCaps = false;
 
   for (const entry of candidates) {
-    if (selected.length >= caps.maxFiles) {
-      truncatedByCaps = true;
-      break;
-    }
+    if (selected.length >= caps.maxFiles) break;
     const size = entry.size ?? 0;
-    if (totalBytes + size > caps.maxTotalBytes) {
-      truncatedByCaps = true;
-      continue; // a later, smaller file might still fit under the byte budget
-    }
+    if (size > caps.maxFileBytes) continue;
+    // A later, smaller file might still fit under the byte budget.
+    if (totalBytes + size > caps.maxTotalBytes) continue;
     selected.push(entry);
     totalBytes += size;
   }
 
-  return { selected, totalBlobCount: blobs.length, truncatedByCaps };
+  return {
+    selected,
+    totalBlobCount: blobs.length,
+    filesSkippedByRules: blobs.length - candidates.length,
+    filesSkippedByCaps: candidates.length - selected.length,
+  };
 }

@@ -27,10 +27,12 @@ vi.mock("@/lib/github/github-connections", () => ({
 
 const mockGetRepoInfo = vi.fn();
 const mockListRepoTree = vi.fn();
-vi.mock("@/lib/github/github-api", () => ({
+vi.mock("@/lib/github/github-api", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/github/github-api")>()),
   getRepoInfo: (...args: unknown[]) => mockGetRepoInfo(...args),
   listRepoTree: (...args: unknown[]) => mockListRepoTree(...args),
 }));
+const { GithubApiError } = await import("@/lib/github/github-api");
 
 const mockFetchSelectedFiles = vi.fn();
 const mockRunPatternSecretsScan = vi.fn();
@@ -938,6 +940,8 @@ describe("POST /api/v3/scan/github - coverage is stored with the scan (owner dec
     expect(meta).toEqual({
       filesScanned: json.filesScanned,
       filesSkippedByCaps: json.filesSkippedByCaps,
+      filesSkippedByRules: json.filesSkippedByRules,
+      treeTruncated: json.treeTruncated,
       aiReviewSkipped: json.aiReviewSkipped,
       aiReviewDisabled: false,
       aiReviewStoppedAtBudget: json.aiReviewStoppedAtBudget,
@@ -1085,5 +1089,142 @@ describe("POST /api/v3/scan/github - AI switched off in the account's settings",
     const res = await POST(postReq({ repoFullName: "octocat/hello-world" }));
     expect(res.status).toBe(500);
     expect(mockRunGithubAiReview).not.toHaveBeenCalled();
+  });
+});
+
+// Every GitHub 4xx used to come back as "An unexpected error occurred" with a
+// 500 and an error log: a revoked token, a typo'd repo, an empty repo and a
+// rate limit all looked like an outage, and none told the user what to fix.
+describe("POST /api/v3/scan/github - GitHub's own errors", () => {
+  function githubFails(
+    status: number,
+    extra: { rateLimited?: boolean; retryAfterSeconds?: number | null } = {},
+  ) {
+    mockGetRepoInfo.mockRejectedValue(
+      new GithubApiError(`GitHub repo lookup HTTP ${status}`, status, extra),
+    );
+  }
+
+  it.each<[number, number, RegExp]>([
+    [401, 400, /GitHub connection (has )?expired.*[Rr]econnect/],
+    [403, 404, /not found or not accessible/],
+    [404, 404, /not found or not accessible/],
+    [409, 422, /empty/],
+  ])(
+    "maps GitHub's %i to %i with a message that says what to do, and logs nothing",
+    async (githubStatus, status, message) => {
+      githubFails(githubStatus);
+      const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+
+      const res = await POST(postReq({ repoFullName: "octocat/hello-world" }));
+
+      expect(res.status).toBe(status);
+      expect((await res.json()).error).toMatch(message);
+      expect(errors).not.toHaveBeenCalled();
+      expect(mockReserveGithubReviewTokens).not.toHaveBeenCalled();
+      errors.mockRestore();
+    },
+  );
+
+  it("maps an empty repo's 409 from the tree call too", async () => {
+    mockListRepoTree.mockRejectedValue(
+      new GithubApiError("GitHub tree fetch HTTP 409", 409),
+    );
+    const res = await POST(postReq({ repoFullName: "octocat/hello-world" }));
+    expect(res.status).toBe(422);
+  });
+
+  it.each<[number, number | null, string]>([
+    [403, 120, "120"],
+    [429, 7, "7"],
+    [429, null, "60"],
+  ])(
+    "a rate-limited %i becomes a 429 with Retry-After",
+    async (githubStatus, retryAfterSeconds, header) => {
+      githubFails(githubStatus, { rateLimited: true, retryAfterSeconds });
+      const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+
+      const res = await POST(postReq({ repoFullName: "octocat/hello-world" }));
+
+      expect(res.status).toBe(429);
+      expect(res.headers.get("Retry-After")).toBe(header);
+      expect((await res.json()).error).toMatch(/rate limit/i);
+      expect(errors).not.toHaveBeenCalled();
+      errors.mockRestore();
+    },
+  );
+
+  it("keeps a 500 for GitHub failing on its side", async () => {
+    githubFails(502);
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const res = await POST(postReq({ repoFullName: "octocat/hello-world" }));
+
+    expect(res.status).toBe(500);
+    expect(errors).toHaveBeenCalled();
+    errors.mockRestore();
+  });
+});
+
+describe("POST /api/v3/scan/github - the ref field (owner decision D26)", () => {
+  it("answers an unknown branch, tag or commit with a 422 that names it", async () => {
+    mockListRepoTree.mockRejectedValue(
+      new GithubApiError("GitHub tree fetch HTTP 404", 404),
+    );
+
+    const res = await POST(
+      postReq({ repoFullName: "octocat/hello-world", ref: "no-such-branch" }),
+    );
+
+    expect(res.status).toBe(422);
+    expect((await res.json()).error).toContain("no-such-branch");
+    expect(mockReserveGithubReviewTokens).not.toHaveBeenCalled();
+  });
+
+  it("returns the ref it scanned, the default branch when none was sent", async () => {
+    const res = await POST(postReq({ repoFullName: "octocat/hello-world" }));
+    expect((await res.json()).ref).toBe("main");
+  });
+
+  it.each([42, "x".repeat(256)])(
+    "refuses a ref that is not one (%s)",
+    async (ref) => {
+      const res = await POST(
+        postReq({ repoFullName: "octocat/hello-world", ref }),
+      );
+      expect(res.status).toBe(400);
+      expect(mockGetRepoInfo).not.toHaveBeenCalled();
+    },
+  );
+});
+
+describe("POST /api/v3/scan/github - what the file selection left out", () => {
+  it("reports cap skips as a count, rule skips beside it, and GitHub's own truncation", async () => {
+    SETTINGS.GITHUB_REVIEW_MAX_FILES = 3;
+    try {
+      mockListRepoTree.mockResolvedValue({
+        entries: [
+          treeEntry("package-lock.json"),
+          ...Array.from({ length: 5 }, (_, i) => treeEntry(`src/f${i}.ts`)),
+        ],
+        truncated: true,
+      });
+
+      const res = await POST(postReq({ repoFullName: "octocat/hello-world" }));
+
+      const json = await res.json();
+      expect(json.filesSkippedByCaps).toBe(2);
+      expect(json.filesSkippedByRules).toBe(1);
+      expect(json.treeTruncated).toBe(true);
+    } finally {
+      SETTINGS.GITHUB_REVIEW_MAX_FILES = 300;
+    }
+  });
+
+  it("says the tree was complete when GitHub did not truncate it", async () => {
+    const res = await POST(postReq({ repoFullName: "octocat/hello-world" }));
+    const json = await res.json();
+    expect(json.treeTruncated).toBe(false);
+    expect(json.filesSkippedByCaps).toBe(0);
   });
 });

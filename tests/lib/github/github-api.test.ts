@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import {
   GITHUB_FETCH_TIMEOUT_MS,
+  GithubApiError,
   createRepoIssue,
   getBlobContent,
   getRepoInfo,
@@ -350,5 +351,64 @@ describe("getSelectedRepos", () => {
   it("makes no request for nothing", async () => {
     expect(await getSelectedRepos("tok", [])).toEqual([]);
     expect(mockFetch).not.toHaveBeenCalled();
+  });
+});
+
+// The repo scan route maps GitHub's answer onto its own status, so a revoked
+// token, a missing repo, an empty repo and a rate limit each need to arrive as
+// something it can tell apart. They all used to be a plain Error with the
+// status only in the message, and every one of them became a 500.
+describe("GithubApiError", () => {
+  it.each([401, 403, 404, 409, 500])(
+    "carries GitHub's %i on the tree and repo lookups",
+    async (status) => {
+      mockFetch.mockImplementation(async () =>
+        json({ message: "x" }, { status }),
+      );
+      for (const call of [
+        () => getRepoInfo("tok", "o", "r"),
+        () => listRepoTree("tok", "o", "r", "main"),
+      ]) {
+        const err = await call().catch((e: unknown) => e);
+        expect(err).toBeInstanceOf(GithubApiError);
+        expect((err as GithubApiError).status).toBe(status);
+        expect((err as GithubApiError).rateLimited).toBe(false);
+      }
+    },
+  );
+
+  it("marks a 403 with no requests left as rate limited, with the wait until the reset", async () => {
+    const now = Date.now();
+    vi.spyOn(Date, "now").mockReturnValue(now);
+    mockFetch.mockResolvedValue(
+      json(
+        { message: "API rate limit exceeded" },
+        {
+          status: 403,
+          headers: {
+            "x-ratelimit-remaining": "0",
+            "x-ratelimit-reset": String(Math.floor(now / 1000) + 90),
+          },
+        },
+      ),
+    );
+    const err = (await getRepoInfo("tok", "o", "r").catch(
+      (e: unknown) => e,
+    )) as GithubApiError;
+    expect(err.rateLimited).toBe(true);
+    expect(err.retryAfterSeconds).toBeGreaterThanOrEqual(89);
+    expect(err.retryAfterSeconds).toBeLessThanOrEqual(90);
+  });
+
+  it("takes Retry-After as given on a secondary rate limit", async () => {
+    mockFetch.mockResolvedValue(
+      json({}, { status: 429, headers: { "retry-after": "30" } }),
+    );
+    const err = (await listRepoTree("tok", "o", "r", "main").catch(
+      (e: unknown) => e,
+    )) as GithubApiError;
+    expect(err.status).toBe(429);
+    expect(err.rateLimited).toBe(true);
+    expect(err.retryAfterSeconds).toBe(30);
   });
 });
