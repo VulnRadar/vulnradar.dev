@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { Moon, Sun } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useTheme } from "next-themes";
 import { cn } from "@/lib/ui/utils";
 
@@ -38,6 +39,7 @@ function useMounted(): boolean {
  * actually been read.
  */
 export function ThemeToggle() {
+  const t = useTranslations("theme");
   const { setTheme, resolvedTheme } = useTheme();
   const mounted = useMounted();
 
@@ -62,7 +64,7 @@ export function ThemeToggle() {
         "relative flex items-center h-8 w-16 rounded-full border border-border transition-colors duration-300 px-1",
         "bg-primary/10 dark:bg-muted",
       )}
-      aria-label="Dark mode"
+      aria-label={t("darkMode")}
     >
       {/* Icons on both sides */}
       <Sun

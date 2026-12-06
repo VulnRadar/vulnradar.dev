@@ -77,7 +77,7 @@ export function LandingNav({ badge }: LandingNavProps) {
           components/scanner/header.tsx and components/legal/legal-nav.tsx
           already name theirs. */}
       <nav
-        aria-label="Main"
+        aria-label={t("main")}
         className={cn(
           // top offset matches the real height of whichever fixed banners are
           // showing (0 when none are): --vr-banner-h from
@@ -121,7 +121,7 @@ export function LandingNav({ badge }: LandingNavProps) {
               width={26}
               height={26}
               className="h-6 w-6 shrink-0"
-              alt={`${APP_NAME} logo`}
+              alt={t("logoAlt", { app: APP_NAME })}
             />
             <span className="font-mono font-semibold text-base tracking-tight">
               {APP_NAME}
@@ -217,7 +217,7 @@ export function LandingNav({ badge }: LandingNavProps) {
               onClick={() => setOpen((v) => !v)}
               aria-expanded={open}
               aria-controls="landing-nav-mobile"
-              aria-label={open ? "Close menu" : "Open menu"}
+              aria-label={open ? t("closeMenu") : t("openMenu")}
               className={cn(
                 // 44px. This button only exists below lg, so it is only ever
                 // hit by a finger, and at 32px it was under the touch

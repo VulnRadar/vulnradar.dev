@@ -53,7 +53,7 @@ export function Footer() {
         {/* Two columns below md. One column stacked the brand block and 22 links
             into a screen and a half on a phone. The brand block spans both. */}
         <nav
-          aria-label="Footer navigation"
+          aria-label={t("navLabel")}
           className="grid grid-cols-2 md:grid-cols-5 gap-x-6 gap-y-10 md:gap-10 mb-12"
         >
           {/* Brand */}
@@ -63,7 +63,7 @@ export function Footer() {
                 width={24}
                 height={24}
                 className="h-6 w-6"
-                alt={`${APP_NAME} logo`}
+                alt={t("logoAlt", { app: APP_NAME })}
               />
               <span className="text-base font-mono font-semibold text-foreground">
                 {APP_NAME}
@@ -301,7 +301,7 @@ export function Footer() {
                   href={ROUTES.GDPR_REQUEST}
                   className="hover:text-foreground transition-colors"
                 >
-                  GDPR / Data Request
+                  {t("gdpr")}
                 </Link>
               </li>
             </ul>
@@ -380,8 +380,8 @@ export function Footer() {
             <a
               href={ROUTES.CONTACT}
               className={iconLinkClass}
-              aria-label="Contact us"
-              title="Contact us"
+              aria-label={t("contactUs")}
+              title={t("contactUs")}
             >
               <Mail className="h-4 w-4" aria-hidden="true" />
             </a>

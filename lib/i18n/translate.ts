@@ -51,17 +51,3 @@ export async function getUserLocale(
     return DEFAULT_LOCALE;
   }
 }
-
-/** Same, by address, for a mail sent before an account has an id to hand. */
-export async function getLocaleForEmail(email: string): Promise<Locale> {
-  try {
-    const result = await pool.query<{ locale: string | null }>(
-      "SELECT locale FROM users WHERE LOWER(email) = LOWER($1)",
-      [email],
-    );
-    const saved = result.rows[0]?.locale;
-    return isLocale(saved) ? saved : DEFAULT_LOCALE;
-  } catch {
-    return DEFAULT_LOCALE;
-  }
-}

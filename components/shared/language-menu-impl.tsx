@@ -59,10 +59,10 @@ export function LanguageMenuImpl({
     if (!error) return;
     toast({
       variant: "destructive",
-      title: "Could not change the language",
-      description: error,
+      title: t("saveFailedTitle"),
+      description: t(error),
     });
-  }, [error, toast]);
+  }, [error, toast, t]);
 
   // Once, on mount. An open menu takes focus into its own list and gives it
   // back to the trigger when it closes, so only the closed case needs this.

@@ -91,7 +91,7 @@ function classOf(pattern: RegExp, what: string): string {
 }
 
 const NAV = classOf(
-  /<nav\s+aria-label="Main"\s+className="([^"]+)"/,
+  /<nav\s+aria-label=\{t\("main"\)\}\s+className="([^"]+)"/,
   "the Main nav",
 );
 const ROW = classOf(

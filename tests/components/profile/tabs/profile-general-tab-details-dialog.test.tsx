@@ -20,6 +20,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
+import { NextIntlClientProvider } from "next-intl";
+import { CATALOG } from "@/lib/i18n/messages/catalog";
 import type { ProfileUser } from "@/components/profile/types";
 
 vi.mock("@/components/ui/dialog", () => {
@@ -111,17 +113,19 @@ afterEach(() => {
 
 function renderTab(u: ProfileUser = user()) {
   return renderToStaticMarkup(
-    <ProfileGeneralTab
-      user={u}
-      loading={false}
-      error={null}
-      success={null}
-      setError={() => {}}
-      setSuccess={() => {}}
-      onTabChange={() => {}}
-      pendingChanges={{}}
-      setPendingChanges={() => {}}
-    />,
+    <NextIntlClientProvider locale="en" messages={CATALOG.en} timeZone="UTC">
+      <ProfileGeneralTab
+        user={u}
+        loading={false}
+        error={null}
+        success={null}
+        setError={() => {}}
+        setSuccess={() => {}}
+        onTabChange={() => {}}
+        pendingChanges={{}}
+        setPendingChanges={() => {}}
+      />
+    </NextIntlClientProvider>,
   );
 }
 

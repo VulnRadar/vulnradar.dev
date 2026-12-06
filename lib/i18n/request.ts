@@ -29,6 +29,12 @@ export default getRequestConfig(async () => {
   return {
     locale,
     messages: await getMessages(locale),
+    // A client component is rendered once on the server before it hydrates,
+    // so a date argument inside a message reads the same on both sides only
+    // if both name a zone. This also ends next-intl's one-time
+    // ENVIRONMENT_FALLBACK log line. The app's own formatters (format.ts)
+    // take a zone of their own and are unaffected.
+    timeZone: "UTC",
     // The server's clock is UTC and the reader's is not. Without this,
     // next-intl warns on every relative time it formats.
     now: new Date(),

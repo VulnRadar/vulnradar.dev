@@ -57,7 +57,7 @@ describe("the theme toggle", () => {
 
   it("stays a labelled switch", () => {
     expect(src).toContain('role="switch"');
-    expect(src).toContain('aria-label="Dark mode"');
+    expect(src).toContain('aria-label={t("darkMode")}');
   });
 
   it("flips to the opposite theme from the one resolved", () => {

@@ -146,7 +146,7 @@ export function Header() {
               width={24}
               height={24}
               className="h-6 w-6"
-              alt={`${APP_NAME} logo`}
+              alt={t("logoAlt", { app: APP_NAME })}
             />
             <span className="text-lg font-mono font-semibold text-foreground tracking-tight hidden sm:inline">
               {APP_NAME}
@@ -170,7 +170,7 @@ export function Header() {
               screen reader cannot see and which fails on its own for anyone
               who cannot distinguish the two greys. */}
           <nav
-            aria-label="Main"
+            aria-label={t("main")}
             className="hidden xl:flex min-w-0 flex-1 items-center justify-center gap-0.5"
           >
             {navLinks.map(({ href, label, tour }) => {
@@ -203,7 +203,7 @@ export function Header() {
                     : "text-destructive/70 hover:text-destructive hover:bg-muted",
                 )}
               >
-                Admin
+                {t("admin")}
               </Link>
             )}
           </nav>
@@ -257,7 +257,7 @@ export function Header() {
                 width={22}
                 height={22}
                 className="h-5.5 w-5.5"
-                alt={`${APP_NAME} logo`}
+                alt={t("logoAlt", { app: APP_NAME })}
               />
               <span className="font-mono font-semibold text-foreground tracking-tight">
                 {APP_NAME}
@@ -265,7 +265,7 @@ export function Header() {
             </SheetHeader>
             {/* Links */}
             <SheetBody className="p-3">
-              <nav aria-label="Mobile" className="flex flex-col gap-0.5">
+              <nav aria-label={t("mobile")} className="flex flex-col gap-0.5">
                 {navLinks.map(({ href, label, tour }) => {
                   const active = isNavActive(href);
                   return (
@@ -300,7 +300,7 @@ export function Header() {
                         : "text-destructive/70 hover:text-destructive hover:bg-muted",
                     )}
                   >
-                    Admin
+                    {t("admin")}
                   </Link>
                 )}
               </nav>
