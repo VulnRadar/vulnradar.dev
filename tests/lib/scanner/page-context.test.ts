@@ -63,6 +63,18 @@ describe("buildPageContext", () => {
     expect(form.submitsOverHttp).toBe(false);
   });
 
+  it.each(["sesskey", "form_key", "logintoken", "token"])(
+    "reads a hidden %s field as an anti-CSRF token, like the form checks do",
+    (name) => {
+      const c = ctx(
+        "https://example.com/login",
+        {},
+        `<form method="post"><input type="hidden" name="${name}" value="abc"></form>`,
+      );
+      expect(c.forms[0].csrfTokens).toHaveLength(1);
+    },
+  );
+
   it("flags a form that submits a password over plain HTTP", () => {
     const c = ctx(
       "https://example.com/login",

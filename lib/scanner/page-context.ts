@@ -19,6 +19,7 @@ import {
 } from "./html/tokenizer";
 import { getSetCookies, isAuthoredInlineScript } from "./_helpers";
 import { isSessionLikeName } from "./cookie-names";
+import { looksLikeCsrfFieldName } from "./csrf-names";
 import { isHtmlContentType } from "./response-scope";
 
 export interface ScriptRef {
@@ -197,8 +198,6 @@ export interface PageContext {
   /** Detected framework name, when one is recognised. */
   framework: string | null;
 }
-
-const CSRF_NAME = /csrf|xsrf|_token|authenticity_token|nonce|__requestverif/i;
 
 function resolveUrl(raw: string, base: string): string | null {
   if (!raw) return null;
@@ -726,7 +725,7 @@ function buildForm(
   const csrfTokens = open.fields.filter(
     (f) =>
       f.type === "hidden" &&
-      ((f.name && CSRF_NAME.test(f.name)) || (f.id && CSRF_NAME.test(f.id))),
+      (looksLikeCsrfFieldName(f.name) || looksLikeCsrfFieldName(f.id)),
   );
 
   return {
