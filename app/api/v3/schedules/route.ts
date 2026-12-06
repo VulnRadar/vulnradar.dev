@@ -8,6 +8,9 @@ import { scheduleCreatedEmail, scheduleDeletedEmail } from "@/lib/email/email";
 import { ERROR_MESSAGES } from "@/lib/config/constants";
 import { getSetting } from "@/lib/config/runtime-config";
 import { validateScanTarget } from "@/lib/scanner/safe-fetch";
+import { parseScannerSelection } from "@/lib/scanner/scanner-selection";
+import { requestsActiveProbing } from "@/lib/scanner/active-probe-catalog";
+import { isUrlOwnedByUser } from "@/lib/domains/scope";
 import { getClientIp } from "@/lib/api/request-utils";
 import {
   getUserPlanLimits,
@@ -32,7 +35,9 @@ import {
 // the team control from the owner or offer everyone one that answers 403.
 const SCHEDULE_COLUMNS =
   "id, url, frequency, active, last_run_at, next_run_at, created_at, user_id, team_id, " +
-  "preferred_hour_utc, preferred_day_of_week, preferred_day_of_month";
+  "preferred_hour_utc, preferred_day_of_week, preferred_day_of_month, " +
+  "last_outcome, last_outcome_reason, consecutive_failures, is_public, " +
+  "mode, scanners, port_scan, capture_screenshot";
 
 /** Clamp a request-supplied field to its valid range, falling back to a
  *  sensible default derived from `now` when omitted or out of range —
@@ -47,6 +52,106 @@ function clampInt(
 ): number {
   const n = Number(value);
   return Number.isInteger(n) && n >= min && n <= max ? n : fallback;
+}
+
+const SCHEDULE_MODES = ["quick", "deep"] as const;
+type ScheduleMode = (typeof SCHEDULE_MODES)[number];
+
+interface ScanSettingsPatch {
+  isPublic?: boolean;
+  mode?: ScheduleMode;
+  scanners?: string[] | null;
+  portScan?: boolean;
+  captureScreenshot?: boolean;
+}
+
+const bad = (error: string) => NextResponse.json({ error }, { status: 400 });
+
+/** The scan options a schedule carries, shared by POST and PATCH so the two
+ *  cannot accept different things. Only the keys the body actually holds come
+ *  back, which is what lets PATCH leave the rest alone. */
+function parseScanSettings(
+  data: Record<string, unknown>,
+):
+  | { ok: true; settings: ScanSettingsPatch }
+  | { ok: false; response: NextResponse } {
+  const settings: ScanSettingsPatch = {};
+  if (data.isPublic !== undefined) {
+    if (typeof data.isPublic !== "boolean")
+      return { ok: false, response: bad("isPublic must be a boolean") };
+    settings.isPublic = data.isPublic;
+  }
+  if (data.mode !== undefined) {
+    if (!SCHEDULE_MODES.includes(data.mode as ScheduleMode))
+      return { ok: false, response: bad("mode must be quick or deep") };
+    settings.mode = data.mode as ScheduleMode;
+  }
+  if (data.scanners !== undefined) {
+    const selection = parseScannerSelection(data.scanners);
+    if (!selection.ok) return { ok: false, response: bad(selection.error) };
+    settings.scanners = selection.scanners;
+  }
+  for (const key of ["portScan", "captureScreenshot"] as const) {
+    if (data[key] === undefined) continue;
+    if (typeof data[key] !== "boolean")
+      return { ok: false, response: bad(`${key} must be a boolean`) };
+    settings[key] = data[key] as boolean;
+  }
+  return { ok: true, settings };
+}
+
+/** A port sweep and the active probes make this server the source of
+ *  intrusive traffic, so a schedule gets the same verified-domain gate a
+ *  manual scan does (app/api/v3/scan/route.ts). Returns the refusal, or null. */
+async function intrusiveScanRefusal(
+  userId: number,
+  url: string,
+  portScan: boolean,
+  scanners: string[] | null,
+): Promise<NextResponse | null> {
+  if (!portScan && !requestsActiveProbing(scanners)) return null;
+  if (await isUrlOwnedByUser(url, userId)) return null;
+  return bad(
+    "Port scans and active probes only run against a domain you have verified.",
+  );
+}
+
+/** The length, syntax and SSRF checks on a schedule's URL, in the order POST
+ *  always ran them. Returns the refusal, or null when the URL may be stored. */
+async function scheduleUrlRefusal(url: string): Promise<NextResponse | null> {
+  // api: cap URL length on scheduled scans to prevent DoS / log abuse.
+  // Shares the single MAX_URL_LENGTH setting every other scan-submission
+  // route (scan, crawl, discover) already resolves live, so an admin edit
+  // applies here too instead of this route quietly keeping its own copy.
+  const maxScheduleUrlLength = await getSetting("MAX_URL_LENGTH");
+  if (url.length > maxScheduleUrlLength) {
+    return bad(`URL exceeds maximum length of ${maxScheduleUrlLength}`);
+  }
+  try {
+    new URL(url);
+  } catch {
+    return bad("Invalid URL");
+  }
+  // ssrf: validate the URL is a public HTTP(S) target before storing
+  // it. The scheduled scan worker will fetch this URL — we must not
+  // allow private/loopback/link-local/metadata targets.
+  const targetCheck = await validateScanTarget(url);
+  if (!targetCheck.safe) return bad(targetCheck.reason || "URL blocked");
+  return null;
+}
+
+/** A deep schedule crawls, and a plan whose crawl page cap is 0 has no crawl
+ *  to give. Any other cap is applied by the run itself. */
+async function deepRefusal(
+  userId: number,
+  mode: string,
+): Promise<NextResponse | null> {
+  if (mode !== "deep") return null;
+  const limits = await getUserPlanLimits(userId);
+  if (limits && limits.crawlPages === 0) {
+    return bad("Your plan does not include deep scans.");
+  }
+  return null;
 }
 
 export const GET = withErrorHandling(async () => {
@@ -99,34 +204,24 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
     return NextResponse.json({ error: "URL is required" }, { status: 400 });
   }
 
-  // api: cap URL length on scheduled scans to prevent DoS / log abuse.
-  // Shares the single MAX_URL_LENGTH setting every other scan-submission
-  // route (scan, crawl, discover) already resolves live, so an admin edit
-  // applies here too instead of this route quietly keeping its own copy.
-  const maxScheduleUrlLength = await getSetting("MAX_URL_LENGTH");
-  if (url.length > maxScheduleUrlLength) {
-    return NextResponse.json(
-      { error: `URL exceeds maximum length of ${maxScheduleUrlLength}` },
-      { status: 400 },
-    );
-  }
+  const urlRefusal = await scheduleUrlRefusal(url);
+  if (urlRefusal) return urlRefusal;
 
-  try {
-    new URL(url);
-  } catch {
-    return NextResponse.json({ error: "Invalid URL" }, { status: 400 });
-  }
-
-  // ssrf: validate the URL is a public HTTP(S) target before storing
-  // it. The scheduled scan worker will fetch this URL — we must not
-  // allow private/loopback/link-local/metadata targets.
-  const targetCheck = await validateScanTarget(url);
-  if (!targetCheck.safe) {
-    return NextResponse.json(
-      { error: targetCheck.reason || "URL blocked" },
-      { status: 400 },
-    );
-  }
+  const scanSettings = parseScanSettings(parsed.data);
+  if (!scanSettings.ok) return scanSettings.response;
+  // is_public stays NULL when the caller says nothing: the worker reads NULL as
+  // private, so a schedule nobody chose a visibility for never publishes.
+  const {
+    isPublic = null,
+    mode = "quick",
+    scanners = null,
+    portScan = false,
+    captureScreenshot = false,
+  } = scanSettings.settings;
+  const refusal =
+    (await intrusiveScanRefusal(session.userId, url, portScan, scanners)) ??
+    (await deepRefusal(session.userId, mode));
+  if (refusal) return refusal;
 
   const freq: ScheduleFrequency = isScheduleFrequency(frequency)
     ? frequency
@@ -190,8 +285,9 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
       : null;
   const insertRes = await pool.query<{ id: number }>(
     `INSERT INTO scheduled_scans
-       (user_id, url, frequency, preferred_hour_utc, preferred_day_of_week, preferred_day_of_month, next_run_at)
-     SELECT $1, $2, $3, $4, $5, $6, NOW()
+       (user_id, url, frequency, preferred_hour_utc, preferred_day_of_week, preferred_day_of_month, next_run_at,
+        is_public, mode, scanners, port_scan, capture_screenshot)
+     SELECT $1, $2, $3, $4, $5, $6, NOW(), $8, $9, $10::jsonb, $11, $12
      WHERE $7::int IS NULL
         OR (SELECT COUNT(*) FROM scheduled_scans WHERE user_id = $1) < $7::int
      RETURNING id`,
@@ -203,6 +299,11 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
       dayOfWeekUtc,
       dayOfMonthUtc,
       scheduleCap,
+      isPublic,
+      mode,
+      scanners === null ? null : JSON.stringify(scanners),
+      portScan,
+      captureScreenshot,
     ],
   );
   if (insertRes.rows.length === 0) {
@@ -277,7 +378,13 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
 
   const parsed = await readJsonObject(request);
   if (!parsed.ok) return parsed.response;
-  const { id: rawId, active, teamId: rawTeamId } = parsed.data;
+  const {
+    id: rawId,
+    active,
+    teamId: rawTeamId,
+    frequency: rawFrequency,
+    url: rawUrl,
+  } = parsed.data;
 
   if (rawId === undefined || rawId === null) {
     return NextResponse.json({ error: "id is required" }, { status: 400 });
@@ -291,7 +398,39 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
   }
   const hasActive = active !== undefined;
   const hasTeamId = rawTeamId !== undefined;
-  if (!hasActive && !hasTeamId) {
+  const timing: Partial<
+    Record<
+      "preferredHourUtc" | "preferredDayOfWeek" | "preferredDayOfMonth",
+      number
+    >
+  > = {};
+  for (const [key, min, max] of [
+    ["preferredHourUtc", 0, 23],
+    ["preferredDayOfWeek", 0, 6],
+    ["preferredDayOfMonth", 1, 28],
+  ] as const) {
+    if (parsed.data[key] === undefined) continue;
+    const n = parsed.data[key];
+    if (typeof n !== "number" || !Number.isInteger(n) || n < min || n > max) {
+      return bad(`${key} must be a whole number from ${min} to ${max}`);
+    }
+    timing[key] = n;
+  }
+  if (rawFrequency !== undefined && !isScheduleFrequency(rawFrequency)) {
+    return bad(
+      `frequency must be one of ${Object.keys(FREQUENCIES).join(", ")}`,
+    );
+  }
+  if (rawUrl !== undefined && (typeof rawUrl !== "string" || rawUrl === "")) {
+    return bad("url must be a non-empty string");
+  }
+  const scanSettings = parseScanSettings(parsed.data);
+  if (!scanSettings.ok) return scanSettings.response;
+  const settings = scanSettings.settings;
+  const changesTiming =
+    rawFrequency !== undefined || Object.keys(timing).length > 0;
+  const changesScan = rawUrl !== undefined || Object.keys(settings).length > 0;
+  if (!hasActive && !hasTeamId && !changesTiming && !changesScan) {
     return NextResponse.json({ error: "Nothing to update" }, { status: 400 });
   }
   if (hasActive && typeof active !== "boolean") {
@@ -315,13 +454,16 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
     user_id: number;
     team_id: number | null;
     active: boolean;
+    url: string;
     frequency: string;
     preferred_hour_utc: number;
     preferred_day_of_week: number;
     preferred_day_of_month: number;
+    scanners: string[] | null;
+    port_scan: boolean;
   }>(
-    `SELECT user_id, team_id, active, frequency, preferred_hour_utc,
-            preferred_day_of_week, preferred_day_of_month
+    `SELECT user_id, team_id, active, url, frequency, preferred_hour_utc,
+            preferred_day_of_week, preferred_day_of_month, scanners, port_scan
        FROM scheduled_scans WHERE id = $1`,
     [id],
   );
@@ -367,12 +509,99 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
     }
   }
 
+  // What the schedule scans is the owner's call, like its team: the runs are
+  // billed to the owner's plan and allowance, and a teammate who may pause it
+  // must not be able to repoint it or publish what it finds.
+  if (changesScan && session.userId !== schedule.user_id) {
+    return NextResponse.json(
+      { error: "Only the schedule's owner can change what it scans." },
+      { status: 403 },
+    );
+  }
+
+  const newUrl = typeof rawUrl === "string" ? rawUrl : undefined;
+  const newFrequency = isScheduleFrequency(rawFrequency)
+    ? rawFrequency
+    : undefined;
+  const frequencyChanged =
+    newFrequency !== undefined && newFrequency !== schedule.frequency;
+  const urlChanged = newUrl !== undefined && newUrl !== schedule.url;
+  // The plan that matters is the owner's, since that is whose plan the worker
+  // checks at run time. Only a frequency that is actually changing is gated: a
+  // downgraded owner can still adjust the time of a schedule they already hold.
+  if (
+    frequencyChanged &&
+    !(await userMeetsScheduleFrequency(
+      schedule.user_id,
+      FREQUENCIES[newFrequency].minPlan,
+    ))
+  ) {
+    return bad(
+      `${FREQUENCIES[newFrequency].label} scans require a higher plan. Upgrade to unlock this frequency.`,
+    );
+  }
+  if (urlChanged) {
+    const urlRefusal = await scheduleUrlRefusal(newUrl);
+    if (urlRefusal) return urlRefusal;
+  }
+  if (settings.mode !== undefined) {
+    const refusal = await deepRefusal(schedule.user_id, settings.mode);
+    if (refusal) return refusal;
+  }
+  const effectivePortScan = settings.portScan ?? schedule.port_scan;
+  const effectiveScanners =
+    settings.scanners !== undefined ? settings.scanners : schedule.scanners;
+  if (
+    urlChanged ||
+    settings.portScan !== undefined ||
+    settings.scanners !== undefined
+  ) {
+    const refusal = await intrusiveScanRefusal(
+      schedule.user_id,
+      newUrl ?? schedule.url,
+      effectivePortScan,
+      effectiveScanners,
+    );
+    if (refusal) return refusal;
+  }
+
   const setClauses: string[] = [];
   const values: unknown[] = [];
-  if (hasActive) {
-    setClauses.push(`active = $${values.length + 1}`);
-    values.push(active);
+  const set = (column: string, value: unknown, cast = "") => {
+    values.push(value);
+    setClauses.push(`${column} = $${values.length}${cast}`);
+  };
+  if (hasActive) set("active", active);
+  if (urlChanged) set("url", newUrl);
+  if (frequencyChanged) set("frequency", newFrequency);
+  if (timing.preferredHourUtc !== undefined)
+    set("preferred_hour_utc", timing.preferredHourUtc);
+  if (timing.preferredDayOfWeek !== undefined)
+    set("preferred_day_of_week", timing.preferredDayOfWeek);
+  if (timing.preferredDayOfMonth !== undefined)
+    set("preferred_day_of_month", timing.preferredDayOfMonth);
+  if (settings.isPublic !== undefined) set("is_public", settings.isPublic);
+  if (settings.mode !== undefined) set("mode", settings.mode);
+  if (settings.scanners !== undefined)
+    set(
+      "scanners",
+      settings.scanners === null ? null : JSON.stringify(settings.scanners),
+      "::jsonb",
+    );
+  if (settings.portScan !== undefined) set("port_scan", settings.portScan);
+  if (settings.captureScreenshot !== undefined)
+    set("capture_screenshot", settings.captureScreenshot);
+  // A different site or cadence makes the last outcome and failure streak a
+  // statement about something the schedule no longer is: the status line would
+  // keep saying "Hourly needs Elite" after the owner switched to daily.
+  if (urlChanged || frequencyChanged) {
+    setClauses.push(
+      "last_outcome = NULL",
+      "last_outcome_reason = NULL",
+      "skipped_streak = 0",
+    );
   }
+  if (urlChanged) setClauses.push("consecutive_failures = 0");
 
   // Resuming recomputes when the next run is due.
   //
@@ -386,20 +615,38 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
   // Only on the false -> true edge. Recomputing whenever active:true is sent
   // would let a caller postpone a due schedule indefinitely by re-enabling an
   // already-enabled one.
-  if (hasActive && active === true && schedule.active === false) {
-    setClauses.push(`next_run_at = $${values.length + 1}`);
-    values.push(
-      computeNextRunAt(id, {
-        frequency: schedule.frequency as ScheduleFrequency,
-        preferredHourUtc: schedule.preferred_hour_utc,
-        preferredDayOfWeek: schedule.preferred_day_of_week,
-        preferredDayOfMonth: schedule.preferred_day_of_month,
-      }).toISOString(),
-    );
+  //
+  // Editing the cadence or the time of day recomputes it the same way, from
+  // the merged values, so the schedule runs at the time it now says.
+  const mergedPrefs = {
+    frequency: newFrequency ?? (schedule.frequency as ScheduleFrequency),
+    preferredHourUtc: timing.preferredHourUtc ?? schedule.preferred_hour_utc,
+    preferredDayOfWeek:
+      timing.preferredDayOfWeek ?? schedule.preferred_day_of_week,
+    preferredDayOfMonth:
+      timing.preferredDayOfMonth ?? schedule.preferred_day_of_month,
+  };
+  // Only a real change, for the same reason as the resume edge: saving the
+  // form untouched must not push a due schedule back.
+  const timingChanged =
+    frequencyChanged ||
+    mergedPrefs.preferredHourUtc !== schedule.preferred_hour_utc ||
+    mergedPrefs.preferredDayOfWeek !== schedule.preferred_day_of_week ||
+    mergedPrefs.preferredDayOfMonth !== schedule.preferred_day_of_month;
+  if (
+    (hasActive && active === true && schedule.active === false) ||
+    timingChanged
+  ) {
+    set("next_run_at", computeNextRunAt(id, mergedPrefs).toISOString());
   }
-  if (hasTeamId) {
-    setClauses.push(`team_id = $${values.length + 1}`);
-    values.push(teamId);
+  if (hasTeamId) set("team_id", teamId);
+  if (setClauses.length === 0) {
+    // The form saved with nothing different from what is stored.
+    const unchanged = await pool.query(
+      `SELECT ${SCHEDULE_COLUMNS} FROM scheduled_scans WHERE id = $1`,
+      [id],
+    );
+    return NextResponse.json(unchanged.rows[0]);
   }
   values.push(id);
 

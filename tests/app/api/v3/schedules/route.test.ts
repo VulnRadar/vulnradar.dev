@@ -79,6 +79,11 @@ vi.mock("@/lib/config/runtime-config", () => ({
   getSettings: (keys: string[]) => resolveFromRegistry(keys),
 }));
 
+const mockIsUrlOwnedByUser = vi.fn();
+vi.mock("@/lib/domains/scope", () => ({
+  isUrlOwnedByUser: (...args: unknown[]) => mockIsUrlOwnedByUser(...args),
+}));
+
 const mockGetUserPlan = vi.fn();
 vi.mock("@/lib/rate-limiting/daily-limits", () => ({
   getUserPlan: (...args: unknown[]) => mockGetUserPlan(...args),
@@ -144,6 +149,8 @@ beforeEach(() => {
   mockGetFeatureScheduledScans.mockResolvedValue(true);
   mockGetUserPlan.mockReset();
   mockGetUserPlan.mockResolvedValue("elite_supporter");
+  mockIsUrlOwnedByUser.mockReset();
+  mockIsUrlOwnedByUser.mockResolvedValue(false);
 });
 
 describe("GET /api/v3/schedules", () => {
@@ -543,10 +550,13 @@ describe("PATCH /api/v3/schedules", () => {
     teamId: number | null = null,
     overrides: Partial<{
       active: boolean;
+      url: string;
       frequency: string;
       preferred_hour_utc: number;
       preferred_day_of_week: number;
       preferred_day_of_month: number;
+      scanners: string[] | null;
+      port_scan: boolean;
     }> = {},
   ) {
     mockQuery.mockResolvedValueOnce({
@@ -555,10 +565,13 @@ describe("PATCH /api/v3/schedules", () => {
           user_id: ownerId,
           team_id: teamId,
           active: true,
+          url: "https://example.com",
           frequency: "weekly",
           preferred_hour_utc: 9,
           preferred_day_of_week: 1,
           preferred_day_of_month: 1,
+          scanners: null,
+          port_scan: false,
           ...overrides,
         },
       ],
@@ -783,6 +796,279 @@ describe("PATCH /api/v3/schedules", () => {
     // ...but reassigning the team is owner-only, regardless of write access.
     expect(res.status).toBe(403);
     expect(json.error).toMatch(/owner/i);
+  });
+
+  describe("editing a schedule", () => {
+    it("changes the cadence and time and recomputes next_run_at", async () => {
+      queueSchedule(42);
+      mockQuery.mockResolvedValueOnce({
+        rows: [{ id: 5, frequency: "daily" }],
+      });
+
+      const res = await PATCH(
+        patchRequest({ id: 5, frequency: "daily", preferredHourUtc: 3 }),
+      );
+
+      expect(res.status).toBe(200);
+      const [sql, params] = mockQuery.mock.calls[1];
+      expect(sql).toContain("frequency = $1");
+      expect(sql).toContain("preferred_hour_utc = $2");
+      expect(sql).toContain("next_run_at = $3");
+      expect(sql).toContain("last_outcome = NULL");
+      expect(params[0]).toBe("daily");
+      expect(params[1]).toBe(3);
+      expect(new Date(params[2] as string).getTime()).toBeGreaterThan(
+        Date.now(),
+      );
+    });
+
+    it("keeps next_run_at when the form is saved with the values already stored", async () => {
+      queueSchedule(42);
+      mockQuery.mockResolvedValueOnce({ rows: [{ id: 5 }] });
+
+      const res = await PATCH(
+        patchRequest({ id: 5, frequency: "weekly", preferredHourUtc: 9 }),
+      );
+
+      // A write here would push a due schedule's next run back.
+      expect(res.status).toBe(200);
+      expect(mockQuery.mock.calls[1][0]).not.toContain("next_run_at =");
+    });
+
+    it("refuses an hourly cadence for a Pro owner", async () => {
+      mockGetUserPlan.mockResolvedValue("pro_supporter");
+      queueSchedule(42);
+
+      const res = await PATCH(patchRequest({ id: 5, frequency: "hourly" }));
+
+      expect(res.status).toBe(400);
+      expect((await res.json()).error).toMatch(/Hourly.*higher plan/);
+      expect(mockQuery).toHaveBeenCalledTimes(1);
+    });
+
+    it("still lets a downgraded owner change the time of the cadence they hold", async () => {
+      mockGetUserPlan.mockResolvedValue("pro_supporter");
+      queueSchedule(42, null, { frequency: "hourly" });
+      mockQuery.mockResolvedValueOnce({ rows: [{ id: 5 }] });
+
+      const res = await PATCH(
+        patchRequest({ id: 5, frequency: "hourly", preferredHourUtc: 3 }),
+      );
+
+      expect(res.status).toBe(200);
+    });
+
+    it.each([
+      [{ preferredHourUtc: 24 }, /preferredHourUtc/],
+      [{ preferredDayOfWeek: 7 }, /preferredDayOfWeek/],
+      [{ preferredDayOfMonth: 0 }, /preferredDayOfMonth/],
+      [{ preferredHourUtc: "9" }, /preferredHourUtc/],
+      [{ frequency: "biweekly" }, /frequency/],
+      [{ url: "" }, /url/],
+    ])("refuses %j before reading the row", async (extra, message) => {
+      const res = await PATCH(patchRequest({ id: 5, ...extra }));
+
+      expect(res.status).toBe(400);
+      expect((await res.json()).error).toMatch(message);
+      expect(mockQuery).not.toHaveBeenCalled();
+    });
+
+    it("runs the SSRF check on a new url and never stores a blocked one", async () => {
+      queueSchedule(42);
+      mockValidateScanTarget.mockResolvedValue({
+        safe: false,
+        reason: "Private IP address blocked",
+      });
+
+      const res = await PATCH(
+        patchRequest({ id: 5, url: "http://169.254.169.254/" }),
+      );
+
+      expect(res.status).toBe(400);
+      expect((await res.json()).error).toBe("Private IP address blocked");
+      expect(mockQuery).toHaveBeenCalledTimes(1);
+    });
+
+    it("applies the length cap to a new url", async () => {
+      queueSchedule(42);
+
+      const res = await PATCH(
+        patchRequest({ id: 5, url: "https://example.com/" + "a".repeat(2048) }),
+      );
+
+      expect(res.status).toBe(400);
+      expect(mockValidateScanTarget).not.toHaveBeenCalled();
+    });
+
+    it("stores a new url and clears the last outcome and the failure streak", async () => {
+      queueSchedule(42);
+      mockQuery.mockResolvedValueOnce({ rows: [{ id: 5 }] });
+
+      await PATCH(patchRequest({ id: 5, url: "https://example.org" }));
+
+      const [sql, params] = mockQuery.mock.calls[1];
+      expect(sql).toContain("url = $1");
+      expect(sql).toContain("consecutive_failures = 0");
+      expect(params).toEqual(["https://example.org", 5]);
+    });
+
+    it("lets the owner change privacy and scan options", async () => {
+      queueSchedule(42);
+      mockQuery.mockResolvedValueOnce({ rows: [{ id: 5 }] });
+
+      const res = await PATCH(
+        patchRequest({
+          id: 5,
+          isPublic: true,
+          mode: "deep",
+          scanners: ["dns"],
+        }),
+      );
+
+      expect(res.status).toBe(200);
+      const [sql, params] = mockQuery.mock.calls[1];
+      expect(sql).toContain("is_public = $1");
+      expect(sql).toContain("scanners = $3::jsonb");
+      expect(params).toEqual([true, "deep", JSON.stringify(["dns"]), 5]);
+    });
+
+    it("refuses a teammate who may pause the schedule but not repoint it or publish it", async () => {
+      queueSchedule(7, 1);
+      mockQuery.mockResolvedValueOnce({ rows: [{ role: "admin" }] });
+      mockQuery.mockResolvedValueOnce({ rows: [{ role: "user" }] });
+
+      const res = await PATCH(patchRequest({ id: 5, isPublic: true }));
+
+      expect(res.status).toBe(403);
+      expect((await res.json()).error).toMatch(/owner/);
+    });
+
+    it("holds a port scan switched on later to the verified-domain gate", async () => {
+      queueSchedule(42);
+
+      const res = await PATCH(patchRequest({ id: 5, portScan: true }));
+
+      expect(res.status).toBe(400);
+      expect(mockIsUrlOwnedByUser).toHaveBeenCalledWith(
+        "https://example.com",
+        42,
+      );
+    });
+
+    it("re-checks ownership of the new host when a port-scanning schedule is repointed", async () => {
+      queueSchedule(42, null, { port_scan: true });
+
+      const res = await PATCH(
+        patchRequest({ id: 5, url: "https://example.org" }),
+      );
+
+      expect(res.status).toBe(400);
+      expect(mockIsUrlOwnedByUser).toHaveBeenCalledWith(
+        "https://example.org",
+        42,
+      );
+    });
+  });
+});
+
+describe("what a schedule reports and carries", () => {
+  function post(body: unknown) {
+    return POST(jsonRequest("http://localhost/api/v3/schedules", "POST", body));
+  }
+
+  it("lists the last outcome, its reason, the failure streak and the scan options", async () => {
+    mockQuery.mockResolvedValueOnce({ rows: [] });
+
+    await GET();
+
+    const [sql] = mockQuery.mock.calls[0];
+    for (const column of [
+      "last_outcome",
+      "last_outcome_reason",
+      "consecutive_failures",
+      "is_public",
+      "mode",
+      "scanners",
+      "port_scan",
+      "capture_screenshot",
+    ]) {
+      expect(sql).toContain(column);
+    }
+  });
+
+  it("stores a deep schedule with its options and returns the row", async () => {
+    mockQuery.mockResolvedValueOnce({ rows: [{ count: 0 }] });
+    queueInsertAndUpdate(5, { id: 5, mode: "deep", is_public: false });
+
+    const res = await post({
+      url: "https://example.com",
+      mode: "deep",
+      isPublic: false,
+      scanners: ["headers", "ssl"],
+      captureScreenshot: true,
+    });
+
+    expect(res.status).toBe(201);
+    expect((await res.json()).mode).toBe("deep");
+    const [insertSql, params] = mockQuery.mock.calls[1];
+    expect(insertSql).toContain("is_public, mode, scanners");
+    expect(params.slice(7)).toEqual([
+      false,
+      "deep",
+      JSON.stringify(["headers", "ssl"]),
+      false,
+      true,
+    ]);
+  });
+
+  it("stores no visibility, a quick scan and the default scanners when the body names none", async () => {
+    mockQuery.mockResolvedValueOnce({ rows: [{ count: 0 }] });
+    queueInsertAndUpdate(5, { id: 5 });
+
+    await post({ url: "https://example.com" });
+
+    expect(mockQuery.mock.calls[1][1].slice(7)).toEqual([
+      null,
+      "quick",
+      null,
+      false,
+      false,
+    ]);
+  });
+
+  it.each([
+    [{ mode: "crawl" }, /mode/],
+    [{ isPublic: "no" }, /isPublic/],
+    [{ scanners: ["not-a-scanner"] }, /Unknown scanner/],
+    [{ portScan: "yes" }, /portScan/],
+  ])("refuses %j before touching the database", async (extra, message) => {
+    const res = await post({ url: "https://example.com", ...extra });
+
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toMatch(message);
+    expect(mockQuery).not.toHaveBeenCalled();
+  });
+
+  it("holds a port scan to the verified-domain gate a manual scan has", async () => {
+    const res = await post({ url: "https://example.com", portScan: true });
+
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toMatch(/verified/);
+    expect(mockQuery).not.toHaveBeenCalled();
+  });
+
+  it("lets a verified domain schedule a port scan", async () => {
+    mockIsUrlOwnedByUser.mockResolvedValue(true);
+    mockQuery.mockResolvedValueOnce({ rows: [{ count: 0 }] });
+    queueInsertAndUpdate(5, { id: 5, port_scan: true });
+
+    const res = await post({ url: "https://example.com", portScan: true });
+
+    expect(res.status).toBe(201);
+    expect(mockIsUrlOwnedByUser).toHaveBeenCalledWith(
+      "https://example.com",
+      42,
+    );
   });
 });
 
