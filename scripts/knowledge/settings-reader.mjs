@@ -27,11 +27,23 @@ function groupOrder(src) {
 }
 
 function entryKey(part) {
-  const m =
-    /^\s*(?:\/\/[^\n]*\n\s*|\/\*[\s\S]*?\*\/\s*)*(?:"([^"]+)"|([A-Za-z0-9_]+))\s*:\s*\{/.exec(
-      part,
-    );
-  return m ? { key: m[1] ?? m[2], bodyStart: m[0].length - 1 } : null;
+  // Comments before the key are skipped by hand: one regex for "any run of
+  // comments" backtracks exponentially on a run of /* */ pairs.
+  let i = 0;
+  for (;;) {
+    while (i < part.length && /\s/.test(part[i])) i++;
+    if (part.startsWith("//", i)) {
+      const nl = part.indexOf("\n", i);
+      if (nl === -1) return null;
+      i = nl + 1;
+    } else if (part.startsWith("/*", i)) {
+      const close = part.indexOf("*/", i + 2);
+      if (close === -1) return null;
+      i = close + 2;
+    } else break;
+  }
+  const m = /^(?:"([^"]+)"|([A-Za-z0-9_]+))\s*:\s*\{/.exec(part.slice(i));
+  return m ? { key: m[1] ?? m[2], bodyStart: i + m[0].length - 1 } : null;
 }
 
 /**
