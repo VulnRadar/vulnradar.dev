@@ -695,8 +695,20 @@ export function ProfileDeveloperTab({
         setError(data.error || "Failed to update webhook.");
         return;
       }
+      // The same PATCH cleared the failure streak and the system pause mark,
+      // so the row takes them from the answer instead of keeping a stale
+      // "failing" badge on a webhook that was just switched back on.
       setWebhooks((prev) =>
-        prev.map((w) => (w.id === id ? { ...w, active: data.active } : w)),
+        prev.map((w) =>
+          w.id === id
+            ? {
+                ...w,
+                active: data.active,
+                consecutive_failures: data.consecutive_failures ?? 0,
+                paused_by_system: data.paused_by_system ?? false,
+              }
+            : w,
+        ),
       );
       setSuccess(nextActive ? "Webhook resumed." : "Webhook paused.");
     } catch {

@@ -53,3 +53,18 @@ describe("handleToggleDeliveries", () => {
     expect(afterAwait).toContain("if (current()) setLoadingDeliveries(false)");
   });
 });
+
+describe("handleToggleWebhookActive", () => {
+  const toggle = SHELL.slice(
+    SHELL.indexOf("async function handleToggleWebhookActive"),
+    SHELL.indexOf("/** Hand a webhook to a team"),
+  );
+
+  it("takes the cleared streak and system mark from the answer", () => {
+    // PATCH active resets both server side. Keeping the old values would show
+    // "Paused: failing" on a webhook the owner just paused by hand, or a
+    // failure count on one just resumed.
+    expect(toggle).toContain("consecutive_failures: data.consecutive_failures");
+    expect(toggle).toContain("paused_by_system: data.paused_by_system");
+  });
+});
