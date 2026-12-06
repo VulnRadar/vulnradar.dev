@@ -253,6 +253,12 @@ describe("scan again and compare", () => {
     });
   });
 
+  it("scan again leaves the visibility out when it is not known, and says so", async () => {
+    await mount(SCAN_A);
+    item("scan-again")?.onSelect();
+    expect(armScanAgain.mock.calls[0][1].isPublic).toBeUndefined();
+  });
+
   it("scan again repeats a port sweep and a screenshot the scan had", async () => {
     await mount(SCAN_A, {
       result: {
@@ -265,7 +271,7 @@ describe("scan again and compare", () => {
     expect(armScanAgain).toHaveBeenCalledWith(
       "https://example.com/",
       expect.objectContaining({
-        isPublic: true,
+        isPublic: undefined,
         portScan: true,
         captureScreenshot: true,
       }),

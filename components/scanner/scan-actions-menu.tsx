@@ -1189,16 +1189,17 @@ export function ScanActionsMenu({
             onSelect: () =>
               confirm({
                 title: "Scan this site again?",
-                description: `${hostOf(result.url) ?? result.url} is scanned fresh, which spends one of today's scans. This result is kept. ${describeScanAgainVisibility(currentIsPublic)}`,
+                description: `${hostOf(result.url) ?? result.url} is scanned fresh, which spends one of today's scans. This result is kept. ${describeScanAgainVisibility(isPublic)}`,
                 confirmLabel: "Scan again",
                 // The grant is what lets the dashboard start this scan by
                 // itself. A bare ?scan= only prefills the form (see
                 // lib/ui/scan-again.ts), and this is the click that asked.
                 onConfirm: () => {
                   // A scan kept private comes back private, and the options
-                  // the first one used are asked for again.
+                  // the first one used are asked for again. An unknown
+                  // visibility is left out so the account default applies.
                   armScanAgain(result.url, {
-                    isPublic: currentIsPublic,
+                    isPublic,
                     portScan: Boolean(result.portScan),
                     captureScreenshot: Boolean(result.screenshot),
                     authenticated: Boolean(result.authenticated),

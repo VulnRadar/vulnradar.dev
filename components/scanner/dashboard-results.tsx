@@ -100,8 +100,12 @@ export function DashboardResults({
   // this scan private" toggle: a scan the user deliberately ran private came
   // back offering "Make private" behind a padlock, and nothing ever corrected
   // it, so the only way to make that scan public was to leave the page.
-  // scan_history.is_public still defaults to true, so undefined means public.
-  const [isPublic, setIsPublic] = useState(initialIsPublic !== false);
+  // Undefined stays undefined: a scan started without a choice follows the
+  // account default, which this view does not know, so the menu must not turn
+  // it into an explicit public.
+  const [isPublic, setIsPublic] = useState<boolean | undefined>(
+    initialIsPublic,
+  );
   // The form and the scanning card are gone by the time a result appears, so
   // focus would otherwise be left on <body> and a keyboard user would Tab down
   // from the top of the page to reach anything here. The heading is the
