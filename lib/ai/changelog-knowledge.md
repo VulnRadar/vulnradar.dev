@@ -21,7 +21,7 @@ and full description.
 ## v3.9.5 - December 6, 2026
 **Dependency Advisories Cleared**
 
-Every dependency is now on its latest version within its current major, and npm audit reports no advisories, including the development tools. Before this, it reported sixteen: one critical, three high and twelve moderate. The app's behavior is unchanged. If you self-host, pull v3.9.5 or rebuild from source. No database migration is needed.
+Every dependency is now on its latest version within its current major, and npm audit reports no advisories, including the development tools. Before this, it reported sixteen: one critical, three high and twelve moderate. The app's behavior is unchanged. The legal pages also change: the Terms and the Acceptable Use Policy say plainly that permission to scan a target, and the liability for scanning one without it, are yours, and the privacy policy covers ModMail support tickets and the browser extension 0.3.0. The terms date does not move, so nobody is asked to accept again. If you self-host, pull v3.9.5 or rebuild from source. No database migration is needed.
 
 ### Changes
 - [Package] **[SECURITY]** **Advisories in the Build and Test Tools Are Gone**
@@ -32,6 +32,10 @@ Every dependency is now on its latest version within its current major, and npm 
   Radix UI, React 19.3, Stripe, the AI SDK, Tailwind, lucide-react, recharts and the rest took their latest minor and patch releases. No major versions changed.
 - [Puzzle] **[CHANGED]** **Extension Privacy Section Matches the Extension**
   The privacy policy's browser extension section now says exactly what version 0.3.0 of the extension sends and keeps: Site Alerts drops the query string and the part after #, cuts a path that holds a secret (such as a password-reset link) down to the site's root, and never looks up local names like .local or .internal; a scan you start leaves out the part after # and any user name and password; and the list of what is stored on your device is now complete. It also says what older versions did differently.
+- [FileText] **[CHANGED]** **The Terms Say Plainly Who Answers for an Unauthorized Scan**
+  The Terms of Service and the Acceptable Use Policy now state that you alone are responsible for having permission from the owner or operator of every target you scan, whether you submit it on the website or through the API, the browser extension or the CLI, and that a scan being allowed to run is not that permission. If you scan something you were not allowed to, the liability is yours, and the indemnification clause now names claims from target owners and law enforcement. The Acceptable Use Policy opens with this as its first section, which the extension and the CLI can link to directly. You are not asked to accept the terms again for this change.
+- [FileText] **[CHANGED]** **Privacy Policy Covers ModMail Support Tickets**
+  The privacy policy has a section on the Discord support bot: what a closed ticket's transcript keeps, what is not saved, who can read it, and how to ask for it to be deleted. Transcripts are kept until you ask for them to be deleted. The privacy page now shows its own last-updated date.
 
 ---
 
@@ -2387,6 +2391,6 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 ## Quick reference
 
 - **Total releases:** 76
-- **Total changes documented:** 873
+- **Total changes documented:** 875
 - **Latest:** v3.9.5 (December 6, 2026) - Dependency Advisories Cleared
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release
