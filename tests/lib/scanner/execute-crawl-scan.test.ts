@@ -1717,6 +1717,16 @@ describe("executeCrawlScan: what a crawl writes and reads", () => {
     expect(summary.critical).toBe(0);
     expect(summary.total).toBe(0);
     expect(meta.dangerScore).toBe(0);
+    // findings_count has to agree with the summary, or History reads "1
+    // finding" over a breakdown that sums to 0.
+    expect(
+      mockQuery.mock.calls.some(
+        ([sql, params]) =>
+          (sql as string).includes("SET findings_count = $1") &&
+          (params as unknown[])[0] === 0 &&
+          (params as unknown[])[1] === 214,
+      ),
+    ).toBe(true);
   });
 
   it("persists the page headers redacted, on the tracker and on every page row", async () => {

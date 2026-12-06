@@ -1327,6 +1327,22 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
       }
       return;
     }
+    // finalizeScanSuccess counts every finding into findings_count, which the
+    // list views read; a crawl's verdicts leave some out of the summary, and
+    // the column has to agree with it (the same fix-up execute-scan.ts makes).
+    if (score.findingsCount !== allFindings.length) {
+      await pool
+        .query(
+          `UPDATE scan_history SET findings_count = $1
+            WHERE id = $2 AND status = 'completed'`,
+          [score.findingsCount, scanId],
+        )
+        .catch((err: unknown) =>
+          logError("scan", "could not store the active findings count", err, {
+            scanId,
+          }),
+        );
+    }
     void notifyScanComplete({
       userId: authedUserId,
       scanId,
