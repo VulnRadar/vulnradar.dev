@@ -4990,6 +4990,18 @@ const CHANGELOG: Release[] = [
         desc: "The support ticket sections now live on Getting help. Old Triage links to them forward to the new page. The ticket-sharing line now says the teammate sees the ticket in their ticket list, and the cap note says a resolved or closed ticket keeps its slot for a day.",
         category: "changed",
       },
+      {
+        icon: Palette,
+        label: "Light mode no longer flashes dark on page load",
+        desc: "The script that applies your theme before the page paints was blocked by the site's own Content Security Policy, so on a light-mode system every page drew dark first and then switched. It now runs, and the console no longer logs a blocked script on every page.",
+        category: "fixed",
+      },
+      {
+        icon: Smartphone,
+        label: "Scan result rows no longer overlap on a phone",
+        desc: "On a scan result, the Page screenshot, DNS records and Open ports rows squeezed their title until it ran into the status beside it. The button now moves to its own line instead. In History, a phone shows the whole domain rather than cutting it off next to empty space.",
+        category: "fixed",
+      },
     ],
   },
   {

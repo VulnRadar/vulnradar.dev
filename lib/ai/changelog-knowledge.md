@@ -1606,6 +1606,10 @@ The largest release since 3.0, and a pass over the whole product rather than one
   Lists every check category with a count and a link, defines the terms the docs use, and explains when to use the contact form, when to open a ticket, the ticket statuses and how to report a bug.
 - [LifeBuoy] **[CHANGED]** **Support ticket docs moved out of Triage**
   The support ticket sections now live on Getting help. Old Triage links to them forward to the new page. The ticket-sharing line now says the teammate sees the ticket in their ticket list, and the cap note says a resolved or closed ticket keeps its slot for a day.
+- [Palette] **[FIXED]** **Light mode no longer flashes dark on page load**
+  The script that applies your theme before the page paints was blocked by the site's own Content Security Policy, so on a light-mode system every page drew dark first and then switched. It now runs, and the console no longer logs a blocked script on every page.
+- [Smartphone] **[FIXED]** **Scan result rows no longer overlap on a phone**
+  On a scan result, the Page screenshot, DNS records and Open ports rows squeezed their title until it ran into the status beside it. The button now moves to its own line instead. In History, a phone shows the whole domain rather than cutting it off next to empty space.
 
 ---
 
@@ -3914,6 +3918,6 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 ## Quick reference
 
 - **Total releases:** 73
-- **Total changes documented:** 1649
+- **Total changes documented:** 1651
 - **Latest:** v4.0.0 (Unreleased) - The Things That Were Written Down Twice
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release
