@@ -19,6 +19,8 @@ const {
   reserveConcurrentScanSlot,
   reserveConcurrentScanBatch,
   withInlineScanSlot,
+  releaseBulkWaiting,
+  __resetBulkWaiting,
   __resetInlineScanSlots,
 } = await import("@/lib/rate-limiting/concurrent-scans");
 
@@ -98,7 +100,7 @@ describe("checkConcurrentScanLimit", () => {
     expect(result).toEqual({ allowed: true, current: 1, limit: 3 });
     const [sql, params] = mockQuery.mock.calls[0];
     expect(sql).toContain("status IN ('pending', 'running')");
-    expect(params).toEqual([7]);
+    expect(params).toEqual([7, []]);
   });
 
   it("blocks with a clear message once at the limit", async () => {
@@ -381,6 +383,78 @@ describe("reserveConcurrentScanBatch", () => {
     expect(result).toEqual({ ok: true, scanIds: [9], publicIds: ["pub-9"] });
     expect(client.statements).toEqual(["SELECT id, public_id"]);
     expect(client.release).toHaveBeenCalledTimes(1);
+  });
+});
+
+/**
+ * A bulk batch's rows are 'pending' while they queue, but the batch runs one
+ * URL at a time, so a waiting row must not hold a slot. The SQL that really
+ * skips them is proven in tests/integration/concurrent-scans.test.ts; here the
+ * ids the limiter hands to that SQL are pinned.
+ */
+describe("bulk rows waiting their turn", () => {
+  beforeEach(() => {
+    __resetBulkWaiting();
+  });
+
+  async function countedIds(): Promise<unknown> {
+    mockGetUserPlanLimits.mockResolvedValue(planLimits(3));
+    mockQuery.mockResolvedValueOnce({ rows: [{ count: 0 }] });
+    await checkConcurrentScanLimit(7);
+    return mockQuery.mock.calls.at(-1)?.[1][1];
+  }
+
+  it("excludes an admitted batch's rows from the count until each is released", async () => {
+    mockGetUserPlanLimits.mockResolvedValue(planLimits(3));
+    mockConnect.mockResolvedValue(fakeClient([0]));
+    await reserveConcurrentScanBatch(7, async () => [11, 12, 13]);
+
+    expect(await countedIds()).toEqual([11, 12, 13]);
+    releaseBulkWaiting([11]);
+    expect(await countedIds()).toEqual([12, 13]);
+    releaseBulkWaiting([12, 13]);
+    expect(await countedIds()).toEqual([]);
+  });
+
+  it("only ever skips a row that is still pending, so the one running counts", async () => {
+    mockGetUserPlanLimits.mockResolvedValue(planLimits(3));
+    mockQuery.mockResolvedValueOnce({ rows: [{ count: 0 }] });
+    await checkConcurrentScanLimit(7);
+    expect(String(mockQuery.mock.calls[0][0])).toContain(
+      "NOT (status = 'pending' AND id = ANY($2::int[]))",
+    );
+  });
+
+  it("registers the rows before COMMIT and forgets them if the transaction fails", async () => {
+    mockGetUserPlanLimits.mockResolvedValue(planLimits(3));
+    const client = fakeClient([0]);
+    const base = client.query.getMockImplementation()!;
+    client.query.mockImplementation(async (sql: string, params?: unknown[]) => {
+      if (sql === "COMMIT") throw new Error("commit failed");
+      return base(sql, params ?? []);
+    });
+    mockConnect.mockResolvedValue(client);
+
+    await expect(
+      reserveConcurrentScanBatch(7, async () => [21, 22]),
+    ).rejects.toThrow("commit failed");
+
+    expect(await countedIds()).toEqual([]);
+  });
+
+  it("forgets nothing it never registered when the batch is refused at capacity", async () => {
+    mockGetUserPlanLimits.mockResolvedValue(planLimits(1));
+    mockConnect.mockResolvedValue(fakeClient([1]));
+    const result = await reserveConcurrentScanBatch(7, async () => [31]);
+    expect(result.ok).toBe(false);
+    expect(await countedIds()).toEqual([]);
+  });
+
+  it("does not register rows for an unlimited account", async () => {
+    mockGetUserPlanLimits.mockResolvedValue(planLimits(-1));
+    mockConnect.mockResolvedValue(fakeClient([]));
+    await reserveConcurrentScanBatch(7, async () => [41]);
+    expect(await countedIds()).toEqual([]);
   });
 });
 

@@ -22,7 +22,10 @@ import {
 } from "@/lib/api/api-keys";
 import { API_KEY_SCOPES } from "@/lib/api/api-key-scopes";
 import { versioned } from "@/lib/api/v4/wrap";
-import { reserveConcurrentScanBatch } from "@/lib/rate-limiting/concurrent-scans";
+import {
+  releaseBulkWaiting,
+  reserveConcurrentScanBatch,
+} from "@/lib/rate-limiting/concurrent-scans";
 import {
   checkTargetScanLimit,
   targetScanLimitMessage,
@@ -601,6 +604,9 @@ async function createBulkScan(request: NextRequest): Promise<NextResponse> {
       // refuses the rest of the batch too, so close them all out at once
       // instead of issuing a doomed charge per remaining URL.
       const abandoned = reservation.scanIds.slice(i);
+      // These rows never reach runBulkBatch, which is what releases a waiting
+      // row, so release them here.
+      releaseBulkWaiting(abandoned);
       // quota_refused: a limit turned these away before anything ran, which
       // is the system working, not the engine failing.
       await Promise.all(

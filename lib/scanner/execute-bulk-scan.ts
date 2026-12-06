@@ -26,6 +26,13 @@
 import { executeScan, type ProtocolType } from "./execute-scan";
 import { finalizeScanFailureQuietly } from "./scan-jobs";
 import { BULK_STOPPED_MESSAGE, bulkDeadlineMessage } from "./failure-messages";
+import pool from "@/lib/database/db";
+import { sendNotificationEmail } from "@/lib/notifications/notifications";
+import {
+  bulkScanCompleteEmail,
+  type BulkScanOutcome,
+} from "@/lib/email/bulk-scan-email";
+import { releaseBulkWaiting } from "@/lib/rate-limiting/concurrent-scans";
 import { logError } from "@/lib/logging/log";
 
 /** One admitted URL: its reserved row plus everything executeScan needs. */
@@ -37,6 +44,46 @@ export interface BulkQueuedScan {
   protocolType: ProtocolType;
   isRawIpTarget: boolean;
   categoriesTotal: number;
+}
+
+/**
+ * One summary email for the whole batch, in place of the scan-complete email
+ * each URL used to send. Never throws: the scans are already done and recorded,
+ * and a mailer problem must not turn into an unhandled rejection from a
+ * detached promise. Skipped when nothing completed, since there is then
+ * nothing to summarise and every failed row says why on its own.
+ */
+async function sendBatchSummary(
+  scans: BulkQueuedScan[],
+  userId: number,
+): Promise<void> {
+  try {
+    const [outcomes, user] = await Promise.all([
+      pool.query<BulkScanOutcome>(
+        `SELECT id AS "scanId", url, status, summary
+           FROM scan_history WHERE id = ANY($1::int[]) ORDER BY id`,
+        [scans.map((s) => s.scanId)],
+      ),
+      pool.query<{ email: string }>("SELECT email FROM users WHERE id = $1", [
+        userId,
+      ]),
+    ]);
+    const rows = outcomes.rows.map((r) => ({
+      ...r,
+      summary: r.status === "completed" ? r.summary : null,
+    }));
+    if (!rows.some((r) => r.status === "completed") || !user.rows[0]) return;
+    await sendNotificationEmail({
+      userId,
+      userEmail: user.rows[0].email,
+      type: "scan_complete",
+      emailContent: bulkScanCompleteEmail(rows),
+    });
+  } catch (err) {
+    logError("scan", "could not send the bulk scan summary email", err, {
+      userId,
+    });
+  }
 }
 
 export interface RunBulkBatchParams {
@@ -77,6 +124,9 @@ export async function runBulkBatch({
     for (const scan of scans) {
       if (Date.now() >= deadline) break;
       unstarted.delete(scan.scanId);
+      // Its turn: from here the row is the one scan the batch is running and
+      // counts against the account's concurrency like any other.
+      releaseBulkWaiting([scan.scanId]);
       try {
         await executeScan({
           scanId: scan.scanId,
@@ -87,6 +137,9 @@ export async function runBulkBatch({
           selectedScanners: null,
           authedUserId,
           categoriesTotal: scan.categoriesTotal,
+          // The batch sends one summary email at the end. A critical or high
+          // regression alert is not routine and still goes out per URL.
+          silenceRoutineEmail: true,
           source,
         });
       } catch (err) {
@@ -105,6 +158,7 @@ export async function runBulkBatch({
       }
     }
   } finally {
+    releaseBulkWaiting(scans.map((s) => s.scanId));
     if (unstarted.size > 0) {
       const timedOut = Date.now() >= deadline;
       const reason = timedOut
@@ -121,5 +175,6 @@ export async function runBulkBatch({
         ),
       );
     }
+    await sendBatchSummary(scans, authedUserId);
   }
 }

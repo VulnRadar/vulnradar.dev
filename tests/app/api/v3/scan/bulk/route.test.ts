@@ -165,7 +165,9 @@ const mockReserveConcurrentScanBatch = vi.fn(
     return { ok: true, scanIds, publicIds: scanIds.map(publicIdOf) };
   },
 );
+const mockReleaseBulkWaiting = vi.fn();
 vi.mock("@/lib/rate-limiting/concurrent-scans", () => ({
+  releaseBulkWaiting: (...args: unknown[]) => mockReleaseBulkWaiting(...args),
   reserveConcurrentScanBatch: (...args: unknown[]) =>
     mockReserveConcurrentScanBatch(
       ...(args as [
@@ -236,6 +238,7 @@ beforeEach(() => {
 
   mockInsertQuery.mockClear();
   mockReserveConcurrentScanBatch.mockClear();
+  mockReleaseBulkWaiting.mockClear();
 
   mockRunBulkBatch.mockReset();
   mockRunBulkBatch.mockResolvedValue(undefined);
@@ -1112,6 +1115,9 @@ describe("POST /api/v3/scan/bulk - daily quota", () => {
     // Only the URL that was actually charged is handed to the background job.
     const [batchArgs] = mockRunBulkBatch.mock.calls[0];
     expect(batchArgs.scans).toHaveLength(1);
+    // The abandoned rows never reach runBulkBatch, so the route is the one
+    // that stops them waiting; otherwise they stay in the limiter's set.
+    expect(mockReleaseBulkWaiting).toHaveBeenCalledWith([2, 3]);
   });
 });
 
