@@ -37,11 +37,16 @@
  *
  * - Failure isolation: a schedule whose scan attempt throws (DB hiccup,
  *   executeScan error) is logged and rescheduled at its normal cadence --
- *   never deactivated for a transient failure. A schedule whose target now
- *   fails validateScanTarget (SSRF / safe-target check) IS deactivated and
- *   the owner is emailed, because that condition describes the target
- *   itself (DNS now resolves privately, etc.) and won't clear on its own on
- *   the next run the way a network blip would.
+ *   never deactivated for a transient failure. A schedule whose target is
+ *   blocked outright (a private address, an internal name, the admin
+ *   blocklist) IS deactivated and the owner is emailed, because that
+ *   condition describes the target itself and won't clear on its own. A name
+ *   that does not resolve is not that: it is the site being down, which is
+ *   what a schedule exists to report, so it counts as a failed run.
+ *
+ * - Every branch records what happened (last_outcome, last_outcome_reason),
+ *   so a schedule that keeps being skipped says why instead of looking like
+ *   it is watching a site it is not.
  */
 
 import pool from "@/lib/database/db";
@@ -60,6 +65,7 @@ import {
   isRawIpv4,
   getProtocolType,
 } from "./execute-scan";
+import { executeCrawlScan } from "./execute-crawl-scan";
 import { finalizeScanFailureQuietly } from "./scan-jobs";
 import {
   computeNextRunAt,
@@ -67,7 +73,13 @@ import {
   FREQUENCIES,
   type ScheduleFrequency,
 } from "./schedule-timing";
-import { userMeetsScheduleFrequency } from "@/lib/billing/plan-limits";
+import { parseScannerSelection } from "./scanner-selection";
+import { requestsActiveProbing } from "./active-probe-catalog";
+import { DAILY_LIMIT_MESSAGE } from "./failure-messages";
+import {
+  getUserPlanLimits,
+  userMeetsScheduleFrequency,
+} from "@/lib/billing/plan-limits";
 import { checkAccessRules } from "./access-rules";
 import {
   checkTargetScanLimit,
@@ -89,6 +101,30 @@ import { APP_NAME, DEFAULT_SCAN_NOTE } from "@/lib/config/constants";
 import { createFailureEscalator } from "@/lib/admin/failure-escalation";
 import { scanningPausedReason } from "@/lib/admin/service-state";
 import { publicScanErrorMessage } from "@/lib/api/scan-error-message";
+import { logError } from "@/lib/logging/log";
+import { globalSingleton } from "@/lib/runtime/global-singleton";
+
+/**
+ * How many times a run turned away by the concurrent-scan cap is retried one
+ * poll interval later before its occurrence counts as skipped. A cap that is
+ * full now is usually free a few minutes later; rescheduling at the cadence
+ * instead lost the whole occurrence, and deterministic jitter could line the
+ * same schedule up against the same busy slot every time.
+ */
+const CONCURRENCY_RETRY_LIMIT = 5;
+
+/**
+ * Process-wide worker state, on globalThis because Next bundles this module
+ * more than once and each copy would otherwise run its own timer and flag.
+ * passInFlight is what stops setInterval starting a pass while the last one is
+ * still scanning; concurrencyRetries counts capacity retries per schedule (in
+ * memory on purpose: losing it on a restart only grants a few more retries).
+ */
+const workerState = globalSingleton("vulnradar.scheduledScans.worker", () => ({
+  timer: null as NodeJS.Timeout | null,
+  passInFlight: false,
+  concurrencyRetries: new Map<number, number>(),
+}));
 
 /** Rows claimed per polling tick, admin-configurable (SCHEDULE_WORKER_CLAIM_LIMIT
  *  setting). A backlog larger than this just spreads across additional ticks
@@ -145,19 +181,46 @@ export interface DueSchedule {
    * private: see processSchedule.
    */
   is_public?: boolean | null;
+  /** The scan settings carried from the scan the schedule was made from.
+   *  Optional for rows claimed before the columns existed: absent means what
+   *  a schedule always ran, a quick scan with the default scanners. */
+  mode?: string | null;
+  scanners?: unknown;
+  port_scan?: boolean | null;
+  capture_screenshot?: boolean | null;
 }
 
 export interface ProcessOutcome {
   id: number;
   outcome:
     | "scanned"
+    | "unreachable"
     | "blocked"
     | "plan_gated"
     | "quota_gated"
     | "concurrency_gated"
     | "target_gated"
+    | "owner_disabled"
     | "error";
   detail?: string;
+}
+
+/** The values scheduled_scans.last_outcome takes. */
+type RecordedOutcome =
+  | "scanned"
+  | "failed"
+  | "plan_gated"
+  | "quota_gated"
+  | "concurrency_gated"
+  | "target_gated";
+
+type StreakChange = "increment" | "reset" | "keep";
+
+/** The schedule's owner as the run needs them: their address only while it is
+ *  verified, and whether they are still on the schedule's team. */
+interface ScheduleOwner {
+  email: string | null;
+  inTeam: boolean;
 }
 
 /**
@@ -175,10 +238,16 @@ export async function claimDueSchedules(
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
+    // A disabled account's schedules are not claimed at all: disabling an
+    // abuser has to stop their scans, emails and webhooks, and claiming the
+    // row would also move its next_run_at for nothing.
     const { rows } = await client.query<DueSchedule>(
-      `SELECT id, user_id, url, frequency, preferred_hour_utc, preferred_day_of_week, preferred_day_of_month, team_id, is_public
-       FROM scheduled_scans
+      `SELECT id, user_id, url, frequency, preferred_hour_utc, preferred_day_of_week, preferred_day_of_month, team_id, is_public,
+              mode, scanners, port_scan, capture_screenshot
+       FROM scheduled_scans s
        WHERE active = true AND next_run_at <= NOW()
+         AND EXISTS (SELECT 1 FROM users u
+                      WHERE u.id = s.user_id AND u.disabled_at IS NULL)
        ORDER BY next_run_at ASC
        LIMIT $1
        FOR UPDATE SKIP LOCKED`,
@@ -238,112 +307,275 @@ async function renewClaims(
   );
 }
 
-/** Persist the next occurrence for a schedule, and (only for an actual scan
- *  attempt) stamp last_run_at. Always overwrites the soft-lock placeholder
- *  set by claimDueSchedules (and renewed by renewClaims) with the real
- *  computed value. */
-async function rescheduleNext(
-  schedule: DueSchedule,
-  now: Date,
-  { stampLastRun = false }: { stampLastRun?: boolean } = {},
-): Promise<void> {
-  const frequency: ScheduleFrequency = isScheduleFrequency(schedule.frequency)
+function scheduleFrequency(schedule: DueSchedule): ScheduleFrequency {
+  return isScheduleFrequency(schedule.frequency)
     ? schedule.frequency
     : "weekly";
-  const nextRunAt = computeNextRunAt(
-    schedule.id,
-    {
-      frequency,
-      preferredHourUtc: schedule.preferred_hour_utc,
-      preferredDayOfWeek: schedule.preferred_day_of_week,
-      preferredDayOfMonth: schedule.preferred_day_of_month,
-    },
-    now,
-  );
-
-  if (stampLastRun) {
-    await pool.query(
-      `UPDATE scheduled_scans SET next_run_at = $1, last_run_at = NOW() WHERE id = $2`,
-      [nextRunAt.toISOString(), schedule.id],
-    );
-  } else {
-    await pool.query(
-      `UPDATE scheduled_scans SET next_run_at = $1 WHERE id = $2`,
-      [nextRunAt.toISOString(), schedule.id],
-    );
-  }
 }
 
-/** Turn a schedule off because its target permanently fails the safety
- *  check, and tell the owner why -- this condition describes the target
- *  itself, not a transient run failure, so silently retrying forever would
- *  never recover on its own. */
-async function deactivateForUnsafeTarget(
+/**
+ * Write what happened to this occurrence and when the schedule next runs, in
+ * one statement, and return the two streaks the emails are decided on.
+ *
+ * next_run_at is computed from the clock NOW, not from when the pass started:
+ * a run that finished after its own next slot (a backlog, a long crawl) was
+ * given a next_run_at already in the past, so an hourly schedule ran twice in
+ * a row and charged two scans. computeNextRunAt returns a time strictly after
+ * the `now` it is given, so this can never schedule into the past.
+ *
+ * Always overwrites the soft lock claimDueSchedules (and renewClaims) put on
+ * next_run_at. `failures` moves consecutive_failures (the failed-run email
+ * streak), `skips` moves skipped_streak (the skipped-run email streak), and
+ * `ranScan` stamps last_run_at, which only an actual scan attempt does.
+ */
+async function recordOutcome(
   schedule: DueSchedule,
-  reason: string,
-): Promise<void> {
-  await pool.query(`UPDATE scheduled_scans SET active = false WHERE id = $1`, [
-    schedule.id,
-  ]);
-  console.error(
-    `[${APP_NAME}] Deactivated schedule #${schedule.id} (${schedule.url}): ${reason}`,
-  );
-
-  try {
-    const userRes = await pool.query<{ email: string }>(
-      `SELECT email FROM users WHERE id = $1`,
-      [schedule.user_id],
+  outcome: RecordedOutcome,
+  reason: string | null,
+  {
+    failures = "keep",
+    skips = "keep",
+    ranScan = false,
+    nextRunAt,
+  }: {
+    failures?: StreakChange;
+    skips?: StreakChange;
+    ranScan?: boolean;
+    nextRunAt?: Date;
+  } = {},
+): Promise<{ consecutiveFailures: number; skippedStreak: number }> {
+  const next =
+    nextRunAt ??
+    computeNextRunAt(
+      schedule.id,
+      {
+        frequency: scheduleFrequency(schedule),
+        preferredHourUtc: schedule.preferred_hour_utc,
+        preferredDayOfWeek: schedule.preferred_day_of_week,
+        preferredDayOfMonth: schedule.preferred_day_of_month,
+      },
+      new Date(),
     );
-    const userEmail = userRes.rows[0]?.email;
-    if (!userEmail) return;
-    const emailContent = scheduleDisabledEmail(schedule.url, reason);
+  const { rows } = await pool.query<{
+    consecutive_failures: number;
+    skipped_streak: number;
+  }>(
+    `UPDATE scheduled_scans
+        SET next_run_at = $2,
+            last_outcome = $3,
+            last_outcome_reason = $4,
+            consecutive_failures = CASE $5::text
+              WHEN 'increment' THEN LEAST(consecutive_failures + 1, 32767)
+              WHEN 'reset' THEN 0
+              ELSE consecutive_failures END,
+            skipped_streak = CASE $6::text
+              WHEN 'increment' THEN LEAST(skipped_streak + 1, 32767)
+              WHEN 'reset' THEN 0
+              ELSE skipped_streak END,
+            last_run_at = CASE WHEN $7::boolean THEN NOW() ELSE last_run_at END
+      WHERE id = $1
+      RETURNING consecutive_failures, skipped_streak`,
+    [
+      schedule.id,
+      next.toISOString(),
+      outcome,
+      reason,
+      failures,
+      skips,
+      ranScan,
+    ],
+  );
+  return {
+    consecutiveFailures: rows[0]?.consecutive_failures ?? 0,
+    skippedStreak: rows[0]?.skipped_streak ?? 0,
+  };
+}
+
+/**
+ * The owner, re-read at run time. Null when the account is gone or was
+ * disabled after the claim: the claim already skips disabled accounts, this
+ * closes the window between the two.
+ *
+ * The address is returned only while it is verified, so a changed-but-not-yet
+ * -confirmed address never receives scan results. in_team is whether the
+ * owner is still a member of the schedule's team: a schedule keeps its
+ * team_id after its owner leaves, and writing it onto new runs kept sharing
+ * them with a team the owner no longer belongs to.
+ */
+async function loadScheduleOwner(
+  schedule: DueSchedule,
+): Promise<ScheduleOwner | null> {
+  const { rows } = await pool.query<{ email: string | null; in_team: boolean }>(
+    `SELECT CASE WHEN u.email_verified_at IS NOT NULL THEN u.email END AS email,
+            EXISTS (SELECT 1 FROM team_members tm
+                     WHERE tm.team_id = $2 AND tm.user_id = u.id) AS in_team
+       FROM users u
+      WHERE u.id = $1 AND u.disabled_at IS NULL`,
+    [schedule.user_id, schedule.team_id ?? null],
+  );
+  const row = rows[0];
+  return row ? { email: row.email, inTeam: row.in_team === true } : null;
+}
+
+/** Best effort: a schedule email that fails is logged, never rethrown, so it
+ *  cannot turn a finished run into an error. */
+async function notifyOwner(
+  schedule: DueSchedule,
+  owner: ScheduleOwner,
+  emailContent: Parameters<typeof sendNotificationEmail>[0]["emailContent"],
+): Promise<void> {
+  if (!owner.email) return;
+  try {
     await sendNotificationEmail({
       userId: schedule.user_id,
-      userEmail,
+      userEmail: owner.email,
       type: "schedules",
       emailContent,
     });
   } catch (err) {
-    console.error(
-      `[${APP_NAME}] Failed to send schedule-disabled notification for #${schedule.id}:`,
-      err instanceof Error ? err.message : err,
-    );
+    logError("schedules", "could not send a schedule email", err, {
+      scheduleId: schedule.id,
+      userId: schedule.user_id,
+    });
   }
 }
 
 /**
- * Run one due schedule: re-validate the target, gate on the user's current
- * plan (a downgrade since creation can revoke a sub-day frequency), create
- * the scan_history row, and run it through the exact same executeScan path
- * a manual scan uses. Never throws -- every failure mode is caught, logged,
- * and turned into a ProcessOutcome so one bad schedule can never stop the
- * batch (see runDueSchedules).
+ * A run that did not happen this time (plan, quota, capacity or the target's
+ * own rate limit). Recorded with its reason, and the owner is emailed on the
+ * first skip of a run of them only, so a schedule that keeps skipping does not
+ * look like it is watching the site, and does not fill the inbox either.
+ */
+async function skipRun(
+  schedule: DueSchedule,
+  owner: ScheduleOwner,
+  outcome: Exclude<RecordedOutcome, "scanned" | "failed">,
+  reason: string,
+): Promise<ProcessOutcome> {
+  const { skippedStreak } = await recordOutcome(schedule, outcome, reason, {
+    skips: "increment",
+  });
+  if (skippedStreak === 1) {
+    await notifyOwner(
+      schedule,
+      owner,
+      scheduledScanFailedEmail(
+        FREQUENCIES[scheduleFrequency(schedule)].label,
+        schedule.url,
+        reason,
+      ),
+    );
+  }
+  return { id: schedule.id, outcome, detail: reason };
+}
+
+/** A run that failed: the streak goes up and the owner hears about the first
+ *  failure of a run of them, not every one. */
+async function failRun(
+  schedule: DueSchedule,
+  owner: ScheduleOwner,
+  reason: string,
+  ranScan: boolean,
+): Promise<void> {
+  const { consecutiveFailures } = await recordOutcome(
+    schedule,
+    "failed",
+    reason,
+    { failures: "increment", skips: "reset", ranScan },
+  );
+  if (consecutiveFailures === 1) {
+    await notifyOwner(
+      schedule,
+      owner,
+      scheduledScanFailedEmail(
+        FREQUENCIES[scheduleFrequency(schedule)].label,
+        schedule.url,
+        reason,
+      ),
+    );
+  }
+}
+
+/** Turn a schedule off because its target is blocked, and tell the owner why
+ *  -- this condition describes the target itself, not a transient run
+ *  failure, so silently retrying forever would never recover on its own. */
+async function deactivateForUnsafeTarget(
+  schedule: DueSchedule,
+  owner: ScheduleOwner,
+  reason: string,
+): Promise<ProcessOutcome> {
+  await pool.query(
+    `UPDATE scheduled_scans
+        SET active = false, last_outcome = 'blocked', last_outcome_reason = $2
+      WHERE id = $1`,
+    [schedule.id, reason],
+  );
+  logError(
+    "schedules",
+    "deactivated a schedule whose target is blocked",
+    undefined,
+    {
+      scheduleId: schedule.id,
+      url: schedule.url,
+      reason,
+    },
+  );
+  await notifyOwner(
+    schedule,
+    owner,
+    scheduleDisabledEmail(schedule.url, reason),
+  );
+  return { id: schedule.id, outcome: "blocked", detail: reason };
+}
+
+/**
+ * Run one due schedule: re-check the owner, re-validate the target, gate on
+ * the user's current plan (a downgrade since creation can revoke a sub-day
+ * frequency), create the scan_history row, and run it through the exact same
+ * executeScan (or, for a deep schedule, executeCrawlScan) path a manual scan
+ * uses. Never throws -- every failure mode is caught, logged, and turned into
+ * a ProcessOutcome so one bad schedule can never stop the batch (see
+ * runDueSchedules).
  */
 export async function processSchedule(
   schedule: DueSchedule,
-  now: Date = new Date(),
 ): Promise<ProcessOutcome> {
   // Read by the catch below. The row exists from the moment the concurrency
   // reservation commits, and from then on anything that throws has to close
   // it out explicitly: see that block for what happens if nothing does.
   let scanHistoryId: number | null = null;
   try {
+    const owner = await loadScheduleOwner(schedule);
+    if (!owner) {
+      // Left as claimed: the claim skips a disabled account, so the row waits
+      // under its soft lock and simply comes due again if it is re-enabled.
+      return { id: schedule.id, outcome: "owner_disabled" };
+    }
+
     const normalizedUrl = normalizeUrl(schedule.url);
+    const frequency = scheduleFrequency(schedule);
 
     // ssrf: re-validate at run time. A target that was safe when the
     // schedule was created can resolve to something blocked later (DNS
     // rebinding, infrastructure changes) -- never skip this just because it
-    // passed once.
+    // passed once. A name that does not resolve is refused here too, but that
+    // is the site being down or its DNS having a bad minute, not the target
+    // being unsafe: it used to switch monitoring off at exactly the moment
+    // the site was having trouble. It fails the run instead, like any other
+    // outage, and the schedule stays on.
     const safetyCheck = await validateScanTarget(normalizedUrl);
     if (!safetyCheck.safe) {
-      const reason = safetyCheck.reason || "Target blocked";
-      await deactivateForUnsafeTarget(schedule, reason);
-      return { id: schedule.id, outcome: "blocked", detail: reason };
+      if (safetyCheck.code === "unreachable") {
+        const reason = publicScanErrorMessage(null, "target_unreachable");
+        await failRun(schedule, owner, reason, false);
+        return { id: schedule.id, outcome: "unreachable", detail: reason };
+      }
+      return deactivateForUnsafeTarget(
+        schedule,
+        owner,
+        safetyCheck.reason || "Target blocked",
+      );
     }
-
-    const frequency: ScheduleFrequency = isScheduleFrequency(schedule.frequency)
-      ? schedule.frequency
-      : "weekly";
 
     // billing: re-check the frequency's plan gate at run time too, not just
     // at creation -- the user's plan could have been downgraded since. Not
@@ -352,8 +584,12 @@ export async function processSchedule(
     // occurrence just runs.
     const minPlan = FREQUENCIES[frequency].minPlan;
     if (!(await userMeetsScheduleFrequency(schedule.user_id, minPlan))) {
-      await rescheduleNext(schedule, now);
-      return { id: schedule.id, outcome: "plan_gated" };
+      return skipRun(
+        schedule,
+        owner,
+        "plan_gated",
+        `${FREQUENCIES[frequency].label} scans are not included in your current plan.`,
+      );
     }
 
     // security: honour the admin blocklist at run time, the same way the
@@ -363,9 +599,35 @@ export async function processSchedule(
     // only ever consulted on the manual-scan routes.
     const accessCheck = await checkAccessRules(normalizedUrl);
     if (!accessCheck.allowed) {
-      const reason = accessCheck.reason || "Target blocked by access rules";
-      await deactivateForUnsafeTarget(schedule, reason);
-      return { id: schedule.id, outcome: "blocked", detail: reason };
+      return deactivateForUnsafeTarget(
+        schedule,
+        owner,
+        accessCheck.reason || "Target blocked by access rules",
+      );
+    }
+
+    // The scan settings the schedule carries. A stored scanner list that no
+    // longer parses (a scanner renamed since) falls back to the defaults
+    // rather than running nothing.
+    const parsedScanners = parseScannerSelection(schedule.scanners ?? null);
+    const selectedScanners = parsedScanners.ok ? parsedScanners.scanners : null;
+    const portScan = schedule.port_scan === true;
+    const captureScreenshot = schedule.capture_screenshot === true;
+    const deep = schedule.mode === "deep";
+
+    // security: a port sweep and active probes need a verified domain on
+    // every manual route. Re-checked here rather than trusted from creation,
+    // because verification can lapse; without it the schedule keeps pointing
+    // this server at a host its owner no longer proves they control.
+    if (
+      (portScan || requestsActiveProbing(selectedScanners)) &&
+      !(await isUrlOwnedByUser(normalizedUrl, schedule.user_id))
+    ) {
+      return deactivateForUnsafeTarget(
+        schedule,
+        owner,
+        "Port scans and active probes need a verified domain, and this domain is no longer verified on your account.",
+      );
     }
 
     // abuse: the per-target bucket every manual scan of this site counts
@@ -380,38 +642,30 @@ export async function processSchedule(
       !targetLimit.allowed &&
       !(await isUrlOwnedByUser(normalizedUrl, schedule.user_id))
     ) {
-      await rescheduleNext(schedule, now);
-      return {
-        id: schedule.id,
-        outcome: "target_gated",
-        detail: targetScanLimitMessage(targetLimit.rootDomain),
-      };
+      return skipRun(
+        schedule,
+        owner,
+        "target_gated",
+        targetScanLimitMessage(targetLimit.rootDomain),
+      );
     }
 
     // billing: check the daily scan quota, exactly as every manual path
-    // does. Scheduled runs used to be entirely unmetered: they neither
-    // checked nor consumed dailyScans, so an Elite account (unlimited
-    // schedules, hourly cadence) could run an unbounded number of full scans
-    // a day against a 500/day cap, and the usage figure the account sees in
-    // GET /api/v3/billing read zero the whole time. Over quota reschedules at
-    // the normal cadence rather than deactivating, matching how the plan gate
-    // above treats a temporary condition.
-    //
-    // Read-only here; the counter is CHARGED below, once the concurrency slot
-    // is actually reserved. This is the ordering POST /api/v3/scan uses, and
-    // for the same reason: charging first burned a scan from the day's
-    // allowance for a run that then got refused, with no refund path.
+    // does. Read-only here, so an over-quota run is turned away before it
+    // takes a slot; the counter is CHARGED inside the reservation below.
     const dailyQuota = await canMakeRequest(schedule.user_id);
     if (!dailyQuota.allowed) {
-      await rescheduleNext(schedule, now);
-      return { id: schedule.id, outcome: "quota_gated" };
+      return skipRun(schedule, owner, "quota_gated", DAILY_LIMIT_MESSAGE);
     }
 
     const isRawIpTarget = isRawIpv4(schedule.url) || isRawIpv4(normalizedUrl);
     const protocolType = getProtocolType(normalizedUrl);
-    const plannedSync = isRawIpTarget ? [] : getPlannedSyncCategories(null);
-    const plannedAsync = getPlannedAsyncBranches(normalizedUrl, null);
-    const categoriesTotal = plannedSync.length + plannedAsync.length;
+    // A crawl fills categories_total in once it knows its page count, as the
+    // crawl route's tracker row does.
+    const categoriesTotal = deep
+      ? 0
+      : (isRawIpTarget ? [] : getPlannedSyncCategories(null)).length +
+        getPlannedAsyncBranches(normalizedUrl, null).length;
 
     // A run starts with nobody watching, so it is private unless the schedule
     // itself says public (scheduled_scans.is_public = true). It used to fall
@@ -425,25 +679,18 @@ export async function processSchedule(
       { privateUnlessAsked: true },
     );
 
-    // team_id is carried over from the schedule row. Every manual scan route
-    // writes it, and the team-scoped history reads filter on it, so a
-    // scheduled run of a TEAM schedule that omitted the column produced a row
-    // only the schedule's owner could see -- the team never saw the result of
-    // the schedule it owns. ref: AUDIT-011#drift-01
     // capacity: reserve a concurrent-scan slot and insert the 'pending' row in
-    // one locked transaction, exactly as the five manual entry points do
-    // (scan, crawl x2, bulk, authenticated). This worker used to insert the
-    // row with a plain pool.query and never mention concurrent-scans.ts at
-    // all, so scheduled runs were the one path that could exceed the cap.
-    // They still COUNT toward it (the reservation query counts every
-    // 'pending'/'running' row regardless of source), which is what made the
-    // gap bite from both directions: a batch of due schedules could occupy
-    // every slot the account has and starve the owner's own manual scan,
-    // while nothing stopped the batch itself from overshooting.
+    // one locked transaction, exactly as the manual entry points do. team_id
+    // is carried over from the schedule so the team sees the run of the
+    // schedule it owns (ref: AUDIT-011#drift-01), but only while the owner is
+    // still on that team.
     //
-    // Over capacity reschedules at the normal cadence rather than
-    // deactivating: it is a transient condition, the same class as the plan
-    // and quota gates above.
+    // The daily quota is charged inside the same reservation, once the row
+    // that consumes it exists, and its answer is obeyed: the read above alone
+    // let a burst of manual scans and scheduled runs all pass it, and the
+    // charge used to run after the reservation with its result ignored. A
+    // deep schedule is not charged here: the crawl charges each page it scans.
+    let dailyCharge = null as { recorded: boolean } | null;
     const reservation = await reserveConcurrentScanSlot(
       schedule.user_id,
       async (client) => {
@@ -458,188 +705,220 @@ export async function processSchedule(
             DEFAULT_SCAN_NOTE,
             categoriesTotal,
             isPublic,
-            schedule.team_id ?? null,
+            owner.inTeam ? (schedule.team_id ?? null) : null,
           ],
         );
         const insertedId = insertRes.rows[0]?.id;
         if (!insertedId) throw new Error("scan_history insert returned no id");
+        if (!deep) {
+          dailyCharge = await incrementDailyCountCapped(
+            schedule.user_id,
+            dailyQuota.limit,
+          );
+        }
         return insertedId;
       },
     );
     if (!reservation.ok) {
-      await rescheduleNext(schedule, now);
-      return {
-        id: schedule.id,
-        outcome: "concurrency_gated",
-        detail: reservation.check.message,
-      };
+      // A full cap is usually free again in a few minutes, so retry one poll
+      // interval out a few times before the occurrence counts as skipped. A
+      // retry records the reason but is not a skip yet, so it sends nothing.
+      const reason =
+        reservation.check.message ??
+        "Too many of your scans were already running.";
+      const retries = workerState.concurrencyRetries.get(schedule.id) ?? 0;
+      if (retries < CONCURRENCY_RETRY_LIMIT) {
+        workerState.concurrencyRetries.set(schedule.id, retries + 1);
+        await recordOutcome(schedule, "concurrency_gated", reason, {
+          nextRunAt: new Date(
+            Date.now() + CONFIG_SCHEDULE_WORKER_POLL_INTERVAL_MS,
+          ),
+        });
+        return {
+          id: schedule.id,
+          outcome: "concurrency_gated",
+          detail: reason,
+        };
+      }
+      workerState.concurrencyRetries.delete(schedule.id);
+      return skipRun(schedule, owner, "concurrency_gated", reason);
     }
+    workerState.concurrencyRetries.delete(schedule.id);
     scanHistoryId = reservation.scanId;
 
-    // Charge the quota now that the run is definitely going ahead. Capped and
-    // atomic, so a manual scan racing this one cannot push the counter past
-    // the cap; if the cap was reached in the meantime this run still proceeds
-    // (rare) rather than being killed after its row exists.
-    await incrementDailyCountCapped(schedule.user_id, dailyQuota.limit);
+    if (dailyCharge && !dailyCharge.recorded) {
+      // Closed rather than left pending, so it holds no slot and never shows
+      // as stuck: the cap was reached between the read and the charge.
+      await finalizeScanFailureQuietly(
+        scanHistoryId,
+        DAILY_LIMIT_MESSAGE,
+        "quota_refused",
+      );
+      return skipRun(schedule, owner, "quota_gated", DAILY_LIMIT_MESSAGE);
+    }
 
-    await executeScan({
-      scanId: scanHistoryId,
-      url: schedule.url,
-      normalizedUrl,
-      protocolType,
-      isRawIpTarget,
-      selectedScanners: null,
-      authedUserId: schedule.user_id,
-      categoriesTotal,
-      silenceRoutineEmail: true,
-      source: "scheduled",
-    });
+    if (deep) {
+      const planLimits = await getUserPlanLimits(schedule.user_id);
+      await executeCrawlScan({
+        scanId: scanHistoryId,
+        normalizedMainUrl: normalizedUrl,
+        mainOrigin: new URL(normalizedUrl).origin,
+        selectedUrls: undefined,
+        scanners: selectedScanners,
+        authedUserId: schedule.user_id,
+        isApiKeyAuth: false,
+        captureScreenshot,
+        portScan,
+        isPublic,
+        crawlPageLimit: planLimits?.crawlPages ?? -1,
+      });
+    } else {
+      await executeScan({
+        scanId: scanHistoryId,
+        url: schedule.url,
+        normalizedUrl,
+        protocolType,
+        isRawIpTarget,
+        selectedScanners,
+        authedUserId: schedule.user_id,
+        categoriesTotal,
+        captureScreenshot,
+        portScan,
+        silenceRoutineEmail: true,
+        source: "scheduled",
+      });
+    }
 
-    // "Scheduled Scans Completed" (email_schedules) is its own preference,
-    // separate from the routine "scan complete" email that
-    // silenceRoutineEmail suppresses above -- that suppression exists so a
-    // schedule that reruns every hour doesn't spam the *manual scan
-    // complete* template, which isn't described anywhere as being about
-    // scheduled runs. This is the dedicated notification the "Scheduled
-    // Scans Completed" toggle already promises ("Alerts when your
-    // scheduled scans finish"); a user who finds it too frequent for a
-    // sub-daily schedule can turn the toggle off, the same way every other
-    // preference in this app is opted out of.
+    // How the run ended. A read that fails leaves the run counted as scanned
+    // with both streaks untouched rather than failing a run that happened.
+    let row:
+      | {
+          summary: unknown;
+          duration: number;
+          status: string;
+          error_message: string | null;
+          failure_kind: string | null;
+          page_unreachable: { message?: string } | null;
+        }
+      | undefined;
     try {
-      const rowRes = await pool.query<{
-        summary: unknown;
-        duration: number;
-        status: string;
-        error_message: string | null;
-        failure_kind: string | null;
-        page_unreachable: { message?: string } | null;
-      }>(
+      const rowRes = await pool.query<NonNullable<typeof row>>(
         `SELECT summary, duration, status, error_message, failure_kind,
                 result_meta -> 'pageUnreachable' AS page_unreachable
            FROM scan_history WHERE id = $1`,
         [scanHistoryId],
       );
-      const row = rowRes.rows[0];
-
-      // A site that is down no longer fails its scan: the scan completes with
-      // the checks that never read the page (DNS, TLS, reputation) and marks
-      // the page unreachable. For a schedule, though, "the site did not
-      // answer" is the very thing its owner set it up to hear about, so that
-      // run counts as a failure here, for the streak and the email, exactly
-      // as the failed status used to.
-      const pageDown =
-        row?.status === "completed" && row.page_unreachable != null;
-      const failed = row?.status === "failed" || pageDown;
-      const reason = pageDown
-        ? (row.page_unreachable?.message ??
-          publicScanErrorMessage(null, "target_unreachable"))
-        : publicScanErrorMessage(
-            row?.error_message ?? null,
-            row?.failure_kind ?? null,
-          );
-
-      // A run that FAILED used to fall through this whole block and reschedule
-      // in silence: executeScan does not throw for an ordinary failure, it
-      // records the failure and returns, so the only branch here was the
-      // success one. A schedule against a host that went down could fail every
-      // hour for a month while its owner believed their site was being
-      // watched, which is the opposite of what a scheduled scan is for.
-      //
-      // Emailed on the FIRST failure of a run, then silent until a scan
-      // succeeds again. consecutive_failures is what makes that possible: an
-      // hourly schedule against a dead host sends one email, not twenty-four a
-      // day. The reason is the sanitised one, never the stored error text.
-      if (failed) {
-        const failRes = await pool.query<{ consecutive_failures: number }>(
-          `UPDATE scheduled_scans
-              SET consecutive_failures = consecutive_failures + 1
-            WHERE id = $1
-            RETURNING consecutive_failures`,
-          [schedule.id],
-        );
-        const streak = failRes.rows[0]?.consecutive_failures ?? 1;
-        if (streak === 1) {
-          const userRes = await pool.query<{ email: string }>(
-            `SELECT email FROM users WHERE id = $1`,
-            [schedule.user_id],
-          );
-          const userEmail = userRes.rows[0]?.email;
-          if (userEmail) {
-            await sendNotificationEmail({
-              userId: schedule.user_id,
-              userEmail,
-              type: "schedules",
-              emailContent: scheduledScanFailedEmail(
-                FREQUENCIES[frequency].label,
-                schedule.url,
-                reason,
-              ),
-            });
-          }
-        }
-      }
-
-      if (row?.status === "completed" && !pageDown) {
-        const userRes = await pool.query<{ email: string }>(
-          `SELECT email FROM users WHERE id = $1`,
-          [schedule.user_id],
-        );
-        const userEmail = userRes.rows[0]?.email;
-        if (userEmail) {
-          const summary =
-            typeof row.summary === "string"
-              ? JSON.parse(row.summary)
-              : row.summary;
-          await sendNotificationEmail({
-            userId: schedule.user_id,
-            userEmail,
-            type: "schedules",
-            emailContent: scheduledScanCompleteEmail(
-              FREQUENCIES[frequency].label,
-              schedule.url,
-              summary,
-              row.duration,
-              scanHistoryId,
-            ),
-          });
-        }
-
-        // A run that worked clears the streak, so the next failure is a first
-        // failure again and gets its own email. Last in the branch, and
-        // conditional, so a healthy schedule does not write a row every run.
-        await pool.query(
-          `UPDATE scheduled_scans SET consecutive_failures = 0
-            WHERE id = $1 AND consecutive_failures <> 0`,
-          [schedule.id],
-        );
-      }
+      row = rowRes.rows[0];
     } catch (err) {
-      console.error(
-        `[${APP_NAME}] Failed to send schedule-complete notification for #${schedule.id}:`,
-        err instanceof Error ? err.message : err,
-      );
+      logError("schedules", "could not read how a scheduled run ended", err, {
+        scheduleId: schedule.id,
+        scanId: scanHistoryId,
+      });
     }
 
-    await rescheduleNext(schedule, now, { stampLastRun: true });
+    // A cancel is the owner (or staff) stopping the run on purpose: neither a
+    // failure for the streak nor something to email them about.
+    const cancelled =
+      row?.failure_kind === "cancelled" ||
+      row?.failure_kind === "admin_cancelled";
+    // A site that is down no longer fails its scan: the scan completes with
+    // the checks that never read the page (DNS, TLS, reputation) and marks
+    // the page unreachable. For a schedule, though, "the site did not
+    // answer" is the very thing its owner set it up to hear about, so that
+    // run counts as a failure here, for the streak and the email.
+    const pageDown =
+      row?.status === "completed" && row.page_unreachable != null;
+    const failed = !cancelled && (row?.status === "failed" || pageDown);
+    const succeeded = row?.status === "completed" && !pageDown;
+
+    if (failed) {
+      // Emailed on the FIRST failure of a run, then silent until a scan
+      // succeeds again: an hourly schedule against a dead host sends one
+      // email, not twenty-four a day. The reason is the sanitised one, never
+      // the stored error text.
+      await failRun(
+        schedule,
+        owner,
+        pageDown
+          ? (row?.page_unreachable?.message ??
+              publicScanErrorMessage(null, "target_unreachable"))
+          : publicScanErrorMessage(
+              row?.error_message ?? null,
+              row?.failure_kind ?? null,
+            ),
+        true,
+      );
+      return { id: schedule.id, outcome: "scanned" };
+    }
+
+    // The streaks are written BEFORE the email: a mail error used to skip the
+    // reset that followed it, leaving the failure streak stuck and silencing
+    // the next outage alert.
+    await recordOutcome(
+      schedule,
+      cancelled ? "failed" : "scanned",
+      cancelled
+        ? publicScanErrorMessage(row?.error_message ?? null, row?.failure_kind)
+        : null,
+      {
+        failures: succeeded ? "reset" : "keep",
+        skips: "reset",
+        ranScan: true,
+      },
+    );
+
+    // "Scheduled Scans Completed" (email_schedules) is its own preference,
+    // separate from the routine "scan complete" email that
+    // silenceRoutineEmail suppresses above, so a schedule that reruns every
+    // hour doesn't spam the manual-scan template. A user who finds this one
+    // too frequent for a sub-daily schedule can turn the toggle off.
+    if (succeeded && row) {
+      try {
+        const summary =
+          typeof row.summary === "string"
+            ? JSON.parse(row.summary)
+            : row.summary;
+        await notifyOwner(
+          schedule,
+          owner,
+          scheduledScanCompleteEmail(
+            FREQUENCIES[frequency].label,
+            schedule.url,
+            summary,
+            row.duration,
+            scanHistoryId,
+          ),
+        );
+      } catch (err) {
+        logError(
+          "schedules",
+          "could not build the schedule-complete email",
+          err,
+          {
+            scheduleId: schedule.id,
+            scanId: scanHistoryId,
+          },
+        );
+      }
+    }
+
     return { id: schedule.id, outcome: "scanned" };
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
-    console.error(
-      `[${APP_NAME}] Scheduled scan failed for schedule #${schedule.id} (${schedule.url}):`,
-      message,
-    );
+    logError("schedules", "scheduled scan failed", err, {
+      scheduleId: schedule.id,
+      scanId: scanHistoryId ?? undefined,
+      url: schedule.url,
+    });
     // Close out the scan_history row if one was already created.
     //
     // It is inserted 'pending' by the reservation above, and executeScan only
     // arms the watchdog that would eventually release it AFTER its own
-    // settings read. A throw in between (the quota charge, that settings read,
-    // anything executeScan does before startWatchdog) left the row 'pending'
-    // with nothing left in the process that would ever touch it again: it
-    // holds one of the owner's concurrent-scan slots, so the account is a slot
-    // down until a restart, and their dashboard shows a scan that never
-    // finishes. Every other executeScan caller already closes this
-    // (app/api/v3/scan/route.ts, app/api/v3/scan/crawl/route.ts,
-    // lib/scanner/execute-bulk-scan.ts); this worker was the one left behind.
+    // settings read. A throw in between (that settings read, anything
+    // executeScan does before startWatchdog) left the row 'pending' with
+    // nothing left in the process that would ever touch it again: it holds
+    // one of the owner's concurrent-scan slots, so the account is a slot down
+    // until a restart, and their dashboard shows a scan that never finishes.
     //
     // Safe to call unconditionally: finalizeScanFailure guards on
     // `WHERE status IN ('pending','running')`, so a row executeScan already
@@ -649,11 +928,21 @@ export async function processSchedule(
     }
     // A transient failure (DB hiccup, executeScan throwing) is not a
     // permanent target problem -- retry at the normal cadence rather than
-    // disabling the user's schedule over a one-off error.
-    await rescheduleNext(schedule, now).catch((rescheduleErr) => {
-      console.error(
-        `[${APP_NAME}] Failed to reschedule #${schedule.id} after a run failure:`,
-        rescheduleErr instanceof Error ? rescheduleErr.message : rescheduleErr,
+    // disabling the user's schedule over a one-off error. Neither streak
+    // moves: this is our failure, not the site's.
+    await recordOutcome(
+      schedule,
+      "failed",
+      publicScanErrorMessage(null, "internal"),
+      { ranScan: scanHistoryId !== null },
+    ).catch((recordErr) => {
+      logError(
+        "schedules",
+        "could not reschedule after a run failure",
+        recordErr,
+        {
+          scheduleId: schedule.id,
+        },
       );
     });
     return { id: schedule.id, outcome: "error", detail: message };
@@ -759,11 +1048,10 @@ export async function runDueSchedules(): Promise<RunDueSchedulesStats> {
   }
 
   const concurrency = await getSetting("SCHEDULE_WORKER_BATCH_CONCURRENCY");
-  const now = new Date();
   const results = await runInBatches(
     due,
     concurrency,
-    (schedule) => processSchedule(schedule, now),
+    (schedule) => processSchedule(schedule),
     // Keep the claim alive over the rows still queued behind the running
     // batch. Without this the lease covers only the head of a large claim and
     // the tail gets re-claimed, and re-run, by a later tick. A renewal that
@@ -775,9 +1063,13 @@ export async function runDueSchedules(): Promise<RunDueSchedulesStats> {
         pending.map((s) => s.id),
         bufferMinutes,
       ).catch((err) => {
-        console.error(
-          `[${APP_NAME}] Failed to renew the claim on ${pending.length} queued schedule(s):`,
-          err instanceof Error ? err.message : err,
+        logError(
+          "schedules",
+          "could not renew the claim on queued schedules",
+          err,
+          {
+            queued: pending.length,
+          },
         );
       });
     },
@@ -786,10 +1078,14 @@ export async function runDueSchedules(): Promise<RunDueSchedulesStats> {
   const count = (outcome: ProcessOutcome["outcome"]) =>
     results.filter((r) => r.outcome === outcome).length;
 
+  // A target whose name did not resolve is a run that found the site down,
+  // tallied with the runs, as a scan that found the page unreachable always
+  // was. An owner disabled since the claim is tallied with the blocked ones:
+  // neither is the worker failing, so neither may feed the escalator.
   return {
     processed: results.length,
-    scanned: count("scanned"),
-    blocked: count("blocked"),
+    scanned: count("scanned") + count("unreachable"),
+    blocked: count("blocked") + count("owner_disabled"),
     planGated: count("plan_gated"),
     quotaGated: count("quota_gated"),
     concurrencyGated: count("concurrency_gated"),
@@ -800,15 +1096,13 @@ export async function runDueSchedules(): Promise<RunDueSchedulesStats> {
 
 function formatStats(stats: RunDueSchedulesStats): string {
   return (
-    `${stats.scanned} scanned, ${stats.blocked} disabled (unsafe target), ` +
+    `${stats.scanned} run, ${stats.blocked} blocked (unsafe target or disabled account), ` +
     `${stats.planGated} deferred (plan), ${stats.quotaGated} deferred (daily quota), ` +
     `${stats.concurrencyGated} deferred (at capacity), ` +
     `${stats.targetGated} deferred (target rate limit), ${stats.errors} errored ` +
     `(of ${stats.processed} due)`
   );
 }
-
-let activeScheduleTimer: NodeJS.Timeout | null = null;
 
 /**
  * Schedule a repeating pass over due scheduled scans. Same pattern as
@@ -819,12 +1113,18 @@ let activeScheduleTimer: NodeJS.Timeout | null = null;
  * cleanup job). Returns the timer handle so callers can clearInterval on
  * shutdown; a repeat call cancels any previously scheduled timer first
  * (prevents double-scheduling on hot reload).
+ *
+ * A tick that finds the previous pass still running returns at once.
+ * setInterval does not wait for an async callback, so a pass that outlived
+ * the poll interval (any pass with a slow scan in it) had a second one started
+ * beside it, and the "SCHEDULE_WORKER_BATCH_CONCURRENCY scans at a time" cap
+ * grew by that much again on every tick.
  */
 export function schedulePeriodicScheduledScans(
   intervalMs: number = CONFIG_SCHEDULE_WORKER_POLL_INTERVAL_MS,
 ): NodeJS.Timeout {
-  if (activeScheduleTimer) {
-    clearInterval(activeScheduleTimer);
+  if (workerState.timer) {
+    clearInterval(workerState.timer);
   }
   const safeInterval =
     Number.isFinite(intervalMs) && intervalMs > 0
@@ -832,7 +1132,9 @@ export function schedulePeriodicScheduledScans(
       : CONFIG_SCHEDULE_WORKER_POLL_INTERVAL_MS;
 
   const escalator = createFailureEscalator("scheduled_scans_worker_failing");
-  activeScheduleTimer = setInterval(async () => {
+  const timer = setInterval(async () => {
+    if (workerState.passInFlight) return;
+    workerState.passInFlight = true;
     try {
       const stats = await runDueSchedules();
       if (stats.processed > 0) {
@@ -856,12 +1158,15 @@ export function schedulePeriodicScheduledScans(
         escalator.recordSuccess();
       }
     } catch (err) {
-      console.error(`[${APP_NAME}] Scheduled scan worker pass failed:`, err);
+      logError("schedules", "scheduled scan worker pass failed", err);
       escalator.recordFailure(
         "The scheduled-scans worker is failing on every pass -- due scheduled scans are not running",
       );
+    } finally {
+      workerState.passInFlight = false;
     }
   }, safeInterval);
-  activeScheduleTimer.unref?.();
-  return activeScheduleTimer;
+  timer.unref?.();
+  workerState.timer = timer;
+  return timer;
 }
