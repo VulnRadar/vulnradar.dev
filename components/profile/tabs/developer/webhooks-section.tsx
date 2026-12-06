@@ -34,10 +34,99 @@ import {
 } from "@/components/shared/copy-feedback";
 import { InlineAlert } from "@/components/shared/inline-alert";
 import { EditDialog } from "@/components/shared/edit-dialog";
+import { Checkbox } from "@/components/ui/checkbox";
 import { deliveryFormat } from "@/lib/webhooks/detect-type";
+import {
+  eventsForNewWebhook,
+  FAILURE_PAUSE_THRESHOLD,
+  SCAN_COMPLETED_EVENT,
+  SCAN_REGRESSED_EVENT,
+  WEBHOOK_EVENTS,
+} from "@/lib/webhooks/events";
+
+/**
+ * A row of the webhook list as the API returns it. The event filter and the
+ * failure streak arrive with every row but are not on the shared WebhookItem
+ * yet, so they are declared here and optional: a list from before they existed
+ * still renders.
+ */
+export type WebhookListItem = WebhookItem & {
+  events?: string[];
+  min_severity?: string | null;
+  consecutive_failures?: number;
+  last_failure_at?: string | null;
+  paused_by_system?: boolean;
+};
+
+/** What a webhook is sent, in the words the add form and the edit dialog use. */
+const EVENT_CHOICES = [
+  { event: SCAN_COMPLETED_EVENT, label: "Every completed scan" },
+  { event: SCAN_REGRESSED_EVENT, label: "Only new critical or high findings" },
+] as const;
+
+function eventsSummary(events: string[] | undefined): string {
+  const set = new Set(events ?? WEBHOOK_EVENTS);
+  if (set.has(SCAN_COMPLETED_EVENT) && set.has(SCAN_REGRESSED_EVENT)) {
+    return "Every completed scan, plus new critical or high findings";
+  }
+  return set.has(SCAN_COMPLETED_EVENT)
+    ? "Every completed scan"
+    : "New critical or high findings only";
+}
+
+/** The two scan events as checkboxes. Nothing ticked is not a webhook. */
+function WebhookEventChoices({
+  idPrefix,
+  value,
+  onChange,
+}: {
+  idPrefix: string;
+  value: string[];
+  onChange: (events: string[]) => void;
+}) {
+  return (
+    <fieldset className="flex min-w-0 flex-col gap-1">
+      <legend className="mb-1 text-xs font-medium text-muted-foreground">
+        Send this webhook
+      </legend>
+      {EVENT_CHOICES.map(({ event, label }) => (
+        <div key={event} className="flex items-center gap-2">
+          <Checkbox
+            id={`${idPrefix}-${event}`}
+            checked={value.includes(event)}
+            onCheckedChange={(checked) =>
+              onChange(
+                WEBHOOK_EVENTS.filter((e) =>
+                  e === event ? checked === true : value.includes(e),
+                ),
+              )
+            }
+          />
+          <Label
+            htmlFor={`${idPrefix}-${event}`}
+            className="-my-1 py-1 text-sm font-normal"
+          >
+            {label}
+          </Label>
+        </div>
+      ))}
+      {value.length === 0 && (
+        <p className="text-xs text-destructive">Pick at least one.</p>
+      )}
+    </fieldset>
+  );
+}
 
 interface WebhooksSectionProps {
-  webhooks: WebhookItem[];
+  webhooks: WebhookListItem[];
+  /** The events ticked in the add form, or null while they have not been
+   *  touched and the default for the pasted address applies. */
+  webhookEvents: string[] | null;
+  onWebhookEventsChange: (events: string[]) => void;
+  /** The webhooks request failed. An empty list then means "unknown", so the
+   *  list is replaced by this notice and nothing can be added on top of it. */
+  loadFailed?: boolean;
+  onRetryLoad?: () => void;
   webhookName: string;
   onWebhookNameChange: (value: string) => void;
   webhookUrl: string;
@@ -57,7 +146,7 @@ interface WebhooksSectionProps {
    *  was not, which the edit dialog shows without closing. */
   onSaveWebhookEdit: (
     id: number,
-    draft: { name: string; url?: string },
+    draft: WebhookEditDraft,
   ) => Promise<string | null>;
   rotatingWebhookId: number | null;
   /** The secret is shown once, in the panel above, exactly as on create. */
@@ -120,6 +209,10 @@ function deliveryTone(status: number | null): {
 
 export function WebhooksSection({
   webhooks,
+  webhookEvents,
+  onWebhookEventsChange,
+  loadFailed = false,
+  onRetryLoad,
   webhookName,
   onWebhookNameChange,
   webhookUrl,
@@ -148,6 +241,7 @@ export function WebhooksSection({
 }: WebhooksSectionProps) {
   const { copied: copiedSecret, copy: copySecretText } = useCopyFeedback();
   const [copySecretError, setCopySecretError] = useState<string | null>(null);
+  const newEvents = eventsForNewWebhook(webhookEvents ?? null, webhookUrl);
   const [editingWebhook, setEditingWebhook] = useState<WebhookItem | null>(
     null,
   );
@@ -268,7 +362,12 @@ export function WebhooksSection({
                 />
               </div>
               <Button
-                disabled={!webhookUrl || addingWebhook}
+                disabled={
+                  !webhookUrl ||
+                  addingWebhook ||
+                  loadFailed ||
+                  newEvents.length === 0
+                }
                 onClick={onAddWebhook}
                 className="shrink-0"
               >
@@ -280,14 +379,34 @@ export function WebhooksSection({
                 <span className="ml-1.5">Add</span>
               </Button>
             </div>
+            <WebhookEventChoices
+              idPrefix="new-webhook-event"
+              value={newEvents}
+              onChange={onWebhookEventsChange}
+            />
           </div>
 
-          {/* Webhook list */}
-          {webhooks.length === 0 ? (
+          {/* Webhook list. A failed load is its own state: an empty list reads
+              as "nothing is listening", and the person may create a duplicate
+              of a webhook that is still there. */}
+          {loadFailed ? (
+            <div className="flex flex-col items-start gap-3">
+              <InlineAlert tone="error">
+                Your webhooks could not be loaded, so the list is not shown and
+                nothing can be added until it is. They have not been removed.
+              </InlineAlert>
+              {onRetryLoad && (
+                <Button variant="outline" size="sm" onClick={onRetryLoad}>
+                  Retry
+                </Button>
+              )}
+            </div>
+          ) : webhooks.length === 0 ? (
             <p className="text-sm text-muted-foreground py-2 max-w-prose leading-relaxed">
               Nothing is listening yet. Paste a Discord or Slack webhook URL
-              above and every finished scan will post there. We detect which
-              service it is from the URL.
+              above and we detect which service it is from the URL. Discord and
+              Slack start with new critical or high findings only, so a schedule
+              does not post every hour; tick the other box for every scan.
             </p>
           ) : (
             <div className="rounded-lg border border-border divide-y divide-border/60 overflow-hidden">
@@ -381,7 +500,9 @@ export function WebhooksSection({
                           </span>
                           {!wh.active && (
                             <span className="inline-flex items-center rounded-md px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider border border-border bg-muted text-muted-foreground shrink-0">
-                              Paused
+                              {wh.paused_by_system
+                                ? "Paused: failing"
+                                : "Paused"}
                             </span>
                           )}
                           {/* Whose it is, not just that it is shared: the same
@@ -406,6 +527,24 @@ export function WebhooksSection({
                         >
                           {wh.url ?? wh.url_host}
                         </p>
+                        <p className="text-xs text-muted-foreground">
+                          {eventsSummary(wh.events)}
+                        </p>
+                        {wh.paused_by_system && !wh.active ? (
+                          <p className="text-xs text-[hsl(var(--warning))]">
+                            Paused automatically after the endpoint failed{" "}
+                            {FAILURE_PAUSE_THRESHOLD} deliveries in a row.
+                            Resume it once the endpoint works again.
+                          </p>
+                        ) : (wh.consecutive_failures ?? 0) > 0 ? (
+                          <p className="text-xs text-[hsl(var(--warning))]">
+                            {wh.consecutive_failures === 1
+                              ? "The last delivery failed."
+                              : `The last ${wh.consecutive_failures} deliveries failed.`}{" "}
+                            It pauses itself after {FAILURE_PAUSE_THRESHOLD} in
+                            a row.
+                          </p>
+                        ) : null}
                       </div>
                       <div className="flex w-full flex-wrap items-center gap-1 sm:w-auto sm:shrink-0">
                         {/* Only the creator: PATCH /webhooks/[id] answers 403
@@ -533,76 +672,91 @@ export function WebhooksSection({
                       </div>
                     </div>
 
-                    {showingDeliveries && (
-                      <div className="border-t border-border/60 bg-muted/20 px-4 py-3">
-                        {loadingDeliveries ? (
-                          <p className="flex items-center gap-2 text-sm text-muted-foreground">
-                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                            Loading recent deliveries
-                          </p>
-                        ) : deliveriesError ? (
-                          <p className="text-sm text-destructive">
-                            {deliveriesError}
-                          </p>
-                        ) : deliveries.length === 0 ? (
-                          <p className="text-sm text-muted-foreground max-w-prose leading-relaxed">
-                            Nothing has been delivered here yet. Finished scans
-                            post automatically, or use the paper-plane button to
-                            send a test.
-                          </p>
-                        ) : (
-                          <>
-                            <p className="text-xs text-muted-foreground mb-2">
-                              Most recent first. We keep the last{" "}
-                              {deliveries.length}{" "}
-                              {deliveries.length === 1 ? "attempt" : "attempts"}
-                              .
+                    {/* Mounted for every row, empty until opened: a live region
+                        that appears together with its content is often not
+                        announced, so the container is there first and the
+                        loading, error and result states change inside it. The
+                        button that opens it never leaves the row. */}
+                    <div
+                      aria-live="polite"
+                      aria-busy={showingDeliveries && loadingDeliveries}
+                    >
+                      {showingDeliveries && (
+                        <div className="border-t border-border/60 bg-muted/20 px-4 py-3">
+                          {loadingDeliveries ? (
+                            <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                              Loading recent deliveries
                             </p>
-                            {/* Its own scroller: a long log must not make the
+                          ) : deliveriesError ? (
+                            <p
+                              role="alert"
+                              className="text-sm text-destructive"
+                            >
+                              {deliveriesError}
+                            </p>
+                          ) : deliveries.length === 0 ? (
+                            <p className="text-sm text-muted-foreground max-w-prose leading-relaxed">
+                              Nothing has been delivered here yet. Finished
+                              scans post automatically, or use the paper-plane
+                              button to send a test.
+                            </p>
+                          ) : (
+                            <>
+                              <p className="text-xs text-muted-foreground mb-2">
+                                Most recent first. We keep the last{" "}
+                                {deliveries.length}{" "}
+                                {deliveries.length === 1
+                                  ? "attempt"
+                                  : "attempts"}
+                                .
+                              </p>
+                              {/* Its own scroller: a long log must not make the
                               page scroll sideways on a phone. */}
-                            <div className="overflow-x-auto">
-                              <ul className="min-w-[22rem] divide-y divide-border/50">
-                                {deliveries.map((d) => {
-                                  const tone = deliveryTone(d.http_status);
-                                  return (
-                                    <li
-                                      key={d.id}
-                                      className="flex flex-wrap items-baseline gap-x-3 gap-y-1 py-1.5"
-                                    >
-                                      <span
-                                        className={cn(
-                                          "inline-flex shrink-0 items-center rounded-md border px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider",
-                                          tone.className,
-                                        )}
+                              <div className="overflow-x-auto">
+                                <ul className="min-w-[22rem] divide-y divide-border/50">
+                                  {deliveries.map((d) => {
+                                    const tone = deliveryTone(d.http_status);
+                                    return (
+                                      <li
+                                        key={d.id}
+                                        className="flex flex-wrap items-baseline gap-x-3 gap-y-1 py-1.5"
                                       >
-                                        {tone.label}
-                                      </span>
-                                      <span className="text-sm text-foreground">
-                                        {d.event_type}
-                                      </span>
-                                      <time
-                                        dateTime={d.attempted_at}
-                                        className="text-xs text-muted-foreground"
-                                      >
-                                        {formatDateTime(d.attempted_at)}
-                                      </time>
-                                      {d.response_snippet && (
                                         <span
-                                          title={d.response_snippet}
-                                          className="w-full truncate font-mono text-xs text-muted-foreground"
+                                          className={cn(
+                                            "inline-flex shrink-0 items-center rounded-md border px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider",
+                                            tone.className,
+                                          )}
                                         >
-                                          {d.response_snippet}
+                                          {tone.label}
                                         </span>
-                                      )}
-                                    </li>
-                                  );
-                                })}
-                              </ul>
-                            </div>
-                          </>
-                        )}
-                      </div>
-                    )}
+                                        <span className="text-sm text-foreground">
+                                          {d.event_type}
+                                        </span>
+                                        <time
+                                          dateTime={d.attempted_at}
+                                          className="text-xs text-muted-foreground"
+                                        >
+                                          {formatDateTime(d.attempted_at)}
+                                        </time>
+                                        {d.response_snippet && (
+                                          <span
+                                            title={d.response_snippet}
+                                            className="w-full truncate font-mono text-xs text-muted-foreground"
+                                          >
+                                            {d.response_snippet}
+                                          </span>
+                                        )}
+                                      </li>
+                                    );
+                                  })}
+                                </ul>
+                              </div>
+                            </>
+                          )}
+                        </div>
+                      )}
+                    </div>
                   </div>
                 );
               })}
@@ -630,14 +784,33 @@ export function WebhooksSection({
  * a stray space is neither a change nor a reason to ask before discarding.
  */
 export function webhookEditState(
-  webhook: Pick<WebhookItem, "name" | "url">,
-  draft: { name: string; url?: string },
+  webhook: Pick<WebhookItem, "name" | "url"> & { events?: string[] },
+  draft: WebhookEditDraft,
 ): { dirty: boolean; canSave: boolean } {
   const url = draft.url?.trim();
   const changed =
     draft.name.trim() !== webhook.name ||
-    (url !== undefined && url !== webhook.url);
-  return { dirty: changed, canSave: changed && url !== "" };
+    (url !== undefined && url !== webhook.url) ||
+    draft.events !== undefined;
+  return {
+    dirty: changed,
+    canSave: changed && url !== "" && draft.events?.length !== 0,
+  };
+}
+
+/**
+ * What the edit dialog hands to its save. `url` is absent for someone who may
+ * not change the address, and `events` only when the ticked boxes differ from
+ * the saved ones, so a rename sends nothing it did not change.
+ */
+export interface WebhookEditDraft {
+  name: string;
+  url?: string;
+  events?: string[];
+}
+
+function sameEvents(a: string[], b: string[]): boolean {
+  return a.length === b.length && a.every((e) => b.includes(e));
 }
 
 /**
@@ -658,21 +831,25 @@ export function WebhookEditDialog({
   onSave,
   onClose,
 }: {
-  webhook: WebhookItem;
+  webhook: WebhookListItem;
   canEditUrl: boolean;
-  onSave: (
-    id: number,
-    draft: { name: string; url?: string },
-  ) => Promise<string | null>;
+  onSave: (id: number, draft: WebhookEditDraft) => Promise<string | null>;
   onClose: () => void;
 }) {
   const [name, setName] = useState(webhook.name);
   const [url, setUrl] = useState(webhook.url ?? "");
+  const savedEvents = webhook.events ?? WEBHOOK_EVENTS;
+  const [events, setEvents] = useState<string[]>([...savedEvents]);
   const showUrl = canEditUrl;
   const unreadable = webhook.url === null;
   const urlDraft =
     showUrl && !(unreadable && url.trim() === "") ? { url: url.trim() } : {};
-  const { dirty, canSave } = webhookEditState(webhook, { name, ...urlDraft });
+  const eventsDraft = sameEvents(events, savedEvents) ? {} : { events };
+  const { dirty, canSave } = webhookEditState(webhook, {
+    name,
+    ...urlDraft,
+    ...eventsDraft,
+  });
 
   return (
     <EditDialog
@@ -684,7 +861,9 @@ export function WebhookEditDialog({
       size="md"
       dirty={dirty}
       canSave={canSave}
-      onSave={() => onSave(webhook.id, { name: name.trim(), ...urlDraft })}
+      onSave={() =>
+        onSave(webhook.id, { name: name.trim(), ...urlDraft, ...eventsDraft })
+      }
     >
       {/* EditDialog's fieldset adds no spacing of its own, so the two fields
           carry the gap between them. */}
@@ -725,6 +904,11 @@ export function WebhookEditDialog({
             Only the person who created this webhook can change its address.
           </p>
         )}
+        <WebhookEventChoices
+          idPrefix="edit-webhook-event"
+          value={events}
+          onChange={setEvents}
+        />
       </div>
     </EditDialog>
   );

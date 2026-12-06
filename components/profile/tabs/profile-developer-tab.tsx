@@ -47,7 +47,11 @@ import type {
   WebhookDelivery,
 } from "./developer/types";
 import { ApiKeysSection } from "./developer/api-keys-section";
-import { WebhooksSection } from "./developer/webhooks-section";
+import {
+  WebhooksSection,
+  type WebhookEditDraft,
+} from "./developer/webhooks-section";
+import { eventsForNewWebhook } from "@/lib/webhooks/events";
 import { SchedulesSection } from "./developer/schedules-section";
 import { DeveloperTabSkeleton } from "./developer/developer-tab-skeleton";
 import {
@@ -178,7 +182,14 @@ export function ProfileDeveloperTab({
   setApiKeys: parentSetApiKeys,
   setWebhooks: parentSetWebhooks,
   setSchedules: parentSetSchedules,
-}: ProfileTabProps) {
+  webhooksLoadFailed,
+  onRetryWebhooks,
+}: ProfileTabProps & {
+  /** The page's webhooks request failed. Set by the profile page, which keeps
+   *  the failure until a reload succeeds, so it outlives the error banner. */
+  webhooksLoadFailed?: boolean;
+  onRetryWebhooks?: () => void;
+}) {
   const { me, isStaff, isLoading: authLoading } = useAuth();
   // Staff get every premium limit/feature this tab gates behind a plan,
   // same as the server already does (userMeetsScheduleFrequency and every
@@ -271,6 +282,8 @@ export function ProfileDeveloperTab({
   // Webhooks state
   const [webhookUrl, setWebhookUrl] = useState("");
   const [webhookName, setWebhookName] = useState("");
+  // null until a box is touched: the default then follows the pasted address.
+  const [webhookEvents, setWebhookEvents] = useState<string[] | null>(null);
   const [addingWebhook, setAddingWebhook] = useState(false);
   const [testingWebhookId, setTestingWebhookId] = useState<number | null>(null);
   // Shown once, right after creation, then discarded -- same "shown once"
@@ -291,6 +304,9 @@ export function ProfileDeveloperTab({
   const [deliveries, setDeliveries] = useState<WebhookDelivery[]>([]);
   const [loadingDeliveries, setLoadingDeliveries] = useState(false);
   const [deliveriesError, setDeliveriesError] = useState<string | null>(null);
+  // Bumped by every open and close, so an answer for a log that is no longer
+  // the one on screen is dropped instead of shown under another webhook.
+  const deliveriesTicket = useRef(0);
 
   // Schedules state. Hour/day-of-week/day-of-month are held in the user's
   // own local time (see components/profile/tabs/developer/schedule-time-utils.ts
@@ -621,6 +637,7 @@ export function ProfileDeveloperTab({
           url: webhookUrl,
           name: webhookName || "Default",
           type: "auto",
+          events: eventsForNewWebhook(webhookEvents, webhookUrl),
         }),
       });
       const data = await res.json();
@@ -633,6 +650,7 @@ export function ProfileDeveloperTab({
         setNewlyCreatedWebhookSecret(secret ?? null);
         setWebhookUrl("");
         setWebhookName("");
+        setWebhookEvents(null);
         setSuccess(`Webhook added (detected as ${data.type}).`);
       } else {
         setError(data.error || "Failed to add webhook.");
@@ -753,26 +771,34 @@ export function ProfileDeveloperTab({
   }
 
   async function handleToggleDeliveries(id: number) {
+    const ticket = ++deliveriesTicket.current;
     if (openDeliveriesId === id) {
       setOpenDeliveriesId(null);
+      setLoadingDeliveries(false);
       return;
     }
     setOpenDeliveriesId(id);
     setDeliveries([]);
     setDeliveriesError(null);
     setLoadingDeliveries(true);
+    // Opening A and then B quickly leaves two requests in flight, and the one
+    // that answers last wins whatever it was for. Only the newest may write.
+    const current = () => ticket === deliveriesTicket.current;
     try {
       const res = await fetch(`${API.WEBHOOKS}/${id}/deliveries`);
       const data = await res.json();
+      if (!current()) return;
       if (!res.ok) {
         setDeliveriesError(data.error || "Could not load recent deliveries.");
         return;
       }
       setDeliveries(Array.isArray(data.deliveries) ? data.deliveries : []);
     } catch {
-      setDeliveriesError("Could not load recent deliveries.");
+      if (current()) {
+        setDeliveriesError("Could not load recent deliveries.");
+      }
     } finally {
-      setLoadingDeliveries(false);
+      if (current()) setLoadingDeliveries(false);
     }
   }
 
@@ -781,21 +807,17 @@ export function ProfileDeveloperTab({
    *  under the scrim. */
   async function handleSaveWebhookEdit(
     id: number,
-    draft: { name: string; url?: string },
+    draft: WebhookEditDraft,
   ): Promise<string | null> {
     try {
       const res = await fetch(`${API.WEBHOOKS}/${id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(
-          draft.url === undefined
-            ? { name: draft.name || "Default" }
-            : {
-                name: draft.name || "Default",
-                url: draft.url,
-                type: "auto",
-              },
-        ),
+        body: JSON.stringify({
+          name: draft.name || "Default",
+          ...(draft.events !== undefined && { events: draft.events }),
+          ...(draft.url !== undefined && { url: draft.url, type: "auto" }),
+        }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -971,6 +993,10 @@ export function ProfileDeveloperTab({
       {activeSection === "webhooks" && (
         <WebhooksSection
           webhooks={webhooks}
+          webhookEvents={webhookEvents}
+          onWebhookEventsChange={setWebhookEvents}
+          loadFailed={webhooksLoadFailed}
+          onRetryLoad={onRetryWebhooks}
           webhookName={webhookName}
           onWebhookNameChange={setWebhookName}
           webhookUrl={webhookUrl}
