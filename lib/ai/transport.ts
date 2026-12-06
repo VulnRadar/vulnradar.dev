@@ -29,6 +29,7 @@ import { APP_NAME, APP_URL } from "@/lib/config/constants";
 import { AnthropicApiError, callAnthropicMessages } from "@/lib/ai/anthropic";
 import { isAnthropicProvider } from "@/lib/ai/provider";
 import { logValue } from "@/lib/logging/log-value";
+import { globalSingleton } from "@/lib/runtime/global-singleton";
 import {
   noteReasoningRefusal,
   resolveAnthropicThinkingBudget,
@@ -117,7 +118,10 @@ async function readText(res: Response): Promise<string> {
 }
 
 /** Models that have refused the thinking field this process, so it is logged once. */
-const thinkingRefusals = new Set<string>();
+const thinkingRefusals = globalSingleton(
+  "vulnradar.ai-transport.thinkingRefusals",
+  () => new Set<string>(),
+);
 
 /** Anthropic-shaped endpoints (Claude itself, and providers' /anthropic paths). */
 async function postToMessagesApi(
