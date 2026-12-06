@@ -8,6 +8,9 @@ export interface TeamOption {
   id: number;
   name: string;
   role: string;
+  /** How many people the team has, for a picker that says who would gain
+   *  access. Absent from callers that never read it. */
+  memberCount?: number;
 }
 
 export interface AssignableTeamsResult {
@@ -33,6 +36,44 @@ export interface AssignableTeamsResult {
 const NO_TEAMS: TeamOption[] = [];
 
 /**
+ * How long one answer from GET /api/v3/teams is reused. Every scan result view
+ * asks for the caller's teams once its menu opens, so browsing ten scans used
+ * to be ten identical requests; a minute covers that and a team created in the
+ * meantime shows up on the next look. shortcut: a plain time limit, not
+ * invalidated by a team change made in this tab; add one if teams are ever
+ * edited from a surface that stays mounted beside a result.
+ */
+const TEAMS_TTL_MS = 60_000;
+
+let cached: { at: number; teams: Promise<TeamOption[]> } | null = null;
+
+/** Forgets the shared answer. Tests only. */
+export function resetAssignableTeamsCache(): void {
+  cached = null;
+}
+
+function loadTeams(): Promise<TeamOption[]> {
+  if (cached && Date.now() - cached.at < TEAMS_TTL_MS) return cached.teams;
+  const teams: Promise<TeamOption[]> = fetch(API.TEAMS)
+    .then((res) => (res.ok ? res.json() : { teams: [] }))
+    .then((data: { teams?: (TeamOption & { member_count?: number })[] }) =>
+      (data.teams ?? []).map((team) => ({
+        id: team.id,
+        name: team.name,
+        role: team.role,
+        memberCount: team.member_count ?? 0,
+      })),
+    )
+    .catch(() => {
+      // A failed load is not remembered, so the next look asks again.
+      if (cached?.teams === teams) cached = null;
+      return NO_TEAMS;
+    });
+  cached = { at: Date.now(), teams };
+  return teams;
+}
+
+/**
  * The caller's teams, split into the ones they may assign a resource to and
  * the ones they merely belong to.
  *
@@ -42,36 +83,26 @@ const NO_TEAMS: TeamOption[] = [];
  * (owner details, member counts, plan limits) and that is fine.
  *
  * Nothing is requested when FEATURE_TEAMS is off, because every /api/v3/teams
- * route answers 403 in that case and the answer is already known.
+ * route answers 403 in that case and the answer is already known. `enabled`
+ * lets a caller hold the request until the answer is wanted (the scan actions
+ * menu asks when it is first opened, not when a result renders).
  */
-export function useAssignableTeams(): AssignableTeamsResult {
+export function useAssignableTeams({
+  enabled = true,
+}: { enabled?: boolean } = {}): AssignableTeamsResult {
   const { featureTeams, loaded: configLoaded } = useClientConfig();
   const [teams, setTeams] = useState<TeamOption[] | null>(null);
 
   useEffect(() => {
-    if (!configLoaded || !featureTeams) return;
+    if (!enabled || !configLoaded || !featureTeams) return;
     let cancelled = false;
-    fetch(API.TEAMS)
-      .then((res) => (res.ok ? res.json() : { teams: [] }))
-      .then((data: { teams?: TeamOption[] }) => {
-        if (cancelled) return;
-        setTeams(
-          (data.teams ?? []).map((team) => ({
-            id: team.id,
-            name: team.name,
-            role: team.role,
-          })),
-        );
-      })
-      .catch(() => {
-        // A failed load leaves the picker unrendered rather than showing an
-        // empty one, same silent-fail-to-nothing the sections around it use.
-        if (!cancelled) setTeams([]);
-      });
+    loadTeams().then((answer) => {
+      if (!cancelled) setTeams(answer);
+    });
     return () => {
       cancelled = true;
     };
-  }, [configLoaded, featureTeams]);
+  }, [enabled, configLoaded, featureTeams]);
 
   return useMemo(() => {
     const all = teams ?? NO_TEAMS;

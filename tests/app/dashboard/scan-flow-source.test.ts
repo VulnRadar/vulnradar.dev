@@ -99,8 +99,8 @@ describe("a /dashboard?scan=<url> link", () => {
     // Dropping the arm call would turn them into links that only prefill.
     const menu = read("components/scanner/scan-actions-menu.tsx");
     const again = menu.slice(menu.indexOf('key: "scan-again"'));
-    expect(again.indexOf("armScanAgain(result.url)")).toBeGreaterThan(-1);
-    expect(again.indexOf("armScanAgain(result.url)")).toBeLessThan(
+    expect(again.indexOf("armScanAgain(result.url")).toBeGreaterThan(-1);
+    expect(again.indexOf("armScanAgain(result.url")).toBeLessThan(
       again.indexOf("router.push("),
     );
 

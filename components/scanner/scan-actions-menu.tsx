@@ -53,13 +53,23 @@ import {
   APP_SLUG,
   APP_VERSION,
   ROUTES,
-  hasTeamPermission,
 } from "@/lib/config/client-constants";
 import { apiDelete, apiPost, ApiError } from "@/lib/api/client";
 import { historyItemPath, parseScanId } from "@/lib/history/scan-id";
 import { useClientConfig } from "@/lib/hooks/use-client-config";
+import {
+  useAssignableTeams,
+  type TeamOption,
+} from "@/lib/hooks/use-assignable-teams";
+import { useGithubConnected } from "@/lib/hooks/use-github-connected";
 import { isSurfaceEnabled } from "@/lib/config/feature-surfaces";
 import { canOfferAiReview } from "./ai-review-gate";
+import {
+  loadAiSummaryModal,
+  loadAiVerifyModal,
+  loadShareModal,
+  preloadMenuModals,
+} from "./scan-menu-chunks";
 import { useAuth } from "@/components/providers/auth-provider";
 import type { ScanResult, Vulnerability } from "@/lib/scanner/types";
 import { InlineAlert } from "@/components/shared/inline-alert";
@@ -67,29 +77,47 @@ import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { useConfirm } from "@/components/shared/use-confirm";
 import { nowIso, todayStamp } from "@/lib/ui/clock";
 
+/**
+ * What a menu item shows while its modal's chunk is still arriving: the dialog
+ * itself, titled, with a spinner, instead of nothing at all. The chunks are
+ * preloaded when the menu opens (./scan-menu-chunks), so this is the slow
+ * connection's case, and an item that does nothing for a second reads as one
+ * that was not pressed.
+ */
+export function ModalLoading({ title }: { title: string }) {
+  return (
+    <Dialog open>
+      <DialogContent size="sm">
+        <DialogHeader>
+          <DialogTitle>{title}</DialogTitle>
+          <DialogDescription className="sr-only">Loading</DialogDescription>
+        </DialogHeader>
+        <div
+          role="status"
+          className="flex items-center gap-2 py-2 text-sm text-muted-foreground"
+        >
+          <Loader2 aria-hidden className="h-4 w-4 animate-spin text-primary" />
+          Loading...
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 // The three modals only exist once somebody asks for them, and each pulls in a
-// dialog tree of its own. `loading: () => null` is not decoration: without a
-// `loading` option next/dynamic gives the chunk no Suspense boundary and it
-// suspends the nearest ancestor, which on /history is the route's loading.tsx
-// (see the note in ./scan-result-detail.tsx).
-const ShareModal = dynamic(
-  () => import("./share-modal").then((m) => ({ default: m.ShareModal })),
-  { loading: () => null },
-);
-const AiVerifyResultModal = dynamic(
-  () =>
-    import("./ai-verify-result-modal").then((m) => ({
-      default: m.AiVerifyResultModal,
-    })),
-  { loading: () => null },
-);
-const AiSummaryModal = dynamic(
-  () =>
-    import("./ai-summary-modal").then((m) => ({
-      default: m.AiSummaryModal,
-    })),
-  { loading: () => null },
-);
+// dialog tree of its own. A `loading` option is not decoration: without one
+// next/dynamic gives the chunk no Suspense boundary and it suspends the nearest
+// ancestor, which on /history is the route's loading.tsx (see the note in
+// ./scan-result-detail.tsx).
+const ShareModal = dynamic(loadShareModal, {
+  loading: () => <ModalLoading title="Share this scan" />,
+});
+const AiVerifyResultModal = dynamic(loadAiVerifyModal, {
+  loading: () => <ModalLoading title="Verify with AI" />,
+});
+const AiSummaryModal = dynamic(loadAiSummaryModal, {
+  loading: () => <ModalLoading title="AI summary" />,
+});
 
 /**
  * True from the first render in which `open` was true, and stays true.
@@ -109,6 +137,9 @@ interface ScanActionsMenuProps {
    *  and AI review. The opaque public_id (History detail) or a numeric id (the
    *  dashboard's just-completed result); the history/scan routes resolve both. */
   scanId?: string | number | null;
+  /** The opaque public id, for the Compare link, which takes that form only.
+   *  Falls back to scanId. */
+  publicId?: string | null;
   /** Only meaningful together with onDeleted: hides Delete when either is missing. */
   isOwner?: boolean;
   onDeleted?: () => void;
@@ -153,21 +184,12 @@ function hostOf(url: string): string | null {
   }
 }
 
-/** A team this scan can be handed to, plus the two facts that make the choice
- *  meaningful: how many people would gain access, and what the caller's own
- *  role on that team is. */
-interface AssignableTeam {
-  id: number;
-  name: string;
-  role: string;
-  memberCount: number;
-}
-
 /** Secondary line under a team's name in the picker, e.g. "4 members, you are
  *  an admin". Team roles are free-form enough (owner, admin, member, viewer)
  *  that the article is chosen from the word rather than hardcoded. */
-function teamPickerMeta(team: AssignableTeam): string {
-  const members = `${team.memberCount} member${team.memberCount === 1 ? "" : "s"}`;
+function teamPickerMeta(team: TeamOption): string {
+  const count = team.memberCount ?? 0;
+  const members = `${count} member${count === 1 ? "" : "s"}`;
   const article = /^[aeiou]/i.test(team.role) ? "an" : "a";
   return `${members}, you are ${article} ${team.role}`;
 }
@@ -281,6 +303,7 @@ function TeamPickerRow({
 export function ScanActionsMenu({
   result,
   scanId: scanIdProp,
+  publicId,
   isOwner,
   onDeleted,
   onVerified,
@@ -297,7 +320,12 @@ export function ScanActionsMenu({
   const router = useRouter();
   const { toast } = useToast();
   const clientConfig = useClientConfig();
-  const { featurePdfReports, featureTeams } = clientConfig;
+  const { featurePdfReports } = clientConfig;
+  // The owner-side rows (teams, GitHub, AI) need requests, and most views never
+  // open the menu. They are made the first time it opens and shared across
+  // every scan viewed in this tab, so browsing ten results costs one set of
+  // requests, not ten.
+  const [menuOpened, setMenuOpened] = useState(false);
   const [shareLoading, setShareLoading] = useState(false);
   const [shareUrl, setShareUrl] = useState<string | null>(null);
   const [shareModalOpen, setShareModalOpen] = useState(false);
@@ -316,8 +344,11 @@ export function ScanActionsMenu({
 
   // Team sharing. Only teams the caller can actually assign to are listed,
   // matching getAssignableTeamIds server-side, so the menu never offers an
-  // action the API will reject.
-  const [assignableTeams, setAssignableTeams] = useState<AssignableTeam[]>([]);
+  // action the API will reject. Owner-only, because the PATCH route rejects a
+  // team change from anyone else.
+  const assignableTeams = useAssignableTeams({
+    enabled: menuOpened && Boolean(scanId) && Boolean(isOwner),
+  }).assignable;
   /** Every team this scan is shared with. It was a single id until scans got
    *  a team SET: one scan can now sit in several teams at once, so picking a
    *  second team adds to the share instead of replacing it. */
@@ -353,8 +384,7 @@ export function ScanActionsMenu({
   const [exporting, setExporting] = useState<string | null>(null);
 
   // "File as GitHub issue" dialog (VulnRadar GitHub Scanner).
-  // Gated on an actual GitHub connection, see the githubConnected effect below.
-  const [githubConnected, setGithubConnected] = useState(false);
+  // Gated on an actual GitHub connection, see useGithubConnected below.
   const [githubOpen, setGithubOpen] = useState(false);
   const [githubRepo, setGithubRepo] = useState("");
   const [githubFiling, setGithubFiling] = useState(false);
@@ -387,48 +417,6 @@ export function ScanActionsMenu({
   // Same reasoning as verifyAbortRef above: lets closing the summary modal
   // mid-request actually abort the /history/[id]/summary fetch.
   const summaryAbortRef = useRef<AbortController | null>(null);
-
-  // Only relevant once the scan is saved to history, since that's the
-  // only state the verify endpoint can attach verdicts to.
-  // Which teams this scan can be handed to. Owner-only, because the PATCH
-  // route rejects a team change from anyone else.
-  //
-  // The "Share with a team" row already disappears when this comes back empty,
-  // which is what FEATURE_TEAMS off produces (every /api/v3/teams route 403s),
-  // so checking the flag here is about not issuing a request whose answer is
-  // known rather than about the row.
-  useEffect(() => {
-    if (!scanId || !isOwner || !featureTeams) return;
-    let cancelled = false;
-    fetch(API.TEAMS)
-      .then((r) => (r.ok ? r.json() : { teams: [] }))
-      .then(
-        (d: {
-          teams?: {
-            id: number;
-            name: string;
-            role: string;
-            member_count?: number;
-          }[];
-        }) => {
-          if (cancelled) return;
-          setAssignableTeams(
-            (d.teams ?? [])
-              .filter((t) => hasTeamPermission(t.role, "manage_scans"))
-              .map((t) => ({
-                id: t.id,
-                name: t.name,
-                role: t.role,
-                memberCount: t.member_count ?? 0,
-              })),
-          );
-        },
-      )
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [scanId, isOwner, featureTeams]);
 
   // The scan's current team, read once the picker is actually opened. It comes
   // from GET /api/v3/history/[id], whose response carries the whole findings
@@ -494,24 +482,15 @@ export function ScanActionsMenu({
   // It is a URL-scan action by design (for a public scan, the issue body it
   // files links to /host/<hostname>); the repo is only where the issue gets
   // filed.
-  useEffect(() => {
-    if (!scanId || !isOwner) return;
-    let cancelled = false;
-    fetch(API.ACCOUNT_GITHUB)
-      .then((r) => (r.ok ? r.json() : { connected: false }))
-      .then((d: { connected?: boolean }) => {
-        if (!cancelled) setGithubConnected(Boolean(d.connected));
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [scanId, isOwner]);
+  const githubConnected = useGithubConnected({
+    enabled: menuOpened && Boolean(scanId) && Boolean(isOwner),
+  });
 
   // Waits for the session to resolve: the answer carries this user's own
-  // opt-out, and ai-info.ts caches it per viewer.
+  // opt-out, and ai-info.ts caches it per viewer. Asked when the menu opens,
+  // since the rows it decides are only seen then.
   useEffect(() => {
-    if (!scanId || authLoading) return;
+    if (!menuOpened || !scanId || authLoading) return;
     let cancelled = false;
     fetchAiInfo(viewerId)
       .then((info) => {
@@ -521,7 +500,13 @@ export function ScanActionsMenu({
     return () => {
       cancelled = true;
     };
-  }, [scanId, authLoading, viewerId]);
+  }, [menuOpened, scanId, authLoading, viewerId]);
+
+  function handleMenuOpenChange(open: boolean) {
+    if (!open || menuOpened) return;
+    setMenuOpened(true);
+    preloadMenuModals();
+  }
 
   const hostname = (() => {
     try {
@@ -1088,6 +1073,10 @@ export function ScanActionsMenu({
   // Compare reads the signed-in caller's own history, so there is nothing for
   // a signed-out viewer of a public report to diff against.
   const compareHost = me ? hostOf(result.url) : null;
+  // The scan being viewed, when it has an id: /compare?b= pairs it with the
+  // previous completed scan of the same site. Without one (an unsaved result)
+  // the host's two newest scans are the best available answer.
+  const compareId = parseScanId(publicId) ?? scanId;
   const canDelete = Boolean(scanId && isOwner && onDeleted);
   // Menu label for the share row. One team is named; several are counted,
   // because a menu row is not the place for a comma-separated team list.
@@ -1180,7 +1169,9 @@ export function ScanActionsMenu({
             icon: GitCompareArrows,
             onSelect: () =>
               router.push(
-                `${ROUTES.COMPARE}?host=${encodeURIComponent(compareHost)}`,
+                compareId
+                  ? `${ROUTES.COMPARE}?b=${encodeURIComponent(compareId)}`
+                  : `${ROUTES.COMPARE}?host=${encodeURIComponent(compareHost)}`,
               ),
           },
         ] as PageActionEntry[])
@@ -1204,7 +1195,13 @@ export function ScanActionsMenu({
                 // itself. A bare ?scan= only prefills the form (see
                 // lib/ui/scan-again.ts), and this is the click that asked.
                 onConfirm: () => {
-                  armScanAgain(result.url);
+                  // A scan kept private comes back private, and the options
+                  // the first one used are asked for again.
+                  armScanAgain(result.url, {
+                    isPublic: currentIsPublic,
+                    portScan: Boolean(result.portScan),
+                    captureScreenshot: Boolean(result.screenshot),
+                  });
                   router.push(
                     `${ROUTES.DASHBOARD}?scan=${encodeURIComponent(result.url)}`,
                   );
@@ -1340,7 +1337,11 @@ export function ScanActionsMenu({
 
   return (
     <>
-      <PageActionsMenu items={items} label="Scan actions" />
+      <PageActionsMenu
+        items={items}
+        label="Scan actions"
+        onOpenChange={handleMenuOpenChange}
+      />
 
       {shareUrl && (
         <ShareModal

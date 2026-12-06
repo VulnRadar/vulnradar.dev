@@ -153,7 +153,9 @@ describe("the caller's teams come from the endpoint that already returns them", 
   it("asks for nothing when teams are turned off for the deployment", () => {
     // Every /api/v3/teams route answers 403 with FEATURE_TEAMS off, so the
     // answer is already known.
-    expect(HOOK).toContain("if (!configLoaded || !featureTeams) return;");
+    expect(HOOK).toContain(
+      "if (!enabled || !configLoaded || !featureTeams) return;",
+    );
   });
 
   it("tells 'no teams' apart from 'not fetched yet'", () => {

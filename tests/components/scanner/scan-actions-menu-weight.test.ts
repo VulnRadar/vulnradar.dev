@@ -51,20 +51,28 @@ describe("the scan actions menu", () => {
   });
 
   it.each([
-    ["ShareModal", "./share-modal"],
-    ["AiVerifyResultModal", "./ai-verify-result-modal"],
-    ["AiSummaryModal", "./ai-summary-modal"],
-  ])("loads %s through next/dynamic, with a loading option", (name, file) => {
-    expect(src).not.toMatch(
-      new RegExp(`import\\s*\\{[^}]*\\b${name}\\b[^}]*\\}\\s*from`),
-    );
-    const decl = src.slice(src.indexOf(`const ${name} = dynamic(`));
-    const block = decl.slice(0, decl.indexOf(");") + 2);
-    expect(block).toContain(`import("${file}")`);
-    // Without a `loading` option next/dynamic suspends the nearest ancestor
-    // boundary, which replays the route skeleton over a finished report.
-    expect(block).toContain("loading:");
-  });
+    ["ShareModal", "loadShareModal", "./share-modal"],
+    ["AiVerifyResultModal", "loadAiVerifyModal", "./ai-verify-result-modal"],
+    ["AiSummaryModal", "loadAiSummaryModal", "./ai-summary-modal"],
+  ])(
+    "loads %s through next/dynamic, with a loading option",
+    (name, loader, file) => {
+      expect(src).not.toMatch(
+        new RegExp(`import\\s*\\{[^}]*\\b${name}\\b[^}]*\\}\\s*from`),
+      );
+      const decl = src.slice(src.indexOf(`const ${name} = dynamic(`));
+      const block = decl.slice(0, decl.indexOf(");") + 2);
+      // The loader is shared with the preload the menu runs when it opens, so a
+      // preload is the load and not a second one.
+      expect(block).toContain(`dynamic(${loader},`);
+      expect(code("components/scanner/scan-menu-chunks.ts")).toContain(
+        `import("${file}")`,
+      );
+      // Without a `loading` option next/dynamic suspends the nearest ancestor
+      // boundary, which replays the route skeleton over a finished report.
+      expect(block).toContain("loading:");
+    },
+  );
 
   it("imports next/dynamic", () => {
     expect(src).toContain('import dynamic from "next/dynamic"');

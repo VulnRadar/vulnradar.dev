@@ -28,6 +28,9 @@ interface PageActionsMenuProps {
   label?: string;
   align?: "start" | "end";
   triggerClassName?: string;
+  /** Called when the menu opens or closes, for a caller that wants to fetch
+   *  what the items need only once someone looks. */
+  onOpenChange?: (open: boolean) => void;
 }
 
 /**
@@ -43,6 +46,7 @@ export function PageActionsMenu({
   label = "Actions",
   align = "end",
   triggerClassName,
+  onOpenChange,
 }: PageActionsMenuProps) {
   const visible = items.filter((entry, index) => {
     if (!("separator" in entry)) return true;
@@ -54,7 +58,7 @@ export function PageActionsMenu({
   if (visible.every((entry) => "separator" in entry)) return null;
 
   return (
-    <DropdownMenu>
+    <DropdownMenu onOpenChange={onOpenChange}>
       <DropdownMenuTrigger asChild>
         <Button
           variant="outline"
