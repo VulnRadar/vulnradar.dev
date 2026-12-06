@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { APP_NAME } from "@/lib/config/constants";
 import { getSettings } from "@/lib/config/runtime-config";
 import {
@@ -9,6 +8,7 @@ import {
   LegalToc,
 } from "@/components/legal";
 import { EmailLink } from "@/components/shared/email-link";
+import { InlineLink, inlineLinkClass } from "@/components/shared/inline-link";
 
 const SECTIONS = [
   { id: "permitted-uses", label: "1. Permitted Uses" },
@@ -184,13 +184,8 @@ export default async function AcceptableUsePage() {
         </p>
         <p className="text-xs">
           Full quota table: see{" "}
-          <Link
-            href="/docs/rate-limits"
-            className="text-primary hover:underline"
-          >
-            Rate Limits
-          </Link>{" "}
-          in the docs.
+          <InlineLink href="/docs/rate-limits">Rate Limits</InlineLink> in the
+          docs.
         </p>
       </LegalSection>
 
@@ -211,19 +206,11 @@ export default async function AcceptableUsePage() {
         <p>
           If you believe {APP_NAME} is being used in violation of this policy,
           please report it to{" "}
-          <EmailLink
-            address={securityEmail}
-            reveal
-            className="text-primary hover:underline"
-          >
+          <EmailLink address={securityEmail} reveal className={inlineLinkClass}>
             our security team
           </EmailLink>
           . For general legal inquiries, contact{" "}
-          <EmailLink
-            address={legalEmail}
-            reveal
-            className="text-primary hover:underline"
-          >
+          <EmailLink address={legalEmail} reveal className={inlineLinkClass}>
             our legal team
           </EmailLink>
           .

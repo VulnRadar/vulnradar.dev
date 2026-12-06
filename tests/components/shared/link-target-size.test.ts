@@ -70,7 +70,7 @@ function linksIn(rel: string): Link[] {
   const visit = (node: ts.Node) => {
     if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
       const tag = node.tagName.getText(sf);
-      if (tag === "a" || tag === "Link") {
+      if (tag === "a" || tag === "Link" || tag === "InlineLink") {
         const parent = node.parent;
         const text = ts.isJsxElement(parent)
           ? parent.children

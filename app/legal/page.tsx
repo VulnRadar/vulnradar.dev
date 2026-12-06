@@ -3,6 +3,7 @@ import { APP_NAME } from "@/lib/config/constants";
 import { getSetting } from "@/lib/config/runtime-config";
 import { LegalLanguageNotice } from "@/components/legal";
 import { BreadcrumbStructuredData } from "@/components/seo/structured-data";
+import { InlineLink } from "@/components/shared/inline-link";
 
 const legalPages = [
   {
@@ -98,15 +99,9 @@ export default async function LegalIndexPage() {
 
       <p className="max-w-prose text-xs text-muted-foreground">
         Looking for the technical side instead? The{" "}
-        <Link href="/docs" className="text-primary hover:underline">
-          documentation
-        </Link>{" "}
-        covers the API, self-hosting, and rate limits. Questions about any of
-        the above go through{" "}
-        <Link href="/contact" className="text-primary hover:underline">
-          contact
-        </Link>
-        .
+        <InlineLink href="/docs">documentation</InlineLink> covers the API,
+        self-hosting, and rate limits. Questions about any of the above go
+        through <InlineLink href="/contact">contact</InlineLink>.
       </p>
     </div>
   );

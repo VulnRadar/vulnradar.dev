@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { APP_NAME, APP_URL } from "@/lib/config/constants";
 import { CONFIG_PRIVACY_UPDATED_AT } from "@/lib/config/config-values";
 import { getSettings } from "@/lib/config/runtime-config";
@@ -9,6 +8,7 @@ import {
   LegalToc,
 } from "@/components/legal";
 import { EmailLink } from "@/components/shared/email-link";
+import { InlineLink, inlineLinkClass } from "@/components/shared/inline-link";
 
 const SECTIONS = [
   { id: "information-we-collect", label: "1. Information We Collect" },
@@ -120,10 +120,8 @@ export default async function PrivacyPage() {
               scheduled scan) to a team, co-members of that team whose role
               grants read access can view it, and co-members whose role grants
               write access can modify or delete it. Each team&apos;s{" "}
-              <a href="/teams" className="text-primary hover:underline">
-                Members page
-              </a>{" "}
-              shows exactly what each role can do.
+              <InlineLink href="/teams">Members page</InlineLink> shows exactly
+              what each role can do.
             </>,
             <>
               <strong>API usage</strong>: timestamps of API requests made with
@@ -137,12 +135,9 @@ export default async function PrivacyPage() {
               <strong>IP address and browser user agent</strong>: recorded
               against each sign-in session (so you can see and revoke your own
               sessions from{" "}
-              <a
-                href="/profile?tab=security"
-                className="text-primary hover:underline"
-              >
+              <InlineLink href="/profile?tab=security">
                 Profile &gt; Security
-              </a>
+              </InlineLink>
               ), against a device you mark as trusted, and against a security
               alert or an administrative action when one is raised. They are not
               used to profile you or build an advertising audience.
@@ -263,7 +258,7 @@ export default async function PrivacyPage() {
         <p>
           Your API key, extension settings, and a local cache of recent scan
           results are stored in the browser&apos;s own extension storage (
-          <code className="text-xs bg-muted px-1.5 py-0.5 rounded">
+          <code className="text-xs bg-muted px-1.5 py-0.5 rounded-md">
             browser.storage.local
           </code>
           ), on your device only. Uninstalling the extension deletes all of it.
@@ -424,12 +419,9 @@ export default async function PrivacyPage() {
         </p>
         <p className="mt-2 text-xs">
           Implementation detail for the curious: see the{" "}
-          <Link
-            href="/docs/architecture#auth"
-            className="text-primary hover:underline"
-          >
+          <InlineLink href="/docs/architecture#auth">
             Authentication section
-          </Link>{" "}
+          </InlineLink>{" "}
           of the architecture docs.
         </p>
       </LegalSection>
@@ -564,7 +556,7 @@ export default async function PrivacyPage() {
         <LegalList
           items={[
             <>
-              <code className="text-xs bg-muted px-1.5 py-0.5 rounded">
+              <code className="text-xs bg-muted px-1.5 py-0.5 rounded-md">
                 __Host-vulnradar_session
               </code>
               : maintains your login state. The __Host- prefix means your
@@ -573,32 +565,32 @@ export default async function PrivacyPage() {
               prefix, because a browser accepts it only over HTTPS.
             </>,
             <>
-              <code className="text-xs bg-muted px-1.5 py-0.5 rounded">
+              <code className="text-xs bg-muted px-1.5 py-0.5 rounded-md">
                 vulnradar_2fa_pending
               </code>
               : short-lived, set only mid-login while a two-factor code is being
               verified.
             </>,
             <>
-              <code className="text-xs bg-muted px-1.5 py-0.5 rounded">
+              <code className="text-xs bg-muted px-1.5 py-0.5 rounded-md">
                 vulnradar_device_trusted
               </code>
               : remembers a device you marked as trusted so you are not asked
               for a two-factor code on it again.
             </>,
             <>
-              <code className="text-xs bg-muted px-1.5 py-0.5 rounded">
+              <code className="text-xs bg-muted px-1.5 py-0.5 rounded-md">
                 vulnradar_step_up
               </code>
               : short-lived (10 minutes), set when an account that has no
               password confirms a security change with a code from its email.
             </>,
             <>
-              <code className="text-xs bg-muted px-1.5 py-0.5 rounded">
+              <code className="text-xs bg-muted px-1.5 py-0.5 rounded-md">
                 __Host-vr_oauth_nonce
               </code>{" "}
               /{" "}
-              <code className="text-xs bg-muted px-1.5 py-0.5 rounded">
+              <code className="text-xs bg-muted px-1.5 py-0.5 rounded-md">
                 __Host-vr_discord_nonce
               </code>
               : short-lived, set while an OAuth sign-in (Google and GitHub, or
@@ -606,11 +598,11 @@ export default async function PrivacyPage() {
               session cookie, they have no prefix without HTTPS.
             </>,
             <>
-              <code className="text-xs bg-muted px-1.5 py-0.5 rounded">
+              <code className="text-xs bg-muted px-1.5 py-0.5 rounded-md">
                 oauth_pending_login
               </code>{" "}
               /{" "}
-              <code className="text-xs bg-muted px-1.5 py-0.5 rounded">
+              <code className="text-xs bg-muted px-1.5 py-0.5 rounded-md">
                 discord_pending_login
               </code>
               : short-lived (5 minutes), set only mid-login if you sign in with
@@ -619,11 +611,11 @@ export default async function PrivacyPage() {
             </>,
             <>
               Staff-only, when applicable:{" "}
-              <code className="text-xs bg-muted px-1.5 py-0.5 rounded">
+              <code className="text-xs bg-muted px-1.5 py-0.5 rounded-md">
                 __Host-staff_oidc_nonce
               </code>{" "}
               (staff single sign-on) and{" "}
-              <code className="text-xs bg-muted px-1.5 py-0.5 rounded">
+              <code className="text-xs bg-muted px-1.5 py-0.5 rounded-md">
                 __Host-imp_return_session
               </code>{" "}
               (lets an administrator return to their own session after a logged,
@@ -638,14 +630,14 @@ export default async function PrivacyPage() {
         <LegalList
           items={[
             <>
-              <code className="text-xs bg-muted px-1.5 py-0.5 rounded">
+              <code className="text-xs bg-muted px-1.5 py-0.5 rounded-md">
                 vulnradar_last_seen_version
               </code>
               : remembers the last app version you saw so the &quot;what&apos;s
               new&quot; notification does not reappear.
             </>,
             <>
-              <code className="text-xs bg-muted px-1.5 py-0.5 rounded">
+              <code className="text-xs bg-muted px-1.5 py-0.5 rounded-md">
                 post_verify_redirect
               </code>
               : holds the page on this site you were heading to when you signed
@@ -696,18 +688,9 @@ export default async function PrivacyPage() {
             How to exercise your rights:
           </strong>{" "}
           Use your{" "}
-          <a
-            href="/profile?tab=privacy"
-            className="text-primary hover:underline"
-          >
-            Profile settings
-          </a>{" "}
+          <InlineLink href="/profile?tab=privacy">Profile settings</InlineLink>{" "}
           or email us at{" "}
-          <EmailLink
-            address={legalEmail}
-            reveal
-            className="text-primary hover:underline"
-          >
+          <EmailLink address={legalEmail} reveal className={inlineLinkClass}>
             our legal team
           </EmailLink>
           .
@@ -799,12 +782,9 @@ export default async function PrivacyPage() {
             <>
               <strong>Your access and deletion</strong>: you can read your own
               closed tickets at{" "}
-              <a
-                href="https://modmail.vulnradar.dev"
-                className="text-primary hover:underline"
-              >
+              <InlineLink href="https://modmail.vulnradar.dev">
                 modmail.vulnradar.dev
-              </a>{" "}
+              </InlineLink>{" "}
               and ask there for your data to be deleted. When an administrator
               approves, your tickets, their messages, your sign-ins and your
               account record are removed. The record of your request, the
@@ -818,12 +798,9 @@ export default async function PrivacyPage() {
             <>
               <strong>Discord</strong>: Discord also processes these messages
               under its own{" "}
-              <a
-                href="https://discord.com/privacy"
-                className="text-primary hover:underline"
-              >
+              <InlineLink href="https://discord.com/privacy">
                 privacy policy
-              </a>
+              </InlineLink>
               , and your direct messages with the bot remain in your Discord
               history.
             </>,
@@ -842,11 +819,7 @@ export default async function PrivacyPage() {
       <LegalSection id="contact" title="14. Contact">
         <p>
           For questions about this Privacy Policy, please contact us at{" "}
-          <EmailLink
-            address={legalEmail}
-            reveal
-            className="text-primary hover:underline"
-          >
+          <EmailLink address={legalEmail} reveal className={inlineLinkClass}>
             our legal team
           </EmailLink>
           .
