@@ -147,7 +147,7 @@ const CHANGELOG: Release[] = [
     title: "Dependency Advisories Cleared",
     highlights: false,
     summary:
-      "Every dependency is now on its latest version within its current major, and npm audit reports no advisories, including the development tools. Before this, it reported sixteen: one critical, three high and twelve moderate. The app's behavior is unchanged. The legal pages also change: the Terms and the Acceptable Use Policy say plainly that permission to scan a target, and the liability for scanning one without it, are yours, and the privacy policy covers ModMail support tickets and the browser extension 0.3.0. The terms date does not move, so nobody is asked to accept again. If you self-host, pull v3.9.5 or rebuild from source. No database migration is needed.",
+      "Every dependency is now on its latest version within its current major, and npm audit reports no advisories, including the development tools. Before this, it reported sixteen: one critical, three high and twelve moderate. The app's behavior is unchanged. The legal pages also change: the Terms and the Acceptable Use Policy say plainly that permission to scan a target, and the liability for scanning one without it, are yours, and the privacy policy covers ModMail support tickets and the browser extension 0.3.0. The Terms page shows the new date and signed-in users see a one-time notice about it, but nobody is asked to accept again. If you self-host, pull v3.9.5 or rebuild from source. No database migration is needed.",
     changes: [
       {
         icon: Package,
@@ -177,6 +177,12 @@ const CHANGELOG: Release[] = [
         icon: FileText,
         label: "The Terms Say Plainly Who Answers for an Unauthorized Scan",
         desc: "The Terms of Service and the Acceptable Use Policy now state that you alone are responsible for having permission from the owner or operator of every target you scan, whether you submit it on the website or through the API, the browser extension or the CLI, and that a scan being allowed to run is not that permission. If you scan something you were not allowed to, the liability is yours, and the indemnification clause now names claims from target owners and law enforcement. The Acceptable Use Policy opens with this as its first section, which the extension and the CLI can link to directly. You are not asked to accept the terms again for this change.",
+        category: "changed",
+      },
+      {
+        icon: FileText,
+        label: "A One-Time Notice About the New Terms",
+        desc: "The Terms of Service and the Acceptable Use Policy now show December 6, 2026 as their last-updated date. If you are signed in and accepted the terms before then, you see a short notice saying what changed, with links to the two sections. Dismiss it and it stays dismissed. You do not have to accept anything, and the browser extension and your API keys keep working. Self-hosters get two settings for this, Terms last revised and Terms revision summary, separate from Terms last updated, which is still the one that asks everyone to accept again.",
         category: "changed",
       },
       {

@@ -344,6 +344,15 @@ describe("validateApiKey (integration: terms-of-service gating resolves through 
     expect(result?.needsTermsAcceptance).toBe(false);
   });
 
+  it("ignores the revision date: a user who accepted on 2026-09-01 keeps working after the terms are revised", async () => {
+    settingsRows = [{ key: "TERMS_REVISED_AT", value: "2026-12-06" }];
+    encryptedKeyRow = keyRowAcceptedAt("2026-09-01T00:00:00.000Z");
+    currentIp = "unknown";
+
+    const result = await validateApiKey(RAW_KEY);
+    expect(result?.needsTermsAcceptance).toBe(false);
+  });
+
   it("flags needsTermsAcceptance when the key's user has never accepted", async () => {
     settingsRows = [];
     encryptedKeyRow = keyRowAcceptedAt(null);

@@ -246,6 +246,13 @@ export const CONFIG_SECURITY_EMAIL = "security@vulnradar.dev";
 export const CONFIG_ENTERPRISE_EMAIL = "enterprise@vulnradar.dev";
 export const CONFIG_NOREPLY_EMAIL = "noreply@vulnradar.dev";
 export const CONFIG_TERMS_UPDATED_AT = "2026-08-14";
+// The date the Terms and the Acceptable Use Policy show as "last updated", and
+// the revision signed-in users are told about once in a dismissible notice.
+// Moving it never asks anyone to re-accept: CONFIG_TERMS_UPDATED_AT does that,
+// and it also signs out the browser extension until they do.
+export const CONFIG_TERMS_REVISED_AT = "2026-12-06";
+export const CONFIG_TERMS_REVISION_SUMMARY =
+  "You are now explicitly responsible for having permission to scan every target, and you carry the liability if you scan one you were not allowed to.";
 // The date the privacy page shows as its "last updated". It is separate from
 // CONFIG_TERMS_UPDATED_AT on purpose: that one decides who must re-accept the
 // terms (and an extension session is refused with 403 TERMS_ACCEPTANCE_REQUIRED
