@@ -96,10 +96,12 @@ const IssueDetail = dynamic(
     })),
   { loading: () => <HistoryDetailSkeleton /> },
 );
-const DangerScoreTrend = dynamic(() =>
-  import("@/components/host/danger-score-trend").then((m) => ({
-    default: m.DangerScoreTrend,
-  })),
+const DangerScoreTrend = dynamic(
+  () =>
+    import("@/components/host/danger-score-trend").then((m) => ({
+      default: m.DangerScoreTrend,
+    })),
+  { loading: () => null },
 );
 const SubdomainDiscovery = dynamic(
   () =>
