@@ -8,7 +8,10 @@ import {
 import { compareVersions } from "@/lib/updater/version-compare";
 import { fetchLatestRelease } from "@/lib/updater/github-release";
 import { getCachedLatestRelease } from "@/lib/updater/release-summary";
-import { isCosignAvailable } from "@/lib/updater/cosign";
+import {
+  isCosignAvailable,
+  unsignedUpdatesAllowed,
+} from "@/lib/updater/cosign";
 import { commandAvailable } from "@/lib/updater/exec";
 import { isUpdaterSupported } from "@/lib/updater/environment";
 import { getActiveJobId } from "@/lib/updater/job-store";
@@ -56,6 +59,9 @@ export async function GET(request: NextRequest) {
         ]).then(([cosignAvailable, tarAvailable]) => ({
           cosignAvailable,
           tarAvailable,
+          // Without cosign the update refuses to run unless this is set, and
+          // with it set the job installs unsigned: the panel says which.
+          allowUnsigned: unsignedUpdatesAllowed(),
         })),
   ]);
 

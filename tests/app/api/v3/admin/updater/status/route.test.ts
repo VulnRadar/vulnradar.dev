@@ -23,6 +23,7 @@ vi.mock("@/lib/updater/github-release", () => ({
 const mockCosign = vi.fn();
 vi.mock("@/lib/updater/cosign", () => ({
   isCosignAvailable: () => mockCosign(),
+  unsignedUpdatesAllowed: () => false,
 }));
 
 const mockCommand = vi.fn();
@@ -90,6 +91,7 @@ describe("GET /api/v3/admin/updater/status", () => {
         status: "behind",
         cosignAvailable: true,
         tarAvailable: true,
+        allowUnsigned: false,
         releaseNotes: "a long set of release notes",
       });
     });

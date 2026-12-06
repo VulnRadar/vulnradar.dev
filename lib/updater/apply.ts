@@ -1,18 +1,22 @@
 /**
- * Orchestrates a self-update: resolve the release -> download -> verify
- * checksum -> verify cosign signature (if available) -> extract -> copy
- * over the running app directory -> npm ci -> back up the database -> npm
- * run db:migrate. Deliberately does NOT run `npm run build` -- that runs
- * against whatever's already on disk when the admin builds it themselves,
- * so the updater's job ends at "files and dependencies are in place, DB
- * is migrated" and the last log line always tells the admin to build and
- * restart manually.
+ * Orchestrates a self-update: resolve the release -> download it and its two
+ * signature bundles -> verify sha256sums.txt with cosign, then the tarball ->
+ * check the tarball against the now-trusted sums -> extract -> fetch the
+ * running release the same way, to tell the operator's files and edits from
+ * the ones it shipped -> copy over the running app directory, merging the
+ * operator's config edits -> prune what the release dropped -> npm ci ->
+ * back up the database -> npm run db:migrate. Deliberately does NOT run
+ * `npm run build` -- that runs against whatever's already on disk when the
+ * admin builds it themselves, so the updater's job ends at "files and
+ * dependencies are in place, DB is migrated" and the last log line always
+ * tells the admin to build and restart manually.
  *
  * Every subprocess is spawned with an explicit argv array (see
- * lib/updater/exec.ts) and a bounded timeout. The checksum check is a
- * hard gate; cosign is a soft gate only when the binary itself is
- * missing (see lib/updater/cosign.ts) -- an actual signature mismatch
- * still aborts the update.
+ * lib/updater/exec.ts) and a bounded timeout. Verification fails closed: a
+ * missing bundle, a bundle cosign rejects, a checksum mismatch and a host
+ * without cosign all stop the update before anything is extracted. The one
+ * way past cosign is the operator's own VULNRADAR_UPDATER_ALLOW_UNSIGNED, and
+ * a job that took it is recorded as unsigned.
  */
 
 import path from "node:path";
@@ -22,19 +26,26 @@ import {
   resolveRelease,
   findAsset,
   downloadReleaseAsset,
+  type GithubRelease,
 } from "@/lib/updater/github-release";
 import { verifyChecksum } from "@/lib/updater/checksum";
-import { verifyCosignSignature } from "@/lib/updater/cosign";
+import {
+  isCosignAvailable,
+  unsignedUpdatesAllowed,
+  verifyCosignSignature,
+} from "@/lib/updater/cosign";
 import { commandAvailable, runCommand } from "@/lib/updater/exec";
 import {
   copyTreeOverlay,
   pruneExtraneous,
 } from "@/lib/updater/copy-with-excludes";
 import {
+  OPERATOR_EDITED_FILES,
   PROTECTED_NAMES,
   PROTECTED_PREFIXES,
   STRIP_PREFIXES,
 } from "@/lib/updater/release-paths";
+import { planOperatorEdits } from "@/lib/updater/operator-edits";
 import { reapplyStartPort } from "@/lib/updater/preserve-start-port";
 import {
   appendLog,
@@ -42,6 +53,7 @@ import {
   setStep,
   setCosignResult,
   finishJob,
+  type UpdaterStepStatus,
 } from "@/lib/updater/job-store";
 import { getSettings } from "@/lib/config/runtime-config";
 import { APP_VERSION } from "@/lib/config/constants";
@@ -53,7 +65,133 @@ const MAX_SMALL_ASSET_BYTES = 2 * 1024 * 1024; // sums file + cosign bundle are 
 const NPM_MIGRATE_TIMEOUT_MS = 5 * 60 * 1000;
 const TAR_EXTRACT_TIMEOUT_MS = 2 * 60 * 1000;
 
+const SUMS_NAME = "sha256sums.txt";
+
 export class UpdaterError extends Error {}
+
+interface FetchHooks {
+  step(name: string, status: UpdaterStepStatus, detail?: string): void;
+  log(line: string): void;
+}
+
+/**
+ * Downloads, verifies and extracts one release into `dir`, returning the root
+ * of its source tree. Every release the updater can reach is signed: it
+ * refuses to install one older than the running version, and every release
+ * since v3.8.0 publishes both bundles, so a missing one is a stripped release,
+ * never an old one.
+ */
+async function fetchVerifiedRelease(
+  release: GithubRelease,
+  dir: string,
+  signing: { cosign: boolean },
+  hooks: FetchHooks,
+): Promise<string> {
+  const tarballName = `vulnradar-${release.tagName}.tar.gz`;
+  const names = [
+    SUMS_NAME,
+    `${SUMS_NAME}.cert`,
+    tarballName,
+    `${tarballName}.cert`,
+  ];
+  hooks.step("download", "running");
+  const assets = names.map((name) => findAsset(release, name));
+  const missing = names.filter((_, i) => !assets[i]);
+  if (missing.length > 0) {
+    throw new UpdaterError(
+      `Release ${release.tagName} has no ${missing.join(", ")}. Every release is signed, so one without its files or signatures is not installed.`,
+    );
+  }
+  hooks.log(`Downloading ${tarballName} (${assets[2]!.size} bytes)...`);
+  const bufs = await Promise.all(
+    assets.map((asset) =>
+      downloadReleaseAsset(
+        asset!,
+        asset!.name === tarballName ? MAX_TARBALL_BYTES : MAX_SMALL_ASSET_BYTES,
+      ),
+    ),
+  );
+  // cosign and tar both operate on real files.
+  await fs.mkdir(dir, { recursive: true });
+  const files = names.map((name) => path.join(dir, name));
+  await Promise.all(files.map((file, i) => fs.writeFile(file, bufs[i])));
+  const [sumsPath, sumsCertPath, tarballPath, tarballCertPath] = files;
+  hooks.step("download", "done");
+
+  // The sums file first: until its bundle verifies, every hash in it is just
+  // text anyone who could replace a release asset could have written.
+  hooks.step("signature", "running");
+  if (signing.cosign) {
+    for (const [bundlePath, blobPath] of [
+      [sumsCertPath, sumsPath],
+      [tarballCertPath, tarballPath],
+    ]) {
+      const result = await verifyCosignSignature({ bundlePath, blobPath });
+      if (!result.ok) {
+        throw new UpdaterError(
+          `cosign signature verification failed for ${path.basename(blobPath)}: ${result.error}`,
+        );
+      }
+    }
+    hooks.step("signature", "done");
+    hooks.log(`cosign verified ${SUMS_NAME} and ${tarballName}.`);
+  } else {
+    hooks.step(
+      "signature",
+      "skipped",
+      "Unsigned: cosign is not installed and VULNRADAR_UPDATER_ALLOW_UNSIGNED is set, so nothing proves this release came from the release workflow.",
+    );
+    hooks.log(
+      `WARNING: UNSIGNED. ${release.tagName} was not signature-checked: cosign is not installed and VULNRADAR_UPDATER_ALLOW_UNSIGNED=true. Its checksum comes from the same unverified release.`,
+    );
+  }
+
+  hooks.step("checksum", "running");
+  const checksum = verifyChecksum(
+    bufs[2],
+    bufs[0].toString("utf8"),
+    tarballName,
+  );
+  if (!checksum.ok) {
+    throw new UpdaterError(checksum.error || "Checksum verification failed.");
+  }
+  hooks.step("checksum", "done", `sha256:${checksum.actual}`);
+  hooks.log(`Checksum OK: ${checksum.actual}`);
+
+  hooks.step("extract", "running");
+  if (!(await commandAvailable("tar", ["--version"]))) {
+    throw new UpdaterError(
+      "`tar` was not found on this host. Install it (e.g. `apk add tar` on Alpine, `apt-get install tar` on Debian/Ubuntu) and try again.",
+    );
+  }
+  const extractDir = path.join(dir, "extracted");
+  await fs.mkdir(extractDir, { recursive: true });
+  const extractResult = await runCommand(
+    "tar",
+    ["-xzf", tarballPath, "-C", extractDir],
+    {
+      timeoutMs: TAR_EXTRACT_TIMEOUT_MS,
+      onOutput: (chunk) => hooks.log(chunk.trimEnd()),
+    },
+  );
+  if (extractResult.code !== 0) {
+    throw new UpdaterError(
+      `tar extraction failed (exit code ${extractResult.code}).`,
+    );
+  }
+  const extractedEntries = await fs.readdir(extractDir, {
+    withFileTypes: true,
+  });
+  const rootDirs = extractedEntries.filter((e) => e.isDirectory());
+  if (rootDirs.length !== 1) {
+    throw new UpdaterError(
+      `Expected exactly one top-level directory in the release tarball, found ${rootDirs.length}.`,
+    );
+  }
+  const sourceRoot = path.join(extractDir, rootDirs[0].name);
+  hooks.step("extract", "done", rootDirs[0].name);
+  return sourceRoot;
+}
 
 export async function runUpdateJob(
   jobId: string,
@@ -102,128 +240,80 @@ export async function runUpdateJob(
     setStep(jobId, "resolve-release", "done", release.tagName);
     log(`Resolved release ${release.tagName}`);
 
-    const tarballName = `vulnradar-${release.tagName}.tar.gz`;
-    const tarballAsset = findAsset(release, tarballName);
-    const sumsAsset = findAsset(release, "sha256sums.txt");
-    const certAsset = findAsset(release, `${tarballName}.cert`);
-
-    if (!tarballAsset) {
+    // Before downloading anything: without cosign the release cannot be
+    // verified, and only the operator can say to install it anyway.
+    const signing = { cosign: await isCosignAvailable() };
+    if (!signing.cosign && !unsignedUpdatesAllowed()) {
+      startStep("signature");
       throw new UpdaterError(
-        `Release ${release.tagName} has no ${tarballName} asset.`,
-      );
-    }
-    if (!sumsAsset) {
-      throw new UpdaterError(
-        `Release ${release.tagName} has no sha256sums.txt asset.`,
+        "cosign is not installed on this host, so the release's signature cannot be checked. Install cosign (https://docs.sigstore.dev/cosign/system_config/installation/) and try again, or set VULNRADAR_UPDATER_ALLOW_UNSIGNED=true in the environment to install releases unverified.",
       );
     }
 
-    startStep("download");
-    log(`Downloading ${tarballAsset.name} (${tarballAsset.size} bytes)...`);
-    const [tarballBuf, sumsBuf] = await Promise.all([
-      downloadReleaseAsset(tarballAsset, MAX_TARBALL_BYTES),
-      downloadReleaseAsset(sumsAsset, MAX_SMALL_ASSET_BYTES),
-    ]);
-    const certBuf = certAsset
-      ? await downloadReleaseAsset(certAsset, MAX_SMALL_ASSET_BYTES)
-      : null;
-    setStep(jobId, "download", "done");
-    log("Download complete.");
-
-    setStatus(jobId, "verifying");
-    startStep("checksum");
-    const checksumResult = verifyChecksum(
-      tarballBuf,
-      sumsBuf.toString("utf8"),
-      tarballAsset.name,
-    );
-    if (!checksumResult.ok) {
-      setStep(jobId, "checksum", "failed", checksumResult.error);
-      throw new UpdaterError(
-        checksumResult.error || "Checksum verification failed.",
-      );
-    }
-    setStep(jobId, "checksum", "done", `sha256:${checksumResult.actual}`);
-    log(`Checksum OK: ${checksumResult.actual}`);
-
-    // Write to disk -- cosign and tar both operate on real files.
     workDir = await fs.mkdtemp(path.join(os.tmpdir(), "vulnradar-update-"));
-    const tarballPath = path.join(workDir, tarballAsset.name);
-    await fs.writeFile(tarballPath, tarballBuf);
-
-    startStep("signature");
-    if (certBuf) {
-      const certPath = path.join(workDir, `${tarballAsset.name}.cert`);
-      await fs.writeFile(certPath, certBuf);
-      const cosignResult = await verifyCosignSignature({
-        bundlePath: certPath,
-        tarballPath,
-      });
-      if (!cosignResult.attempted) {
-        setStep(jobId, "signature", "skipped", cosignResult.error);
-        setCosignResult(jobId, "skipped");
-        log(`Signature verification skipped: ${cosignResult.error}`);
-      } else if (!cosignResult.ok) {
-        setStep(jobId, "signature", "failed", cosignResult.error);
-        setCosignResult(jobId, "failed");
-        throw new UpdaterError(
-          `cosign signature verification failed: ${cosignResult.error}`,
-        );
-      } else {
-        setStep(jobId, "signature", "done");
-        setCosignResult(jobId, "verified");
-        log("cosign signature verified.");
-      }
-    } else {
-      setStep(
-        jobId,
-        "signature",
-        "skipped",
-        "Release has no .cert signature bundle.",
-      );
-      setCosignResult(jobId, "skipped");
-      log("No cosign signature bundle on this release; skipping.");
-    }
-
-    setStatus(jobId, "extracting");
-    startStep("extract");
-    const tarAvailable = await commandAvailable("tar", ["--version"]);
-    if (!tarAvailable) {
-      throw new UpdaterError(
-        "`tar` was not found on this host. Install it (e.g. `apk add tar` on Alpine, `apt-get install tar` on Debian/Ubuntu) and try again.",
-      );
-    }
-    const extractDir = path.join(workDir, "extracted");
-    await fs.mkdir(extractDir, { recursive: true });
-    const extractResult = await runCommand(
-      "tar",
-      ["-xzf", tarballPath, "-C", extractDir],
+    const sourceRoot = await fetchVerifiedRelease(
+      release,
+      path.join(workDir, "release"),
+      signing,
       {
-        timeoutMs: TAR_EXTRACT_TIMEOUT_MS,
-        onOutput: (chunk) => log(chunk.trimEnd()),
+        log,
+        step(name, status, detail) {
+          if (status === "running") {
+            if (name === "signature") setStatus(jobId, "verifying");
+            if (name === "extract") setStatus(jobId, "extracting");
+            startStep(name);
+          } else {
+            setStep(jobId, name, status, detail);
+          }
+          if (name === "signature" && status !== "running") {
+            setCosignResult(jobId, status === "done" ? "verified" : "unsigned");
+          }
+        },
       },
     );
-    if (extractResult.code !== 0) {
-      throw new UpdaterError(
-        `tar extraction failed (exit code ${extractResult.code}).`,
-      );
-    }
-    const extractedEntries = await fs.readdir(extractDir, {
-      withFileTypes: true,
-    });
-    const rootDirs = extractedEntries.filter((e) => e.isDirectory());
-    if (rootDirs.length !== 1) {
-      throw new UpdaterError(
-        `Expected exactly one top-level directory in the release tarball, found ${rootDirs.length}.`,
-      );
-    }
-    const sourceRoot = path.join(extractDir, rootDirs[0].name);
-    setStep(jobId, "extract", "done", rootDirs[0].name);
     log(`Extracted to ${sourceRoot}`);
 
+    // The release running now, verified the same way: the only record of
+    // which files in the install it shipped and what they said, so the prune
+    // and the config merge below can leave the operator's own alone.
+    startStep("previous-release");
+    let previousRoot = sourceRoot;
+    if (releaseVersion !== APP_VERSION) {
+      const previous = await resolveRelease(APP_VERSION);
+      if (!previous) {
+        throw new UpdaterError(
+          `Could not find the GitHub release for v${APP_VERSION}, the version running now. The update compares against it to keep your own files and edits, so it stopped before changing anything.`,
+        );
+      }
+      previousRoot = await fetchVerifiedRelease(
+        previous,
+        path.join(workDir, "previous"),
+        signing,
+        { log, step() {} },
+      );
+    }
+    setStep(jobId, "previous-release", "done", `v${APP_VERSION}`);
+
     setStatus(jobId, "installing");
-    startStep("copy");
     const appRoot = process.cwd();
+
+    startStep("local-edits");
+    const edits = await planOperatorEdits({
+      files: OPERATOR_EDITED_FILES,
+      previousRoot,
+      sourceRoot,
+      appRoot,
+      backupDir: path.join(appRoot, "backups", "updater"),
+      label: `v${APP_VERSION}-to-${release.tagName}-${Date.now()}`,
+    });
+    for (const edit of edits) {
+      log(
+        `Kept your edits to ${edit.relPath}, merged into the release's copy. Your previous copy is at ${path.relative(appRoot, edit.backupPath)}.`,
+      );
+    }
+    setStep(jobId, "local-edits", "done", `${edits.length} merged`);
+
+    startStep("copy");
 
     // Read the CURRENT start script before the overlay copy below replaces
     // package.json wholesale, so a self-hoster's own customized port (most
@@ -246,6 +336,7 @@ export async function runUpdateJob(
     const copyResult = await copyTreeOverlay(sourceRoot, appRoot, {
       excludeNames: PROTECTED_NAMES,
       excludePrefixes: [...PROTECTED_PREFIXES, ...STRIP_PREFIXES],
+      overrides: new Map(edits.map((e) => [e.relPath, e.merged])),
     });
     setStep(jobId, "copy", "done", `${copyResult.filesCopied} files`);
     log(
@@ -255,8 +346,9 @@ export async function runUpdateJob(
     // Mirror pass: the overlay copy above only ever adds/overwrites, so a file
     // the new release DELETED (a renamed-away module, a dropped script) would
     // linger and break the next build -- exactly the stale-file failure this
-    // fixes. pruneExtraneous removes destination files the release no longer
-    // ships, plus the STRIP paths above, while never touching PROTECTED paths.
+    // fixes. pruneExtraneous removes destination files the running release
+    // shipped and the new one does not, plus the STRIP paths above, while
+    // never touching PROTECTED paths or a file of the operator's own.
     // Refuses to run against an empty source, so a failed extract can't wipe
     // the install.
     startStep("prune");
@@ -264,6 +356,7 @@ export async function runUpdateJob(
       protectedNames: PROTECTED_NAMES,
       protectedPrefixes: PROTECTED_PREFIXES,
       stripPrefixes: STRIP_PREFIXES,
+      previousRoot,
       onDelete: (rel) => log(`Removed stale/unneeded path: ${rel}`),
     });
     setStep(
@@ -279,14 +372,15 @@ export async function runUpdateJob(
     // Reapply a customized start-script port the copy above just
     // overwrote, unless the new release's own start script already
     // specifies one (a real new default always wins over restoring the
-    // old value).
+    // old value). A 3.9.x `next start -p 8080` becomes `node server.mjs
+    // -p 8080`, and server.mjs takes -p the way `next start` did.
     try {
       const pkgPath = path.join(appRoot, "package.json");
       const pkgRaw = await fs.readFile(pkgPath, "utf8");
       const pkg = JSON.parse(pkgRaw);
       const { script, preservedPort } = reapplyStartPort(
         oldStartScript,
-        pkg.scripts?.start ?? "next start",
+        pkg.scripts?.start ?? "node server.mjs",
       );
       if (preservedPort) {
         pkg.scripts.start = script;
@@ -305,8 +399,15 @@ export async function runUpdateJob(
       "UPDATER_NPM_CI_TIMEOUT_MS",
     ] as const);
 
+    // --include=dev: this process runs with NODE_ENV=production, under which
+    // npm leaves devDependencies out, and the `npm run build` the admin runs
+    // next needs them (TypeScript, Tailwind). db:migrate below keeps the
+    // environment as it is.
     startStep("npm-ci");
-    const ciResult = await runCommand("npm", ["ci"], {
+    log(
+      "Installing dependencies, dev dependencies included, because the build needs them.",
+    );
+    const ciResult = await runCommand("npm", ["ci", "--include=dev"], {
       cwd: appRoot,
       timeoutMs: npmCiTimeoutMs,
       onOutput: (chunk) => log(chunk.trimEnd()),
@@ -359,6 +460,7 @@ export async function runUpdateJob(
     const message = err instanceof Error ? err.message : String(err);
     if (currentStepName) {
       setStep(jobId, currentStepName, "failed", message);
+      if (currentStepName === "signature") setCosignResult(jobId, "failed");
     }
     appendLog(jobId, `ERROR: ${message}`);
     finishJob(jobId, "failed", message);

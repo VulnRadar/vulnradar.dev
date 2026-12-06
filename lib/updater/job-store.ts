@@ -32,6 +32,9 @@ export type UpdaterJobStatus =
 export type UpdaterStepStatus =
   "pending" | "running" | "done" | "failed" | "skipped";
 
+/** "unsigned": installed without cosign, on VULNRADAR_UPDATER_ALLOW_UNSIGNED. */
+export type CosignResult = "verified" | "unsigned" | "failed";
+
 export interface UpdaterJobStep {
   name: string;
   status: UpdaterStepStatus;
@@ -45,7 +48,7 @@ export interface UpdaterJob {
   steps: UpdaterJobStep[];
   log: string[];
   error: string | null;
-  cosignVerified: "verified" | "skipped" | "failed" | null;
+  cosignVerified: CosignResult | null;
   startedAt: string;
   finishedAt: string | null;
   startedByUserId: number;
@@ -120,10 +123,7 @@ export function setStep(
   }
 }
 
-export function setCosignResult(
-  id: string,
-  result: "verified" | "skipped" | "failed",
-): void {
+export function setCosignResult(id: string, result: CosignResult): void {
   const job = registry.get(id);
   if (!job) return;
   job.cosignVerified = result;

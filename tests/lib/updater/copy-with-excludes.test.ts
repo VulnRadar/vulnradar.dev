@@ -6,6 +6,12 @@ import {
   copyTreeOverlay,
   pruneExtraneous,
 } from "@/lib/updater/copy-with-excludes";
+import { planOperatorEdits } from "@/lib/updater/operator-edits";
+import {
+  OPERATOR_EDITED_FILES,
+  PROTECTED_PREFIXES as REAL_PROTECTED_PREFIXES,
+  STRIP_PREFIXES as REAL_STRIP_PREFIXES,
+} from "@/lib/updater/release-paths";
 
 /**
  * Exercises the real filesystem inside isolated temp directories rather
@@ -183,16 +189,25 @@ const STRIP_PREFIXES = [
   "LICENSE",
   "CONTRIBUTING.md",
 ];
-const pruneOpts = {
+// The cases below put every dest file there as if the previous release had
+// shipped it (previousRoot: dest), which is the question they are about. The
+// operator's own files have their own describe further down.
+const lists = {
   protectedNames: PROTECTED_NAMES,
   protectedPrefixes: PROTECTED_PREFIXES,
   stripPrefixes: STRIP_PREFIXES,
 };
+let pruneOpts: typeof lists & { previousRoot: string };
+async function makeDest(): Promise<string> {
+  const dest = await makeTempDir("vulnradar-dest-");
+  pruneOpts = { ...lists, previousRoot: dest };
+  return dest;
+}
 
 describe("pruneExtraneous", () => {
   it("deletes a dest file the new release no longer ships (the stale-file bug)", async () => {
     const src = await makeTempDir("vulnradar-src-");
-    const dest = await makeTempDir("vulnradar-dest-");
+    const dest = await makeDest();
     // The release still ships permissions-client.ts but dropped permissions.ts.
     await writeFile(src, "lib/auth/permissions-client.ts", "export {};");
     await writeFile(dest, "lib/auth/permissions-client.ts", "export {};");
@@ -215,7 +230,7 @@ describe("pruneExtraneous", () => {
 
   it("never deletes protected user data or dependency/build output", async () => {
     const src = await makeTempDir("vulnradar-src-");
-    const dest = await makeTempDir("vulnradar-dest-");
+    const dest = await makeDest();
     await writeFile(src, "package.json", "{}");
     // None of these exist in the release tree, but all must survive.
     await writeFile(dest, ".env", "DATABASE_URL=secret");
@@ -241,7 +256,7 @@ describe("pruneExtraneous", () => {
 
   it("strips dev-only paths even when the release still ships them", async () => {
     const src = await makeTempDir("vulnradar-src-");
-    const dest = await makeTempDir("vulnradar-dest-");
+    const dest = await makeDest();
     // The release tarball DOES contain these (tracked files), but a running
     // install should not keep them.
     await writeFile(src, "LICENSE", "GPL");
@@ -264,7 +279,7 @@ describe("pruneExtraneous", () => {
 
   it("prunes a stale file inside a directory the release still ships (recursion)", async () => {
     const src = await makeTempDir("vulnradar-src-");
-    const dest = await makeTempDir("vulnradar-dest-");
+    const dest = await makeDest();
     await writeFile(src, "lib/scanner/keep.ts", "export {};");
     await writeFile(dest, "lib/scanner/keep.ts", "export {};");
     await writeFile(dest, "lib/scanner/removed.ts", "// gone upstream");
@@ -277,7 +292,7 @@ describe("pruneExtraneous", () => {
 
   it("refuses to run against an empty source tree (never wipes the install)", async () => {
     const src = await makeTempDir("vulnradar-src-");
-    const dest = await makeTempDir("vulnradar-dest-");
+    const dest = await makeDest();
     await writeFile(dest, "app/page.tsx", "export default () => null;");
 
     await expect(pruneExtraneous(src, dest, pruneOpts)).rejects.toThrow(
@@ -285,5 +300,131 @@ describe("pruneExtraneous", () => {
     );
     // Nothing was deleted.
     expect(await exists(path.join(dest, "app/page.tsx"))).toBe(true);
+  });
+});
+
+describe("pruneExtraneous: only what the previous release shipped is stale", () => {
+  it("keeps the operator's own files, in a directory the release ships and in one it dropped", async () => {
+    const prev = await makeTempDir("vulnradar-prev-");
+    const src = await makeTempDir("vulnradar-src-");
+    const dest = await makeTempDir("vulnradar-dest-");
+    for (const root of [prev, src, dest]) {
+      await writeFile(root, "public/logo.svg", "<svg/>");
+    }
+    await writeFile(prev, "lib/old/gone.ts", "// dropped upstream");
+    await writeFile(dest, "lib/old/gone.ts", "// dropped upstream");
+    await writeFile(dest, "lib/old/mine.ts", "// the operator's");
+    await writeFile(prev, "lib/dropped/a.ts", "x");
+    await writeFile(dest, "lib/dropped/a.ts", "x");
+    await writeFile(dest, "public/custom.svg", "<svg id='mine'/>");
+    await writeFile(dest, "ops/notes.md", "the operator's directory");
+
+    const result = await pruneExtraneous(src, dest, {
+      ...lists,
+      previousRoot: prev,
+    });
+
+    expect(await exists(path.join(dest, "public/custom.svg"))).toBe(true);
+    expect(await exists(path.join(dest, "ops/notes.md"))).toBe(true);
+    expect(await exists(path.join(dest, "lib/old/mine.ts"))).toBe(true);
+    expect(await exists(path.join(dest, "lib/old/gone.ts"))).toBe(false);
+    // Emptied of the previous release's files, so the directory goes too.
+    expect(await exists(path.join(dest, "lib/dropped"))).toBe(false);
+    expect(result.deleted.sort()).toEqual([
+      "lib/dropped",
+      "lib/dropped/a.ts",
+      "lib/old/gone.ts",
+    ]);
+  });
+});
+
+describe("an update over an install the operator changed", () => {
+  const CONFIG = "lib/config/config-values.ts";
+  const config = (name: string, version: string) =>
+    [
+      "// CONFIG VALUES",
+      `export const CONFIG_APP_NAME = "${name}";`,
+      'export const CONFIG_APP_SLUG = "vulnradar";',
+      "// the version this copy ships as",
+      `export const CONFIG_APP_VERSION = "${version}";`,
+      "",
+    ].join("\n");
+
+  async function update(prev: string, src: string, dest: string) {
+    const edits = await planOperatorEdits({
+      files: OPERATOR_EDITED_FILES,
+      previousRoot: prev,
+      sourceRoot: src,
+      appRoot: dest,
+      backupDir: path.join(dest, "backups", "updater"),
+      label: "v4.0.0-to-v4.0.1",
+    });
+    await copyTreeOverlay(src, dest, {
+      excludeNames: PROTECTED_NAMES,
+      excludePrefixes: [...REAL_PROTECTED_PREFIXES, ...REAL_STRIP_PREFIXES],
+      overrides: new Map(edits.map((e) => [e.relPath, e.merged])),
+    });
+    await pruneExtraneous(src, dest, {
+      protectedNames: PROTECTED_NAMES,
+      protectedPrefixes: REAL_PROTECTED_PREFIXES,
+      stripPrefixes: REAL_STRIP_PREFIXES,
+      previousRoot: prev,
+    });
+  }
+
+  it("keeps an edited config-values.ts and public/custom.svg, and replaces .env.example", async () => {
+    const prev = await makeTempDir("vulnradar-prev-");
+    const src = await makeTempDir("vulnradar-src-");
+    const dest = await makeTempDir("vulnradar-dest-");
+    await writeFile(prev, CONFIG, config("VulnRadar", "4.0.0"));
+    await writeFile(prev, ".env.example", "OLD_SETTING=\n");
+    await writeFile(src, CONFIG, config("VulnRadar", "4.0.1"));
+    await writeFile(src, ".env.example", "OLD_SETTING=\nNEW_SETTING=\n");
+    await writeFile(dest, CONFIG, config("Acme Scan", "4.0.0"));
+    await writeFile(dest, ".env.example", "OLD_SETTING=\n");
+    await writeFile(dest, ".env", "DATABASE_URL=postgres://real");
+    await writeFile(dest, "public/custom.svg", "<svg id='mine'/>");
+    await writeFile(dest, "public/local/logo.svg", "<svg id='logo'/>");
+
+    await update(prev, src, dest);
+
+    expect(await fs.readFile(path.join(dest, CONFIG), "utf8")).toBe(
+      config("Acme Scan", "4.0.1"),
+    );
+    expect(await fs.readFile(path.join(dest, ".env.example"), "utf8")).toBe(
+      "OLD_SETTING=\nNEW_SETTING=\n",
+    );
+    expect(await fs.readFile(path.join(dest, ".env"), "utf8")).toBe(
+      "DATABASE_URL=postgres://real",
+    );
+    expect(await exists(path.join(dest, "public/custom.svg"))).toBe(true);
+    expect(await exists(path.join(dest, "public/local/logo.svg"))).toBe(true);
+    const backups = await fs.readdir(path.join(dest, "backups", "updater"));
+    expect(backups).toEqual(["config-values.ts.v4.0.0-to-v4.0.1.bak"]);
+    expect(
+      await fs.readFile(
+        path.join(dest, "backups", "updater", backups[0]),
+        "utf8",
+      ),
+    ).toBe(config("Acme Scan", "4.0.0"));
+  });
+
+  it("stops before copying a file when the edit and the release change the same line", async () => {
+    const prev = await makeTempDir("vulnradar-prev-");
+    const src = await makeTempDir("vulnradar-src-");
+    const dest = await makeTempDir("vulnradar-dest-");
+    await writeFile(prev, CONFIG, config("VulnRadar", "4.0.0"));
+    await writeFile(src, CONFIG, config("VulnRadar", "4.0.1"));
+    await writeFile(src, "app/new-page.tsx", "export {};");
+    await writeFile(dest, CONFIG, config("VulnRadar", "4.0.0-acme"));
+
+    await expect(update(prev, src, dest)).rejects.toThrow(
+      /config-values\.ts .*backups\/updater\//,
+    );
+
+    expect(await exists(path.join(dest, "app/new-page.tsx"))).toBe(false);
+    expect(await fs.readFile(path.join(dest, CONFIG), "utf8")).toBe(
+      config("VulnRadar", "4.0.0-acme"),
+    );
   });
 });

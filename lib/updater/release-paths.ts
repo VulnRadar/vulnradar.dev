@@ -9,11 +9,15 @@
 /**
  * PROTECTED: never copied over and never pruned. User data and expensive
  * build/dependency output that MUST survive an update untouched. .env and
- * .env.* are always protected by copy-with-excludes' own DOTENV rule, so they
- * don't need listing here.
+ * .env.* (but not .env.example, the release's template) are always protected
+ * by copy-with-excludes' own DOTENV rule, so they don't need listing here.
  *   - names (any depth): the dependency tree and git metadata.
- *   - root prefixes: build output (.next), the DB backup directory, the
- *     legacy on-disk avatar dir + any other runtime data, and caches.
+ *   - root prefixes: build output (.next), the DB backup directory (which also
+ *     holds the updater's backups of edited files, under backups/updater),
+ *     the legacy on-disk avatar dir + any other runtime data, and caches.
+ *   - public/local: the operator's own static files (a logo, a favicon), served
+ *     at /local/... and documented as the place for them. No release ships a
+ *     file there, so the copy can never overwrite one.
  */
 export const PROTECTED_NAMES = ["node_modules", ".git"];
 
@@ -25,7 +29,14 @@ export const PROTECTED_PREFIXES = [
   ".cache",
   "logs",
   "uploads",
+  "public/local",
 ];
+
+/**
+ * Files operators are told to edit. The update merges their edits into the
+ * release's copy instead of overwriting them (operator-edits.ts).
+ */
+export const OPERATOR_EDITED_FILES = ["lib/config/config-values.ts"];
 
 /**
  * STRIP: paths that ship in the release tarball and that a running install

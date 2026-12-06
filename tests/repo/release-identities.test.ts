@@ -7,6 +7,10 @@ import {
   topLevel,
   type WorkflowJob,
 } from "./_workflow-steps";
+import {
+  COSIGN_CERTIFICATE_OIDC_ISSUER,
+  cosignCertificateIdentityRegexp,
+} from "@/lib/updater/cosign";
 
 /**
  * SECURITY.md told users to verify the image with an identity regexp naming
@@ -20,9 +24,8 @@ import {
  * Each identity is now defined once per workflow file, quoted exactly in
  * SECURITY.md, and verified by the pipeline right after it signs. This holds
  * every copy equal, pins what each regexp accepts and refuses, and holds each
- * signing job to verifying with the variable rather than a literal.
- * lib/updater/cosign.ts adopts the blob string in the updater-signing work and
- * joins the first check then.
+ * signing job to verifying with the variable rather than a literal. The
+ * self-updater (lib/updater/cosign.ts) verifies with the blob string too.
  */
 
 const ROOT = path.resolve(__dirname, "../..");
@@ -114,7 +117,12 @@ describe("every copy of each signer identity is the same string", () => {
     }
   });
 
+  it("the blob identity in the self-updater", () => {
+    expect(cosignCertificateIdentityRegexp()).toBe(BLOB);
+  });
+
   it("names GitHub's OIDC issuer everywhere", () => {
+    expect(COSIGN_CERTIFICATE_OIDC_ISSUER).toBe(ISSUER);
     for (const wf of [dockerPublish, arm64, release]) {
       expect(topEnv(wf, "SIGNER_OIDC_ISSUER")).toBe(ISSUER);
     }
