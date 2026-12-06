@@ -158,7 +158,6 @@ const BASELINE: ReadonlySet<string> = new Set([
   "lib/backup/job-store.ts::jobs",
   "lib/backup/scheduled-backup-worker.ts::activeBackupTimer",
   "lib/backup/scheduled-backup-worker.ts::activeBootCheck",
-  "lib/billing/stripe-webhook-setup.ts::webhookSetupPromise",
   "lib/billing/stripe.ts::stripeInstance",
   "lib/billing/token-reservation.ts::runSlots",
   "lib/browserbase/concurrency-queue.ts::inFlight",
