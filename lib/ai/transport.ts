@@ -28,6 +28,7 @@
 import { APP_NAME, APP_URL } from "@/lib/config/constants";
 import { AnthropicApiError, callAnthropicMessages } from "@/lib/ai/anthropic";
 import { isAnthropicProvider } from "@/lib/ai/provider";
+import { logValue } from "@/lib/logging/log-value";
 import {
   noteReasoningRefusal,
   resolveAnthropicThinkingBudget,
@@ -115,13 +116,19 @@ async function readText(res: Response): Promise<string> {
   }
 }
 
+/** Models that have refused the thinking field this process, so it is logged once. */
+const thinkingRefusals = new Set<string>();
+
 /** Anthropic-shaped endpoints (Claude itself, and providers' /anthropic paths). */
 async function postToMessagesApi(
   endpoint: AiEndpoint,
   request: ChatCompletionRequest,
 ): Promise<ChatCompletionResult> {
-  try {
-    const { text, usage } = await callAnthropicMessages(
+  const thinkingBudget =
+    request.thinkingBudget ??
+    (request.reasoning ? resolveAnthropicThinkingBudget(request.maxTokens) : 0);
+  const post = (thinkingBudgetTokens: number) =>
+    callAnthropicMessages(
       {
         baseUrl: endpoint.baseUrl,
         apiKey: endpoint.apiKey,
@@ -129,18 +136,40 @@ async function postToMessagesApi(
         system: request.system,
         messages: [{ role: "user", content: request.prompt }],
         maxTokens: request.maxTokens,
-        thinkingBudgetTokens:
-          request.thinkingBudget ??
-          (request.reasoning
-            ? resolveAnthropicThinkingBudget(request.maxTokens)
-            : 0),
+        thinkingBudgetTokens,
       },
       request.signal,
     );
+  try {
+    let reply: Awaited<ReturnType<typeof post>>;
+    try {
+      reply = await post(thinkingBudget);
+    } catch (err) {
+      // The same trade the chat-completions path makes for reasoning_effort:
+      // an Anthropic-compatible provider that does not take the thinking
+      // field answers a 400 naming it, and the answer is worth more than the
+      // knob. Only when thinking was asked for (a budget the adapter sends,
+      // 1024 or more), and only when the 400 is about it.
+      if (
+        !(err instanceof AnthropicApiError) ||
+        err.status !== 400 ||
+        thinkingBudget < 1024 ||
+        !/thinking/i.test(err.detail)
+      ) {
+        throw err;
+      }
+      if (!thinkingRefusals.has(endpoint.model)) {
+        thinkingRefusals.add(endpoint.model);
+        console.error(
+          `[${request.scope ?? "AI"}] ${logValue(endpoint.model)} refused the thinking field; retrying without it (logged once per process).`,
+        );
+      }
+      reply = await post(0);
+    }
     return {
       ok: true,
-      text,
-      tokensUsed: usage.inputTokens + usage.outputTokens,
+      text: reply.text,
+      tokensUsed: reply.usage.inputTokens + reply.usage.outputTokens,
     };
   } catch (err) {
     if (err instanceof AnthropicApiError) {

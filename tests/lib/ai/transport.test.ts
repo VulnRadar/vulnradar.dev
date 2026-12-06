@@ -641,12 +641,45 @@ describe("postChatCompletion: an Anthropic-shaped endpoint", () => {
     });
   });
 
-  it("does not retry here: the refused-field retry belongs to the chat-completions path", async () => {
+  // An Anthropic-shaped provider that does not take the thinking field (a
+  // compatible endpoint behind a gateway, an older proxy) answers a 400 that
+  // says so. The answer is worth more than the quality knob, the same trade
+  // the chat-completions path makes for reasoning_effort.
+  const thinkingRefusal = () =>
+    json(
+      { error: { message: "thinking: Extra inputs are not permitted" } },
+      { status: 400 },
+    );
+
+  it("asks once more without thinking when a 400 says the field is the problem", async () => {
+    fetchMock
+      .mockResolvedValueOnce(thinkingRefusal())
+      .mockResolvedValueOnce(
+        anthropicReply("Hello.", { input_tokens: 10, output_tokens: 2 }),
+      );
+
+    const result = await postChatCompletion(
+      { ...ANTHROPIC, model: "claude-haiku-anthropic-retry" },
+      { ...request, maxTokens: 4000, reasoning: "verify", scope: "AI-VERIFY" },
+    );
+
+    expect(result).toEqual({ ok: true, text: "Hello.", tokensUsed: 12 });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(sent(0).body.thinking).toEqual({
+      type: "enabled",
+      budget_tokens: 2000,
+    });
+    expect(sent(1).body).not.toHaveProperty("thinking");
+    const { thinking: _field, ...firstWithoutField } = sent(0).body;
+    expect(sent(1).body).toEqual(firstWithoutField);
+    expect(noticesFor("claude-haiku-anthropic-retry")[0]).toContain(
+      "[AI-VERIFY]",
+    );
+  });
+
+  it("does not retry a 400 that is not about thinking", async () => {
     fetchMock.mockResolvedValueOnce(
-      json(
-        { error: { message: "thinking is not supported" } },
-        { status: 400 },
-      ),
+      json({ error: { message: "max_tokens: too large" } }, { status: 400 }),
     );
 
     expect(
@@ -655,8 +688,30 @@ describe("postChatCompletion: an Anthropic-shaped endpoint", () => {
         maxTokens: 4000,
         reasoning: "verify",
       }),
+    ).toEqual({ ok: false, status: 400, detail: "max_tokens: too large" });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not retry when thinking was never asked for", async () => {
+    fetchMock.mockResolvedValueOnce(thinkingRefusal());
+
+    expect(
+      await postChatCompletion(ANTHROPIC, { ...request, maxTokens: 4000 }),
     ).toMatchObject({ ok: false, status: 400 });
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("retries once and reports the second refusal rather than looping", async () => {
+    fetchMock.mockImplementation(async () => thinkingRefusal());
+
+    expect(
+      await postChatCompletion(ANTHROPIC, {
+        ...request,
+        maxTokens: 4000,
+        reasoning: "verify",
+      }),
+    ).toMatchObject({ ok: false, status: 400 });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it("still throws when there was no answer to read", async () => {
