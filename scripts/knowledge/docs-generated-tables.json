@@ -1069,6 +1069,126 @@
       ]
     },
     {
+      "route": "/docs/checks",
+      "caption": "Every check category, the id used in a scan request, what it covers, and how many checks it holds",
+      "headers": [
+        "Category",
+        "Id",
+        "What it covers",
+        "Checks"
+      ],
+      "rows": [
+        [
+          "Headers",
+          "headers",
+          "CSP, HSTS, X-Frame-Options, referrer policy, permissions policy.",
+          "128"
+        ],
+        [
+          "SSL",
+          "ssl",
+          "Certificate chain, signature algorithm, issuer, expiry date.",
+          "14"
+        ],
+        [
+          "TLS",
+          "tls",
+          "Protocol version, cipher suite, ALPN negotiation, OCSP stapling.",
+          "24"
+        ],
+        [
+          "Content",
+          "content",
+          "XSS sinks, reflected parameters, open redirects, mixed content.",
+          "154"
+        ],
+        [
+          "Cookies",
+          "cookies",
+          "Secure, HttpOnly, SameSite, scope, __Host- and __Secure- prefixes.",
+          "28"
+        ],
+        [
+          "Config",
+          "configuration",
+          "Server banner, framework fingerprint, exposed debug endpoints.",
+          "24"
+        ],
+        [
+          "Info disclosure",
+          "information-disclosure",
+          "Source maps, .env files, .git exposure, stack traces in errors.",
+          "55"
+        ],
+        [
+          "DNS",
+          "dns",
+          "DNSSEC, CAA records, dangling CNAMEs, open zone transfers.",
+          "29"
+        ],
+        [
+          "Email",
+          "email",
+          "MX records, SMTP TLS, SPF alignment, spoofing surface area.",
+          "35"
+        ],
+        [
+          "API",
+          "api",
+          "CORS policy, rate-limit headers, GraphQL introspection, OpenAPI.",
+          "64"
+        ],
+        [
+          "Code",
+          "code",
+          "Inline JS patterns, vulnerable library versions, leaked tokens.",
+          "107"
+        ],
+        [
+          "Secrets",
+          "secrets-extended",
+          "AWS keys, Stripe, GitHub, OpenAI, generic high-entropy strings.",
+          "62"
+        ],
+        [
+          "AI code",
+          "vibe-code",
+          "Placeholder auth, disabled TLS verification, weak crypto: the gaps generated code ships with.",
+          "36"
+        ],
+        [
+          "Client-side",
+          "client-side",
+          "DOM XSS sinks, postMessage origin checks, unsafe-inline CSP, prototype pollution.",
+          "26"
+        ],
+        [
+          "Supply chain",
+          "supply-chain",
+          "Exposed lock files, dependency manifests, build artifacts, source maps.",
+          "49"
+        ],
+        [
+          "Host validation",
+          "host-validation",
+          "Open redirects, SSRF through the Host header, subdomain takeover markers.",
+          "13"
+        ],
+        [
+          "Reputation",
+          "reputation",
+          "Google Web Risk lookup for known malware, phishing, and unwanted-software listings.",
+          "3"
+        ],
+        [
+          "Active probing",
+          "active-probes",
+          "Opt-in only: submits real values through discovered forms and flags XSS, SQL and template injection, open redirects and CORS from the response itself. No blind or time-based detection.",
+          "5"
+        ]
+      ]
+    },
+    {
       "route": "/docs/config",
       "caption": "NEXT_PUBLIC variables, what each sets and what applies a change",
       "headers": [
@@ -1782,6 +1902,125 @@
       ]
     },
     {
+      "route": "/docs/results",
+      "caption": "The five severity levels, what each means, and a rule of thumb for when to fix it",
+      "headers": [
+        "Level",
+        "Meaning",
+        "Fix it"
+      ],
+      "rows": [
+        [
+          "Critical",
+          "An attacker can use this now, and the damage is large.",
+          "Before anything else."
+        ],
+        [
+          "High",
+          "A serious weakness, or a likely route to a critical one.",
+          "This week."
+        ],
+        [
+          "Medium",
+          "Real but bounded: it needs a second condition to hurt you.",
+          "In the next round of normal work."
+        ],
+        [
+          "Low",
+          "A small gap or a missing precaution.",
+          "When you are next in that code or config."
+        ],
+        [
+          "Info",
+          "Something worth knowing about the site, not a fault.",
+          "No deadline."
+        ]
+      ]
+    },
+    {
+      "route": "/docs/results",
+      "caption": "Scans of different shapes and the verdict, score and grade each one produces",
+      "headers": [
+        "Scan",
+        "Verdict",
+        "Score",
+        "Grade"
+      ],
+      "rows": [
+        [
+          "4 medium hardening gaps, nothing else",
+          "Clean",
+          "1",
+          "A"
+        ],
+        [
+          "200 low hardening gaps",
+          "Clean",
+          "4",
+          "B"
+        ],
+        [
+          "5 high hardening gaps",
+          "Caution",
+          "6",
+          "C"
+        ],
+        [
+          "1 high exploitable finding and 4 medium hardening gaps",
+          "Caution",
+          "7",
+          "D"
+        ],
+        [
+          "2 high exploitable findings",
+          "Exploitable",
+          "10",
+          "F"
+        ]
+      ]
+    },
+    {
+      "route": "/docs/results",
+      "caption": "Each grade, the danger scores it covers, and what it means",
+      "headers": [
+        "Grade",
+        "Score",
+        "Meaning"
+      ],
+      "rows": [
+        [
+          "A+",
+          "0",
+          "No issues found."
+        ],
+        [
+          "A",
+          "1 to 2",
+          "Informational findings only."
+        ],
+        [
+          "B",
+          "3 to 4",
+          "Hardening gaps: best-practice headers or settings are missing."
+        ],
+        [
+          "C",
+          "5 to 6",
+          "Significant hardening gaps, or one exploitable medium-severity issue."
+        ],
+        [
+          "D",
+          "7 to 8",
+          "Exploitable high-severity issues found."
+        ],
+        [
+          "F",
+          "9 to 10",
+          "Critical exploitable vulnerabilities found."
+        ]
+      ]
+    },
+    {
       "route": "/docs/scanning",
       "caption": "Each result panel, what it shows, and where its data comes from",
       "headers": [
@@ -1834,6 +2073,94 @@
           "Look this up elsewhere",
           "Links to third-party analysis services",
           "Nothing is fetched or stored. Each one is a link your own browser follows."
+        ]
+      ]
+    },
+    {
+      "route": "/docs/support",
+      "caption": "The contact form compared with a support ticket",
+      "headers": [
+        "Detail",
+        "Contact form",
+        "Support ticket"
+      ],
+      "rows": [
+        [
+          "What it is",
+          "One message into the team's inbox.",
+          "A tracked, two-way thread you can come back to."
+        ],
+        [
+          "Account",
+          "None needed.",
+          "You sign in. Every plan can open one, including free."
+        ],
+        [
+          "Use it for",
+          "Bug Report, Feature Request, Security Issue, General Help, Billing Issue, Enterprise, Apply for Staff, Feedback",
+          "Anything where you expect a back and forth: a scan that keeps failing, a billing question, an account problem."
+        ]
+      ]
+    },
+    {
+      "route": "/docs/support",
+      "caption": "Ticket statuses, whose turn each one means, and what you can do",
+      "headers": [
+        "Status",
+        "Whose turn",
+        "What you can do"
+      ],
+      "rows": [
+        [
+          "Open",
+          "The team's. Nobody has replied yet.",
+          "Add to it, or Mark resolved if you no longer need help."
+        ],
+        [
+          "Awaiting staff",
+          "The team's. You or a shared teammate replied last.",
+          "Wait for the reply, or Mark resolved."
+        ],
+        [
+          "Awaiting your reply",
+          "Yours. The team replied last.",
+          "Reply, or Mark resolved."
+        ],
+        [
+          "Resolved",
+          "Nobody's. You or the team marked it done.",
+          "Press Reopen, or reply, and it goes back to the team."
+        ],
+        [
+          "Closed",
+          "Nobody's. It takes no more replies.",
+          "Open a new ticket to continue. Close ticket asks first, because you cannot undo it."
+        ]
+      ]
+    },
+    {
+      "route": "/docs/support",
+      "caption": "Support ticket limits and what happens when you hit one",
+      "headers": [
+        "Limit",
+        "Value",
+        "What happens"
+      ],
+      "rows": [
+        [
+          "Tickets in flight per account",
+          "20",
+          "Open ticket is refused until one frees up. A resolved or closed ticket keeps its slot for 24 hours, so opening and closing tickets in a loop cannot get round it."
+        ],
+        [
+          "Subject length",
+          "200 characters",
+          "The field stops accepting text."
+        ],
+        [
+          "Message length",
+          "5000 characters",
+          "The field stops accepting text."
         ]
       ]
     },
@@ -1932,42 +2259,6 @@
           "wont_fix",
           "Won't fix",
           "Muted badge. Dims in the list like Fixed."
-        ]
-      ]
-    },
-    {
-      "route": "/docs/triage",
-      "caption": "Ticket statuses, from lib/support/ticket-constants.ts",
-      "headers": [
-        "Stored value",
-        "Label",
-        "What it means"
-      ],
-      "rows": [
-        [
-          "open",
-          "Open",
-          "Brand new, no staff reply yet."
-        ],
-        [
-          "awaiting_staff",
-          "Awaiting staff",
-          "You (or a shared teammate) replied. The ball is with staff."
-        ],
-        [
-          "awaiting_user",
-          "Awaiting your reply",
-          "Staff replied. The ball is with you."
-        ],
-        [
-          "resolved",
-          "Resolved",
-          "Marked done by you or staff. Replying reopens it as awaiting staff."
-        ],
-        [
-          "closed",
-          "Closed",
-          "No further replies accepted. A reply returns 409; open a new ticket to continue."
         ]
       ]
     },
