@@ -57,6 +57,25 @@ vi.mock("@/lib/scanner/access-rules", () => ({
 // allChecks (lib/scanner/registry) and runAsyncChecks (lib/scanner/async-checks)
 // are intentionally NOT mocked: they run for real against the mocked
 // safeFetch response above.
+//
+// Except in the rate-limit loops, which only count requests. Their sixteen
+// real async phases in a row reach the reputation and OSV services over the
+// network, and one slow answer on a CI runner held a loop past its 60 second
+// timeout. Those tests set skipAsyncPhase, and the phase settles at once.
+let skipAsyncPhase = false;
+vi.mock("@/lib/scanner/async-phase", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/lib/scanner/async-phase")>();
+  return {
+    ...actual,
+    startAsyncPhase: (
+      ...args: Parameters<typeof actual.startAsyncPhase>
+    ): ReturnType<typeof actual.startAsyncPhase> =>
+      skipAsyncPhase
+        ? Promise.resolve({ findings: [], incomplete: [], timedOut: false })
+        : actual.startAsyncPhase(...args),
+  };
+});
 
 const { POST } = await import("@/app/api/v3/demo-scan/route");
 const { userAgentOf } = await import("@/tests/lib/scanner/_user-agent-of");
@@ -116,6 +135,7 @@ function installRateLimitQueryMock() {
 }
 
 beforeEach(async () => {
+  skipAsyncPhase = false;
   mockQuery.mockReset();
   settingsRows = [];
   installRateLimitQueryMock();
@@ -353,6 +373,10 @@ describe("POST /api/v3/demo-scan - a page the site refused the scanner", () => {
 });
 
 describe("POST /api/v3/demo-scan - per-target limit", () => {
+  beforeEach(() => {
+    skipAsyncPhase = true;
+  });
+
   it("counts demo scans of a site in their own bucket, keyed on its registrable domain", async () => {
     // A subdomain of the dead host, so the async checks reach nothing real.
     await POST(postRequest({ url: DEAD_HOST.replace("://", "://www.") }));
@@ -389,6 +413,10 @@ describe("POST /api/v3/demo-scan - per-target limit", () => {
 });
 
 describe("POST /api/v3/demo-scan - IP rate limiting (real checkRateLimit against a mocked pool)", () => {
+  beforeEach(() => {
+    skipAsyncPhase = true;
+  });
+
   it(`allows exactly CONFIG_DEMO_SCAN_LIMIT (${DEMO_SCAN_LIMIT}) scans for one client and rejects the ${DEMO_SCAN_LIMIT + 1}th with 429`, async () => {
     mockGetClientIp.mockResolvedValue("203.0.113.50");
 
