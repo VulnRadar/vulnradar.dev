@@ -1,6 +1,8 @@
-// Pure helpers for the API playground (app/api-playground). Kept apart from
-// the page so the request-building and example logic can be unit-tested without
-// rendering React or hitting the network.
+// Pure helpers for the API playground (app/docs/api/playground). Kept apart
+// from the page so the request-building and example logic can be unit-tested
+// without rendering React or hitting the network.
+
+import type { OperationAuth } from "@/lib/api/code-samples";
 
 /** Replace `{name}` segments in an OpenAPI path with the caller's values. */
 export function substitutePathParams(
@@ -36,6 +38,87 @@ export function pathParamNames(path: string): string[] {
 
 type Json = unknown;
 
+/**
+ * Resolve a possibly-relative server URL (the spec's `/api/v3`) against the
+ * page's origin. fetch() takes either, but a code sample with a relative URL
+ * cannot be run by anyone who copies it.
+ */
+export function absoluteBaseUrl(base: string, origin: string): string {
+  try {
+    return new URL(base, origin).href.replace(/\/$/, "");
+  } catch {
+    return base;
+  }
+}
+
+/**
+ * Who can call an operation, read off its `security` list. An empty list is a
+ * public operation; a list with no `apiKey` alternative (only the cookie) is
+ * session only, which is what every operation the web app owns advertises. An
+ * operation with no `security` of its own inherits the document's.
+ */
+export function operationAuth(
+  operation: Json,
+  documentSecurity: Json = [],
+): OperationAuth {
+  const own = (operation as { security?: unknown } | null)?.security;
+  const list = Array.isArray(own)
+    ? own
+    : Array.isArray(documentSecurity)
+      ? documentSecurity
+      : [];
+  if (list.length === 0) return "public";
+  const acceptsKey = list.some(
+    (alt) => alt && typeof alt === "object" && "apiKey" in alt,
+  );
+  return acceptsKey ? "key" : "session";
+}
+
+/**
+ * A body is sent when the spec declares one for the operation, whatever the
+ * verb: DELETE /teams and DELETE /webhooks take a JSON body, so a rule keyed on
+ * the method dropped it. GET never has one.
+ */
+export function hasRequestBody(method: string, declared: boolean): boolean {
+  return declared && method.toLowerCase() !== "get";
+}
+
+/**
+ * The id a "Try it" link carries in `?op=`: the method, then the path with
+ * `{name}` read as `name`, joined with dashes (`get-history-id-report`). The
+ * reference's cards use the same words, but some of them leave the parameter
+ * out (`post-keys-rotate` for `/keys/{id}/rotate`), so `dropParams` builds
+ * that spelling too.
+ */
+export function operationSlug(
+  method: string,
+  path: string,
+  dropParams = false,
+): string {
+  const segments = path
+    .split("/")
+    .filter(Boolean)
+    .filter((seg) => !(dropParams && /^\{[^}]+\}$/.test(seg)))
+    .map((seg) => seg.replace(/[{}]/g, ""));
+  return [method.toLowerCase(), ...segments].join("-");
+}
+
+/** The operation `?op=` names: an exact slug first, then the parameter-less
+ *  spelling when exactly one operation has it. */
+export function findOperationBySlug<T extends { method: string; path: string }>(
+  ops: readonly T[],
+  wanted: string | null | undefined,
+): T | undefined {
+  if (!wanted) return undefined;
+  const id = wanted.trim().toLowerCase();
+  const exact = ops.find((op) => operationSlug(op.method, op.path) === id);
+  if (exact) return exact;
+  const loose = ops.filter(
+    (op) => operationSlug(op.method, op.path, true) === id,
+  );
+  return loose.length === 1 ? loose[0] : undefined;
+}
+
 /** Follow a local `#/components/...` $ref within the spec. Returns undefined
  *  for a non-local or unresolvable ref. */
 export function resolveRef(spec: Json, ref: string): Json {
@@ -52,10 +135,16 @@ export function resolveRef(spec: Json, ref: string): Json {
 }
 
 /**
- * Best-effort example instance for a JSON Schema (resolving one $ref layer at a
- * time), used to prefill a request-body editor. Prefers an explicit `example`,
- * then walks object properties, then falls back to a type-appropriate blank.
- * Guards against $ref cycles with a depth cap.
+ * Example instance for a JSON Schema (resolving one $ref layer at a time),
+ * used to prefill a request-body editor. The prefill is a body someone may
+ * send as it stands, and sending can cost a scan, so it is the smallest valid
+ * one: a property is written only when it is required, carries a `default`,
+ * or carries an `example`; everything else is left for the developer to add.
+ * Two exceptions follow from the same rule. An optional boolean never takes its
+ * value from `example`, because those mark an opt-in switch (`portScan`) and an
+ * example of `true` would turn it on for a request that then needs a verified
+ * domain. And `teamId` and `teamIds` are one field in two spellings, so a body
+ * never carries both. Guards against $ref cycles with a depth cap.
  */
 export function buildExample(spec: Json, schema: Json, depth = 0): Json {
   if (!schema || typeof schema !== "object" || depth > 8) return null;
@@ -65,13 +154,13 @@ export function buildExample(spec: Json, schema: Json, depth = 0): Json {
     return buildExample(spec, resolveRef(spec, s.$ref), depth + 1);
   }
   if (s.example !== undefined) return s.example;
+  if (s.default !== undefined) return s.default;
 
   // Composition. Neither of these carries `type` or `properties`, so without
   // handling them the switch below falls through to `default: null` and the
-  // editor prefills the literal `null` for the whole body. That is the same
-  // failure mode the `scanners` example in openapi-spec.ts documents: a
-  // prefilled body that looks like a valid request, is not, and costs the
-  // developer a real scan to discover.
+  // editor prefills the literal `null` for the whole body: a prefilled body
+  // that looks like a valid request, is not, and costs the developer a real
+  // scan to discover.
   //
   // allOf: merge every branch, later branches winning, which is what the
   // keyword means for the object case this spec uses it for.
@@ -83,7 +172,7 @@ export function buildExample(spec: Json, schema: Json, depth = 0): Json {
         Object.assign(merged, part);
       }
     }
-    return merged;
+    return withoutDuplicateTeamField(merged);
   }
   // oneOf/anyOf: an example can only be one of them, so take the first. For a
   // discriminated union that is the primary variant, which is the one a
@@ -93,14 +182,19 @@ export function buildExample(spec: Json, schema: Json, depth = 0): Json {
     return buildExample(spec, variants[0], depth + 1);
   }
 
+  if (Array.isArray(s.enum) && s.enum.length > 0) return s.enum[0];
+
   switch (s.type) {
     case "object": {
       const props = (s.properties as Record<string, Json>) || {};
+      const required = new Set(Array.isArray(s.required) ? s.required : []);
       const out: Record<string, Json> = {};
       for (const [key, propSchema] of Object.entries(props)) {
-        out[key] = buildExample(spec, propSchema, depth + 1);
+        if (required.has(key) || isPrefilledWhenOptional(spec, propSchema)) {
+          out[key] = buildExample(spec, propSchema, depth + 1);
+        }
       }
-      return out;
+      return withoutDuplicateTeamField(out);
     }
     case "array":
       return s.items ? [buildExample(spec, s.items, depth + 1)] : [];
@@ -114,4 +208,20 @@ export function buildExample(spec: Json, schema: Json, depth = 0): Json {
     default:
       return null;
   }
+}
+
+function isPrefilledWhenOptional(spec: Json, propSchema: Json): boolean {
+  const resolved =
+    propSchema && typeof propSchema === "object" && "$ref" in propSchema
+      ? resolveRef(spec, (propSchema as { $ref: string }).$ref)
+      : propSchema;
+  if (!resolved || typeof resolved !== "object") return false;
+  const p = resolved as Record<string, Json>;
+  if (p.default !== undefined) return true;
+  return p.example !== undefined && p.type !== "boolean";
+}
+
+function withoutDuplicateTeamField(obj: Record<string, Json>) {
+  if ("teamId" in obj && "teamIds" in obj) delete obj.teamId;
+  return obj;
 }

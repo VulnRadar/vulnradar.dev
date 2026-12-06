@@ -64,3 +64,101 @@ describe("buildCodeSample", () => {
     expect(buildCodeSample("cobol", POST)).toContain("curl -X POST");
   });
 });
+
+// A body holding a single quote, a double quote, a newline and a backslash:
+// every one of them is special in at least one target language.
+const AWKWARD_BODY = JSON.stringify({ note: `it's "q"\nline\\back` });
+
+/** The last single-quoted literal on the line that carries the body. */
+function lastSingleQuoted(code: string, marker: string): string {
+  const line = code.split("\n").find((l) => l.includes(marker)) ?? "";
+  const all = [...line.matchAll(/'((?:[^'\\]|\\.)*)'/g)];
+  return all[all.length - 1]?.[1] ?? "";
+}
+
+describe("string bodies survive each language's escaping", () => {
+  const awkward: RequestShape = { ...POST, body: AWKWARD_BODY };
+
+  it("cURL: a single quote closes, escapes and reopens the shell string", () => {
+    const code = buildCodeSample("curl", awkward);
+    const literal = code.match(/-d ('(?:[^']|'\\'')*')$/)?.[1] ?? "";
+    expect(literal.replace(/'\\''/g, "'").slice(1, -1)).toBe(AWKWARD_BODY);
+  });
+
+  it.each(["python", "go", "java", "csharp"])(
+    "%s: the body is a double-quoted literal that reads back to the JSON",
+    (lang) => {
+      expect(buildCodeSample(lang, awkward)).toContain(
+        JSON.stringify(AWKWARD_BODY),
+      );
+    },
+  );
+
+  it.each([
+    ["php", "CURLOPT_POSTFIELDS"],
+    ["ruby", "request.body"],
+  ])("%s: backslash and quote are escaped in the literal", (lang, marker) => {
+    const literal = lastSingleQuoted(buildCodeSample(lang, awkward), marker);
+    expect(literal.replace(/\\(['\\])/g, "$1")).toBe(AWKWARD_BODY);
+  });
+
+  it("shell-quotes the URL too", () => {
+    const code = buildCodeSample("curl", {
+      ...GET,
+      url: "https://x.test/a?q=it's",
+    });
+    expect(code).toContain(`'https://x.test/a?q=it'\\''s'`);
+  });
+});
+
+describe("auth flavours", () => {
+  const SESSION_POST: RequestShape = { ...POST, auth: "session" };
+
+  it("a session operation names a Cookie placeholder and no Authorization", () => {
+    for (const lang of CODE_LANGUAGES) {
+      const code = buildCodeSample(lang.id, SESSION_POST);
+      expect(code).toContain("YOUR_SESSION_COOKIE");
+      expect(code).not.toContain("Authorization");
+      expect(code).not.toContain("vr_live_abc");
+      expect(code).toContain("Session only");
+    }
+  });
+
+  it("opens with a comment in the language's own syntax", () => {
+    expect(buildCodeSample("curl", SESSION_POST)).toMatch(/^# Session/);
+    expect(buildCodeSample("go", SESSION_POST)).toMatch(/^\/\/ Session/);
+    expect(buildCodeSample("php", SESSION_POST)).toMatch(
+      /^<\?php\n\/\/ Session/,
+    );
+  });
+
+  it("sends the Origin a cookie write needs, and none on a GET", () => {
+    expect(buildCodeSample("curl", SESSION_POST)).toContain(
+      "-H 'Origin: https://vulnradar.dev'",
+    );
+    expect(buildCodeSample("curl", { ...GET, auth: "session" })).not.toContain(
+      "Origin",
+    );
+  });
+
+  it("a public operation carries no credential at all", () => {
+    for (const lang of CODE_LANGUAGES) {
+      const code = buildCodeSample(lang.id, { ...GET, auth: "public" });
+      expect(code).not.toContain("Authorization");
+      expect(code).not.toContain("Cookie");
+      expect(code).not.toContain("YOUR_API_KEY");
+    }
+  });
+
+  it("a key operation still sends the Bearer header", () => {
+    expect(buildCodeSample("curl", POST)).toContain(
+      "-H 'Authorization: Bearer vr_live_abc'",
+    );
+  });
+
+  it("a DELETE with a body keeps it", () => {
+    const code = buildCodeSample("curl", { ...POST, method: "DELETE" });
+    expect(code).toContain("-X DELETE");
+    expect(code).toContain("-d ");
+  });
+});
