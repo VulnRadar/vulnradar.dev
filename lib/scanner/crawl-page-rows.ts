@@ -41,6 +41,9 @@ export interface CrawlPageRowOwner {
  * arrive through a VALUES list in a SELECT, where an untyped parameter is
  * resolved as text and then refused by the integer, jsonb and timestamptz
  * columns. A bare multi-row INSERT ... VALUES infers them from the target.
+ *
+ * crawl_parent_id is not in this list: it is the tracker row's id, which every
+ * tuple shares, so it is written as `$1` rather than as one parameter per page.
  */
 const COLUMNS = [
   ["user_id", "integer"],
@@ -60,7 +63,8 @@ const COLUMNS = [
 ] as const;
 
 /**
- * Save the pages of a crawl as their own history entries, but only while the
+ * Save the pages of a crawl as their own history entries, marked as the
+ * crawl's children (crawl_parent_id), but only while the
  * crawl's tracker row is still `pending` or `running`.
  *
  * The check is inside the statement because anything outside it leaves a
@@ -77,6 +81,13 @@ const COLUMNS = [
  * scan the owner is already waiting on. Ids come back keyed by url rather than
  * by position because RETURNING order is not something Postgres promises.
  * ref: AUDIT-012#perf-26
+ *
+ * The marker is what tells these rows from scans of their own. Every reader
+ * that wants "the scans of this site" as a person ran them (the previous scan
+ * a regression diff compares against, the host score trend) leaves rows with
+ * crawl_parent_id set out: they share the crawl's timestamp, and the start
+ * page's row shares its url, so unmarked they were read as the crawl's own
+ * previous scan and as thirty points at one instant.
  */
 export async function insertCrawlPageRows(
   trackerScanId: number,
@@ -104,11 +115,11 @@ export async function insertCrawlPageRows(
       owner.teamId,
       JSON.stringify(row.resultMeta),
     );
-    return `(${COLUMNS.map(([, type], i) => `$${base + i + 1}::${type}`).join(", ")})`;
+    return `(${COLUMNS.map(([, type], i) => `$${base + i + 1}::${type}`).join(", ")}, $1::integer)`;
   });
 
   const { rows: inserted } = await pool.query<{ id: number; url: string }>(
-    `INSERT INTO scan_history (${COLUMNS.map(([name]) => name).join(", ")})
+    `INSERT INTO scan_history (${COLUMNS.map(([name]) => name).join(", ")}, crawl_parent_id)
      SELECT v.* FROM (VALUES ${tuples.join(", ")}) AS v
      WHERE EXISTS (
        SELECT 1 FROM scan_history

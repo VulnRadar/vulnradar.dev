@@ -34,12 +34,17 @@ vi.mock("@/lib/api/request-utils", () => ({
   rateLimitIpKey: (ip: string) => ip,
 }));
 
+const mockGetSession = vi.fn();
+vi.mock("@/lib/auth", () => ({
+  getSession: (...a: unknown[]) => mockGetSession(...a),
+}));
+
 const { GET } = await import("@/app/api/v3/host/[hostname]/trend/route");
 const { PUBLIC_HOST_SQL } = await import("@/lib/database/sql-fragments");
 
-function getRequest(hostname: string) {
+function getRequest(hostname: string, query = "") {
   return new NextRequest(
-    `http://localhost/api/v3/host/${encodeURIComponent(hostname)}/trend`,
+    `http://localhost/api/v3/host/${encodeURIComponent(hostname)}/trend${query}`,
     { method: "GET" },
   );
 }
@@ -71,6 +76,8 @@ function findingRow(overrides: {
 beforeEach(() => {
   mockQuery.mockReset();
   mockQuery.mockResolvedValue({ rows: [], rowCount: 0 });
+  mockGetSession.mockReset();
+  mockGetSession.mockResolvedValue(null);
   mockRateLimit.mockReset();
   mockRateLimit.mockResolvedValue({
     allowed: true,
@@ -83,6 +90,7 @@ describe("GET /api/v3/host/[hostname]/trend", () => {
   it("requires no auth at all -- no session or API key mock is even wired up", async () => {
     const res = await GET(getRequest("example.com"), params("example.com"));
     expect(res.status).toBe(200);
+    expect(mockGetSession).not.toHaveBeenCalled();
   });
 
   it("rate limits per IP and runs no query when the cap is hit", async () => {
@@ -221,5 +229,59 @@ describe("GET /api/v3/host/[hostname]/trend", () => {
     expect(res.status).toBe(500);
     const body = await res.json();
     expect(body.error).not.toContain("db exploded");
+  });
+
+  it("leaves a crawl's per-page rows out, so one crawl is one point", async () => {
+    await GET(getRequest("example.com"), params("example.com"));
+    const [sql] = mockQuery.mock.calls[0];
+    expect(sql).toContain("crawl_parent_id IS NULL");
+  });
+
+  it("breaks a scanned_at tie on id so the order is stable", async () => {
+    await GET(getRequest("example.com"), params("example.com"));
+    const [sql] = mockQuery.mock.calls[0];
+    expect(sql).toContain("ORDER BY scanned_at DESC, id DESC");
+  });
+
+  describe("scope=mine", () => {
+    it("401s without a session and runs no query", async () => {
+      const res = await GET(
+        getRequest("example.com", "?scope=mine"),
+        params("example.com"),
+      );
+      expect(res.status).toBe(401);
+      expect(mockQuery).not.toHaveBeenCalled();
+    });
+
+    it("reads the signed-in owner's scans, private ones included", async () => {
+      mockGetSession.mockResolvedValue({ userId: 77 });
+      const res = await GET(
+        getRequest("example.com", "?scope=mine"),
+        params("example.com"),
+      );
+      expect(res.status).toBe(200);
+      expect(res.headers.get("Cache-Control")).toBe("private, no-store");
+
+      const [sql, queryParams] = mockQuery.mock.calls[0];
+      expect(sql).toContain("user_id = $3");
+      expect(sql).not.toContain("is_public");
+      expect(sql).toContain("status = 'completed'");
+      expect(sql).toContain("crawl_parent_id IS NULL");
+      expect(sql).toContain(`${PUBLIC_HOST_SQL} = $1`);
+      expect(queryParams).toEqual(["example.com", 30, 77]);
+    });
+
+    it("does not widen the public series for any other scope value", async () => {
+      mockGetSession.mockResolvedValue({ userId: 77 });
+      await GET(
+        getRequest("example.com", "?scope=everyone"),
+        params("example.com"),
+      );
+      const [sql, queryParams] = mockQuery.mock.calls[0];
+      expect(sql).toContain("is_public = true");
+      expect(sql).not.toContain("user_id");
+      expect(queryParams).toEqual(["example.com", 30]);
+      expect(mockGetSession).not.toHaveBeenCalled();
+    });
   });
 });

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getSession } from "@/lib/auth";
 import pool from "@/lib/database/db";
 import { normalizeHostForReputation } from "@/lib/scanner/host-reputation";
 import { getDangerScore } from "@/lib/scanner/safety-rating";
@@ -35,6 +36,19 @@ import type { Vulnerability } from "@/lib/scanner/types";
  * and those exact two predicates, because that is what the partial index
  * idx_scan_history_public_host is built on: anything else still returns the
  * right rows and quietly goes back to walking every public scan.
+ *
+ * A crawl's per-page rows (crawl_parent_id set) are left out. They are written
+ * in the same instant as the crawl's tracker row, so a 30-page crawl used to
+ * put 30 points at one timestamp and push every earlier scan out of the
+ * limit; the tracker row is the one point the crawl contributes. Ties on
+ * scanned_at fall back to id so the chart's order is stable.
+ *
+ * `?scope=mine` is the signed-in owner's own view of the same host: every
+ * completed scan THEY ran of it, private and authenticated ones included
+ * (user_id = the session, not is_public). It is what the history list charts
+ * when it is filtered to one host, where the public report has nothing to show
+ * for a host the owner keeps private. Without a session it is a 401, never a
+ * silent fall back to the public series.
  */
 export interface HostScoreTrendPoint {
   scanId: number;
@@ -53,7 +67,7 @@ export interface HostScoreTrendResponse {
 const TREND_SCAN_LIMIT = 30;
 
 export async function GET(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ hostname: string }> },
 ) {
   try {
@@ -89,6 +103,19 @@ export async function GET(
       return NextResponse.json({ error: "Invalid hostname." }, { status: 400 });
     }
 
+    const mine = request.nextUrl.searchParams.get("scope") === "mine";
+    let ownerId: number | null = null;
+    if (mine) {
+      const session = await getSession();
+      if (!session) {
+        return NextResponse.json(
+          { error: "Sign in to see your own scan history for this host." },
+          { status: 401 },
+        );
+      }
+      ownerId = session.userId;
+    }
+
     const result = await pool.query<{
       id: number;
       findings: Vulnerability[] | string | null;
@@ -103,10 +130,14 @@ export async function GET(
       // already use (AUDIT-012#perf-16).
       `SELECT id, scanned_at, ${RATING_FINDINGS_SQL} AS findings
        FROM scan_history
-       WHERE is_public = true AND status = 'completed' AND ${PUBLIC_HOST_SQL} = $1
-       ORDER BY scanned_at DESC
+       WHERE ${ownerId === null ? "is_public = true" : "user_id = $3"}
+         AND status = 'completed' AND ${PUBLIC_HOST_SQL} = $1
+         AND crawl_parent_id IS NULL
+       ORDER BY scanned_at DESC, id DESC
        LIMIT $2`,
-      [host, TREND_SCAN_LIMIT],
+      ownerId === null
+        ? [host, TREND_SCAN_LIMIT]
+        : [host, TREND_SCAN_LIMIT, ownerId],
     );
 
     const points: HostScoreTrendPoint[] = result.rows
@@ -132,7 +163,10 @@ export async function GET(
       .reverse();
 
     const body: HostScoreTrendResponse = { host, points };
-    return NextResponse.json(body);
+    return NextResponse.json(
+      body,
+      mine ? { headers: { "Cache-Control": "private, no-store" } } : undefined,
+    );
   } catch (error) {
     console.error(
       `[${APP_NAME}] Host score trend lookup error:`,

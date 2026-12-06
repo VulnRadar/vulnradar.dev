@@ -136,7 +136,6 @@ const ANONYMOUS: Record<string, Record<string, Reason>> = {
   "app/api/v3/finding-types/route.ts": { GET: "public-read" },
   "app/api/v3/health/route.ts": { GET: "health" },
   "app/api/v3/host/[hostname]/route.ts": { GET: "public-read" },
-  "app/api/v3/host/[hostname]/trend/route.ts": { GET: "public-read" },
   "app/api/v3/openapi.json/route.ts": { GET: "public-read" },
   "app/api/v3/public-scans/route.ts": { GET: "public-read" },
   "app/api/v3/shared/[token]/route.ts": { GET: "signed-token" },

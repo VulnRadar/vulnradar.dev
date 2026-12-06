@@ -61,6 +61,15 @@ export function currentFindingId(
  * The most recent other completed scan of this site for this user, or null
  * when there is none. `excludeScanId` is the scan being finalised, so a scan
  * never diffs against itself.
+ *
+ * A crawl's per-page rows are not candidates (crawl_parent_id IS NOT NULL).
+ * They carry the same url as the crawl they belong to for its start page and
+ * are written in the same instant, so a crawl's own start-page row was the
+ * newest completed scan of its URL when the crawl finalised: every crawl
+ * diffed against itself, every host-level high finding counted as new, and the
+ * regression email and the scan.regressed webhook fired on every crawl,
+ * including every CI --crawl run. A crawl is now compared with the previous
+ * crawl (its tracker row), a single scan with the previous single scan.
  */
 export async function getPreviousCompletedScan(
   userId: number,
@@ -74,8 +83,8 @@ export async function getPreviousCompletedScan(
   }>(
     `SELECT id, url, findings FROM scan_history
      WHERE user_id = $1 AND url = ANY($2::text[]) AND id != $3
-       AND status = 'completed'
-     ORDER BY scanned_at DESC
+       AND status = 'completed' AND crawl_parent_id IS NULL
+     ORDER BY scanned_at DESC, id DESC
      LIMIT 1`,
     [userId, urlForms(url), excludeScanId],
   );

@@ -92,6 +92,24 @@ beforeEach(() => {
 });
 
 describe("checkForNewCriticalOrHighFindings", () => {
+  it("diffs against a previous scan that is not one of a crawl's page rows", async () => {
+    // A crawl's start-page row has the crawl's url and timestamp, so reading
+    // it as "the previous scan" made every crawl diff against itself and
+    // alert on every host-level high finding. Which rows that query returns
+    // is proven in tests/integration/crawl-regression.test.ts.
+    installQueryMock({ previousFindings: [] });
+    await checkForNewCriticalOrHighFindings({
+      userId: 1,
+      url: "https://example.com/",
+      scanId: 99,
+      currentFindings: [],
+    });
+    const lookup = mockQuery.mock.calls.find(([sql]) =>
+      (sql as string).includes("FROM scan_history"),
+    );
+    expect(lookup?.[0]).toContain("crawl_parent_id IS NULL");
+  });
+
   it("flags a critical/high finding not present in the previous scan as new", async () => {
     const previous = [finding({ id: "old--x", severity: "high" })];
     installQueryMock({ previousFindings: previous });
