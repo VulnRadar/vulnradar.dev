@@ -115,3 +115,11 @@ a51a8c7a7530d0fdbed05368e686d83794d24f2f:tests/scripts/maintenance/db-repair.tes
 # match is the AES-GCM tag in its metadata. Reviewed and accepted by the owner
 # on 2026-11-21.
 381cb42c6b57dc0881ba764cbab1d925494c585e:backups/vulnradar-backup-2026-09-04T03-38-18-064Z.sql.gz.enc.json:generic-api-key:4
+
+# Software inventory page captures (wave 4). Each match is a value the site
+# publishes to every visitor, not a credential: laravel.com's search-only
+# Algolia key in its page script, the Pterodactyl demo's public reCAPTCHA site
+# key, and a hand-built Cloudflare beacon token of 0123456789abcdef repeated.
+31151c6fd64a0d5e94b21a3bfcf023f4d22bb39b:tests/fixtures/inventory/laravel-statamic/body.html:algolia-api-key:50
+f4b27e3f8bbbed4d4bde09eb2204822fc29c1063:tests/fixtures/inventory/pterodactyl-panel/body.html:generic-api-key:24
+796188d02d2d2fabbf847b2e6850be192258424a:tests/fixtures/inventory/cloudflare-edge-analytics/body.html:generic-api-key:13
