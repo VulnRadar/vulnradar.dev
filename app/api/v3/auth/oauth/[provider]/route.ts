@@ -10,6 +10,8 @@
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { resolveAppUrl } from "@/lib/config/runtime-config";
+import { API } from "@/lib/config/client-constants";
+import { FROZEN } from "@/lib/api/frozen-paths";
 import {
   OAUTH_PROVIDERS,
   getOAuthClientId,
@@ -68,8 +70,7 @@ async function linkingSession(
     return {
       refused: NextResponse.json(
         {
-          error:
-            "Use /api/v3/auth/discord?action=connect to link a Discord account.",
+          error: `Use ${API.AUTH.DISCORD_CONNECT} to link a Discord account.`,
         },
         { status: 400 },
       ),
@@ -95,7 +96,7 @@ async function authorizeUrl(
   state: string,
 ): Promise<URL> {
   const baseUrl = await resolveAppUrl(request);
-  const redirectUri = `${baseUrl}/api/v3/auth/oauth/${provider}/callback`;
+  const redirectUri = `${baseUrl}${FROZEN.OAUTH_CALLBACK(provider)}`;
   const providerConfig = OAUTH_PROVIDERS[provider];
 
   const authUrl = new URL(providerConfig.authorizeUrl);

@@ -5,6 +5,7 @@
 import { NextResponse } from "next/server";
 import { randomBytes } from "node:crypto";
 import { resolveAppUrl } from "@/lib/config/runtime-config";
+import { FROZEN } from "@/lib/api/frozen-paths";
 import {
   getStaffOidcConfig,
   getDiscoveryDocument,
@@ -41,7 +42,7 @@ export async function GET(request: Request) {
   const state = signOAuthState("staff-oidc");
   const nonce = randomBytes(16).toString("base64url");
 
-  const redirectUri = `${baseUrl}/api/v3/auth/staff-oidc/callback`;
+  const redirectUri = `${baseUrl}${FROZEN.STAFF_OIDC_CALLBACK}`;
   const authUrl = new URL(doc.authorization_endpoint);
   authUrl.searchParams.set("client_id", config.clientId);
   authUrl.searchParams.set("redirect_uri", redirectUri);

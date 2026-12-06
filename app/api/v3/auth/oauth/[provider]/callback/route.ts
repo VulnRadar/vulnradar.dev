@@ -27,6 +27,7 @@ import {
 } from "@/lib/auth";
 import pool from "@/lib/database/db";
 import { getSetting, resolveAppUrl } from "@/lib/config/runtime-config";
+import { FROZEN } from "@/lib/api/frozen-paths";
 import { storeEmailCode } from "@/lib/auth/email-codes";
 import {
   OAUTH_PROVIDERS,
@@ -167,7 +168,7 @@ export async function GET(
     return NextResponse.redirect(`${baseUrl}/login?error=oauth_invalid_state`);
   }
 
-  const redirectUri = `${baseUrl}/api/v3/auth/oauth/${provider}/callback`;
+  const redirectUri = `${baseUrl}${FROZEN.OAUTH_CALLBACK(provider)}`;
 
   // A path on this origin, so it can only ever be appended to baseUrl. Checked
   // again here because the signature says this server issued the value, not
@@ -585,7 +586,7 @@ async function handleOAuthLink(
     );
   }
 
-  const redirectUri = `${baseUrl}/api/v3/auth/oauth/${provider}/callback`;
+  const redirectUri = `${baseUrl}${FROZEN.OAUTH_CALLBACK(provider)}`;
 
   try {
     const tokens = await exchangeOAuthCode(provider, code, redirectUri);
@@ -755,7 +756,7 @@ async function handleGithubConnect(
     return fail("impersonation_blocked");
   }
 
-  const redirectUri = `${baseUrl}/api/v3/auth/oauth/github/callback`;
+  const redirectUri = `${baseUrl}${FROZEN.OAUTH_CALLBACK("github")}`;
 
   try {
     const token = await exchangeGithubCode({

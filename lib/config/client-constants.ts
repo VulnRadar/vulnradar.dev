@@ -207,8 +207,8 @@ export const ROLE_BADGE_STYLES: Record<string, string> = {
 // The path segment the route files under app/api live in today. It is not a
 // switch: the handlers are directories on disk, not a lookup keyed by this
 // string, so changing CONFIG_API_VERSION points the entries below at paths
-// nothing answers. OPENAPI, VERSION and ACCOUNT_UNSUBSCRIBE are spelled out or
-// taken from FROZEN on purpose and never follow it.
+// nothing answers. OPENAPI, VERSION, BADGE, AVATAR and ACCOUNT_UNSUBSCRIBE are
+// spelled out or taken from FROZEN on purpose and never follow it.
 
 export const API_VERSION = CONFIG_API_VERSION;
 
@@ -398,11 +398,17 @@ export const API = {
    *  one (audited as demote_ai_tag). */
   ADMIN_PROMOTED_TAGS: `/api/${API_VERSION}/admin/engine-feedback/promoted-tags`,
   ADMIN: `/api/${API_VERSION}/admin`,
-  BADGE: `/api/${API_VERSION}/badge`,
+  /** The embed base: badge URLs are pasted into READMEs and sites we cannot
+   *  edit, so it is FROZEN. BADGE_SCANS and BADGE_SITE are session routes and
+   *  follow API_VERSION. */
+  BADGE: FROZEN.BADGE,
   BADGE_SCANS: `/api/${API_VERSION}/badge/scans`,
   /** Create/fetch (POST) or revoke (DELETE) the stable, auto-updating
    *  badge token for one of the caller's own scans' URL. */
   BADGE_SITE: `/api/${API_VERSION}/badge/site`,
+  /** A user's uploaded avatar. Stored in users.avatar_url and cached for a
+   *  year by browsers and CDNs, so it is FROZEN. */
+  AVATAR: (userId: string | number) => FROZEN.AVATAR(segment(userId)),
   DATA_REQUEST: `/api/${API_VERSION}/data-request`,
   /** The link in every email we send. It is printed into mail that is already
    *  in inboxes, so it is FROZEN, never built from API_VERSION. */

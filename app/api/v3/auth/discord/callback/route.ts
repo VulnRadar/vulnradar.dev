@@ -6,6 +6,7 @@ import { getSession, createSession } from "@/lib/auth";
 import pool from "@/lib/database/db";
 import { cookies } from "next/headers";
 import { getSetting, resolveAppUrl } from "@/lib/config/runtime-config";
+import { FROZEN } from "@/lib/api/frozen-paths";
 import {
   DISCORD_TOKEN_TIMEOUT_MS,
   sendDiscordEmail2FACode,
@@ -72,7 +73,7 @@ export async function GET(request: Request) {
   // route.ts's redirect_uri exactly -- Discord's token exchange rejects a
   // mismatch.
   const baseUrl = await resolveAppUrl(request);
-  const redirectUri = `${baseUrl}/api/v3/auth/discord/callback`;
+  const redirectUri = `${baseUrl}${FROZEN.DISCORD_CALLBACK}`;
 
   // Handle errors from Discord
   if (error) {

@@ -5,6 +5,7 @@ import { getStripe } from "./stripe";
 import { REQUIRED_EVENTS } from "./stripe-webhook-events";
 import { getSetting } from "@/lib/config/runtime-config";
 import { runtimeEnvAppUrl } from "@/lib/config/server-app-url";
+import { FROZEN } from "@/lib/api/frozen-paths";
 import { APP_NAME } from "@/lib/config/constants";
 
 type WebhookEvent = Parameters<
@@ -16,13 +17,6 @@ type WebhookEvent = Parameters<
 // can render it instead of keeping a hand-written copy that goes stale. See
 // that file's header.
 export { REQUIRED_EVENTS };
-
-// Cache to avoid repeated API calls
-let webhookSetupPromise: Promise<{
-  success: boolean;
-  webhookId?: string;
-  error?: string;
-}> | null = null;
 
 /**
  * Ensures a webhook endpoint exists for this app instance.
@@ -58,7 +52,7 @@ export async function ensureStripeWebhook(): Promise<{
     return { success: false, error: "NEXT_PUBLIC_APP_URL is not set" };
   }
 
-  const webhookUrl = `${appUrl}/api/v3/webhooks/stripe`;
+  const webhookUrl = `${appUrl}${FROZEN.STRIPE_WEBHOOK}`;
 
   const stripe = getStripe();
   if (!stripe) {
@@ -120,20 +114,4 @@ export async function ensureStripeWebhook(): Promise<{
     console.error("[Stripe Webhook Setup] Error:", message);
     return { success: false, error: message };
   }
-}
-
-/**
- * Cached version of ensureStripeWebhook - only runs once per server instance
- */
-export function ensureStripeWebhookOnce(): Promise<{
-  success: boolean;
-  webhookId?: string;
-  webhookSecret?: string;
-  error?: string;
-  alreadyExists?: boolean;
-}> {
-  if (!webhookSetupPromise) {
-    webhookSetupPromise = ensureStripeWebhook();
-  }
-  return webhookSetupPromise;
 }

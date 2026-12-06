@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { randomBytes } from "node:crypto";
 import { getSession } from "@/lib/auth";
 import { resolveAppUrl } from "@/lib/config/runtime-config";
+import { FROZEN } from "@/lib/api/frozen-paths";
 import {
   signDiscordState,
   parseDiscordAction,
@@ -31,7 +32,7 @@ async function authorizeUrl(
   // APP_URL, then NEXT_PUBLIC_APP_URL as read at runtime, then this
   // request's own origin).
   const baseUrl = await resolveAppUrl(request);
-  const redirectUri = `${baseUrl}/api/v3/auth/discord/callback`;
+  const redirectUri = `${baseUrl}${FROZEN.DISCORD_CALLBACK}`;
 
   const scopes = ["identify", "email", "guilds.join"];
   const discordAuthUrl = new URL("https://discord.com/api/oauth2/authorize");

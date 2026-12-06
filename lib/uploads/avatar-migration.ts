@@ -28,10 +28,14 @@ import { Buffer } from "node:buffer";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import pool from "@/lib/database/db";
+import { FROZEN } from "@/lib/api/frozen-paths";
 import {
   LEGACY_AVATAR_MAX_BYTES,
   validateAvatarDataUrl,
 } from "@/lib/uploads/avatar";
+
+// FROZEN.AVATAR("") is the path with nothing after the slash: the stored-URL prefix.
+const AVATAR_PREFIX = FROZEN.AVATAR("");
 
 const MIME_BY_EXT: Record<string, "image/png" | "image/jpeg"> = {
   png: "image/png",
@@ -84,7 +88,7 @@ async function insertAvatarAndNormalizeUrl(
       [userId, bytes, mime],
     );
     await client.query("UPDATE users SET avatar_url = $1 WHERE id = $2", [
-      `/api/v3/avatar/${userId}?v=${Date.now()}`,
+      `${FROZEN.AVATAR(userId)}?v=${Date.now()}`,
       userId,
     ]);
     await client.query("COMMIT");
@@ -142,7 +146,7 @@ export async function migrateAvatarFilesToDatabase(): Promise<number> {
       );
       const currentUrl = userRow.rows[0]?.avatar_url;
       if (userRow.rows.length === 0) continue;
-      if (!currentUrl || !currentUrl.startsWith("/api/v3/avatar/")) continue;
+      if (!currentUrl || !currentUrl.startsWith(AVATAR_PREFIX)) continue;
 
       const bytes = await readFile(path.join(legacyAvatarDir(), name));
       if (bytes.length === 0 || bytes.length > LEGACY_AVATAR_MAX_BYTES)

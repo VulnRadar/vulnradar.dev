@@ -18,6 +18,7 @@
 
 import { Buffer } from "node:buffer";
 import pool from "@/lib/database/db";
+import { FROZEN } from "@/lib/api/frozen-paths";
 
 /**
  * Whether uploaded avatars can be durably stored. Always true now that
@@ -53,7 +54,7 @@ export async function saveAvatarFile(
            updated_at = NOW()`,
     [userId, bytes, mime],
   );
-  return `/api/v3/avatar/${userId}?v=${Date.now()}`;
+  return `${FROZEN.AVATAR(userId)}?v=${Date.now()}`;
 }
 
 /**

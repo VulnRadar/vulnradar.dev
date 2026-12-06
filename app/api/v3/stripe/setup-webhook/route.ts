@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { ensureStripeWebhook } from "@/lib/billing/stripe-webhook-setup";
+import { FROZEN } from "@/lib/api/frozen-paths";
 import { getSetting } from "@/lib/config/runtime-config";
 import { runtimeEnvAppUrl } from "@/lib/config/server-app-url";
 import { requireAdmin } from "@/lib/auth/authorization";
@@ -105,7 +106,7 @@ export async function GET() {
   const response: Record<string, unknown> = {
     success: true,
     billingEnabled,
-    webhookUrl: `${appUrl}/api/v3/webhooks/stripe`,
+    webhookUrl: `${appUrl}${FROZEN.STRIPE_WEBHOOK}`,
     webhookId: result.webhookId,
     alreadyExists: result.alreadyExists,
     webhookSecretConfigured: false,

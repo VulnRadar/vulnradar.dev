@@ -4,6 +4,7 @@ import { refuseWhileImpersonating } from "@/lib/auth/impersonation-guard";
 import { signOAuthState } from "@/lib/auth/oauth-state";
 import { buildGithubAuthorizeUrl } from "@/lib/github/github-oauth";
 import { resolveAppUrl } from "@/lib/config/runtime-config";
+import { FROZEN } from "@/lib/api/frozen-paths";
 import { ApiResponse } from "@/lib/api/api-utils";
 
 const GITHUB_CLIENT_ID = process.env.GITHUB_CLIENT_ID;
@@ -23,10 +24,6 @@ const GITHUB_CLIENT_ID = process.env.GITHUB_CLIENT_ID;
 // env-only check: that callback route
 // resolves ITS OWN baseUrl the same way, and the two have to agree exactly
 // or GitHub's token exchange rejects the redirect_uri mismatch.
-async function sharedCallbackUrl(request: Request): Promise<string> {
-  const base = await resolveAppUrl(request);
-  return `${base}/api/v3/auth/oauth/github/callback`;
-}
 
 // GET /api/v3/account/github/connect — start the GitHub repo-connect OAuth flow.
 // Separate from any identity-only "Sign in with GitHub" OAuth: this always
@@ -58,7 +55,7 @@ export async function GET(request: Request) {
   });
   const authorizeUrl = buildGithubAuthorizeUrl({
     clientId: GITHUB_CLIENT_ID,
-    redirectUri: await sharedCallbackUrl(request),
+    redirectUri: `${await resolveAppUrl(request)}${FROZEN.OAUTH_CALLBACK("github")}`,
     state,
   });
 
