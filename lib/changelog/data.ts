@@ -142,6 +142,34 @@ interface Release {
 
 const CHANGELOG: Release[] = [
   {
+    version: "3.9.5",
+    date: "December 6, 2026",
+    title: "Dependency Advisories Cleared",
+    highlights: false,
+    summary:
+      "Every dependency is now on its latest version within its current major, and npm audit reports no advisories, including the development tools. Before this, it reported sixteen: one critical, three high and twelve moderate. The app's behavior is unchanged. If you self-host, pull v3.9.5 or rebuild from source. No database migration is needed.",
+    changes: [
+      {
+        icon: Package,
+        label: "Advisories in the Build and Test Tools Are Gone",
+        desc: "cross-spawn (critical), vite, brace-expansion and minimatch (high) and the ESLint, typescript-eslint and Vitest packages (moderate) all moved to versions that carry the fixes. The brace-expansion pins in package.json were the reason that one stayed vulnerable, so they now point at the patched releases. None of these run in production, but they run on every contributor's machine and in CI.",
+        category: "security",
+      },
+      {
+        icon: Package,
+        label: "jsPDF Removed",
+        desc: "jspdf and jspdf-autotable were declared but never imported anywhere, and they were the only thing pulling in dompurify and about 25 other packages. They are gone, along with the dompurify advisory. PDF reports are unaffected, since they never used them.",
+        category: "changed",
+      },
+      {
+        icon: Package,
+        label: "Everything Else Moved Up Within Its Major",
+        desc: "Radix UI, React 19.3, Stripe, the AI SDK, Tailwind, lucide-react, recharts and the rest took their latest minor and patch releases. No major versions changed.",
+        category: "changed",
+      },
+    ],
+  },
+  {
     version: "3.9.4",
     date: "November 29, 2026",
     title: "Sign-In Lock Counts First",

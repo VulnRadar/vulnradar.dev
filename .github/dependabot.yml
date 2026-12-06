@@ -37,8 +37,6 @@ updates:
           - "clsx"
       scanning:
         patterns:
-          - "jspdf"
-          - "jspdf-autotable"
           - "recharts"
           - "cmdk"
           - "embla-carousel-react"
