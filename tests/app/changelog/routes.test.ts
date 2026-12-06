@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { CHANGELOG } from "@/lib/changelog/data";
@@ -11,6 +11,10 @@ import ReleasePage, {
   generateMetadata as releaseMetadataFor,
 } from "@/app/changelog/[version]/page";
 import { CHANGELOG_PAGE_COUNT } from "@/components/changelog/pagination";
+
+vi.mock("next/headers", () => ({
+  headers: async () => new Map([["x-nonce", "test-nonce"]]),
+}));
 
 const params = <T extends object>(value: T) => ({
   params: Promise.resolve(value),
@@ -110,6 +114,17 @@ describe("release permalinks", () => {
   it("renders a known release", async () => {
     const tree = await ReleasePage(params({ version: CHANGELOG[1].version }));
     expect(tree).toBeTruthy();
+  });
+
+  it("gives every release a description a search snippet can hold", async () => {
+    for (const release of CHANGELOG) {
+      const meta = await releaseMetadataFor(
+        params({ version: release.version }),
+      );
+      const length = [...String(meta.description)].length;
+      expect(length, release.version).toBeGreaterThanOrEqual(50);
+      expect(length, release.version).toBeLessThanOrEqual(160);
+    }
   });
 
   it("an unknown version is a 404", async () => {

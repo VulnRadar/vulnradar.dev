@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { APP_NAME, APP_URL } from "@/lib/config/constants";
-import { pageMetadata } from "@/lib/seo/metadata";
+import { clampText, pageMetadata } from "@/lib/seo/metadata";
 import type { Release } from "@/lib/changelog/data";
 import {
   CHANGELOG_PAGE_COUNT,
@@ -53,9 +53,11 @@ export function releaseMetadata(release: Release): Metadata {
   return withFeed(
     pageMetadata({
       title: `${APP_NAME} ${release.version} Release Notes: ${release.title}`,
+      // A summary runs to a thousand characters; a search snippet holds 160.
       description:
-        release.summary ??
-        `What changed in ${APP_NAME} ${release.version}: ${release.changes.length} changes, grouped by type.`,
+        release.summary && release.summary.length >= 50
+          ? clampText(release.summary)
+          : `What changed in ${APP_NAME} ${release.version}: ${release.changes.length} changes, grouped by type.`,
       path: releaseHref(release.version),
       keywords: [
         `${APP_NAME} ${release.version}`,

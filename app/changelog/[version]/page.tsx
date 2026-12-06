@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { headers } from "next/headers";
 import { notFound, permanentRedirect } from "next/navigation";
 import { PublicPageShell } from "@/components/shared/public-page-shell";
+import { BreadcrumbStructuredData } from "@/components/seo/structured-data";
 import { CHANGELOG } from "@/lib/changelog/data";
 import { APP_NAME } from "@/lib/config/client-constants";
 import { ChangelogRelease } from "@/components/changelog/changelog-release";
@@ -37,9 +39,17 @@ export default async function ChangelogReleasePage({ params }: Props) {
   const release = CHANGELOG[index];
   const newer = CHANGELOG[index - 1];
   const older = CHANGELOG[index + 1];
+  const nonce = (await headers()).get("x-nonce") ?? "";
 
   return (
     <PublicPageShell maxWidth="max-w-6xl" padding="py-8 sm:py-10">
+      <BreadcrumbStructuredData
+        items={[
+          { name: "Changelog", path: "/changelog" },
+          { name: release.version, path: releaseHref(release.version) },
+        ]}
+        nonce={nonce}
+      />
       <div className="mx-auto max-w-3xl">
         <header className="mb-8">
           <p className="mb-3 text-sm">
