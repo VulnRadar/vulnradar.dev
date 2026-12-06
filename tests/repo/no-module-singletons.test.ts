@@ -154,8 +154,6 @@ const BASELINE: ReadonlySet<string> = new Set([
   "lib/auth/password-hash.ts::scryptWaiting",
   "lib/auth/staff-oidc.ts::discoveryCache",
   "lib/auth/staff-oidc.ts::jwksClients",
-  "lib/backup/job-store.ts::activeJobId",
-  "lib/backup/job-store.ts::jobs",
   "lib/backup/scheduled-backup-worker.ts::activeBackupTimer",
   "lib/backup/scheduled-backup-worker.ts::activeBootCheck",
   "lib/billing/stripe.ts::stripeInstance",
@@ -227,8 +225,6 @@ const BASELINE: ReadonlySet<string> = new Set([
   "lib/scanner/tls-handshake.ts::inFlight",
   "lib/seo/check-see-also.ts::GROUP_MEMBERS",
   "lib/seo/checks-content.ts::BY_CATEGORY",
-  "lib/updater/job-store.ts::activeJobId",
-  "lib/updater/job-store.ts::jobs",
   "lib/updater/release-summary.ts::cached",
 ]);
 
