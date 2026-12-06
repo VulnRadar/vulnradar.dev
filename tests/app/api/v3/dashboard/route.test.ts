@@ -147,6 +147,20 @@ describe("GET /api/v3/dashboard", () => {
     }
   });
 
+  it("leaves repo scans out of every query the widgets read", async () => {
+    // History and Assets filter scan_type = 'github' out, so the widgets that
+    // link to them must too. The behaviour against rows is in
+    // tests/integration/dashboard-queries.test.ts; this pins the predicate in
+    // each of the four statements, with the NULL arm that keeps older rows.
+    await GET();
+
+    const sqls = mockQuery.mock.calls.map(([sql]) => String(sql));
+    expect(sqls).toHaveLength(4);
+    for (const sql of sqls) {
+      expect(sql).toContain("(scan_type IS NULL OR scan_type != 'github')");
+    }
+  });
+
   it("returns the aggregated dashboard payload", async () => {
     const res = await GET();
     const json = await res.json();

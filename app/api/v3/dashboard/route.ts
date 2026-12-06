@@ -8,6 +8,14 @@ import {
   withPublicErrorMessage,
 } from "@/lib/history/list-row";
 
+// Repo scans have their own history at /repos, and the History and Assets lists
+// leave them out (buildHistoryFilter in lib/history/list-filter.ts). Every
+// widget below reads scan_history, so each query carries the same exclusion:
+// without it the totals, the recent list and the posture numbers counted scans
+// that the History page they link to does not show. Unaliased, so it reads the
+// same in the plain queries and in the joined one (days has no scan_type).
+const EXCLUDE_REPO_SCANS = "(scan_type IS NULL OR scan_type != 'github')";
+
 export const GET = withErrorHandling(async () => {
   const session = await getSession();
   if (!session) {
@@ -31,7 +39,8 @@ export const GET = withErrorHandling(async () => {
     await Promise.all([
       pool.query(
         `WITH base AS (
-         SELECT url, source FROM scan_history WHERE user_id = $1
+         SELECT url, source FROM scan_history
+         WHERE user_id = $1 AND ${EXCLUDE_REPO_SCANS}
        )
        SELECT
          (SELECT disabled_at FROM users WHERE id = $1) AS disabled_at,
@@ -60,7 +69,7 @@ export const GET = withErrorHandling(async () => {
         // "clean".
         `SELECT public_id AS id, url, summary, findings_count, duration, scanned_at, source, status, error_message,
               ${incompleteFlagSql("result_meta")} AS incomplete
-       FROM scan_history WHERE user_id = $1
+       FROM scan_history WHERE user_id = $1 AND ${EXCLUDE_REPO_SCANS}
        ORDER BY scanned_at DESC LIMIT $2`,
         [userId, widgetLimit],
       ),
@@ -94,7 +103,7 @@ export const GET = withErrorHandling(async () => {
         `WITH latest_per_target AS (
          SELECT DISTINCT ON (url) url, summary, findings
          FROM scan_history
-         WHERE user_id = $1 AND status = 'completed'
+         WHERE user_id = $1 AND status = 'completed' AND ${EXCLUDE_REPO_SCANS}
          ORDER BY url, scanned_at DESC
        ),
        top_findings AS (
@@ -139,6 +148,7 @@ export const GET = withErrorHandling(async () => {
       FROM days
       LEFT JOIN scan_history sh
         ON sh.user_id = $1
+       AND ${EXCLUDE_REPO_SCANS}
        AND sh.scanned_at >= days.day
        AND sh.scanned_at < days.day + INTERVAL '1 day'
       GROUP BY days.day
