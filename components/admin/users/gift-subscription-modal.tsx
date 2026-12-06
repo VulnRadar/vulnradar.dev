@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/dialog";
 import { getPaidPlans } from "@/lib/billing/catalog";
 import { useNow } from "@/lib/ui/clock";
+import { formatDate } from "@/lib/ui/format-date";
 import {
   giftEndDateInputValue,
   giftEndDateIsPast,
@@ -96,7 +97,7 @@ export function GiftSubscriptionModal({
               </DialogTitle>
               <DialogDescription>
                 {existingGift
-                  ? `Active until ${new Date(existingGift.end_date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}`
+                  ? `Active until ${formatDate(existingGift.end_date)}`
                   : "Grant temporary premium access"}
               </DialogDescription>
             </div>

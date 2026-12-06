@@ -29,6 +29,7 @@ import {
 } from "@/components/ui/table";
 import { PaginationControl } from "@/components/ui/pagination-control";
 import { cn } from "@/lib/ui/utils";
+import { formatDate, formatMonthDay } from "@/lib/ui/format-date";
 import { plural, pluralize } from "@/lib/ui/plural";
 import { PLANS, getPlanById } from "@/lib/billing/catalog";
 import { staffRolesByRank } from "@/lib/admin/staff-roles";
@@ -530,11 +531,7 @@ export function UsersTab({
                           </div>
                         </TableCell>
                         <TableCell className="px-4 py-4 text-xs text-muted-foreground whitespace-nowrap font-mono tabular-nums">
-                          {new Date(u.created_at).toLocaleDateString("en-US", {
-                            month: "short",
-                            day: "numeric",
-                            year: "numeric",
-                          })}
+                          {formatDate(u.created_at)}
                         </TableCell>
                         <TableCell className="px-5 py-4">
                           {/* Visible at rest. It used to be opacity-0 until
@@ -665,10 +662,7 @@ export function UsersTab({
                     </span>
                     <span aria-hidden="true">&middot;</span>
                     <span className="font-mono tabular-nums">
-                      {new Date(u.created_at).toLocaleDateString("en-US", {
-                        month: "short",
-                        day: "numeric",
-                      })}
+                      {formatMonthDay(u.created_at)}
                     </span>
                     {u.totp_enabled && (
                       <>

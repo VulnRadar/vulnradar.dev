@@ -59,6 +59,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/ui/utils";
+import { formatDate, formatMonthDay } from "@/lib/ui/format-date";
 import { pluralize } from "@/lib/ui/plural";
 import {
   STAFF_ROLE_LABELS,
@@ -836,14 +837,7 @@ export function UserDetailPanel({
                     },
                     {
                       label: "Joined",
-                      value: new Date(u.created_at).toLocaleDateString(
-                        "en-US",
-                        {
-                          month: "short",
-                          day: "numeric",
-                          year: "numeric",
-                        },
-                      ),
+                      value: formatDate(u.created_at),
                       icon: Clock,
                       tone: "muted",
                     },
@@ -2476,7 +2470,7 @@ export function UserDetailPanel({
                         acting={acting}
                         icon={CrownIcon}
                         label="Edit Gift Subscription"
-                        description={`${getPlanById(u.gifted_plan)?.name || u.gifted_plan} · expires ${new Date(u.gift_end_date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}`}
+                        description={`${getPlanById(u.gifted_plan)?.name || u.gifted_plan} · expires ${formatDate(u.gift_end_date)}`}
                         color="text-primary"
                         bg="bg-primary/10"
                         loading={
@@ -2523,7 +2517,7 @@ export function UserDetailPanel({
                       queueSupportAction(
                         "gift_subscription",
                         "Gift Subscription",
-                        `Gift ${getPlanById(plan)?.name || plan} plan to ${u.name || u.email} until ${new Date(endDate).toLocaleDateString()}`,
+                        `Gift ${getPlanById(plan)?.name || plan} plan to ${u.name || u.email} until ${formatDate(endDate)}`,
                         "default",
                         { giftPlan: plan, giftEndDate: endDate },
                       );
@@ -2812,13 +2806,7 @@ export function UserDetailPanel({
                             </div>
                           </div>
                           <span className="text-[11px] text-muted-foreground shrink-0">
-                            {new Date(scan.scanned_at).toLocaleDateString(
-                              "en-US",
-                              {
-                                month: "short",
-                                day: "numeric",
-                              },
-                            )}
+                            {formatMonthDay(scan.scanned_at)}
                           </span>
                         </Link>
                       );
@@ -3031,11 +3019,7 @@ export function UserDetailPanel({
                           </p>
                         </div>
                         <span className="text-[11px] text-muted-foreground shrink-0">
-                          expires{" "}
-                          {new Date(session.expires_at).toLocaleDateString(
-                            "en-US",
-                            { month: "short", day: "numeric" },
-                          )}
+                          expires {formatMonthDay(session.expires_at)}
                         </span>
                       </div>
                     ))}

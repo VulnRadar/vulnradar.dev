@@ -54,14 +54,7 @@ export function getDomain(url: string) {
 
 // Canonical absolute-date formatter (see lib/ui/format-date.ts). Used to be a
 // local copy here that had drifted from the app's other eight.
-export { formatDate } from "@/lib/ui/format-date";
-
-export function formatTime(d: string) {
-  return new Date(d).toLocaleTimeString("en-US", {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
+export { formatDate, formatTime } from "@/lib/ui/format-date";
 
 // Canonical relative-time formatter (see lib/ui/relative-time.ts) -- fixes the
 // old "0m ago" (no "just now" guard) this local copy produced.

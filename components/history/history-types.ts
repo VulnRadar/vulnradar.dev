@@ -117,15 +117,8 @@ export const PARTIAL_SCAN_HINT =
 // Canonical relative-time formatter (see lib/ui/relative-time.ts).
 export { formatRelativeTime } from "@/lib/ui/relative-time";
 
-export function formatDate(dateStr: string) {
-  return new Date(dateStr).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
+// A history row shows date and time; an invalid date reads "Unknown date".
+export { formatDateTime as formatDate } from "@/lib/ui/format-date";
 
 /**
  * Whether a scan happened inside the last day, which is what the history row

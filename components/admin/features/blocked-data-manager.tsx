@@ -43,6 +43,7 @@ import {
   StatusPill,
 } from "@/components/admin/shared";
 import { cn } from "@/lib/ui/utils";
+import { formatDate } from "@/lib/ui/format-date";
 import { plural, pluralize } from "@/lib/ui/plural";
 import { API } from "@/lib/config/client-constants";
 import { ListSearchInput } from "@/components/shared/list-filter-bar";
@@ -126,13 +127,6 @@ export function scanListFootnote(matches: ScanMatches): string {
  * read it, unlike the six sibling admin panels.
  */
 function MatchingScansList({ scans }: { scans: MatchingScan[] }) {
-  const formatDate = (iso: string) =>
-    new Date(iso).toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-    });
-
   return (
     <>
       <div className="hidden md:block">

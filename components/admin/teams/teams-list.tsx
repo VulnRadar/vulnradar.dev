@@ -14,6 +14,7 @@ import {
   TableCell,
 } from "@/components/ui/table";
 import { cn } from "@/lib/ui/utils";
+import { formatDate, formatMonthDay } from "@/lib/ui/format-date";
 import { pluralize } from "@/lib/ui/plural";
 import { ROLE_COLORS } from "@/components/teams/teams-types";
 import { PaginationControl } from "@/components/ui/pagination-control";
@@ -443,14 +444,7 @@ export function TeamsList({
                               </Badge>
                             </TableCell>
                             <TableCell className="px-4 py-4 text-sm text-muted-foreground whitespace-nowrap tabular-nums">
-                              {new Date(team.created_at).toLocaleDateString(
-                                "en-US",
-                                {
-                                  month: "short",
-                                  day: "numeric",
-                                  year: "numeric",
-                                },
-                              )}
+                              {formatDate(team.created_at)}
                             </TableCell>
                             <TableCell className="px-5 py-4">
                               <div className="flex items-center gap-1 justify-end">
@@ -571,11 +565,7 @@ export function TeamsList({
                       </div>
                       <div className="flex items-center gap-3 text-xs text-muted-foreground mb-3">
                         <span className="tabular-nums">
-                          Created{" "}
-                          {new Date(team.created_at).toLocaleDateString(
-                            "en-US",
-                            { month: "short", day: "numeric" },
-                          )}
+                          Created {formatMonthDay(team.created_at)}
                         </span>
                       </div>
                       <div className="flex items-center gap-2">

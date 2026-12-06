@@ -37,6 +37,7 @@ import {
   TableCell,
 } from "@/components/ui/table";
 import { cn } from "@/lib/ui/utils";
+import { formatDate, formatDateTime } from "@/lib/ui/format-date";
 import {
   PaginationControl,
   usePagination,
@@ -233,11 +234,7 @@ function inviteExpiry(
   if (Number.isNaN(ms)) return { state: "ok", label: "No expiry on record" };
   const remaining = ms - Date.now();
   if (remaining <= 0) return { state: "expired", label: "Expired" };
-  const date = new Date(ms).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
+  const date = formatDate(new Date(ms));
   if (remaining <= INVITE_EXPIRING_SOON_MS) {
     const hours = Math.max(1, Math.round(remaining / (60 * 60 * 1000)));
     return { state: "soon", label: `Expires in ${hours}h` };
@@ -708,14 +705,7 @@ export function StaffList({
                       Account created
                     </p>
                     <p className="text-sm">
-                      {new Date(selectedAdmin.created_at).toLocaleDateString(
-                        "en-US",
-                        {
-                          month: "long",
-                          day: "numeric",
-                          year: "numeric",
-                        },
-                      )}
+                      {formatDate(selectedAdmin.created_at)}
                     </p>
                   </div>
                 </div>
@@ -780,14 +770,7 @@ export function StaffList({
                         Last Session Created
                       </p>
                       <p className="text-sm">
-                        {new Date(
-                          selectedAdmin.last_session_created,
-                        ).toLocaleString("en-US", {
-                          month: "short",
-                          day: "numeric",
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        })}
+                        {formatDateTime(selectedAdmin.last_session_created)}
                       </p>
                     </div>
                   </div>
@@ -827,15 +810,7 @@ export function StaffList({
                 <div className="flex items-center gap-3">
                   <ActionBadge action={selectedAdmin.last_action_type || ""} />
                   <span className="text-sm text-muted-foreground">
-                    {new Date(selectedAdmin.last_admin_action).toLocaleString(
-                      "en-US",
-                      {
-                        month: "short",
-                        day: "numeric",
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      },
-                    )}
+                    {formatDateTime(selectedAdmin.last_admin_action)}
                   </span>
                 </div>
               </div>
@@ -1388,14 +1363,7 @@ export function StaffList({
                                 </div>
                               </TableCell>
                               <TableCell className="px-4 py-4 text-sm text-muted-foreground whitespace-nowrap tabular-nums">
-                                {new Date(admin.created_at).toLocaleDateString(
-                                  "en-US",
-                                  {
-                                    month: "short",
-                                    day: "numeric",
-                                    year: "numeric",
-                                  },
-                                )}
+                                {formatDate(admin.created_at)}
                               </TableCell>
                               <TableCell className="px-5 py-4">
                                 <div className="flex items-center justify-end">

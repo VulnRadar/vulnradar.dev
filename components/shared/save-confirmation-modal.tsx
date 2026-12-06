@@ -29,6 +29,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/ui/utils";
 import { transitions } from "@/lib/ui/animations";
+import { formatDateTime } from "@/lib/ui/format-date";
 
 export interface ChangeItem {
   field: string;
@@ -341,15 +342,7 @@ export function SaveConfirmationModal({
             {openedAt && (
               <div className="flex items-center gap-2 text-xs text-muted-foreground">
                 <Clock className="h-3 w-3" aria-hidden="true" />
-                <span>
-                  {openedAt.toLocaleDateString("en-US", {
-                    weekday: "short",
-                    month: "short",
-                    day: "numeric",
-                    hour: "numeric",
-                    minute: "2-digit",
-                  })}
-                </span>
+                <span>{formatDateTime(openedAt)}</span>
               </div>
             )}
 

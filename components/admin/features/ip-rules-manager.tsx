@@ -47,6 +47,11 @@ import {
 } from "@/components/admin/shared";
 import { ModalShell } from "@/components/ui/modal-shell";
 import { cn } from "@/lib/ui/utils";
+import {
+  formatDate,
+  formatDateTime,
+  formatMonthDay,
+} from "@/lib/ui/format-date";
 import { pluralize } from "@/lib/ui/plural";
 import { API } from "@/lib/config/client-constants";
 import { useConfirm } from "@/components/shared/use-confirm";
@@ -91,11 +96,7 @@ function ruleExpiry(expiresAt?: string): {
   const ms = new Date(expiresAt).getTime();
   if (Number.isNaN(ms)) return { state: "none", label: "Never" };
   const remaining = ms - Date.now();
-  const date = new Date(ms).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
+  const date = formatDate(new Date(ms));
   if (remaining <= 0) return { state: "expired", label: "Expired" };
   if (remaining <= EXPIRING_SOON_MS) {
     const hours = Math.max(1, Math.round(remaining / (60 * 60 * 1000)));
@@ -495,10 +496,7 @@ export function IPRulesManager() {
                 </div>
                 <div className="p-2 rounded-lg bg-muted/30 border border-border/50">
                   <p className="text-xs text-muted-foreground tabular-nums">
-                    {new Date(selectedRule.created_at).toLocaleDateString(
-                      "en-US",
-                      { month: "short", day: "numeric", year: "numeric" },
-                    )}
+                    {formatDate(selectedRule.created_at)}
                   </p>
                   <p className="text-[11px] text-muted-foreground">Created</p>
                 </div>
@@ -571,15 +569,7 @@ export function IPRulesManager() {
                     </p>
                   );
                 }
-                const stamp = new Date(
-                  selectedRule.expires_at as string,
-                ).toLocaleString("en-US", {
-                  month: "short",
-                  day: "numeric",
-                  year: "numeric",
-                  hour: "2-digit",
-                  minute: "2-digit",
-                });
+                const stamp = formatDateTime(selectedRule.expires_at as string);
                 if (expiresIn.state === "ok") {
                   return (
                     <p className="text-sm text-foreground tabular-nums">
@@ -1033,14 +1023,7 @@ export function IPRulesManager() {
                                 </span>
                               </TableCell>
                               <TableCell className="px-4 py-2.5 text-sm text-muted-foreground whitespace-nowrap tabular-nums">
-                                {new Date(rule.created_at).toLocaleDateString(
-                                  "en-US",
-                                  {
-                                    month: "short",
-                                    day: "numeric",
-                                    year: "numeric",
-                                  },
-                                )}
+                                {formatDate(rule.created_at)}
                               </TableCell>
                               <TableCell className="px-4 py-2.5 whitespace-nowrap">
                                 {expiresIn.state === "expired" ||
@@ -1203,10 +1186,7 @@ export function IPRulesManager() {
                               &middot;
                             </span>
                             <span className="tabular-nums">
-                              {new Date(rule.created_at).toLocaleDateString(
-                                "en-US",
-                                { month: "short", day: "numeric" },
-                              )}
+                              {formatMonthDay(rule.created_at)}
                             </span>
                             {(expiresIn.state === "expired" ||
                               expiresIn.state === "soon") && (
