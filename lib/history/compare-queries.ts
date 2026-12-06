@@ -44,7 +44,8 @@ export const COMPARE_SCAN_ROWS_SQL = `
 /**
  * The scan before one the caller is viewing: the newest COMPLETED scan of the
  * same exact URL (every stored spelling of it) that is older than it. Same
- * rule as lib/scanner/previous-scan.ts, which the regression alert uses, plus
+ * rule as lib/scanner/previous-scan.ts, which the regression alert uses (so a
+ * crawl's per-page rows are never the previous scan), plus
  * the "older than" bound that one does not need because it only ever runs for
  * a scan that has just finished.
  *
@@ -53,7 +54,7 @@ export const COMPARE_SCAN_ROWS_SQL = `
 export const PREVIOUS_COMPLETED_SCAN_SQL = `
   SELECT id, public_id FROM scan_history
   WHERE user_id = $1 AND url = ANY($2::text[]) AND status = 'completed'
-    AND (scanned_at, id) < ($3::timestamptz, $4::int)
+    AND crawl_parent_id IS NULL AND (scanned_at, id) < ($3::timestamptz, $4::int)
   ORDER BY scanned_at DESC, id DESC
   LIMIT 1`;
 

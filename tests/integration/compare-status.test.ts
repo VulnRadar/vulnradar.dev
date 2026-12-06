@@ -40,6 +40,7 @@ interface Fixture {
   incomplete?: boolean;
   scanType?: string | null;
   findings?: object[];
+  crawlParentId?: number;
 }
 
 async function insertScan(
@@ -50,8 +51,8 @@ async function insertScan(
   const { rows } = await pool.query<{ id: number; public_id: string }>(
     `INSERT INTO scan_history
        (user_id, url, status, started_at, scanned_at, scan_type, summary,
-        findings, findings_count, duration, result_meta)
-     VALUES ($1, $2, $3, $4, $4, $5, '{}'::jsonb, $6::jsonb, $7, 1, $8::jsonb)
+        findings, findings_count, duration, result_meta, crawl_parent_id)
+     VALUES ($1, $2, $3, $4, $4, $5, '{}'::jsonb, $6::jsonb, $7, 1, $8::jsonb, $9)
      RETURNING id, public_id`,
     [
       userId,
@@ -62,6 +63,7 @@ async function insertScan(
       JSON.stringify(findings),
       findings.length,
       JSON.stringify(s.incomplete ? { incomplete: ["tls"] } : {}),
+      s.crawlParentId ?? null,
     ],
   );
   return { id: rows[0].id, publicId: rows[0].public_id };
@@ -163,6 +165,39 @@ describeIntegration("compare status", () => {
     expect(body.scanA.id).toBe(previous.id);
     expect(body.scanB.id).toBe(viewed.id);
     expect(body.scanA.id).not.toBe(oldest.id);
+  });
+
+  it("never picks a crawl's per-page row as the previous scan", async () => {
+    const url = `https://${unique("crawlprev")}.test/`;
+    const crawlOne = await insertScan(owner.id, {
+      url,
+      scannedAt: "2026-03-01T00:00:00Z",
+    });
+    // Same instant as the tracker and a higher id: what ORDER BY would pick.
+    await insertScan(owner.id, {
+      url,
+      scannedAt: "2026-03-01T00:00:00Z",
+      crawlParentId: crawlOne.id,
+    });
+    const crawlTwo = await insertScan(owner.id, {
+      url,
+      scannedAt: "2026-03-02T00:00:00Z",
+    });
+    await insertScan(owner.id, {
+      url,
+      scannedAt: "2026-03-02T00:00:00Z",
+      crawlParentId: crawlTwo.id,
+    });
+    const single = await insertScan(owner.id, {
+      url,
+      scannedAt: "2026-03-03T00:00:00Z",
+    });
+    caller.current = { userId: owner.id };
+
+    const afterCrawl = await (await compare(null, crawlTwo.publicId)).json();
+    expect(afterCrawl.scanA.id).toBe(crawlOne.id);
+    const afterSingle = await (await compare(null, single.publicId)).json();
+    expect(afterSingle.scanA.id).toBe(crawlTwo.id);
   });
 
   it("never reads another account's scan as the previous one", async () => {
