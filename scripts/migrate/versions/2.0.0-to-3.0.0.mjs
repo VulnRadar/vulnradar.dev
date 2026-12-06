@@ -948,8 +948,10 @@ export const upgrade = {
     "system_error_logs, the SMTP delivery columns on email_logs, " +
     "last_success_at / last_failure_at / last_error on " +
     "worker_failure_state, assigned_to on support_tickets, " +
-    "last_used_api_version and last_used_client on api_keys, and the " +
-    "ai_chat_events and ai_message_feedback tables.",
+    "last_used_api_version and last_used_client on api_keys, the audit " +
+    "event columns (actor_kind, subsystem, severity, actor_label, " +
+    "target_type, target_ref, request_id, metadata) and their indexes on " +
+    "admin_audit_log, and the ai_chat_events and ai_message_feedback tables.",
 
   addTables: [
     { name: "ai_conversations", sql: V3_NEW_TABLES.ai_conversations },
@@ -1548,6 +1550,36 @@ export const upgrade = {
       column: "last_used_client",
       definition: "VARCHAR(64)",
     },
+    // The audit log as an event log: who acted when no account did, how much
+    // it matters, a non-user target, the request and the structured detail.
+    {
+      table: "admin_audit_log",
+      column: "actor_kind",
+      definition: "TEXT NOT NULL DEFAULT 'staff'",
+    },
+    { table: "admin_audit_log", column: "subsystem", definition: "TEXT" },
+    {
+      table: "admin_audit_log",
+      column: "severity",
+      definition: "TEXT NOT NULL DEFAULT 'info'",
+    },
+    {
+      table: "admin_audit_log",
+      column: "actor_label",
+      definition: "VARCHAR(120)",
+    },
+    { table: "admin_audit_log", column: "target_type", definition: "TEXT" },
+    {
+      table: "admin_audit_log",
+      column: "target_ref",
+      definition: "VARCHAR(120)",
+    },
+    {
+      table: "admin_audit_log",
+      column: "request_id",
+      definition: "VARCHAR(64)",
+    },
+    { table: "admin_audit_log", column: "metadata", definition: "JSONB" },
     // ── 4.0.0 columns, each matching its boot step in the "4.0.0 COLUMNS"
     // block of lib/database/schema/02-features.mjs, which has the reasons.
     // An email change waiting for the new address to be confirmed.
@@ -2151,6 +2183,28 @@ export const upgrade = {
       columns: "assigned_to, last_message_at DESC",
       where: "assigned_to IS NOT NULL",
     },
+    {
+      name: "idx_admin_audit_action_created",
+      table: "admin_audit_log",
+      columns: "action, created_at DESC",
+    },
+    {
+      name: "idx_admin_audit_kind_created",
+      table: "admin_audit_log",
+      columns: "actor_kind, created_at DESC",
+    },
+    {
+      name: "idx_admin_audit_attention",
+      table: "admin_audit_log",
+      columns: "created_at DESC",
+      where: "severity <> 'info'",
+    },
+    {
+      name: "idx_admin_audit_request_id",
+      table: "admin_audit_log",
+      columns: "request_id",
+      where: "request_id IS NOT NULL",
+    },
     // 4.0.0: the per-kind AI usage key, and the crawl page rows' parent.
     // Plain builds here: the migrator runs in one transaction, which
     // CONCURRENTLY cannot. The boot builds the scan_history one
@@ -2518,7 +2572,9 @@ export const downgrade = {
     "AI call again until re-promoted. Also DELETES every AI chat event " +
     "and every thumbs up or down on an AI reply (ai_chat_events, " +
     "ai_message_feedback), every scan's failure_kind, and the API version " +
-    "and client each key was last used with. Also DELETES a pending email " +
+    "and client each key was last used with. Also DELETES what kind of " +
+    "actor wrote each audit row, its severity, non-user target, request " +
+    "id and structured detail (the rows themselves survive). Also DELETES a pending email " +
     "change, each schedule's last outcome and stored scan settings, each " +
     "webhook's event filter and failure streak, the link from a crawl's " +
     "page rows to the crawl, every API key expiry, and what a mailed code " +
@@ -2667,6 +2723,14 @@ export const downgrade = {
     { table: "email_verification_tokens", column: "email" },
     { table: "api_keys", column: "last_used_api_version" },
     { table: "api_keys", column: "last_used_client" },
+    { table: "admin_audit_log", column: "actor_kind" },
+    { table: "admin_audit_log", column: "subsystem" },
+    { table: "admin_audit_log", column: "severity" },
+    { table: "admin_audit_log", column: "actor_label" },
+    { table: "admin_audit_log", column: "target_type" },
+    { table: "admin_audit_log", column: "target_ref" },
+    { table: "admin_audit_log", column: "request_id" },
+    { table: "admin_audit_log", column: "metadata" },
     // The 4.0.0 columns. ai_usage.kind and the scan_finding_feedback columns
     // go with their tables in dropTables above; the two new indexes go with
     // their table and column.
@@ -2855,6 +2919,14 @@ export const downgrade = {
     // The others name status or is_public in their predicate and go with those
     // columns.
     "idx_scan_history_user_shared",
+    // The audit event indexes. Only the first survives the column drops
+    // above (action and created_at exist at v2.0.0); the other three go with
+    // actor_kind, severity and request_id, and are listed for the same
+    // belt-and-suspenders reason as the scan_history ones.
+    "idx_admin_audit_action_created",
+    "idx_admin_audit_kind_created",
+    "idx_admin_audit_attention",
+    "idx_admin_audit_request_id",
   ],
 
   dataUpdates: [
