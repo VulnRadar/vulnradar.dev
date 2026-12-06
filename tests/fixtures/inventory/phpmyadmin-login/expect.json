@@ -1,0 +1,15 @@
+{
+  "kind": "synthetic",
+  "capturedAt": "2026-12-05",
+  "url": "https://example.test/pma/index.php",
+  "must": [
+    {
+      "name": "phpMyAdmin",
+      "minConfidence": 99,
+      "version": "5.2.1",
+      "versionKind": "exact"
+    },
+    { "name": "PHP", "minConfidence": 90 }
+  ],
+  "mustNot": ["WordPress", "cPanel"]
+}

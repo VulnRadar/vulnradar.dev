@@ -1,0 +1,16 @@
+{
+  "kind": "real",
+  "capturedAt": "2026-10-31",
+  "url": "https://example.test/",
+  "must": [
+    {
+      "name": "Paymenter",
+      "minConfidence": 95
+    },
+    {
+      "name": "Laravel",
+      "minConfidence": 95
+    }
+  ],
+  "mustNot": ["WordPress", "Pterodactyl"]
+}

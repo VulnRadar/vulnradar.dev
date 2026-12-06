@@ -1,0 +1,12 @@
+{
+  "kind": "real",
+  "capturedAt": "2026-10-31",
+  "url": "https://example.test/client/login/",
+  "must": [
+    {
+      "name": "Blesta",
+      "minConfidence": 95
+    }
+  ],
+  "mustNot": ["WordPress", "FOSSBilling"]
+}

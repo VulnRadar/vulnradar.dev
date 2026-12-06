@@ -1,0 +1,12 @@
+{
+  "kind": "real",
+  "capturedAt": "2026-10-31",
+  "url": "https://example.test/",
+  "must": [
+    {
+      "name": "DirectAdmin",
+      "minConfidence": 90
+    }
+  ],
+  "mustNot": ["cPanel", "Plesk"]
+}

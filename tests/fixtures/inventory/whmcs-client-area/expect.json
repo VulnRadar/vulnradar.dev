@@ -1,0 +1,10 @@
+{
+  "kind": "synthetic",
+  "capturedAt": "2026-12-05",
+  "url": "https://example.test/clientarea.php",
+  "must": [
+    { "name": "WHMCS", "minConfidence": 90 },
+    { "name": "PHP", "minConfidence": 90 }
+  ],
+  "mustNot": ["WordPress", "Paymenter", "Blesta"]
+}

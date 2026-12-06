@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en" >
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx">
+    <title>
+        Paymenter Demo
+            </title>
+    <!-- Livewire Styles --><style >[wire\:loading][wire\:loading], [wire\:loading\.delay][wire\:loading\.delay], [wire\:loading\.list-item][wire\:loading\.list-item], [wire\:loading\.inline-block][wire\:loading\.inline-block], [wire\:loading\.inline][wire\:loading\.inline], [wire\:loading\.block][wire\:loading\.block], [wire\:loading\.flex][wire\:loading\.flex], [wire\:loading\.table][wire\:loading\.table], [wire\:loading\.grid][wire\:loading\.grid], [wire\:loading\.inline-flex][wire\:loading\.inline-flex] {display: none;}[wire\:loading\.delay\.none][wire\:loading\.delay\.none], [wire\:loading\.delay\.shortest][wire\:loading\.delay\.shortest], [wire\:loading\.delay\.shorter][wire\:loading\.delay\.shorter], [wire\:loading\.delay\.short][wire\:loading\.delay\.short], [wire\:loading\.delay\.default][wire\:loading\.delay\.default], [wire\:loading\.delay\.long][wire\:loading\.delay\.long], [wire\:loading\.delay\.longer][wire\:loading\.delay\.longer], [wire\:loading\.delay\.longest][wire\:loading\.delay\.longest] {display: none;}[wire\:offline][wire\:offline] {display: none;}[wire\:dirty]:not(textarea):not(input):not(select) {display: none;}:root {--livewire-progress-bar-color: hsl(var(--color-primary));}[x-cloak] {display: none !important;}[wire\:cloak] {display: none !important;}dialog#livewire-error::backdrop {background-color: rgba(0, 0, 0, .6);}</style>
+    <link rel="preload" as="style" href="https://example.test/default/assets/app-DLmerl0m.css" /><link rel="modulepreload" as="script" href="https://example.test/default/assets/app-DrFVYw7T.js" /><link rel="stylesheet" href="https://example.test/default/assets/app-DLmerl0m.css" data-navigate-track="reload" /><script type="module" src="https://example.test/default/assets/app-DrFVYw7T.js" data-navigate-track="reload"></script>    <style>
+    :root {
+        /* Branding Colors (Light) */
+        --color-primary: 229 100% 64%;
+        --color-secondary: #5270FD;
+
+        /* Neutral Colors - Borders, Accents... (Light) */
+        --color-neutral: 220 25% 85%;
+
+        /* Text Colors (Light) */
+        --color-base: 0 0% 0%;
+        --color-muted: 220 28% 25%;
+        --color-inverted: 100 100% 100%;
+
+        /* State Colors */
+        --color-success: 142 71% 45%;
+        --color-error: 0 75% 60%;
+        --color-warning: 25 95% 53%;
+        --color-inactive: 0 0% 63%;
+        --color-info: 210 100% 60%;
+
+        /* Background Colors (Light) */
+        --color-background: 100 100% 100%;
+        --color-background-secondary: 0 0% 97%;
+    }
+
+    .dark {
+        /* Branding Colors (Dark) */
+        --color-primary: 229 100% 64%;
+        --color-secondary: 237 33% 60%;
+
+        /* Neutral Colors - Borders, Accents... (Dark) */
+        --color-neutral: 0 0% 7%;
+
+        /* Text Colors (Dark) */
+        --color-base: 100 100% 100%;
+        --color-muted: 220 28% 25%;
+        --color-inverted: 220 14% 60%;
+
+        /* Background Colors (Dark) */
+        --color-background: 240 18% 9%;
+        --color-background-secondary: 240 13% 11%;
+    }
+</style>
+                
+    <meta name="theme-color" content="hsl(229, 100%, 64%)">
+
+    
+</head>
+<body>
+ {
+                this.systemDark = e.matches;
+            });
+        },
+        get isDark() {
+            return this.theme === 'dark' || (this.theme === 'system' && this.systemDark);
+        }
+    }"
+    :class="{'dark': isDark}"
+>
+    
+    <nav class="w-full px-4 lg:px-8 bg-background-secondary border-b border-neutral md:h-16 flex md:flex-row flex-col justify-between fixed top-0 z-20">
+    <div
+        x-data="{ 
+            slideOverOpen: false,
+            hasAside: !!document.getElementById('main-aside')
+        }"
+        x-init="$watch('slideOverOpen', value => { document.documentElement.style.overflow = value ? 'hidden' : '' })"
+        class="relative z-50 w-full h-auto">
+        <div
+            class="flex flex-row items-center justify-between h-16"
+            :class="hasAside ? 'w-full' : 'container'">
+
+            <div class="flex flex-row items-center">
+                <a href="https://example.test" class="flex flex-row items-center h-10 gap-2" wire:navigate>
+                    <img src="/storage/logo.webp" alt="Paymenter Demo" class="w-auto inline-block h-8">
+                                        <span class="text-xl font-bold leading-none flex items-center">Paymenter Demo</span>
+                                    </a>
+                <div class="md:flex hidden flex-row ml-6">
+                                                            <a href="https://example.test" class="flex flex-row items-center p-3 gap-2 text-sm font-semibold text-wrap text-base hover:text-base/80 flex items-center p-3"  wire:navigate >
+    Home
+</a>                                        
+                                                            <div class="relative">
+                        <div class="relative" x-data="{ open: false, adjustWidth: 0 }" x-init="$watch('open', value => {
+    if (value) {
+        adjustWidth = 0; // Reset adjustWidth when opening
+        $nextTick(() => {
+            let dropdown = $refs.dropdown;
+            let rect = dropdown.getBoundingClientRect();
+            let wi
+<script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script>
+<script  data-navigate-once="true">window.livewireScriptConfig = {"csrf":"tP0Yj2iqjixZXbZ7OjGof5g6qAQLCtEPPLhErlve","uri":"https:\/\/example.test\/paymenter\/update","moduleUrl":"https:\/\/example.test\/livewire-6b0588fb","progressBar":"","nonce":""};</script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx","spa":2}' crossorigin="anonymous"></script>
+</body>
+</html>

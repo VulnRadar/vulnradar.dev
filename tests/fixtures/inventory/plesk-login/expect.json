@@ -1,0 +1,7 @@
+{
+  "kind": "synthetic",
+  "capturedAt": "2026-12-05",
+  "url": "https://example.test:8443/login_up.php",
+  "must": [{ "name": "Plesk", "minConfidence": 99 }],
+  "mustNot": ["cPanel", "DirectAdmin", "WordPress"]
+}
