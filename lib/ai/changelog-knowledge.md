@@ -1261,7 +1261,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [KeyRound] **[ADMIN]** **Password Lockout Counts Wrong Passwords Only**
   The admin re-auth limit now counts only wrong passwords on actions that ask for one, so notes, badges and multi-field saves no longer lock a moderator out partway through.
 - [CalendarClock] **[FIXED]** **Disabling an Account Pauses Its Scheduled Scans**
-  Disabling an account now pauses its scheduled scans, and enabling it again resumes the same ones on their normal schedule. Schedules the owner paused stay paused.
+  Disabling an account now pauses its scheduled scans, along with the emails and webhooks they sent, and enabling it again resumes the same ones on their normal schedule. Schedules the owner paused stay paused. A scheduled run is shared with a team only while its owner is still on that team.
 - [Bell] **[SECURITY]** **Staff Notices Follow the 2FA Policy**
   Site notices written for staff or for admins are no longer shown to a staff account that the two-factor requirement has locked out of the admin panel, or to a session that still carries a role the account has since lost.
 - [FileSpreadsheet] **[SECURITY]** **Audit Log Export Is Safe to Open in a Spreadsheet**
@@ -1349,7 +1349,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Puzzle] **[SECURITY]** **The Extension's Scans Are Private Unless You Ask**
   Scans from the browser extension were public. The extension never says whether a scan should be public, so the server used your account default, which is public unless you changed it, and the findings appeared on the public page at /host/<hostname> for anyone to read without signing in. That included the auto-scans it runs on sites you only visited. The server now recognises a request from the extension by the Origin header the browser adds to it (chrome-extension:// in Chrome, Edge and Brave, moz-extension:// in Firefox), and by an API-key request that carries the Sec-Fetch-Site header only a browser sends (the CLI and Node scripts do not). A web page cannot forge either. Such a scan, quick or deep, manual or automatic, is private unless the request sends isPublic: true. This covers copies of the extension that are already installed. Scans that were already public stay public: open one from History and switch it to private to take it off the host page.
 - [Timer] **[SECURITY]** **Scheduled Scans Are Private**
-  A scheduled run used your account default too, so a weekly scan published its findings every week without anyone deciding that. Runs are private now. You can still make a single run public from its menu in History.
+  A scheduled run used your account default too, so a weekly scan published its findings every week without anyone deciding that. Runs are private now unless the schedule is set to public. You can still make a single run public from its menu in History.
 - [Lock] **[CHANGED]** **Plain Words Where a Scan Can Become Public**
   The scan form's privacy switch and the account setting now say what public means: anyone can read the findings on the public host page without signing in. The scan form shows it on phones as well, where the hint used to be hidden.
 - [Database] **[SELFHOST]** **Two Privacy Controls for Self-Hosters**
@@ -1476,8 +1476,6 @@ The largest release since 3.0, and a pass over the whole product rather than one
   Updating from the admin panel now merges your edits to config-values.ts into the new release's copy and saves a backup first. If both changed the same lines, it stops before changing anything. Files you added, such as a custom logo, are no longer deleted, public/local is never touched, and .env.example now arrives with each release. The update from 3.9 to 4.0.0 still runs the 3.9 updater, so before that one update back up config-values.ts and anything you added under public, and run npm ci --include=dev before npm run build.
 - [Package] **[FIXED]** **Updater installs build dependencies**
   The in-app updater now installs dev dependencies too, so the npm run build it asks you to run afterwards no longer fails on a production server.
-- [Lock] **[SECURITY]** **Disabled accounts no longer run scheduled scans**
-  Disabling an account now stops its scheduled scans, along with the emails and webhooks they sent. A scheduled run is shared with a team only while its owner is still on that team.
 - [CalendarClock] **[FIXED]** **Scheduled scans stay on when a site's DNS fails**
   A scheduled scan whose site name briefly fails to resolve now counts as a failed run and emails you once, instead of switching the schedule off for good. Cancelling a scheduled run no longer counts as a failure or sends a failure email.
 - [CalendarClock] **[IMPROVED]** **Schedules say why a run was skipped**
@@ -1503,7 +1501,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Bell] **[FIXED]** **Crawl alerts only on what is new**
   A crawl compared itself with its own start page, so the critical and high regression email and the scan.regressed webhook fired on every crawl, CI crawl runs included. A crawl is now compared with the previous crawl of the same site.
 - [BarChart3] **[FIXED]** **Host score trend shows one point per crawl**
-  A crawl's per-page rows no longer flood the host score-trend chart. The trend endpoint also takes a signed-in owner scope that includes your private scans.
+  A crawl's per-page rows no longer flood the host score-trend chart. Filter History to one host and its risk score over time is charted from all of your scans of it, private ones included.
 - [Shield] **[SECURITY]** **Crawl software inventory stays within one crawl**
   Detected software was shared between scans of the same host for five minutes, so one user's signed-in crawl could show components on another user's public crawl and report CVEs the site no longer had. Each crawl now builds its inventory from its own pages only.
 - [Layers] **[FIXED]** **Stable crawl finding ids and no duplicate start page**
@@ -3916,6 +3914,6 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 ## Quick reference
 
 - **Total releases:** 73
-- **Total changes documented:** 1650
+- **Total changes documented:** 1649
 - **Latest:** v4.0.0 (Unreleased) - The Things That Were Written Down Twice
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release
