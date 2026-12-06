@@ -771,6 +771,7 @@ export async function processSchedule(
         portScan,
         isPublic,
         crawlPageLimit: planLimits?.crawlPages ?? -1,
+        silenceRoutineEmail: true,
       });
     } else {
       await executeScan({

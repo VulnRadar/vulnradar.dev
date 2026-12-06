@@ -476,6 +476,9 @@ export interface ExecuteCrawlScanParams {
    * -1 means no per-plan cap (billing disabled / self-hosted).
    */
   crawlPageLimit?: number;
+  /** Set by the scheduled-scans worker, which sends its own schedule email:
+   *  see ScanNotificationParams.silenceRoutineEmail. */
+  silenceRoutineEmail?: boolean;
 }
 
 /**
@@ -552,6 +555,7 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
     authenticated = false,
     isPublic = true,
     crawlPageLimit,
+    silenceRoutineEmail,
   } = params;
 
   const startTime = Date.now();
@@ -1316,6 +1320,7 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
       // A crawl accumulates unfinished branches across every page it
       // visited; the same list result_meta.incomplete stores.
       incomplete,
+      silenceRoutineEmail,
     });
   } catch (error) {
     // The flag is the cancel's own record, so it is asked before the error is

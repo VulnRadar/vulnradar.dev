@@ -1983,6 +1983,9 @@ describe("quota charge and scan settings (sec-money-10, ux-flows-1, ux-flows-10)
         crawlPageLimit: 25,
         isPublic: false,
         authedUserId: 42,
+        // The worker sends its own schedule email; without this every deep
+        // run also mailed the manual "scan complete" one.
+        silenceRoutineEmail: true,
       }),
     );
     // The crawl charges each page it scans, so nothing is charged up front.

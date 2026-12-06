@@ -904,6 +904,19 @@ describe("executeCrawlScan: notifications", () => {
     );
   });
 
+  it("leaves the routine scan-complete email to a scheduled crawl's own schedule email", async () => {
+    installNotifyingQueryMock([]);
+
+    await executeCrawlScan(
+      baseParams({ scanId: 42, silenceRoutineEmail: true }),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(mockSendNotificationEmail).not.toHaveBeenCalledWith(
+      expect.objectContaining({ type: "scan_complete" }),
+    );
+  });
+
   it("sends exactly one regression alert email, not the shared tail's plus its own", async () => {
     installNotifyingQueryMock([]);
     mockRunSyncChecks.mockReturnValue({
