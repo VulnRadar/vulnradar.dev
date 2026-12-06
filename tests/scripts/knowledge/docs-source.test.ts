@@ -44,6 +44,16 @@ describe("scanner", () => {
     ]);
   });
 
+  it("does not take a tag named inside a comment for an element", () => {
+    const src = [
+      "{/* Wrapped rather than a bare <p>: it would lose its colour. */}",
+      "<div>x</div>",
+      "// a <p> in a line comment",
+      "<p>real</p>",
+    ].join("\n");
+    expect(findElements(src, "p").map((e) => e.body)).toEqual(["real"]);
+  });
+
   it("reads attributes written as strings, expressions and templates", () => {
     const [el] = findElements(
       `<DocsHero id="top" title={\`Docs for \${NAME}\`} stats={[1, 2]} flag />`,

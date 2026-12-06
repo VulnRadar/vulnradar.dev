@@ -841,7 +841,21 @@ export function createResolver(root) {
 // JSX elements and text
 
 /** Every `<Name ...>...</Name>` (or self-closing) element in the source. */
-export function findElements(src, name) {
+/**
+ * src with JSX comments and whole-line // comments blanked to spaces (same
+ * length, so every index still points at the same place in the original). A
+ * comment that talks about a "bare <p>" is not an element, and indexOf cannot
+ * tell the difference.
+ */
+function maskComments(src) {
+  const blank = (m) => m.replace(/[^\n]/g, " ");
+  return src
+    .replace(/\{\s*\/\*[\s\S]*?\*\/\s*\}/g, blank)
+    .replace(/^[ \t]*\/\/.*$/gm, blank);
+}
+
+export function findElements(original, name) {
+  const src = maskComments(original);
   const found = [];
   let from = 0;
   for (;;) {
@@ -854,7 +868,7 @@ export function findElements(src, name) {
     }
     const tagEnd = openingTagEnd(src, start);
     const selfClosing = src[tagEnd - 1] === "/";
-    const attrs = src.slice(
+    const attrs = original.slice(
       start + name.length + 1,
       selfClosing ? tagEnd - 1 : tagEnd,
     );
@@ -892,7 +906,7 @@ export function findElements(src, name) {
       start,
       end: j,
       attrs,
-      body: src.slice(tagEnd + 1, bodyEnd === -1 ? j : bodyEnd),
+      body: original.slice(tagEnd + 1, bodyEnd === -1 ? j : bodyEnd),
     });
     from = tagEnd + 1;
   }
