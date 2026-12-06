@@ -2,8 +2,7 @@ import { describe, expect, it } from "vitest";
 import { detect, validateTable } from "@/lib/scanner/inventory/engine";
 import { buildInventoryInput } from "@/lib/scanner/inventory/input";
 import { cmsCommerceFingerprints } from "@/lib/scanner/inventory/fingerprints/cms-commerce";
-import type { Rule } from "@/lib/scanner/inventory/types";
-import { assertLinear } from "../_assert-linear";
+import { assertTableLinear } from "./_headers";
 import {
   listFixtures,
   loadFixture,
@@ -55,17 +54,6 @@ const LEGACY_KEYS: Record<string, string> = {
   silverstripe: "SilverStripe",
 };
 
-function patternsOf(rule: Rule): RegExp[] {
-  const out: RegExp[] = [];
-  if ("match" in rule && rule.match) out.push(rule.match);
-  if (rule.in === "cookie") {
-    if (rule.name instanceof RegExp) out.push(rule.name);
-    if (rule.valueMatch) out.push(rule.valueMatch);
-  }
-  if (rule.in === "attr" && rule.name instanceof RegExp) out.push(rule.name);
-  return out;
-}
-
 function page(headers: string[], body: string, url = "https://example.test/") {
   const h = new Headers();
   for (const line of headers) {
@@ -113,11 +101,7 @@ describe("cms and commerce table", () => {
   });
 
   it("runs every pattern in linear time", () => {
-    for (const fingerprint of TABLE) {
-      for (const rule of fingerprint.rules) {
-        for (const pattern of patternsOf(rule)) assertLinear(pattern);
-      }
-    }
+    assertTableLinear(TABLE);
   });
 
   it("marks every rule taken from webappanalyzer with the upstream technology", () => {

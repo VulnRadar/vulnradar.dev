@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { detect, validateTable } from "@/lib/scanner/inventory/engine";
 import { phpFrameworkFingerprints as TABLE } from "@/lib/scanner/inventory/fingerprints/php-frameworks";
 import { buildInventoryInput } from "@/lib/scanner/inventory/input";
-import { assertLinear } from "../_assert-linear";
+import { assertTableLinear } from "./_headers";
 import {
   listFixtures,
   loadFixture,
@@ -46,18 +46,7 @@ describe("php framework table", () => {
   });
 
   it("keeps every regular expression linear on hostile markup", () => {
-    for (const fingerprint of TABLE) {
-      for (const rule of fingerprint.rules) {
-        const patterns = [
-          "match" in rule ? rule.match : undefined,
-          "valueMatch" in rule ? rule.valueMatch : undefined,
-          "name" in rule && rule.name instanceof RegExp ? rule.name : undefined,
-        ];
-        for (const pattern of patterns) {
-          if (pattern) assertLinear(pattern);
-        }
-      }
-    }
+    assertTableLinear(TABLE);
   });
 
   it("has a synthetic fixture for every product with a vendor-docs rule", () => {
