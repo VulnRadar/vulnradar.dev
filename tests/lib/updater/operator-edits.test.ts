@@ -89,3 +89,23 @@ describe("mergeThreeWay", () => {
     ).toBe(text("name = Mine", "slug = a", "keep", "version = 2"));
   });
 });
+
+describe("the shipped config-values.ts", () => {
+  it("lets an operator rename the assistant while the release bumps the version", async () => {
+    const { readFileSync } = await import("node:fs");
+    const base = readFileSync("lib/config/config-values.ts", "utf8");
+    const ours = base.replace(
+      /CONFIG_AI_BOT_NAME = "[^"]*"/,
+      'CONFIG_AI_BOT_NAME = "Orbit"',
+    );
+    const theirs = base.replace(
+      /CONFIG_APP_VERSION = "[^"]*"/,
+      'CONFIG_APP_VERSION = "99.0.0"',
+    );
+    expect(ours).not.toBe(base);
+    expect(theirs).not.toBe(base);
+    const merged = mergeThreeWay(base, ours, theirs);
+    expect(merged).toContain('CONFIG_AI_BOT_NAME = "Orbit"');
+    expect(merged).toContain('CONFIG_APP_VERSION = "99.0.0"');
+  });
+});
