@@ -5,16 +5,19 @@
  * customized "start" script on every update. The most common case: a
  * hardcoded -p/--port flag, since some hosts (Pterodactyl-style panels
  * that assign a specific port per instance) don't always make it
- * convenient to inject a PORT environment variable instead. `next start`
- * already reads process.env.PORT natively with zero code changes needed,
- * which survives every future update since the updater never touches env
- * vars, only the source tree -- that's the actually-robust fix, and worth
- * switching to. This module is the safety net for anyone who hasn't:
- * it detects a custom port on the OLD "start" script before the copy step
- * runs, and reapplies it to the NEW one afterward, but only the port,
- * not "anything different" -- restoring an entire old script wholesale
- * risks reintroducing something genuinely incompatible with the new
- * release, which a single flag can't.
+ * convenient to inject a PORT environment variable instead. The app runs
+ * as `node server.mjs`, which reads process.env.PORT with zero code changes
+ * needed, and that survives every future update since the updater never
+ * touches env vars, only the source tree -- that's the actually-robust fix,
+ * and worth switching to. This module is the safety net for anyone who
+ * hasn't: it detects a custom port on the OLD "start" script before the
+ * copy step runs, and reapplies it to the NEW one afterward, but only the
+ * port, not "anything different" -- restoring an entire old script
+ * wholesale risks reintroducing something genuinely incompatible with the
+ * new release, which a single flag can't. That is also what carries a
+ * 3.9.x install across the change of start command: its `next start -p
+ * 8080` becomes `node server.mjs -p 8080`, and server.mjs takes -p and
+ * --port the way `next start` did.
  */
 
 const PORT_FLAG_RE = /(?:^|\s)(?:-p|--port)(?:=|\s+)(\d+)/;
