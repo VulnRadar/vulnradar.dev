@@ -298,6 +298,40 @@ describe("GET /api/v3/badge/[token]", () => {
     }
   });
 
+  // A stranger's stored rating leaves out what they marked false positive,
+  // and the report behind a global badge recounts their scan from its
+  // findings, so the badge colour has to as well.
+  it("colours a stranger's scan behind a global badge from its findings, not their stored rating", async () => {
+    mockQuery.mockResolvedValueOnce({ rows: [] }); // share_token_hash miss
+    mockQuery.mockResolvedValueOnce({
+      rows: [
+        {
+          ...scanRow({ safety_rating: "safe", site_grade: "B" }),
+          foreign_scan: true,
+        },
+      ],
+    });
+    mockQuery.mockResolvedValueOnce({ rows: [{ findings: CRITICAL }] });
+
+    const body = await (await callGet("8".repeat(64))).text();
+
+    expect(String(mockQuery.mock.calls[1][0])).toContain(
+      "sh.user_id <> hb.user_id AS foreign_scan",
+    );
+    expect(body).toContain(BRAND.severity.critical);
+    expect(body).not.toContain(BRAND.success);
+  });
+
+  it("draws the unavailable badge when the scan is gone by the time its findings are read", async () => {
+    resolveShareTo(scanRow({}));
+    mockQuery.mockResolvedValueOnce({ rows: [] }); // findings read: deleted
+
+    const body = await (await callGet("6".repeat(64))).text();
+
+    expect(body).toContain("Link Expired");
+    expect(body).not.toContain("A+");
+  });
+
   /**
    * execute-scan.ts stores the grade in result_meta.siteGrade specifically so
    * "the public host report and the badge agree with the scan record even if

@@ -57,6 +57,8 @@ interface BadgeRow {
   scanned_at: string | Date;
   safety_rating: string | null;
   site_grade: string | null;
+  /** Only on the badge fallback: a 'global' badge landed on someone else's scan. */
+  foreign_scan?: boolean;
 }
 
 function escapeXml(str: string): string {
@@ -142,7 +144,7 @@ export const GET = withErrorHandling(
     // login. The shared report behind the badge resolves it the same way.
     if (result.rows.length === 0) {
       result = await pool.query<BadgeRow>(
-        `SELECT ${BADGE_COLUMNS}
+        `SELECT ${BADGE_COLUMNS}, sh.user_id <> hb.user_id AS foreign_scan
        FROM ${BADGE_SCAN_JOIN_SQL}
        WHERE ${LIVE_BADGE_SQL}
        ORDER BY sh.scanned_at DESC
@@ -151,20 +153,15 @@ export const GET = withErrorHandling(
       );
     }
 
-    if (result.rows.length === 0) {
-      return new NextResponse(
-        makeBadgeSvg("expired", "Link Expired", "#6b7280"),
-        {
-          headers: {
-            "Content-Type": "image/svg+xml",
-            "Cache-Control": "no-cache",
-          },
-        },
-      );
-    }
+    if (result.rows.length === 0) return expiredBadge();
 
     const row = result.rows[0];
-    const storedRating = SAFETY_RATINGS.find((r) => r === row.safety_rating);
+    // A stranger's stored rating counts only the findings they did not mark
+    // false positive. The report behind a global badge recounts their scan
+    // from its findings, so the colour does too.
+    const storedRating = row.foreign_scan
+      ? undefined
+      : SAFETY_RATINGS.find((r) => r === row.safety_rating);
     const storedGrade = isSiteGrade(row.site_grade) ? row.site_grade : null;
 
     let findings: Vulnerability[] = [];
@@ -173,7 +170,9 @@ export const GET = withErrorHandling(
         `SELECT findings FROM scan_history WHERE id = $1`,
         [row.id],
       );
-      const raw = legacy.rows[0]?.findings;
+      // Deleted between the two reads: no findings is not a clean A+.
+      if (legacy.rows.length === 0) return expiredBadge();
+      const raw = legacy.rows[0].findings;
       findings = typeof raw === "string" ? JSON.parse(raw) : raw || [];
     }
 
@@ -222,6 +221,15 @@ export const GET = withErrorHandling(
     });
   },
 );
+
+function expiredBadge(): NextResponse {
+  return new NextResponse(makeBadgeSvg("expired", "Link Expired", "#6b7280"), {
+    headers: {
+      "Content-Type": "image/svg+xml",
+      "Cache-Control": "no-cache",
+    },
+  });
+}
 
 function makeBadgeSvg(
   status: string,
