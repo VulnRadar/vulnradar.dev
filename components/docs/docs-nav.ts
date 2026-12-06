@@ -5,6 +5,7 @@ import { toc as accountSecurityToc } from "./toc/account-security";
 import { toc as administrationToc } from "./toc/administration";
 import { toc as aiToc } from "./toc/ai";
 import { toc as apiToc } from "./toc/api";
+import { toc as apiErrorsToc } from "./toc/api-errors";
 import { toc as apiPlaygroundToc } from "./toc/api-playground";
 import { toc as architectureToc } from "./toc/architecture";
 import { toc as billingToc } from "./toc/billing";
@@ -223,6 +224,14 @@ export const DOCS_NAV: NavSection[] = [
         summary: "Send live calls and copy them as code in your language",
       },
       {
+        href: "/docs/api/errors",
+        template: "reference",
+        source: "app/docs/api/errors/page.tsx",
+        toc: apiErrorsToc,
+        label: "API Errors",
+        summary: "Every error code, its status, and whether to retry",
+      },
+      {
         href: "/docs/reports",
         template: "guide",
         source: "app/docs/reports/page.tsx",
@@ -252,7 +261,8 @@ export const DOCS_NAV: NavSection[] = [
         source: "app/docs/rate-limits/page.tsx",
         toc: rateLimitsToc,
         label: "Rate Limits",
-        summary: "Daily quotas, per-IP limits, and the 429 contract",
+        summary:
+          "Daily quotas, named limits, the per-target cap, and every 429",
       },
     ],
   },
