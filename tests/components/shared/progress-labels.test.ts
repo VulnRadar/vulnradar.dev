@@ -16,9 +16,7 @@ import ts from "typescript";
 import { hasAccessibleName } from "@/components/ui/progress";
 import { ROOT } from "./_contrast";
 
-const UNNAMED: Record<string, number> = {
-  "components/scanner/subdomain-discovery.tsx": 1,
-};
+const UNNAMED: Record<string, number> = {};
 
 function tsxFiles(dir: string, out: string[] = []): string[] {
   for (const e of fs.readdirSync(path.join(ROOT, dir), {

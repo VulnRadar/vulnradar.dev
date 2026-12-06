@@ -337,7 +337,11 @@ export function SubdomainDiscovery({
             </p>
           </div>
           <div className="w-full max-w-xs">
-            <Progress value={progress} className="h-2" />
+            <Progress
+              value={progress}
+              aria-label="Subdomain discovery progress"
+              className="h-2"
+            />
             <p className="text-[10px] font-mono tabular-nums text-muted-foreground text-center mt-1.5">
               {progress}% complete
             </p>
