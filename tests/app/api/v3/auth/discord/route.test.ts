@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { externalUrl, redirectPath } from "@/tests/_helpers/external-urls";
 import {
   makeCookieStore,
   makeHeaderStore,
@@ -130,8 +131,8 @@ describe("/api/v3/auth/discord", () => {
     expect(url.searchParams.get("response_type")).toBe("code");
     expect(url.searchParams.get("scope")).toBe("identify email guilds.join");
     expect(url.searchParams.get("prompt")).toBe("consent");
-    expect(url.searchParams.get("redirect_uri")).toContain(
-      "/api/v3/auth/discord/callback",
+    expect(redirectPath(url.searchParams.get("redirect_uri"))).toBe(
+      externalUrl("DISCORD_CALLBACK"),
     );
     expect(url.searchParams.get("state")).toBeTruthy();
   });

@@ -1,0 +1,77 @@
+{
+  "_note": "The twelve URLs other people hold (spec table 3.2): provider consoles, Stripe dashboards, mail already delivered, compose files, stored avatar rows, README badges. Every string here is typed by hand on purpose. Never generate it from FROZEN or PERMALINKS: the point is that a change to either one fails against this file. A path in `sample` is a real request path for that template, with the placeholder filled in. `methods` is what the dependant sends.",
+  "permalinks": [
+    {
+      "key": "HEALTH",
+      "template": "/api/v3/health",
+      "sample": "/api/v3/health",
+      "methods": ["GET"]
+    },
+    {
+      "key": "STRIPE_WEBHOOK",
+      "template": "/api/v3/webhooks/stripe",
+      "sample": "/api/v3/webhooks/stripe",
+      "methods": ["POST"]
+    },
+    {
+      "key": "UNSUBSCRIBE",
+      "template": "/api/v3/account/unsubscribe",
+      "sample": "/api/v3/account/unsubscribe",
+      "methods": ["GET", "POST"]
+    },
+    {
+      "key": "DISCORD_CALLBACK",
+      "template": "/api/v3/auth/discord/callback",
+      "sample": "/api/v3/auth/discord/callback",
+      "methods": ["GET"]
+    },
+    {
+      "key": "OAUTH_CALLBACK",
+      "template": "/api/v3/auth/oauth/:provider/callback",
+      "sample": "/api/v3/auth/oauth/google/callback",
+      "methods": ["GET"]
+    },
+    {
+      "key": "STAFF_OIDC_CALLBACK",
+      "template": "/api/v3/auth/staff-oidc/callback",
+      "sample": "/api/v3/auth/staff-oidc/callback",
+      "methods": ["GET"]
+    },
+    {
+      "key": "WHOAMI_IP",
+      "template": "/api/v3/whoami-ip",
+      "sample": "/api/v3/whoami-ip",
+      "methods": ["GET"]
+    },
+    {
+      "key": "AVATAR",
+      "template": "/api/v3/avatar/:userId",
+      "sample": "/api/v3/avatar/42",
+      "methods": ["GET"]
+    },
+    {
+      "key": "BADGE",
+      "template": "/api/v3/badge/:token",
+      "sample": "/api/v3/badge/0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "methods": ["GET"]
+    },
+    {
+      "key": "OPENAPI_V3",
+      "template": "/api/v3/openapi.json",
+      "sample": "/api/v3/openapi.json",
+      "methods": ["GET"]
+    },
+    {
+      "key": "VERSION",
+      "template": "/api/version",
+      "sample": "/api/version",
+      "methods": ["GET"]
+    },
+    {
+      "key": "SECURITY_TXT",
+      "template": "/api/security-txt",
+      "sample": "/api/security-txt",
+      "methods": ["GET"]
+    }
+  ]
+}

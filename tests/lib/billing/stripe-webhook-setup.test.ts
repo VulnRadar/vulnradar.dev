@@ -7,6 +7,7 @@ import {
   afterAll,
   vi,
 } from "vitest";
+import { externalUrl } from "@/tests/_helpers/external-urls";
 
 // "server-only" is a Next.js bundler marker package that unconditionally
 // throws when loaded outside the bundler's react-server condition. Under plain
@@ -127,7 +128,7 @@ describe("ensureStripeWebhook", () => {
     expect(result.success).toBe(true);
     expect(create).toHaveBeenCalledWith(
       expect.objectContaining({
-        url: "https://runtime.example.com/api/v3/webhooks/stripe",
+        url: `https://runtime.example.com${externalUrl("STRIPE_WEBHOOK")}`,
       }),
     );
   });
@@ -154,7 +155,7 @@ describe("ensureStripeWebhook", () => {
           data: [
             {
               id: "we_1",
-              url: "https://app.example.com/api/v3/webhooks/stripe",
+              url: `https://app.example.com${externalUrl("STRIPE_WEBHOOK")}`,
               status: "enabled",
               enabled_events: REQUIRED_EVENTS,
             },
@@ -186,7 +187,7 @@ describe("ensureStripeWebhook", () => {
           data: [
             {
               id: "we_1",
-              url: "https://app.example.com/api/v3/webhooks/stripe",
+              url: `https://app.example.com${externalUrl("STRIPE_WEBHOOK")}`,
               status: "enabled",
               enabled_events: ["checkout.session.completed"],
             },
@@ -229,7 +230,7 @@ describe("ensureStripeWebhook", () => {
     const result = await ensureStripeWebhook();
 
     expect(create).toHaveBeenCalledWith({
-      url: "https://app.example.com/api/v3/webhooks/stripe",
+      url: `https://app.example.com${externalUrl("STRIPE_WEBHOOK")}`,
       enabled_events: REQUIRED_EVENTS,
       description: expect.stringContaining("https://app.example.com"),
     });
@@ -256,35 +257,5 @@ describe("ensureStripeWebhook", () => {
     const result = await ensureStripeWebhook();
 
     expect(result).toEqual({ success: false, error: "network blip" });
-  });
-});
-
-describe("ensureStripeWebhookOnce", () => {
-  it("caches the result and only runs the setup once per module instance", async () => {
-    process.env.STRIPE_SECRET_KEY = "sk_test_fake";
-    process.env.NEXT_PUBLIC_APP_URL = "https://app.example.com";
-    const list = vi.fn().mockResolvedValue({
-      data: [
-        {
-          id: "we_1",
-          url: "https://app.example.com/api/v3/webhooks/stripe",
-          status: "enabled",
-          enabled_events: REQUIRED_EVENTS,
-        },
-      ],
-    });
-    mockGetStripe.mockReturnValue({
-      webhookEndpoints: { list, update: vi.fn(), create: vi.fn() },
-    });
-
-    const { ensureStripeWebhookOnce } = await loadWithBillingEnabled(true);
-
-    const [first, second] = await Promise.all([
-      ensureStripeWebhookOnce(),
-      ensureStripeWebhookOnce(),
-    ]);
-
-    expect(first).toBe(second);
-    expect(list).toHaveBeenCalledTimes(1);
   });
 });

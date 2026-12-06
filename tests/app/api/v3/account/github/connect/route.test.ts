@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
+import { oauthCallbackUrl } from "@/tests/_helpers/external-urls";
 
 /**
  * Route-level tests for GET /api/v3/account/github/connect (start the
@@ -89,7 +90,7 @@ describe("GET /api/v3/account/github/connect", () => {
     // GitHub OAuth Apps only accept one registered callback URL, so this
     // can never point at its own dedicated .../connect/callback path.
     expect(url.searchParams.get("redirect_uri")).toBe(
-      "http://localhost/api/v3/auth/oauth/github/callback",
+      `http://localhost${oauthCallbackUrl("github")}`,
     );
 
     // No state cookie: the state is HMAC-signed and bound to the userId,

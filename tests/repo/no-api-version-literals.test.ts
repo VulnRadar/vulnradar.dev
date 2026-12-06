@@ -130,22 +130,6 @@ const HOMES: Record<string, string> = {
 
 /** Literals that predate this test. Delete a line when its file is clean. */
 const DEBT: Record<string, string> = {
-  "app/api/v3/account/github/connect/route.ts":
-    "OAuth redirect URI; moves onto FROZEN.OAUTH_CALLBACK",
-  "app/api/v3/auth/discord/callback/route.ts":
-    "OAuth redirect URI; moves onto FROZEN.DISCORD_CALLBACK",
-  "app/api/v3/auth/discord/route.ts":
-    "OAuth redirect URI; moves onto FROZEN.DISCORD_CALLBACK",
-  "app/api/v3/auth/oauth/[provider]/callback/route.ts":
-    "OAuth redirect URIs; move onto FROZEN.OAUTH_CALLBACK",
-  "app/api/v3/auth/oauth/[provider]/route.ts":
-    "OAuth redirect URI and an error sentence naming a route",
-  "app/api/v3/auth/staff-oidc/callback/route.ts":
-    "OAuth redirect URI; moves onto FROZEN.STAFF_OIDC_CALLBACK",
-  "app/api/v3/auth/staff-oidc/route.ts":
-    "OAuth redirect URI; moves onto FROZEN.STAFF_OIDC_CALLBACK",
-  "app/api/v3/stripe/setup-webhook/route.ts":
-    "the registered webhook URL; moves onto FROZEN.STRIPE_WEBHOOK",
   "app/docs/":
     "documentation samples; the docs sweep moves them onto apiPath()",
   "components/admin/features/engine-feedback-manager.tsx":
@@ -153,11 +137,8 @@ const DEBT: Record<string, string> = {
   "components/landing/landing-api-example.tsx": "the marketing request sample",
   "lib/ai/system-prompt.ts": "the assistant's summary of the public API",
   "lib/api/openapi-spec.ts": "the document's servers entry",
-  "lib/billing/stripe-webhook-setup.ts": "the registered webhook URL",
   "lib/config/registry.ts": "setting help text that names routes",
   "lib/database/schema/01-core.mjs": "SQL comments that name route files",
-  "lib/uploads/avatar-migration.ts": "stored avatar paths",
-  "lib/uploads/avatar-storage.ts": "stored avatar paths",
   "lib/uploads/team-avatar-storage.ts": "stored team avatar paths",
   "scripts/_lib/_lib.app-enums.mjs": "report text naming route files",
   "scripts/_lib/_lib.check-cross-column.mjs": "report text naming route files",

@@ -5,6 +5,7 @@
  * response cookie jar. signOAuthState runs for real.
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { externalUrl } from "@/tests/_helpers/external-urls";
 import { NextRequest } from "next/server";
 
 process.env.API_KEY_ENCRYPTION_KEY = "f".repeat(64);
@@ -83,7 +84,7 @@ describe("GET /api/v3/auth/staff-oidc", () => {
     expect(location.searchParams.get("response_type")).toBe("code");
     expect(location.searchParams.get("scope")).toBe("openid email profile");
     expect(location.searchParams.get("redirect_uri")).toBe(
-      "https://vulnradar.dev/api/v3/auth/staff-oidc/callback",
+      `https://vulnradar.dev${externalUrl("STAFF_OIDC_CALLBACK")}`,
     );
     expect(location.searchParams.get("state")).toBeTruthy();
     expect(location.searchParams.get("nonce")).toBeTruthy();

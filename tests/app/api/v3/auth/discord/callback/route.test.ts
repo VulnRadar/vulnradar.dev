@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { externalUrl } from "@/tests/_helpers/external-urls";
 import {
   makeCookieStore,
   makeHeaderStore,
@@ -335,6 +336,21 @@ describe("GET /api/v3/auth/discord/callback", () => {
     const res = await GET(callbackRequest({ code: "somecode", state }));
 
     expect(locationOf(res).searchParams.get("error")).toBe("discord_failed");
+  });
+
+  it("sends the registered callback as the redirect_uri of the token exchange", async () => {
+    const state = loginState();
+    await GET(callbackRequest({ code: "somecode", state }));
+    const calls = mockFetch.mock.calls as unknown as Array<
+      [RequestInfo | URL, RequestInit | undefined]
+    >;
+    const call = calls.find(
+      ([input]) => String(input) === "https://discord.com/api/oauth2/token",
+    );
+    const body = new URLSearchParams(String(call?.[1]?.body));
+    expect(body.get("redirect_uri")).toBe(
+      `http://localhost${externalUrl("DISCORD_CALLBACK")}`,
+    );
   });
 
   it("bounds the token exchange and the user lookup with a timeout", async () => {

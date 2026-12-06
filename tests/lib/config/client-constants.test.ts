@@ -364,6 +364,14 @@ describe("API entries for routes that were spelled out at the call site", () => 
   it("takes the unsubscribe link from FROZEN, because it is printed into mail", () => {
     expect(API.ACCOUNT_UNSUBSCRIBE).toBe(FROZEN.UNSUBSCRIBE);
   });
+
+  // Typed by hand: the map has to hand out the strings other people hold.
+  it("takes the unsubscribe link, avatar and badge base from the permalinks, never from API_VERSION", () => {
+    expect(API.ACCOUNT_UNSUBSCRIBE).toBe("/api/v3/account/unsubscribe");
+    expect(API.AVATAR(42)).toBe("/api/v3/avatar/42");
+    expect(API.BADGE).toBe("/api/v3/badge");
+    expect(API.BADGE).toBe(FROZEN.BADGE);
+  });
 });
 
 /**
@@ -402,6 +410,7 @@ describe("API helpers keep the value inside its own path segment", () => {
     ["SUPPORT_TICKET_SHARES", (v) => API.SUPPORT_TICKET_SHARES(v)],
     ["ADMIN_SCAN", (v) => API.ADMIN_SCAN(v)],
     ["ACCOUNT_OAUTH_DISCONNECT", (v) => API.ACCOUNT_OAUTH_DISCONNECT(v)],
+    ["AVATAR", (v) => API.AVATAR(v)],
     ["HOST", (v) => API.HOST(v)],
     ["HOST_TREND", (v) => API.HOST_TREND(v)],
   ];

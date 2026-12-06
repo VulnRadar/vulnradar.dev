@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
+import { oauthCallbackUrl } from "@/tests/_helpers/external-urls";
 import {
   makeCookieStore,
   makeHeaderStore,
@@ -1977,5 +1978,58 @@ describe("an account whose address is stored in mixed case", () => {
     expect(read?.sql).toContain("ORDER BY (email = $1) DESC, id");
     expect(read?.sql).toContain("LIMIT 1");
     expect(read?.params).toEqual(["owner@example.com"]);
+  });
+});
+
+// The provider console holds one callback URL per provider, and the token
+// exchange has to send the same string the authorize request did. Three
+// separate sites in the route build it, one per purpose of the state.
+describe("the redirect_uri sent with the token exchange", () => {
+  function exchangeRedirectUri(tokenUrl: string): string | null {
+    const calls = mockFetch.mock.calls as unknown as Array<
+      [RequestInfo | URL, RequestInit | undefined]
+    >;
+    const call = calls.find(([input]) => String(input) === tokenUrl);
+    return new URLSearchParams(String(call?.[1]?.body)).get("redirect_uri");
+  }
+
+  it("is the registered callback on a sign-in", async () => {
+    const state = signLoginState("google");
+    await GET(
+      callbackRequest("google", { code: "somecode", state }),
+      ctx("google"),
+    );
+    expect(exchangeRedirectUri("https://oauth2.googleapis.com/token")).toBe(
+      `http://localhost${oauthCallbackUrl("google")}`,
+    );
+  });
+
+  it("is the registered callback when linking an account", async () => {
+    cookieState.set(AUTH_SESSION_COOKIE_NAME, "session-1");
+    linkSessionRow = defaultSessionRow({ user_id: 7 });
+    const state = signOAuthState("google", { purpose: "link", userId: 7 });
+    await GET(
+      callbackRequest("google", { code: "somecode", state }),
+      ctx("google"),
+    );
+    expect(exchangeRedirectUri("https://oauth2.googleapis.com/token")).toBe(
+      `http://localhost${oauthCallbackUrl("google")}`,
+    );
+  });
+
+  it("is the GitHub sign-in callback on a repo connect, the only one GitHub holds", async () => {
+    cookieState.set(AUTH_SESSION_COOKIE_NAME, "session-1");
+    linkSessionRow = defaultSessionRow({ user_id: 7 });
+    const state = signOAuthState("github", {
+      purpose: "github-connect",
+      userId: 7,
+    });
+    await GET(
+      callbackRequest("github", { code: "somecode", state }),
+      ctx("github"),
+    );
+    expect(
+      exchangeRedirectUri("https://github.com/login/oauth/access_token"),
+    ).toBe(`http://localhost${oauthCallbackUrl("github")}`);
   });
 });

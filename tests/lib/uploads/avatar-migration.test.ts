@@ -1,5 +1,9 @@
 import { jpegDeclaring, pngDeclaring, realPng } from "./_avatar-fixtures";
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { externalUrl } from "@/tests/_helpers/external-urls";
 
 /**
  * lib/uploads/avatar-migration.ts's base64 boot backfill converts legacy
@@ -49,6 +53,10 @@ const mockQuery = vi.fn(async (sql: string, params: unknown[] = []) => {
     }
     return { rows: [] };
   }
+  if (s.startsWith("SELECT avatar_url FROM users WHERE id")) {
+    const url = users.get((params as [number])[0]);
+    return { rows: url === undefined ? [] : [{ avatar_url: url }] };
+  }
   if (s.startsWith("UPDATE users SET avatar_backfill_skipped_at")) {
     skipped.add((params as [number])[0]);
     return { rows: [] };
@@ -71,8 +79,12 @@ vi.mock("@/lib/database/db", () => ({
   },
 }));
 
-const { migrateBase64AvatarsToDatabase } =
+const { migrateBase64AvatarsToDatabase, migrateAvatarFilesToDatabase } =
   await import("@/lib/uploads/avatar-migration");
+
+// The permalink stored in users.avatar_url for user `id`.
+const avatarPath = (id: number) =>
+  externalUrl("AVATAR").replace(/\d+$/, String(id));
 
 const PNG_BYTES = realPng(8, 8);
 const JPEG_BYTES = jpegDeclaring(8, 8);
@@ -97,7 +109,8 @@ describe("migrateBase64AvatarsToDatabase", () => {
     expect(n).toBe(1);
     expect(avatars.get(7)?.image_data).toEqual(PNG_BYTES);
     expect(avatars.get(7)?.content_type).toBe("image/png");
-    expect(users.get(7)).toMatch(/^\/api\/v3\/avatar\/7\?v=\d+$/);
+    expect(users.get(7)).toMatch(/\?v=\d+$/);
+    expect(users.get(7)?.split("?")[0]).toBe(avatarPath(7));
   });
 
   it("converts multiple rows (png and jpeg) in one pass", async () => {
@@ -219,5 +232,33 @@ describe("migrateBase64AvatarsToDatabase", () => {
       throw new Error("db down");
     });
     await expect(migrateBase64AvatarsToDatabase()).resolves.toBe(0);
+  });
+});
+
+describe("migrateAvatarFilesToDatabase", () => {
+  let dir: string;
+  const savedDir = process.env.AVATAR_STORAGE_DIR;
+
+  beforeEach(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), "avatars-"));
+    process.env.AVATAR_STORAGE_DIR = dir;
+  });
+
+  afterEach(() => {
+    fs.rmSync(dir, { recursive: true, force: true });
+    if (savedDir === undefined) delete process.env.AVATAR_STORAGE_DIR;
+    else process.env.AVATAR_STORAGE_DIR = savedDir;
+  });
+
+  it("imports a file only for a user whose avatar_url is the stored permalink", async () => {
+    fs.writeFileSync(path.join(dir, "5.png"), PNG_BYTES);
+    fs.writeFileSync(path.join(dir, "6.png"), PNG_BYTES);
+    users.set(5, `${avatarPath(5)}?v=1`);
+    // Switched to an external avatar since: the stale file must not come back.
+    users.set(6, "https://cdn.discordapp.com/avatars/1/x.png");
+
+    expect(await migrateAvatarFilesToDatabase()).toBe(1);
+    expect(avatars.has(5)).toBe(true);
+    expect(avatars.has(6)).toBe(false);
   });
 });

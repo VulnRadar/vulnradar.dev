@@ -8,6 +8,7 @@
  * mocked directly, one layer up from the route.
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { externalUrl } from "@/tests/_helpers/external-urls";
 
 // Query mock routes by SQL text (role lookup vs. the settings resolver's
 // system_settings read) rather than call order, since BILLING_ENABLED now
@@ -195,7 +196,7 @@ describe("GET /api/v3/stripe/setup-webhook", () => {
     expect(json.webhookSecretConfigured).toBe(false);
     expect(json.message).toMatch(/NEW WEBHOOK CREATED/);
     expect(json.webhookUrl).toBe(
-      "https://vulnradar.example/api/v3/webhooks/stripe",
+      `https://vulnradar.example${externalUrl("STRIPE_WEBHOOK")}`,
     );
   });
 

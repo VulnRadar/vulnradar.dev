@@ -1,4 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { oauthCallbackUrl, redirectPath } from "@/tests/_helpers/external-urls";
+import { API } from "@/lib/config/client-constants";
 import {
   makeCookieStore,
   makeHeaderStore,
@@ -131,8 +133,8 @@ describe("GET /api/v3/auth/oauth/[provider]", () => {
     expect(url.searchParams.get("response_type")).toBe("code");
     expect(url.searchParams.get("scope")).toBe("openid email profile");
     expect(url.searchParams.get("prompt")).toBe("select_account");
-    expect(url.searchParams.get("redirect_uri")).toContain(
-      "/api/v3/auth/oauth/google/callback",
+    expect(redirectPath(url.searchParams.get("redirect_uri"))).toBe(
+      oauthCallbackUrl("google"),
     );
     expect(url.searchParams.get("state")).toBeTruthy();
   });
@@ -177,8 +179,8 @@ describe("GET /api/v3/auth/oauth/[provider]", () => {
         "https://discord.com/api/oauth2/authorize",
       );
       expect(url.searchParams.get("scope")).toBe("identify email");
-      expect(url.searchParams.get("redirect_uri")).toContain(
-        "/api/v3/auth/oauth/discord/callback",
+      expect(redirectPath(url.searchParams.get("redirect_uri"))).toBe(
+        oauthCallbackUrl("discord"),
       );
     });
 
@@ -252,6 +254,7 @@ describe("GET /api/v3/auth/oauth/[provider]", () => {
         ctx("discord"),
       );
       expect(res.status).toBe(400);
+      expect((await res.json()).error).toContain(API.AUTH.DISCORD_CONNECT);
       delete process.env.DISCORD_CLIENT_ID;
       delete process.env.DISCORD_CLIENT_SECRET;
     });
@@ -283,8 +286,8 @@ describe("GET /api/v3/auth/oauth/[provider]", () => {
       expect(url.origin + url.pathname).toBe(
         "https://accounts.google.com/o/oauth2/v2/auth",
       );
-      expect(url.searchParams.get("redirect_uri")).toContain(
-        "/api/v3/auth/oauth/google/callback",
+      expect(redirectPath(url.searchParams.get("redirect_uri"))).toBe(
+        oauthCallbackUrl("google"),
       );
       const verified = verifyOAuthState(
         url.searchParams.get("state")!,
