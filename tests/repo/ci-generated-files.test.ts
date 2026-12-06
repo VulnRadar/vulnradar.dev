@@ -16,6 +16,7 @@ const GENERATED_BY_BUILD_KNOWLEDGE = [
   "lib/ai",
   "lib/config/check-stats.generated.ts",
   "lib/seo/check-page-ids.generated.ts",
+  "public/docs-search-index.json",
 ];
 
 describe("the CI knowledge step diffs every generated file", () => {

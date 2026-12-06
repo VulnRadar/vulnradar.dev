@@ -25,7 +25,7 @@
 
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { dirname, join, relative, resolve as pathResolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { termFrequencies, tokenize } from "../../lib/ai/knowledge-tokens.mjs";
 
@@ -69,7 +69,7 @@ const SOURCES = [
  * split at a paragraph boundary here, at build time, where the split is
  * visible and stable, rather than at request time under budget pressure.
  */
-const MAX_SECTION_BYTES = 5000;
+export const MAX_SECTION_BYTES = 5000;
 
 /** Terms kept per section. Enough to cover a section's real vocabulary,
  *  capped so the index stays a file the server parses once rather than a
@@ -101,7 +101,7 @@ const MAX_TERMS_PER_SECTION = 64;
  * level below it instead: these files have exactly one document title, and
  * anything later that claims the same rank is body content.
  */
-function splitSections(content) {
+export function splitSections(content) {
   const lines = content.split("\n");
   const sections = [];
   const stack = [];
@@ -167,7 +167,7 @@ function splitSections(content) {
  * Every part keeps the heading path, with a part number appended so a reader
  * (and a test) can tell it is one piece of a larger section.
  */
-function enforceSizeLimit(section, buffer) {
+export function enforceSizeLimit(section, buffer) {
   if (section.end - section.start <= MAX_SECTION_BYTES) return [section];
 
   const text = buffer.toString("utf8", section.start, section.end);
@@ -210,6 +210,19 @@ function enforceSizeLimit(section, buffer) {
     : parts;
 }
 
+/**
+ * A heading path no other section of the same file has. Two sections can share
+ * one (a page and its hero heading, or a heading repeated under different
+ * parents), and a path that names two places is not an address. The second and
+ * later ones get " (2)", " (3)".
+ */
+export function uniquePath(path, seen) {
+  let candidate = path;
+  for (let n = 2; seen.has(candidate); n++) candidate = `${path} (${n})`;
+  seen.add(candidate);
+  return candidate;
+}
+
 function build() {
   const files = [];
   const sections = [];
@@ -237,8 +250,10 @@ function build() {
     const fileIdx = files.length;
     files.push({ file: source.file, cmd: source.cmd, label: source.label });
 
+    const pathsSeen = new Set();
     for (const section of raw) {
       for (const part of enforceSizeLimit(section, buffer)) {
+        part.path = uniquePath(part.path, pathsSeen);
         const text = buffer.toString("utf8", part.start, part.end);
         const tf = termFrequencies(text);
         // The heading path counts a second time. It is the most compressed
@@ -311,4 +326,5 @@ function build() {
   );
 }
 
-build();
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
+  build();

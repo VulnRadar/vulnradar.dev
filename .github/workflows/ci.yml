@@ -258,7 +258,7 @@ jobs:
         # ignored -- a real content change still fails the diff.
         run: |
           npm run build:knowledge
-          git diff --exit-code --ignore-matching-lines='compiled from' -- lib/ai lib/config/check-stats.generated.ts lib/seo/check-page-ids.generated.ts
+          git diff --exit-code --ignore-matching-lines='compiled from' -- lib/ai lib/config/check-stats.generated.ts lib/seo/check-page-ids.generated.ts public/docs-search-index.json
 
   test:
     name: Test
