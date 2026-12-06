@@ -12,6 +12,7 @@ import {
   LOCATION_CHANGE_EVENT,
 } from "@/lib/ui/url-state";
 import { AppPageShell } from "@/components/shared/app-page-shell";
+import { InlineAlert } from "@/components/shared/inline-alert";
 import { ScanHero } from "@/components/scanner/scan-hero";
 import {
   ScanForm,
@@ -51,6 +52,7 @@ import {
 import { buildScanRequest } from "./scan-request";
 import { announcementMessage, currentAnnouncement } from "./scan-announcement";
 import {
+  scanAgainPayload,
   scanParamIsTarget,
   scanParamPrefill,
   scanParamToStart,
@@ -189,6 +191,15 @@ function DashboardContent() {
   );
   // Set by Stop, which returns to the form with nothing on screen to say why.
   const [cancelledNotice, setCancelledNotice] = useState(false);
+  // Whether the result on screen has a ?scan= address of its own. A result the
+  // server could not save has none, and the URL-sync effect below takes a
+  // finished result with no ?scan= to mean "the person navigated away" and
+  // clears it: the only copy of a scan they waited for, gone without a word.
+  const resultHasUrlRef = useRef(false);
+  const [notSaved, setNotSaved] = useState(false);
+  // "Scan this site again" on a scan that signed in lands on the form with the
+  // site filled in, because the login is never kept to repeat it with.
+  const [scanAgainNeedsLogin, setScanAgainNeedsLogin] = useState(false);
   const [crawlInfo, setCrawlInfo] = useState<CrawlInfo | null>(null);
   const [crawlDiscoveryUrls, setCrawlDiscoveryUrls] = useState<string[]>([]);
   const [crawlDiscovering, setCrawlDiscovering] = useState(false);
@@ -294,7 +305,7 @@ function DashboardContent() {
       const params = new URLSearchParams(window.location.search);
       const scan = params.get("scan");
       if (!scan) {
-        if (status === "done") {
+        if (status === "done" && resultHasUrlRef.current) {
           setStatus("idle");
           setResult(null);
           setScanHistoryId(null);
@@ -621,6 +632,11 @@ function DashboardContent() {
       setScanTags(Array.isArray(finalData.tags) ? finalData.tags : []);
       setScanNotes(DEFAULT_SCAN_NOTE);
       setCompletedFindings(effectiveFindings.length);
+      resultHasUrlRef.current = !!historyId;
+      // Nothing to link to means nothing was saved: the authenticated route
+      // answers persisted: false (and a persistError) when its write failed,
+      // and the result on screen is all there is.
+      setNotSaved(!historyId);
       setStatus("done");
 
       if (historyId) {
@@ -725,6 +741,8 @@ function DashboardContent() {
       setScanNotes("");
       setCompletedFindings(null);
       setCancelledNotice(false);
+      setNotSaved(false);
+      setScanAgainNeedsLogin(false);
       setCrawlInfo(null);
       setShowAiModal(false);
       setAiSummary(undefined);
@@ -991,14 +1009,22 @@ function DashboardContent() {
     // (see scan-param.ts). Any state but a scan already running qualifies:
     // "Scan this site again" pushes a target onto a dashboard showing a
     // finished (or failed) result, and an idle-only check ignored it.
-    const scanUrl = scanParamToStart(
+    const start = scanParamToStart(
       searchParams.get("scan"),
       status === "scanning",
       consumeScanAgain,
     );
-    if (scanUrl) {
+    if (start?.grant.authenticated) {
+      // The scan being repeated signed in, and the login is not kept anywhere:
+      // an anonymous run would look like the same scan and find less. Leave the
+      // form filled in, say why, and let the person enter the login again.
+      // oxlint-disable-next-line react/set-state-in-effect -- reacts once to a one-time grant read from sessionStorage
+      setScanAgainNeedsLogin(true);
+    } else if (start) {
+      // The options travel with the grant, so a scan the person kept private
+      // is not repeated as a public one.
       // oxlint-disable-next-line react/set-state-in-effect -- triggers an async scan; setState only fires after its own awaited network calls resolve, not synchronously here
-      handleScan({ url: scanUrl, mode: "quick" });
+      handleScan(scanAgainPayload(start.url, start.grant));
     }
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams]);
@@ -1079,17 +1105,11 @@ function DashboardContent() {
         const data = await res.json().catch(() => ({}));
         const message =
           data.error || "The AI service refused the request. Try again later.";
-        // A credits/quota 429 is the one case with a real remedy, so route it
-        // into the upgrade modal this page already mounts instead of leaving
-        // the user to work out what to do about it.
-        if (
-          res.status === 429 &&
-          /credit|quota|limit/i.test(String(data.error || ""))
-        ) {
-          setShowAiModal(false);
-          setShowLimitModal(true);
-          return;
-        }
+        // An AI allowance 429 used to open the scan-limit modal, which has
+        // nothing to do with AI: a paying customer was told they had used
+        // their free scans and offered a cheaper plan, and the sentence the
+        // server wrote about their allowance was thrown away. The message the
+        // route sent is the right text, so it is shown as it is.
         setAiError(message);
       }
     } catch {
@@ -1110,6 +1130,9 @@ function DashboardContent() {
   function handleReset() {
     setStatus("idle");
     setCancelledNotice(false);
+    setNotSaved(false);
+    setScanAgainNeedsLogin(false);
+    resultHasUrlRef.current = false;
     setCompletedFindings(null);
     setResult(null);
     setScanHistoryId(null);
@@ -1192,6 +1215,15 @@ function DashboardContent() {
       {status === "idle" && (
         <>
           <ScanHero />
+          {scanAgainNeedsLogin && (
+            <InlineAlert
+              tone="info"
+              className="mb-4"
+              onDismiss={() => setScanAgainNeedsLogin(false)}
+            >
+              {t("scanAgainNeedsLogin")}
+            </InlineAlert>
+          )}
           <ScanForm
             onScan={handleScan}
             initialUrl={scanParamPrefill(searchParams.get("scan"))}
@@ -1245,6 +1277,11 @@ function DashboardContent() {
       )}
 
       {/* Complete */}
+      {status === "done" && result && notSaved && (
+        <InlineAlert tone="warning" className="mb-4">
+          {t("resultNotSaved")}
+        </InlineAlert>
+      )}
       {status === "done" && result && (
         <DashboardResults
           result={result}
