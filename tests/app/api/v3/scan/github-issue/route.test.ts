@@ -182,6 +182,18 @@ describe("POST /api/v3/scan/github-issue: the report link in the issue", () => {
     expect(body).toContain("`https://app.example.com/invite`");
   });
 
+  it("never carries a password in the URL, nor the query in an IP target's title", async () => {
+    const body = await filedBody({
+      url: "https://admin:hunter2@203.0.113.9/panel?token=abc",
+    });
+    const { title } = mockCreateIssue.mock.calls[0][3];
+    for (const text of [body, title]) {
+      expect(text).not.toContain("hunter2");
+      expect(text).not.toContain("token=abc");
+    }
+    expect(body).toContain("`https://203.0.113.9/panel`");
+  });
+
   it("renders a finding title so it cannot mention anyone, link anywhere or reference an issue", async () => {
     const body = await filedBody({
       findings: [

@@ -30,10 +30,20 @@ function isRepoScan(scan: ScanHistoryRow): boolean {
   return "scan_type" in scan && scan.scan_type === "github";
 }
 
+/**
+ * The scanned URL without the parts where tokens, invite codes, session ids
+ * and passwords ride (the userinfo, the query and the fragment), because the
+ * issue may be public.
+ */
+function shareableUrl(url: string): string {
+  return url.split(/[?#]/)[0].replace(/^([a-z][a-z0-9+.-]*:\/\/)[^/]*@/i, "$1");
+}
+
 /** What the issue title calls the target. A repo scan's url is "owner/name". */
 function targetLabel(scan: ScanHistoryRow): string {
   if (isRepoScan(scan)) return scan.url;
-  return normalizeHostForReputation(scan.url) || scan.url;
+  // An IP target has no reputation host, and falls back to the URL itself.
+  return normalizeHostForReputation(scan.url) || shareableUrl(scan.url);
 }
 
 /**
@@ -78,9 +88,7 @@ function buildIssueBody(
     ", ",
   );
   const lines: string[] = [
-    // The query and fragment are where tokens, invite codes and session ids
-    // ride, and the issue may be public.
-    `Security scan of ${codeSpan(url.split(/[?#]/)[0])} by ${APP_NAME}.`,
+    `Security scan of ${codeSpan(shareableUrl(url))} by ${APP_NAME}.`,
     "",
     `**${findings.length} finding${findings.length === 1 ? "" : "s"}**: ${counts}`,
     "",
