@@ -30,7 +30,7 @@ export const BACKEND_FRAMEWORK_FINGERPRINTS: readonly Fingerprint[] = [
       {
         in: "header",
         name: "x-powered-by",
-        match: /(?<![\w.-])ASP\.NET(?![\w-])/i,
+        match: /(?<![\w.-])ASP[.]NET(?![\w-])/i,
         weight: 99,
         provenance: "fixture",
       },

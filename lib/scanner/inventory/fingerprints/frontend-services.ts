@@ -1,4 +1,5 @@
 import type { Fingerprint, Rule } from "../types";
+import { escapeRegExp } from "@/lib/utils/escape";
 
 /**
  * Front-end frameworks, the libraries and third-party services a page loads,
@@ -83,8 +84,7 @@ const HOST_SNIPPET_WEIGHT = 90;
 function hostSource({ host, subdomains }: Host): string {
   return (
     (subdomains ? "(?:[a-z0-9-]+\\.)*" : "") +
-    // Hostnames in this file are letters, digits, hyphens and dots only.
-    host.replace(/\./g, "\\.") +
+    escapeRegExp(host) +
     "(?::\\d{1,5})?"
   );
 }
@@ -96,7 +96,8 @@ function loadedFrom(...hosts: Host[]): Rule[] {
     const path = spec.path;
     // A JSON string escapes every slash, so the snippet form allows a
     // backslash before each one.
-    const assetPath = path?.replace(/\//g, "\\/");
+    // `path` is regular expression source already, so only its slashes change.
+    const assetPath = path?.split("/").join("\\/");
     const snippetPath = path?.replace(/\//g, "\\\\?\\/");
     return [
       asset(
