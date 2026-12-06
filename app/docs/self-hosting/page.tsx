@@ -1592,14 +1592,50 @@ docker compose logs -f app`,
             and the panel eggs that run {APP_NAME} from its own directory
             (Pterodactyl, Pelican, unRAID). Only the super admin can apply an
             update, and it asks for their password again. It downloads the
-            release tarball and its checksum file from the GitHub release,
-            refuses to continue on a checksum mismatch, verifies the cosign
-            signature when the <InlineCode>cosign</InlineCode> binary is on the
-            host (a missing binary is skipped, a signature that fails aborts the
-            update), copies the files over the app directory, runs{" "}
-            <InlineCode>npm ci</InlineCode>, then{" "}
-            <InlineCode>npm run db:migrate</InlineCode>, which takes the
-            pre-migration backup first.
+            release tarball, its checksum file and the cosign signature bundle
+            of each from the GitHub release, and refuses a release that is
+            missing any of the four. It verifies the checksum file&apos;s
+            signature first, then the tarball&apos;s, and only then compares the
+            checksum, so no hash is trusted before its signature is. The
+            signatures must come from the project&apos;s release workflow on
+            main or a version tag; anything else aborts the update.
+          </p>
+          <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
+            Without the <InlineCode>cosign</InlineCode> binary on the host the
+            update stops before downloading anything. Setting{" "}
+            <InlineCode>VULNRADAR_UPDATER_ALLOW_UNSIGNED=true</InlineCode> in
+            the environment lets it continue on the checksum alone; the job is
+            then marked unsigned in the panel and its log. It is an environment
+            variable rather than an admin setting so that a stolen admin session
+            cannot switch it on.
+          </p>
+          <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
+            It also downloads and verifies the release that is running now, to
+            tell your files and edits from the release&apos;s. Your edits to{" "}
+            <InlineCode>lib/config/config-values.ts</InlineCode> are backed up
+            to <InlineCode>backups/updater</InlineCode> and merged into the new
+            release&apos;s copy; if you and the release changed the same lines,
+            the update stops before a file is copied and says where the backup
+            is. Only files the previous release shipped are removed when the new
+            one drops them, so files you added stay, and{" "}
+            <InlineCode>public/local</InlineCode> (served at{" "}
+            <InlineCode>/local/...</InlineCode>) is never touched: put your own
+            static files there. <InlineCode>.env.example</InlineCode> is
+            refreshed with each release and <InlineCode>.env</InlineCode> is
+            left alone. It then copies the files over the app directory, runs{" "}
+            <InlineCode>npm ci --include=dev</InlineCode> (the build needs the
+            dev dependencies), then <InlineCode>npm run db:migrate</InlineCode>,
+            which takes the pre-migration backup first. An install whose running
+            version has no published release cannot use the updater, and it says
+            so before changing anything.
+          </p>
+          <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
+            The update from 3.9 to 4.0.0 still runs the 3.9 updater, which does
+            none of this. Before that one update, back up{" "}
+            <InlineCode>lib/config/config-values.ts</InlineCode> and any files
+            you added under <InlineCode>public/</InlineCode>, and after it run{" "}
+            <InlineCode>npm ci --include=dev</InlineCode> before{" "}
+            <InlineCode>npm run build</InlineCode>.
           </p>
           <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
             It stops there. It does not build and it does not restart: when the
