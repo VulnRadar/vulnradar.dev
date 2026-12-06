@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { FAILURE_PAUSE_THRESHOLD } from "@/lib/webhooks/events";
 import {
   BreadcrumbStructuredData,
   TechArticleStructuredData,
@@ -1561,6 +1562,10 @@ format=json       -> application/json            vulnradar-example.com.json`,
       "type": "generic",
       "active": true,
       "team_id": null,
+      "events": ["scan.completed", "scan.regressed"],
+      "min_severity": null,
+      "consecutive_failures": 0,
+      "paused_by_system": false,
       "created_at": "2026-08-01T00:00:00.000Z"
     }
   ]
@@ -1569,6 +1574,7 @@ format=json       -> application/json            vulnradar-example.com.json`,
       "url is null for a teammate without write access to the webhook, because a Discord or Slack webhook URL is the credential for posting to that channel. url_host names the host either way.",
       "The signing secret is never returned here. It is shown once when the webhook is created and once more when it is rotated, the same contract an API key's raw value has.",
       "Session cookie auth: an API key cannot reach the webhook routes.",
+      `consecutive_failures counts failed events in a row; at ${FAILURE_PAUSE_THRESHOLD}, or at once on a 410 Gone, the webhook pauses itself and paused_by_system is true.`,
     ],
     errors: [{ code: 401, description: "Unauthorized" }],
   },
@@ -1582,7 +1588,9 @@ format=json       -> application/json            vulnradar-example.com.json`,
     requestBody: `{
   "url": "https://hooks.example.com/vulnradar",
   "name": "CI alerts",
-  "type": "auto"
+  "type": "auto",
+  "events": ["scan.completed", "scan.regressed"],
+  "min_severity": null
 }`,
     responseExample: `{
   "id": 3,
@@ -1599,6 +1607,7 @@ format=json       -> application/json            vulnradar-example.com.json`,
       'type is "auto" (or omitted) to detect the payload format from the URL, or one of "discord", "slack", "generic" to force it. Any other value is a 400: it used to be stored verbatim, and since delivery only recognises those three names, a webhook saved as "Discord" silently received generic JSON forever.',
       "https only, and the URL is checked against the same private-address guard the scanner uses, so localhost, link-local and private-range targets are refused.",
       "The number of webhooks you can hold is capped by your plan.",
+      "events is optional: a non-empty list of scan.completed and scan.regressed. Without it a Discord or Slack webhook gets scan.regressed only and any other webhook gets both. min_severity is optional too: a severity name below which nothing is sent.",
     ],
     errors: [
       {
