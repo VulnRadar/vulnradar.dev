@@ -356,6 +356,7 @@ export async function buildTemplateCorpus(
         amountCents: 1200,
         currency: "usd",
         nextAttempt: "4 September 2026",
+        secondFailureCancels: true,
       }),
     },
     {

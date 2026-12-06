@@ -2607,17 +2607,22 @@ export function paymentFailedEmail(input: {
   amountCents: number;
   currency: string;
   nextAttempt?: string | null;
+  /** Whether the webhook's two-strike rule cancels the plan on the next
+   *  failure. It never does for a staff account, an active gift or an invoice
+   *  that is not a renewal, so the sentence is only true when the caller
+   *  knows it applies. */
+  secondFailureCancels?: boolean;
 }) {
   const safePlan = escapeHtml(input.planName);
   const amount = formatMoney(input.amountCents, input.currency);
   const updateUrl = `${APP_URL}/profile?tab=billing`;
-  // The second failed attempt cancels the subscription (the Stripe webhook's
-  // two-strike rule), so this says so plainly instead of "repeated failures".
-  const consequence =
-    "If the retry fails too, the subscription is canceled and the account moves to the free plan.";
-  const retryLine = input.nextAttempt
-    ? `We'll retry the card on ${escapeHtml(input.nextAttempt)}. ${consequence}`
-    : `We'll retry the card automatically in the next few days. ${consequence}`;
+  const consequence = input.secondFailureCancels
+    ? "If the retry fails too, the subscription is canceled and the account moves to the free plan."
+    : null;
+  const retry = input.nextAttempt
+    ? `We'll retry the card on ${escapeHtml(input.nextAttempt)}.`
+    : "We'll retry the card automatically in the next few days.";
+  const retryLine = consequence ? `${retry} ${consequence}` : retry;
 
   const rows: EmailDetailRow[] = [
     { label: "Plan", value: safePlan },
@@ -2633,7 +2638,7 @@ export function paymentFailedEmail(input: {
     subject: `${APP_NAME} couldn't process your payment`,
     text: `We couldn't charge your card ${amount} for your ${input.planName} subscription. Your plan stays active while we retry.\n${
       input.nextAttempt ? `\nNext retry: ${input.nextAttempt}\n` : ""
-    }\nUpdate your payment method: ${updateUrl}\n\nIf the retry fails too, the subscription is canceled and the account moves to the free plan.`,
+    }\nUpdate your payment method: ${updateUrl}${consequence ? `\n\n${consequence}` : ""}`,
     html: `
       ${emailHeading("Your payment didn't go through")}
       ${emailLead(`We couldn't charge your card ${amount} for your ${safePlan} subscription.`)}

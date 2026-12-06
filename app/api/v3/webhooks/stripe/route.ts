@@ -1196,16 +1196,26 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
         // the event's, and a second strike delivered late, after the card was
         // fixed and the renewal paid, would otherwise cancel a subscription
         // that is paying again.
+        //
+        // The exemption is read on the first strike too, because the first
+        // email promises what the second strike does: it only says a second
+        // failure cancels the plan when this rule would actually cancel it.
+        const isRenewal = invoice.billing_reason === "subscription_cycle";
+        const exemption =
+          dunnedUserId && isRenewal
+            ? await readDunningExemption(dunnedUserId)
+            : null;
+        const exempt =
+          !!exemption && (exemption.staffFloor || exemption.gifted);
         let cancelled = false;
         if (
+          exemption &&
           dunnedUserId &&
           failedSubscriptionId &&
           liveFailed?.status === "past_due" &&
-          invoice.billing_reason === "subscription_cycle" &&
           (invoice.attempt_count ?? 0) >= TWO_STRIKE_ATTEMPTS
         ) {
-          const exemption = await readDunningExemption(dunnedUserId);
-          if (exemption.staffFloor || exemption.gifted) {
+          if (exempt) {
             console.log(
               `[Stripe] Renewal failed ${invoice.attempt_count} times for user ${dunnedUserId}; not cancelling over a ${exemption.staffFloor ? "staff plan floor" : "gifted plan"} (event ${event.id})`,
             );
@@ -1254,6 +1264,7 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
                     nextAttempt: invoice.next_payment_attempt
                       ? formatBillingDate(invoice.next_payment_attempt)
                       : null,
+                    secondFailureCancels: !!exemption && !exempt,
                   })),
             });
           }

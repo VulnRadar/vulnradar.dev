@@ -1935,9 +1935,23 @@ describe("POST /api/v3/webhooks/stripe: invoice.payment_failed, two strikes", ()
     );
   }
 
+  const ordinary = { rows: [{ role: "user", has_gift: false }] };
+  const CANCEL_SENTENCE = "If the retry fails too";
+
+  /** Both parts of the one email sent, so a check covers HTML and text alike. */
+  function sentBody() {
+    expect(mockSendEmail).toHaveBeenCalledTimes(1);
+    const { text, html } = mockSendEmail.mock.calls[0][0] as {
+      text: string;
+      html: string;
+    };
+    return `${text}\n${html}`;
+  }
+
   it("on the first failure marks past_due, sends the retry notice and cancels nothing", async () => {
     withIdempotency("evt_dun_1");
     mockQuery.mockResolvedValueOnce({ rowCount: 1, rows: [{ id: 5 }] }); // past_due
+    mockQuery.mockResolvedValueOnce(ordinary); // exemptions
     mockQuery.mockResolvedValueOnce(recipient);
 
     const res = await POST(failedRenewal("evt_dun_1", 1));
@@ -1951,6 +1965,59 @@ describe("POST /api/v3/webhooks/stripe: invoice.payment_failed, two strikes", ()
     expect(sentSubjects()[0]).toContain("couldn't process your payment");
     const { text } = mockSendEmail.mock.calls[0][0] as { text: string };
     expect(text).toMatch(/retry/i);
+  });
+
+  it("tells an ordinary renewal on its first failure that a second one cancels the plan", async () => {
+    withIdempotency("evt_dun_1_warn");
+    mockQuery.mockResolvedValueOnce({ rowCount: 1, rows: [{ id: 5 }] });
+    mockQuery.mockResolvedValueOnce(ordinary);
+    mockQuery.mockResolvedValueOnce(recipient);
+
+    await POST(failedRenewal("evt_dun_1_warn", 1));
+
+    const { text, html } = mockSendEmail.mock.calls[0][0] as {
+      text: string;
+      html: string;
+    };
+    expect(text).toContain(CANCEL_SENTENCE);
+    expect(html).toContain(CANCEL_SENTENCE);
+    expect(text).toContain("free plan");
+  });
+
+  // The two-strike rule never cancels these, so the first email must not say
+  // it will (D30). The retry wording stays.
+  it.each([
+    ["a staff account", { role: "support", has_gift: false }],
+    ["a gift holder", { role: "user", has_gift: true }],
+  ])(
+    "does not tell %s that a second failure cancels the plan",
+    async (_who, row) => {
+      withIdempotency("evt_dun_1_exempt");
+      mockQuery.mockResolvedValueOnce({ rowCount: 1, rows: [{ id: 5 }] });
+      mockQuery.mockResolvedValueOnce({ rows: [row] });
+      mockQuery.mockResolvedValueOnce(recipient);
+
+      await POST(failedRenewal("evt_dun_1_exempt", 1));
+
+      const body = sentBody();
+      expect(body).toMatch(/retry/i);
+      expect(body).not.toContain(CANCEL_SENTENCE);
+      expect(body).not.toContain("free plan");
+    },
+  );
+
+  it("does not tell the payer of an invoice that is not a renewal that a second failure cancels the plan", async () => {
+    withIdempotency("evt_dun_1_oneoff");
+    mockQuery.mockResolvedValueOnce({ rowCount: 1, rows: [{ id: 5 }] });
+    mockQuery.mockResolvedValueOnce(recipient);
+
+    await POST(
+      failedRenewal("evt_dun_1_oneoff", 1, { billing_reason: "manual" }),
+    );
+
+    const body = sentBody();
+    expect(body).toMatch(/retry/i);
+    expect(body).not.toContain(CANCEL_SENTENCE);
   });
 
   it("on the second failure cancels the subscription once and sends the cancellation notice", async () => {
@@ -2005,6 +2072,7 @@ describe("POST /api/v3/webhooks/stripe: invoice.payment_failed, two strikes", ()
     expect(res.status).toBe(200);
     expect(mockSubCancel).not.toHaveBeenCalled();
     expect(sentSubjects()[0]).toContain("couldn't process your payment");
+    expect(sentBody()).not.toContain(CANCEL_SENTENCE);
   });
 
   it("leaves a staff account's subscription alone", async () => {
@@ -2018,6 +2086,7 @@ describe("POST /api/v3/webhooks/stripe: invoice.payment_failed, two strikes", ()
     await POST(failedRenewal("evt_dun_staff", 2));
 
     expect(mockSubCancel).not.toHaveBeenCalled();
+    expect(sentBody()).not.toContain(CANCEL_SENTENCE);
   });
 
   it("never cancels over a one-off invoice", async () => {
@@ -2048,6 +2117,7 @@ describe("POST /api/v3/webhooks/stripe: invoice.payment_failed, two strikes", ()
     );
 
     expect(mockSubCancel).not.toHaveBeenCalled();
+    expect(sentBody()).not.toContain(CANCEL_SENTENCE);
   });
 
   it("does not cancel or dun a renewal for a subscription the account is no longer on", async () => {
@@ -2087,6 +2157,7 @@ describe("POST /api/v3/webhooks/stripe: invoice.payment_failed, two strikes", ()
     });
     withIdempotency("evt_dun_late");
     mockQuery.mockResolvedValueOnce({ rowCount: 1, rows: [{ id: 5 }] });
+    mockQuery.mockResolvedValueOnce(ordinary);
     mockQuery.mockResolvedValueOnce(recipient);
 
     const res = await POST(failedRenewal("evt_dun_late", 2));
