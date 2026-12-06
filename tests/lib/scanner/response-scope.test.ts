@@ -51,6 +51,8 @@ describe("scopeOf", () => {
     ["doctype-missing", "headers", "html-document"],
     ["clickjack-missing", "headers", "html-document"],
     ["ratelimit-policy-missing", "configuration", "html-document"],
+    ["api-openapi-swagger-2-document", "api", "any"],
+    ["api-jwt-long-lived-token", "api", "any"],
   ] as const)("%s is %s", (id, category, scope) => {
     expect(scopeOf(id, category)).toBe(scope);
   });
@@ -115,6 +117,18 @@ describe("response scopes in the engine", () => {
       ),
     );
     expect(found.has("private-key-exposed")).toBe(true);
+  });
+
+  it("an OpenAPI document served as JSON is still read by the API checks", () => {
+    const found = ids(
+      run(
+        200,
+        { "content-type": "application/json" },
+        '{"swagger":"2.0","info":{"title":"t"},"paths":{"/a":{"get":{}}}}',
+      ),
+    );
+    expect(found.has("api-openapi-swagger-2-document")).toBe(true);
+    expect(found.has("doctype-missing")).toBe(false);
   });
 
   it("a 200 JSON response is held to the same scopes as a JSON 404", () => {

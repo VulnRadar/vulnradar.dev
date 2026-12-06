@@ -41,7 +41,9 @@ const EXPOSED =
 // a new check lands in html-document (the strict default) until it matches one
 // of the patterns above; upgrade to a field on PageCheck if the list grows.
 export function scopeOf(id: string, category?: Category): CheckScope {
-  if (category === "secrets-extended") return "any";
+  // API checks read OpenAPI documents, OIDC discovery JSON, problem+json and
+  // API headers: a JSON answer is their target, not a page to skip.
+  if (category === "secrets-extended" || category === "api") return "any";
   if (
     id.startsWith("page-presigned-url-") ||
     id === "page-inline-script-high-entropy-secret" ||
