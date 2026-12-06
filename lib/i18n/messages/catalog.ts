@@ -17,6 +17,7 @@ import deNav from "./de/nav.json";
 import deOffline from "./de/offline.json";
 import deResult from "./de/result.json";
 import deScan from "./de/scan.json";
+import deScanForm from "./de/scanForm.json";
 import deTheme from "./de/theme.json";
 import enCommon from "./en/common.json";
 import enCookie from "./en/cookie.json";
@@ -29,6 +30,7 @@ import enNav from "./en/nav.json";
 import enOffline from "./en/offline.json";
 import enResult from "./en/result.json";
 import enScan from "./en/scan.json";
+import enScanForm from "./en/scanForm.json";
 import enTheme from "./en/theme.json";
 import esCommon from "./es/common.json";
 import esCookie from "./es/cookie.json";
@@ -41,6 +43,7 @@ import esNav from "./es/nav.json";
 import esOffline from "./es/offline.json";
 import esResult from "./es/result.json";
 import esScan from "./es/scan.json";
+import esScanForm from "./es/scanForm.json";
 import esTheme from "./es/theme.json";
 import frCommon from "./fr/common.json";
 import frCookie from "./fr/cookie.json";
@@ -53,6 +56,7 @@ import frNav from "./fr/nav.json";
 import frOffline from "./fr/offline.json";
 import frResult from "./fr/result.json";
 import frScan from "./fr/scan.json";
+import frScanForm from "./fr/scanForm.json";
 import frTheme from "./fr/theme.json";
 import jaCommon from "./ja/common.json";
 import jaCookie from "./ja/cookie.json";
@@ -65,6 +69,7 @@ import jaNav from "./ja/nav.json";
 import jaOffline from "./ja/offline.json";
 import jaResult from "./ja/result.json";
 import jaScan from "./ja/scan.json";
+import jaScanForm from "./ja/scanForm.json";
 import jaTheme from "./ja/theme.json";
 import ptBRCommon from "./pt-BR/common.json";
 import ptBRCookie from "./pt-BR/cookie.json";
@@ -77,6 +82,7 @@ import ptBRNav from "./pt-BR/nav.json";
 import ptBROffline from "./pt-BR/offline.json";
 import ptBRResult from "./pt-BR/result.json";
 import ptBRScan from "./pt-BR/scan.json";
+import ptBRScanForm from "./pt-BR/scanForm.json";
 import ptBRTheme from "./pt-BR/theme.json";
 
 export const CATALOG = {
@@ -92,6 +98,7 @@ export const CATALOG = {
     offline: deOffline,
     result: deResult,
     scan: deScan,
+    scanForm: deScanForm,
     theme: deTheme,
   },
   en: {
@@ -106,6 +113,7 @@ export const CATALOG = {
     offline: enOffline,
     result: enResult,
     scan: enScan,
+    scanForm: enScanForm,
     theme: enTheme,
   },
   es: {
@@ -120,6 +128,7 @@ export const CATALOG = {
     offline: esOffline,
     result: esResult,
     scan: esScan,
+    scanForm: esScanForm,
     theme: esTheme,
   },
   fr: {
@@ -134,6 +143,7 @@ export const CATALOG = {
     offline: frOffline,
     result: frResult,
     scan: frScan,
+    scanForm: frScanForm,
     theme: frTheme,
   },
   ja: {
@@ -148,6 +158,7 @@ export const CATALOG = {
     offline: jaOffline,
     result: jaResult,
     scan: jaScan,
+    scanForm: jaScanForm,
     theme: jaTheme,
   },
   "pt-BR": {
@@ -162,6 +173,7 @@ export const CATALOG = {
     offline: ptBROffline,
     result: ptBRResult,
     scan: ptBRScan,
+    scanForm: ptBRScanForm,
     theme: ptBRTheme,
   },
 };
