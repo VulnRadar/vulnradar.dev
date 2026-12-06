@@ -12,7 +12,85 @@ import { formatDate } from "@/lib/ui/format-date";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { EmailStepUp, stepUpCanSave } from "@/components/shared/email-step-up";
 import { useClientConfig } from "@/lib/hooks/use-client-config";
+import { InlineAlert } from "@/components/shared/inline-alert";
+import { networkFailure, serverFailure } from "@/lib/ui/failure-copy";
+import { pluralize } from "@/lib/ui/plural";
 import type { ProfileTabProps } from "@/components/profile/types";
+
+export interface OwnedTeam {
+  id: number;
+  name: string;
+  member_count: number;
+}
+
+/** What the delete dialog knows about the teams this account owns. */
+export type OwnedTeamsCheck =
+  | { status: "loading" }
+  | { status: "failed" }
+  | { status: "ready"; teams: OwnedTeam[] };
+
+/** An owned team with anyone else in it holds the deletion back. */
+export function teamsBlockingDeletion(check: OwnedTeamsCheck): OwnedTeam[] {
+  return check.status === "ready"
+    ? check.teams.filter((t) => t.member_count > 1)
+    : [];
+}
+
+/**
+ * Deleting an account deletes every team it owns, for everyone in it, and the
+ * dialog used to say nothing about that. It now names each owned team and
+ * holds the deletion while one still has other members, pointing at the two
+ * ways out.
+ */
+export function OwnedTeamsNotice({ check }: { check: OwnedTeamsCheck }) {
+  if (check.status === "loading") {
+    return (
+      <p className="text-xs text-muted-foreground">
+        Checking which teams you own...
+      </p>
+    );
+  }
+  if (check.status === "failed") {
+    return (
+      <InlineAlert tone="error">
+        Could not check which teams you own, so the account cannot be deleted
+        from here yet. Close this and try again.
+      </InlineAlert>
+    );
+  }
+  if (check.teams.length === 0) return null;
+  const blocking = teamsBlockingDeletion(check);
+  return (
+    <InlineAlert tone={blocking.length > 0 ? "warning" : "info"} live="off">
+      <ul className="flex flex-col gap-0.5">
+        {check.teams.map((team) => (
+          <li key={team.id}>
+            You own {team.name} ({pluralize(team.member_count, "member")})
+          </li>
+        ))}
+      </ul>
+      <p className="mt-1.5">
+        {blocking.length > 0 ? (
+          <>
+            Deleting your account would delete{" "}
+            {blocking.length === 1 ? "that team" : "those teams"} for everyone
+            in {blocking.length === 1 ? "it" : "them"}. Transfer ownership from
+            the team&apos;s menu on the{" "}
+            <a
+              href={ROUTES.TEAMS}
+              className="rounded-sm underline underline-offset-2"
+            >
+              Teams page
+            </a>
+            , or delete the team, first.
+          </>
+        ) : (
+          "Nobody else is in them, so they are deleted with your account."
+        )}
+      </p>
+    </InlineAlert>
+  );
+}
 
 export function ProfilePrivacyTab({
   user,
@@ -50,7 +128,35 @@ export function ProfilePrivacyTab({
   // alone is not enough. stepUpAttempt remounts the step-up when the server
   // says the confirmation has run out, so a new code can be asked for.
   const noPassword = user?.hasPassword === false;
-  const { emailConfigured } = useClientConfig();
+  const { emailConfigured, featureTeams } = useClientConfig();
+  const [ownedTeamsCheck, setOwnedTeamsCheck] = useState<OwnedTeamsCheck>({
+    status: "loading",
+  });
+  const blockingTeams = teamsBlockingDeletion(ownedTeamsCheck);
+
+  // Read when the dialog opens rather than with the page, so a transfer made
+  // in another tab a minute ago is what the dialog reports.
+  async function openDeleteDialog() {
+    setShowDeleteConfirm(true);
+    if (!featureTeams) {
+      setOwnedTeamsCheck({ status: "ready", teams: [] });
+      return;
+    }
+    setOwnedTeamsCheck({ status: "loading" });
+    try {
+      const res = await fetch(API.TEAMS);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = (await res.json()) as {
+        teams?: (OwnedTeam & { role?: string })[];
+      };
+      setOwnedTeamsCheck({
+        status: "ready",
+        teams: (data.teams ?? []).filter((t) => t.role === "owner"),
+      });
+    } catch {
+      setOwnedTeamsCheck({ status: "failed" });
+    }
+  }
   const [stepUpDone, setStepUpDone] = useState(false);
   const [stepUpAttempt, setStepUpAttempt] = useState(0);
 
@@ -239,7 +345,9 @@ export function ProfilePrivacyTab({
           noPassword ? {} : { currentPassword: deleteCurrentPassword },
         ),
       });
-      const data = await res.json();
+      // A proxy's HTML error page is still an answer from a server, not a
+      // dropped connection, so it must not fall through to the catch below.
+      const data = await res.json().catch(() => ({}));
       if (res.ok) {
         setSuccess("Account deletion initiated. Redirecting to login...");
         // A full document load on purpose, not router.push: the account is
@@ -252,10 +360,12 @@ export function ProfilePrivacyTab({
           setStepUpDone(false);
           setStepUpAttempt((n) => n + 1);
         }
-        setDeleteError(data.error || "Failed to delete account.");
+        setDeleteError(
+          serverFailure("your account was not deleted", data.error),
+        );
       }
     } catch {
-      setDeleteError("Failed to delete account.");
+      setDeleteError(networkFailure("your account was not deleted"));
     }
   }
 
@@ -522,7 +632,7 @@ export function ProfilePrivacyTab({
             <Button
               variant="outline"
               className="border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive gap-2 shrink-0"
-              onClick={() => setShowDeleteConfirm(true)}
+              onClick={() => void openDeleteDialog()}
             >
               <Trash2 className="h-4 w-4" aria-hidden="true" />
               Delete account
@@ -554,6 +664,8 @@ export function ProfilePrivacyTab({
         danger
         error={deleteError}
         confirmDisabled={
+          ownedTeamsCheck.status !== "ready" ||
+          blockingTeams.length > 0 ||
           deleteConfirmText !== "DELETE" ||
           (noPassword
             ? !stepUpCanSave(emailConfigured, stepUpDone)
@@ -569,6 +681,7 @@ export function ProfilePrivacyTab({
           setStepUpAttempt((n) => n + 1);
         }}
       >
+        <OwnedTeamsNotice check={ownedTeamsCheck} />
         <div className="flex flex-col gap-1.5">
           <Label
             htmlFor="delete-account-confirm"

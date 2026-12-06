@@ -143,7 +143,7 @@ describe("the delete account dialog, for an account with no password", () => {
 
     expect(
       await screen.findByText(
-        "Confirm it is you with a code from your email first.",
+        "Your account was not deleted: Confirm it is you with a code from your email first.",
       ),
     ).toBeTruthy();
     expect(
@@ -177,7 +177,11 @@ describe("the delete account dialog, for an account with a password", () => {
     });
     fireEvent.click(deleteButton());
 
-    expect(await screen.findByText("Password is incorrect.")).toBeTruthy();
+    expect(
+      await screen.findByText(
+        "Your account was not deleted: Password is incorrect.",
+      ),
+    ).toBeTruthy();
     expect(JSON.parse(String(accountCalls()[0][1].body))).toEqual({
       currentPassword: " pw with spaces ",
     });
