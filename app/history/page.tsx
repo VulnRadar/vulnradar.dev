@@ -794,6 +794,7 @@ export default function HistoryPage() {
                           onSelectIssue={setSelectedIssue}
                           canRemediate={isOwner}
                           crawlInfo={crawlInfo}
+                          compareScanId={selectedScanId}
                           screenshotSrc={
                             scanDetail.screenshot && scanNumericId
                               ? API.SCAN_SCREENSHOT(selectedScanId)
