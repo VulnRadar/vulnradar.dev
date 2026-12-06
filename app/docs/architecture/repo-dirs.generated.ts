@@ -32,6 +32,7 @@ export const REPO_DIRS = {
     "history",
     "hooks",
     "i18n",
+    "jobs",
     "logging",
     "net",
     "notifications",
@@ -50,6 +51,7 @@ export const REPO_DIRS = {
     "ui",
     "updater",
     "uploads",
+    "utils",
     "webhooks",
   ],
   components: [

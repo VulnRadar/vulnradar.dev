@@ -280,7 +280,6 @@ remediation documentation in the docs.
 - [high    ] `ssrf-vectors` [body-pattern] - Potential Server-Side Request Forgery (SSRF) Vectors
 - [low     ] `graphql-introspection` [body-pattern] - GraphQL Introspection Query Reference Found
 - [low     ] `password-input-no-name` [body-pattern] - Password Fields Missing Name Attribute
-- [medium  ] `sensitive-form-no-csrf` [body-pattern] - POST Forms Without CSRF Tokens
 - [low     ] `form-action-tel-scheme` [body-pattern] - Form action uses tel: scheme
 - [info    ] `viewport-user-scalable-no` [body-pattern] - Viewport Prevents User Zoom
 - [low     ] `internal-ip-exposed` [body-pattern] - Hardcoded IP Addresses in Page Source
@@ -394,8 +393,9 @@ remediation documentation in the docs.
 - [high    ] `script-loaded-from-raw-ip` [body-pattern] - Script Loaded From Raw IP Address
 - [low     ] `clipboard-hijack-pattern` [body-pattern] - Copy Event Listener Rewrites Clipboard Content
 - [high    ] `sourcemap-sourcescontent-exposed` [network-probe] - Source Map Publicly Exposes Original Source Code
+- [medium  ] `page-form-missing-csrf-token` [dom-structure] - State-changing form has no visible anti-CSRF token
 
-### cookies (20)
+### cookies (19)
 - [low     ] `cookie-domain-broad` [combined] - Cookie Domain Attribute Is Too Broad
 - [low     ] `cookie-secure-missing` [combined] - Cookie Missing Secure Attribute
 - [high    ] `cookie-host-prefix-not-secure` [header] - __Host- Prefix Cookie Missing Secure Attribute
@@ -409,7 +409,6 @@ remediation documentation in the docs.
 - [low     ] `cookie-samesite-missing` [header] - Cookie Missing SameSite Attribute
 - [info    ] `cookie-no-secure-prefix` [header] - Sensitive Cookie Without __Secure- or __Host- Prefix
 - [high    ] `set-cookie-samesite-none-no-secure` [header] - SameSite=None Cookie Missing Secure Attribute
-- [medium  ] `cookie-no-csrf-token` [header] - No CSRF Token Cookie Detected
 - [low     ] `cookie-samesite-invalid-value` [header] - Cookie Has an Invalid SameSite Value
 - [low     ] `cookie-duplicate-name-different-path` [header] - Cookie Set Multiple Times With Different Paths
 - [high    ] `cookie-jwt-value-not-httponly` [header] - JWT-Shaped Cookie Missing HttpOnly
@@ -816,7 +815,7 @@ remediation documentation in the docs.
 - [high    ] `tls-cert-hostname-mismatch` [network-probe] - Certificate Does Not Match the Hostname
 - [high    ] `tls-cert-untrusted` [network-probe] - Certificate Not Trusted
 
-### vibe-code (37)
+### vibe-code (36)
 - [low     ] `vibe-generic-error-message` [body-pattern] - Generic Error Messages Leak No Context
 - [medium  ] `vibe-todo-security-comment` [body-pattern] - TODO/FIXME Security Note in Response
 - [high    ] `vibe-eval-usage` [body-pattern] - eval() Usage in Page Scripts
@@ -830,7 +829,6 @@ remediation documentation in the docs.
 - [high    ] `vibe-insecure-deserialize` [body-pattern] - Unsafe Deserialization of User Input
 - [low     ] `vibe-http-not-https` [body-pattern] - Hardcoded HTTP URL in Application
 - [medium  ] `vibe-predictable-userid` [body-pattern] - Sequential/Predictable IDs in API Responses
-- [medium  ] `vibe-missing-csrf` [body-pattern] - Form Missing CSRF Protection
 - [high    ] `vibe-base64-sensitive` [body-pattern] - Base64-Encoded Secret Pattern Detected
 - [high    ] `vibe-unrestricted-file-upload` [body-pattern] - File Upload Without Type Validation
 - [high    ] `vibe-template-injection` [body-pattern] - Server-Side Template Injection Risk
@@ -859,20 +857,21 @@ remediation documentation in the docs.
 
 ## Totals
 
-- Total checks: **804**
+- Total checks: **802**
 - Categories: **18** (active-probes, api, client-side, code, configuration, content, cookies, dns, email, headers, host-validation, information-disclosure, reputation, secrets-extended, ssl, supply-chain, tls, vibe-code)
 - By severity:
-  - medium: 215
+  - medium: 213
   - low: 195
   - high: 189
   - info: 105
   - critical: 100
 - By type:
-  - body-pattern: 465
-  - header: 155
+  - body-pattern: 463
+  - header: 154
   - combined: 60
   - network-probe: 40
   - header-missing: 38
   - url-check: 19
   - header-value: 18
   - header-present: 9
+  - dom-structure: 1

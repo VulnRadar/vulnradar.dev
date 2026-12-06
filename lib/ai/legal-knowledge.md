@@ -86,14 +86,9 @@ subscription plan. We reserve the right to modify rate limits at any
 time. Abuse of the API may result in immediate suspension.
 
 Technical reference: current limits are documented on the
-
-Rate Limits
-
-page, and the endpoints themselves on the
-
-API Reference
-
-.
+Rate Limits page,
+and the endpoints themselves on the
+API Reference.
 
 ### 7. Data Retention &amp; Deletion
 Scan history is kept for as long as your account is active. API usage
@@ -203,10 +198,8 @@ timestamps. If you assign a scan (or an API key, webhook, or
 scheduled scan) to a team, co-members of that team whose role
 grants read access can view it, and co-members whose role grants
 write access can modify or delete it. Each team&apos;s
-
-Members page
-
-shows exactly what each role can do.
+Members page shows exactly
+what each role can do.
 - API usage: timestamps of API requests made with
 your API keys.
 - Session data: session tokens stored as HTTP-only
@@ -568,9 +561,7 @@ processing of your data.
 How to exercise your rights:
 
 Use your
-
 Profile settings
-
 or email us at
 
 our legal team
@@ -740,10 +731,8 @@ prevent abuse and ensure fair access. Attempting to circumvent rate
 limits may result in immediate account suspension.
 
 Full quota table: see
-
-Rate Limits
-
-in the docs.
+Rate Limits in the
+docs.
 
 ### 8. Enforcement
 Violations of this Acceptable Use Policy may result in:

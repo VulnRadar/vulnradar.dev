@@ -1205,7 +1205,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Crosshair] **[SECURITY]** **Discovery and Port Refresh Respect the Blocklist**
   Finding pages for a crawl and refreshing a scan's port sweep now refuse a blocked domain. Page discovery also counts against the per-target scan limit, like the crawl itself, and a form login during discovery needs the same server proof as a port sweep.
 - [Gauge] **[SECURITY]** **Feedback Can No Longer Be Used to Undermine a Check**
-  A check's accuracy is now counted in distinct people, never in rows, so one account or the AI verifier's suggestions can no longer lower a check's confidence on other customers' scans. Marking results is rate limited and only accepts a finding the named scan reported. In v3, POST /scan/feedback now requires scanHistoryId.
+  A check's accuracy is now counted in distinct sites, never in rows, and marking a check noisy takes verdicts from at least three people, so one account or the AI verifier's suggestions can no longer lower a check's confidence on other customers' scans. Marking results is rate limited and only accepts a finding the named scan reported. In v3, POST /scan/feedback now requires scanHistoryId.
 - [CheckCircle] **[FIXED]** **False Positives Stay Dismissed on Every Rescan**
   A finding you mark false positive stays out of the summary, the count, the risk score and the grade on every later single-page or signed-in scan of the same site, not only on the scan you marked. The grade and badge update as soon as you mark it. Accepted risks still count toward the grade. The public host report still describes every finding.
 - [Fingerprint] **[ENGINE]** **Finding Ids Stay Put**
@@ -1289,7 +1289,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Code] **[FIXED]** **Cookie Fix Examples That Actually Work**
   The SameSite example on the cookie check pages recommended a cookie prefix combination browsers silently reject. It is corrected, and the Secure, HttpOnly and SameSite pages now show the setting for Django, Flask, Rails, Laravel, Spring Boot, PHP and ASP.NET Core.
 - [Gauge] **[CHANGED]** **Severity Recalibrated on Nine Heuristic Checks**
-  Findings for Vary: Cookie, Vary: Origin, a missing SameSite attribute, eval() on a non-literal value, document.write(), weak password policy and hardcoded http URLs are now low severity, the form CSRF heuristic is medium, and a missing rate-limit header is informational, because none of them proves an exploitable flaw on its own. Scores for scans that hit these checks can rise slightly.
+  Findings for Vary: Cookie, Vary: Origin, a missing SameSite attribute, eval() on a non-literal value, document.write(), weak password policy and hardcoded http URLs are now low severity, the form CSRF heuristic is medium (low for a password form on a page with no session cookie), and a missing rate-limit header is informational, because none of them proves an exploitable flaw on its own. Scores for scans that hit these checks can rise slightly.
 - [BookOpen] **[FIXED]** **Wrong CWE Tags Removed, Compliance Labels Updated**
   Three check pages no longer carry a CWE that described a different weakness, so SARIF and compliance exports route them correctly, and the compliance report now cites PCI DSS 4.0.1 and OWASP ASVS 4.0.3.
 - [Server] **[IMPROVED]** **Apache and Caddy Rules for Exposed .env Files**
@@ -1392,6 +1392,84 @@ The largest release since 3.0, and a pass over the whole product rather than one
   The database commands, such as db:migrate, db:backup, db:restore and db:create, now apply the same database TLS rule as the app. In production they warn when they reach a remote PostgreSQL server without TLS, and they refuse to connect when DATABASE_SSL_REQUIRED=true, whatever NODE_ENV is, so an install run from source is covered too. A socket, localhost or a single-label name such as postgres still counts as local. A value other than true or false is refused.
 - [FileDown] **[FIXED]** **Re-Downloading Your Last Export Saves the File Again**
   The Re-download button on the Privacy tab saved your last data export as one long quoted line of text instead of the export itself. It now saves the same file you downloaded the first time.
+- [Shield] **[SECURITY]** **Badge Links No Longer Reveal Private Rescans**
+  A site badge, and the report, screenshot and preview card behind it, now only follow the newest scan that is public and was not run behind a login. Before, a later private or logged-in rescan of the same site was shown to anyone holding the badge link.
+- [Share2] **[SECURITY]** **Only a Scan's Owner Can Publish It**
+  Creating a share link, listing a scan in the public directory and making a scan public are now limited to the person who ran it. Teammates can still edit notes and revoke links. Unfinished or failed scans can no longer be shared, and their old links and badges no longer show a clean result or appear in the public directory.
+- [Tag] **[SECURITY]** **Community Badge Pages Hide Typed Tags**
+  When a site badge shows a scan someone else ran, the page now shows only the tags generated from its findings, not the tags that person typed, which could name a client or a ticket.
+- [RefreshCw] **[FIXED]** **Clearer Message When a Shared Report Fails to Load**
+  A shared report that cannot load because of a connection problem or a server error now says so and offers Try again, instead of telling the recipient the link was revoked.
+- [Link2] **[IMPROVED]** **External URLs Pinned**
+  The addresses that other services hold for VulnRadar (sign-in callbacks, the Stripe webhook, stored avatar links) are now built from one list and checked by tests against fixed strings, so a later API version change cannot move them.
+- [BarChart3] **[ENGINE]** **Check Accuracy Counts Sites, Not Rows**
+  The engine feedback numbers now count how many different sites called a check wrong. One site rescanned many times no longer looks like dozens of reports. A person's verdict on a site overrides the AI's, and the AI alone can never mark a check as noisy.
+- [Gauge] **[IMPROVED]** **Confidence Discount Has a Floor**
+  When feedback marks a check as noisy, its findings' confidence is lowered but never below 30, so a check that is mostly wrong no longer shows a near-zero confidence on a finding that still carries its full severity.
+- [ShieldCheck] **[ENGINE]** **One Finding per CSRF Problem**
+  Three overlapping CSRF checks (cookie-no-csrf-token, vibe-missing-csrf and sensitive-form-no-csrf) are retired and their /checks pages redirect to page-form-missing-csrf-token, so a missing token is reported once. The remaining check now fires only when a forged cross-site request would carry a session cookie with SameSite None or no SameSite, or when the form has a password field. Anonymous forms such as carts, newsletters and locale pickers, forms with a token under a common name (sesskey, form_key, _wpnonce and others), and forms that post to another origin no longer fire.
+- [Bug] **[FIXED]** **Fewer False Positives in Code and Password Checks**
+  The hardcoded http:// check now looks only at inline scripts on HTTPS pages that use the URL as a request target, so XML namespaces, template links and onion addresses no longer trip it. The weak password policy check judges each form separately and never fires on a login form. The broad cookie domain check looks only at session cookies, so edge cookies and CSRF tokens no longer fire.
+- [Layers] **[IMPROVED]** **Prototype Pollution Reported Once**
+  The two prototype pollution detectors now share a duplicate group, so the same pattern is one finding instead of two.
+- [ServerCrash] **[ENGINE]** **Error Pages and JSON Answers No Longer Graded as Documents**
+  A 404, 5xx or JSON response is no longer reported as an HTML page with missing doctype, framing, charset and permissions policy findings. Server-level facts such as HSTS, Server, CORS, nosniff and cookies, and checks that read error output, still run.
+- [FileSearch] **[ENGINE]** **Scans Record Which Response Was Graded**
+  Scan results now record the status, content type and verdict of the response the page checks were graded on.
+- [Table2] **[ADMIN]** **Engine Feedback Shows Who Said What**
+  The Check Accuracy table in the admin Engine Feedback panel now has Hosts, FP hosts, Human and AI columns, so a check wrong on many sites reads differently from one wrong on a single site that keeps being rescanned. Checks only the AI verifier has weighed in on now appear as rows, and retired checks carry a Retired badge and no longer count as needing attention.
+- [FileText] **[ADMIN]** **Audit Log Can Record More Than Staff Actions**
+  The audit log now records who acted (staff, a user, the system or an integration), how serious the event is, a target that is not an account, the request it came from and structured detail. Existing entries read as staff actions at normal severity, and an older release can still write to the upgraded table.
+- [Zap] **[PERFORMANCE]** **Faster Audit Log Filtering**
+  New indexes cover filtering the audit log by action, by kind of actor, by entries that need attention and by request, so these lookups stay fast as the log grows.
+- [ShieldAlert] **[ADMIN]** **Content Moderation Answers the Right Status**
+  The hosts and shares moderation endpoints now return 403 to a signed-in account that lacks the content permission and keep 401 for no session. Unlisting or revoking a share only accepts a real positive scan id, so a boolean or null can no longer hit scan 1 or 0.
+- [MessagesSquare] **[ADMIN]** **AI Chats Sort and Filter the Whole Table**
+  In the AI Chats admin panel, sorting by messages or last active and splitting signed-in from guest conversations now work across every page instead of only the page loaded, and the tiles show whole-table counts.
+- [Lock] **[SECURITY]** **AI Conversation Uploads Are Capped as They Stream**
+  The AI chat conversation save endpoint now stops reading an oversized body at the size limit instead of buffering it first, on every install type.
+- [BookOpen] **[IMPROVED]** **The Assistant Now Reads Whole Docs Pages**
+  The AI assistant's copy of the documentation now keeps every paragraph, API note and error code, every table, and the code samples inside callouts. A sentence that quotes a number from a setting, such as a timeout ceiling, now says the number instead of leaving a gap.
+- [Settings] **[ADDED]** **The Assistant Knows Every Setting**
+  The assistant can now answer questions about any admin setting: what it does, its default, and the range it accepts, grouped the way the admin panel groups them.
+- [Wrench] **[CHANGED]** **Build Fails on a Docs Table It Cannot Read**
+  The documentation build now fails when a docs table is neither readable from source nor in the generated snapshot, instead of silently leaving it out of the assistant's knowledge.
+- [Search] **[SELFHOST]** **Docs Search Index Is Generated With the Docs**
+  A search index with a line of text for each docs page and section is now built alongside the AI knowledge files, and CI fails if it is out of date.
+- [CalendarClock] **[IMPROVED]** **Consistent Dates in Admin and History**
+  Dates in the admin panel, scan history, compare view and save confirmations now all print in one format, and an unreadable date shows as Unknown date instead of Invalid Date.
+- [Image] **[IMPROVED]** **One Discord Icon Everywhere**
+  The Discord logo on the sign-in buttons, social tab, connected modal and webhook format badge now comes from one shared icon.
+- [Keyboard] **[ACCESSIBILITY]** **Pagination Works With a Keyboard and Screen Reader**
+  Page controls are now a labelled navigation region. Each page-size button says what it does, the new range is announced when you change page, and the Next and Last buttons stay focusable on the final page instead of dropping your place.
+- [Menu] **[ACCESSIBILITY]** **Tabs and Menus Show Where Keyboard Focus Is**
+  Tabs now draw a focus ring, and the highlighted row in menus and dropdowns has a visible inset ring in both themes.
+- [Bell] **[ACCESSIBILITY]** **Notification Toasts Wait for You**
+  Site toasts pause while you hover or focus them, stay up longer when they carry a link, and no longer count as dismissed for 30 days just because they timed out. Only pressing the close button does that.
+- [Palette] **[ACCESSIBILITY]** **Severity Colours, Links and Dialogs Meet Contrast and Focus Rules**
+  Severity badges and link text now clear AA contrast in both themes, links in the legal pages are underlined, every progress bar has a name a screen reader can read, a drag that ends outside a dialog no longer closes it and discards what you typed, and the page behind a dialog is properly disabled.
+- [Newspaper] **[IMPROVED]** **Every Release Has Its Own Page**
+  The whole changelog is now readable without scripts. Each release has a permanent page at /changelog/<version> whose heading names the product and version, and the older releases sit on numbered pages with newer and older links. Load more still works on top. A very large release shows as a summary card in the lists and opens in full on its own page.
+- [FileText] **[ADDED]** **Changelog Atom Feed**
+  Subscribe to new releases at /changelog/feed.xml. Every changelog page advertises the feed, and the newest 20 shipped releases are in it.
+- [Globe] **[IMPROVED]** **Changelog Pages in the Sitemap**
+  Every changelog page and every release page is listed in the sitemap with the date the release shipped, so search engines can find and date each one.
+- [Search] **[FIXED]** **Literal Search in the Assistant's Scan Lookup**
+  Asking the assistant to list your scans for an address containing % or _ now matches those characters literally, instead of listing every scan or matching any character.
+- [Mail] **[FIXED]** **Accurate Failed-Payment Email**
+  The first failed-renewal email only warns that a second failure cancels the plan when that will actually happen. Staff accounts, gifted plans and invoices that are not renewals keep the retry notice without the cancellation warning.
+- [MailOpen] **[SECURITY]** **Stricter Email Addresses at Sign-Up**
+  New email addresses can no longer contain commas, semicolons, colons, quotes, backslashes, parentheses or brackets, which some mail systems read as several recipients. Existing accounts sign in exactly as before.
+- [Database] **[SELFHOST]** **One Backup at a Time Across the Whole Server**
+  A scheduled backup and one started from the admin panel now share one job record, so the server never runs two database backups at once.
+- [AlertTriangle] **[API]** **API Errors Page**
+  A new page lists every error code the API returns, the status it travels with, whether to retry, and what to do about it. It is generated from the same list the server uses, so it cannot drift.
+- [Timer] **[IMPROVED]** **Rate Limits Page Rewritten**
+  The page now explains the two daily counters, when each resets, what each call spends, the per-target limit, concurrent scans per plan and the exact 429 bodies. Its retry sample now waits at least as long as Retry-After.
+- [Code] **[IMPROVED]** **API Playground Fixes**
+  Each operation shows whether it takes an API key, a session or nothing. Session and public operations can be sent without a key. There is a filter, groups, deep links, and a confirmation before a delete or a scan.
+- [Copy] **[FIXED]** **Playground Code Samples**
+  Copied samples now use full URLs, and quotes, newlines and backslashes in a request body no longer break the cURL, Python, Go, PHP or Ruby versions. The prefilled scan body no longer asks for a port scan that needs a verified domain.
 
 ---
 
@@ -3700,6 +3778,6 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 ## Quick reference
 
 - **Total releases:** 73
-- **Total changes documented:** 1542
+- **Total changes documented:** 1581
 - **Latest:** v4.0.0 (Unreleased) - The Things That Were Written Down Twice
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release

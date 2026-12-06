@@ -76,12 +76,22 @@ This page exists at /browser/[id]. Its source states no description in a form th
 ### Changelog
 Route: /changelog
 Access: public, no account needed
-Page title: Changelog: New Checks and Fixed Detectors
-Heading on the page: Changelog
 In-app navigation label: Changelog
 Also known as: releases versions what is new
 
-Every release in order, including the security fixes, not just the features. Each release is grouped by what kind of change it is, so you can read only the part you came for.
+This page exists at /changelog. Its source states no description in a form that could be quoted here, so say what it is called and where it lives, and do not describe what it does beyond that.
+
+### /changelog/[version]
+Route: /changelog/[version]
+Access: public, no account needed
+
+This page exists at /changelog/[version]. Its source states no description in a form that could be quoted here, so say what it is called and where it lives, and do not describe what it does beyond that.
+
+### /changelog/page/[page]
+Route: /changelog/page/[page]
+Access: public, no account needed
+
+This route holds no content of its own: it redirects to /changelog.
 
 ### Every Web Vulnerability Check, With Fixes
 Route: /checks
@@ -218,8 +228,9 @@ VulnRadar is a security scanner, so we hold our own code to the same bar. If you
 Route: /shared/[token]
 Access: signed in (or a share token)
 Page title: Shared Scan Report
+Heading on the page: This link no longer works
 
-This page exists at /shared/[token]. Its source states no description in a form that could be quoted here, so say what it is called and where it lives, and do not describe what it does beyond that.
+The person who shared it may have revoked it or let it expire, or the link was copied wrong.
 
 ### Shared links
 Route: /shares

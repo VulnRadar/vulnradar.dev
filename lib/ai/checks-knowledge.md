@@ -18,23 +18,24 @@ in this file and quote the title, description, and fix steps.
 
 ## Summary
 
-- **Total checks:** 804
+- **Total checks:** 802
 - **Categories:** 18 (active-probes, api, client-side, code, configuration, content, cookies, dns, email, headers, host-validation, information-disclosure, reputation, secrets-extended, ssl, supply-chain, tls, vibe-code)
 - **By severity:**
-  - medium: 215
+  - medium: 213
   - low: 195
   - high: 189
   - info: 105
   - critical: 100
 - **By type:**
-  - body-pattern: 465
-  - header: 155
+  - body-pattern: 463
+  - header: 154
   - combined: 60
   - network-probe: 40
   - header-missing: 38
   - url-check: 19
   - header-value: 18
   - header-present: 9
+  - dom-structure: 1
 
 ---
 
@@ -7677,31 +7678,6 @@ Password input fields are missing a name attribute, hindering form submission an
 <input type="password" name="password" autocomplete="current-password" />
 ```
 
-### `sensitive-form-no-csrf` [content / medium / body-pattern]
-**POST Forms Without CSRF Tokens**
-
-POST form(s) found without apparent CSRF token fields. Note: This check skips framework apps (Next.js, Nuxt) that handle CSRF differently.
-
-**Risk:** Without CSRF tokens, attackers can trick users into submitting forms from malicious sites.
-
-**Why it matters:** CSRF attacks forge requests from authenticated users. CSRF tokens ensure form submissions originate from your site.
-
-**References:**
-- https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html
-- https://cwe.mitre.org/data/definitions/352.html
-- https://owasp.org/Top10/A01_2021-Broken_Access_Control/
-
-**Fix:**
-- Add a hidden CSRF token field to all POST forms.
-- Validate the token on the server for every form submission.
-- Use the SameSite cookie attribute as additional protection.
-- **CSRF token** (html):
-```html
-<form method="POST" action="/submit">
-  <input type="hidden" name="csrf_token" value="{{token}}" />
-</form>
-```
-
 ### `form-action-tel-scheme` [content / low / body-pattern]
 **Form action uses tel: scheme**
 
@@ -11017,9 +10993,40 @@ export default {
 // location ~* \.map$ { deny all; return 404; }
 ```
 
+### `page-form-missing-csrf-token` [content / medium / dom-structure]
+**State-changing form has no visible anti-CSRF token**
+
+A form that submits with POST, PUT, PATCH or DELETE has no hidden field that looks like a CSRF token, on a page that sets a session cookie a cross-site request would carry, or on a form with a password field.
+
+**Risk:** Without a token the server must rely on another mechanism (SameSite cookies, a custom header or an Origin check) to refuse cross-site submissions. If it does not, an attacker's page can submit the form on a logged-in visitor's behalf to change an email address or password, or sign a visitor into the attacker's account.
+
+**Why it matters:** A missing token only matters when a forged request would carry something that authenticates the victim. The check therefore skips forms that post to another origin, forms that carry a token under any common name (csrf, sesskey, form_key, _wpnonce, __RequestVerificationToken and similar), and pages whose session cookies are all SameSite=Lax or Strict. It fires when a session-like cookie has SameSite=None or no SameSite attribute (medium), or when the form has a password field (low). Anonymous forms such as a cart, a locale picker or a newsletter box do not fire. It is a heuristic: it sees the rendered HTML, not the server-side validation, so a site that verifies a custom header may trigger it without being vulnerable. It replaces three older checks that reported the same fact (cookie-no-csrf-token, vibe-missing-csrf and sensitive-form-no-csrf), so one problem is one finding.
+
+**References:**
+- https://owasp.org/www-community/attacks/csrf
+- https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html
+- https://cwe.mitre.org/data/definitions/352.html
+
+**Fix:**
+- Include a per-session anti-CSRF token as a hidden form field and validate it server-side on every state-changing request.
+- Set SameSite=Lax or Strict on the session cookie, which stops most cross-site POSTs by itself.
+- For JSON APIs, require a custom header or an application/json content type that a cross-site form cannot send.
+- If protection is enforced another way (double-submit cookie, custom header, Origin check), confirm it covers this form and disregard the finding.
+- **Hidden CSRF token in a form** (html):
+```html
+<form method="POST" action="/account/email">
+  <input type="hidden" name="csrf_token" value="{{token}}" />
+  <input type="email" name="email" />
+</form>
+```
+- **Session cookie that a cross-site POST does not carry** (http):
+```http
+Set-Cookie: session=<value>; Secure; HttpOnly; SameSite=Lax; Path=/
+```
+
 ---
 
-## Category: cookies (20 checks)
+## Category: cookies (19 checks)
 
 ### `cookie-domain-broad` [cookies / low / combined]
 **Cookie Domain Attribute Is Too Broad**
@@ -11493,38 +11500,6 @@ A cookie is set with SameSite=None but without the Secure attribute. Modern brow
 - **Correct SameSite=None cookie** (http):
 ```http
 Set-Cookie: embed-token=xyz; SameSite=None; Secure; HttpOnly; Path=/
-```
-
-### `cookie-no-csrf-token` [cookies / medium / header]
-**No CSRF Token Cookie Detected**
-
-The application uses session cookies but no CSRF token cookie was observed. Without CSRF protection, state-changing requests (POST, PUT, DELETE) may be triggered by cross-site requests from malicious pages.
-
-**Risk:** Cross-Site Request Forgery (CSRF) attacks allow a malicious site to trigger state-changing actions (password change, fund transfer, account deletion) using the victim's authenticated session. SameSite=Lax mitigates most CSRF but does not cover all scenarios.
-
-**Why it matters:** CSRF tokens provide defense-in-depth alongside SameSite cookies. A CSRF token is a per-session or per-form random value that the server verifies on every state-changing request. The token is inaccessible to attacker-controlled pages (different origin) because it is tied to the specific user's session.
-
-**References:**
-- https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html
-
-**Fix:**
-- Set a CSRF token in a non-HttpOnly cookie so JavaScript can read and include it in request headers.
-- Or use the Double Submit Cookie pattern with a signed token.
-- Alternatively, rely on SameSite=Strict for high-privilege operations and validate the Origin header.
-- **CSRF token cookie (double-submit pattern)** (http):
-```http
-Set-Cookie: csrf-token=<random-secure-token>; Secure; SameSite=Strict; Path=/
-```
-- **Read and send CSRF token in requests** (javascript):
-```javascript
-// Client reads CSRF token from cookie (not HttpOnly)
-const csrfToken = document.cookie.match(/csrf-token=([^;]+)/)?.[1];
-
-fetch('/api/transfer', {
-  method: 'POST',
-  headers: { 'X-CSRF-Token': csrfToken },
-  body: JSON.stringify({ amount: 100 }),
-});
 ```
 
 ### `cookie-samesite-invalid-value` [cookies / low / header]
@@ -23486,7 +23461,7 @@ openssl s_client -connect example.com:443 -servername example.com -verify_return
 
 ---
 
-## Category: vibe-code (37 checks)
+## Category: vibe-code (36 checks)
 
 ### `vibe-generic-error-message` [vibe-code / low / body-pattern]
 **Generic Error Messages Leak No Context**
@@ -23824,11 +23799,11 @@ const body = CreateUserSchema.parse(await req.json());
 ### `vibe-http-not-https` [vibe-code / low / body-pattern]
 **Hardcoded HTTP URL in Application**
 
-A hardcoded http:// URL (non-localhost) was found in the response body, indicating the application may make insecure connections to external services or load resources over plaintext HTTP.
+An inline script on an HTTPS page uses an http:// URL as a request target: a fetch, an XMLHttpRequest, a script or location assignment, or a variable named like a URL or endpoint.
 
 **Risk:** HTTP traffic is unencrypted and susceptible to man-in-the-middle attacks, content injection, and eavesdropping. Browsers block mixed content (HTTP resources on HTTPS pages) which also causes silent failures.
 
-**Why it matters:** AI-generated code frequently hardcodes http:// URLs from examples or documentation. While localhost is fine over HTTP, production service URLs, CDN assets, and API endpoints must use HTTPS.
+**Why it matters:** Generated code often hardcodes http:// URLs copied from examples or documentation. Only authored inline script that actually requests the URL counts here: an http:// string in markup (an XML namespace, a template help link, a theme credit, an onion address) is not a connection the application makes, and the mixed content checks cover those. Loopback and reserved hosts and the XML, RDF and sitemap vocabulary URIs are skipped.
 
 **References:**
 - https://developer.mozilla.org/en-US/docs/Web/Security/Mixed_content
@@ -23884,38 +23859,6 @@ export async function GET(req: Request, { params }: { params: { id: string } }) 
   if (resource.userId !== session.userId) return forbidden();
   return Response.json(resource);
 }
-```
-
-### `vibe-missing-csrf` [vibe-code / medium / body-pattern]
-**Form Missing CSRF Protection**
-
-An HTML form was found without a CSRF token field. AI-generated form scaffolding commonly omits CSRF protection, assuming the developer will add it later.
-
-**Risk:** Without CSRF protection, any website can submit forms on behalf of an authenticated user by tricking them into visiting a malicious page. This enables attackers to change passwords, transfer funds, delete accounts, or perform any privileged action the user can perform.
-
-**Why it matters:** CSRF attacks exploit the browser's automatic inclusion of cookies in cross-origin requests. When a form lacks a CSRF token, a malicious page can create a form that submits to your site and the victim's authenticated session is automatically included.
-
-**References:**
-- https://owasp.org/www-community/attacks/csrf
-- https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html
-
-**Fix:**
-- Add CSRF tokens to all state-changing forms: a cryptographically random value stored in the session and verified on submission.
-- Use the SameSite=Strict cookie attribute to prevent cross-origin cookie inclusion.
-- For JSON APIs, verify the Content-Type header is application/json (browsers cannot set this cross-origin in forms).
-- Use framework CSRF middleware: csurf (Express), Django's CsrfViewMiddleware, Rails' protect_from_forgery.
-- **Next.js CSRF with SameSite cookies** (typescript):
-```typescript
-// Set session cookie with SameSite=Strict
-res.setHeader('Set-Cookie', [
-  `session=<value>; HttpOnly; Secure; SameSite=Strict; Path=/`
-]);
-
-// For forms, include CSRF token
-<form method="POST" action="/api/action">
-  <input type="hidden" name="_csrf" value={csrfToken} />
-  ...
-</form>
 ```
 
 ### `vibe-base64-sensitive` [vibe-code / high / body-pattern]
@@ -24415,11 +24358,11 @@ async function serveFile(filename: string) {
 ### `vibe-weak-password-policy` [vibe-code / low / body-pattern]
 **No Password Strength Requirement Enforced**
 
-A password registration or reset handler was found without minimum length or complexity requirements. AI-generated user registration accepts any string as a password, including single characters.
+A form that creates a password sets no minlength or pattern on the field, and the page's script shows no length or strength check.
 
 **Risk:** Without password strength requirements, users set trivially guessable passwords ('1', 'a', 'password') that an attacker can crack in seconds with a dictionary attack. Combined with no rate limiting, accounts are trivially compromised.
 
-**Why it matters:** AI registration scaffolding validates that a password field is present and non-empty, but rarely enforces length minimums, complexity requirements, or checks against common password lists.
+**Why it matters:** A password policy is enforced on the server, and the markup only hints at it, so this scan cannot see whether one exists. It looks only at forms that create a password, never at a login form with a single password field, and it is cleared by a minlength or pattern attribute, a strength widget or a length check in the page's own script. Treat it as a reminder to confirm the server rejects short passwords.
 
 **References:**
 - https://pages.nist.gov/800-63-3/sp800-63b.html

@@ -214,6 +214,243 @@
       ]
     },
     {
+      "route": "/docs/api/errors",
+      "caption": "Every error code, its HTTP status, whether to retry, where it comes from and what to do",
+      "headers": [
+        "Code",
+        "Status",
+        "Retry",
+        "Raised by",
+        "What it means and what to do"
+      ],
+      "rows": [
+        [
+          "INVALID_REQUEST",
+          "400, 422",
+          "No",
+          "Any route that reads a body or a query",
+          "The body, query or parameters are malformed or fail validation. Validation problems are listed in details. Fix the request. Each problem is listed in details, so read it instead of guessing."
+        ],
+        [
+          "INVALID_ID",
+          "400",
+          "No",
+          "Routes with a scan id in the path",
+          "A path id is not a 32 character hex scan id. Send the 32 character hex id the scan call returned."
+        ],
+        [
+          "UNAUTHENTICATED",
+          "401",
+          "No",
+          "Any route, before it runs",
+          "No credential was sent. Send an Authorization: Bearer header with an API key."
+        ],
+        [
+          "INVALID_API_KEY",
+          "401",
+          "No",
+          "Any route that takes a key",
+          "The API key is unknown, revoked, used from an address it is not bound to, or belongs to a disabled account. These cases share one answer on purpose, so a leaked key gets no validity oracle. Check the key is current, not revoked, and used from the address it is bound to. Make a new one if it was rotated."
+        ],
+        [
+          "UPGRADE_REQUIRED",
+          "402",
+          "No",
+          "Registered; no v4 route returns it yet",
+          "The feature needs a paid plan. The feature needs a paid plan."
+        ],
+        [
+          "BROWSER_QUOTA_EXHAUSTED",
+          "402",
+          "No",
+          "Registered; no v4 route returns it yet",
+          "The browser session quota is used up. The browser session quota is used up."
+        ],
+        [
+          "FORBIDDEN",
+          "403",
+          "No",
+          "Any route",
+          "The caller is not allowed to do this. The account may not do this. Retrying with the same credentials gives the same answer."
+        ],
+        [
+          "SCOPE_MISSING",
+          "403",
+          "No",
+          "Routes that need a scope",
+          "The API key lacks the scope this operation needs. Create a key with the scope the operation names, or add the scope to the key."
+        ],
+        [
+          "TERMS_ACCEPTANCE_REQUIRED",
+          "403",
+          "No",
+          "Any route that takes a key",
+          "The account has not accepted the current terms. Sign in to the web app and accept the current terms once."
+        ],
+        [
+          "CSRF_REJECTED",
+          "403",
+          "No",
+          "Writes made with a session cookie, before the route runs",
+          "The request failed the Origin check that protects state-changing calls. Send the request from the page that owns the session, or use a key. A script calling with a key and no Origin header is not checked."
+        ],
+        [
+          "BLOCKED",
+          "403",
+          "No",
+          "Scan creation",
+          "The target may not be scanned. details.reason says why. The target is not allowed. details.reason says why. Do not retry the same target."
+        ],
+        [
+          "DOMAIN_NOT_VERIFIED",
+          "403",
+          "No",
+          "Scans that ask for active probes or a port scan",
+          "The operation needs a domain the account has verified. Verify the domain on the Attack surface page, or drop the option that needs it."
+        ],
+        [
+          "CRAWL_PAGE_LIMIT",
+          "403",
+          "No",
+          "Crawl scans",
+          "The crawl asks for more pages than the plan allows. Ask for fewer pages, or move to a plan that allows more."
+        ],
+        [
+          "NOT_FOUND",
+          "404",
+          "No",
+          "Any unknown path or resource",
+          "No such path or resource. Check the path and the id."
+        ],
+        [
+          "SCAN_NOT_FOUND",
+          "404",
+          "No",
+          "Routes that read, change or cancel one scan",
+          "No scan with this id belongs to the caller. The id is wrong, or the scan belongs to another account. The two look the same on purpose."
+        ],
+        [
+          "NOT_IN_V4",
+          "404",
+          "No",
+          "A path under /api/v4 that v4 does not have",
+          "The path is not part of the v4 API. Dashboard routes are not part of the API. Check the path against the API reference."
+        ],
+        [
+          "UNSUPPORTED_API_VERSION",
+          "404",
+          "No",
+          "A version segment this instance does not serve",
+          "The API version in the path is not served by this instance. Use a version the instance serves. GET /api/version lists them in api.supported."
+        ],
+        [
+          "METHOD_NOT_ALLOWED",
+          "405",
+          "No",
+          "Any route",
+          "The path exists, but not for this HTTP method. The path exists for another HTTP method."
+        ],
+        [
+          "CONFLICT",
+          "409",
+          "No",
+          "Routes that change a resource",
+          "The request conflicts with the current state of the resource. Read the resource again, then send the change against what is there."
+        ],
+        [
+          "SCAN_NOT_CANCELLABLE",
+          "409",
+          "No",
+          "Cancelling a scan",
+          "The scan has already finished, so it cannot be cancelled. The scan already finished. Read its result instead."
+        ],
+        [
+          "API_VERSION_SUNSET",
+          "410",
+          "No",
+          "Retired versions, when the operator turned the switch on",
+          "This API version has been retired on this instance. Move the client to the current version."
+        ],
+        [
+          "PAYLOAD_TOO_LARGE",
+          "413",
+          "No",
+          "Any route that takes a body, before it runs",
+          "The request body is over the size limit. Send a smaller body."
+        ],
+        [
+          "AUTH_FAILED",
+          "422",
+          "No",
+          "Authenticated scans",
+          "The authenticated scan could not log in with the details given. The login did not work with the details given. Test them in a browser, then send corrected ones."
+        ],
+        [
+          "DAILY_LIMIT",
+          "429",
+          "Yes, after Retry-After",
+          "Scan creation: single, crawl, bulk and authenticated",
+          "The plan's daily scan quota is used up. The plan's scans for the day are used. Wait until the reset in details.resetsAt, which is 00:00 UTC, or upgrade."
+        ],
+        [
+          "API_QUOTA_EXCEEDED",
+          "429",
+          "Yes, after Retry-After",
+          "Routes that spend the key's request budget",
+          "The API key's request budget is used up. The key's 24 hour budget is used. Wait for Retry-After, or spread calls across keys."
+        ],
+        [
+          "CONCURRENT_SCAN_LIMIT",
+          "429",
+          "Yes, after Retry-After (10 seconds)",
+          "Scan creation",
+          "Too many scans are already running for this account. Too many of your scans are running. Poll the running ones and start the next when one finishes."
+        ],
+        [
+          "TARGET_RATE_LIMIT",
+          "429",
+          "Yes, after Retry-After",
+          "Scan creation",
+          "This target was scanned too often in a short time. This domain was scanned too often in the last hour, by anyone. Wait, or verify the domain to lift it."
+        ],
+        [
+          "BULK_RATE_LIMIT",
+          "429",
+          "Yes, after Retry-After",
+          "Bulk scan",
+          "Too many bulk submissions in a short time. Too many batches in an hour. Send fewer, larger batches."
+        ],
+        [
+          "RATE_LIMITED",
+          "429",
+          "Yes, after Retry-After",
+          "Routes with a burst limit",
+          "Too many requests in a short time. Slow down and wait for Retry-After."
+        ],
+        [
+          "INTERNAL_ERROR",
+          "500",
+          "Yes, with backoff",
+          "Any route",
+          "Something failed on the server. Retry a few times on a growing delay. If it keeps failing, report the requestId."
+        ],
+        [
+          "SERVICE_PAUSED",
+          "503",
+          "Yes, after Retry-After (300 seconds)",
+          "Scan creation, and every route during maintenance",
+          "The service is paused for maintenance, or scanning is paused by an operator. An operator paused the service. Wait for Retry-After."
+        ],
+        [
+          "SERVICE_UNAVAILABLE",
+          "503",
+          "Yes, with backoff",
+          "Routes that need a dependency that is down",
+          "A dependency is unavailable. Retry later. Retry on a growing delay, and honour Retry-After when it is sent."
+        ]
+      ]
+    },
+    {
       "route": "/docs/architecture",
       "caption": "Top-level directories",
       "headers": [
@@ -427,6 +664,11 @@
           "lib/server/",
           "The front server's helpers: who may set X-Forwarded-For, and local plain HTTP.",
           "/docs/config#proxy"
+        ],
+        [
+          "lib/shared/",
+          "Share links and badges: which scan a token is allowed to publish.",
+          "/docs/sharing"
         ],
         [
           "lib/support/",
@@ -1235,31 +1477,256 @@
     },
     {
       "route": "/docs/rate-limits",
+      "caption": "Each plan's daily scans, per-key request budget, concurrent scans and API key allowance",
       "headers": [
         "Plan",
-        "Scans / day (session auth)",
-        "API requests / day (Bearer)"
+        "Scans per day (account)",
+        "API requests per day (each key)",
+        "Scans at once",
+        "API keys"
       ],
       "rows": [
         [
           "Free",
           "25",
-          "25"
+          "25",
+          "1",
+          "1"
         ],
         [
           "Core",
           "100",
-          "100"
+          "100",
+          "2",
+          "3"
         ],
         [
           "Pro",
           "150",
-          "5,000"
+          "5,000",
+          "3",
+          "10"
         ],
         [
           "Elite",
           "500",
+          "Unlimited",
+          "5",
           "Unlimited"
+        ]
+      ]
+    },
+    {
+      "route": "/docs/rate-limits",
+      "caption": "What each call takes from the account's daily scans and from the key's request budget",
+      "headers": [
+        "Call",
+        "Daily scans",
+        "Key requests (Bearer)"
+      ],
+      "rows": [
+        [
+          "POST /api/v3/scan",
+          "1",
+          "1"
+        ],
+        [
+          "POST /api/v3/scan/crawl",
+          "1 per page scanned",
+          "1"
+        ],
+        [
+          "POST /api/v3/scan/authenticated",
+          "1",
+          "1"
+        ],
+        [
+          "POST /api/v3/scan/bulk",
+          "1 per URL",
+          "1 per URL"
+        ],
+        [
+          "GET /api/v3/history, GET, PATCH and DELETE /api/v3/history/{id}, GET /api/v3/history/{id}/report",
+          "0",
+          "1"
+        ],
+        [
+          "GET and DELETE /api/v3/scan/status/{id}",
+          "0",
+          "0"
+        ],
+        [
+          "Discovery, AI verify, AI summary, reputation, finding types",
+          "0",
+          "0"
+        ]
+      ]
+    },
+    {
+      "route": "/docs/rate-limits",
+      "caption": "Every named rate limit, its shipped default, and what it counts against",
+      "headers": [
+        "Action",
+        "Max attempts",
+        "Window (min)",
+        "Keyed on"
+      ],
+      "rows": [
+        [
+          "Sign in",
+          "5",
+          "15",
+          "IP"
+        ],
+        [
+          "Sign up",
+          "3",
+          "60",
+          "IP"
+        ],
+        [
+          "Sign up, per email address",
+          "5",
+          "60",
+          "Email address"
+        ],
+        [
+          "Forgot password, reset password, resend the verification email",
+          "3",
+          "10",
+          "IP"
+        ],
+        [
+          "Forgot password, per email address",
+          "3",
+          "60",
+          "Email address"
+        ],
+        [
+          "Check a two-factor code",
+          "5",
+          "5",
+          "User and IP, and the user alone"
+        ],
+        [
+          "Change a password or email, set up or turn off two-factor, regenerate backup codes, link a sign-in provider, delete the account, create an API key",
+          "5",
+          "15",
+          "User and IP, one bucket per action"
+        ],
+        [
+          "Re-enter the admin password before a sensitive admin change",
+          "10",
+          "15",
+          "User and IP"
+        ],
+        [
+          "Confirm a billing verification code",
+          "5",
+          "5",
+          "User"
+        ],
+        [
+          "Send or accept a team invite",
+          "20",
+          "60",
+          "User"
+        ],
+        [
+          "Add a domain",
+          "20",
+          "60",
+          "User"
+        ],
+        [
+          "Verify a domain",
+          "30",
+          "60",
+          "User"
+        ],
+        [
+          "Open a support ticket",
+          "5",
+          "60",
+          "User"
+        ],
+        [
+          "Close or reopen a support ticket",
+          "20",
+          "60",
+          "User"
+        ],
+        [
+          "Send the contact form (no account needed)",
+          "5",
+          "60",
+          "IP"
+        ],
+        [
+          "Start a browser session",
+          "20",
+          "60",
+          "User"
+        ],
+        [
+          "Add or remove a scan tag",
+          "60",
+          "60",
+          "User"
+        ],
+        [
+          "Start a scan from the web app, crawl, authenticated scan, discover URLs or subdomains, refresh DNS, ports or a screenshot",
+          "100",
+          "60",
+          "User, one bucket per action"
+        ],
+        [
+          "POST /api/v3/scan/bulk",
+          "10",
+          "60",
+          "User"
+        ],
+        [
+          "GET /api/v3/scan/reputation",
+          "600",
+          "60",
+          "User"
+        ],
+        [
+          "POST /api/v3/scan/verify and /api/v3/scan/verify-batch (one shared bucket)",
+          "20",
+          "60",
+          "User"
+        ],
+        [
+          "POST /api/v3/history/{id}/summary, and translating a support ticket",
+          "20",
+          "60",
+          "User"
+        ],
+        [
+          "AI chat, its conversations and feedback",
+          "60",
+          "60",
+          "User, or IP when signed out"
+        ],
+        [
+          "GET /api/v3/auth/me with an API key",
+          "60",
+          "1",
+          "API key"
+        ],
+        [
+          "The public directory, a host report and a host trend",
+          "60",
+          "1",
+          "IP"
+        ],
+        [
+          "Export a report, list assets, reply to a support ticket, update a profile",
+          "100",
+          "60",
+          "User, one bucket per action"
         ]
       ]
     },
