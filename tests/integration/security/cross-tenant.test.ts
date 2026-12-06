@@ -199,8 +199,8 @@ const ROWS: Row[] = [
     tail: "history/[id]/delete",
     method: "DELETE",
     call: (t) => ({ params: { id: t.scan.publicId } }),
-    stranger: 403,
-    viewer: 403,
+    stranger: 404,
+    viewer: 404,
     owner: { status: 200, changes: true },
   },
   {
