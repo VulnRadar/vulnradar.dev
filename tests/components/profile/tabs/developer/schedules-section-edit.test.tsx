@@ -257,6 +257,60 @@ describe("the edit dialog", () => {
     expect(onSave).toHaveBeenCalledWith(5, { frequency: "daily" });
   });
 
+  it("asks before making a private schedule public, and saves only once confirmed", async () => {
+    const onSave = vi.fn(async () => null);
+    const onClosed = vi.fn();
+    const dialog = (
+      <ScheduleEditDialog
+        schedule={ROW}
+        isOwner
+        userPlan="elite_supporter"
+        onSave={onSave}
+        onClose={onClosed}
+      />
+    );
+    render(dialog);
+    const draft = editDraftOf(ROW);
+    slots[0] = { ...draft, options: { ...draft.options, isPublic: true } };
+    render(dialog);
+
+    const outcome = await last().onSave();
+    const { KEEP_OPEN } = await import("@/components/shared/edit-dialog");
+    expect(outcome).toBe(KEEP_OPEN);
+    expect(onSave).not.toHaveBeenCalled();
+
+    const request = slots.find(
+      (slot) =>
+        typeof slot === "object" &&
+        slot !== null &&
+        "confirmLabel" in slot &&
+        "onConfirm" in slot,
+    ) as { confirmLabel: string; onConfirm: () => Promise<void> };
+    expect(request.confirmLabel).toBe("Make public");
+    await request.onConfirm();
+    expect(onSave).toHaveBeenCalledWith(5, { isPublic: true });
+    expect(onClosed).toHaveBeenCalled();
+  });
+
+  it("does not ask when the change keeps the schedule private", async () => {
+    const onSave = vi.fn(async () => null);
+    const dialog = (
+      <ScheduleEditDialog
+        schedule={ROW}
+        isOwner
+        userPlan="elite_supporter"
+        onSave={onSave}
+        onClose={onClose}
+      />
+    );
+    render(dialog);
+    slots[0] = { ...editDraftOf(ROW), frequency: "daily" };
+    render(dialog);
+
+    await last().onSave();
+    expect(onSave).toHaveBeenCalledTimes(1);
+  });
+
   it("holds Save closed on a cadence the plan does not include", () => {
     const dialog = (
       <ScheduleEditDialog

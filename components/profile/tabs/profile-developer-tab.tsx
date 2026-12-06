@@ -21,7 +21,7 @@ import {
 } from "@/lib/config/client-constants";
 import {
   getQueryParam,
-  removeQueryParam,
+  setQueryParams,
   useQueryParam,
   useQuerySeededState,
 } from "@/lib/ui/url-state";
@@ -53,6 +53,7 @@ import {
 } from "./developer/webhooks-section";
 import { eventsForNewWebhook } from "@/lib/webhooks/events";
 import { SchedulesSection } from "./developer/schedules-section";
+import type { ScheduleScanOptions } from "./developer/schedule-form-utils";
 import { DeveloperTabSkeleton } from "./developer/developer-tab-skeleton";
 import {
   localHourToUtc,
@@ -845,7 +846,7 @@ export function ProfileDeveloperTab({
     }
   }
 
-  async function handleAddSchedule() {
+  async function handleAddSchedule(options: ScheduleScanOptions) {
     setAddingSchedule(true);
     try {
       // Convert the local-time picker selections to UTC once, here, right
@@ -881,13 +882,28 @@ export function ProfileDeveloperTab({
           preferredHourUtc,
           preferredDayOfWeek,
           preferredDayOfMonth,
+          isPublic: options.isPublic,
+          mode: options.mode,
+          scanners: options.scanners,
+          portScan: options.portScan,
+          captureScreenshot: options.captureScreenshot,
         }),
       });
       const data = await res.json();
       if (res.ok) {
         setSchedules((prev) => [data, ...prev]);
         setScheduleUrl("");
-        removeQueryParam("schedule", { replace: true });
+        setQueryParams(
+          {
+            schedule: null,
+            schedulePublic: null,
+            scheduleMode: null,
+            scheduleScanners: null,
+            schedulePorts: null,
+            scheduleScreenshot: null,
+          },
+          { replace: true },
+        );
         setSuccess("Schedule created successfully.");
       } else {
         setError(data.error || "Failed to create schedule.");
@@ -896,6 +912,30 @@ export function ProfileDeveloperTab({
       setError("Failed to create schedule.");
     }
     setAddingSchedule(false);
+  }
+
+  /** Save an edit to a recurring scan. Resolves to nothing when it worked, or
+   *  to the message the edit dialog shows. */
+  async function handleSaveScheduleEdit(
+    id: number,
+    patch: Record<string, unknown>,
+  ): Promise<string | null> {
+    try {
+      const res = await fetch(API.SCHEDULES, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, ...patch }),
+      });
+      const data = await res.json();
+      if (!res.ok) return data.error || "Failed to update schedule.";
+      setSchedules((prev) =>
+        prev.map((s) => (s.id === id ? { ...s, ...data } : s)),
+      );
+      setSuccess("Schedule updated.");
+      return null;
+    } catch {
+      return "Failed to update schedule.";
+    }
   }
 
   // "Never" for a key that has no timestamp yet (never rotated, never used)
@@ -1085,6 +1125,7 @@ export function ProfileDeveloperTab({
           onScheduleDayOfMonthLocalChange={setScheduleDayOfMonthLocal}
           addingSchedule={addingSchedule}
           onAddSchedule={handleAddSchedule}
+          onSaveScheduleEdit={handleSaveScheduleEdit}
           onRequestConfirm={requestConfirm}
           scheduleTimestamp={scheduleTimestamp}
           userPlan={planKnown ? effectivePlan : null}

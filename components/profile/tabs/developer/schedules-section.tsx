@@ -31,7 +31,8 @@ import {
   type ScheduleFrequency,
 } from "@/lib/scanner/schedule-timing";
 import { useState } from "react";
-import { EditDialog } from "@/components/shared/edit-dialog";
+import { EditDialog, KEEP_OPEN } from "@/components/shared/edit-dialog";
+import { useConfirm } from "@/components/shared/use-confirm";
 import { ALL_CATEGORIES } from "@/lib/scanner/types";
 import { CATEGORY_META } from "@/lib/scanner/category-meta";
 import { getCrawlPageSelectionLimit } from "@/lib/billing/crawl-page-limits";
@@ -417,71 +418,92 @@ export function ScheduleEditDialog({
     isFrequencyLocked(freq, userPlan);
   const set = (next: Partial<ScheduleEditDraft>) =>
     setDraft((prev) => ({ ...prev, ...next }));
+  const { confirm, confirmDialog } = useConfirm();
+
+  // Making a private schedule public exposes what its runs find, so that one
+  // change asks first, on top of the dialog's own Save.
+  const save = () => {
+    if (patch.isPublic !== true) return onSave(schedule.id, patch);
+    confirm({
+      title: "Make the results of this schedule public?",
+      description: `From the next run, the results for ${schedule.url} are public, on the site's host page.`,
+      confirmLabel: "Make public",
+      onConfirm: async () => {
+        const error = await onSave(schedule.id, patch);
+        if (error) throw new Error(error);
+        onClose();
+      },
+    });
+    return KEEP_OPEN;
+  };
 
   return (
-    <EditDialog
-      open
-      onOpenChange={(open) => {
-        if (!open) onClose();
-      }}
-      title="Edit recurring scan"
-      size="md"
-      dirty={dirty}
-      canSave={dirty && !locked && draft.url.trim() !== ""}
-      onSave={() => onSave(schedule.id, patch)}
-    >
-      <div className="grid gap-4">
-        {isOwner ? (
+    <>
+      <EditDialog
+        open
+        onOpenChange={(open) => {
+          if (!open) onClose();
+        }}
+        title="Edit recurring scan"
+        size="md"
+        dirty={dirty}
+        canSave={dirty && !locked && draft.url.trim() !== ""}
+        onSave={save}
+      >
+        <div className="grid gap-4">
+          {isOwner ? (
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="edit-schedule-url">URL</Label>
+              <Input
+                id="edit-schedule-url"
+                type="url"
+                value={draft.url}
+                onChange={(e) => set({ url: e.target.value })}
+                className="font-mono"
+                autoFocus
+              />
+            </div>
+          ) : (
+            <p className="break-all font-mono text-sm text-foreground">
+              {schedule.url}
+            </p>
+          )}
           <div className="flex flex-col gap-2">
-            <Label htmlFor="edit-schedule-url">URL</Label>
-            <Input
-              id="edit-schedule-url"
-              type="url"
-              value={draft.url}
-              onChange={(e) => set({ url: e.target.value })}
-              className="font-mono"
-              autoFocus
+            <Label htmlFor="edit-schedule-freq">How often to scan</Label>
+            <FrequencySelect
+              id="edit-schedule-freq"
+              value={draft.frequency}
+              onChange={(frequency) => set({ frequency })}
+              userPlan={userPlan}
+              className="w-full sm:w-auto sm:self-start"
+            />
+            <TimeFields
+              frequency={draft.frequency}
+              hour={draft.hourLocal}
+              onHourChange={(hourLocal) => set({ hourLocal })}
+              dayOfWeek={draft.dayOfWeekLocal}
+              onDayOfWeekChange={(dayOfWeekLocal) => set({ dayOfWeekLocal })}
+              dayOfMonth={draft.dayOfMonthLocal}
+              onDayOfMonthChange={(dayOfMonthLocal) => set({ dayOfMonthLocal })}
             />
           </div>
-        ) : (
-          <p className="break-all font-mono text-sm text-foreground">
-            {schedule.url}
-          </p>
-        )}
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="edit-schedule-freq">How often to scan</Label>
-          <FrequencySelect
-            id="edit-schedule-freq"
-            value={draft.frequency}
-            onChange={(frequency) => set({ frequency })}
-            userPlan={userPlan}
-            className="w-full sm:w-auto sm:self-start"
-          />
-          <TimeFields
-            frequency={draft.frequency}
-            hour={draft.hourLocal}
-            onHourChange={(hourLocal) => set({ hourLocal })}
-            dayOfWeek={draft.dayOfWeekLocal}
-            onDayOfWeekChange={(dayOfWeekLocal) => set({ dayOfWeekLocal })}
-            dayOfMonth={draft.dayOfMonthLocal}
-            onDayOfMonthChange={(dayOfMonthLocal) => set({ dayOfMonthLocal })}
-          />
+          {isOwner ? (
+            <ScanOptionsFields
+              idPrefix="edit-schedule"
+              value={draft.options}
+              onChange={(options) => set({ options })}
+              userPlan={userPlan}
+            />
+          ) : (
+            <p className="text-xs text-muted-foreground">
+              Only the person who created this schedule can change its address,
+              who can see the results, or what it scans.
+            </p>
+          )}
         </div>
-        {isOwner ? (
-          <ScanOptionsFields
-            idPrefix="edit-schedule"
-            value={draft.options}
-            onChange={(options) => set({ options })}
-            userPlan={userPlan}
-          />
-        ) : (
-          <p className="text-xs text-muted-foreground">
-            Only the person who created this schedule can change its address,
-            who can see the results, or what it scans.
-          </p>
-        )}
-      </div>
-    </EditDialog>
+      </EditDialog>
+      {confirmDialog}
+    </>
   );
 }
 
