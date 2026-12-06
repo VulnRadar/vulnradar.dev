@@ -1,10 +1,12 @@
 "use client";
 
 import {
+  memo,
   useState,
   useMemo,
   useEffect,
   useCallback,
+  useDeferredValue,
   useId,
   useRef,
 } from "react";
@@ -40,9 +42,16 @@ import { tourAnchor } from "@/lib/tour/anchors";
 import { plural, pluralize } from "@/lib/ui/plural";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/shared/empty-state";
-import { SEVERITY_PRIORITY, API } from "@/lib/config/client-constants";
-import { categoryLabel, findingMatchesQuery } from "./finding-search";
+import { API } from "@/lib/config/client-constants";
+import { categoryLabel } from "./finding-search";
 import { pruneSelectionToVisible } from "./finding-selection";
+import {
+  FINDING_ROW_CAP,
+  capGroups,
+  filterFindings,
+  findingRowData,
+  type FindingRowData,
+} from "./finding-list";
 import {
   focusFindingRow,
   rememberOpenedFinding,
@@ -65,12 +74,29 @@ import { useTeammates, type Teammate } from "./use-teammates";
 /** Query param that mirrors the selected finding, e.g. ?finding=missing-csp-header. */
 const FINDING_QUERY_PARAM = "finding";
 
-/** Filter state, mirrored into the URL so Back and a shared link both work. */
-const SEV_QUERY_PARAM = "sev";
-const CAT_QUERY_PARAM = "cat";
-const SORT_QUERY_PARAM = "sort";
-const GROUP_QUERY_PARAM = "group";
-const SEARCH_QUERY_PARAM = "q";
+/**
+ * Filter state, mirrored into the URL so Back and a shared link both work.
+ *
+ * Every name carries an f prefix. They were q, sev, cat, sort and group, and
+ * the History page lists scans with its own ?q= beside ?scan=, so opening a
+ * scan from a searched history filtered the findings by the scan search and
+ * showed an empty list. A page that shares the URL with this list must not be
+ * able to name one of its params.
+ */
+export const FINDINGS_PARAMS = {
+  severity: "fsev",
+  category: "fcat",
+  sort: "fsort",
+  group: "fgroup",
+  search: "fq",
+  newOnly: "fnew",
+} as const;
+const SEV_QUERY_PARAM = FINDINGS_PARAMS.severity;
+const CAT_QUERY_PARAM = FINDINGS_PARAMS.category;
+const SORT_QUERY_PARAM = FINDINGS_PARAMS.sort;
+const GROUP_QUERY_PARAM = FINDINGS_PARAMS.group;
+const SEARCH_QUERY_PARAM = FINDINGS_PARAMS.search;
+const NEW_QUERY_PARAM = FINDINGS_PARAMS.newOnly;
 
 /**
  * Where the list was scrolled to when a finding was opened. IssueDetail
@@ -186,6 +212,10 @@ export function bulkDraftDirty(draft: BulkRemediationDraft): boolean {
 
 interface ResultsListProps {
   findings: Vulnerability[];
+  /** Ids of findings that were not in the previous scan of this site
+   *  (result_meta.diffAgainst.newIds). Draws a New pill on those rows and offers
+   *  "Show only new". Omitted on views with no previous scan to compare to. */
+  newIds?: readonly string[];
   onSelectIssue: (issue: Vulnerability) => void;
   /** The scanned URL. When provided (the owner's own scan view) it turns on
    *  the multi-select bulk remediation bar; omitted on demo / public / repo
@@ -193,8 +223,98 @@ interface ResultsListProps {
   scanUrl?: string;
 }
 
+/**
+ * The search box and everything that changes on a keystroke. It owns the typed
+ * text, so a keystroke re-renders this input and nothing else: the list around
+ * it only hears about the query when the debounced write lands in the URL.
+ * While the state lived in ResultsList, every character re-rendered every row.
+ */
+function FindingSearchBox({
+  query,
+  onQueryChange,
+}: {
+  /** The query as the URL has it. */
+  query: string;
+  /** Writes the query to the URL; null removes the param. */
+  onQueryChange: (value: string | null) => void;
+}) {
+  // The box types into local state and lands in the URL on a short delay.
+  // Writing the param per keystroke would be one history.replaceState per
+  // character, which Safari rate-limits (roughly 100 calls per 30 seconds) and
+  // then starts dropping, so a fast typist would lose the tail of their query
+  // from the URL. Filtering still reads the param, so this only affects when
+  // the URL catches up, not what the list shows.
+  const [searchInput, setSearchInput] = useState(query);
+  // Mirrors searchInput for the param-sync effect below, which has to run when
+  // the URL changes and not on every keystroke. Written in an effect that is
+  // declared before that one, so it is current by the time that one reads it.
+  const searchInputRef = useRef(searchInput);
+  useEffect(() => {
+    searchInputRef.current = searchInput;
+  }, [searchInput]);
+
+  // Debounced write of the typed query. Clearing the box or restoring a
+  // filter from history goes through the clear button and the param sync
+  // below instead, so this only ever runs behind live typing.
+  useEffect(() => {
+    if (searchInput === query) return;
+    const t = setTimeout(() => onQueryChange(searchInput || null), 250);
+    return () => clearTimeout(t);
+  }, [searchInput, query, onQueryChange]);
+
+  // A Back/Forward, a shared link or "Reset filters" changes the param without
+  // going through the box: mirror it back so the input never disagrees with
+  // what is filtered.
+  useEffect(() => {
+    if (query !== searchInputRef.current) {
+      setSearchInput(query);
+    }
+  }, [query]);
+
+  return (
+    <div className="relative flex-1">
+      <Search
+        aria-hidden
+        className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none"
+      />
+      <input
+        {...tourAnchor("findingSearch")}
+        type="search"
+        placeholder="Search findings or paste a check id"
+        value={searchInput}
+        onChange={(e) => setSearchInput(e.target.value)}
+        aria-label="Search findings by keyword, check id or category"
+        className={cn(
+          "w-full h-9 pl-9 pr-9 rounded-md border border-border bg-card text-base sm:text-sm text-foreground placeholder:text-muted-foreground",
+          "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
+        )}
+      />
+      {searchInput && (
+        <button
+          type="button"
+          onClick={() => {
+            setSearchInput("");
+            onQueryChange(null);
+          }}
+          aria-label="Clear filter"
+          className={cn(
+            // Same trick as components/scanner/inline-auth-form.tsx: the
+            // after: overlay widens the tap area to 44px without growing
+            // the 24px icon box, which has to stay inside the h-9 field.
+            "absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors after:absolute after:-inset-2.5 hover:bg-muted hover:text-foreground",
+            FOCUS_RING,
+          )}
+        >
+          <X className="h-3.5 w-3.5" />
+        </button>
+      )}
+    </div>
+  );
+}
+
 export function ResultsList({
   findings,
+  newIds: newIdList,
   onSelectIssue,
   scanUrl,
 }: ResultsListProps) {
@@ -212,21 +332,11 @@ export function ResultsList({
   const [sortParam] = useQueryParam<string>(SORT_QUERY_PARAM, "");
   const [groupParam] = useQueryParam<string>(GROUP_QUERY_PARAM, "");
   const [searchQuery] = useQueryParam<string>(SEARCH_QUERY_PARAM, "");
-
-  // The search box types into local state and lands in the URL on a short
-  // delay. Writing the param per keystroke would be one history.replaceState
-  // per character, which Safari rate-limits (roughly 100 calls per 30
-  // seconds) and then starts dropping, so a fast typist would lose the tail
-  // of their query from the URL. Filtering still reads the param, so this
-  // only affects when the URL catches up, not what the list shows.
-  const [searchInput, setSearchInput] = useState(searchQuery);
-  // Mirrors searchInput for the param-sync effect below, which has to run when
-  // the URL changes and not on every keystroke. Written in an effect that is
-  // declared before that one, so it is current by the time that one reads it.
-  const searchInputRef = useRef(searchInput);
-  useEffect(() => {
-    searchInputRef.current = searchInput;
-  }, [searchInput]);
+  const [newOnlyParam] = useQueryParam<string>(NEW_QUERY_PARAM, "");
+  // Filtering reads the deferred value: the URL is updated once the typist
+  // pauses, and React then renders the new filter at low priority, so a long
+  // list never holds the input up.
+  const deferredQuery = useDeferredValue(searchQuery);
 
   const activeSeverities = useMemo(() => {
     const wanted = sevParam
@@ -247,32 +357,9 @@ export function ResultsList({
     setQueryParam(name, value, { replace: true });
   }, []);
   const setSearchQuery = useCallback(
-    (value: string) => {
-      setSearchInput(value);
-      setFilterParam(SEARCH_QUERY_PARAM, value || null);
-    },
+    (value: string | null) => setFilterParam(SEARCH_QUERY_PARAM, value),
     [setFilterParam],
   );
-
-  // Debounced write of the typed query. Clearing the box or restoring a
-  // filter from history goes through setSearchQuery / the param sync above
-  // instead, so this only ever runs behind live typing.
-  useEffect(() => {
-    if (searchInput === searchQuery) return;
-    const t = setTimeout(
-      () => setFilterParam(SEARCH_QUERY_PARAM, searchInput || null),
-      250,
-    );
-    return () => clearTimeout(t);
-  }, [searchInput, searchQuery, setFilterParam]);
-
-  // A Back/Forward or a shared link changes the param without going through
-  // the box: mirror it back so the input never disagrees with what is filtered.
-  useEffect(() => {
-    if (searchQuery !== searchInputRef.current) {
-      setSearchInput(searchQuery);
-    }
-  }, [searchQuery]);
   const setActiveCategory = useCallback(
     (value: Category | "all") =>
       setFilterParam(CAT_QUERY_PARAM, value === "all" ? null : value),
@@ -296,6 +383,20 @@ export function ResultsList({
     (on: boolean) => setFilterParam(GROUP_QUERY_PARAM, on ? null : "flat"),
     [setFilterParam],
   );
+  const newIds = useMemo(() => new Set(newIdList ?? []), [newIdList]);
+  const newCount = useMemo(
+    () => findings.filter((f) => newIds.has(f.id)).length,
+    [findings, newIds],
+  );
+  // Only on when there is something to narrow to: a hand-edited ?fnew=1 on a
+  // scan with no previous scan must not blank the list.
+  const newOnly = newOnlyParam === "1" && newCount > 0;
+  const setNewOnly = useCallback(
+    (on: boolean) => setFilterParam(NEW_QUERY_PARAM, on ? "1" : null),
+    [setFilterParam],
+  );
+  // How many rows are drawn. Grows by a page each "Show more".
+  const [rowLimit, setRowLimit] = useState(FINDING_ROW_CAP);
 
   // Bulk remediation (owner scan only). `selected` holds finding ids; `overlay`
   // lets a bulk change repaint row badges immediately without a parent refetch
@@ -322,27 +423,19 @@ export function ResultsList({
     clearSelection();
   }
 
-  function toggleSelect(id: string) {
+  // Stable, because it is every row's onSelect in select mode and a changing
+  // function would re-render every row on each toggle.
+  const toggleSelectIssue = useCallback((issue: Vulnerability) => {
     setSelected((prev) => {
       const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
+      if (next.has(issue.id)) next.delete(issue.id);
+      else next.add(issue.id);
       return next;
     });
-  }
+  }, []);
 
   function clearSelection() {
     setSelected(new Set());
-  }
-
-  // The remediation a row should show: a local bulk overlay wins over the
-  // server-attached value so badges update the instant a bulk change applies.
-  function effectiveRemediation(
-    issue: Vulnerability,
-  ): FindingRemediation | null {
-    return overlay.has(issue.id)
-      ? (overlay.get(issue.id) ?? null)
-      : (issue.remediation ?? null);
   }
 
   async function applyBulk(
@@ -386,6 +479,13 @@ export function ResultsList({
   // (page load or refresh) and on every later change (back/forward, or
   // another tab writing the same URL) - and re-select it without either
   // page needing its own copy of this lookup.
+  // The newest findings and handler, read by callbacks that must keep one
+  // identity for the life of the list (see handleSelectIssue).
+  const latest = useRef({ findings, onSelectIssue });
+  useEffect(() => {
+    latest.current = { findings, onSelectIssue };
+  }, [findings, onSelectIssue]);
+
   const selectFromUrl = useCallback(() => {
     const id = getQueryParam(FINDING_QUERY_PARAM);
     if (!id) return;
@@ -427,16 +527,16 @@ export function ResultsList({
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const handleSelectIssue = useCallback(
-    (issue: Vulnerability) => {
-      savedListScrollY = window.scrollY;
-      savedListKey = listKey(findings);
-      rememberOpenedFinding(issue.id);
-      setQueryParam(FINDING_QUERY_PARAM, issue.id);
-      onSelectIssue(issue);
-    },
-    [onSelectIssue, findings],
-  );
+  // One identity for the life of the list: it is every row's onSelect, and a
+  // new function per render would defeat the memo on FindingRow.
+  const handleSelectIssue = useCallback((issue: Vulnerability) => {
+    const current = latest.current;
+    savedListScrollY = window.scrollY;
+    savedListKey = listKey(current.findings);
+    rememberOpenedFinding(issue.id);
+    setQueryParam(FINDING_QUERY_PARAM, issue.id);
+    current.onSelectIssue(issue);
+  }, []);
 
   const severityCounts = useMemo(() => {
     const counts = {
@@ -480,56 +580,26 @@ export function ResultsList({
     setActiveSeverities(next);
   }
 
-  const filtered = useMemo(() => {
-    let result = findings.filter((f) => activeSeverities.has(f.severity));
-    if (activeCategory !== "all") {
-      result = result.filter((f) => f.category === activeCategory);
-    }
-    if (searchQuery.trim()) {
-      // The predicate (title, description, check id, category key and label)
-      // lives in ./finding-search so it can be tested without a DOM.
-      result = result.filter((f) => findingMatchesQuery(f, searchQuery));
-    }
-    return [...result].sort((a, b) => {
-      // A finding the owner marked a false positive is already excluded from
-      // the summary counts and the danger score server-side
-      // (lib/scanner/recompute-scan-score.ts), so leaving it ranked among the
-      // live findings made the card and this list contradict each other. It
-      // sorts last instead of being hidden: the verdict is triage, not a
-      // delete, and a finding that vanished would leave no way to undo it.
-      if (Boolean(a.suppressed) !== Boolean(b.suppressed)) {
-        return a.suppressed ? 1 : -1;
-      }
-      const orderA = SEVERITY_PRIORITY[a.severity] ?? 0;
-      const orderB = SEVERITY_PRIORITY[b.severity] ?? 0;
-      if (orderA !== orderB) return sortAsc ? orderA - orderB : orderB - orderA;
-
-      // Within a severity band, rank by how exploitable the issue actually
-      // is. The scanner already computes all three of these signals and the
-      // list previously ignored every one of them, falling straight through
-      // to an alphabetical tie-break: a CVE under active exploitation sorted
-      // no higher than a theoretical one with a similar title. A security
-      // report's job is to say what to fix first, so order by:
-      //   1. presence in CISA KEV (known exploited in the wild)
-      //   2. EPSS (probability of exploitation in the next 30 days)
-      //   3. CVSS base score
-      // and only then by title, so the order stays stable when nothing
-      // distinguishes two findings.
-      const kevA = a.inKev ? 1 : 0;
-      const kevB = b.inKev ? 1 : 0;
-      if (kevA !== kevB) return kevB - kevA;
-
-      const epssA = a.epssScore ?? -1;
-      const epssB = b.epssScore ?? -1;
-      if (epssA !== epssB) return epssB - epssA;
-
-      const cvssA = a.cvssScore ?? -1;
-      const cvssB = b.cvssScore ?? -1;
-      if (cvssA !== cvssB) return cvssB - cvssA;
-
-      return a.title.localeCompare(b.title);
-    });
-  }, [findings, activeSeverities, activeCategory, sortAsc, searchQuery]);
+  const filtered = useMemo(
+    () =>
+      filterFindings(findings, {
+        severities: activeSeverities,
+        category: activeCategory,
+        query: deferredQuery,
+        newOnly,
+        newIds,
+        sortAsc,
+      }),
+    [
+      findings,
+      activeSeverities,
+      activeCategory,
+      deferredQuery,
+      newOnly,
+      newIds,
+      sortAsc,
+    ],
+  );
 
   const groups = useMemo(() => {
     if (!grouped)
@@ -542,6 +612,10 @@ export function ResultsList({
       }))
       .filter((g) => g.items.length > 0);
   }, [filtered, grouped, sortAsc]);
+  const { groups: shownGroups, hidden: hiddenCount } = useMemo(
+    () => capGroups(groups, rowLimit),
+    [groups, rowLimit],
+  );
 
   // What the bulk bar counts and what Apply writes to: the selection narrowed
   // to the findings currently on screen. `selected` used to be used directly,
@@ -550,12 +624,11 @@ export function ResultsList({
   // could no longer see or review. Derived rather than pruned in an effect so
   // widening a filter brings a pick back instead of having silently destroyed
   // it, and so the count can never lag a render behind the list.
-  // Not wrapped in useMemo: pruneSelectionToVisible returns the input set
-  // unchanged when nothing was hidden, and the React Compiler refuses to
-  // preserve a manual memo whose result is not a fresh allocation, which
-  // makes it skip optimizing this whole component. Plain, it is one Set walk
-  // over at most a few hundred ids per render, and the compiler memoizes it
-  // itself.
+  // Plain, not useMemo: pruneSelectionToVisible returns its input when nothing
+  // was hidden, and the compiler checks lint runs (oxlint react) refuse to
+  // preserve a manual memo whose result can be one of its inputs. It is one Set
+  // walk over at most a few hundred ids, and rows are given a boolean from it,
+  // so a new Set per render costs no row a re-render.
   const visibleSelected = pruneSelectionToVisible(
     selected,
     filtered.map((f) => f.id),
@@ -568,46 +641,14 @@ export function ResultsList({
   const isFiltered =
     filtered.length !== findings.length ||
     activeCategory !== "all" ||
+    newOnly ||
     searchQuery.trim().length > 0;
 
   return (
     <section className="flex flex-col gap-3" aria-label="Scan findings">
       {/* Search + view controls */}
       <div className="flex flex-col sm:flex-row gap-2">
-        <div className="relative flex-1">
-          <Search
-            aria-hidden
-            className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none"
-          />
-          <input
-            {...tourAnchor("findingSearch")}
-            type="search"
-            placeholder="Search findings or paste a check id"
-            value={searchInput}
-            onChange={(e) => setSearchInput(e.target.value)}
-            aria-label="Search findings by keyword, check id or category"
-            className={cn(
-              "w-full h-9 pl-9 pr-9 rounded-md border border-border bg-card text-base sm:text-sm text-foreground placeholder:text-muted-foreground",
-              "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
-            )}
-          />
-          {searchInput && (
-            <button
-              type="button"
-              onClick={() => setSearchQuery("")}
-              aria-label="Clear filter"
-              className={cn(
-                // Same trick as components/scanner/inline-auth-form.tsx: the
-                // after: overlay widens the tap area to 44px without growing
-                // the 24px icon box, which has to stay inside the h-9 field.
-                "absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors after:absolute after:-inset-2.5 hover:bg-muted hover:text-foreground",
-                FOCUS_RING,
-              )}
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          )}
-        </div>
+        <FindingSearchBox query={searchQuery} onQueryChange={setSearchQuery} />
 
         {/* flex-wrap, and none of the three buttons is shrink-0. The labels
             add up to roughly 390px, wider than the ~343px of content width a
@@ -756,47 +797,71 @@ export function ResultsList({
         })}
       </div>
 
-      {/* Category filter */}
-      {categories.length > 1 && (
+      {/* Category filter, with the "new since last scan" narrowing in front of
+          it: both are one tap away from the same strip of chips. */}
+      {(categories.length > 1 || newCount > 0) && (
         <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
-          <button
-            type="button"
-            onClick={() => setActiveCategory("all")}
-            aria-pressed={activeCategory === "all"}
-            className={cn(
-              "inline-flex shrink-0 items-center gap-1.5 h-9 sm:h-7 rounded-full border px-3 sm:px-2.5 text-xs font-medium transition-colors",
-              activeCategory === "all"
-                ? "border-primary/20 bg-primary/10 text-primary"
-                : "border-border bg-card text-muted-foreground hover:text-foreground",
-              FOCUS_RING,
-            )}
-          >
-            All categories
-            <span className="tabular-nums opacity-70">{findings.length}</span>
-          </button>
-          {categories.map((cat) => {
-            const isActive = activeCategory === cat;
-            return (
+          {newCount > 0 && (
+            <button
+              type="button"
+              onClick={() => setNewOnly(!newOnly)}
+              aria-pressed={newOnly}
+              className={cn(
+                "inline-flex shrink-0 items-center gap-1.5 h-9 sm:h-7 rounded-full border px-3 sm:px-2.5 text-xs font-medium transition-colors",
+                newOnly
+                  ? "border-primary/20 bg-primary/10 text-primary"
+                  : "border-border bg-card text-muted-foreground hover:text-foreground",
+                FOCUS_RING,
+              )}
+            >
+              Show only new
+              <span className="tabular-nums opacity-70">{newCount}</span>
+            </button>
+          )}
+          {categories.length > 1 && (
+            <>
               <button
-                key={cat}
                 type="button"
-                onClick={() => setActiveCategory(isActive ? "all" : cat)}
-                aria-pressed={isActive}
+                onClick={() => setActiveCategory("all")}
+                aria-pressed={activeCategory === "all"}
                 className={cn(
                   "inline-flex shrink-0 items-center gap-1.5 h-9 sm:h-7 rounded-full border px-3 sm:px-2.5 text-xs font-medium transition-colors",
-                  isActive
+                  activeCategory === "all"
                     ? "border-primary/20 bg-primary/10 text-primary"
                     : "border-border bg-card text-muted-foreground hover:text-foreground",
                   FOCUS_RING,
                 )}
               >
-                {categoryLabel(cat)}
+                All categories
                 <span className="tabular-nums opacity-70">
-                  {categoryCounts.get(cat)}
+                  {findings.length}
                 </span>
               </button>
-            );
-          })}
+              {categories.map((cat) => {
+                const isActive = activeCategory === cat;
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setActiveCategory(isActive ? "all" : cat)}
+                    aria-pressed={isActive}
+                    className={cn(
+                      "inline-flex shrink-0 items-center gap-1.5 h-9 sm:h-7 rounded-full border px-3 sm:px-2.5 text-xs font-medium transition-colors",
+                      isActive
+                        ? "border-primary/20 bg-primary/10 text-primary"
+                        : "border-border bg-card text-muted-foreground hover:text-foreground",
+                      FOCUS_RING,
+                    )}
+                  >
+                    {categoryLabel(cat)}
+                    <span className="tabular-nums opacity-70">
+                      {categoryCounts.get(cat)}
+                    </span>
+                  </button>
+                );
+              })}
+            </>
+          )}
         </div>
       )}
 
@@ -865,8 +930,9 @@ export function ResultsList({
               size="sm"
               className="h-8 bg-transparent text-xs"
               onClick={() => {
-                setSearchQuery("");
+                setSearchQuery(null);
                 setActiveCategory("all");
+                setNewOnly(false);
                 setActiveSeverities(new Set(SEVERITY_ORDER));
               }}
             >
@@ -876,7 +942,7 @@ export function ResultsList({
         />
       ) : (
         <div className="flex flex-col gap-3">
-          {groups.map((group) => (
+          {shownGroups.map((group) => (
             <div
               key={group.severity ?? "all"}
               className="overflow-hidden rounded-xl border border-border bg-card"
@@ -899,7 +965,7 @@ export function ResultsList({
                     {SEVERITY_TONE[group.severity].label}
                   </h3>
                   <span className="ml-auto text-xs tabular-nums text-muted-foreground">
-                    {group.items.length}
+                    {group.total}
                   </span>
                 </div>
               )}
@@ -914,8 +980,13 @@ export function ResultsList({
                 {group.items.map((issue) => (
                   <li key={issue.id}>
                     <FindingRow
-                      issue={issue}
-                      showSeverity={!group.severity}
+                      {...findingRowData(issue, {
+                        showSeverity: !group.severity,
+                        selectMode: showCheckboxes,
+                        selected: visibleSelected,
+                        overlay,
+                        newIds,
+                      })}
                       // In select mode the row toggles selection instead of
                       // opening the finding. It used to navigate: opening a
                       // finding unmounts this whole list (see the docblock on
@@ -925,23 +996,24 @@ export function ResultsList({
                       // "Done" is the way out of select mode and back to
                       // opening findings.
                       onSelect={
-                        showCheckboxes
-                          ? (i) => toggleSelect(i.id)
-                          : handleSelectIssue
+                        showCheckboxes ? toggleSelectIssue : handleSelectIssue
                       }
-                      selectable={showCheckboxes}
-                      selected={
-                        showCheckboxes
-                          ? visibleSelected.has(issue.id)
-                          : undefined
-                      }
-                      remediation={effectiveRemediation(issue)}
                     />
                   </li>
                 ))}
               </ul>
             </div>
           ))}
+          {hiddenCount > 0 && (
+            <Button
+              variant="outline"
+              className="self-center bg-transparent"
+              onClick={() => setRowLimit((n) => n + FINDING_ROW_CAP)}
+            >
+              Show {Math.min(hiddenCount, FINDING_ROW_CAP)} more of{" "}
+              {hiddenCount} hidden
+            </Button>
+          )}
         </div>
       )}
 
@@ -1011,34 +1083,26 @@ export function ResultsList({
   );
 }
 
-function FindingRow({
+/**
+ * One finding row. Memoised, and its props are chosen so that React can use it:
+ * `onSelect` is one function for the whole list, and `selected` is this row's
+ * own boolean rather than the selection set, so toggling a finding re-renders
+ * that finding and no other.
+ */
+export const FindingRow = memo(function FindingRow({
   issue,
   showSeverity,
   onSelect,
   selectable,
   selected,
-  remediation: remediationProp,
-}: {
-  issue: Vulnerability;
-  showSeverity: boolean;
+  remediation,
+  isNew,
+}: FindingRowData & {
   onSelect: (issue: Vulnerability) => void;
-  /** Bulk-select mode: the row becomes a checkbox (it draws its own box and
-   *  reports role="checkbox") instead of a link into the finding. */
-  selectable?: boolean;
-  /** Selection state in bulk-select mode. `undefined` outside select mode, so
-   *  the row stays a plain button with no checked state. */
-  selected?: boolean;
-  /** Effective remediation for the badge. `null` means explicitly open, so it
-   *  overrides issue.remediation; undefined falls back to issue.remediation. */
-  remediation?: FindingRemediation | null;
 }) {
   const tone = SEVERITY_TONE[issue.severity] ?? SEVERITY_TONE.info;
   const verdict = issue.aiVerdict ? AI_VERDICT[issue.aiVerdict] : null;
   const VerdictIcon = verdict?.icon;
-  const remediation =
-    remediationProp !== undefined
-      ? remediationProp
-      : (issue.remediation ?? null);
   const remediationBadge =
     remediation && remediation.status !== "open"
       ? REMEDIATION_BADGE[remediation.status]
@@ -1134,6 +1198,11 @@ function FindingRow({
         </span>
 
         <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+          {isNew && (
+            <span className="inline-flex items-center rounded-md border border-primary/20 bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary">
+              New
+            </span>
+          )}
           <span className="inline-flex items-center rounded-md bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
             {categoryLabel(issue.category)}
           </span>
@@ -1186,7 +1255,7 @@ function FindingRow({
       )}
     </button>
   );
-}
+});
 
 /**
  * The bulk status change for the findings selected and still visible. Its
