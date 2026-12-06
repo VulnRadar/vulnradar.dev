@@ -3,9 +3,13 @@ import { getStripe } from "@/lib/billing/stripe";
 import { isMissingStripeResource } from "@/lib/billing/stripe-errors";
 import { invoicePaymentIntentId } from "@/lib/billing/invoice-payment-intent";
 import { invoiceSubscriptionId } from "@/lib/billing/invoice-subscription";
-import { getPlanFromProductId } from "@/lib/billing/products";
 import { resolvePlanFromStripeSubscription } from "@/lib/billing/stripe-catalog";
-import { getPaidPlans, getPlanById, type PlanId } from "@/lib/billing/catalog";
+import {
+  getPaidPlans,
+  getPlanById,
+  getPlanFromProductId,
+  type PlanId,
+} from "@/lib/billing/catalog";
 import {
   sendEmail,
   paymentReceiptEmail,

@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, Minus } from "lucide-react";
-import { PLANS } from "@/lib/billing/plans";
+import { PLANS } from "@/lib/billing/catalog";
 import { cn } from "@/lib/ui/utils";
 import { usePlanLimits, type AllPlanLimits } from "@/lib/hooks/use-plan-limits";
 import {

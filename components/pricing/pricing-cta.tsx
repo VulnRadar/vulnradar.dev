@@ -1,7 +1,7 @@
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ROUTES, BILLING_PLAN_LIMITS } from "@/lib/config/client-constants";
-import { PLANS } from "@/lib/billing/plans";
+import { PLANS } from "@/lib/billing/catalog";
 import Link from "next/link";
 
 interface PricingCtaProps {

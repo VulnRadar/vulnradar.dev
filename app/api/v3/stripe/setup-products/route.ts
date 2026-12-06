@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import type Stripe from "stripe";
 import { getStripe } from "@/lib/billing/stripe";
-import { PRODUCTS } from "@/lib/billing/products";
+import { PRODUCTS } from "@/lib/billing/catalog";
 import { getSetting } from "@/lib/config/runtime-config";
 import { requireAdmin } from "@/lib/auth/authorization";
 import { ERROR_MESSAGES } from "@/lib/config/constants";

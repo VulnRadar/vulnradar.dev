@@ -32,8 +32,7 @@ import {
   APP_NAME,
 } from "@/lib/config/client-constants";
 import { refreshAuthCache } from "@/components/providers/auth-provider";
-import { getPaidPlans } from "@/lib/billing/plans";
-import { getPlanById } from "@/lib/billing/catalog";
+import { getPaidPlans, getPlanById } from "@/lib/billing/catalog";
 import { createBillingPortalSession } from "@/app/actions/stripe";
 import { formatDate } from "@/lib/ui/format-date";
 import type { ProfileTabProps, BillingInfo } from "../types";

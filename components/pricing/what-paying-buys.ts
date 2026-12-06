@@ -1,5 +1,5 @@
 import { BILLING_HISTORY_RETENTION } from "@/lib/config/client-constants";
-import { PLANS } from "@/lib/billing/plans";
+import { PLANS } from "@/lib/billing/catalog";
 
 /**
  * What a paid plan actually gets you, as a noun phrase, derived from the

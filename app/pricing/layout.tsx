@@ -7,7 +7,7 @@ import {
   BILLING_ENABLED,
   BILLING_PLAN_LIMITS,
 } from "@/lib/config/constants";
-import { getPaidPlans } from "@/lib/billing/plans";
+import { getPaidPlans } from "@/lib/billing/catalog";
 
 // Cheapest paid plan, derived so the copy never drifts from the catalog.
 const CHEAPEST_PAID =

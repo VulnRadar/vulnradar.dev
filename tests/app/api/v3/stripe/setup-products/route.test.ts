@@ -3,7 +3,7 @@
  *
  * Admin-only endpoint that writes to the live Stripe product catalog. The
  * database, session, and Stripe SDK client (getStripe()) are mocked; the
- * real PRODUCTS catalog (lib/billing/products.ts) drives the loop so this
+ * real PRODUCTS catalog (lib/billing/catalog.ts) drives the loop so this
  * suite catches drift between the catalog and what the route actually
  * creates in Stripe.
  */
@@ -47,7 +47,7 @@ vi.mock("@/lib/billing/stripe", () => ({
   getStripe: () => mockGetStripe(),
 }));
 
-const { PRODUCTS } = await import("@/lib/billing/products");
+const { PRODUCTS } = await import("@/lib/billing/catalog");
 const { GET } = await import("@/app/api/v3/stripe/setup-products/route");
 const { invalidateSettingsCache } = await import("@/lib/config/runtime-config");
 

@@ -7,7 +7,7 @@ import {
   PRICING_HERO_SECTION,
   PRICING_RAIL_SECTION,
 } from "@/components/pricing/pricing-sections";
-import { PLANS } from "@/lib/billing/plans";
+import { PLANS } from "@/lib/billing/catalog";
 
 /** One column per plan, read from the catalog the loaded page reads, so a
  *  fifth tier cannot leave the placeholder a column short. */

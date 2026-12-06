@@ -19,7 +19,7 @@ import {
   BILLING_ENABLED,
   BILLING_HISTORY_RETENTION,
 } from "@/lib/config/client-constants";
-import { PLANS } from "@/lib/billing/plans";
+import { PLANS } from "@/lib/billing/catalog";
 import { usePlanLimits } from "@/lib/hooks/use-plan-limits";
 
 export interface PremiumFeature {

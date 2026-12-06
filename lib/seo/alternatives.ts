@@ -1,5 +1,5 @@
 import { APP_NAME } from "@/lib/config/constants";
-import { getPaidPlans } from "@/lib/billing/plans";
+import { getPaidPlans } from "@/lib/billing/catalog";
 
 // Our own prices, from the catalog checkout charges against. They were typed in
 // three times on these pages ("$5, $10, or $20 a month", "$5-20/mo paid tiers",

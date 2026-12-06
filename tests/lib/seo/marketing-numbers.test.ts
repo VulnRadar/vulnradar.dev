@@ -17,7 +17,7 @@
 import { describe, it, expect, vi } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
-import { PLANS, getPaidPlans, getFreePlan } from "@/lib/billing/plans";
+import { PLANS, getPaidPlans, getFreePlan } from "@/lib/billing/catalog";
 import { BILLING_HISTORY_RETENTION } from "@/lib/config/client-constants";
 import { SEO_TWITTER_HANDLE, SOCIAL_LINKS } from "@/lib/config/constants";
 import {
