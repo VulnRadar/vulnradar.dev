@@ -15,7 +15,7 @@ const TABLE = cmsCommerceFingerprints;
 const NAMES = TABLE.map((fingerprint) => fingerprint.name);
 
 /**
- * The 33 keys of CMS_GENERATOR_MAP in lib/scanner/software-inventory.ts as they
+ * The 32 keys of CMS_GENERATOR_MAP in lib/scanner/software-inventory.ts as they
  * stood before this table replaced them, with the canonical name each one
  * produced. Copied here because the original is not exported and the wiring
  * work deletes it.
@@ -341,6 +341,44 @@ describe("commerce", () => {
       (d) => d.name,
     );
     expect(names).toEqual(["Moodle", "PHP"]);
+  });
+});
+
+describe("rules taken from webappanalyzer", () => {
+  // The notices file is built from `source`, so each marked rule has to be
+  // shown matching, not only the product it belongs to.
+  const evidenceOf = (slug: string, product: string) =>
+    runFixture(loadFixture(slug), TABLE).find((d) => d.name === product)
+      ?.evidence ?? [];
+
+  it("matches WordPress by its Link header, X-Pingback header and asset path", () => {
+    expect(evidenceOf("wordpress-no-generator", "WordPress")).toEqual(
+      expect.arrayContaining([
+        "header link",
+        "header x-pingback",
+        expect.stringMatching(/^asset \/wp-includes\//),
+      ]),
+    );
+  });
+
+  it("matches PrestaShop by its cookie, Powered-By header and module path", () => {
+    expect(evidenceOf("prestashop-cookie", "PrestaShop")).toEqual(
+      expect.arrayContaining([
+        expect.stringMatching(/^cookie PrestaShop-[0-9a-f]{32}$/),
+        "header powered-by",
+        expect.stringMatching(/^asset \/modules\/ps_/),
+      ]),
+    );
+  });
+
+  it("matches WooCommerce by its generator tag, plugin assets and recently viewed cookie", () => {
+    expect(evidenceOf("woocommerce-plugin-assets", "WooCommerce")).toEqual(
+      expect.arrayContaining([
+        "meta generator",
+        expect.stringMatching(/^asset \/wp-content\/plugins\/woocommerce\//),
+        "cookie woocommerce_recently_viewed",
+      ]),
+    );
   });
 });
 
