@@ -13,37 +13,57 @@ import { formatDateTime } from "@/lib/ui/format-date";
 import { formatRelativeTime, type AssetRow } from "./assets-types";
 
 /**
- * One host row: links to that host's existing aggregate report at
- * /host/[hostname] (app/host/[hostname]/page.tsx) -- but only when the
- * latest scan is public. That page reads host_reputation, which every
- * private scan is deliberately excluded from (see its own doc comment),
- * so linking a private scan there would land on "hasn't been scanned
- * yet" for a host the caller very much just scanned. A private latest
- * scan links to History instead, where the caller can actually see it.
- * Same rail/verdict language as components/public-scans/public-scan-row.tsx
- * so "Clean / Caution / Exploitable" reads identically everywhere it appears.
+ * The History list for one host: its own scans, private ones included, which
+ * is the view an owner can act on.
  */
-export function AssetRowItem({ asset }: { asset: AssetRow }) {
+export function assetHistoryHref(host: string): string {
+  return `${ROUTES.HISTORY}?q=${encodeURIComponent(host)}`;
+}
+
+/**
+ * One host row. On "My scans" the row opens that host's scans in History
+ * (/history?q=host), for private and public hosts alike: the public report at
+ * /host/[hostname] reads host_reputation, which every private scan is
+ * deliberately excluded from, so it was the wrong first stop for a host the
+ * caller scanned privately and sent them to an unfiltered list instead. A
+ * public latest scan keeps its report as the secondary link. On "All public
+ * hosts" the rows are not the caller's scans at all, so the report is the only
+ * place there is to go. Same rail/verdict language as
+ * components/public-scans/public-scan-row.tsx so "Clean / Caution /
+ * Exploitable" reads identically everywhere it appears.
+ */
+export function AssetRowItem({
+  asset,
+  scope = "mine",
+}: {
+  asset: AssetRow;
+  scope?: "mine" | "all";
+}) {
   const verdict = VERDICT[asset.safetyRating];
   const summary = asset.summary || {};
+  const owned = scope === "mine";
 
   return (
-    <Link
-      href={asset.isPublic ? ROUTES.HOST(asset.host) : ROUTES.HISTORY}
-      className="group relative flex flex-col gap-2.5 border-l-2 border-transparent py-3.5 pl-4 pr-4 transition-colors hover:bg-muted/30 focus-visible:bg-muted/30 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:grid sm:grid-cols-[1fr_110px_1fr_110px] sm:items-center sm:gap-4"
-    >
+    <div className="group relative isolate flex flex-col gap-2.5 border-l-2 border-transparent py-3.5 pl-4 pr-4 transition-colors hover:bg-muted/30 focus-within:bg-muted/30 sm:grid sm:grid-cols-[1fr_110px_1fr_110px] sm:items-center sm:gap-4">
       <span
         aria-hidden
         className={cn("absolute inset-y-0 left-0 w-[3px]", verdict.rail)}
       />
 
-      {/* Host + scan count */}
+      {/* Host + scan count. The host name is the row's link and its ::after
+          stretches over the whole row; the secondary link lifts itself above
+          that with z-10. */}
       <div className="min-w-0">
-        <p className="truncate font-mono text-sm font-medium text-foreground">
+        <Link
+          href={owned ? assetHistoryHref(asset.host) : ROUTES.HOST(asset.host)}
+          className="block truncate rounded-sm font-mono text-sm font-medium text-foreground outline-hidden after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring"
+        >
           {asset.host}
-        </p>
-        <p className="flex items-center gap-1 text-[11px] text-muted-foreground">
-          {asset.scanCount} {asset.scanCount === 1 ? "scan" : "scans"}
+        </Link>
+        <p className="flex items-center gap-2 text-[11px] text-muted-foreground">
+          <span>
+            {asset.scanCount} {asset.scanCount === 1 ? "scan" : "scans"}
+          </span>
           {!asset.isPublic && (
             <span
               className="inline-flex items-center gap-0.5"
@@ -52,6 +72,14 @@ export function AssetRowItem({ asset }: { asset: AssetRow }) {
               <Lock aria-hidden className="h-2.5 w-2.5" />
               private
             </span>
+          )}
+          {owned && asset.isPublic && (
+            <Link
+              href={ROUTES.HOST(asset.host)}
+              className="relative z-10 -my-1.5 rounded-sm py-1.5 text-primary underline-offset-2 hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              Public report
+            </Link>
           )}
         </p>
       </div>
@@ -101,6 +129,6 @@ export function AssetRowItem({ asset }: { asset: AssetRow }) {
         <Clock aria-hidden className="h-3 w-3 shrink-0" />
         {formatRelativeTime(asset.latestScannedAt)}
       </div>
-    </Link>
+    </div>
   );
 }

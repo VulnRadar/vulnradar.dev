@@ -9,6 +9,8 @@ import {
   usePagination,
 } from "@/components/ui/pagination-control";
 import { API } from "@/lib/config/client-constants";
+import { createRequestGate, isAbort } from "@/lib/history/list-requests";
+import { writePageParam } from "@/lib/history/url-writes";
 import {
   getQueryParam,
   getQueryParamInt,
@@ -63,7 +65,9 @@ export default function AssetsPage() {
   const handlePageChange = useCallback(
     (page: number) => {
       setCurrentPage(page);
-      setQueryParam("page", page > 1 ? String(page) : null, { replace: true });
+      writePageParam(page, getQueryParamInt("page"), (value) =>
+        setQueryParam("page", value, { replace: true }),
+      );
     },
     [setCurrentPage],
   );
@@ -83,12 +87,21 @@ export default function AssetsPage() {
     };
   }, [setCurrentPage]);
 
+  // Each fetch supersedes the one before it. A scope switch while the first
+  // list was still loading let the slower answer land last, so the page said
+  // "All public hosts" over the rows of "My scans".
+  const [gate] = useState(createRequestGate);
+  useEffect(() => () => gate.cancel(), [gate]);
+
   const fetchAssets = useCallback(async () => {
+    const ticket = gate.begin();
     setLoading(true);
     try {
       const res = await fetch(
         scope === "all" ? `${API.ASSETS}?scope=all` : API.ASSETS,
+        { signal: ticket.signal },
       );
+      if (!ticket.isCurrent()) return;
       if (!res.ok) {
         if (res.status === 401 || res.status === 403) {
           router.push("/login");
@@ -98,17 +111,20 @@ export default function AssetsPage() {
         return;
       }
       const data = await res.json();
+      if (!ticket.isCurrent()) return;
       setListError(null);
       setAssets(Array.isArray(data.assets) ? data.assets : []);
       setTruncatedTotal(data.truncated ? data.totalHosts : null);
-    } catch {
+    } catch (error) {
+      if (isAbort(error) || !ticket.isCurrent()) return;
       // Was setAssets([]), which turned a dropped connection into a positive
       // claim that this account has never scanned anything.
       setListError("Couldn't reach the server to load your hosts.");
     } finally {
-      setLoading(false);
+      // A superseded request leaves the skeleton to the one that replaced it.
+      if (ticket.isCurrent()) setLoading(false);
     }
-  }, [router, scope]);
+  }, [gate, router, scope]);
 
   const changeScope = useCallback(
     (next: "mine" | "all") => {
@@ -158,16 +174,13 @@ export default function AssetsPage() {
   }, [filter, handlePageChange]);
 
   const { totalPages, getPage } = usePagination(filtered, pageSize);
-  const paginatedAssets = getPage(currentPage);
-
-  // Clamp a stale/deep-linked page that now sits past the last page (e.g. a
-  // filter shrank the list), which otherwise renders a reversed "41-15 of 15"
-  // range and an empty table.
-  useEffect(() => {
-    // A one-shot clamp: currentPage <= totalPages once this fires, so it
-    // cannot re-trigger.
-    if (currentPage > totalPages) handlePageChange(totalPages);
-  }, [currentPage, totalPages, handlePageChange]);
+  // Clamped for display only. This used to be an effect that wrote the clamped
+  // page back to the URL, and on a reload it ran against the empty list from
+  // before the fetch landed (one page), so /assets?page=3 snapped to page 1
+  // before a single row arrived. The URL now changes only when the user
+  // pages, and a page past the end shows the last one until it does.
+  const effectivePage = Math.min(currentPage, Math.max(1, totalPages));
+  const paginatedAssets = getPage(effectivePage);
 
   return (
     <AppPageShell className="flex flex-col gap-5">
@@ -307,12 +320,12 @@ export default function AssetsPage() {
       )}
 
       {!loading && !listError && paginatedAssets.length > 0 && (
-        <AssetsTable assets={paginatedAssets} />
+        <AssetsTable assets={paginatedAssets} scope={scope} />
       )}
 
       {!loading && !listError && filtered.length > 0 && (
         <PaginationControl
-          currentPage={currentPage}
+          currentPage={effectivePage}
           totalPages={totalPages}
           onPageChange={handlePageChange}
           pageSize={pageSize}
