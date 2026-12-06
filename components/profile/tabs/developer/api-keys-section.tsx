@@ -25,6 +25,7 @@ import {
   APP_REPO,
   APP_URL,
   APP_VERSION,
+  ROUTES,
   resolveApiKeyScopes,
   type ApiKeyScope,
 } from "@/lib/config/client-constants";
@@ -84,14 +85,14 @@ function CiNextStep() {
         <code className="font-mono text-foreground">{CI_SECRET_NAME}</code>,
         then add the step. The{" "}
         <a
-          href="/docs/api#ci-cd"
+          href={`${ROUTES.DOCS_API}#ci-cd`}
           className="rounded-sm text-primary underline-offset-2 hover:underline"
         >
           CI/CD gating docs
         </a>{" "}
         cover thresholds and pinning, and the{" "}
         <a
-          href="/docs/cli#ci"
+          href={`${ROUTES.DOCS}/cli#ci`}
           className="rounded-sm text-primary underline-offset-2 hover:underline"
         >
           CLI docs
