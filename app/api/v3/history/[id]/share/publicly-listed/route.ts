@@ -14,10 +14,10 @@ import { getScanResourceAccess } from "@/lib/teams/scan-teams";
  * when the share was first created. Powers the "List publicly" / "Unlist"
  * action in the Shared page's row menu (components/shares/shares-row.tsx).
  *
- * Ownership + team-admin check mirrors POST/DELETE
- * app/api/v3/history/[id]/share/route.ts exactly: the scan owner, or a team
- * admin/owner acting on the scan owner's behalf, may flip this. Anyone else
- * gets a generic 404 -- scan existence is never leaked via a 403.
+ * Ownership check mirrors POST app/api/v3/history/[id]/share/route.ts: only
+ * the scan owner may flip this. A teammate who manages the scan gets a 403;
+ * anyone without write access gets a generic 404, so scan existence is never
+ * leaked to someone who could not already see it.
  */
 export async function PUT(
   request: NextRequest,
@@ -49,14 +49,18 @@ export async function PUT(
     return NextResponse.json({ error: "Scan not found" }, { status: 404 });
   }
 
-  // Listing a share publicly is a write action, scoped to the teams the scan
-  // is shared with (owner-only for a personal scan). See the share route's
-  // POST.
+  // Listing a share publicly puts the scan in the directory under its owner's
+  // name, so it is the owner's call alone, the same as creating the share.
+  // See the share route's POST.
   if (scan.user_id !== session.userId) {
     const access = await getScanResourceAccess(session.userId, scan);
     if (!access.canWrite) {
       return NextResponse.json({ error: "Scan not found" }, { status: 404 });
     }
+    return NextResponse.json(
+      { error: "Only the scan's owner can list or unlist it." },
+      { status: 403 },
+    );
   }
 
   if (!scan.share_token) {

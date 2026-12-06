@@ -591,6 +591,32 @@ describe("PATCH /api/v3/history/[id]", () => {
     expect(mockQuery).toHaveBeenCalledTimes(1);
   });
 
+  // sec-authz-2: a teammate who can edit a team-shared scan's notes used to
+  // be able to flip it public as well, publishing it under its owner's name.
+  // Notes stay a collaboration; visibility is the owner's decision.
+  it.each([true, false])(
+    "refuses isPublic=%s from a team member with write access, writing nothing",
+    async (isPublic) => {
+      mockQuery.mockResolvedValueOnce({
+        rows: [{ id: 55, user_id: 99, team_id: 4 }],
+      });
+      mockGetScanResourceAccess.mockResolvedValue({
+        canRead: true,
+        canWrite: true,
+      });
+
+      const res = await PATCH(
+        patchRequest({ notes: "kept", isPublic }),
+        params(),
+      );
+      const json = await res.json();
+
+      expect(res.status).toBe(403);
+      expect(json.error).toBe("Only the scan's owner can change who sees it.");
+      expect(mockQuery).toHaveBeenCalledTimes(1);
+    },
+  );
+
   describe("team assignment", () => {
     it("lets the owner share the scan with several teams at once", async () => {
       mockQuery.mockResolvedValueOnce({

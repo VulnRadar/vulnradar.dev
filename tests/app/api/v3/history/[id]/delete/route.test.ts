@@ -5,11 +5,9 @@
  * Unlike its sibling history/[id]/route.ts (whose DELETE is scoped in SQL
  * with `WHERE id = $1 AND user_id = $2`), this route checks ownership as a
  * separate SELECT followed by a JS-level `if (scan.user_id !== userId)
- * return 403`, and only then issues `DELETE FROM scan_history WHERE id = $1`
- * with NO user_id filter. The tests below prove the JS gate currently
- * prevents that unscoped DELETE from ever running for a non-owner -- see
- * the final report for why this is a defense-in-depth gap worth flagging
- * even though it isn't exploitable today.
+ * return 404`, and the DELETE re-checks `user_id` in its own WHERE. The
+ * tests below prove the JS gate keeps the DELETE from ever running for a
+ * non-owner, and that the refusal reads exactly like a missing id.
  */
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { NextRequest } from "next/server";
@@ -62,7 +60,9 @@ describe("DELETE /api/v3/history/[id]/delete", () => {
     expect(json.error).toBe("Scan not found");
   });
 
-  it("blocks a non-owner with 403 and never issues the (unscoped) DELETE", async () => {
+  // bug-api-11: a 403 here and a 404 for a missing id told anyone walking
+  // the sequential legacy ids which of them were real scans.
+  it("answers a non-owner exactly as it answers a missing id, and never issues the DELETE", async () => {
     mockQuery.mockResolvedValueOnce({
       rows: [{ id: 55, user_id: 99 }], // owned by someone else
     });
@@ -70,8 +70,8 @@ describe("DELETE /api/v3/history/[id]/delete", () => {
     const res = await DELETE(deleteRequest(), params());
     const json = await res.json();
 
-    expect(res.status).toBe(403);
-    expect(json.error).toBe("Only the scan owner can delete it");
+    expect(res.status).toBe(404);
+    expect(json).toEqual({ error: "Scan not found" });
     expect(mockQuery).toHaveBeenCalledTimes(1);
     expect(
       mockQuery.mock.calls.some(([sql]) =>

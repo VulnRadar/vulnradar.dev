@@ -107,18 +107,19 @@ describe("PUT /api/v3/history/[id]/share/publicly-listed", () => {
     expect(sqlParams).toEqual([false, 55]);
   });
 
-  it("lets a team admin flip the flag on behalf of the scan owner", async () => {
+  // sec-authz-2: listing a scan in the public directory publishes it under
+  // its owner's name, so a teammate who can manage the scan may not.
+  it("refuses a team admin listing the owner's scan with 403, and writes nothing", async () => {
     mockQuery.mockResolvedValueOnce({
       rows: [{ id: 55, share_token: "tok", user_id: 99, team_id: 4 }],
     }); // scan (team-assigned)
     mockQuery.mockResolvedValueOnce({ rows: [{ team_id: 4 }] }); // getScanTeamIds: the scan's team set
     mockQuery.mockResolvedValueOnce({ rows: [{ role: "admin" }] }); // getScanTeamAccess: caller role across that set
     mockQuery.mockResolvedValueOnce({ rows: [{ role: "user" }] }); // getScanTeamAccess: owner role (not god-mode)
-    mockQuery.mockResolvedValueOnce({ rows: [] }); // UPDATE
 
     const res = await PUT(putRequest({ publiclyListed: true }), params());
 
-    expect(res.status).toBe(200);
+    expect(res.status).toBe(403);
     // Access scoped to the teams the scan is shared with (4) plus its owner
     // (99), resolved from the join table rather than one column.
     const [teamSql, teamParams] = mockQuery.mock.calls[2];
@@ -126,6 +127,9 @@ describe("PUT /api/v3/history/[id]/share/publicly-listed", () => {
       "FROM team_members WHERE user_id = $1 AND team_id = ANY($2::int[])",
     );
     expect(teamParams).toEqual([7, [4]]);
+    expect(
+      mockQuery.mock.calls.some(([sql]) => String(sql).includes("UPDATE")),
+    ).toBe(false);
   });
 
   it("blocks a team viewer and an unrelated user alike with 404, not 403", async () => {

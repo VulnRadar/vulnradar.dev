@@ -252,7 +252,7 @@ export const PATCH = versioned(
 
       // Team sharing (org isolation, AUDIT-010 #273): only the scan's own owner
       // may change which teams it is shared with -- a team member with write
-      // access to a shared scan can still edit its notes/visibility, but
+      // access to a shared scan can still edit its notes, but
       // re-pointing it at a different team is an ownership decision, not a
       // collaboration one.
       if (hasTeams && authedUserId !== scan.user_id) {
@@ -282,6 +282,17 @@ export const PATCH = versioned(
         return forbidden(
           request,
           "You do not have permission to modify this scan.",
+        );
+      }
+
+      // Visibility decides whether the scan is published under its owner's
+      // name (public reports, host reputation, a badge), so like the team set
+      // it is the owner's decision. A teammate with write access used to be
+      // able to flip it (sec-authz-2); notes stay a collaboration.
+      if (hasIsPublic && authedUserId !== scan.user_id) {
+        return forbidden(
+          request,
+          "Only the scan's owner can change who sees it.",
         );
       }
 

@@ -83,17 +83,30 @@ export async function POST(
     return NextResponse.json({ error: "Scan not found" }, { status: 404 });
   }
 
-  // Publishing a share link is a write/management action, scoped to the teams
-  // the scan is actually shared with. For a private personal scan (no teams)
-  // only the owner may share it -- getScanResourceAccess returns
-  // canWrite:false for a non-owner. The prior "any shared team where caller is
-  // owner/admin" check let a team admin publish a teammate's private personal
-  // scan to the internet.
+  // Publishing a share link puts the scan on the internet (and, by the
+  // account default, in the public directory) under its owner's name, so it
+  // is the owner's call alone. A teammate who can manage the scan used to be
+  // able to do it (sec-authz-2). Anyone without write access still gets the
+  // same 404 as a missing id; only a teammate who already manages the scan
+  // learns why.
   if (scan.user_id !== session.userId) {
     const access = await getScanResourceAccess(session.userId, scan);
     if (!access.canWrite) {
       return NextResponse.json({ error: "Scan not found" }, { status: 404 });
     }
+    return NextResponse.json(
+      { error: "Only the scan's owner can share it." },
+      { status: 403 },
+    );
+  }
+
+  // An unfinished or failed scan has no findings, and a link to it would
+  // publish that emptiness as a clean report (bug-api-6).
+  if (scan.status !== "completed") {
+    return NextResponse.json(
+      { error: "Only a finished scan can be shared." },
+      { status: 409 },
+    );
   }
 
   const isExpired = Boolean(

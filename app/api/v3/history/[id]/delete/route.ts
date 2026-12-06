@@ -25,12 +25,11 @@ export async function DELETE(
     return NextResponse.json({ error: "Scan not found" }, { status: 404 });
   }
 
-  // Only the owner can delete their own scans
+  // Only the owner can delete their own scans. Anyone else gets the same 404
+  // as a missing id: a 403 here told whoever walked the sequential legacy ids
+  // which of them were real scans (bug-api-11).
   if (scan.user_id !== session.userId) {
-    return NextResponse.json(
-      { error: "Only the scan owner can delete it" },
-      { status: 403 },
-    );
+    return NextResponse.json({ error: "Scan not found" }, { status: 404 });
   }
 
   // Delete the scan from the database. The WHERE clause re-checks ownership

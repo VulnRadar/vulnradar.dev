@@ -71,7 +71,14 @@ describe("POST /api/v3/history/[id]/share", () => {
 
   it("returns the existing token without regenerating it", async () => {
     mockQuery.mockResolvedValueOnce({
-      rows: [{ id: 55, share_token: "already-there", user_id: 7 }],
+      rows: [
+        {
+          id: 55,
+          status: "completed",
+          share_token: "already-there",
+          user_id: 7,
+        },
+      ],
     });
 
     const res = await POST(postRequest(), params());
@@ -84,7 +91,7 @@ describe("POST /api/v3/history/[id]/share", () => {
 
   it("generates and persists a new token for the owner, with no expiry by default", async () => {
     mockQuery.mockResolvedValueOnce({
-      rows: [{ id: 55, share_token: null, user_id: 7 }],
+      rows: [{ id: 55, status: "completed", share_token: null, user_id: 7 }],
     });
     // resolveSharePubliclyListed's account-default lookup (scoped to the
     // scan owner, id 7), then the UPDATE.
@@ -114,7 +121,7 @@ describe("POST /api/v3/history/[id]/share", () => {
 
   it("stores a computed expiry when expiresInDays is provided", async () => {
     mockQuery.mockResolvedValueOnce({
-      rows: [{ id: 55, share_token: null, user_id: 7 }],
+      rows: [{ id: 55, status: "completed", share_token: null, user_id: 7 }],
     });
     mockQuery.mockResolvedValueOnce({
       rows: [{ share_publicly_listed_by_default: true }],
@@ -137,7 +144,7 @@ describe("POST /api/v3/history/[id]/share", () => {
 
   it("resolves publiclyListed to false when the scan owner's account default is off", async () => {
     mockQuery.mockResolvedValueOnce({
-      rows: [{ id: 55, share_token: null, user_id: 7 }],
+      rows: [{ id: 55, status: "completed", share_token: null, user_id: 7 }],
     });
     mockQuery.mockResolvedValueOnce({
       rows: [{ share_publicly_listed_by_default: false }],
@@ -154,7 +161,7 @@ describe("POST /api/v3/history/[id]/share", () => {
 
   it("honors an explicit publiclyListed override in the request body, skipping the account-default lookup", async () => {
     mockQuery.mockResolvedValueOnce({
-      rows: [{ id: 55, share_token: null, user_id: 7 }],
+      rows: [{ id: 55, status: "completed", share_token: null, user_id: 7 }],
     });
     mockQuery.mockResolvedValueOnce({ rows: [] }); // UPDATE only -- no resolver lookup
 
@@ -179,7 +186,7 @@ describe("POST /api/v3/history/[id]/share", () => {
 
   it("rejects an expiresInDays value outside the allowed set", async () => {
     mockQuery.mockResolvedValueOnce({
-      rows: [{ id: 55, share_token: null, user_id: 7 }],
+      rows: [{ id: 55, status: "completed", share_token: null, user_id: 7 }],
     });
 
     const res = await POST(postRequest({ expiresInDays: 14 }), params());
@@ -196,6 +203,7 @@ describe("POST /api/v3/history/[id]/share", () => {
       rows: [
         {
           id: 55,
+          status: "completed",
           share_token: "already-there",
           share_expires_at: null,
           share_publicly_listed: false,
@@ -231,6 +239,7 @@ describe("POST /api/v3/history/[id]/share", () => {
       rows: [
         {
           id: 55,
+          status: "completed",
           share_token: "already-there",
           share_expires_at: null,
           share_publicly_listed: false,
@@ -258,6 +267,7 @@ describe("POST /api/v3/history/[id]/share", () => {
       rows: [
         {
           id: 55,
+          status: "completed",
           share_token: "already-there",
           share_expires_at: null,
           share_publicly_listed: false,
@@ -279,6 +289,7 @@ describe("POST /api/v3/history/[id]/share", () => {
       rows: [
         {
           id: 55,
+          status: "completed",
           share_token: "already-there",
           share_expires_at: "2099-01-01T00:00:00.000Z",
           user_id: 7,
@@ -301,6 +312,7 @@ describe("POST /api/v3/history/[id]/share", () => {
       rows: [
         {
           id: 55,
+          status: "completed",
           share_token: "stale-token",
           share_expires_at: "2020-01-01T00:00:00.000Z",
           user_id: 7,
@@ -324,36 +336,50 @@ describe("POST /api/v3/history/[id]/share", () => {
     expect(sqlParams).toEqual([json.token, null, true, 55]);
   });
 
-  it("lets a team admin create a share on behalf of the scan owner, resolving the listing default against the OWNER's account, not the admin's", async () => {
+  // sec-authz-2: a teammate who can manage a team-shared scan used to be
+  // able to publish it to the internet, and to the public directory, under
+  // its owner's name. Publishing is the owner's call alone.
+  it("refuses a team admin publishing the owner's scan with 403, and writes no token", async () => {
     mockQuery.mockResolvedValueOnce({
-      rows: [{ id: 55, share_token: null, user_id: 99, team_id: 4 }],
+      rows: [
+        {
+          id: 55,
+          status: "completed",
+          share_token: null,
+          user_id: 99,
+          team_id: 4,
+        },
+      ],
     }); // scan (team-assigned)
     mockQuery.mockResolvedValueOnce({ rows: [{ team_id: 4 }] }); // getScanTeamIds: the scan's team set
     mockQuery.mockResolvedValueOnce({ rows: [{ role: "admin" }] }); // getScanTeamAccess: caller role across that set
     mockQuery.mockResolvedValueOnce({ rows: [{ role: "user" }] }); // getScanTeamAccess: owner role (not god-mode)
-    mockQuery.mockResolvedValueOnce({
-      rows: [{ share_publicly_listed_by_default: false }],
-    }); // resolver, scoped to the scan owner (99), not the session admin (7)
-    mockQuery.mockResolvedValueOnce({ rows: [] }); // UPDATE
 
     const res = await POST(postRequest(), params());
     const json = await res.json();
 
-    expect(res.status).toBe(200);
-    // Access is scoped to the teams the scan is actually shared with (4) plus
-    // its owner (99), via getScanResourceAccess, not a "share any team"
-    // self-join.
-    const [teamSql, teamParams] = mockQuery.mock.calls[2];
-    expect(teamSql).toContain(
-      "FROM team_members WHERE user_id = $1 AND team_id = ANY($2::int[])",
-    );
-    expect(teamParams).toEqual([7, [4]]);
-
-    const [resolverSql, resolverParams] = mockQuery.mock.calls[4];
-    expect(resolverSql).toContain("share_publicly_listed_by_default");
-    expect(resolverParams).toEqual([99]);
-    expect(json.publiclyListed).toBe(false);
+    expect(res.status).toBe(403);
+    expect(json.error).toBe("Only the scan's owner can share it.");
+    expect(
+      mockQuery.mock.calls.some(([sql]) => String(sql).includes("UPDATE")),
+    ).toBe(false);
   });
+
+  // bug-api-6: a share link to a scan that never finished published an empty
+  // report, which the page drew as a clean result.
+  it.each(["failed", "running", "pending"])(
+    "refuses to share a %s scan with 409",
+    async (status) => {
+      mockQuery.mockResolvedValueOnce({
+        rows: [{ id: 55, status, share_token: null, user_id: 7 }],
+      });
+
+      const res = await POST(postRequest(), params());
+
+      expect(res.status).toBe(409);
+      expect(mockQuery).toHaveBeenCalledTimes(1);
+    },
+  );
 
   it("blocks a team viewer -- the role filter in SQL means their lookup comes back empty, so it's 404", async () => {
     mockQuery.mockResolvedValueOnce({
