@@ -45,7 +45,7 @@ import {
 import { fetchAiInfo, isAiAvailable } from "@/components/shared/ai-info";
 import { useToast } from "@/components/ui/use-toast";
 import { downloadBlob } from "@/lib/ui/download";
-import { armScanAgain } from "@/lib/ui/scan-again";
+import { armScanAgain, describeScanAgainVisibility } from "@/lib/ui/scan-again";
 import type { AiVerificationOutcome } from "@/lib/ai/verify-findings";
 import {
   API,
@@ -1189,7 +1189,7 @@ export function ScanActionsMenu({
             onSelect: () =>
               confirm({
                 title: "Scan this site again?",
-                description: `${hostOf(result.url) ?? result.url} is scanned fresh, which spends one of today's scans. This result is kept.`,
+                description: `${hostOf(result.url) ?? result.url} is scanned fresh, which spends one of today's scans. This result is kept. ${describeScanAgainVisibility(currentIsPublic)}`,
                 confirmLabel: "Scan again",
                 // The grant is what lets the dashboard start this scan by
                 // itself. A bare ?scan= only prefills the form (see
@@ -1201,6 +1201,7 @@ export function ScanActionsMenu({
                     isPublic: currentIsPublic,
                     portScan: Boolean(result.portScan),
                     captureScreenshot: Boolean(result.screenshot),
+                    authenticated: Boolean(result.authenticated),
                   });
                   router.push(
                     `${ROUTES.DASHBOARD}?scan=${encodeURIComponent(result.url)}`,
