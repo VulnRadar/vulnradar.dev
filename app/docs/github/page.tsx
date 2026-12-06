@@ -583,7 +583,7 @@ export default function GithubScanningPage() {
               "ref is optional; it defaults to the repo's default branch and accepts a branch, tag, or commit SHA",
               "The scan is saved to history as private (is_public = false)",
               "aiReviewSkipped is true when no AI endpoint could be resolved",
-              "aiReviewKeyUnreadable is true, with aiReviewSkipped, when your saved AI key could not be read; save it again in Profile > AI",
+              "aiReviewKeyUnreadable is true, with aiReviewSkipped, when your saved AI key could not be read, so save it again in your profile's AI settings",
               "aiReviewDisabled is true when AI is switched off in your settings; no file was sent to a model and nothing was charged",
               "aiReviewStoppedAtBudget or aiReviewStoppedAtRunCap is true when the AI review stopped before every file; aiReviewCoverage says how many it covered, and the pattern scan always covers all of them",
               "aiReviewCoverage.filesSkippedOverRunCap lists files over the per-run ceiling on their own, skipped while the review carried on; batchesFailed counts batches whose call failed",
