@@ -1,8 +1,6 @@
 import {
   CLOSED_TICKET_SLOT_HOURS,
   MAX_OPEN_TICKETS_PER_USER,
-} from "@/lib/support/ticket-limits";
-import {
   TICKET_CATEGORIES,
   TICKET_CATEGORY_LABELS,
   TICKET_MESSAGE_MAX,

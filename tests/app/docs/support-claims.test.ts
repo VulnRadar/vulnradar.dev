@@ -20,15 +20,21 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({}),
   useSearchParams: () => new URLSearchParams(),
 }));
-vi.mock("@/lib/database/db", () => ({
-  default: { query: async () => ({ rows: [] }) },
-  POOL_CONFIG: {},
-  getPoolStats: () => ({}),
-}));
 
 const read = (file: string) => readFileSync(file, "utf8");
 const support = read("app/docs/support/page.tsx");
 const triage = read("app/docs/triage/page.tsx");
+
+describe("the support page stays free of the database", () => {
+  // lib/database/db throws at import when DATABASE_URL is unset, which is how
+  // a prerendered docs page would fail a build that has no database.
+  it("reads its limits from ticket-constants, not ticket-limits", () => {
+    expect(read("app/docs/support/support-data.ts")).not.toContain(
+      "ticket-limits",
+    );
+    expect(support).not.toContain("ticket-limits");
+  });
+});
 
 const MOVED_IDS = [
   "tickets",
