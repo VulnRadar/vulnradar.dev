@@ -211,6 +211,7 @@ export default async function RootLayout({
             defaultTheme="system"
             enableSystem
             disableTransitionOnChange
+            nonce={nonce}
           >
             <MaintenanceScreen message={maintenance.message} />
           </ThemeProvider>
@@ -282,11 +283,16 @@ export default async function RootLayout({
             JS, a blocked or failed script, matchMedia missing - because
             nothing then runs to replace it. */}
         <NextIntlClientProvider locale={locale} messages={messages}>
+          {/* The nonce lets next-themes' inline script past the CSP. Without
+              it the script was blocked on every page, so the SSR "dark" class
+              stood until hydration and a light-theme visitor saw a dark
+              first paint. */}
           <ThemeProvider
             attribute="class"
             defaultTheme="system"
             enableSystem
             disableTransitionOnChange
+            nonce={nonce}
           >
             <AuthProvider>
               <StaffHeartbeat />
