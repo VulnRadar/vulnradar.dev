@@ -14,10 +14,11 @@ function run(
   headers: Record<string, string>,
   body: string,
   info = true,
+  url = URL_,
 ) {
   const h = new Headers(headers);
   return runSyncChecks(
-    URL_,
+    url,
     h,
     body,
     null,
@@ -50,7 +51,16 @@ describe("scopeOf", () => {
     ["cookie-samesite-missing", "cookies", "origin"],
     ["doctype-missing", "headers", "html-document"],
     ["clickjack-missing", "headers", "html-document"],
-    ["ratelimit-policy-missing", "configuration", "html-document"],
+    ["code-clickjack-x-frame-options", "code", "html-document"],
+    ["page-form-missing-csrf-token", "content", "html-document"],
+    ["ratelimit-policy-missing", "configuration", "origin"],
+    ["unencrypted-connection", "ssl", "origin"],
+    ["host-header-injection", "host-validation", "origin"],
+    ["x-vercel-cache", "configuration", "origin"],
+    ["subdomain-takeover-fingerprint", "content", "any"],
+    ["elasticsearch-api-unauthenticated", "information-disclosure", "any"],
+    ["graphql-introspection", "content", "any"],
+    ["exposed-api-version", "content", "any"],
     ["api-openapi-swagger-2-document", "api", "any"],
     ["api-jwt-long-lived-token", "api", "any"],
   ] as const)("%s is %s", (id, category, scope) => {
@@ -150,7 +160,59 @@ describe("response scopes in the engine", () => {
     );
     expect(found.has("nginx-version-404-disclosure")).toBe(true);
     expect(found.has("server-header-disclosure")).toBe(true);
-    expect(found.has("doctype-missing")).toBe(false);
+    // A 404 is still a page the site served (owner decision T1).
+    expect(found.has("doctype-missing")).toBe(true);
+  });
+
+  it("a bare JSON answer reports only server facts", () => {
+    const found = ids(run(200, { "content-type": "application/json" }, "{}"));
+    expect([...found].sort()).toEqual(["hsts-missing", "xcto-missing"]);
+  });
+
+  it("plain HTTP is reported when the root answers a JSON 404", () => {
+    const found = ids(
+      run(
+        404,
+        { "content-type": "application/json" },
+        '{"error":"not found"}',
+        true,
+        "http://example.com/",
+      ),
+    );
+    expect(found.has("unencrypted-connection")).toBe(true);
+  });
+
+  it("the GitHub Pages 404 is read for a takeover", () => {
+    const found = ids(
+      run(
+        404,
+        { "content-type": "text/html", server: "GitHub.com" },
+        "<html><head><title>Site not found &middot; GitHub Pages</title></head><body><h1>404</h1><p><strong>There isn't a GitHub Pages site here.</strong></p></body></html>",
+      ),
+    );
+    expect(found.has("subdomain-takeover-fingerprint")).toBe(true);
+  });
+
+  it("an open Elasticsearch root served as JSON is reported", () => {
+    const found = ids(
+      run(
+        200,
+        { "content-type": "application/json" },
+        '{"name":"node-1","cluster_name":"prod","version":{"number":"7.17.0"},"tagline":"You Know, for Search"}',
+      ),
+    );
+    expect(found.has("elasticsearch-api-unauthenticated")).toBe(true);
+  });
+
+  it("an X-API-Version header on a JSON API is reported", () => {
+    const found = ids(
+      run(
+        200,
+        { "content-type": "application/json", "x-api-version": "2.4.1" },
+        '{"ok":true}',
+      ),
+    );
+    expect(found.has("exposed-api-version")).toBe(true);
   });
 
   it("pythonTraceback500: debug-indicators still fires on a 500", () => {

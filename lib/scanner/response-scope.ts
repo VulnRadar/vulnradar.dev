@@ -22,7 +22,8 @@ export interface ResponseInfo {
  * - `origin`: a fact about the server or its transport that holds for every
  *   response it sends (HSTS, Server, CORS, X-Content-Type-Options, cookies).
  * - `html-document`: a claim about the page itself (a doctype, framing,
- *   forms, scripts, a CSP meta). Only meaningful on a 2xx HTML document.
+ *   forms, scripts, a CSP meta). Only meaningful on an HTML page the site
+ *   served: a 2xx, or a 404, 410 or other 4xx that is not a refusal.
  */
 export type CheckScope = "any" | "origin" | "html-document";
 
@@ -37,9 +38,16 @@ const ORIGIN =
 const EXPOSED =
   /-(exposed|leaked|exposure|leak)$|hardcoded|^(base64-credentials|api-key-in-url)$/;
 
-// shortcut: scopes are inferred from the check id, not declared per check, so
-// a new check lands in html-document (the strict default) until it matches one
-// of the patterns above; upgrade to a field on PageCheck if the list grows.
+// An absence that only means something on a page: no doctype, no charset
+// meta, no defence against being framed. The headers category's other
+// browser-policy checks (CSP, Permissions-Policy, COOP) are the same kind.
+const DOCUMENT = /clickjack|doctype|charset-meta/;
+
+// shortcut: scopes are inferred from the check id and category, not declared
+// per check, so a new check outside the headers category and the parsed-page
+// checks runs on every response until it matches DOCUMENT; upgrade to a field
+// on PageCheck if the list grows. The "bare JSON answer" engine test fails
+// when a new check fires on a response that is not a page.
 export function scopeOf(id: string, category?: Category): CheckScope {
   // API checks read OpenAPI documents, OIDC discovery JSON, problem+json and
   // API headers: a JSON answer is their target, not a page to skip.
@@ -54,7 +62,22 @@ export function scopeOf(id: string, category?: Category): CheckScope {
   if (ANY.test(id)) return "any";
   if (category === "cookies" || ORIGIN.test(id)) return "origin";
   if (EXPOSED.test(id)) return "any";
-  return "html-document";
+  if (category === "headers" || id.startsWith("page-") || DOCUMENT.test(id)) {
+    return "html-document";
+  }
+  // Transport and server behaviour (plain HTTP, Host handling, cache and
+  // rate-limit headers) holds for whatever the server answered.
+  if (
+    category === "ssl" ||
+    category === "host-validation" ||
+    category === "configuration"
+  ) {
+    return "origin";
+  }
+  // Everything else looks for something in the body or headers (a takeover
+  // banner, an open Elasticsearch root, a version header), and finds it in a
+  // 404 or a JSON answer just as well as in a page.
+  return "any";
 }
 
 /** Same rule PageContext applies: an absent Content-Type is read as HTML. */
@@ -68,7 +91,14 @@ export function scopeApplies(
   info: ResponseInfo | undefined,
 ): boolean {
   if (!info || scope !== "html-document") return true;
-  return info.verdict.kind === "page" && isHtmlContentType(info.contentType);
+  if (!isHtmlContentType(info.contentType)) return false;
+  // 404, 410 and the other 4xx a site serves stay graded as its pages (owner
+  // decision T1); a 5xx or a redirect at the hop cap is not the page.
+  const { verdict } = info;
+  return (
+    verdict.kind === "page" ||
+    (verdict.kind === "error" && verdict.status >= 400 && verdict.status < 500)
+  );
 }
 
 /** Blocked and challenge responses are not the site's page: no page checks at all. */

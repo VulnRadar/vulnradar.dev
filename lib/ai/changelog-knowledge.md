@@ -1412,8 +1412,8 @@ The largest release since 3.0, and a pass over the whole product rather than one
   The hardcoded http:// check now looks only at inline scripts on HTTPS pages that use the URL as a request target, so XML namespaces, template links and onion addresses no longer trip it. The weak password policy check judges each form separately and never fires on a login form. The broad cookie domain check looks only at session cookies, so edge cookies and CSRF tokens no longer fire.
 - [Layers] **[IMPROVED]** **Prototype Pollution Reported Once**
   The two prototype pollution detectors now share a duplicate group, so the same pattern is one finding instead of two.
-- [ServerCrash] **[ENGINE]** **Error Pages and JSON Answers No Longer Graded as Documents**
-  A 404, 5xx or JSON response is no longer reported as an HTML page with missing doctype, framing, charset and permissions policy findings. Server-level facts such as HSTS, Server, CORS, nosniff and cookies, and checks that read error output, still run.
+- [ServerCrash] **[ENGINE]** **JSON Answers No Longer Graded as HTML Pages**
+  A JSON or plain-text response is no longer reported as an HTML page with missing doctype, framing, charset and permissions policy findings. A 404 or 410 page is still graded as a page. Server-level facts such as HSTS, Server, CORS, nosniff, cookies and plain HTTP, and every check that looks for something a response exposes, such as a takeover banner or an open Elasticsearch root, still run on any answer.
 - [FileSearch] **[ENGINE]** **Scans Record Which Response Was Graded**
   Scan results now record the status, content type and verdict of the response the page checks were graded on.
 - [Table2] **[ADMIN]** **Engine Feedback Shows Who Said What**

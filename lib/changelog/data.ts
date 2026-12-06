@@ -4408,8 +4408,8 @@ const CHANGELOG: Release[] = [
       },
       {
         icon: ServerCrash,
-        label: "Error Pages and JSON Answers No Longer Graded as Documents",
-        desc: "A 404, 5xx or JSON response is no longer reported as an HTML page with missing doctype, framing, charset and permissions policy findings. Server-level facts such as HSTS, Server, CORS, nosniff and cookies, and checks that read error output, still run.",
+        label: "JSON Answers No Longer Graded as HTML Pages",
+        desc: "A JSON or plain-text response is no longer reported as an HTML page with missing doctype, framing, charset and permissions policy findings. A 404 or 410 page is still graded as a page. Server-level facts such as HSTS, Server, CORS, nosniff, cookies and plain HTTP, and every check that looks for something a response exposes, such as a takeover banner or an open Elasticsearch root, still run on any answer.",
         category: "engine",
       },
       {
