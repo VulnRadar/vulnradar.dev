@@ -1,15 +1,3 @@
 {
-  "cancel": "Cancelar",
-  "save": "Salvar",
-  "saving": "Salvando...",
-  "saved": "Salvo",
-  "delete": "Excluir",
-  "close": "Fechar",
-  "back": "Voltar",
-  "retry": "Tentar de novo",
-  "copy": "Copiar",
-  "copied": "Copiado",
-  "search": "Buscar",
-  "loading": "Carregando...",
-  "somethingWentWrong": "Algo deu errado."
+  "retry": "Tentar de novo"
 }
