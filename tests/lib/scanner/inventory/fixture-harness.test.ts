@@ -179,11 +179,11 @@ describe("fixtures on disk", () => {
 });
 
 describe("namesSharedWithOtherTables", () => {
-  it("hands a product another table also produces to the merged test", () => {
-    // Next.js is defined in two tables, so it is always shared.
+  it("hands a product another table implies to the merged test", () => {
+    // Next.js is defined in one table, so its module judges it.
     expect(
       namesSharedWithOtherTables(frontendServiceFingerprints).has("Next.js"),
-    ).toBe(true);
+    ).toBe(false);
     // PHP is only shared where the fixture also expects WordPress, which
     // implies it from another table; a Laravel page keeps PHP to its module.
     expect(

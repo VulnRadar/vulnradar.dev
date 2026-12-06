@@ -29,7 +29,6 @@ describe("backend frameworks table", () => {
       "aspnet-mvc-azure-arr",
       "tomcat-coyote-jetty-kestrel",
       "express-powered-by",
-      "nextjs-powered-by-header",
       "django-csrf-cookie-and-form",
     ]) {
       for (const must of loadFixture(slug).expect.must) covered.add(must.name);
@@ -114,9 +113,6 @@ describe("old PRODUCT_MAP and cookie markers", () => {
     [{ "x-powered-by": "Express" }, "Express", "framework"],
     [{ "set-cookie": "connect.sid=s%3Aabc; Path=/" }, "Express", "framework"],
     [{ "x-powered-by": "PHP/8.1.2, Express" }, "Express", "framework"],
-    [{ "x-powered-by": "Next.js" }, "Next.js", "framework"],
-    [{ "x-powered-by": "NextJS" }, "Next.js", "framework"],
-    [{ "x-powered-by": "Next.js 14.1.0" }, "Next.js", "framework", "14.1.0"],
     [{ "x-powered-by": "ASP.NET" }, "ASP.NET", "framework"],
     [{ "x-aspnet-version": "4.0.30319" }, "ASP.NET", "framework", "4.0.30319"],
     [

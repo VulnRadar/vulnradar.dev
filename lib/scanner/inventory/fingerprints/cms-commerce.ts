@@ -429,7 +429,23 @@ export const cmsCommerceFingerprints: readonly Fingerprint[] = [
   generatorOnly("TYPO3", ["typo3"], [php]),
   generatorOnly("Ghost", ["ghost"]),
   generatorOnly("Hugo", ["hugo"]),
-  generatorOnly("Gatsby", ["gatsby"]),
+  {
+    // Filed with the other static-site generators. Its page markers came from
+    // the old body-marker table, which called it a framework; one entry per
+    // product, because the engine keeps only the first of two.
+    name: "Gatsby",
+    category: "cms",
+    rules: [
+      ...generatorRules(["gatsby"]),
+      { in: "html", match: /___gatsby/i, weight: 92, provenance: "fixture" },
+      {
+        in: "html",
+        match: /\/page-data\//i,
+        weight: 70,
+        provenance: "fixture",
+      },
+    ],
+  },
   generatorOnly("Wix", ["wix(?:\\.com\\s+website\\s+builder)?"]),
   generatorOnly("Squarespace", ["squarespace"]),
   generatorOnly("MediaWiki", ["mediawiki"], [php]),

@@ -6,7 +6,8 @@ import { escapeRegExp } from "@/lib/utils/escape";
  * and the CDN or hosting platform it is served from. This is the data the
  * `BODY_TECH_MARKERS`, `HOSTING_HEADER_MARKERS` and `CDN_TOKENS` tables in
  * software-inventory.ts held, with the same canonical names and categories
- * (the names are TechIcon keys, so renaming one blanks its icon).
+ * (the names are TechIcon keys, so renaming one blanks its icon). Gatsby's
+ * markers sit with its generator tag in cms-commerce.ts.
  *
  * No rule here is taken from webappanalyzer: they were written from the
  * markers the old tables already used and from hand-built pages saved under
@@ -127,6 +128,16 @@ export const frontendServiceFingerprints: readonly Fingerprint[] = [
     category: "framework",
     implies: [{ name: "React", category: "framework" }],
     rules: [
+      {
+        // The one Next.js signal outside the page, and the only one with a
+        // version. One entry per product: the engine keeps the first of two.
+        in: "header",
+        name: "x-powered-by",
+        match: /(?<![\w.-])Next\.?js(?:[\s/]+(\d+(?:\.\d+)*))?(?![\w-])/i,
+        version: { group: 1 },
+        weight: 99,
+        provenance: FIXTURE,
+      },
       attribute("id", 95, /^__NEXT_DATA__$/),
       asset(/\/_next\/static\//i, 92),
       // The old marker matched either text anywhere in the body, inline too.
@@ -188,11 +199,6 @@ export const frontendServiceFingerprints: readonly Fingerprint[] = [
     name: "Remix",
     category: "framework",
     rules: [markup(/__remixContext|__remixManifest/i, 90)],
-  },
-  {
-    name: "Gatsby",
-    category: "framework",
-    rules: [markup(/___gatsby/i, 92), markup(/\/page-data\//i, 70)],
   },
   {
     name: "React",

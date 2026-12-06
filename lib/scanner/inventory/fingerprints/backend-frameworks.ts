@@ -176,20 +176,4 @@ export const BACKEND_FRAMEWORK_FINGERPRINTS: readonly Fingerprint[] = [
       },
     ],
   },
-  {
-    // The page-body markers for Next.js live in frontend-services.ts; this
-    // entry is the header only, and the index merges the two by name.
-    name: "Next.js",
-    category: "framework",
-    rules: [
-      {
-        in: "header",
-        name: "x-powered-by",
-        match: /(?<![\w.-])Next\.?js(?:[\s/]+(\d+(?:\.\d+)*))?(?![\w-])/i,
-        version: { group: 1 },
-        weight: 99,
-        provenance: "fixture",
-      },
-    ],
-  },
 ];

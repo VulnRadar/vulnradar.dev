@@ -68,7 +68,8 @@ describe("front-end services table", () => {
 });
 
 // The 35 body markers, 7 hosting headers and 6 CDN tokens of the table this
-// replaced. The names are TechIcon keys, so the set may not drift.
+// replaced, less Gatsby, whose markers moved to cms-commerce.ts beside its
+// generator tag. The names are TechIcon keys, so the set may not drift.
 const LEGACY: Record<string, string> = {
   "Next.js": "framework",
   Nuxt: "framework",
@@ -77,7 +78,6 @@ const LEGACY: Record<string, string> = {
   SvelteKit: "framework",
   Astro: "framework",
   Remix: "framework",
-  Gatsby: "framework",
   React: "framework",
   Preact: "framework",
   SolidJS: "framework",
@@ -134,7 +134,6 @@ const ONE_LINE: Record<
   SvelteKit: { body: "<script>__sveltekit_x = {}</script>" },
   Astro: { body: '<astro-island uid="a"></astro-island>' },
   Remix: { body: "<script>window.__remixContext = {}</script>" },
-  Gatsby: { body: '<div id="___gatsby"></div>' },
   React: { body: '<div data-reactroot=""></div>' },
   Preact: { body: '<script src="/preact.min.js"></script>' },
   SolidJS: { body: "<script>window._$HY = {}</script>" },
@@ -208,8 +207,8 @@ const ONE_LINE: Record<
 };
 
 describe("the names the old tables produced", () => {
-  it("are exactly the 48 this table holds, with the same categories", () => {
-    expect(Object.keys(LEGACY)).toHaveLength(48);
+  it("are exactly the 47 this table holds, with the same categories", () => {
+    expect(Object.keys(LEGACY)).toHaveLength(47);
     expect(NAMES.slice().sort()).toEqual(Object.keys(LEGACY).sort());
     for (const fingerprint of TABLE) {
       expect(fingerprint.category, fingerprint.name).toBe(
@@ -300,11 +299,25 @@ describe("implications", () => {
   });
 
   it("gives a weak wrapper signal a weak base row, not a certain one", () => {
-    const found = run({ body: "<p>see /page-data/ for more</p>" });
-    expect(found.get("Gatsby")?.confidence).toBe(70);
     const weak = run({ body: "<p>Next.js uses /_next/static/ for assets</p>" });
     expect(weak.get("Next.js")?.confidence).toBe(80);
     expect(weak.get("React")?.confidence).toBe(80);
+  });
+});
+
+describe("Next.js X-Powered-By", () => {
+  it.each([
+    ["Next.js", undefined],
+    ["NextJS", undefined],
+    ["Next.js 14.1.0", "14.1.0"],
+  ])("%s names Next.js, and React with it", (value, version) => {
+    const found = run({ headers: { "x-powered-by": value } });
+    expect(found.get("Next.js")).toMatchObject({
+      category: "framework",
+      confidence: 99,
+    });
+    expect(found.get("Next.js")?.version).toBe(version);
+    expect(found.get("React")?.evidence).toContain("implied by Next.js");
   });
 });
 

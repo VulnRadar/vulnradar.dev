@@ -168,7 +168,7 @@ export function checkFixture(
   return problems;
 }
 
-const DATA_TABLES: readonly (readonly Fingerprint[])[] = [
+export const DATA_TABLES: readonly (readonly Fingerprint[])[] = [
   BACKEND_FRAMEWORK_FINGERPRINTS,
   cmsCommerceFingerprints,
   frontendServiceFingerprints,
@@ -179,10 +179,10 @@ const DATA_TABLES: readonly (readonly Fingerprint[])[] = [
 
 /**
  * Names in a fixture that one module run alone cannot judge, because another
- * data table also produces them there: a product another table also defines
- * (Next.js from the header in one table and from the page in another), or one
- * another table implies from a product the same fixture expects (PHP from
- * WordPress). The merged registry test owns those.
+ * data table implies them from a product the same fixture expects (PHP from
+ * WordPress). The merged-table test owns those. A product is defined in one
+ * table only (the merged test fails otherwise), so every other name is its
+ * module's to judge.
  */
 export function namesSharedWithOtherTables(
   table: readonly Fingerprint[],
@@ -193,9 +193,7 @@ export function namesSharedWithOtherTables(
   const shared = new Set<string>();
   for (const other of DATA_TABLES) {
     for (const fp of other) {
-      if (own.has(fp)) continue;
-      shared.add(fp.name);
-      if (!expected.has(fp.name)) continue;
+      if (own.has(fp) || !expected.has(fp.name)) continue;
       for (const implied of fp.implies ?? []) shared.add(implied.name);
     }
   }
@@ -205,7 +203,7 @@ export function namesSharedWithOtherTables(
 /**
  * Register one test per fixture whose `must` names one of `moduleNames`, run
  * with `table` alone. Call it at the top level of a data module's test file.
- * Names another data table also produces in that fixture are left out (see
+ * Names another data table implies in that fixture are left out (see
  * namesSharedWithOtherTables).
  */
 export function runModuleFixtures(

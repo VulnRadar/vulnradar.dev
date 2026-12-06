@@ -185,6 +185,16 @@ describe("old CMS_GENERATOR_MAP", () => {
     },
   );
 
+  it("names Gatsby from its page markers too, in the same row", () => {
+    const root = page([], '<div id="___gatsby"></div>');
+    expect(root.find((d) => d.name === "Gatsby")).toMatchObject({
+      category: "cms",
+      confidence: 92,
+    });
+    const weak = page([], "<p>see /page-data/ for more</p>");
+    expect(weak.find((d) => d.name === "Gatsby")?.confidence).toBe(70);
+  });
+
   it("reads the real values the old first-token rule missed", () => {
     expect(
       page([], generatorPage("Wix.com Website Builder")).map((d) => d.name),
