@@ -51,7 +51,7 @@ function stubNvd(...responses: Array<() => Response>) {
   const queue = [...responses];
   const fn = vi.fn(async (input: RequestInfo | URL, _init?: RequestInit) => {
     const u = String(input);
-    if (!u.includes("services.nvd.nist.gov")) {
+    if (new URL(u).hostname !== "services.nvd.nist.gov") {
       throw new Error(`unexpected fetch: ${u}`);
     }
     const next = queue.length > 1 ? queue.shift() : queue[0];
