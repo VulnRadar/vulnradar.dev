@@ -181,6 +181,7 @@ export function GithubRepoPickerModal({
             placeholder="Search your repos..."
             label="Search your GitHub repositories"
             className="flex-none shrink-0"
+            disabled={loading || !repos}
           />
 
           <div className="flex items-center justify-between text-xs text-muted-foreground shrink-0">

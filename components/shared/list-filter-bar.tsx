@@ -77,6 +77,7 @@ export function ListSearchInput({
   placeholder,
   label,
   className,
+  disabled,
 }: {
   value: string;
   onChange: (next: string) => void;
@@ -84,6 +85,9 @@ export function ListSearchInput({
   /** Accessible name. The placeholder disappears the moment anyone types. */
   label: string;
   className?: string;
+  /** While the list it filters is still loading, typing would only filter an
+   *  empty list. */
+  disabled?: boolean;
 }) {
   return (
     <div className={cn("relative min-w-[12rem] flex-1", className)}>
@@ -96,6 +100,7 @@ export function ListSearchInput({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         aria-label={label}
+        disabled={disabled}
         className="h-10 bg-card/50 pl-9"
       />
     </div>
