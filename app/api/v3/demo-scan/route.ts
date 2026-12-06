@@ -7,6 +7,7 @@ import {
 } from "@/lib/scanner/engine";
 import { BOT_CHALLENGE_INCOMPLETE } from "@/lib/scanner/bot-challenge";
 import { detectUnusablePage } from "@/lib/scanner/response-classifier";
+import { describeResponse } from "@/lib/scanner/response-scope";
 import { SCANNER_UA } from "@/lib/scanner/user-agent";
 import { startAsyncPhase } from "@/lib/scanner/async-phase";
 import type { ScanResult, Vulnerability } from "@/lib/scanner/types";
@@ -229,6 +230,7 @@ async function createDemoScan(request: NextRequest): Promise<NextResponse> {
           null,
           undefined,
           response.url && response.url !== url ? response.url : undefined,
+          describeResponse(response.status, headers, bodyForChecks),
         );
     const syncFindings: Vulnerability[] = syncResult.findings;
 

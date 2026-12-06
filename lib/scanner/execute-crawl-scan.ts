@@ -65,6 +65,7 @@ import {
   classifyPageResponse,
   detectUnusablePage,
 } from "./response-classifier";
+import { describeResponse, type ResponseInfo } from "./response-scope";
 import { SCANNER_UA } from "./user-agent";
 import { canonicalPageUrl } from "./page-url";
 import type { ScanSessionBinding, ScanAuthReport } from "./auth/types";
@@ -229,6 +230,8 @@ async function scanSingleUrl(
   incomplete: string[];
   /** Ids of the page checks that threw on this page. */
   erroredChecks?: string[];
+  /** The response this page's checks were graded on. */
+  page?: ResponseInfo;
   /**
    * Set when nothing ran against this page because it could not be read: the
    * fetch failed, or the site answered with a bot challenge. The value is the
@@ -358,6 +361,7 @@ async function scanSingleUrl(
   // that is serving every other scan and status poll, so the per-page
   // synchronous block is exactly what must not be uninterrupted.
   // ref: AUDIT-011#scan-06
+  const pageInfo = describeResponse(response.status, headers, bodyForChecks);
   const syncResult = await runSyncChecksYielding(
     url,
     headers,
@@ -370,6 +374,7 @@ async function scanSingleUrl(
     // comparison: the same page spelled two ways is not a redirect, and a
     // plain-http fetch that reports the pinned IP is not one either.
     landedPageUrl(url, response.url),
+    pageInfo,
   );
   const syncFindings = syncResult.findings;
 
@@ -410,6 +415,7 @@ async function scanSingleUrl(
       ...(syncResult.checksErrored > 0 ? [PAGE_CHECKS_INCOMPLETE] : []),
     ],
     erroredChecks: syncResult.erroredChecks,
+    page: pageInfo,
   };
 }
 
@@ -1106,6 +1112,7 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
               ...(pr.erroredChecks && pr.erroredChecks.length > 0
                 ? { erroredChecks: pr.erroredChecks }
                 : {}),
+              ...(pr.page ? { page: pr.page } : {}),
               ...(hostSslGrade ? { sslGrade: hostSslGrade } : {}),
             },
           })),

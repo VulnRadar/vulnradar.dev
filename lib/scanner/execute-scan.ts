@@ -21,6 +21,7 @@ import { HAS_SCHEME, canonicalScanUrl } from "./scan-identity";
 import { parsedFormOf } from "./canonical-url";
 import { BOT_CHALLENGE_INCOMPLETE, detectBotChallenge } from "./bot-challenge";
 import { detectUnusablePage } from "./response-classifier";
+import { describeResponse } from "./response-scope";
 import { SCANNER_UA } from "./user-agent";
 import { readSslGrade } from "./ssl-grade";
 import { readThreatIntel } from "./reputation-lookup";
@@ -731,6 +732,13 @@ async function runScan(params: ExecuteScanParams): Promise<void> {
           );
     softwareInventoryPromise.catch(() => {});
 
+    // Which response the page checks were graded on, so checks about an HTML
+    // document skip a 404 or a JSON answer (lib/scanner/response-scope.ts).
+    const pageInfo =
+      response && !noPage && protocolType === "http"
+        ? describeResponse(response.status, headers, bodyForChecks)
+        : undefined;
+
     const syncResult = noPage
       ? noPageChecks()
       : // Yielding variant: this is ~63ms of uninterrupted synchronous work
@@ -745,6 +753,7 @@ async function runScan(params: ExecuteScanParams): Promise<void> {
           selectedScanners as Category[] | null,
           onProgress,
           finalScanUrl,
+          pageInfo,
         );
 
     // Real detection for sourcemap-sourcescontent-exposed (content.ts's
@@ -1015,6 +1024,7 @@ async function runScan(params: ExecuteScanParams): Promise<void> {
             }
           : {}),
         ...scoreMeta(score),
+        ...(pageInfo ? { page: pageInfo } : {}),
         ...(diffAgainst ? { diffAgainst } : {}),
         ...(sslGrade ? { sslGrade } : {}),
         ...(dnsRecords ? { dnsRecords } : {}),

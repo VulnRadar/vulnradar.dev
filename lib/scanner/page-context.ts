@@ -19,6 +19,7 @@ import {
 } from "./html/tokenizer";
 import { getSetCookies, isAuthoredInlineScript } from "./_helpers";
 import { isSessionLikeName } from "./cookie-names";
+import { isHtmlContentType } from "./response-scope";
 
 export interface ScriptRef {
   /** `src` attribute exactly as written, or null for an inline script. */
@@ -413,10 +414,7 @@ export function buildPageContext(
     }
   })();
   const contentType = rawContentType.split(";")[0]!.trim().toLowerCase();
-  const isHtml =
-    contentType.includes("html") ||
-    contentType === "" ||
-    contentType.includes("xhtml");
+  const isHtml = isHtmlContentType(contentType);
   const isJson = contentType.includes("json") || contentType.endsWith("+json");
 
   const tokens = isHtml ? tokenize(body) : [];

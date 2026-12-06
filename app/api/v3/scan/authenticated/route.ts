@@ -50,6 +50,10 @@ import {
 } from "@/lib/scanner/engine";
 import { BOT_CHALLENGE_INCOMPLETE } from "@/lib/scanner/bot-challenge";
 import { detectUnusablePage } from "@/lib/scanner/response-classifier";
+import {
+  describeResponse,
+  type ResponseInfo,
+} from "@/lib/scanner/response-scope";
 import { SCANNER_UA_AUTHENTICATED } from "@/lib/scanner/user-agent";
 import { startAsyncPhase } from "@/lib/scanner/async-phase";
 import { normalizeUrl } from "@/lib/scanner/execute-scan";
@@ -493,6 +497,7 @@ async function createAuthenticatedScan(
     let headers: Headers;
     let finalScanUrl = url;
     let pageBlocked: { status: number; server: string | null } | null = null;
+    let pageInfo: ResponseInfo | undefined;
     try {
       const response = await safeFetch(
         url,
@@ -514,6 +519,7 @@ async function createAuthenticatedScan(
         fetchTimeoutMs,
       );
       headers = response.headers;
+      pageInfo = describeResponse(response.status, headers, responseBody);
       // The login got through, and the page behind it can still be a bot
       // challenge, a WAF's refusal or a 5xx (lib/scanner/response-classifier
       // .ts). Graded as the signed-in page, it would be reported as the
@@ -585,6 +591,7 @@ async function createAuthenticatedScan(
           (scanners as Category[] | undefined) ?? null,
           undefined,
           finalScanUrl,
+          pageInfo,
         );
     const syncFindings: Vulnerability[] = syncResult.findings;
 
@@ -662,6 +669,7 @@ async function createAuthenticatedScan(
           }
         : {}),
       ...scoreMeta(score),
+      ...(pageInfo && !pageBlocked ? { page: pageInfo } : {}),
       ...(incomplete.length > 0 ? { incomplete } : {}),
       // What answered in place of the signed-in page, as the single-page
       // executor records it.
