@@ -186,13 +186,15 @@ function PanelRefreshControl({
     <button
       type="button"
       onClick={state.press}
-      disabled={state.refreshing}
+      // aria-disabled, not disabled: a disabled button drops keyboard focus
+      // the moment the sweep starts. press() already ignores a second press.
+      aria-disabled={state.refreshing || undefined}
       // min-h-8 on every one of these: the three panels previously shipped
       // three different heights for the same control, and the smallest was a
       // 22px tap target on a phone (WCAG 2.2 SC 2.5.8 asks for 24).
       className={cn(
         CONTROL_BASE,
-        "min-h-8",
+        "min-h-8 aria-disabled:opacity-50",
         state.canRefresh
           ? "text-foreground hover:bg-muted"
           : "text-primary hover:bg-primary/10",
