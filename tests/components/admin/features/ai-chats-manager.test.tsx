@@ -27,6 +27,17 @@ const { AIChatsManager, conversationListQuery } =
   await import("@/components/admin/features/ai-chats-manager");
 
 describe("conversationListQuery", () => {
+  it("adds the identity split and the sort only when chosen", () => {
+    expect(conversationListQuery(1, 20, "all", "")).toBe("page=1&limit=20");
+    expect(
+      conversationListQuery(1, 20, "all", "", {
+        identity: "signed-in",
+        sort: "messages",
+        direction: "asc",
+      }),
+    ).toBe("page=1&limit=20&identity=signed-in&sort=messages&dir=asc");
+  });
+
   it("sends a text search as q", () => {
     expect(conversationListQuery(1, 20, "all", "  bob@example.com ")).toBe(
       "page=1&limit=20&q=bob%40example.com",
@@ -67,6 +78,8 @@ describe("the AI Chats panel", () => {
               errorsLast7Days: 7,
               unhelpfulConversationsLast7Days: 2,
               erroredConversationsLast7Days: 1,
+              allConversations: 10,
+              signedInConversations: 4,
             },
           }),
           { status: 200 },
@@ -78,6 +91,23 @@ describe("the AI Chats panel", () => {
   afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
+  });
+
+  it("sends the identity split and the sort to the server", async () => {
+    render(<AIChatsManager />);
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+
+    const guests = await screen.findByText("Guests");
+    expect((guests.closest("button") ?? guests).textContent).toContain("6");
+    fireEvent.click(guests);
+
+    await waitFor(() =>
+      expect(
+        fetchMock.mock.calls.some(([url]) =>
+          String(url).includes("identity=guest"),
+        ),
+      ).toBe(true),
+    );
   });
 
   it("shows the conversation counts on the tiles", async () => {
