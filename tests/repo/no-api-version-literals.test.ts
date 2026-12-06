@@ -262,7 +262,7 @@ describe("apiPathLiterals", () => {
 describe("no source file spells an API path", () => {
   // Reads every source file under the scanned roots, so it is I/O bound and
   // the default 5 s limit is tight on a busy machine.
-  const SLOW = { timeout: 30_000 };
+  const SLOW = { timeout: 60_000 };
 
   it("finds files to check", SLOW, () => {
     expect(scan().files.length).toBeGreaterThan(500);
