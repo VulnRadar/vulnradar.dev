@@ -64,6 +64,8 @@ function withAdmin(userId = 7, role = "admin") {
 
 beforeEach(() => {
   mockQuery.mockReset();
+  // The evidence query after the aggregate: no rows unless a test queues them.
+  mockQuery.mockResolvedValue({ rows: [] });
   mockGetSession.mockReset();
   mockGetSetting.mockReset();
   mockGetSetting.mockImplementation(
@@ -268,6 +270,100 @@ describe("GET /api/v3/admin/engine-feedback/checks", () => {
     expect(vary.neverConfirmed).toBe(false);
   });
 
+  it("counts human and AI rows, hosts and false-positive hosts, and marks retired ids", async () => {
+    withAdmin();
+    // Human verdicts by account: the existing aggregate.
+    mockQuery.mockResolvedValueOnce({
+      rows: [
+        {
+          finding_id: "frame-busting-header-only--a",
+          verdict: "false_positive",
+          user_ids: reporters(2),
+        },
+        {
+          finding_id: "cors-wildcard--a",
+          verdict: "false_positive",
+          user_ids: reporters(1),
+        },
+      ],
+    });
+    // Evidence by (finding, author, verdict, host).
+    const row = (
+      finding_id: string,
+      source: string,
+      verdict: string,
+      host: string,
+      n: number,
+    ) => ({ finding_id, source, verdict, host, n });
+    mockQuery.mockResolvedValueOnce({
+      rows: [
+        row("cors-wildcard--a", "human", "false_positive", "a.example", 5),
+        row("cors-wildcard--b", "human", "false_positive", "b.example", 1),
+        row("cors-wildcard--c", "human", "confirmed", "b.example", 1),
+        row("cors-wildcard--d", "human", "not_applicable", "c.example", 2),
+        row("cors-wildcard--e", "ai", "false_positive", "d.example", 7),
+        row(
+          "frame-busting-header-only--a",
+          "human",
+          "false_positive",
+          "a.example",
+          2,
+        ),
+      ],
+    });
+
+    const res = await GET();
+    const json = await res.json();
+    const byId = Object.fromEntries(
+      json.checks.map((c: { checkId: string }) => [c.checkId, c]),
+    );
+    // a.example votes FP; b.example is a tie (1 vs 1) so it does not; c.example
+    // only said not applicable. The AI host is not counted.
+    expect(byId["cors-wildcard"]).toMatchObject({
+      humanRows: 9,
+      aiRows: 7,
+      distinctHosts: 3,
+      fpHosts: 1,
+      retired: false,
+    });
+    expect(byId["frame-busting-header-only"]).toMatchObject({
+      retired: true,
+      distinctHosts: 1,
+      fpHosts: 1,
+    });
+  });
+
+  it("lists a check only the AI verifier has weighed in on, with no human counts", async () => {
+    withAdmin();
+    mockQuery.mockResolvedValueOnce({ rows: [] });
+    mockQuery.mockResolvedValueOnce({
+      rows: [
+        {
+          finding_id: "ai-only-check--a",
+          source: "ai",
+          verdict: "false_positive",
+          host: "x.example",
+          n: 4,
+        },
+      ],
+    });
+
+    const res = await GET();
+    const json = await res.json();
+    expect(json.checks).toHaveLength(1);
+    expect(json.checks[0]).toMatchObject({
+      checkId: "ai-only-check",
+      total: 0,
+      falsePositiveRate: 0,
+      flagged: false,
+      neverConfirmed: false,
+      humanRows: 0,
+      aiRows: 4,
+      distinctHosts: 0,
+      fpHosts: 0,
+    });
+  });
+
   it("returns a graceful 500 when the query fails", async () => {
     withAdmin();
     mockQuery.mockRejectedValueOnce(new Error("db exploded"));
@@ -279,7 +375,12 @@ describe("GET /api/v3/admin/engine-feedback/checks", () => {
     // The two getSetting reads sit outside the route's own try/catch. Wrapping
     // the handler in withErrorHandling is what turns that into a response.
     withAdmin();
-    mockGetSetting.mockRejectedValueOnce(new Error("settings table missing"));
+    // By key: the first getSetting call belongs to the auth check, not the route.
+    mockGetSetting.mockImplementation(async (key: string) => {
+      if (key === "ENGINE_FEEDBACK_NOISE_THRESHOLD_PERCENT")
+        throw new Error("settings table missing");
+      return SETTING_DEFAULTS[key];
+    });
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     try {
       const res = await GET();

@@ -93,6 +93,11 @@ interface CheckAccuracyEntry {
   flagged: boolean;
   neverConfirmed: boolean;
   priority: number;
+  humanRows: number;
+  aiRows: number;
+  distinctHosts: number;
+  fpHosts: number;
+  retired: boolean;
 }
 
 interface CheckVerdictEntry {
@@ -142,9 +147,19 @@ function NeverConfirmedBadge({ neverConfirmed }: { neverConfirmed: boolean }) {
   );
 }
 
+/** A check no scan reports any more is not worth a person's time. */
+function RetiredBadge({ retired }: { retired: boolean }) {
+  if (!retired) return null;
+  return (
+    <Badge variant="outline" className="text-[11px] px-1.5 py-0.5 font-medium">
+      Retired
+    </Badge>
+  );
+}
+
 /** Flagged by either rule: what the filter pill and the counts mean. */
 function needsAttention(c: CheckAccuracyEntry): boolean {
-  return c.flagged || c.neverConfirmed;
+  return !c.retired && (c.flagged || c.neverConfirmed);
 }
 
 const VERDICT_LABEL: Record<CheckVerdictEntry["verdict"], string> = {
@@ -473,6 +488,11 @@ export function EngineFeedbackManager() {
       "Flagged",
       "Never confirmed",
       "Priority",
+      "Hosts",
+      "FP hosts",
+      "Human rows",
+      "AI rows",
+      "Retired",
     ];
     const rows = filteredChecks.map((c) =>
       [
@@ -488,6 +508,11 @@ export function EngineFeedbackManager() {
         c.flagged ? "yes" : "no",
         c.neverConfirmed ? "yes" : "no",
         c.priority,
+        c.distinctHosts,
+        c.fpHosts,
+        c.humanRows,
+        c.aiRows,
+        c.retired ? "yes" : "no",
       ].map((v) => escapeCsv(String(v))),
     );
     const csv = [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
@@ -844,6 +869,14 @@ export function EngineFeedbackManager() {
                             onClick={() => toggleCheckSort("total")}
                           />
                         </TableHead>
+                        {["Hosts", "FP hosts", "Human", "AI"].map((label) => (
+                          <TableHead
+                            key={label}
+                            className="px-4 h-10 text-right text-[11px] font-semibold uppercase tracking-wider text-muted-foreground"
+                          >
+                            {label}
+                          </TableHead>
+                        ))}
                         <TableHead className="px-5 h-10 text-right">
                           <SortableHeader
                             label="FP Rate"
@@ -946,6 +979,25 @@ export function EngineFeedbackManager() {
                             <TableCell className="px-4 py-3 text-right text-sm font-medium tabular-nums text-foreground">
                               {c.total}
                             </TableCell>
+                            <TableCell className="px-4 py-3 text-right text-sm tabular-nums text-muted-foreground">
+                              {c.distinctHosts}
+                            </TableCell>
+                            <TableCell
+                              className={cn(
+                                "px-4 py-3 text-right text-sm tabular-nums",
+                                c.fpHosts > 0
+                                  ? "text-destructive"
+                                  : "text-muted-foreground",
+                              )}
+                            >
+                              {c.fpHosts}
+                            </TableCell>
+                            <TableCell className="px-4 py-3 text-right text-sm tabular-nums text-muted-foreground">
+                              {c.humanRows}
+                            </TableCell>
+                            <TableCell className="px-4 py-3 text-right text-sm tabular-nums text-muted-foreground">
+                              {c.aiRows}
+                            </TableCell>
                             <TableCell className="px-5 py-3">
                               <div className="flex flex-wrap items-center justify-end gap-2">
                                 <span
@@ -962,12 +1014,16 @@ export function EngineFeedbackManager() {
                                 <NeverConfirmedBadge
                                   neverConfirmed={c.neverConfirmed}
                                 />
+                                <RetiredBadge retired={c.retired} />
                               </div>
                             </TableCell>
                           </TableRow>
                           {expandedCheck === c.checkId && (
                             <TableRow className="border-border/40 hover:bg-transparent">
-                              <TableCell colSpan={8} className="px-5 pb-4 pt-0">
+                              <TableCell
+                                colSpan={12}
+                                className="px-5 pb-4 pt-0"
+                              >
                                 <VerdictDetail
                                   rows={verdicts[c.checkId]}
                                   loading={verdictsLoading === c.checkId}
@@ -1004,6 +1060,7 @@ export function EngineFeedbackManager() {
                         <NeverConfirmedBadge
                           neverConfirmed={c.neverConfirmed}
                         />
+                        <RetiredBadge retired={c.retired} />
                       </div>
                     </div>
                     <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
@@ -1029,6 +1086,12 @@ export function EngineFeedbackManager() {
                       </span>
                       <span className="tabular-nums text-foreground">
                         Total {c.total}
+                      </span>
+                      <span className="tabular-nums">
+                        Hosts {c.distinctHosts} ({c.fpHosts} FP)
+                      </span>
+                      <span className="tabular-nums">
+                        Human {c.humanRows}, AI {c.aiRows}
                       </span>
                       <span
                         className={cn(
