@@ -66,7 +66,8 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
   const { page, limit, offset } = parsePagination(searchParams);
 
   const WHERE = `WHERE sh.share_token IS NOT NULL AND sh.share_publicly_listed = true
-     AND (sh.share_expires_at IS NULL OR sh.share_expires_at > NOW())`;
+     AND (sh.share_expires_at IS NULL OR sh.share_expires_at > NOW())
+     AND sh.status = 'completed'`;
 
   // perf: this route used to SELECT sh.findings, the fat TOASTed JSONB holding
   // every finding object with its description, explanation, fixSteps and

@@ -101,6 +101,9 @@ describe("GET /api/v3/public-scans", () => {
     const [countSql] = mockQuery.mock.calls[0];
     expect(countSql).toContain("sh.share_token IS NOT NULL");
     expect(countSql).toContain("sh.share_publicly_listed = true");
+    // A link made before shares required a completed scan no longer
+    // resolves, so the directory must not list it either.
+    expect(countSql).toContain("sh.status = 'completed'");
     expect(countSql).toContain(
       "(sh.share_expires_at IS NULL OR sh.share_expires_at > NOW())",
     );
