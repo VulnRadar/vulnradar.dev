@@ -1,0 +1,312 @@
+// @vitest-environment jsdom
+/**
+ * /profile's own state, with every tab stubbed so only the page is under test:
+ *
+ * - bug-ui-user-4: a saved notification switch flipped back after leaving the
+ *   Notifications tab and returning, because the tab reseeds from the page's
+ *   notifPrefs, which the save never updated.
+ * - bug-ui-user-5: a failed keys, webhooks or schedules request was announced
+ *   for 8 seconds and then the list looked empty with creation enabled.
+ * - ?github_error= was looked up on a plain object, so `constructor` handed
+ *   setError a function.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import React from "react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import "../../_helpers/dom";
+
+// One router for the whole run, as Next hands out: fetchData depends on it,
+// so a fresh object per render would refetch the page on every render.
+const router = vi.hoisted(() => ({ push: () => {}, replace: () => {} }));
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
+
+// next/dynamic as React.lazy, so the page's real chunk map still decides
+// which module each tab comes from.
+vi.mock("next/dynamic", async () => {
+  const R = await import("react");
+  return {
+    default: (
+      loader: () => Promise<{ default: React.ComponentType<object> }>,
+    ) => {
+      const Lazy = R.lazy(loader);
+      return function Dynamic(props: object) {
+        return (
+          <R.Suspense fallback={null}>
+            <Lazy {...props} />
+          </R.Suspense>
+        );
+      };
+    },
+  };
+});
+
+vi.mock("@/components/providers/auth-provider", () => ({
+  refreshAuthCache: vi.fn(),
+}));
+vi.mock("@/lib/hooks/use-client-config", () => ({
+  useClientConfig: () => ({}),
+}));
+vi.mock("@/lib/config/feature-surfaces", () => ({
+  profileTabEnabled: () => true,
+}));
+vi.mock("@/components/shared/app-page-shell", () => ({
+  AppPageShell: ({ children }: { children: React.ReactNode }) => (
+    <main>{children}</main>
+  ),
+}));
+vi.mock("@/components/modals/image-crop-dialog", () => ({
+  ImageCropDialog: () => null,
+}));
+vi.mock("@/components/shared/save-confirmation-modal", () => ({
+  SaveConfirmationModal: (props: {
+    isOpen: boolean;
+    onConfirm: () => Promise<unknown>;
+  }) =>
+    props.isOpen ? (
+      <button type="button" onClick={() => void props.onConfirm()}>
+        Confirm save
+      </button>
+    ) : null,
+}));
+
+type StubProps = Record<string, unknown> & {
+  setPendingChanges: (next: unknown) => void;
+};
+
+const Plain = () => <div>other tab</div>;
+vi.mock("@/components/profile/tabs/profile-general-tab", () => ({
+  ProfileGeneralTab: Plain,
+}));
+vi.mock("@/components/profile/tabs/profile-security-tab", () => ({
+  ProfileSecurityTab: Plain,
+}));
+vi.mock("@/components/profile/tabs/profile-social-tab", () => ({
+  ProfileSocialTab: Plain,
+}));
+vi.mock("@/components/profile/tabs/profile-billing-tab", () => ({
+  ProfileBillingTab: Plain,
+}));
+vi.mock("@/components/profile/tabs/profile-privacy-tab", () => ({
+  ProfilePrivacyTab: Plain,
+}));
+vi.mock("@/components/profile/tabs/profile-ai-settings-tab", () => ({
+  ProfileAiSettingsTab: Plain,
+}));
+vi.mock("@/components/profile/tabs/profile-notifications-tab", () => ({
+  ProfileNotificationsTab: (props: StubProps) => {
+    // Seeded once, the way the real tab seeds its switches on mount.
+    const [seed] = React.useState(props.preloadedNotifPrefs as object | null);
+    return (
+      <div>
+        <p data-testid="notif-seed">{JSON.stringify(seed)}</p>
+        <button
+          type="button"
+          onClick={() =>
+            props.setPendingChanges({
+              notifications: {
+                email_posture_digest: false,
+                email_scan_complete: false,
+              },
+            })
+          }
+        >
+          Turn off two
+        </button>
+      </div>
+    );
+  },
+}));
+vi.mock("@/components/profile/tabs/profile-developer-tab", () => ({
+  ProfileDeveloperTab: (props: StubProps) => (
+    <div>
+      <p data-testid="dev-failed">
+        {JSON.stringify({
+          apiKeys: props.apiKeysLoadFailed,
+          webhooks: props.webhooksLoadFailed,
+          schedules: props.schedulesLoadFailed,
+        })}
+      </p>
+      <p data-testid="dev-keys">{(props.preloadedApiKeys as []).length}</p>
+      <button
+        type="button"
+        onClick={() => (props.onRetryApiKeys as () => void)()}
+      >
+        Retry keys
+      </button>
+    </div>
+  ),
+}));
+
+const { API } = await import("@/lib/config/client-constants");
+const { default: ProfilePage } = await import("@/app/profile/page");
+
+const NOTIFS = { email_scan_complete: true, email_posture_digest: true };
+
+function json(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
+const fetchMock = vi.fn();
+let failKeys = false;
+
+function answer(url: string, init?: RequestInit): Response {
+  if (init?.method === "PUT") return json({ success: true });
+  if (url === API.AUTH.ME) {
+    return json({ userId: 7, email: "me@example.com", name: "Me" });
+  }
+  if (url === API.KEYS) {
+    return failKeys
+      ? json({ error: "boom" }, 500)
+      : json({ keys: [{ id: 1 }] });
+  }
+  if (url === API.WEBHOOKS) return json({ webhooks: [] });
+  if (url === API.SCHEDULES) return json({ schedules: [] });
+  if (url === API.ACCOUNT_NOTIFICATIONS) return json(NOTIFS);
+  return json({});
+}
+
+function at(search: string) {
+  window.history.replaceState(null, "", `/profile${search}`);
+}
+
+function tabButton(name: string) {
+  return screen.getAllByRole("button", { name })[0];
+}
+
+function getCalls(url: string) {
+  return fetchMock.mock.calls.filter(
+    ([u, init]) => u === url && (!init || !init.method),
+  );
+}
+
+beforeEach(() => {
+  // jsdom lays nothing out, so it has no scrollIntoView to call.
+  Element.prototype.scrollIntoView = vi.fn();
+  failKeys = false;
+  fetchMock.mockReset();
+  fetchMock.mockImplementation(async (url: string, init?: RequestInit) =>
+    answer(url, init),
+  );
+  vi.stubGlobal("fetch", fetchMock);
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+describe("saved notification preferences", () => {
+  it("keep the saved value after leaving the tab and coming back, with no refetch", async () => {
+    at("?tab=notifications");
+    render(<ProfilePage />);
+
+    expect((await screen.findByTestId("notif-seed")).textContent).toBe(
+      JSON.stringify(NOTIFS),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Turn off two" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save Changes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirm save" }));
+    await screen.findByText("Changes saved successfully.");
+
+    fireEvent.click(tabButton("General"));
+    await screen.findByText("other tab");
+    fireEvent.click(tabButton("Notifications"));
+
+    expect(
+      JSON.parse((await screen.findByTestId("notif-seed")).textContent ?? ""),
+    ).toEqual({ email_scan_complete: false, email_posture_digest: false });
+    expect(getCalls(API.ACCOUNT_NOTIFICATIONS)).toHaveLength(1);
+  });
+});
+
+describe("a Developer list that failed to load", () => {
+  it("is still marked failed after the banner has cleared itself", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    failKeys = true;
+    at("?tab=developer");
+    render(<ProfilePage />);
+
+    await screen.findByText(/Could not load your API keys/);
+    // Let the effect that arms the banner's 8-second timeout run first.
+    await act(async () => {});
+    await act(async () => {
+      vi.advanceTimersByTime(10_000);
+    });
+    await waitFor(() =>
+      expect(screen.queryByText(/Could not load your API keys/)).toBeNull(),
+    );
+
+    expect(
+      JSON.parse(screen.getByTestId("dev-failed").textContent ?? ""),
+    ).toEqual({
+      apiKeys: true,
+      webhooks: false,
+      schedules: false,
+    });
+  });
+
+  it("clears on a retry that works, and loads the list", async () => {
+    failKeys = true;
+    at("?tab=developer");
+    render(<ProfilePage />);
+    await screen.findByText(/Could not load your API keys/);
+
+    failKeys = false;
+    fireEvent.click(screen.getByRole("button", { name: "Retry keys" }));
+
+    await waitFor(() =>
+      expect(
+        JSON.parse(screen.getByTestId("dev-failed").textContent ?? "").apiKeys,
+      ).toBe(false),
+    );
+    expect(screen.getByTestId("dev-keys").textContent).toBe("1");
+  });
+
+  it("stays failed and says so when the retry fails too", async () => {
+    failKeys = true;
+    at("?tab=developer");
+    render(<ProfilePage />);
+    await screen.findByText(/Could not load your API keys/);
+
+    fireEvent.click(screen.getByRole("button", { name: "Retry keys" }));
+
+    expect(
+      await screen.findByText(
+        "Still could not load your API keys. Try again in a moment.",
+      ),
+    ).toBeTruthy();
+    expect(
+      JSON.parse(screen.getByTestId("dev-failed").textContent ?? "").apiKeys,
+    ).toBe(true);
+  });
+});
+
+describe("?github_error= from the repo access callback", () => {
+  it.each(["constructor", "__proto__", "toString", "no_such_code"])(
+    "shows the generic sentence for %s",
+    async (code) => {
+      at(`?tab=developer&dtab=github&github_error=${code}`);
+      render(<ProfilePage />);
+      expect(
+        await screen.findByText("Could not grant repo access."),
+      ).toBeTruthy();
+    },
+  );
+
+  it("shows the specific sentence for a known code", async () => {
+    at("?tab=developer&dtab=github&github_error=denied");
+    render(<ProfilePage />);
+    expect(
+      await screen.findByText("Granting repo access was cancelled."),
+    ).toBeTruthy();
+  });
+});

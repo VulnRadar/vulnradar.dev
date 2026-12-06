@@ -20,7 +20,11 @@ import {
 } from "lucide-react";
 import {
   ALL_API_KEY_SCOPES,
+  API,
   API_KEY_SCOPE_LABELS,
+  APP_REPO,
+  APP_URL,
+  APP_VERSION,
   resolveApiKeyScopes,
   type ApiKeyScope,
 } from "@/lib/config/client-constants";
@@ -28,9 +32,154 @@ import type { ApiKey } from "@/components/profile/types";
 import type { ConfirmAction } from "./types";
 import { LeadingIcon } from "@/components/shared/leading-icon";
 import { CopiedAnnouncement } from "@/components/shared/copy-feedback";
+import { InlineAlert } from "@/components/shared/inline-alert";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  API_KEY_LIFETIME_DAYS,
+  describeKeyExpiry,
+  type ApiKeyLifetime,
+} from "@/lib/api/api-key-lifetime";
+
+/** The repo secret every snippet below reads, the name the CI docs use. */
+const CI_SECRET_NAME = "VULNRADAR_TOKEN";
+
+const CI_SNIPPETS = [
+  {
+    id: "github",
+    label: "GitHub Action",
+    code: `- uses: ${APP_REPO}/.github/actions/scan-gate@v${APP_VERSION}
+  with:
+    url: https://your-staging-url.com
+    api-key: \${{ secrets.${CI_SECRET_NAME} }}
+    max-critical: 0
+    max-high: 0`,
+  },
+  {
+    id: "gitlab",
+    label: "GitLab",
+    code: `include:
+  - remote: "${APP_URL}/gitlab/vulnradar-scan.gitlab-ci.yml"
+
+vulnradar_scan:
+  variables:
+    VR_URL: "https://your-staging-url.com"`,
+  },
+  {
+    id: "curl",
+    label: "curl",
+    code: `curl -X POST "${APP_URL}${API.SCAN}" \\
+  -H "Authorization: Bearer $${CI_SECRET_NAME}" \\
+  -H "Content-Type: application/json" \\
+  -d '{"url":"https://your-staging-url.com"}'`,
+  },
+] as const;
+
+/** Where the key goes next: the same gate in three CI shapes. */
+function CiNextStep() {
+  return (
+    <div className="flex flex-col gap-2 border-t border-primary/20 pt-3">
+      <p className="text-sm font-medium text-foreground">Use it in CI</p>
+      <p className="text-xs text-muted-foreground leading-relaxed">
+        Save the key as a secret named{" "}
+        <code className="font-mono text-foreground">{CI_SECRET_NAME}</code>,
+        then add the step. The{" "}
+        <a
+          href="/docs/api#ci-cd"
+          className="rounded-sm text-primary underline-offset-2 hover:underline"
+        >
+          CI/CD gating docs
+        </a>{" "}
+        cover thresholds and pinning, and the{" "}
+        <a
+          href="/docs/cli#ci"
+          className="rounded-sm text-primary underline-offset-2 hover:underline"
+        >
+          CLI docs
+        </a>{" "}
+        cover SARIF upload.
+      </p>
+      <Tabs defaultValue={CI_SNIPPETS[0].id}>
+        <TabsList>
+          {CI_SNIPPETS.map((s) => (
+            <TabsTrigger key={s.id} value={s.id}>
+              {s.label}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+        {CI_SNIPPETS.map((s) => (
+          <TabsContent key={s.id} value={s.id}>
+            <pre className="rounded-lg border border-border bg-card px-3 py-2.5 font-mono text-xs text-foreground overflow-x-auto">
+              <code>{s.code}</code>
+            </pre>
+          </TabsContent>
+        ))}
+      </Tabs>
+    </div>
+  );
+}
+
+const LIFETIME_LABELS: Record<ApiKeyLifetime, string> = {
+  30: "30 days",
+  90: "90 days",
+  365: "1 year",
+  never: "Never",
+};
+const LIFETIME_CHOICES: ApiKeyLifetime[] = [...API_KEY_LIFETIME_DAYS, "never"];
+
+/** The new key's lifetime, beside the scope checkboxes it is chosen with. */
+function LifetimePicker({
+  value,
+  onChange,
+}: {
+  value: ApiKeyLifetime;
+  onChange: (value: ApiKeyLifetime) => void;
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <Label
+        htmlFor="new-key-lifetime"
+        className="text-xs font-medium text-muted-foreground"
+      >
+        Expires after
+      </Label>
+      <select
+        id="new-key-lifetime"
+        value={String(value)}
+        onChange={(e) =>
+          onChange(
+            e.target.value === "never"
+              ? "never"
+              : (Number(e.target.value) as ApiKeyLifetime),
+          )
+        }
+        className="h-10 px-3 rounded-md border border-border bg-card text-foreground text-base sm:text-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        {LIFETIME_CHOICES.map((choice) => (
+          <option key={choice} value={String(choice)}>
+            {LIFETIME_LABELS[choice]}
+          </option>
+        ))}
+      </select>
+      {value !== "never" && (
+        <span className="text-xs text-muted-foreground">
+          We email you a week before it stops working.
+        </span>
+      )}
+    </div>
+  );
+}
 
 interface ApiKeysSectionProps {
   apiKeys: ApiKey[];
+  /** The page's keys request failed. The list is not drawn and nothing can
+   *  be created until a retry works, because an empty list reads as "my keys
+   *  were revoked" and invites a duplicate. */
+  loadFailed?: boolean;
+  onRetryLoad?: () => void;
+  /** The new key's lifetime. The picker is only drawn once the shell holds
+   *  the choice and sends it with the create request. */
+  newKeyLifetime?: ApiKeyLifetime;
+  onNewKeyLifetimeChange?: (value: ApiKeyLifetime) => void;
   /** Active keys the plan allows, -1 for unlimited, or null while the
    *  caller does not know the plan yet (/auth/me still in flight). Null is
    *  never treated as a limit: it renders the count without a ceiling and
@@ -123,6 +272,10 @@ function ScopePills({ scopes }: { scopes: string[] | null | undefined }) {
  */
 export function ApiKeysSection({
   apiKeys,
+  loadFailed = false,
+  onRetryLoad,
+  newKeyLifetime = "never",
+  onNewKeyLifetimeChange,
   maxActiveKeys,
   newKeyName,
   onNewKeyNameChange,
@@ -254,11 +407,26 @@ export function ApiKeysSection({
               Done
             </Button>
           </div>
+
+          <CiNextStep />
         </div>
       )}
 
-      {/* Active keys, or an invitation to make the first one */}
-      {activeKeys.length === 0 ? (
+      {/* Active keys, or an invitation to make the first one. A failed load
+          is neither: it says so, keeps the form away, and offers a retry. */}
+      {loadFailed ? (
+        <div className="flex flex-col items-start gap-3">
+          <InlineAlert tone="error">
+            Your API keys could not be loaded, so the list is not shown and no
+            key can be created until it is. They have not been revoked.
+          </InlineAlert>
+          {onRetryLoad && (
+            <Button variant="outline" size="sm" onClick={onRetryLoad}>
+              Retry
+            </Button>
+          )}
+        </div>
+      ) : activeKeys.length === 0 ? (
         <div className="rounded-xl border border-dashed border-border bg-muted/20 p-5 sm:p-6 flex flex-col gap-3">
           <div>
             <p className="text-sm font-semibold text-foreground">
@@ -318,6 +486,12 @@ export function ApiKeysSection({
               </p>
             )}
           </div>
+          {onNewKeyLifetimeChange && (
+            <LifetimePicker
+              value={newKeyLifetime}
+              onChange={onNewKeyLifetimeChange}
+            />
+          )}
         </div>
       ) : (
         <>
@@ -385,6 +559,12 @@ export function ApiKeysSection({
                 )}
               </div>
             )}
+            {!atKeyLimit && onNewKeyLifetimeChange && (
+              <LifetimePicker
+                value={newKeyLifetime}
+                onChange={onNewKeyLifetimeChange}
+              />
+            )}
             <p className="text-xs text-muted-foreground">
               {!limitKnown
                 ? `${activeKeys.length} key slot${activeKeys.length === 1 ? "" : "s"} in use. Your plan's limit has not loaded, so nothing here is gated on it.`
@@ -398,6 +578,9 @@ export function ApiKeysSection({
 
           <ul className="flex flex-col gap-2">
             {activeKeys.map((key) => {
+              // Sent by GET /keys, not yet on the shared ApiKey type.
+              const expiresAt = (key as ApiKey & { expires_at?: string | null })
+                .expires_at;
               const pct = Math.min(
                 100,
                 (key.usage_today / key.daily_limit) * 100,
@@ -422,6 +605,7 @@ export function ApiKeysSection({
                         {key.last_used_at
                           ? `, last used ${formatDate(key.last_used_at)}`
                           : ", never used"}
+                        {expiresAt && `, ${describeKeyExpiry(expiresAt)}`}
                       </p>
                       <div className="mt-1.5">
                         <ScopePills scopes={key.scopes} />

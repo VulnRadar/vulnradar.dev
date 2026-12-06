@@ -354,8 +354,8 @@ describe("impersonation cannot rewrite the account it is impersonating", () => {
       "utf8",
     );
     const errors = page.slice(page.indexOf("GITHUB_CONNECT_ERRORS"));
-    expect(errors.slice(0, errors.indexOf("};"))).toMatch(
-      /impersonation_blocked:[\s\S]*?admin/,
+    expect(errors.slice(0, errors.indexOf("]);"))).toMatch(
+      /"impersonation_blocked",[\s\S]*?admin/,
     );
   });
 

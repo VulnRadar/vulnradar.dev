@@ -55,6 +55,7 @@ import {
 import { InlineAlert } from "@/components/shared/inline-alert";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { pluralize } from "@/lib/ui/plural";
+import { scrollBehavior } from "@/lib/ui/scroll-behavior";
 
 // Types imported from @/components/profile/types
 
@@ -132,6 +133,57 @@ const ProfileAiSettingsTab = dynamic(
 const prefetchTab = (id: ProfileTab) => {
   tabChunks[id]().catch(() => {});
 };
+
+// Keyed by the ?github_error= the OAuth callback sends back. A Map, not an
+// object literal: the code comes from the URL, and ?github_error=constructor
+// read Object.prototype.constructor off a plain object and handed setError a
+// function instead of a sentence.
+const GITHUB_CONNECT_ERRORS = new Map<string, string>([
+  ["denied", "Granting repo access was cancelled."],
+  ["invalid", "The GitHub callback was missing required parameters."],
+  [
+    "invalid_state",
+    "That link expired or was already used. Try granting access again.",
+  ],
+  ["expired", "That link expired. Try granting access again."],
+  [
+    "session_expired",
+    "Your session expired before GitHub redirected back. Log in and try again.",
+  ],
+  ["not_configured", "GitHub integration is not configured on this server."],
+  [
+    "already_linked",
+    "That GitHub account is already connected to another VulnRadar account.",
+  ],
+  [
+    "impersonation_blocked",
+    "You are signed in as this user from the admin panel, so repo access cannot be granted from here. Only the account owner can grant it.",
+  ],
+  ["failed", "Could not grant repo access. Try again."],
+]);
+
+type DeveloperSection = "apiKeys" | "webhooks" | "schedules";
+
+// Each list the Developer tab shows, where its GET lives, and the key the
+// list sits under in the answer.
+const DEVELOPER_LISTS: Record<
+  DeveloperSection,
+  { url: string; key: string; noun: string }
+> = {
+  apiKeys: { url: API.KEYS, key: "keys", noun: "API keys" },
+  webhooks: { url: API.WEBHOOKS, key: "webhooks", noun: "webhooks" },
+  schedules: {
+    url: API.SCHEDULES,
+    key: "schedules",
+    noun: "scheduled scans",
+  },
+};
+
+function listFrom<T>(data: unknown, key: string): T[] {
+  if (Array.isArray(data)) return data as T[];
+  const list = (data as Record<string, unknown> | null)?.[key];
+  return Array.isArray(list) ? (list as T[]) : [];
+}
 
 export default function ProfilePage() {
   return <ProfileContent />;
@@ -316,6 +368,14 @@ function ProfileContent() {
   const [apiKeys, setApiKeys] = useState<ApiKey[]>([]);
   const [webhooks, setWebhooks] = useState<WebhookItem[]>([]);
   const [schedules, setSchedules] = useState<ScheduleItem[]>([]);
+  // Which of those three lists failed to load. Kept apart from `error`, which
+  // clears itself after 8 seconds: once the banner went, a failed list looked
+  // exactly like an empty one with creation enabled, which reads as "my keys
+  // were revoked" and invites a duplicate. This only clears on a load that
+  // works.
+  const [developerLoadFailed, setDeveloperLoadFailed] = useState<
+    Record<DeveloperSection, boolean>
+  >({ apiKeys: false, webhooks: false, schedules: false });
   const [notifPrefs, setNotifPrefs] = useState<NotificationPrefs | null>(null);
   const [billingInfo, setBillingInfo] = useState<BillingInfo | null>(null);
   const [dataReqInfo, setDataReqInfo] = useState<DataRequestInfo | null>(null);
@@ -346,22 +406,6 @@ function ProfileContent() {
     const errorCode = getQueryParam("github_error");
     if (!connected && !errorCode) return;
 
-    const GITHUB_CONNECT_ERRORS: Record<string, string> = {
-      denied: "Granting repo access was cancelled.",
-      invalid: "The GitHub callback was missing required parameters.",
-      invalid_state:
-        "That link expired or was already used. Try granting access again.",
-      expired: "That link expired. Try granting access again.",
-      session_expired:
-        "Your session expired before GitHub redirected back. Log in and try again.",
-      not_configured: "GitHub integration is not configured on this server.",
-      already_linked:
-        "That GitHub account is already connected to another VulnRadar account.",
-      impersonation_blocked:
-        "You are signed in as this user from the admin panel, so repo access cannot be granted from here. Only the account owner can grant it.",
-      failed: "Could not grant repo access. Try again.",
-    };
-
     if (connected) {
       // oxlint-disable-next-line react/set-state-in-effect -- reads the OAuth redirect's URL query params (an external system) to seed a one-time success message
       setSuccess(
@@ -369,7 +413,7 @@ function ProfileContent() {
       );
     } else if (errorCode) {
       setError(
-        GITHUB_CONNECT_ERRORS[errorCode] ?? "Could not grant repo access.",
+        GITHUB_CONNECT_ERRORS.get(errorCode) ?? "Could not grant repo access.",
       );
     }
 
@@ -476,27 +520,35 @@ function ProfileContent() {
       if (!billingRes.ok) failedSections.push("billing details");
       if (failedSections.length > 0) {
         setError(
-          `Could not load your ${failedSections.join(", ")}. Those sections may look empty, and any setting we could not read is shown as unknown rather than guessed. Reload to try again.`,
+          `Could not load your ${failedSections.join(", ")}. Each of those sections says so where it would be, and any setting we could not read is shown as unknown rather than guessed.`,
         );
       }
 
-      const keysData = keysRes.ok ? await keysRes.json() : { keys: [] };
-      const webhooksData = webhooksRes.ok
-        ? await webhooksRes.json()
-        : { webhooks: [] };
-      const schedulesData = schedulesRes.ok
-        ? await schedulesRes.json()
-        : { schedules: [] };
-      setApiKeys(Array.isArray(keysData) ? keysData : keysData.keys || []);
+      setDeveloperLoadFailed({
+        apiKeys: !keysRes.ok,
+        webhooks: !webhooksRes.ok,
+        schedules: !schedulesRes.ok,
+      });
+      setApiKeys(
+        keysRes.ok
+          ? listFrom<ApiKey>(await keysRes.json(), DEVELOPER_LISTS.apiKeys.key)
+          : [],
+      );
       setWebhooks(
-        Array.isArray(webhooksData)
-          ? webhooksData
-          : webhooksData.webhooks || [],
+        webhooksRes.ok
+          ? listFrom<WebhookItem>(
+              await webhooksRes.json(),
+              DEVELOPER_LISTS.webhooks.key,
+            )
+          : [],
       );
       setSchedules(
-        Array.isArray(schedulesData)
-          ? schedulesData
-          : schedulesData.schedules || [],
+        schedulesRes.ok
+          ? listFrom<ScheduleItem>(
+              await schedulesRes.json(),
+              DEVELOPER_LISTS.schedules.key,
+            )
+          : [],
       );
 
       // Parse notifications data
@@ -556,6 +608,24 @@ function ProfileContent() {
     fetchData();
   }, [fetchData]);
 
+  // Retry for one failed Developer list, without reloading the rest of the
+  // page (which would reset every other tab's unsaved state).
+  async function retryDeveloperList(section: DeveloperSection) {
+    const { url, key, noun } = DEVELOPER_LISTS[section];
+    try {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data: unknown = await res.json();
+      if (section === "apiKeys") setApiKeys(listFrom<ApiKey>(data, key));
+      else if (section === "webhooks") {
+        setWebhooks(listFrom<WebhookItem>(data, key));
+      } else setSchedules(listFrom<ScheduleItem>(data, key));
+      setDeveloperLoadFailed((prev) => ({ ...prev, [section]: false }));
+    } catch {
+      setError(`Still could not load your ${noun}. Try again in a moment.`);
+    }
+  }
+
   // Clear messages after 5 seconds
   useEffect(() => {
     if (success) {
@@ -580,7 +650,7 @@ function ProfileContent() {
     if (!error) return;
     statusBannerRef.current?.scrollIntoView({
       block: "nearest",
-      behavior: "smooth",
+      behavior: scrollBehavior(),
     });
   }, [error]);
 
@@ -608,6 +678,12 @@ function ProfileContent() {
           setError(message);
           return { ok: false, error: message };
         }
+        // The tab seeds its switches from notifPrefs every time it mounts, so
+        // without this a saved switch flipped back after leaving the tab and
+        // returning. The saved keys include the email_posture_digest mirror
+        // the Posture Digest switch writes alongside digestEmailEnabled.
+        const saved = pendingChanges.notifications;
+        setNotifPrefs((prev) => (prev ? { ...prev, ...saved } : prev));
       }
 
       // Save the account-level scan privacy default if changed
@@ -987,7 +1063,7 @@ function ProfileContent() {
           >
             {TAB_GROUPS.map((group) => (
               <div key={group.label} className="flex flex-col gap-0.5">
-                <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground/70">
+                <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
                   {group.label}
                 </p>
                 {group.tabs.map((tab) => (
@@ -1127,6 +1203,17 @@ function ProfileContent() {
                   setApiKeys={setApiKeys}
                   setWebhooks={setWebhooks}
                   setSchedules={setSchedules}
+                  // Passed through to each section, which shows an error with
+                  // Retry where its list would be and holds back creation.
+                  {...{
+                    apiKeysLoadFailed: developerLoadFailed.apiKeys,
+                    onRetryApiKeys: () => void retryDeveloperList("apiKeys"),
+                    webhooksLoadFailed: developerLoadFailed.webhooks,
+                    onRetryWebhooks: () => void retryDeveloperList("webhooks"),
+                    schedulesLoadFailed: developerLoadFailed.schedules,
+                    onRetrySchedules: () =>
+                      void retryDeveloperList("schedules"),
+                  }}
                 />
               )}
 
