@@ -55,6 +55,18 @@ name: Auto-merge Dependabot PRs
 on:
   pull_request:
     types: [opened, reopened, synchronize]
+    # The files dependabot.yml lets Dependabot change. Its job is skipped for
+    # anyone else's pull request anyway, so without this every push to every
+    # pull request started a run that did nothing.
+    paths:
+      - package.json
+      - package-lock.json
+      - Dockerfile
+      - tests/spike/Dockerfile
+      - .github/tools/Dockerfile
+      - "docker-compose*.yml"
+      - ".github/workflows/**"
+      - ".github/actions/**"
 
 # One run per pull request. A new push cancels the older run, so a run that
 # started on a patch bump cannot go on to merge a head that has since become

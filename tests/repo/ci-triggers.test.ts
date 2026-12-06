@@ -2,14 +2,12 @@ import { describe, it, expect } from "vitest";
 import { readWorkflow } from "./_workflow-steps";
 
 /**
- * ci.yml runs on pushes to the 4.0.0 build branches.
+ * ci.yml runs once per commit, not once per trigger.
  *
- * The Integration job is the only thing that executes real SQL, and the
- * machines the 4.0.0 work is built on have no database to run it against. Each
- * piece of that work is pushed to `v4/<topic>` and its Integration job has to
- * be green before it is merged to main. A push trigger limited to main would
- * leave those branches with no CI at all until a pull request was opened, which
- * is after the work is finished.
+ * A 4.0.0 staging branch (`v4/<topic>`) gets a draft pull request at its first
+ * push, so the pull_request run covers it, the Integration job included. A push
+ * trigger on v4/** as well ran the whole workflow twice for every staging push,
+ * and the volume of runs is what a host's abuse detection looks at.
  */
 
 const ci = readWorkflow("ci.yml");
@@ -41,8 +39,8 @@ function branchesFor(trigger: "push" | "pull_request"): string[] {
 }
 
 describe("ci.yml triggers", () => {
-  it("runs on pushes to main and to v4/** branches", () => {
-    expect(branchesFor("push")).toEqual(["main", "v4/**"]);
+  it("runs on pushes to main only, since a staging branch is covered by its pull request", () => {
+    expect(branchesFor("push")).toEqual(["main"]);
   });
 
   it("still opens pull requests against main only", () => {
@@ -55,7 +53,7 @@ describe("ci.yml triggers", () => {
 
   it("does not skip any job on a branch other than main", () => {
     // A job-level `if: github.ref == 'refs/heads/main'` would put the
-    // Integration job back to never running on a v4/** branch.
+    // Integration job back to never running on a staging branch's pull request.
     expect(ci).not.toMatch(/^\s+if:.*github\.(ref|ref_name)\b/m);
   });
 });

@@ -112,7 +112,7 @@ above passes.
 
 ## What CI checks
 
-Every pull request, every push to `main` and `v4/**`, and every merge queue
+Every pull request, every push to `main`, and every merge queue
 run goes through `.github/workflows/ci.yml`. `.github/rulesets/main.json` is
 the ruleset that makes ten of its checks required. It is committed so it can
 be reviewed here, and it only takes effect once an owner imports it under

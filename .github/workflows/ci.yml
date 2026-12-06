@@ -30,12 +30,11 @@ name: CI
 
 on:
   push:
-    # v4/** is the branch naming the 4.0.0 work uses (v4/<topic>, one per
-    # piece of work). The Integration job is the only thing that runs real
-    # SQL, and those branches are built on machines with no Postgres, so a
-    # push to one of them has to run it: each piece is merged to main only
-    # after its Integration job is green.
-    branches: [main, "v4/**"]
+    # main only. A 4.0.0 staging branch (v4/<topic>) gets a draft pull request
+    # at its first push, and the pull_request run below covers it, Integration
+    # included. Pushes to v4/** used to start a run of their own as well, so
+    # every staging push ran the whole workflow twice for the same commit.
+    branches: [main]
   pull_request:
     branches: [main]
   # A merge queue builds the merge result and asks for these checks before it
@@ -59,8 +58,8 @@ on:
 # used to share one group, and with cancel-in-progress off the run of a middle
 # commit could still be replaced while pending, since a group holds one running
 # and one pending run. A run of its own per commit leaves every commit on main
-# with the CI run a tag on it needs. A pull request and a v4/** branch keep one
-# group per ref, so a new push to one still supersedes the older run.
+# with the CI run a tag on it needs. A pull request keeps one group per ref,
+# so a new push to it supersedes the older run.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
