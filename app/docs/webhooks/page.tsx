@@ -8,6 +8,7 @@ import {
   TEST_SEND_TARGET_LIMIT,
   TEST_SEND_USER_LIMIT,
 } from "@/lib/webhooks/delivery-contract";
+import { FAILURE_PAUSE_THRESHOLD } from "@/lib/webhooks/events";
 import type { TocItem } from "@/components/docs/docs-types";
 import { DocsTocSpy } from "../docs-toc-spy";
 import {
@@ -115,11 +116,14 @@ export default function WebhooksPage() {
           returned; an authenticated scan and a GitHub repo scan run inline, and
           fire as they finish. Each delivery is signed (see Security below) and
           re-checks the destination URL against the SSRF rules again at delivery
-          time, not just when you registered it. A delivery that fails (network
-          error, timeout, or a non-2xx response) gets exactly one retry a few
-          seconds later; if that also fails, the attempt is logged and, if you
-          have the notification enabled, you get an email. The per-user cap is
-          set by your plan, not a flat number:{" "}
+          time, not just when you registered it. A delivery that fails with a
+          network error, a timeout, a 408, a 429 or a 5xx gets one retry a few
+          seconds later; any other answer is final. The first failed event of a
+          streak emails you, if you have the notification enabled, and after{" "}
+          {FAILURE_PAUSE_THRESHOLD} failed events in a row the webhook pauses
+          itself, or at once when the endpoint answers 410 Gone. A successful
+          delivery resets the streak. The per-user cap is set by your plan, not
+          a flat number:{" "}
           <strong className="text-foreground">{WEBHOOK_CAPS}</strong>. Free
           accounts do get a webhook: the step up you pay for is 1 to 5 at Pro
           Supporter.
@@ -155,9 +159,10 @@ export default function WebhooksPage() {
         <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
           Each delivery is one POST with these headers. Check the signature
           before you trust the body, and answer with a 2xx within{" "}
-          {DELIVERY_DEADLINE_SECONDS} seconds. Anything else gets one retry
-          after {RETRY_DELAY_SECONDS} seconds, and then the delivery is given up
-          on.
+          {DELIVERY_DEADLINE_SECONDS} seconds. A timeout, a network error, a
+          408, a 429 or a 5xx gets one retry after {RETRY_DELAY_SECONDS}{" "}
+          seconds, and then the delivery is given up on. Any other answer, a
+          400, 401, 403, 404 or 410, is given up on at once.
         </p>
         <DocsTable
           caption="Headers sent with every webhook delivery"
@@ -362,7 +367,9 @@ export default function WebhooksPage() {
             requestBody={`{
   "url": "https://discord.com/api/webhooks/xxx/yyy",
   "name": "Security Alerts",
-  "type": "auto"
+  "type": "auto",
+  "events": ["scan.regressed"],
+  "min_severity": "high"
 }`}
             responseExample={`{
   "id": 1,
@@ -377,6 +384,9 @@ export default function WebhooksPage() {
               `Returns 201, not 200. Per-user limit is set by your plan: ${WEBHOOK_CAPS}`,
               "URL must be HTTPS (no localhost, no private IPs, no link-local)",
               "type defaults to auto-detect; allowed values are auto | discord | slack | generic, and anything else is a 400. auto means detect from the URL; the other three pin the payload format regardless of what the URL looks like, which is what you want for a proxy sitting in front of a Discord or Slack endpoint. The one exception is a discord type on a Discord /slack or /github URL, which always gets the format that endpoint reads.",
+              "events is optional: a non-empty list of scan.completed and scan.regressed. Without it a Discord or Slack webhook gets scan.regressed only, so a scheduled scan does not post every hour, and any other webhook gets both.",
+              "min_severity is optional: a severity name. scan.completed is then sent only for a scan with a finding at or above it, and scan.regressed only when a new finding is.",
+              "name must be text if sent; it is trimmed and cut to 100 characters, and a missing or blank name becomes Default.",
               "secret is returned on this response and, if you ever have to replace it, on POST /webhooks/{id}/rotate-secret. Nothing else returns it, so save it now: it signs every delivery.",
             ]}
             errors={[
@@ -457,7 +467,9 @@ export default function WebhooksPage() {
 }`}
             notes={[
               "Send { active: true|false } alone to pause or resume without touching the URL",
-              "url, name, type and teamId are all optional and independent -- send only what changed",
+              "url, name, type, teamId, events and min_severity are all optional and independent -- send only what changed. Send min_severity: null to clear the floor.",
+              "Changing active clears the failure streak and the paused-by-the-system mark, and so does a new url.",
+              "Changing the address, the type, the team or the paused state emails the webhook's creator, even when a teammate made the change. A rename, or a change of events or min_severity, does not.",
               "A new url goes through the same HTTPS + SSRF checks as creation",
               "The owner, or a team co-member with write access, may pause and rename. A read-only co-member gets 403 because they legitimately know it exists; anyone with no access at all gets 404.",
               "Only this webhook's creator can change its URL, type or teamId, since every delivery is signed with their secret. A co-member who sends any of the three gets 403, even with the current value.",
@@ -811,13 +823,16 @@ export default function WebhooksPage() {
           </li>
           <li>
             <strong className="text-foreground">One retry, then logged:</strong>{" "}
-            a network error, an SSRF block, or a non-2xx response gets exactly
-            one retry a few seconds later. Every attempt (including the retry)
-            is recorded with its status. If both attempts fail and you have the
-            notification enabled, the person who created the webhook gets an
-            email, whoever&apos;s scan it was. This is still best-effort
-            delivery, not a guaranteed queue, so build idempotency into your
-            consumer regardless.
+            a network error, a timeout, a 408, a 429 or a 5xx gets one retry a
+            few seconds later; an SSRF block or any other answer does not. Every
+            attempt (including the retry) is recorded with its status. The first
+            failed event of a streak emails the person who created the webhook,
+            if they have the notification enabled, whoever&apos;s scan it was.
+            After {FAILURE_PAUSE_THRESHOLD} failed events in a row, or at once
+            on a 410 Gone, the webhook pauses itself and the list marks it as
+            paused by the system; resume it once the endpoint is fixed. This is
+            still best-effort delivery, not a guaranteed queue, so build
+            idempotency into your consumer regardless.
           </li>
           <li>
             <strong className="text-foreground">Per-user cap, by plan:</strong>{" "}
