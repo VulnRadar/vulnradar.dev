@@ -58,9 +58,7 @@ const verb = (label: string) => label.trim().split(/\s+/)[0].toLowerCase();
  * each can be removed the moment its owner renames the button. A subset check,
  * so removing an entry early is never a failure.
  */
-const KNOWN_CLASHES = new Set([
-  "components/admin/features/queue-status-manager.tsx",
-]);
+const KNOWN_CLASHES = new Set<string>([]);
 
 describe("danger confirmations", () => {
   it("never share a verb between the confirm and the dismiss button", () => {

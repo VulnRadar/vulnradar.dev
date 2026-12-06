@@ -572,6 +572,7 @@ export function QueueStatusManager() {
                                         title: `Cancel scan #${scan.id}?`,
                                         description: `This stops the scan for user #${scan.userId}. They see it fail with "Cancelled by an administrator.", whatever it had found so far is discarded, and there is no action that undoes this.`,
                                         confirmLabel: "Cancel scan",
+                                        cancelLabel: "Keep running",
                                         danger: true,
                                         onConfirm: () => cancelScan(scan.id),
                                       })
