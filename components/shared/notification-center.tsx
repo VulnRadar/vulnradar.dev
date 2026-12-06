@@ -175,7 +175,11 @@ export function NotificationBell() {
   // list empty and fell through to the "All caught up!" branch: a pending team
   // invite that could not load read as an empty inbox, on an item with an
   // expiry window. Tracked separately so the panel can say it does not know.
-  const [loadError, setLoadError] = useState(false);
+  // One flag per fetch: they resolve in either order, and a shared flag let a
+  // good poll clear the failure of the invite load that had already failed.
+  const [broadcastError, setBroadcastError] = useState(false);
+  const [inviteError, setInviteError] = useState(false);
+  const loadError = broadcastError || inviteError;
   const [reloadKey, setReloadKey] = useState(0);
   const online = useOnline();
   const [showVersionNotif, setShowVersionNotif] = useState(false);
@@ -239,10 +243,10 @@ export function NotificationBell() {
         setNotifications(
           data.filter((n: ApiNotification) => n.type === "bell"),
         );
-        setLoadError(false);
+        setBroadcastError(false);
       } catch (err) {
         console.error("Failed to fetch notifications:", err);
-        setLoadError(true);
+        setBroadcastError(true);
       } finally {
         setLoading(false);
       }
@@ -272,12 +276,12 @@ export function NotificationBell() {
       );
       if (reqId !== userNotifReqRef.current) return;
       setUserNotifications(data.notifications);
-      setLoadError(false);
+      setInviteError(false);
     } catch (err) {
       console.error("Failed to fetch user notifications:", err);
       // Team invites arrive on this endpoint, so a failure here is the one
       // that most needs saying out loud rather than showing an empty panel.
-      if (reqId === userNotifReqRef.current) setLoadError(true);
+      if (reqId === userNotifReqRef.current) setInviteError(true);
     }
   }, [userId]);
 
@@ -286,6 +290,8 @@ export function NotificationBell() {
       userNotifReqRef.current++;
       // oxlint-disable-next-line react/set-state-in-effect -- resets userNotifications when me.userId changes to logged-out, gated on the dependency array so it only fires on an actual identity change, not every render
       setUserNotifications([]);
+      // oxlint-disable-next-line react/set-state-in-effect -- same identity-change reset as above: a signed-out user has no invite request to have failed
+      setInviteError(false);
       return;
     }
     void fetchUserNotifications();
