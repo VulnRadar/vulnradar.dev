@@ -98,7 +98,7 @@ import {
   type TeamDeleteResponse,
 } from "@/components/admin/types.responses";
 import { pageAfterEmpty } from "@/components/admin/users/paging";
-import { scrollBehavior } from "@/components/admin/shared/scroll-behavior";
+import { scrollBehavior } from "@/lib/ui/scroll-behavior";
 import {
   canOpenUserRecords,
   loadUserDetail,
