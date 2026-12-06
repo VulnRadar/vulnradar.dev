@@ -121,8 +121,10 @@ export function ChatWidgetMount() {
       onPointerEnter={warm}
       onFocus={warm}
       // Same box and offset as the real launcher in chat-widget.tsx. It does
-      // not lift for a page's own bottom action bar the way that one does:
-      // those bars belong to signed-in surfaces, which never get this button.
+      // not measure and lift clear of a fixed bottom bar the way that one does
+      // (the save bars belong to signed-in surfaces, which never get this
+      // button); the site notice stack and offline banner can still sit under
+      // it until the visitor opens the real one. Upgrade if that gets reported.
       style={{ bottom: "calc(1.25rem + var(--vr-cookie-h, 0px))" }}
       className={cn(
         "vr-chat-launcher fixed right-5 z-50",
