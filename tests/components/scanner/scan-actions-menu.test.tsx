@@ -70,7 +70,10 @@ vi.mock("@/components/shared/use-confirm", () => ({
     confirmDialog: null,
   }),
 }));
-vi.mock("@/lib/ui/scan-again", () => ({ armScanAgain }));
+vi.mock("@/lib/ui/scan-again", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/ui/scan-again")>()),
+  armScanAgain,
+}));
 vi.mock("@/components/scanner/scan-menu-chunks", () => ({
   loadShareModal: loaders.share,
   loadAiVerifyModal: loaders.verify,
@@ -246,6 +249,7 @@ describe("scan again and compare", () => {
       isPublic: false,
       portScan: false,
       captureScreenshot: false,
+      authenticated: false,
     });
   });
 
