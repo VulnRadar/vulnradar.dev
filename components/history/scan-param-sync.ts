@@ -103,3 +103,37 @@ export function createScanParamTracker(): ScanParamTracker {
     },
   };
 }
+
+/**
+ * The params the open scan's findings list writes, plus ?finding=. They belong
+ * to one scan, so they are dropped when the URL moves to another scan or back
+ * to the list: left behind, a search typed into one report filtered the next.
+ *
+ * ?q= and ?sort= are deliberately not here. Until the findings list moves to
+ * its own fq, fsev, fcat, fsort and fgroup names it shares those two with this
+ * page's list search and sort, and clearing them would erase the list's own
+ * filters. The prefixed names are listed ahead of that change so this does not
+ * need to be touched when it lands; sev, cat and group are the current names
+ * of the three that do not collide.
+ */
+export const SCAN_SCOPED_PARAMS = [
+  "finding",
+  "fq",
+  "fsev",
+  "fcat",
+  "fsort",
+  "fgroup",
+  "sev",
+  "cat",
+  "group",
+] as const;
+
+/** A setQueryParams patch that removes every scan-scoped param. */
+export function scanScopedParamsReset(): Record<
+  (typeof SCAN_SCOPED_PARAMS)[number],
+  null
+> {
+  return Object.fromEntries(
+    SCAN_SCOPED_PARAMS.map((name) => [name, null]),
+  ) as Record<(typeof SCAN_SCOPED_PARAMS)[number], null>;
+}

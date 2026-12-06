@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import { ArrowUpDown, Calendar, Filter, ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { tourAnchor } from "@/lib/tour/anchors";
@@ -16,6 +17,10 @@ import {
   ListFilterBar,
   ListSearchInput,
 } from "@/components/shared/list-filter-bar";
+import {
+  createDebouncedWriter,
+  type DebouncedWriter,
+} from "@/lib/history/url-writes";
 import {
   DATE_FILTER_LABELS,
   SEVERITY_FILTER_LABELS,
@@ -60,6 +65,38 @@ export function HistoryFilters({
   allTags,
   showDropdowns = true,
 }: HistoryFiltersProps) {
+  // The box keeps what is typed and tells the page after a pause. query.search
+  // drives the filter pass, the request and the URL write, so handing it every
+  // keystroke re-rendered the whole page (and wrote the address bar twice) per
+  // character; now only this input re-renders while someone types.
+  const [draft, setDraft] = useState(query.search);
+  // The last value this box sent up. A query.search that is not it came from
+  // somewhere else (Clear filters, the back button) and replaces the draft.
+  const [sent, setSent] = useState(query.search);
+  const [seen, setSeen] = useState(query.search);
+  const [replaced, setReplaced] = useState(0);
+  // Built in an effect, so the timer never closes over a render-time value,
+  // and rebuilt (dropping anything waiting) if the page hands in a new onChange.
+  const writer = useRef<DebouncedWriter<string> | null>(null);
+  useEffect(() => {
+    const next = createDebouncedWriter<string>((search) => {
+      setSent(search);
+      onChange({ search });
+    });
+    writer.current = next;
+    return next.cancel;
+  }, [onChange]);
+  if (query.search !== seen) {
+    setSeen(query.search);
+    if (query.search !== sent) {
+      setDraft(query.search);
+      setSent(query.search);
+      setReplaced((n) => n + 1);
+    }
+  }
+  // A write still waiting would put the text that was just replaced back.
+  useEffect(() => () => writer.current?.cancel(), [replaced]);
+
   return (
     <ListFilterBar>
       {/* The wrapping div, not ListSearchInput itself, carries the tour
@@ -68,8 +105,11 @@ export function HistoryFilters({
           flex-1 was doing directly on the search box before. */}
       <div {...tourAnchor("historySearch")} className="min-w-[12rem] flex-1">
         <ListSearchInput
-          value={query.search}
-          onChange={(search) => onChange({ search })}
+          value={draft}
+          onChange={(search) => {
+            setDraft(search);
+            writer.current?.call(search);
+          }}
           placeholder="Search by URL..."
           label="Filter scan history by URL"
         />

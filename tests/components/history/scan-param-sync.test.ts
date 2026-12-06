@@ -2,7 +2,30 @@ import { describe, it, expect } from "vitest";
 import {
   createScanParamTracker,
   resolveScanParamChange,
+  scanScopedParamsReset,
 } from "@/components/history/scan-param-sync";
+
+describe("scan-scoped params", () => {
+  it("reset every findings param and the finding, but not the list's own q and sort", () => {
+    const reset = scanScopedParamsReset();
+    expect(Object.keys(reset)).toEqual(
+      expect.arrayContaining([
+        "finding",
+        "fq",
+        "fsev",
+        "fcat",
+        "fsort",
+        "fgroup",
+        "sev",
+        "cat",
+        "group",
+      ]),
+    );
+    expect(Object.values(reset).every((v) => v === null)).toBe(true);
+    expect(reset).not.toHaveProperty("q");
+    expect(reset).not.toHaveProperty("sort");
+  });
+});
 
 /**
  * Regression suite for the skeleton flash on the history detail view.
