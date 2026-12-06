@@ -193,12 +193,89 @@ describe("GET /api/v3/shared/[token]", () => {
     expect(hostBadgeSql).toContain("badge_token_hash = $1");
     expect(hostBadgeSql).toContain("sh.status = 'completed'");
     expect(hostBadgeSql).toContain(
-      "(sh.user_id = hb.user_id OR (hb.scope = 'global' AND sh.is_public = true))",
+      "(sh.user_id = hb.user_id OR hb.scope = 'global')",
     );
     const expectedHash = createHash("sha256").update(token).digest("hex");
     expect(hostBadgeParams).toEqual([expectedHash]);
     const json = await res.json();
     expect(json.scanId).toBe(55);
+  });
+
+  // sec-authz-1: the fallback used to follow the badge owner's newest scan of
+  // the URL whatever it was, so a later private or logged-in scan was served
+  // to anyone holding the badge link. Nobody chose to publish that scan; the
+  // badge only ever stands for scans that could be published on their own.
+  it("follows a badge only to a public scan that did not run behind a login, the owner's own included", async () => {
+    mockQuery.mockResolvedValue({ rows: [] });
+
+    await callGet("6".repeat(64));
+
+    const [hostBadgeSql] = mockQuery.mock.calls[1];
+    expect(hostBadgeSql).toContain(
+      "sh.is_public = true AND sh.authenticated IS NOT TRUE",
+    );
+    // The predicate is not tucked inside the global branch any more.
+    expect(hostBadgeSql).not.toContain(
+      "(hb.scope = 'global' AND sh.is_public = true)",
+    );
+  });
+
+  // bug-api-6: a failed or unfinished scan has no findings to show, and its
+  // share link used to render that emptiness as a clean report.
+  it("only resolves a share link to a completed scan", async () => {
+    mockQuery.mockResolvedValue({ rows: [] });
+
+    await callGet("6".repeat(64));
+
+    const [shareSql] = mockQuery.mock.calls[0];
+    expect(shareSql).toContain("share_token_hash = $1");
+    expect(shareSql).toContain("sh.status = 'completed'");
+  });
+
+  // sec-authz-7 / bug-api-4: notes were already redacted on a stranger's scan
+  // pulled in by a global badge, while the tags that person typed (client
+  // names, ticket references) were published next to the findings.
+  it("asks only for derived tags on a foreign scan, and for every tag on the owner's own", async () => {
+    const baseRow = {
+      id: 61,
+      url: "https://example.com",
+      scanned_at: "2026-03-01T00:00:00.000Z",
+      duration: 700,
+      summary: {},
+      findings: [],
+      findings_count: 0,
+      response_headers: null,
+      notes: null,
+      authenticated: false,
+      result_meta: {},
+      scanned_by: "Someone",
+      scanned_by_avatar: null,
+      scanned_by_role: "user",
+    };
+    const tagsCall = () =>
+      mockQuery.mock.calls.find(([sql]) => String(sql).includes("scan_tags"));
+
+    mockQuery
+      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({
+        rows: [{ ...baseRow, user_id: 99, badge_owner_id: 42 }],
+      })
+      .mockResolvedValue({ rows: [] });
+    await callGet("7".repeat(64));
+    const [foreignSql, foreignParams] = tagsCall()!;
+    expect(foreignSql).toContain("($2::boolean OR source IN ('auto', 'ai'))");
+    expect(foreignParams).toEqual([61, false]);
+
+    mockQuery.mockReset();
+    invalidateSettingsCache();
+    mockQuery
+      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({
+        rows: [{ ...baseRow, user_id: 42, badge_owner_id: 42 }],
+      })
+      .mockResolvedValue({ rows: [] });
+    await callGet("7".repeat(64));
+    expect(tagsCall()![1]).toEqual([61, true]);
   });
 
   it("redacts notes and identity for a scan resolved via a global-scope badge that belongs to someone else", async () => {
@@ -489,7 +566,7 @@ describe("GET /api/v3/shared/[token]", () => {
     expect(settingsSql).toContain("FROM system_settings");
     const [tagsSql, tagsParams] = mockQuery.mock.calls[3];
     expect(tagsSql).toContain("FROM scan_tags WHERE scan_id = $1");
-    expect(tagsParams).toEqual([99]);
+    expect(tagsParams).toEqual([99, true]);
     const [cacheSql, cacheParams] = mockQuery.mock.calls[4];
     expect(cacheSql).toContain("FROM subdomain_cache");
     expect(cacheParams[0]).toBe("example.com");

@@ -7,6 +7,11 @@ import { getCachedSubdomainSnapshot } from "@/lib/scanner/subdomain-cache";
 import { countSeverities } from "@/lib/scanner/host-reputation";
 import { getDangerScore } from "@/lib/scanner/safety-rating";
 import type { Vulnerability } from "@/lib/scanner/types";
+import {
+  BADGE_SCAN_JOIN_SQL,
+  LIVE_BADGE_SQL,
+  LIVE_SHARE_LINK_SQL,
+} from "@/lib/shared/publishable-scan-sql";
 
 /**
  * The result_meta keys a share link is allowed to publish, spelled out
@@ -110,13 +115,12 @@ export const GET = withErrorHandling(
     // An expired link (share_expires_at in the past) is excluded from the
     // lookup entirely, the same as a revoked one -- never even fetched, let
     // alone returned, so there's no path where an expired link's findings
-    // briefly reach the response.
+    // briefly reach the response. So is a link to a scan that never finished.
     let result = await pool.query(
       `SELECT sh.id, sh.url, sh.summary, sh.findings, sh.findings_count, sh.duration, sh.scanned_at, sh.response_headers, sh.notes, sh.user_id, sh.result_meta, sh.authenticated, u.name as scanned_by, u.avatar_url as scanned_by_avatar, u.role as scanned_by_role
      FROM scan_history sh
      JOIN users u ON sh.user_id = u.id
-     WHERE sh.share_token_hash = $1
-       AND (sh.share_expires_at IS NULL OR sh.share_expires_at > NOW())`,
+     WHERE ${LIVE_SHARE_LINK_SQL}`,
       [tokenHash],
     );
 
@@ -126,27 +130,20 @@ export const GET = withErrorHandling(
     // itself rendered, same fallback app/api/v3/badge/[token]/route.ts uses.
     // Scoped to the badge owner's own scans unless they've opted into
     // hb.scope = 'global' (PATCH on that same route), in which case this
-    // can resolve to a scan someone else ran -- but ONLY one that scan's
-    // owner marked public (sh.is_public = true). Without that gate,
-    // 'global' would let anyone pull a stranger's PRIVATE or authenticated
-    // scan (full findings, headers, notes) just by pointing a badge at
-    // that URL, bypassing is_public the way every other privacy-gated path
-    // in this codebase (getExactUrlReputation, etc) requires it. The
-    // owner's own scans still match regardless of is_public, same as
-    // before. hb.user_id is selected alongside so a foreign-but-public
-    // scan can still be detected and have its notes/identity redacted
-    // below -- is_public only ever governs whether findings are visible
-    // at all, not whether the scanning user's private notes are.
+    // can resolve to a scan someone else ran. Either way it only lands on a
+    // publishable scan (lib/shared/publishable-scan-sql.ts): public, and not
+    // run behind a login. The owner's own later private or logged-in rescan
+    // used to match as well, and was served to anyone holding the badge
+    // link. hb.user_id is selected alongside so a foreign scan can still be
+    // detected and have its notes, identity and typed tags redacted below --
+    // is_public only ever governs whether findings are visible at all, not
+    // whether the scanning user's private notes are.
     if (result.rows.length === 0) {
       result = await pool.query(
         `SELECT sh.id, sh.url, sh.summary, sh.findings, sh.findings_count, sh.duration, sh.scanned_at, sh.response_headers, sh.notes, sh.user_id, sh.result_meta, sh.authenticated, u.name as scanned_by, u.avatar_url as scanned_by_avatar, u.role as scanned_by_role, hb.user_id as badge_owner_id
-       FROM host_badges hb
-       JOIN scan_history sh ON sh.url = hb.url
-         AND (sh.user_id = hb.user_id OR (hb.scope = 'global' AND sh.is_public = true))
+       FROM ${BADGE_SCAN_JOIN_SQL}
        JOIN users u ON sh.user_id = u.id
-       WHERE hb.badge_token_hash = $1
-         AND hb.revoked_at IS NULL
-         AND sh.status = 'completed'
+       WHERE ${LIVE_BADGE_SQL}
        ORDER BY sh.scanned_at DESC
        LIMIT 1`,
         [tokenHash],
@@ -222,10 +219,10 @@ export const GET = withErrorHandling(
     // scan to spend rate-limit budget on (see
     // components/scanner/subdomain-discovery.tsx's readOnly mode).
     // Tags (auto and user, see lib/tags/auto-tags.ts and
-    // app/api/v3/scan/tags/route.ts) are shown to anyone viewing a shared
-    // link, same as notes already are -- sharing the scan at all already
-    // exposes its findings, so there's no additional exposure in also
-    // showing the tags derived from (or added alongside) those findings.
+    // app/api/v3/scan/tags/route.ts) are shown on the owner's own link, same
+    // as notes are. On a foreign scan only the tags derived from its findings
+    // (auto, ai) are: the ones its owner typed are free text, often a client
+    // name or a ticket reference, and are redacted like their notes.
     // Skip the platform-badges lookup entirely for a foreign scan -- those
     // badges (Verified, Pro, etc.) would tangentially identify the other
     // user too, and there's no reason to even run the query for a value
@@ -241,8 +238,8 @@ export const GET = withErrorHandling(
           ),
       getCachedSubdomainSnapshot(row.url),
       pool.query(
-        `SELECT tag, source FROM scan_tags WHERE scan_id = $1 ORDER BY source, tag`,
-        [row.id],
+        `SELECT tag, source FROM scan_tags WHERE scan_id = $1 AND ($2::boolean OR source IN ('auto', 'ai')) ORDER BY source, tag`,
+        [row.id, !isForeignScan],
       ),
     ]);
 

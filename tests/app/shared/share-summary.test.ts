@@ -108,6 +108,32 @@ describe("getShareSummary for a global badge", () => {
   });
 });
 
+describe("getShareSummary lookups", () => {
+  beforeEach(() => {
+    query.mockReset();
+    query.mockResolvedValue({ rows: [] });
+  });
+
+  // sec-authz-1: the head and the social card describe the scan the page
+  // shows, so they follow a badge by the same rule the report does.
+  it("follows a badge only to a public scan that did not run behind a login", async () => {
+    await getShareSummary(TOKEN);
+    const sql = String(query.mock.calls[1][0]);
+    expect(sql).toContain("FROM host_badges hb");
+    expect(sql).toContain(
+      "sh.is_public = true AND sh.authenticated IS NOT TRUE",
+    );
+    expect(sql).toContain("(sh.user_id = hb.user_id OR hb.scope = 'global')");
+  });
+
+  it("only resolves a share link to a completed scan", async () => {
+    await getShareSummary(TOKEN);
+    const sql = String(query.mock.calls[0][0]);
+    expect(sql).toContain("share_token_hash = $1");
+    expect(sql).toContain("sh.status = 'completed'");
+  });
+});
+
 describe("share page head and card for a foreign scan", () => {
   beforeEach(() => {
     query.mockReset();

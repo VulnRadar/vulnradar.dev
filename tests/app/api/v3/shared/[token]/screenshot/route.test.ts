@@ -98,6 +98,26 @@ describe("GET /api/v3/shared/[token]/screenshot, the token", () => {
     expect(params).toEqual([TOKEN_HASH]);
   });
 
+  // sec-authz-1: the same rule as the report the screenshot sits in. A later
+  // private or logged-in scan of the badge's URL is not what the badge
+  // publishes, so its screenshot is never what the badge token serves.
+  it("follows a badge only to a public scan that did not run behind a login", async () => {
+    await callGet(TOKEN);
+    const [sql] = queriesMatching(/FROM host_badges/)[0];
+    expect(String(sql)).toContain(
+      "sh.is_public = true AND sh.authenticated IS NOT TRUE",
+    );
+    expect(String(sql)).toContain(
+      "(sh.user_id = hb.user_id OR hb.scope = 'global')",
+    );
+  });
+
+  it("only resolves a share link to a completed scan", async () => {
+    await callGet(TOKEN);
+    const [sql] = queriesMatching(/share_token_hash/)[0];
+    expect(String(sql)).toMatch(/sh\.status = 'completed'/);
+  });
+
   it("404s a token that matches neither a link nor a badge, without reading an image", async () => {
     const res = await callGet(TOKEN);
     expect(res.status).toBe(404);

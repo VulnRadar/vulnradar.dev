@@ -59,8 +59,9 @@ export async function POST(req: NextRequest) {
 
 // PATCH to toggle a badge's scope. 'user' (the default) only ever resolves
 // to the badge owner's own scans of that URL; 'global' resolves to whichever
-// completed scan of that URL is newest, by anyone -- see the JOIN in
-// app/api/v3/badge/[token]/route.ts and app/api/v3/shared/[token]/route.ts.
+// completed scan of that URL is newest, by anyone. Either scope only ever
+// lands on a public scan that did not run behind a login -- see
+// lib/shared/publishable-scan-sql.ts, which every badge reader joins through.
 // Owner-toggleable at any time so someone who turns it on can turn it back
 // off without regenerating the token or touching their embed code.
 export async function PATCH(req: NextRequest) {

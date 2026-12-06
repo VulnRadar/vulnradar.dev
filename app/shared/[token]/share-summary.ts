@@ -2,6 +2,11 @@ import { createHash } from "node:crypto";
 import pool from "@/lib/database/db";
 import { countSeverities } from "@/lib/scanner/host-reputation";
 import type { Vulnerability } from "@/lib/scanner/types";
+import {
+  BADGE_SCAN_JOIN_SQL,
+  LIVE_BADGE_SQL,
+  LIVE_SHARE_LINK_SQL,
+} from "@/lib/shared/publishable-scan-sql";
 
 /**
  * The little bit of a shared report that the head and the social card need:
@@ -60,24 +65,18 @@ export async function getShareSummary(
     let result = await pool.query(
       `SELECT sh.url, sh.summary, sh.scanned_at
          FROM scan_history sh
-        WHERE sh.share_token_hash = $1
-          AND (sh.share_expires_at IS NULL OR sh.share_expires_at > NOW())`,
+        WHERE ${LIVE_SHARE_LINK_SQL}`,
       [tokenHash],
     );
 
-    // Falls back to the auto-updating host_badges token for the same reason
-    // the API route does: a badge link resolves to the latest scan of that
-    // host, and the card has to describe the scan the page will show.
+    // Falls back to the auto-updating host_badges token by the same join the
+    // API route uses: the card has to describe the scan the page will show.
     if (result.rows.length === 0) {
       result = await pool.query(
         `SELECT sh.url, sh.summary, sh.findings, sh.scanned_at, sh.user_id,
                 hb.user_id AS badge_owner_id
-           FROM host_badges hb
-           JOIN scan_history sh ON sh.url = hb.url
-             AND (sh.user_id = hb.user_id OR (hb.scope = 'global' AND sh.is_public = true))
-          WHERE hb.badge_token_hash = $1
-            AND hb.revoked_at IS NULL
-            AND sh.status = 'completed'
+           FROM ${BADGE_SCAN_JOIN_SQL}
+          WHERE ${LIVE_BADGE_SQL}
           ORDER BY sh.scanned_at DESC
           LIMIT 1`,
         [tokenHash],

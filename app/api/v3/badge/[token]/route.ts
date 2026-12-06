@@ -1,24 +1,30 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createHash } from "node:crypto";
 import pool from "@/lib/database/db";
-import { getSafetyRating } from "@/lib/scanner/safety-rating";
 import {
-  getSiteGrade,
-  isSiteGrade,
-  type SiteGrade,
-} from "@/lib/scanner/site-grade";
+  getSafetyRating,
+  type SafetyRating,
+} from "@/lib/scanner/safety-rating";
+import { getSiteGrade, isSiteGrade } from "@/lib/scanner/site-grade";
+import type { Vulnerability } from "@/lib/scanner/types";
 import { APP_NAME } from "@/lib/config/constants";
 import { BRAND } from "@/lib/config/brand";
 import { getSetting } from "@/lib/config/runtime-config";
 import { withErrorHandling } from "@/lib/api/api-utils";
 import { checkRateLimit } from "@/lib/rate-limiting/rate-limit";
 import { getClientIp, rateLimitIpKey } from "@/lib/api/request-utils";
+import {
+  BADGE_SCAN_JOIN_SQL,
+  LIVE_BADGE_SQL,
+  LIVE_SHARE_LINK_SQL,
+} from "@/lib/shared/publishable-scan-sql";
 
 /**
  * Per-IP ceiling on how often one address can make this route do real work.
  *
- * The route is unauthenticated, and every uncached hit selects a scan's whole
- * findings array and JSON-parses it just to print a three-word rating. The
+ * The route is unauthenticated, and every uncached hit is a database lookup
+ * (plus, for a scan that predates the stored rating and grade, a read and
+ * parse of its whole findings array). The
  * cache headers soften that for a CDN, but nothing stopped one address from
  * walking past the cache with arbitrary tokens, and the sibling /host routes
  * already carry a per-IP cap.
@@ -34,25 +40,23 @@ import { getClientIp, rateLimitIpKey } from "@/lib/api/request-utils";
  */
 const BADGE_IP_LIMIT = { maxAttempts: 600, windowSeconds: 60 } as const;
 
+const SAFETY_RATINGS: readonly SafetyRating[] = ["safe", "caution", "unsafe"];
+
 /**
- * The scan's own stored siteGrade, or null when the row predates it being
- * stored (or holds something that is not one of the six letters). pg hands
- * back a JSONB column already parsed, but a legacy TEXT value would arrive as
- * a string, so both are handled and a malformed one degrades to "recompute"
+ * The columns the lookups select. The rating and the grade are the values the
+ * scan stored in result_meta, read out as text: null when the row predates the
+ * key, so a malformed or missing value degrades to "recompute from findings"
  * rather than throwing on a public, cacheable image endpoint.
  */
-function readStoredSiteGrade(resultMeta: unknown): SiteGrade | null {
-  let meta: unknown = resultMeta;
-  if (typeof meta === "string") {
-    try {
-      meta = JSON.parse(meta);
-    } catch {
-      return null;
-    }
-  }
-  if (!meta || typeof meta !== "object") return null;
-  const grade = (meta as Record<string, unknown>).siteGrade;
-  return isSiteGrade(grade) ? grade : null;
+const BADGE_COLUMNS = `sh.id, sh.scanned_at,
+       sh.result_meta->>'safetyRating' AS safety_rating,
+       sh.result_meta->>'siteGrade' AS site_grade`;
+
+interface BadgeRow {
+  id: number;
+  scanned_at: string | Date;
+  safety_rating: string | null;
+  site_grade: string | null;
 }
 
 function escapeXml(str: string): string {
@@ -114,16 +118,16 @@ export const GET = withErrorHandling(
     // owner intentionally let lapse, defeating the point of expiry.
     const tokenHash = createHash("sha256").update(token).digest("hex");
 
-    // result_meta carries the siteGrade the scan itself computed and stored.
-    // The badge used to recompute the grade from the findings, which is exactly
-    // the drift execute-scan.ts stores it to prevent: retuning the mapping would
-    // have changed what an embedded badge printed for a scan that had already
-    // run, while the scan record kept its original letter.
-    let result = await pool.query(
-      `SELECT sh.url, sh.summary, sh.findings, sh.scanned_at, sh.result_meta
+    // result_meta carries the siteGrade and safetyRating the scan itself
+    // computed and stored. The badge used to recompute both from the findings,
+    // which is exactly the drift execute-scan.ts stores them to prevent, and
+    // detoasted and parsed a whole findings array to print a colour and a
+    // letter. Only the two keys are selected; the findings are read below
+    // only for a row that predates them.
+    let result = await pool.query<BadgeRow>(
+      `SELECT ${BADGE_COLUMNS}
      FROM scan_history sh
-     WHERE sh.share_token_hash = $1
-       AND (sh.share_expires_at IS NULL OR sh.share_expires_at > NOW())`,
+     WHERE ${LIVE_SHARE_LINK_SQL}`,
       [tokenHash],
     );
 
@@ -133,24 +137,14 @@ export const GET = withErrorHandling(
     // BY DATE, not the best-ever result, so the same embedded badge keeps
     // reflecting reality without the owner ever having to regenerate or swap
     // the embed code. Scoped to the owner's own scans unless they've opted
-    // into hb.scope = 'global', in which case it can also resolve to a scan
-    // someone else ran -- but ONLY one that scan's own owner marked public
-    // (sh.is_public = true, the same gate getExactUrlReputation uses for
-    // host_reputation). Without this, 'global' would let anyone pull a
-    // stranger's PRIVATE or authenticated scan just by setting a badge to
-    // that URL, bypassing is_public entirely (a real gap this comment used
-    // to not account for). The owner's own scans still match regardless of
-    // is_public, same as before.
+    // into hb.scope = 'global', and either way only to a publishable scan
+    // (lib/shared/publishable-scan-sql.ts): public, and not run behind a
+    // login. The shared report behind the badge resolves it the same way.
     if (result.rows.length === 0) {
-      result = await pool.query(
-        `SELECT sh.url, sh.summary, sh.findings, sh.scanned_at, sh.result_meta
-       FROM host_badges hb
-       JOIN scan_history sh
-         ON sh.url = hb.url
-         AND (sh.user_id = hb.user_id OR (hb.scope = 'global' AND sh.is_public = true))
-       WHERE hb.badge_token_hash = $1
-         AND hb.revoked_at IS NULL
-         AND sh.status = 'completed'
+      result = await pool.query<BadgeRow>(
+        `SELECT ${BADGE_COLUMNS}
+       FROM ${BADGE_SCAN_JOIN_SQL}
+       WHERE ${LIVE_BADGE_SQL}
        ORDER BY sh.scanned_at DESC
        LIMIT 1`,
         [tokenHash],
@@ -170,12 +164,20 @@ export const GET = withErrorHandling(
     }
 
     const row = result.rows[0];
-    const findings =
-      typeof row.findings === "string"
-        ? JSON.parse(row.findings)
-        : row.findings || [];
+    const storedRating = SAFETY_RATINGS.find((r) => r === row.safety_rating);
+    const storedGrade = isSiteGrade(row.site_grade) ? row.site_grade : null;
 
-    const safetyRating = getSafetyRating(findings);
+    let findings: Vulnerability[] = [];
+    if (!storedRating || !storedGrade) {
+      const legacy = await pool.query<{ findings: unknown }>(
+        `SELECT findings FROM scan_history WHERE id = $1`,
+        [row.id],
+      );
+      const raw = legacy.rows[0]?.findings;
+      findings = typeof raw === "string" ? JSON.parse(raw) : raw || [];
+    }
+
+    const safetyRating = storedRating ?? getSafetyRating(findings);
 
     // The badge leads with the A+ to F grade rather than safe/caution/unsafe.
     // Every free peer a prospect compares this against grades a whole site on
@@ -201,7 +203,6 @@ export const GET = withErrorHandling(
     const { color } = ratingConfig[safetyRating];
     // Stored grade first, recompute only for a scan that predates it being
     // stored. See the SELECT comment above.
-    const storedGrade = readStoredSiteGrade(row.result_meta);
     const grade = storedGrade ?? getSiteGrade(findings);
 
     const scanDate = new Date(row.scanned_at).toLocaleDateString("en-US", {

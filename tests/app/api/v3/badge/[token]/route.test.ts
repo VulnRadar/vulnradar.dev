@@ -110,7 +110,45 @@ describe("error handling", () => {
   });
 });
 
+/**
+ * The lookup row as the route now selects it: the two stored values come out
+ * of result_meta as text (null when the key is missing), never the findings.
+ */
+function scanRow(stored: {
+  safety_rating?: string | null;
+  site_grade?: string | null;
+}) {
+  return {
+    id: 31,
+    scanned_at: "2026-01-15T00:00:00.000Z",
+    safety_rating: null,
+    site_grade: null,
+    ...stored,
+  };
+}
+
+/**
+ * The per-scan link matches `row`; when `findings` is given, the follow-up
+ * read for a row missing a stored value answers with it.
+ */
+function resolveShareTo(row: Record<string, unknown>, findings?: unknown) {
+  mockQuery.mockResolvedValueOnce({ rows: [row] });
+  if (findings !== undefined) {
+    mockQuery.mockResolvedValueOnce({ rows: [{ findings }] });
+  }
+}
+
+const CRITICAL = [
+  { severity: "critical", title: "SQL Injection in login form" },
+];
+
 describe("GET /api/v3/badge/[token]", () => {
+  beforeEach(() => {
+    // getSetting("BADGE_CACHE_MAX_AGE_SECONDS") and anything else past the
+    // queued answers reads an empty table.
+    mockQuery.mockResolvedValue({ rows: [] });
+  });
+
   it("returns the generic Invalid Link SVG for an empty token without querying the database", async () => {
     const res = await callGet("");
 
@@ -149,10 +187,6 @@ describe("GET /api/v3/badge/[token]", () => {
 
   it("looks up the SHA-256 hash of the token, never the plaintext", async () => {
     const token = "b".repeat(64);
-    // Miss on the per-scan share_token_hash lookup falls through to the
-    // host_badges lookup (see the next describe block) -- mock both.
-    mockQuery.mockResolvedValueOnce({ rows: [] });
-    mockQuery.mockResolvedValueOnce({ rows: [] });
 
     await callGet(token);
 
@@ -165,11 +199,7 @@ describe("GET /api/v3/badge/[token]", () => {
   });
 
   it("excludes an expired share link in SQL, so the badge falls back to the same Link Expired SVG", async () => {
-    const token = "9".repeat(64);
-    mockQuery.mockResolvedValueOnce({ rows: [] });
-    mockQuery.mockResolvedValueOnce({ rows: [] });
-
-    await callGet(token);
+    await callGet("9".repeat(64));
 
     const [sql] = mockQuery.mock.calls[0];
     expect(sql).toContain(
@@ -177,12 +207,20 @@ describe("GET /api/v3/badge/[token]", () => {
     );
   });
 
-  it("returns the generic Link Expired SVG with a 200 status when the token matches neither a share link nor a site badge, leaking no scan data", async () => {
-    const token = "c".repeat(64);
-    mockQuery.mockResolvedValueOnce({ rows: [] });
-    mockQuery.mockResolvedValueOnce({ rows: [] });
+  // bug-api-6: a failed scan has no findings, and a badge counting them drew
+  // a green A+ on a third-party page for a scan that never finished.
+  it("only resolves a share link to a completed scan, so a failed one draws the unavailable badge", async () => {
+    const res = await callGet("9".repeat(64));
 
-    const res = await callGet(token);
+    const [sql] = mockQuery.mock.calls[0];
+    expect(sql).toContain("sh.status = 'completed'");
+    const body = await res.text();
+    expect(body).toContain("Link Expired");
+    expect(body).not.toContain("A+");
+  });
+
+  it("returns the generic Link Expired SVG with a 200 status when the token matches neither a share link nor a site badge, leaking no scan data", async () => {
+    const res = await callGet("c".repeat(64));
 
     expect(res.status).toBe(200);
     expect(res.headers.get("Content-Type")).toBe("image/svg+xml");
@@ -195,36 +233,18 @@ describe("GET /api/v3/badge/[token]", () => {
   it("falls back to the host_badges lookup when no per-scan share token matches, resolving to the latest completed scan of that URL", async () => {
     const token = "5".repeat(64);
     mockQuery.mockResolvedValueOnce({ rows: [] }); // share_token_hash miss
-    mockQuery.mockResolvedValueOnce({
-      rows: [
-        {
-          url: "https://example.com",
-          summary: {},
-          findings: [{ severity: "critical", title: "SQL Injection" }],
-          scanned_at: "2026-02-01T00:00:00.000Z",
-        },
-      ],
-    });
-    // getSetting("BADGE_CACHE_MAX_AGE_SECONDS")'s own system_settings read,
-    // fired once a row is actually found -- only success-path tests reach it.
-    mockQuery.mockResolvedValueOnce({ rows: [] });
+    mockQuery.mockResolvedValueOnce({ rows: [scanRow({})] });
+    mockQuery.mockResolvedValueOnce({ rows: [{ findings: CRITICAL }] });
 
     const res = await callGet(token);
 
-    expect(mockQuery).toHaveBeenCalledTimes(3);
     const [sql, params] = mockQuery.mock.calls[1];
     expect(sql).toContain("FROM host_badges hb");
     expect(sql).toContain("badge_token_hash = $1");
     expect(sql).toContain("hb.revoked_at IS NULL");
     expect(sql).toContain("sh.status = 'completed'");
     expect(sql).toContain("ORDER BY sh.scanned_at DESC");
-    // Resolves to the owner's own scans unless they've opted into
-    // hb.scope = 'global', in which case a completed scan of the URL by
-    // anyone can match -- but only if that scan is public (is_public =
-    // true), never a private or authenticated scan someone else ran.
-    expect(sql).toContain(
-      "(sh.user_id = hb.user_id OR (hb.scope = 'global' AND sh.is_public = true))",
-    );
+    expect(sql).toContain("(sh.user_id = hb.user_id OR hb.scope = 'global')");
     const expectedHash = createHash("sha256").update(token).digest("hex");
     expect(params).toEqual([expectedHash]);
 
@@ -232,20 +252,23 @@ describe("GET /api/v3/badge/[token]", () => {
     expect(body).toContain("F -");
   });
 
-  it("renders an A+ grade on a green badge for a scan with no findings", async () => {
-    const token = "d".repeat(64);
-    mockQuery.mockResolvedValueOnce({
-      rows: [
-        {
-          url: "https://example.com",
-          summary: {},
-          findings: [],
-          scanned_at: "2026-01-15T00:00:00.000Z",
-        },
-      ],
-    });
+  // sec-authz-1: the owner's own later scan used to match whatever it was,
+  // so a private or logged-in rescan of the badge's URL became what the
+  // badge (and the report behind it) published.
+  it("follows a badge only to a public scan that did not run behind a login, the owner's own included", async () => {
+    await callGet("5".repeat(64));
 
-    const res = await callGet(token);
+    const [sql] = mockQuery.mock.calls[1];
+    expect(sql).toContain(
+      "sh.is_public = true AND sh.authenticated IS NOT TRUE",
+    );
+    expect(sql).not.toContain("(hb.scope = 'global' AND sh.is_public = true)");
+  });
+
+  it("renders an A+ grade on a green badge for a scan with no findings", async () => {
+    resolveShareTo(scanRow({}), []);
+
+    const res = await callGet("d".repeat(64));
 
     expect(res.status).toBe(200);
     const body = await res.text();
@@ -255,6 +278,24 @@ describe("GET /api/v3/badge/[token]", () => {
     expect(body).toContain("A+ -");
     expect(body).toContain(BRAND.success);
     expect(body).not.toContain("example.com");
+  });
+
+  // perf-server-5: the route is public, cacheable and allowed 600 hits a
+  // minute per address. A row that stored both values is drawn from them
+  // alone, so the findings JSONB is never detoasted or parsed for it.
+  it("never reads the findings for a row that stored both its rating and its grade", async () => {
+    resolveShareTo(scanRow({ safety_rating: "unsafe", site_grade: "B" }));
+
+    const body = await (await callGet("4".repeat(64))).text();
+
+    expect(body).toContain("B -");
+    expect(body).toContain(BRAND.severity.critical);
+    const [lookupSql] = mockQuery.mock.calls[0];
+    expect(lookupSql).toContain("sh.result_meta->>'safetyRating'");
+    expect(lookupSql).toContain("sh.result_meta->>'siteGrade'");
+    for (const [sql] of mockQuery.mock.calls) {
+      expect(String(sql)).not.toContain("findings");
+    }
   });
 
   /**
@@ -269,113 +310,55 @@ describe("GET /api/v3/badge/[token]", () => {
    * letter, so a test can only pass by reading the stored value.
    */
   it("prints the grade the scan stored, not one recomputed from findings", async () => {
-    const token = "7".repeat(64);
-    mockQuery.mockResolvedValueOnce({
-      rows: [
-        {
-          url: "https://example.com",
-          summary: {},
-          findings: [
-            { severity: "critical", title: "SQL Injection in login form" },
-          ],
-          scanned_at: "2026-01-15T00:00:00.000Z",
-          result_meta: { siteGrade: "B" },
-        },
-      ],
-    });
+    resolveShareTo(scanRow({ site_grade: "B" }), CRITICAL);
 
-    const res = await callGet(token);
+    const body = await (await callGet("7".repeat(64))).text();
 
-    const body = await res.text();
     expect(body).toContain("B -");
     expect(body).not.toContain("F -");
-    // The safety rating still picks the colour, so a stored grade never
-    // repaints a dangerous host green.
+    // With no stored rating the findings pick the colour, so a stored grade
+    // never repaints a dangerous host green.
     expect(body).toContain(BRAND.severity.critical);
-  });
-
-  it("reads a stored grade out of a result_meta column returned as a JSON string", async () => {
-    const token = "8".repeat(64);
-    mockQuery.mockResolvedValueOnce({
-      rows: [
-        {
-          url: "https://example.com",
-          summary: {},
-          findings: [],
-          scanned_at: "2026-01-15T00:00:00.000Z",
-          result_meta: JSON.stringify({ siteGrade: "C" }),
-        },
-      ],
-    });
-
-    const body = await (await callGet(token)).text();
-    expect(body).toContain("C -");
+    const [findingsSql, findingsParams] = mockQuery.mock.calls[1];
+    expect(findingsSql).toContain("SELECT findings FROM scan_history");
+    expect(findingsParams).toEqual([31]);
   });
 
   it.each([
-    ["a scan that predates the stored grade", { dangerScore: 0 }],
-    ["a null result_meta", null],
-    ["unparseable result_meta", "{not json"],
-    ["a grade that is not one of the six letters", { siteGrade: "Z" }],
-    ["a non-string grade", { siteGrade: 3 }],
-  ])("recomputes the grade for %s", async (_label, result_meta) => {
-    const token = "9".repeat(64);
-    mockQuery.mockResolvedValueOnce({
-      rows: [
-        {
-          url: "https://example.com",
-          summary: {},
-          findings: [
-            { severity: "critical", title: "SQL Injection in login form" },
-          ],
-          scanned_at: "2026-01-15T00:00:00.000Z",
-          result_meta,
-        },
-      ],
-    });
+    ["a scan that predates the stored grade", null],
+    ["a grade that is not one of the six letters", "Z"],
+    ["a non-letter grade", "3"],
+  ])("recomputes the grade for %s", async (_label, site_grade) => {
+    resolveShareTo(scanRow({ safety_rating: "unsafe", site_grade }), CRITICAL);
 
-    const body = await (await callGet(token)).text();
+    const body = await (await callGet("9".repeat(64))).text();
     expect(body).toContain("F -");
     expect(body).not.toContain("Z -");
   });
 
+  it("recomputes the colour when the stored rating is not one of the three", async () => {
+    resolveShareTo(
+      scanRow({ safety_rating: "great", site_grade: "F" }),
+      CRITICAL,
+    );
+
+    const body = await (await callGet("3".repeat(64))).text();
+    expect(body).toContain(BRAND.severity.critical);
+  });
+
   it("falls back to an empty findings array when the column is null", async () => {
-    const token = "2".repeat(64);
-    mockQuery.mockResolvedValueOnce({
-      rows: [
-        {
-          url: "https://example.com",
-          summary: {},
-          findings: null,
-          scanned_at: "2026-01-15T00:00:00.000Z",
-        },
-      ],
-    });
+    resolveShareTo(scanRow({}), null);
 
-    const res = await callGet(token);
-
-    const body = await res.text();
+    const body = await (await callGet("2".repeat(64))).text();
     expect(body).toContain("A+ -");
   });
 
   it("keeps the caution colour while grading a single high-severity exploitable finding D", async () => {
-    const token = "e".repeat(64);
-    mockQuery.mockResolvedValueOnce({
-      rows: [
-        {
-          url: "https://example.com",
-          summary: {},
-          findings: [
-            { severity: "high", title: "SQL Injection in search field" },
-          ],
-          scanned_at: "2026-01-15T00:00:00.000Z",
-        },
-      ],
-    });
+    resolveShareTo(scanRow({}), [
+      { severity: "high", title: "SQL Injection in search field" },
+    ]);
 
-    const res = await callGet(token);
-
-    const body = await res.text();
+    const body = await (await callGet("e".repeat(64))).text();
     expect(body).toContain("D -");
     // Was a transcribed "#eab308", stock Tailwind yellow-500, which is not
     // the product's amber (#e7b008) - so the suite asserted the badge
@@ -386,21 +369,9 @@ describe("GET /api/v3/badge/[token]", () => {
   });
 
   it("grades a critical exploitable finding F and keeps the unsafe colour", async () => {
-    const token = "f".repeat(64);
-    mockQuery.mockResolvedValueOnce({
-      rows: [
-        {
-          url: "https://example.com",
-          summary: {},
-          findings: [
-            { severity: "critical", title: "SQL Injection in login form" },
-          ],
-          scanned_at: "2026-01-15T00:00:00.000Z",
-        },
-      ],
-    });
+    resolveShareTo(scanRow({}), CRITICAL);
 
-    const res = await callGet(token);
+    const res = await callGet("f".repeat(64));
 
     const body = await res.text();
     expect(body).toContain("F -");
@@ -411,23 +382,12 @@ describe("GET /api/v3/badge/[token]", () => {
   });
 
   it("parses findings stored as a JSON string", async () => {
-    const token = "1".repeat(64);
-    mockQuery.mockResolvedValueOnce({
-      rows: [
-        {
-          url: "https://example.com",
-          summary: {},
-          findings: JSON.stringify([
-            { severity: "critical", title: "SQL Injection" },
-          ]),
-          scanned_at: "2026-01-15T00:00:00.000Z",
-        },
-      ],
-    });
+    resolveShareTo(
+      scanRow({}),
+      JSON.stringify([{ severity: "critical", title: "SQL Injection" }]),
+    );
 
-    const res = await callGet(token);
-
-    const body = await res.text();
+    const body = await (await callGet("1".repeat(64))).text();
     expect(body).toContain("F -");
   });
 });
