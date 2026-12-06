@@ -1858,7 +1858,9 @@ docker compose build app && docker compose up -d`}
             </li>
             <li>
               The admin alert webhook URL setting (Admin, Settings, Advanced),
-              which receives a signed POST for critical system events.
+              which receives a POST for critical system events: Slack and
+              Discord URLs get a chat message, and any other URL gets the signed
+              JSON body.
             </li>
             <li>
               The Staff SSO issuer URL setting, and the token and key endpoints
