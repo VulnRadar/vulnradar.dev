@@ -157,8 +157,6 @@ export function getAvatarColorIndex(email: string): number {
  * same colours for a real verdict. The fourth was raw emerald-500, the only
  * untokenised colour left in this file. --chart-2 through --chart-5 are the
  * categorical ramp, which is what a "tell these apart" palette is for.
- * --chart-1 is deliberately skipped: it is the 190deg vestige of the old cyan
- * brand and is the one hue this product does not paint anything in.
  */
 export const AVATAR_COLORS = [
   "bg-primary/15 text-primary",

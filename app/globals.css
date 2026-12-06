@@ -419,7 +419,7 @@
        down. Same hue and saturation, lightness lowered to clear AA: 4.56:1 on
        --background, 5.15:1 on --card. Dark mode needs no such split, where
        --primary already measures 7.65:1 as text. */
-    --primary-text: 213 94% 42%;
+    --primary-text: 213 94% 38%;
     --secondary: 213 20% 87%;
     --secondary-foreground: 220 15% 15%;
     --muted: 213 18% 85%;
@@ -492,7 +492,11 @@
        clearing 3:1 against both the page (5.97:1) and the primary fill
        (3.00:1), so the indicator is visible wherever it lands. */
     --ring: 213 90% 35%;
-    --chart-1: 190 90% 42%;
+    /* No --chart-1. It was 190deg, the cyan of the old brand and the only
+       hue in that band left in the system; it started the ramp, so the next
+       chart to reach for "the first series colour" shipped cyan. The ramp now
+       starts at 2 and tests/components/shared/severity-contrast.test.ts holds
+       every --chart-* out of 170 to 200. */
     --chart-2: 160 60% 45%;
     --chart-3: 30 80% 55%;
     --chart-4: 280 65% 60%;
@@ -605,10 +609,18 @@
        the text on it comes from this darkened value. That needs the `text:`
        entries in SEVERITY_TONE (components/scanner/severity-badge.tsx) to move
        to the new token, so it is a coordinated change, not a colour edit. */
+    /* THIRD PASS (ux-a11y-12). The values below were measured as text on the
+       badge's own tint over --background, --card AND --muted, which is where
+       a badge actually sits: the tint darkens its ground, so medium and low
+       fell to 4.0:1 on the page and 3.6:1 on --muted. Medium and low drop to
+       22% and 33%, and the badge tints are /10 (critical, high) and /8
+       (medium, low) in severity-badge.tsx. tests/components/shared/
+       severity-contrast.test.ts holds every severity to 4.5:1 on all three
+       surfaces in both themes. */
     --severity-critical: 0 84% 33%;
     --severity-high: 25 95% 28%;
-    --severity-medium: 45 93% 26%;
-    --severity-low: 210 90% 39%;
+    --severity-medium: 45 93% 22%;
+    --severity-low: 210 90% 33%;
     --severity-info: 220 10% 41%;
 
     /* Surface layers */
@@ -680,7 +692,6 @@
        the light block applies here too (2.56:1 inside, 4.11:1 outside). */
     --input: 224 12% 48%;
     --ring: 213 94% 68%;
-    --chart-1: 190 90% 50%;
     --chart-2: 160 60% 45%;
     --chart-3: 30 80% 55%;
     --chart-4: 280 65% 60%;
@@ -711,10 +722,10 @@
     --tile-contrast-border: 224 11% 28%;
     --tile-contrast-surface: 224 13% 20%;
 
-    --severity-critical: 0 84% 60%;
+    --severity-critical: 0 84% 70%;
     --severity-high: 25 95% 53%;
     --severity-medium: 45 93% 47%;
-    --severity-low: 210 90% 56%;
+    --severity-low: 210 90% 61%;
     --severity-info: 215 15% 55%;
 
     /* Surface layers */
@@ -1157,6 +1168,13 @@
 [data-radix-collection-item][data-highlighted] {
   background-color: hsl(220 10% 88% / 0.95);
   color: hsl(220 15% 10%);
+  /* a11y (SC 1.4.11): the fill alone is 1.17:1 over --popover in the light
+     theme and 1.59:1 in the dark one, and the global focus ring skips every
+     [data-radix-collection-item], so a keyboard user could not see which row
+     was active. Raising the fill to 3:1 would paint a heavy slab on every
+     menu; an inset 2px ring in --ring is 3:1 or better over --popover in both
+     themes and cannot bleed past the panel edge. */
+  box-shadow: inset 0 0 0 2px hsl(var(--ring));
 }
 .dark [data-radix-menu-content] [role="menuitem"][data-highlighted],
 .dark [data-radix-menu-content] [role="menuitemcheckbox"][data-highlighted],
@@ -1216,4 +1234,29 @@
   :root[data-cookie-notice="open"] .vr-chat-launcher {
     display: none;
   }
+}
+
+/* Site toast countdown bar. A scaleX animation instead of a state value
+   ticked every 50ms: the compositor draws it and React is not re-rendered for
+   it. The duration comes in as --toast-ms so the bar and the timer in
+   components/shared/site-notifications.tsx read one number. Hover or focus
+   anywhere in the toast pauses the bar here, exactly as the timer is paused in
+   script, so the two cannot drift apart. */
+@keyframes toast-countdown {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+.toast-countdown {
+  transform-origin: left;
+  animation: toast-countdown var(--toast-ms, 6000ms) linear forwards;
+}
+
+.toast-card:hover .toast-countdown,
+.toast-card:focus-within .toast-countdown {
+  animation-play-state: paused;
 }
