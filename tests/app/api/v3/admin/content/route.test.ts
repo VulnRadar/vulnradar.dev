@@ -94,7 +94,7 @@ describe("/api/v3/admin/content: authorization", () => {
     async (role) => {
       queueRole(role);
       const res = await GET(getRequest("type=hosts"));
-      expect(res.status).toBe(401);
+      expect(res.status).toBe(403);
     },
   );
 
@@ -105,7 +105,7 @@ describe("/api/v3/admin/content: authorization", () => {
       const res = await POST(
         postRequest({ action: "purge_host", host: "evil.test" }),
       );
-      expect(res.status).toBe(401);
+      expect(res.status).toBe(403);
       expect(mockLogAction).not.toHaveBeenCalled();
     },
   );
@@ -233,12 +233,26 @@ describe("POST /api/v3/admin/content", () => {
     await expect(res.json()).resolves.toMatchObject({ deleted: false });
   });
 
+  // Number(true) is 1 and Number(null) is 0, so these used to name scan 1 or
+  // pass as an integer; a string or a fraction is not an id either.
   it.each(["unlist_share", "revoke_share"])(
-    "%s requires an integer scanId",
+    "%s refuses a scanId that is not a positive whole number",
     async (action) => {
-      queueRole("admin");
-      const res = await POST(postRequest({ action, scanId: "not-a-number" }));
-      expect(res.status).toBe(400);
+      for (const scanId of [
+        true,
+        null,
+        0,
+        -3,
+        "5",
+        5.5,
+        "not-a-number",
+        2 ** 31,
+      ]) {
+        queueRole("admin");
+        const res = await POST(postRequest({ action, scanId }));
+        expect(res.status).toBe(400);
+      }
+      expect(mockQuery).toHaveBeenCalledTimes(8);
       expect(mockLogAction).not.toHaveBeenCalled();
     },
   );

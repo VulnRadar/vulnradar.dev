@@ -5,6 +5,8 @@ import { readJsonObject, withErrorHandling } from "@/lib/api/api-utils";
 import { parsePagination } from "@/lib/api/pagination";
 import { requirePermission, logAction } from "@/lib/auth/authorization";
 import { STAFF_PERMISSIONS } from "@/lib/auth/permissions-client";
+import { getSession } from "@/lib/auth";
+import { parseIdParam } from "@/lib/api/path-id";
 
 // Content moderation (purge cached host reputation, unlist/revoke public
 // shares) -- gated by MODERATE_CONTENT so the content_manager and
@@ -17,6 +19,24 @@ import { STAFF_PERMISSIONS } from "@/lib/auth/permissions-client";
 // and genuinely is admin-only, which is exactly how the pair misleads.
 async function requireContentModerator() {
   return requirePermission(STAFF_PERMISSIONS.MODERATE_CONTENT);
+}
+
+/**
+ * 401 for nobody signed in, 403 for a signed-in account that lacks
+ * MODERATE_CONTENT, so a moderator's expired session and an ops account's
+ * missing grant no longer read the same.
+ */
+async function refusal() {
+  const signedIn = (await getSession()) !== null;
+  return NextResponse.json(
+    { error: signedIn ? "Forbidden" : "Unauthorized" },
+    { status: signedIn ? 403 : 401 },
+  );
+}
+
+/** Only a JSON number that is a positive INT4 names a scan: not true, null, "5" or 5.5. */
+function scanIdOf(value: unknown): number | null {
+  return typeof value === "number" ? parseIdParam(String(value)) : null;
 }
 
 /**
@@ -35,9 +55,7 @@ async function requireContentModerator() {
 export const GET = withErrorHandling(async (request: NextRequest) => {
   try {
     const user = await requireContentModerator();
-    if (!user) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    if (!user) return await refusal();
 
     const { searchParams } = new URL(request.url);
     const type = searchParams.get("type");
@@ -113,9 +131,7 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
 export const POST = withErrorHandling(async (request: NextRequest) => {
   try {
     const user = await requireContentModerator();
-    if (!user) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    if (!user) return await refusal();
 
     const ip = await getClientIp();
     const parsed = await readJsonObject(request);
@@ -150,10 +166,10 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
       // leaving the share link itself live -- someone with the link can
       // still open it, it just stops appearing in the browsable list.
       case "unlist_share": {
-        const scanId = Number(body.scanId);
-        if (!Number.isInteger(scanId)) {
+        const scanId = scanIdOf(body.scanId);
+        if (scanId === null) {
           return NextResponse.json(
-            { error: "Missing scanId" },
+            { error: "scanId must be a positive whole number" },
             { status: 400 },
           );
         }
@@ -184,10 +200,10 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
       // "not found" GET /api/v3/shared/[token] already returns for an
       // expired share -- share_token is cleared, not just the listing flag.
       case "revoke_share": {
-        const scanId = Number(body.scanId);
-        if (!Number.isInteger(scanId)) {
+        const scanId = scanIdOf(body.scanId);
+        if (scanId === null) {
           return NextResponse.json(
-            { error: "Missing scanId" },
+            { error: "scanId must be a positive whole number" },
             { status: 400 },
           );
         }
