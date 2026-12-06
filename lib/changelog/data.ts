@@ -3952,7 +3952,7 @@ const CHANGELOG: Release[] = [
       {
         icon: CalendarClock,
         label: "Disabling an Account Pauses Its Scheduled Scans",
-        desc: "Disabling an account now pauses its scheduled scans, and enabling it again resumes the same ones on their normal schedule. Schedules the owner paused stay paused.",
+        desc: "Disabling an account now pauses its scheduled scans, along with the emails and webhooks they sent, and enabling it again resumes the same ones on their normal schedule. Schedules the owner paused stay paused. A scheduled run is shared with a team only while its owner is still on that team.",
         category: "fixed",
       },
       {
@@ -4217,7 +4217,7 @@ const CHANGELOG: Release[] = [
       {
         icon: Timer,
         label: "Scheduled Scans Are Private",
-        desc: "A scheduled run used your account default too, so a weekly scan published its findings every week without anyone deciding that. Runs are private now. You can still make a single run public from its menu in History.",
+        desc: "A scheduled run used your account default too, so a weekly scan published its findings every week without anyone deciding that. Runs are private now unless the schedule is set to public. You can still make a single run public from its menu in History.",
         category: "security",
       },
       {
@@ -4598,12 +4598,6 @@ const CHANGELOG: Release[] = [
         label: "Updater installs build dependencies",
         desc: "The in-app updater now installs dev dependencies too, so the npm run build it asks you to run afterwards no longer fails on a production server.",
         category: "fixed",
-      },
-      {
-        icon: Lock,
-        label: "Disabled accounts no longer run scheduled scans",
-        desc: "Disabling an account now stops its scheduled scans, along with the emails and webhooks they sent. A scheduled run is shared with a team only while its owner is still on that team.",
-        category: "security",
       },
       {
         icon: CalendarClock,
