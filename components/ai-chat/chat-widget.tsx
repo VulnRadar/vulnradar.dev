@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Fragment,
   useRef,
   useEffect,
   useState,
@@ -61,9 +62,13 @@ import {
   type SlashCommand,
 } from "@/lib/ai/commands";
 import { AI_CHAT_ASK_EVENT, type AiChatAskDetail } from "@/lib/ai/chat-bridge";
-import { copyToClipboard } from "@/lib/ui/clipboard";
 import { LeadingIcon } from "@/components/shared/leading-icon";
 import { fetchAiInfo } from "@/components/shared/ai-info";
+import { chatHiddenOn } from "@/components/ai-chat/chat-visibility";
+import {
+  CopiedAnnouncement,
+  useCopyFeedback,
+} from "@/components/shared/copy-feedback";
 
 type ProviderInfo = {
   configured: boolean;
@@ -322,34 +327,32 @@ function ReplyFeedback({
 }
 
 function CopyButton({ text }: { text: string }) {
-  const [copied, setCopied] = useState(false);
-  const handleCopy = useCallback(async () => {
-    if (await copyToClipboard(text)) {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1800);
-    }
-  }, [text]);
+  const { copied: copiedKey, copy } = useCopyFeedback();
+  const copied = copiedKey !== null;
 
   return (
-    <button
-      type="button"
-      onClick={handleCopy}
-      // Hover-gated from sm up only, same reasoning as the copy control in
-      // components/scanner/dns-records-panel.tsx: a touch device never
-      // produces hover, so below that this button was permanently invisible
-      // and copying a reply was impossible on a phone. The after: overlay
-      // widens the tap area from 20px to 44px without moving the 20px icon
-      // box, which would otherwise sit on top of the first line of the reply.
-      className="absolute top-1 right-1 h-6 w-6 flex items-center justify-center rounded text-muted-foreground/40 hover:text-muted-foreground hover:bg-muted after:absolute after:-inset-3 sm:after:hidden sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 transition-all touch-manipulation"
-      title={copied ? "Copied" : "Copy"}
-      aria-label={copied ? "Copied" : "Copy message"}
-    >
-      {copied ? (
-        <Check className="h-2.5 w-2.5 text-[hsl(var(--success))]" />
-      ) : (
-        <Copy className="h-2.5 w-2.5" />
-      )}
-    </button>
+    <Fragment>
+      <button
+        type="button"
+        onClick={() => void copy(text)}
+        // Hover-gated from sm up only, same reasoning as the copy control in
+        // components/scanner/dns-records-panel.tsx: a touch device never
+        // produces hover, so below that this button was permanently invisible
+        // and copying a reply was impossible on a phone. The after: overlay
+        // widens the tap area from 20px to 44px without moving the 20px icon
+        // box, which would otherwise sit on top of the first line of the reply.
+        className="absolute top-1 right-1 h-6 w-6 flex items-center justify-center rounded text-muted-foreground/40 hover:text-muted-foreground hover:bg-muted after:absolute after:-inset-3 sm:after:hidden sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 transition-all touch-manipulation"
+        title={copied ? "Copied" : "Copy"}
+        aria-label={copied ? "Copied" : "Copy message"}
+      >
+        {copied ? (
+          <Check className="h-2.5 w-2.5 text-[hsl(var(--success))]" />
+        ) : (
+          <Copy className="h-2.5 w-2.5" />
+        )}
+      </button>
+      <CopiedAnnouncement copied={copied} noun="message" />
+    </Fragment>
   );
 }
 
@@ -556,13 +559,19 @@ function getUniqueSuggestions(input: string): SlashCommand[] {
   }).slice(0, 8);
 }
 
-export function ChatWidget() {
+export function ChatWidget({
+  defaultOpen = false,
+}: {
+  /** Set by ChatWidgetMount when the visitor clicked its static launcher, so
+   *  the click that loaded this chunk opens the panel too. */
+  defaultOpen?: boolean;
+}) {
   const { me, isLoading: authLoading } = useAuth();
   const isLoggedIn = !!me?.userId;
   const viewerId = me?.userId ?? null;
   const pathname = usePathname();
 
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(defaultOpen);
   // The product tour hides this launcher for every step that is not about it,
   // and shows it for the ones that are. Read as a boolean from a module-level
   // store so this widget needs to know nothing about the tour beyond "somebody
@@ -1387,17 +1396,10 @@ export function ChatWidget() {
   }
 
   if (provider?.aiDisabled) return null;
-  // The live browser session viewer has its own focused UI; a floating
-  // chat button on top of it is a distraction, not a feature.
-  if (pathname?.startsWith("/browser/")) return null;
-  // Docs pages have their own floating "Contents" trigger in the same
-  // bottom-right corner (see components/docs/docs-mobile-nav.tsx) -- a
-  // second floating button there is clutter, not help, and readers digging
-  // through reference material are already self-serving. Admin pages are
-  // for staff operating the platform, not the audience this support widget
-  // is built for.
-  if (pathname?.startsWith("/docs") || pathname?.startsWith("/admin"))
-    return null;
+  // Why these areas have no chat button: see chat-visibility.ts. The mount
+  // already skips loading this file there; this covers a client-side
+  // navigation into one of them after it loaded.
+  if (chatHiddenOn(pathname)) return null;
 
   return (
     <>
@@ -1587,12 +1589,9 @@ export function ChatWidget() {
                   to set up {APP_NAME}.
                 </p>
               </div>
-              <a
-                href="/login"
-                className="inline-flex items-center justify-center h-9 px-5 rounded-lg text-sm font-medium bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
-              >
-                Sign in
-              </a>
+              <Button asChild size="sm" className="px-5">
+                <a href="/login">Sign in</a>
+              </Button>
             </div>
           ) : (
             <>
