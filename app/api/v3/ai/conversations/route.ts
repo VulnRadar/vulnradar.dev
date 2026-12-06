@@ -11,9 +11,12 @@ import { escapeLikePattern } from "@/lib/history/list-filter";
 
 // A chat conversation blob is capped at 100 KB; reject anything materially
 // larger before we even parse it, so a hostile caller can't force a big JSON
-// parse. The bytes are counted as they arrive and the read stops at the cap,
-// so a chunked body is never buffered past it.
-const MAX_BODY_BYTES = 110_000;
+// parse. The limit has always been on the body's length in characters, which
+// a reader counting UTF-8 bytes would cut to a third for a conversation in a
+// non-Latin script, so the read stops at the most bytes that many characters
+// can take and the character check follows it.
+const MAX_BODY_CHARS = 110_000;
+const MAX_BODY_READ_BYTES = MAX_BODY_CHARS * 3;
 
 /** The window the moderator tiles and the two quality filters share. */
 const SIGNAL_WINDOW_DAYS = 7;
@@ -46,8 +49,10 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const read = await readBodyBounded(req, MAX_BODY_BYTES).catch(() => null);
-  if (read && !read.ok) {
+  const read = await readBodyBounded(req, MAX_BODY_READ_BYTES).catch(
+    () => null,
+  );
+  if (read && (!read.ok || read.text.length > MAX_BODY_CHARS)) {
     return NextResponse.json(
       { error: "Conversation too large." },
       { status: 413 },

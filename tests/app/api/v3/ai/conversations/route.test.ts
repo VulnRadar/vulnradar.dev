@@ -263,10 +263,32 @@ describe("POST /api/v3/ai/conversations body cap", () => {
     await expect(res.json()).resolves.toEqual({
       error: "Conversation too large.",
     });
-    // 110 000 bytes is the cap: the third 50 000-byte chunk crosses it, and a
-    // chunked body that never ended is not read any further.
-    expect(pulled).toBeLessThanOrEqual(4);
+    // The read stops at 330 000 bytes, the most 110 000 characters can take:
+    // the seventh 50 000-byte chunk crosses it, and a chunked body that never
+    // ended is not read any further.
+    expect(pulled).toBeLessThanOrEqual(8);
     expect(mockQuery).not.toHaveBeenCalled();
+  });
+
+  it("refuses an ASCII body past 110 000 characters", async () => {
+    const res = await post("x".repeat(110_001));
+    expect(res.status).toBe(413);
+  });
+
+  // The limit was always characters: a conversation in a non-Latin script
+  // takes three bytes a character and still has to fit as it did.
+  it("keeps a non-Latin conversation under the character limit", async () => {
+    const sessionId = "0f8fad5b-d9cb-469f-a165-70867728950e";
+    mockQuery.mockResolvedValueOnce({
+      rows: [{ id: 7, session_id: sessionId }],
+    });
+    const res = await post(
+      JSON.stringify({
+        sessionId,
+        messages: [{ role: "user", content: "日".repeat(40_000) }],
+      }),
+    );
+    expect(res.status).toBe(200);
   });
 
   it("answers a body that is not JSON with a 400", async () => {
