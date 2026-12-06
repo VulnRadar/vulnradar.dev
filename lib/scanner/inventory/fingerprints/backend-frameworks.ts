@@ -162,7 +162,8 @@ export const BACKEND_FRAMEWORK_FINGERPRINTS: readonly Fingerprint[] = [
       {
         in: "header",
         name: "x-powered-by",
-        match: /^Express(?![\w-])/i,
+        // Not anchored: X-Powered-By can list several products ("PHP/8.1, Express").
+        match: /(?<![\w.-])Express(?![\w-])/i,
         weight: 99,
         provenance: "fixture",
       },

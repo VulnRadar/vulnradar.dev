@@ -113,6 +113,7 @@ describe("old PRODUCT_MAP and cookie markers", () => {
   const rows: [Record<string, string>, string, string, string?][] = [
     [{ "x-powered-by": "Express" }, "Express", "framework"],
     [{ "set-cookie": "connect.sid=s%3Aabc; Path=/" }, "Express", "framework"],
+    [{ "x-powered-by": "PHP/8.1.2, Express" }, "Express", "framework"],
     [{ "x-powered-by": "Next.js" }, "Next.js", "framework"],
     [{ "x-powered-by": "NextJS" }, "Next.js", "framework"],
     [{ "x-powered-by": "Next.js 14.1.0" }, "Next.js", "framework", "14.1.0"],
