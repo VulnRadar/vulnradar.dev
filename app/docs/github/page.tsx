@@ -151,9 +151,12 @@ export default function GithubScanningPage() {
             files and the lockfiles <InlineCode>package-lock.json</InlineCode>,{" "}
             <InlineCode>pnpm-lock.yaml</InlineCode> and{" "}
             <InlineCode>npm-shrinkwrap.json</InlineCode>. A monorepo&apos;s{" "}
-            <InlineCode>packages/</InlineCode> directory is reviewed. Anything
-            not recognized as binary is fetched and only then size-checked, so
-            an unusual-but-valid text extension is not silently dropped.
+            <InlineCode>packages/</InlineCode> directory is reviewed; a NuGet
+            package restored into it, found by its{" "}
+            <InlineCode>.nupkg</InlineCode>, is skipped like vendored code.
+            Anything not recognized as binary is fetched and only then
+            size-checked, so an unusual-but-valid text extension is not silently
+            dropped.
           </p>
           <p className="max-w-[68ch] text-sm text-muted-foreground">
             Three caps bound cost and abuse. They are runtime settings an admin
@@ -592,6 +595,11 @@ export default function GithubScanningPage() {
               },
               { code: 401, description: "Unauthorized" },
               {
+                code: 403,
+                description:
+                  "The free plan's trial is used and the GitHub review credits left do not cover one AI batch, or, on the free plan, no file in the repo fits one AI batch under the per-run ceiling, or AI is switched off on the free plan",
+              },
+              {
                 code: 404,
                 description:
                   "The repository does not exist or your GitHub connection cannot access it",
@@ -600,11 +608,6 @@ export default function GithubScanningPage() {
                 code: 422,
                 description:
                   "The repository is empty, or the ref names no branch, tag or commit in it",
-              },
-              {
-                code: 403,
-                description:
-                  "The free plan's trial is used and the GitHub review credits left do not cover one AI batch, or, on the free plan, no file in the repo fits one AI batch under the per-run ceiling, or AI is switched off on the free plan",
               },
               {
                 code: 429,

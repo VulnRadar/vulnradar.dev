@@ -30,8 +30,8 @@ const SKIP_DIR_SEGMENTS = new Set([
   ".tox",
   "bower_components",
   // Not "packages": that is where a JS monorepo keeps its source, and skipping
-  // it left a paid review reading only the root. NuGet's packages folder holds
-  // .nupkg and .dll files, which the extension list below already drops.
+  // it left a paid review reading only the root. NuGet's packages folder is
+  // found by its .nupkg instead (nugetPackageDirs).
   ".terraform",
   ".gradle",
   "cdk.out",
@@ -113,6 +113,23 @@ function isInSkippedDir(path: string): boolean {
   return segments.slice(0, -1).some((seg) => SKIP_DIR_SEGMENTS.has(seg));
 }
 
+/**
+ * packages/<Id>.<Version>/ folders a packages.config restore committed. Each
+ * holds <Id>.<Version>.nupkg beside the package's DLLs, XML docs, scripts and
+ * content files: vendored code, like node_modules, and only the .nupkg says so.
+ */
+function nugetPackageDirs(blobs: GithubTreeEntry[]): string[] {
+  return blobs
+    .map((e) => e.path.split("/"))
+    .filter(
+      (s) =>
+        s.length >= 3 &&
+        s[s.length - 3] === "packages" &&
+        s[s.length - 1].toLowerCase().endsWith(".nupkg"),
+    )
+    .map((s) => `${s.slice(0, -1).join("/")}/`);
+}
+
 function hasBinaryExtension(path: string): boolean {
   const lastDot = path.lastIndexOf(".");
   if (lastDot === -1) return false;
@@ -148,10 +165,12 @@ export function filterScannableFiles(
   caps: RepoFilterCaps,
 ): FilteredRepoFiles {
   const blobs = entries.filter((e) => e.type === "blob");
+  const nugetDirs = nugetPackageDirs(blobs);
 
   const candidates = blobs.filter(
     (e) =>
       !isInSkippedDir(e.path) &&
+      !nugetDirs.some((dir) => e.path.startsWith(dir)) &&
       !SKIP_FILENAMES.has(e.path.slice(e.path.lastIndexOf("/") + 1)) &&
       !hasBinaryExtension(e.path),
   );

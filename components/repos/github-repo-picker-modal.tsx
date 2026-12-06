@@ -18,6 +18,7 @@ import { ListSearchInput } from "@/components/shared/list-filter-bar";
 import { API } from "@/lib/config/client-constants";
 import { cn } from "@/lib/ui/utils";
 import { formatMonthDay } from "@/lib/ui/format-date";
+import { pluralize } from "@/lib/ui/plural";
 import type { GithubRepo } from "./types";
 import { useConfirm } from "@/components/shared/use-confirm";
 import { GithubIcon } from "./github-icon";
@@ -215,13 +216,23 @@ export function GithubRepoPickerModal({
             </div>
           </div>
 
+          {/* One sentence when the list arrives or the search narrows it. The
+              list itself is not a live region: that read every repository
+              out, and again for each row a cleared search put back. Mounted
+              unconditionally, since a region inserted with its first text is
+              not reliably announced; the failure is announced by its alert. */}
+          <p role="status" className="sr-only">
+            {loading || loadError || !repos
+              ? ""
+              : filter.trim()
+                ? `${filteredRepos.length} of ${pluralize(repos.length, "repository", "repositories")} match.`
+                : `${pluralize(repos.length, "repository", "repositories")} loaded.`}
+          </p>
+
           {/* rounded-md, not rounded-lg: the modal panel around it is
               rounded-lg, and a child at its parent's radius fights the
               modal's own corners. */}
-          {/* A live region: a screen reader hears the list arrive, or the
-              failure, instead of silence after the spinner. */}
           <div
-            aria-live="polite"
             aria-busy={loading}
             className="rounded-md border border-border min-h-64 flex-1 overflow-y-auto overflow-x-hidden"
           >

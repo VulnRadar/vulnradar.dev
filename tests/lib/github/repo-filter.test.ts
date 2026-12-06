@@ -113,17 +113,29 @@ describe("filterScannableFiles", () => {
     expect(result.filesSkippedByRules).toBe(1);
   });
 
-  it("still skips a NuGet packages folder's binaries by extension", () => {
+  // A restored NuGet package is more than its .nupkg and DLLs: XML docs,
+  // install scripts and vendored JS sit beside them, none of them binary.
+  it("still skips a NuGet packages folder, text files included", () => {
     const entries = [
       blob("packages/Newtonsoft.Json.13.0.1/Newtonsoft.Json.13.0.1.nupkg", 100),
       blob(
         "packages/Newtonsoft.Json.13.0.1/lib/net45/Newtonsoft.Json.dll",
         100,
       ),
+      blob(
+        "packages/Newtonsoft.Json.13.0.1/lib/net45/Newtonsoft.Json.xml",
+        100,
+      ),
+      blob("packages/jQuery.3.6.0/jQuery.3.6.0.nupkg", 100),
+      blob("packages/jQuery.3.6.0/Content/Scripts/jquery-3.6.0.js", 100),
+      blob("packages/jQuery.3.6.0/Tools/install.ps1", 100),
+      blob("packages/api/src/index.ts", 100),
     ];
     const result = filterScannableFiles(entries, DEFAULT_CAPS);
-    expect(result.selected).toEqual([]);
-    expect(result.filesSkippedByRules).toBe(2);
+    expect(result.selected.map((e) => e.path)).toEqual([
+      "packages/api/src/index.ts",
+    ]);
+    expect(result.filesSkippedByRules).toBe(6);
   });
 
   it("counts rule skips and cap skips apart", () => {
