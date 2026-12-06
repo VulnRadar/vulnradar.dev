@@ -47,6 +47,9 @@ interface UpdaterStatus {
   supported: boolean;
   unsupportedReason: string | null;
   cosignAvailable: boolean;
+  /** VULNRADAR_UPDATER_ALLOW_UNSIGNED is set: without cosign the update
+   *  installs unsigned instead of refusing. */
+  allowUnsigned?: boolean;
   tarAvailable: boolean;
   activeJobId: string | null;
 }
@@ -66,7 +69,7 @@ interface UpdaterJob {
   steps: UpdaterJobStep[];
   log: string[];
   error: string | null;
-  cosignVerified: "verified" | "skipped" | "failed" | null;
+  cosignVerified: "verified" | "unsigned" | "failed" | null;
   startedAt: string;
   finishedAt: string | null;
 }
@@ -114,8 +117,11 @@ const STEP_LABELS: Record<string, string> = {
   checksum: "Verify checksum",
   signature: "Verify cosign signature",
   extract: "Extract tarball",
+  "previous-release": "Fetch the running release to compare against",
+  "local-edits": "Merge your config edits",
   copy: "Copy files into app directory",
-  "npm-ci": "npm ci",
+  prune: "Remove files the new release dropped",
+  "npm-ci": "npm ci --include=dev",
   "db-migrate": "npm run db:migrate",
 };
 
@@ -433,8 +439,20 @@ export function UpdaterManager() {
                   a 28px line box. An icon told "xs" builds a 16px box against
                   that and sits 6px high. */}
               <LeadingIcon icon={AlertTriangle} line="inherit" size="sm" />
-              cosign isn&apos;t installed on this host. The update will still be
-              checksum-verified, but its cosign signature won&apos;t be checked.
+              {status.allowUnsigned ? (
+                <span>
+                  cosign isn&apos;t installed on this host and
+                  VULNRADAR_UPDATER_ALLOW_UNSIGNED is set, so an update installs
+                  without a signature check and is marked unsigned.
+                </span>
+              ) : (
+                <span>
+                  cosign isn&apos;t installed on this host, so an update is
+                  refused before anything is downloaded. Install cosign, or set
+                  VULNRADAR_UPDATER_ALLOW_UNSIGNED=true to accept an unsigned
+                  update.
+                </span>
+              )}
             </p>
           )}
 
@@ -451,6 +469,7 @@ export function UpdaterManager() {
               disabled={
                 !status?.supported ||
                 !status?.tarAvailable ||
+                (!status?.cosignAvailable && !status?.allowUnsigned) ||
                 jobRunning ||
                 status?.status === "unknown" ||
                 status?.status === "up-to-date" ||
@@ -520,6 +539,19 @@ export function UpdaterManager() {
               </ul>
             )}
 
+            {job.cosignVerified === "unsigned" && (
+              <InlineAlert
+                tone="warning"
+                title="This update was installed without a signature check"
+              >
+                <p className="mt-1 text-foreground/90">
+                  cosign was not available and VULNRADAR_UPDATER_ALLOW_UNSIGNED
+                  is set, so only the checksum was compared, and that checksum
+                  came from the same unverified release. Nothing proves this
+                  release came from the project&apos;s release workflow.
+                </p>
+              </InlineAlert>
+            )}
             {job.status === "completed" && (
               <InlineAlert tone="success">
                 Update applied. Run{" "}
