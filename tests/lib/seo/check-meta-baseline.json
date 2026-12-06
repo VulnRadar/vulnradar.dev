@@ -74,7 +74,6 @@
     "cookie-host-prefix-not-secure",
     "cookie-host-prefix-wrong-path",
     "cookie-httponly-missing",
-    "cookie-no-csrf-token",
     "cookie-samesite-missing",
     "cookie-secure-missing",
     "cors-null-origin-allowed",

@@ -37,7 +37,6 @@
   "sensitive-comments": 49,
   "sensitive-endpoints": 52,
   "sensitive-files": 62,
-  "sensitive-form-no-csrf": 77,
   "slack-webhook-exposed": 24,
   "srcdoc-iframe": 27,
   "verbose-error-messages": 43,

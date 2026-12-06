@@ -16,7 +16,12 @@ import {
   extractScriptContents,
   type EvidenceFn as DetectFn,
 } from "../_helpers";
-import { hasTagWith, tagsWith } from "./_tag-scan";
+import {
+  openingTagOf,
+  stripTagElements,
+  tagElements,
+  tagsWith,
+} from "./_tag-scan";
 
 function hasScript(body: string): boolean {
   return /<script[\s\S]*?>/i.test(body);
@@ -82,6 +87,20 @@ function isPlausibleCommentedCredentialValue(value: string): boolean {
   if (/^["'][\s\S]*["']$/.test(v)) return true;
   return !COMMENTED_VALUE_STOPWORDS.has(v.toLowerCase());
 }
+
+// A quoted http:// URL. The capture is the URL alone, so the query string
+// (which can carry a token) is dropped before it reaches the evidence.
+const HTTP_URL_LITERAL = /["'`](http:\/\/[^"'`\s]+)["'`]/gi;
+
+// Hosts an http:// string names without anything ever requesting it: loopback
+// and reserved names, onion services (which cannot have a certificate), and
+// the XML, RDF and sitemap vocabularies that are spec'd as http:// URIs.
+const NON_NETWORK_HTTP_HOST =
+  /^(?:(?:www\.)?(?:w3\.org|schema\.org|ogp\.me|purl\.org|creativecommons\.org|gmpg\.org|sitemaps\.org|xmlns\.com|opengis\.net)|schemas\..+|ns\.adobe\.com|localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\]|example\.com|.+\.(?:onion|local|test|invalid|localhost))$/i;
+
+// What marks a URL as a request target in the statement that holds it.
+const REQUEST_TARGET_CONTEXT =
+  /fetch\s*\(|axios|XMLHttpRequest|\.open\s*\(|\$\.(?:ajax|get|post)|new\s+(?:EventSource|WebSocket)\s*\(|\.(?:src|href)\s*=|location|import\s*\(|\b\w*(?:url|uri|endpoint|api|base|host|origin)\w*\s*[:=]/i;
 
 const rawDetectors: Record<string, DetectFn> = {
   "vibe-generic-error-message": (_url, _headers, body) => {
@@ -286,20 +305,36 @@ const rawDetectors: Record<string, DetectFn> = {
     return null;
   },
 
-  "vibe-http-not-https": (_url, _headers, body) => {
-    if (!hasScript(body)) return null;
-    // Avoid localhost, 127.0.0.1, example.com, already-encoded strings, and
-    // XML/RDF namespace or vocabulary identifiers that are spec'd as
-    // http:// URIs and never resolved as network requests: the SVG/XHTML
-    // namespace (www.w3.org), schema.org JSON-LD structured data (used by
-    // nearly every SEO-conscious site, this one included), the OpenGraph
-    // namespace (ogp.me), and Dublin Core / Creative Commons vocabularies.
-    // These are the single most common false positive for this check --
-    // any page with an inline <svg> or JSON-LD block was matching before.
-    const pattern =
-      /["']http:\/\/(?!(?:localhost|127\.0\.0\.1|0\.0\.0\.0|example\.com|schemas\.|www\.w3\.org|schema\.org|ogp\.me|purl\.org|creativecommons\.org)[^"']*)/i;
-    if (pattern.test(body)) {
-      return "Hardcoded http:// URL found in page scripts. Use https:// or environment variables.";
+  "vibe-http-not-https": (url, _headers, body) => {
+    // On an http:// page there is no mixed content, and
+    // tls-http-no-https-upgrade is the finding for the page itself.
+    if (!/^https:/i.test(url)) return null;
+    // Authored inline script only: the same http:// string in markup is an
+    // XML namespace, a template help link or a theme credit, and the
+    // markup-level http:// checks (mixed-content and friends) own those.
+    for (const script of extractScriptContents(body)) {
+      for (const m of script.matchAll(HTTP_URL_LITERAL)) {
+        let target: URL;
+        try {
+          target = new URL(m[1]);
+        } catch {
+          continue;
+        }
+        if (
+          NON_NETWORK_HTTP_HOST.test(target.hostname) ||
+          target.pathname.startsWith("/2005/gml")
+        ) {
+          continue;
+        }
+        // A literal only counts when it is what the code requests or loads,
+        // read from the text before it on the same statement.
+        const before = script.slice(Math.max(0, m.index - 160), m.index);
+        const statement = before.slice(
+          Math.max(before.lastIndexOf(";"), before.lastIndexOf("\n")) + 1,
+        );
+        if (!REQUEST_TARGET_CONTEXT.test(statement)) continue;
+        return `An inline script uses http://${target.host}${target.pathname} as a request target on an HTTPS page. Browsers block that as mixed content.`;
+      }
     }
     return null;
   },
@@ -329,23 +364,6 @@ const rawDetectors: Record<string, DetectFn> = {
       ) {
         return `Sequential integer ID (${bm[1]}) in API response. Consider UUIDs to prevent enumeration.`;
       }
-    }
-    return null;
-  },
-
-  "vibe-missing-csrf": (_url, _headers, body) => {
-    const hasPostForm = hasTagWith(body, "form", /method\s*=\s*["']?post/i);
-    if (!hasPostForm) return null;
-    const hasCsrfToken =
-      /(?:csrf|_token|authenticity_token)\s*['"]/i.test(body) ||
-      /name\s*=\s*["'](?:_csrf|csrf_token|authenticity_token)["']/i.test(
-        body,
-      ) ||
-      // Per tag: `type="hidden"[^>]*(?:csrf|token)` rescanned to the end of
-      // the document from every hidden field whose tag never closed.
-      hasTagWith(body, "input", /type\s*=\s*["']hidden["']/i, /csrf|token/i);
-    if (!hasCsrfToken) {
-      return "POST form detected without a visible CSRF token field. Verify server-side CSRF protection is present.";
     }
     return null;
   },
@@ -619,28 +637,41 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "vibe-weak-password-policy": (_url, _headers, body) => {
-    if (!hasScript(body)) return null;
-    // Match each password-type input individually and exclude any tagged
-    // autocomplete="current-password" (the WHATWG-standard value for a
-    // LOGIN field verifying an existing password, vs "new-password" for
-    // signup/reset creating one -- "strength" has no meaning for a login
-    // form, which fired here on VulnRadar's own /login) or
-    // autocomplete="off" (used the same way on our own API-key-paste
-    // field -- an EXISTING credential being entered, not created, fired
-    // on /docs/api). A field with NO autocomplete attribute at all still
-    // counts, which is the actually-careless case this check exists for.
-    const passwordInputs = tagsWith(body, "input", /type\s*=\s*["']?password/i);
-    const newPasswordFields = passwordInputs.filter(
-      (tag) =>
-        !/autocomplete\s*=\s*["'](?:current-password|off)["']/i.test(tag),
-    );
-    if (newPasswordFields.length === 0) return null;
-    const hasPasswordValidation =
-      /(?:minLength|min_length|minlength|password.length|zxcvbn|strength)/i.test(
-        body,
+    // A password policy is enforced on the server and the markup only hints
+    // at it, so the finding is limited to a field that creates a password,
+    // judged form by form. A login form (one password field, nothing to
+    // enforce) never fires. Fields outside any <form> are one group.
+    const scriptValidates =
+      /minLength|min_length|password\.length|zxcvbn|strength/i.test(
+        extractScriptContents(body).join("\n"),
       );
-    if (!hasPasswordValidation) {
-      return "Password field detected without visible length/strength validation.";
+    const groups = tagElements(body, "form").map((f) => ({
+      tag: openingTagOf(f),
+      passwords: tagsWith(f, "input", /type\s*=\s*["']?password/i),
+      markup: f,
+    }));
+    const loose = stripTagElements(body, ["form"]);
+    groups.push({
+      tag: "",
+      passwords: tagsWith(loose, "input", /type\s*=\s*["']?password/i),
+      markup: loose,
+    });
+    for (const { tag, passwords, markup } of groups) {
+      if (passwords.length === 0) continue;
+      const creates =
+        passwords.length >= 2 ||
+        passwords.some((t) =>
+          /autocomplete\s*=\s*["']new-password["']/i.test(t),
+        ) ||
+        /regist|sign-?up|reset|change|create|new-?pass/i.test(tag);
+      if (!creates) continue;
+      const validated =
+        scriptValidates ||
+        passwords.some((t) => /\b(?:minlength|pattern)\s*=/i.test(t)) ||
+        /data-[\w-]*(?:strength|zxcvbn)/i.test(markup);
+      if (!validated) {
+        return "The sign-up form's password field sets no minlength or pattern. The server may still enforce a policy; this scan cannot see it.";
+      }
     }
     return null;
   },

@@ -200,7 +200,7 @@ const SHAPES: Record<string, string> = {
   unterminatedMetaProperty: rep('<meta property="og:image" content="'),
   // sri-stylesheet-missing
   unterminatedLink: rep('<link rel="stylesheet" href="http://x/a"'),
-  // open-form-action, sensitive-form-no-csrf, form-action-* , cache-control
+  // open-form-action, form-action-* , cache-control
   unterminatedForm: rep('<form method="post" action="https://x.com/a"'),
   // autocomplete-sensitive, password-input-no-name, weak-password-policy,
   // hidden-password-field, input-maxlength-short, password-no-paste

@@ -275,7 +275,7 @@ const MIXED_SEVERITY_ALLOWED: Record<string, string> = {
   "source-map-exposed": "legacy rated low, the other medium",
   "referrer-policy-weak": "one rated medium, the other low",
   "mixed-content": "passive mixed content is rated below active",
-  "form-missing-csrf": "legacy vibe check rated high, the parsed check medium",
+  "prototype-pollution": "the vibe check is rated high, the code check medium",
   "form-over-http": "legacy rated high and critical, the parsed check critical",
   "cookie-missing-secure": "legacy low, the parsed and code twins medium",
   "cookie-missing-httponly": "the generic twins medium, the parsed one high",

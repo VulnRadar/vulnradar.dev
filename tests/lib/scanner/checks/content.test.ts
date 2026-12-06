@@ -2,7 +2,7 @@
  * Per-detector tests for the content category.
  *
  * "sensitive-meta-tags", "service-worker-scope", "bearer-token-exposed",
- * "sensitive-form-no-csrf", "form-method-get-sensitive", "open-form-action",
+ * "form-method-get-sensitive", "open-form-action",
  * and "env-file-reference" have curated fixtures
  * (each added alongside a real bug fix -- see lib/scanner/checks/content.ts).
  * The rest of this category's detectors still get smoke coverage only,
@@ -681,20 +681,6 @@ const fixtures: DetectorFixtures = {
       body: '<form method="post" action="http://example.com/login"><input type="password" name="pw"></form>',
       expect: "fire",
       evidenceIncludes: "plain HTTP",
-    },
-  ],
-  "sensitive-form-no-csrf": [
-    {
-      description:
-        "POST form submitting to a third-party domain (Mailchimp-style newsletter signup) is not flagged for missing CSRF",
-      body: '<form method="post" action="https://example.us1.list-manage.com/subscribe/post"><input name="EMAIL"></form>',
-      expect: "skip",
-    },
-    {
-      description: "same-origin POST form without a CSRF field still fires",
-      body: '<form method="post" action="/api/update-profile"><input name="name"></form>',
-      expect: "fire",
-      evidenceIncludes: "csrf",
     },
   ],
   "form-method-get-sensitive": [

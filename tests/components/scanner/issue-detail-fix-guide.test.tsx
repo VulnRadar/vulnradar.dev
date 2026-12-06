@@ -67,6 +67,24 @@ describe("IssueDetail fix guide link", () => {
     ]);
   });
 
+  it("renders a stored finding from a retired check from its own text", () => {
+    const html = render(
+      finding({
+        id: "cookie-no-csrf-token--abc123",
+        title: "No CSRF Token Cookie Detected",
+        category: "cookies",
+        description: "The application uses session cookies and no token.",
+        evidence: "Session cookies present but no CSRF token cookie.",
+        fixSteps: ["Set a CSRF token."],
+      }),
+    );
+
+    expect(html).toContain("No CSRF Token Cookie Detected");
+    expect(html).toContain("Session cookies present but no CSRF token cookie.");
+    expect(html).toContain("Set a CSRF token.");
+    expect(html).not.toContain("Read the full fix guide for this check");
+  });
+
   it("always keeps the way to the whole index", () => {
     expect(hrefs(render(finding()))).toContain("/checks");
   });

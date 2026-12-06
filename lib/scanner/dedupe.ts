@@ -86,10 +86,6 @@ export const LEGACY_DEDUPE_GROUPS: Record<string, string> = {
   "csp-unsafe-eval-detected": "csp-unsafe-eval",
   "csp-unsafe-eval-script": "csp-unsafe-eval",
 
-  // POST form with no anti-CSRF token.
-  "sensitive-form-no-csrf": "form-missing-csrf",
-  "vibe-missing-csrf": "form-missing-csrf",
-
   // Form submitting over plaintext HTTP from an HTTPS page.
   "form-action-http": "form-over-http",
   "insecure-form-submission": "form-over-http",
@@ -128,6 +124,11 @@ export const LEGACY_DEDUPE_GROUPS: Record<string, string> = {
   "cookie-name-disclosure": "framework-cookie-name",
   "php-version-exposed-in-cookie": "framework-cookie-name",
 
+  // Prototype pollution: both detectors match the same `__proto__` and
+  // `constructor.prototype` patterns, and both fired on one minified library.
+  "vibe-prototype-pollution": "prototype-pollution",
+  "prototype-pollution": "prototype-pollution",
+
   // SQL error text rendered into the page.
   "sql-error-in-page": "sql-error-disclosure",
   "sql-error-exposure": "sql-error-disclosure",
@@ -153,9 +154,6 @@ export const LEGACY_DEDUPE_GROUPS: Record<string, string> = {
   // give the advice to issue it from the server with HttpOnly.
   "code-cookie-without-httponly": "script-readable-session-cookie",
   "document-cookie-access": "script-readable-session-cookie",
-  // Fires only when a session cookie lacks SameSite=Lax/Strict, which is the
-  // condition above restated as a CSRF risk. One fix, one finding.
-  "cookie-no-csrf-token": "cookie-missing-samesite",
   "set-cookie-samesite-none-no-secure": "cookie-samesite-none-no-secure",
   "cookie-host-prefix-not-secure": "cookie-prefix-violation",
   "cookie-host-prefix-wrong-path": "cookie-prefix-violation",

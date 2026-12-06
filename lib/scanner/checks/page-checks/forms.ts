@@ -1,8 +1,8 @@
 /**
  * Form security checks built on the parsed form/input structure.
  *
- * The legacy detectors in `checks/headers.ts` (`form-action-http`,
- * `form-no-action-https`, `sensitive-form-no-csrf`) regex the raw body for
+ * The legacy detectors in `checks/headers.ts` (`form-action-http`
+ * and `form-no-action-https`) regex the raw body for
  * `<form`/`<input` substrings, so markup that appears inside a JavaScript
  * string literal is indistinguishable from a real form (see the engine audit,
  * section 2). These checks read `ctx.forms`, which comes from the tokenizer
@@ -13,6 +13,7 @@
 import type { PageCheck } from "../../check-types";
 import { excerpt } from "../../check-types";
 import { redactValueAttribute } from "../../page-context";
+import { looksLikeCsrfFieldName } from "../../csrf-names";
 
 export const formChecks: PageCheck[] = [
   {
@@ -56,27 +57,54 @@ export const formChecks: PageCheck[] = [
     method: "dom-structure",
     confidence: 55,
     description:
-      "A form that submits with POST, PUT, PATCH, or DELETE has no hidden field that looks like a CSRF token.",
+      "A form that submits with POST, PUT, PATCH, or DELETE has no hidden field that looks like a CSRF token, on a page that sets a session cookie a cross-site request would carry, or on a form with a password field.",
     riskImpact:
-      "Without a token the server must rely on another mechanism (SameSite cookies, custom headers checked server-side) to block cross-site submission; if it does not, an attacker's page can submit this form on a logged-in user's behalf.",
+      "Without a token the server must rely on another mechanism (SameSite cookies, custom headers checked server-side) to block cross-site submission; if it does not, an attacker's page can submit this form on a logged-in user's behalf, or log a visitor into the attacker's account.",
     explanation:
-      "This is a heuristic: the check only sees the rendered HTML, not the server-side validation. Frameworks that verify a custom request header instead of a hidden field, or that rely solely on SameSite cookies, will trigger this without being vulnerable. Confidence is set low for that reason.",
+      "A missing token only matters when a forged request would carry something that authenticates the victim. This check therefore skips forms that post to another origin, forms with a token under any common name (csrf, sesskey, form_key, _wpnonce and so on), and pages whose session cookies are all SameSite=Lax or Strict. It fires when a session-like cookie has SameSite=None or no SameSite attribute, or when the form has a password field. It is still a heuristic: it only sees the rendered HTML, not the server-side validation, so a framework that verifies a custom request header or an Origin check will trigger it without being vulnerable.",
     fixSteps: [
       "Include a per-session anti-CSRF token as a hidden form field and validate it server-side.",
-      "If CSRF protection is enforced another way (double-submit cookie, custom header), confirm it applies to this form and disregard this finding.",
+      "Set SameSite=Lax or Strict on the session cookie, which stops most cross-site POSTs by itself.",
+      "If CSRF protection is enforced another way (double-submit cookie, custom header, Origin check), confirm it applies to this form and disregard this finding.",
     ],
     codeExamples: [],
     references: ["https://owasp.org/www-community/attacks/csrf"],
     needs: ["forms"],
-    dedupeGroup: "form-missing-csrf",
     run(ctx) {
-      const mutating = ctx.forms.filter((f) =>
-        ["post", "put", "patch", "delete"].includes(f.method),
+      const sessionCookies = ctx.cookies.filter((c) => c.sessionLike);
+      // Lax and Strict stop a cross-site POST from carrying the cookie, so the
+      // token is defence in depth there, not a hole. An absent attribute counts
+      // as exposed: Firefox and Safari do not apply Lax by default.
+      if (
+        sessionCookies.length > 0 &&
+        sessionCookies.every(
+          (c) => c.sameSite === "lax" || c.sameSite === "strict",
+        )
+      ) {
+        return null;
+      }
+      const exposed = sessionCookies.find(
+        (c) => c.sameSite === null || c.sameSite === "none",
       );
-      const offending = mutating.filter((f) => f.csrfTokens.length === 0);
+      const mutating = ctx.forms.filter(
+        (f) =>
+          ["post", "put", "patch", "delete"].includes(f.method) &&
+          !f.crossOrigin,
+      );
+      const offending = mutating.filter(
+        (f) =>
+          !f.inputs.some(
+            (i) =>
+              looksLikeCsrfFieldName(i.name) || looksLikeCsrfFieldName(i.id),
+          ) &&
+          (exposed !== undefined || f.passwordFields.length > 0),
+      );
       if (offending.length === 0) return null;
       return {
-        evidence: `${offending.length} of ${mutating.length} state-changing form(s) have no hidden CSRF-token-shaped field.`,
+        severity: exposed ? "medium" : "low",
+        evidence: exposed
+          ? `${offending.length} of ${mutating.length} state-changing form(s) have no hidden CSRF-token-shaped field, and the session cookie ${exposed.name} would travel with a cross-site POST.`
+          : `${offending.length} login or password form(s) have no hidden CSRF-token-shaped field, so a forged request could sign a visitor into another account.`,
         excerpts: offending.map((f) =>
           excerpt(
             "form",

@@ -335,10 +335,10 @@
     "title": "Hardcoded HTTP URL in Application",
     "category": "vibe-code",
     "severity": "low",
-    "description": "A hardcoded http:// URL (non-localhost) was found in the response body, indicating the application may make insecure connections to external services or load resources over plaintext HTTP.",
-    "evidence": "Hardcoded http:// URL detected in response body.",
+    "description": "An inline script on an HTTPS page uses an http:// URL as a request target: a fetch, an XMLHttpRequest, a script or location assignment, or a variable named like a URL or endpoint.",
+    "evidence": "Inline script uses an http:// URL as a request target on an HTTPS page.",
     "riskImpact": "HTTP traffic is unencrypted and susceptible to man-in-the-middle attacks, content injection, and eavesdropping. Browsers block mixed content (HTTP resources on HTTPS pages) which also causes silent failures.",
-    "explanation": "AI-generated code frequently hardcodes http:// URLs from examples or documentation. While localhost is fine over HTTP, production service URLs, CDN assets, and API endpoints must use HTTPS.",
+    "explanation": "Generated code often hardcodes http:// URLs copied from examples or documentation. Only authored inline script that actually requests the URL counts here: an http:// string in markup (an XML namespace, a template help link, a theme credit, an onion address) is not a connection the application makes, and the mixed content checks cover those. Loopback and reserved hosts and the XML, RDF and sitemap vocabulary URIs are skipped.",
     "fixSteps": [
       "Replace all hardcoded http:// URLs with https://.",
       "Use environment variables for all external URLs so they can be configured per environment.",
@@ -389,36 +389,6 @@
       "https://owasp.org/www-project-top-ten/2021/A01_2021-Broken_Access_Control",
       "https://cheatsheetseries.owasp.org/cheatsheets/Insecure_Direct_Object_Reference_Prevention_Cheat_Sheet.html"
     ]
-  },
-  {
-    "id": "vibe-missing-csrf",
-    "type": "body-pattern",
-    "title": "Form Missing CSRF Protection",
-    "category": "vibe-code",
-    "severity": "medium",
-    "description": "An HTML form was found without a CSRF token field. AI-generated form scaffolding commonly omits CSRF protection, assuming the developer will add it later.",
-    "evidence": "HTML form without CSRF token detected.",
-    "riskImpact": "Without CSRF protection, any website can submit forms on behalf of an authenticated user by tricking them into visiting a malicious page. This enables attackers to change passwords, transfer funds, delete accounts, or perform any privileged action the user can perform.",
-    "explanation": "CSRF attacks exploit the browser's automatic inclusion of cookies in cross-origin requests. When a form lacks a CSRF token, a malicious page can create a form that submits to your site and the victim's authenticated session is automatically included.",
-    "fixSteps": [
-      "Add CSRF tokens to all state-changing forms: a cryptographically random value stored in the session and verified on submission.",
-      "Use the SameSite=Strict cookie attribute to prevent cross-origin cookie inclusion.",
-      "For JSON APIs, verify the Content-Type header is application/json (browsers cannot set this cross-origin in forms).",
-      "Use framework CSRF middleware: csurf (Express), Django's CsrfViewMiddleware, Rails' protect_from_forgery."
-    ],
-    "codeExamples": [
-      {
-        "label": "Next.js CSRF with SameSite cookies",
-        "language": "typescript",
-        "code": "// Set session cookie with SameSite=Strict\nres.setHeader('Set-Cookie', [\n  `session=${token}; HttpOnly; Secure; SameSite=Strict; Path=/`\n]);\n\n// For forms, include CSRF token\n<form method=\"POST\" action=\"/api/action\">\n  <input type=\"hidden\" name=\"_csrf\" value={csrfToken} />\n  ...\n</form>"
-      }
-    ],
-    "references": [
-      "https://owasp.org/www-community/attacks/csrf",
-      "https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html"
-    ],
-    "cwe": "CWE-352",
-    "owasp": "A01:2021"
   },
   {
     "id": "vibe-base64-sensitive",
@@ -876,10 +846,10 @@
     "title": "No Password Strength Requirement Enforced",
     "category": "vibe-code",
     "severity": "low",
-    "description": "A password registration or reset handler was found without minimum length or complexity requirements. AI-generated user registration accepts any string as a password, including single characters.",
-    "evidence": "Password handler without strength validation detected.",
+    "description": "A form that creates a password sets no minlength or pattern on the field, and the page's script shows no length or strength check.",
+    "evidence": "Password-creating form without minlength, pattern or a visible strength check.",
     "riskImpact": "Without password strength requirements, users set trivially guessable passwords ('1', 'a', 'password') that an attacker can crack in seconds with a dictionary attack. Combined with no rate limiting, accounts are trivially compromised.",
-    "explanation": "AI registration scaffolding validates that a password field is present and non-empty, but rarely enforces length minimums, complexity requirements, or checks against common password lists.",
+    "explanation": "A password policy is enforced on the server, and the markup only hints at it, so this scan cannot see whether one exists. It looks only at forms that create a password, never at a login form with a single password field, and it is cleared by a minlength or pattern attribute, a strength widget or a length check in the page's own script. Treat it as a reminder to confirm the server rejects short passwords.",
     "fixSteps": [
       "Enforce a minimum password length of 12 characters (NIST recommends 8 minimum, 64 maximum).",
       "Check against a list of known-compromised passwords (haveibeenpwned API or zxcvbn).",

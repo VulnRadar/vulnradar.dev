@@ -499,39 +499,6 @@
     "owasp": "A05:2021"
   },
   {
-    "id": "cookie-no-csrf-token",
-    "type": "header",
-    "title": "No CSRF Token Cookie Detected",
-    "category": "cookies",
-    "severity": "medium",
-    "description": "The application uses session cookies but no CSRF token cookie was observed. Without CSRF protection, state-changing requests (POST, PUT, DELETE) may be triggered by cross-site requests from malicious pages.",
-    "evidence": "Cookie issue for `cookie-no-csrf-token`. Set-Cookie observed: {{set_cookies}}.",
-    "riskImpact": "Cross-Site Request Forgery (CSRF) attacks allow a malicious site to trigger state-changing actions (password change, fund transfer, account deletion) using the victim's authenticated session. SameSite=Lax mitigates most CSRF but does not cover all scenarios.",
-    "explanation": "CSRF tokens provide defense-in-depth alongside SameSite cookies. A CSRF token is a per-session or per-form random value that the server verifies on every state-changing request. The token is inaccessible to attacker-controlled pages (different origin) because it is tied to the specific user's session.",
-    "fixSteps": [
-      "Set a CSRF token in a non-HttpOnly cookie so JavaScript can read and include it in request headers.",
-      "Or use the Double Submit Cookie pattern with a signed token.",
-      "Alternatively, rely on SameSite=Strict for high-privilege operations and validate the Origin header."
-    ],
-    "codeExamples": [
-      {
-        "label": "CSRF token cookie (double-submit pattern)",
-        "language": "http",
-        "code": "Set-Cookie: csrf-token=<random-secure-token>; Secure; SameSite=Strict; Path=/"
-      },
-      {
-        "label": "Read and send CSRF token in requests",
-        "language": "javascript",
-        "code": "// Client reads CSRF token from cookie (not HttpOnly)\nconst csrfToken = document.cookie.match(/csrf-token=([^;]+)/)?.[1];\n\nfetch('/api/transfer', {\n  method: 'POST',\n  headers: { 'X-CSRF-Token': csrfToken },\n  body: JSON.stringify({ amount: 100 }),\n});"
-      }
-    ],
-    "references": [
-      "https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html"
-    ],
-    "cwe": "CWE-352",
-    "owasp": "A01:2021"
-  },
-  {
     "id": "cookie-samesite-invalid-value",
     "type": "header",
     "title": "Cookie Has an Invalid SameSite Value",

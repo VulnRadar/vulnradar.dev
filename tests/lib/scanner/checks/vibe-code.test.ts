@@ -208,6 +208,57 @@ const fixtures: DetectorFixtures = {
       expect: "fire",
       evidenceIncludes: "http://",
     },
+    {
+      description:
+        "a fetch to an http:// API on an https page fires and names the host and path only",
+      body: '<script>fetch("http://api.vendor.io/v1/items?key=SECRET")</script>',
+      expect: "fire",
+      evidenceIncludes: "http://api.vendor.io/v1/items as a request target",
+      evidenceExcludes: "SECRET",
+    },
+    {
+      description:
+        "the same script on an http:// page does not fire: tls-http-no-https-upgrade is the finding there",
+      url: "http://example.com/",
+      body: '<script>fetch("http://api.vendor.io/v1/items")</script>',
+      expect: "skip",
+    },
+    {
+      description:
+        "regression: Blogger's XML namespaces in the <html> tag are not a connection the app makes",
+      body: "<html xmlns:b='http://www.google.com/2005/gml/b'><script>var x = 1;</script></html>",
+      expect: "skip",
+    },
+    {
+      description:
+        "regression: the WordPress profile link and a theme credit anchor are markup, not script",
+      body: '<link rel="profile" href="http://gmpg.org/xfn/11"><a href="http://www.xinthemes.com/">Theme</a><script>var x = 1;</script>',
+      expect: "skip",
+    },
+    {
+      description:
+        "regression: a Tor onion mirror link cannot be https and is not a script request",
+      body: '<a href="http://abc.onion">mirror</a><script>var x = 1;</script>',
+      expect: "skip",
+    },
+    {
+      description:
+        "regression: Shopify's og:image content attribute is not script",
+      body: '<meta property="og:image" content="http://cdn.example.net/a.png"><script>var x = 1;</script>',
+      expect: "skip",
+    },
+    {
+      description:
+        "an http:// string in a script that is not a request target (a plain label) does not fire",
+      body: "<script>var note = 'see http://docs.vendor.io/guide';</script>",
+      expect: "skip",
+    },
+    {
+      description:
+        "a script assigning an onion address to a request does not fire",
+      body: '<script>fetch("http://abc.onion/api")</script>',
+      expect: "skip",
+    },
   ],
   "vibe-generic-error-message": [
     {
@@ -246,7 +297,7 @@ const fixtures: DetectorFixtures = {
         "a signup field (autocomplete=new-password) with no visible validation fires",
       body: '<script></script><input type="password" autocomplete="new-password">',
       expect: "fire",
-      evidenceIncludes: "strength validation",
+      evidenceIncludes: "minlength or pattern",
     },
     {
       description:
@@ -259,6 +310,37 @@ const fixtures: DetectorFixtures = {
         "regression: a password-shaped field for entering an EXISTING credential (autocomplete=off, e.g. our own API-key-paste field on /docs/api) does not fire the same as current-password",
       body: '<script></script><input type="password" autocomplete="off">',
       expect: "skip",
+    },
+    {
+      description: "a registration form with a confirmation field fires",
+      body: '<form action="/register"><input type="password" name="password"><input type="password" name="password_confirmation"></form>',
+      expect: "fire",
+      evidenceIncludes: "minlength or pattern",
+    },
+    {
+      description:
+        "regression: a Laravel login form (one password field, no autocomplete) does not fire, with or without a script",
+      body: '<form action="/login"><input type="email" name="email"><input type="password" name="password"></form>',
+      expect: "skip",
+    },
+    {
+      description: "a sign-up field with minlength set does not fire",
+      body: '<form action="/signup"><input type="password" name="password" minlength="12" autocomplete="new-password"></form>',
+      expect: "skip",
+    },
+    {
+      description:
+        "a reset form is judged by its own field, not by a login form beside it",
+      body: '<form action="/login"><input type="password" name="pw" minlength="8" autocomplete="new-password"></form><form action="/reset-password"><input type="password" name="password"></form>',
+      expect: "fire",
+      evidenceIncludes: "minlength or pattern",
+    },
+    {
+      description:
+        "regression: the word 'strength' in marketing copy no longer clears a sign-up form",
+      body: '<p>Password strength matters.</p><form action="/signup"><input type="password" name="p" autocomplete="new-password"></form>',
+      expect: "fire",
+      evidenceIncludes: "minlength or pattern",
     },
   ],
   "vibe-password-in-comment": [

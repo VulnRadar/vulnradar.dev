@@ -879,37 +879,6 @@
     ]
   },
   {
-    "id": "sensitive-form-no-csrf",
-    "type": "body-pattern",
-    "title": "POST Forms Without CSRF Tokens",
-    "category": "content",
-    "severity": "medium",
-    "description": "POST form(s) found without apparent CSRF token fields. Note: This check skips framework apps (Next.js, Nuxt) that handle CSRF differently.",
-    "evidence": "POST form(s) without CSRF token fields.",
-    "riskImpact": "Without CSRF tokens, attackers can trick users into submitting forms from malicious sites.",
-    "explanation": "CSRF attacks forge requests from authenticated users. CSRF tokens ensure form submissions originate from your site.",
-    "fixSteps": [
-      "Add a hidden CSRF token field to all POST forms.",
-      "Validate the token on the server for every form submission.",
-      "Use the SameSite cookie attribute as additional protection."
-    ],
-    "codeExamples": [
-      {
-        "label": "CSRF token",
-        "language": "html",
-        "code": "<form method=\"POST\" action=\"/submit\">\n  <input type=\"hidden\" name=\"csrf_token\" value=\"{{token}}\" />\n</form>"
-      }
-    ],
-    "_idx": 45,
-    "references": [
-      "https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html",
-      "https://cwe.mitre.org/data/definitions/352.html",
-      "https://owasp.org/Top10/A01_2021-Broken_Access_Control/"
-    ],
-    "cwe": "CWE-352",
-    "owasp": "A01:2021"
-  },
-  {
     "id": "form-action-tel-scheme",
     "type": "body-pattern",
     "title": "Form action uses tel: scheme",
@@ -4167,5 +4136,42 @@
     ],
     "cwe": "CWE-540",
     "owasp": "A05:2021"
+  },
+  {
+    "id": "page-form-missing-csrf-token",
+    "type": "dom-structure",
+    "title": "State-changing form has no visible anti-CSRF token",
+    "category": "content",
+    "severity": "medium",
+    "description": "A form that submits with POST, PUT, PATCH or DELETE has no hidden field that looks like a CSRF token, on a page that sets a session cookie a cross-site request would carry, or on a form with a password field.",
+    "evidence": "State-changing form without a visible CSRF token field, where a forged cross-site request would carry the visitor's session.",
+    "riskImpact": "Without a token the server must rely on another mechanism (SameSite cookies, a custom header or an Origin check) to refuse cross-site submissions. If it does not, an attacker's page can submit the form on a logged-in visitor's behalf to change an email address or password, or sign a visitor into the attacker's account.",
+    "explanation": "A missing token only matters when a forged request would carry something that authenticates the victim. The check therefore skips forms that post to another origin, forms that carry a token under any common name (csrf, sesskey, form_key, _wpnonce, __RequestVerificationToken and similar), and pages whose session cookies are all SameSite=Lax or Strict. It fires when a session-like cookie has SameSite=None or no SameSite attribute (medium), or when the form has a password field (low). Anonymous forms such as a cart, a locale picker or a newsletter box do not fire. It is a heuristic: it sees the rendered HTML, not the server-side validation, so a site that verifies a custom header may trigger it without being vulnerable. It replaces three older checks that reported the same fact (cookie-no-csrf-token, vibe-missing-csrf and sensitive-form-no-csrf), so one problem is one finding.",
+    "fixSteps": [
+      "Include a per-session anti-CSRF token as a hidden form field and validate it server-side on every state-changing request.",
+      "Set SameSite=Lax or Strict on the session cookie, which stops most cross-site POSTs by itself.",
+      "For JSON APIs, require a custom header or an application/json content type that a cross-site form cannot send.",
+      "If protection is enforced another way (double-submit cookie, custom header, Origin check), confirm it covers this form and disregard the finding."
+    ],
+    "codeExamples": [
+      {
+        "label": "Hidden CSRF token in a form",
+        "language": "html",
+        "code": "<form method=\"POST\" action=\"/account/email\">\n  <input type=\"hidden\" name=\"csrf_token\" value=\"{{token}}\" />\n  <input type=\"email\" name=\"email\" />\n</form>"
+      },
+      {
+        "label": "Session cookie that a cross-site POST does not carry",
+        "language": "http",
+        "code": "Set-Cookie: session=<value>; Secure; HttpOnly; SameSite=Lax; Path=/"
+      }
+    ],
+    "references": [
+      "https://owasp.org/www-community/attacks/csrf",
+      "https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html",
+      "https://cwe.mitre.org/data/definitions/352.html"
+    ],
+    "cwe": "CWE-352",
+    "owasp": "A01:2021",
+    "seoDescription": "A POST form has no CSRF token, and a forged cross-site request would carry the visitor's session. How the check decides, and the fix."
   }
 ]

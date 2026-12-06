@@ -32,7 +32,6 @@ import { leadingHost, loadsFrom, urlRefs, type HostRule } from "./_url-hosts";
 import {
   hasTagWith,
   htmlComments,
-  openingTagOf,
   openTagsAt,
   stripTagElements,
   tagElementContents,
@@ -375,38 +374,6 @@ const rawDetectors: Record<string, DetectFn> = {
         `${pluralize(thirdParty, "form")} submitting to a third-party domain`,
       );
     return parts.length > 0 ? `Found ${parts.join(" and ")}.` : null;
-  },
-
-  "sensitive-form-no-csrf": (_url, _headers, body) => {
-    const postForms = tagElements(body, "form").filter((f) =>
-      /method=["']post["']/i.test(openingTagOf(f)),
-    );
-    // Forms that submit to a different origin (newsletter signups via
-    // Mailchimp/HubSpot/Typeform, search widgets, etc.) aren't protected by
-    // *your* CSRF tokens anyway -- your backend never receives the
-    // submission, so there's nothing for a same-site token to guard here.
-    // This is already covered separately by open-form-action; without this
-    // filter, every third-party-hosted marketing form on an otherwise
-    // ordinary site double-fires as a "vulnerability".
-    const sameOriginForms = postForms.filter((f) => {
-      const action = f.match(/action\s*=\s*["']([^"']*)["']/i)?.[1];
-      if (!action) return true;
-      return !/^(?:https?:)?\/\//i.test(action);
-    });
-    const noCsrf = sameOriginForms.filter(
-      (f) =>
-        !/name=["'][^"']*(?:csrf|token|nonce|_token|authenticity_token)[^"']*["']/i.test(
-          f,
-        ),
-    );
-    const isFramework =
-      body.includes("__NEXT_DATA__") ||
-      body.includes("_next/") ||
-      body.includes("__nuxt");
-    if (isFramework) return null;
-    return noCsrf.length > 0
-      ? `Found ${pluralize(noCsrf.length, "POST form")} without CSRF token fields.`
-      : null;
   },
 
   "form-method-get-sensitive": (_url, _headers, body) => {
