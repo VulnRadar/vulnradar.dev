@@ -390,6 +390,9 @@ export async function POST(request: Request) {
       // never seen by either pass.
       treeTruncated: tree.truncated,
       aiReviewSkipped: aiResult.noEndpoint,
+      // The skip above was the user's saved AI key failing to decrypt, which
+      // only they can fix, rather than no provider existing at all.
+      aiReviewKeyUnreadable: aiResult.keyUnreadable === true,
       // True when the account has AI switched off, so no file was sent to a
       // model and nothing was reserved or charged.
       aiReviewDisabled: aiDisabled,

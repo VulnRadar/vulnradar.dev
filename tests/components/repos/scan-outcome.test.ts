@@ -173,6 +173,18 @@ describe("aiReviewNotice", () => {
     expect(aiReviewStatValue(o, n)).toBe("Skipped");
   });
 
+  it("says the saved key could not be read rather than that no provider exists", () => {
+    const o = outcome({
+      aiReviewSkipped: true,
+      aiReviewKeyUnreadable: true,
+      ...coverage(0, 0),
+    });
+    const n = aiReviewNotice(o);
+    expect(n?.kind).toBe("skipped");
+    expect(text(n)).toMatch(/saved AI key could not be read/);
+    expect(text(n)).not.toMatch(/No AI provider is configured/);
+  });
+
   it("still warns when an older server only says it stopped at the budget", () => {
     const o = outcome({
       aiReviewStoppedAtBudget: true,

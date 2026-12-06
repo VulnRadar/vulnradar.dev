@@ -943,6 +943,7 @@ describe("POST /api/v3/scan/github - coverage is stored with the scan (owner dec
       filesSkippedByRules: json.filesSkippedByRules,
       treeTruncated: json.treeTruncated,
       aiReviewSkipped: json.aiReviewSkipped,
+      aiReviewKeyUnreadable: false,
       aiReviewDisabled: false,
       aiReviewStoppedAtBudget: json.aiReviewStoppedAtBudget,
       aiReviewStoppedAtRunCap: json.aiReviewStoppedAtRunCap,

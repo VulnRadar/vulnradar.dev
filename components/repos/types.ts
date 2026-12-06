@@ -40,6 +40,9 @@ export interface GithubScanOutcome {
   treeTruncated: boolean;
   aiTokensUsed: number;
   aiReviewSkipped: boolean;
+  /** The skip was the user's saved AI key failing to decrypt. False from a
+   *  server that predates the field. */
+  aiReviewKeyUnreadable: boolean;
   /** AI is switched off in the account's settings, so no file was sent to a
    *  model. False from a server that predates the field. */
   aiReviewDisabled: boolean;
