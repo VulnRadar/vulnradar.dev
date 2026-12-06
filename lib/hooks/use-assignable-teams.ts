@@ -36,12 +36,14 @@ export interface AssignableTeamsResult {
 const NO_TEAMS: TeamOption[] = [];
 
 /**
- * How long one answer from GET /api/v3/teams is reused. Every scan result view
- * asks for the caller's teams once its menu opens, so browsing ten scans used
- * to be ten identical requests; a minute covers that and a team created in the
- * meantime shows up on the next look. shortcut: a plain time limit, not
- * invalidated by a team change made in this tab; add one if teams are ever
- * edited from a surface that stays mounted beside a result.
+ * How long one answer from GET /api/v3/teams is reused by a caller that asks
+ * for `share`. Every scan result view asks for the caller's teams once its menu
+ * opens, so browsing ten scans used to be ten identical requests; a minute
+ * covers that. Only that caller shares: the team pickers in the profile tabs
+ * ask fresh each time they mount, so a team created or joined on /teams a
+ * moment ago is in them. shortcut: a plain time limit, not invalidated by a
+ * team change made in this tab; add one if teams are ever edited from a
+ * surface that stays mounted beside a result.
  */
 const TEAMS_TTL_MS = 60_000;
 
@@ -52,10 +54,23 @@ export function resetAssignableTeamsCache(): void {
   cached = null;
 }
 
-function loadTeams(): Promise<TeamOption[]> {
-  if (cached && Date.now() - cached.at < TEAMS_TTL_MS) return cached.teams;
+function loadTeams(share: boolean): Promise<TeamOption[]> {
+  if (share && cached && Date.now() - cached.at < TEAMS_TTL_MS) {
+    return cached.teams;
+  }
+  const forget = () => {
+    if (cached?.teams === teams) cached = null;
+  };
   const teams: Promise<TeamOption[]> = fetch(API.TEAMS)
-    .then((res) => (res.ok ? res.json() : { teams: [] }))
+    .then((res) => {
+      // A 403 or 500 is not "no teams": it is not remembered, so the next look
+      // asks again instead of hiding the team control for a minute.
+      if (!res.ok) {
+        forget();
+        return { teams: [] };
+      }
+      return res.json();
+    })
     .then((data: { teams?: (TeamOption & { member_count?: number })[] }) =>
       (data.teams ?? []).map((team) => ({
         id: team.id,
@@ -66,10 +81,10 @@ function loadTeams(): Promise<TeamOption[]> {
     )
     .catch(() => {
       // A failed load is not remembered, so the next look asks again.
-      if (cached?.teams === teams) cached = null;
+      forget();
       return NO_TEAMS;
     });
-  cached = { at: Date.now(), teams };
+  if (share) cached = { at: Date.now(), teams };
   return teams;
 }
 
@@ -85,24 +100,26 @@ function loadTeams(): Promise<TeamOption[]> {
  * Nothing is requested when FEATURE_TEAMS is off, because every /api/v3/teams
  * route answers 403 in that case and the answer is already known. `enabled`
  * lets a caller hold the request until the answer is wanted (the scan actions
- * menu asks when it is first opened, not when a result renders).
+ * menu asks when it is first opened, not when a result renders). `share`
+ * reuses one answer for a minute across callers (see TEAMS_TTL_MS).
  */
 export function useAssignableTeams({
   enabled = true,
-}: { enabled?: boolean } = {}): AssignableTeamsResult {
+  share = false,
+}: { enabled?: boolean; share?: boolean } = {}): AssignableTeamsResult {
   const { featureTeams, loaded: configLoaded } = useClientConfig();
   const [teams, setTeams] = useState<TeamOption[] | null>(null);
 
   useEffect(() => {
     if (!enabled || !configLoaded || !featureTeams) return;
     let cancelled = false;
-    loadTeams().then((answer) => {
+    loadTeams(share).then((answer) => {
       if (!cancelled) setTeams(answer);
     });
     return () => {
       cancelled = true;
     };
-  }, [enabled, configLoaded, featureTeams]);
+  }, [enabled, share, configLoaded, featureTeams]);
 
   return useMemo(() => {
     const all = teams ?? NO_TEAMS;

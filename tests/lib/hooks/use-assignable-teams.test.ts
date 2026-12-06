@@ -73,23 +73,47 @@ describe("useAssignableTeams", () => {
   });
 
   it("shares one request across two callers, such as two scans' menus", async () => {
+    const first = renderHook(() => useAssignableTeams({ share: true }));
+    await waitFor(() => expect(first.result.current.loaded).toBe(true));
+    first.unmount();
+
+    const second = renderHook(() => useAssignableTeams({ share: true }));
+    await waitFor(() => expect(second.result.current.loaded).toBe(true));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks fresh on every mount unless a caller opts in to sharing", async () => {
     const first = renderHook(() => useAssignableTeams());
     await waitFor(() => expect(first.result.current.loaded).toBe(true));
     first.unmount();
 
     const second = renderHook(() => useAssignableTeams());
     await waitFor(() => expect(second.result.current.loaded).toBe(true));
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not remember a refused answer as 'no teams'", async () => {
+    fetchMock.mockResolvedValueOnce(new Response("{}", { status: 500 }));
+    const first = renderHook(() => useAssignableTeams({ share: true }));
+    await waitFor(() => expect(first.result.current.loaded).toBe(true));
+    expect(first.result.current.assignable).toEqual([]);
+    first.unmount();
+
+    const second = renderHook(() => useAssignableTeams({ share: true }));
+    await waitFor(() =>
+      expect(second.result.current.assignable).toHaveLength(1),
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it("asks again once the shared answer is a minute old", async () => {
-    const first = renderHook(() => useAssignableTeams());
+    const first = renderHook(() => useAssignableTeams({ share: true }));
     await waitFor(() => expect(first.result.current.loaded).toBe(true));
     first.unmount();
 
     const realNow = Date.now();
     vi.spyOn(Date, "now").mockReturnValue(realNow + 61_000);
-    const second = renderHook(() => useAssignableTeams());
+    const second = renderHook(() => useAssignableTeams({ share: true }));
     await waitFor(() => expect(second.result.current.loaded).toBe(true));
     expect(fetchMock).toHaveBeenCalledTimes(2);
     vi.restoreAllMocks();

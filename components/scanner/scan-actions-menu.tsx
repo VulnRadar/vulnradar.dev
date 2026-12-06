@@ -348,6 +348,7 @@ export function ScanActionsMenu({
   // team change from anyone else.
   const assignableTeams = useAssignableTeams({
     enabled: menuOpened && Boolean(scanId) && Boolean(isOwner),
+    share: true,
   }).assignable;
   /** Every team this scan is shared with. It was a single id until scans got
    *  a team SET: one scan can now sit in several teams at once, so picking a
