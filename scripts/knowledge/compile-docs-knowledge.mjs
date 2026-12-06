@@ -8,63 +8,74 @@
 // the result on every chat request.
 //
 // What we extract (per page):
-//   - DocsHero badge / title / description
+//   - DocsHero title / description
 //   - All DocsSection ids and titles (the page's TOC)
 //   - All CodeBlock blocks (inline + template-literal forms)
-//   - All DocsCallout blocks (variant + title + body)
+//   - All DocsCallout blocks (variant + title + body, code blocks inside kept)
 //   - All DocsCodeTabs blocks (each tab: label + language + code)
-//   - The typed endpoints: Endpoint[] array (API + Webhooks pages)
+//   - The typed endpoints: Endpoint[] array (API + Webhooks pages), with each
+//     endpoint's parameters, notes and error codes
 //   - The platformFeatures / apiCategories / etc. Feature[] arrays
-//   - All DocsTable headers + rows
+//   - All DocsTable captions, headers and rows. A table written out in the page
+//     is read from source; a table built at render time comes from the snapshot
+//     docs-generated-tables.json, and a table that is neither fails the build
 //   - H3 and H4 headings (for "Step N:" structure)
-//   - Paragraph text (cleaned of JSX noise)
+//   - Paragraph text (cleaned of JSX noise), none dropped
+//   - One "Settings: <group>" section per group of lib/config/registry.ts
+//
+// Page names, their order and the page-count floor come from DOCS_NAV in
+// components/docs/docs-nav.ts, the same registry that drives the sidebar.
+//
+// Also writes public/docs-search-index.json for the docs search box: one record
+// per page and per table-of-contents anchor, with a line or two of its text.
 //
 // Run: `node scripts/knowledge/compile-docs-knowledge.mjs`
 // Auto-run: hooked as prebuild + predev in package.json.
 
-import { readdirSync, readFileSync, statSync, existsSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve as pathResolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+import {
+  evaluate,
+  fence,
+  createResolver,
+  findElements,
+  JsxText,
+  leftoverTokens,
+  readAttributes,
+  readDeclarations,
+  scanBalanced,
+  stripJsx,
+} from "./docs-source.mjs";
+import {
+  checkTables,
+  extractDocsTables,
+  loadTableSnapshot,
+  renderTable,
+} from "./docs-tables.mjs";
 import { replaceOutput } from "./replace-output.mjs";
+import { renderSettings } from "./settings-reader.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = pathResolve(__dirname, "..", "..");
-const DOCS_DIR = join(ROOT, "app", "docs");
 const OUTPUT = join(ROOT, "lib", "ai", "docs-knowledge.md");
+const SEARCH_INDEX_OUTPUT = join(ROOT, "public", "docs-search-index.json");
+const TABLE_SNAPSHOT = join(__dirname, "docs-generated-tables.json");
 
-// Floor assertion. The compilers used to shrink silently: a renamed or broken
-// docs page just disappeared from the output, the build stayed green, and the
-// assistant answered about that page from nothing. A hard floor turns that into
-// a failed build. Raise this when a page is added; only lower it deliberately.
-const MIN_DOC_PAGES = 20;
+/**
+ * Tables left out of the knowledge file on purpose, as "<route>|<caption>".
+ * A table lands here only with a reason next to it.
+ */
+const UNEXTRACTED_TABLES = new Set([
+  // One table per settings group, mapped from the registry. The knowledge file
+  // carries the same facts as the "Settings: <group>" sections, read from
+  // lib/config/registry.ts, so a table of them would say everything twice.
+  "/docs/config|${group} settings",
+]);
 
-const PAGE_LABELS = {
-  "/docs": "Overview",
-  "/docs/api": "API Reference",
-  "/docs/api/playground": "API Playground",
-  "/docs/architecture": "Architecture",
-  "/docs/config": "Configuration",
-  "/docs/developers": "Developers",
-  "/docs/extension": "Browser Extension",
-  "/docs/rate-limits": "Rate Limits",
-  "/docs/self-hosting": "Self-Hosting",
-  "/docs/setup": "Setup",
-  "/docs/webhooks": "Webhooks",
-};
-
-const PAGE_ORDER = [
-  "/docs",
-  "/docs/setup",
-  "/docs/extension",
-  "/docs/self-hosting",
-  "/docs/config",
-  "/docs/api",
-  "/docs/api/playground",
-  "/docs/webhooks",
-  "/docs/rate-limits",
-  "/docs/architecture",
-  "/docs/developers",
-];
+/** The route the settings sections hang off. */
+const SETTINGS_ROUTE = "/docs/config";
 
 /**
  * Walk app/docs for every page.tsx at any depth. This used to read one
@@ -72,13 +83,11 @@ const PAGE_ORDER = [
  * 19 of the 20 docs pages were compiled and the assistant knew nothing about
  * the playground. Any future nested route is now picked up automatically.
  */
-function listDocPages(dir = DOCS_DIR, route = "/docs") {
+export function listDocPages(dir, route = "/docs") {
   if (!existsSync(dir)) return [];
   const pages = [];
   const page = join(dir, "page.tsx");
-  if (existsSync(page)) {
-    pages.push({ slug: route.replace(/^\/docs\/?/, ""), path: page, route });
-  }
+  if (existsSync(page)) pages.push({ path: page, route });
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     if (!entry.isDirectory()) continue;
     pages.push(
@@ -89,66 +98,63 @@ function listDocPages(dir = DOCS_DIR, route = "/docs") {
 }
 
 /**
- * The labels behind <DocsUiPath to="...">, read from the table the component
- * renders. Removed as an ordinary tag, a sentence naming a click path reads
- * "create a key under ." and the assistant loses the one fact it was for.
+ * The docs registry, flattened in reading order, with each page's section
+ * and audience. Read from components/docs/docs-nav.ts so this file never keeps
+ * a second list of pages: it used to, and the pages added after it was written
+ * were titled by their folder name ("## account-security") and sorted last.
  */
-const UI_PATH_LABELS = new Map(
-  [
-    ...readFileSync(join(ROOT, "lib", "docs", "ui-paths.ts"), "utf8").matchAll(
-      /"([\w.]+)":\s*\{\s*segments:\s*\[([^\]]*)\]/g,
-    ),
-  ].map(([, key, segments]) => [
-    key,
-    [...segments.matchAll(/"([^"]+)"/g)].map(([, label]) => label).join(" > "),
-  ]),
-);
-
-function stripJsx(s) {
-  s = s.replace(
-    /<DocsUiPath\s+to="([^"]+)"\s*\/>/g,
-    (_, key) => UI_PATH_LABELS.get(key) ?? "",
+export function readDocsNav(root, resolver = createResolver(root)) {
+  const src = readFileSync(
+    join(root, "components", "docs", "docs-nav.ts"),
+    "utf8",
   );
-  // Loop until stable: a single pass over /<[^>]+>/g can reassemble a tag
-  // from a nested/malformed sequence like "<scr<script>ipt>" (the classic
-  // incomplete-multi-character-sanitization bypass). Repeating the replace
-  // until it stops changing the string removes that gap.
-  let prev;
-  do {
-    prev = s;
-    s = s.replace(/<[^>]+>/g, "");
-  } while (s !== prev);
-  return (
-    s
-      .replace(/&lt;/g, "<")
-      .replace(/&gt;/g, ">")
-      .replace(/&quot;/g, '"')
-      .replace(/&apos;/g, "'")
-      // Numeric entities: the docs pages use &#123;/&#125; to render literal
-      // braces in JSX. Left undecoded they reached the AI knowledge file raw
-      // and ate part of the callout budget. Decoded before &amp; for the same
-      // double-unescaping reason noted below.
-      .replace(/&#(\d+);/g, (_, code) => String.fromCharCode(Number(code)))
-      // &amp; must decode last: decoding it before &lt;/&gt;/etc. would turn an
-      // input like "&amp;lt;" into "&lt;" and then into "<" (double-unescaping).
-      .replace(/&amp;/g, "&")
-      // JSX's whitespace literal. 64 of these survived into the compiled
-      // knowledge as raw {" "} tokens.
-      .replace(/\{\s*"\s*"\s*\}/g, " ")
-      .replace(/\{\s*\/\*[^*]*\*\/\s*\}/g, " ")
-      .replace(/\{`/g, "")
-      .replace(/`\}/g, "")
-      .replace(/\$\{[^}]+\}/g, "")
-      .replace(/`/g, "")
-      .replace(/\\n/g, "\n")
-      .replace(/\\\\/g, "\\")
-      .replace(/^\s*[})]+\s*$/gm, "")
-      .replace(/^\s*[({]+\s*$/gm, "")
-      .replace(/[ \t]+/g, " ")
-      .replace(/\n[ \t]+/g, "\n")
-      .replace(/[ \t]+\n/g, "\n")
-      .replace(/\n{3,}/g, "\n\n")
-      .trim()
+  const marker = /export const DOCS_NAV: NavSection\[\] = \[/.exec(src);
+  if (!marker)
+    throw new Error("DOCS_NAV not found in components/docs/docs-nav.ts");
+  const open = marker.index + marker[0].length - 1;
+  const close = scanBalanced(src, open);
+  const sections = evaluate(
+    src.slice(open, close + 1),
+    resolver.scopeFor(join(root, "components", "docs", "docs-nav.ts")),
+  );
+  if (!Array.isArray(sections)) throw new Error("DOCS_NAV could not be read");
+
+  const pages = [];
+  const visit = (items, section) => {
+    for (const item of items ?? []) {
+      pages.push({
+        href: item.href,
+        label: item.label,
+        summary: item.summary,
+        section: section.title,
+        audience: section.audience,
+        toc: item.toc,
+      });
+      visit(item.children, section);
+    }
+  };
+  for (const section of sections) visit(section.items, section);
+  for (const page of pages) {
+    if (typeof page.href !== "string" || typeof page.label !== "string") {
+      throw new Error(
+        `DOCS_NAV has an entry with no href or label: ${JSON.stringify(page)}`,
+      );
+    }
+  }
+  return pages;
+}
+
+export function uiPathLabels(root) {
+  const src = readFileSync(join(root, "lib", "docs", "ui-paths.ts"), "utf8");
+  return new Map(
+    [...src.matchAll(/"([\w.]+)":\s*\{\s*segments:\s*\[([^\]]*)\]/g)].map(
+      ([, key, segments]) => [
+        key,
+        [...segments.matchAll(/"([^"]+)"/g)]
+          .map(([, label]) => label)
+          .join(" > "),
+      ],
+    ),
   );
 }
 
@@ -175,101 +181,107 @@ function clampCallout(text) {
     : `${cut.trimEnd()}...`;
 }
 
-function extractArrayOfObjects(source, varName) {
-  const startRe = new RegExp(
-    `(?:const|let|var)\\s+${varName}(?::\\s*[A-Za-z_<>\\[\\], ]+)?\\s*=\\s*\\[`,
-  );
-  const startMatch = source.match(startRe);
-  if (!startMatch) return [];
-  let i = startMatch.index + startMatch[0].length;
-  let depth = 1;
-  const start = i;
-  while (i < source.length && depth > 0) {
-    const ch = source[i];
-    if (ch === "[") depth++;
-    else if (ch === "]") depth--;
-    if (depth === 0) break;
-    i++;
-  }
-  if (depth !== 0) return [];
-  const arrSource = source.slice(start, i);
+/** Paragraphs shorter than this are labels and captions, not something to answer from. */
+const MIN_PARAGRAPH_CHARS = 31;
 
-  const items = [];
-  let d = 0;
-  let objStart = -1;
-  for (let j = 0; j < arrSource.length; j++) {
-    const c = arrSource[j];
-    if (c === "{") {
-      if (d === 0) objStart = j;
-      d++;
-    } else if (c === "}") {
-      d--;
-      if (d === 0 && objStart !== -1) {
-        const objSource = arrSource.slice(objStart, j + 1);
-        items.push(parseObjectLiteral(objSource));
-        objStart = -1;
-      }
-    }
-  }
-  return items;
-}
+/** A bullet longer than this is split at a sentence boundary. */
+const MAX_BULLET_CHARS = 600;
 
-function parseObjectLiteral(objSource) {
-  const out = {};
-  const propRe =
-    /(\w+):\s*("([^"\\]|\\.)*"|'([^'\\]|\\.)*'|`([^`\\]|\\.)*`|\[[\s\S]*?\]|\{[\s\S]*?\}|true|false|null|-?\d+(\.\d+)?)/g;
-  let m;
-  while ((m = propRe.exec(objSource)) !== null) {
-    const key = m[1];
-    let value = m[2];
-    if (value.startsWith("`") && value.endsWith("`")) {
-      value = value
-        .slice(1, -1)
-        .replace(/\\n/g, "\n")
-        .replace(/\\"/g, '"')
-        .replace(/\\\\/g, "\\");
-    } else if (value.startsWith('"') || value.startsWith("'")) {
-      value = value.slice(1, -1);
-    } else if (value.startsWith("[")) {
-      value = "[array]";
-    } else if (value.startsWith("{")) {
-      value = "{object}";
-    } else if (value === "true" || value === "false" || value === "null") {
-      value = JSON.parse(value);
-    } else if (!isNaN(Number(value))) {
-      value = Number(value);
-    }
-    out[key] = value;
+/**
+ * One paragraph as bullets of at most MAX_BULLET_CHARS, cut only between
+ * sentences. This used to drop any paragraph of 600 characters or more, which
+ * is how 8 of the CLI page's 18 paragraphs never reached the assistant. A
+ * single sentence longer than the limit stays whole: cutting inside it would
+ * produce the truncated fragment this exists to avoid.
+ */
+export function splitParagraph(text, max = MAX_BULLET_CHARS) {
+  if (text.length <= max) return [text];
+  const sentences = text.split(/(?<=[.!?])\s+(?=[A-Z0-9"'`(])/);
+  const out = [];
+  let current = "";
+  for (const sentence of sentences) {
+    if (current && current.length + 1 + sentence.length > max) {
+      out.push(current);
+      current = sentence;
+    } else current = current ? `${current} ${sentence}` : sentence;
   }
+  if (current) out.push(current);
   return out;
 }
 
-function extractArrayOfStrings(source, varName) {
-  const startRe = new RegExp(
-    `(?:const|let|var)\\s+${varName}(?::\\s*string\\[\\])?\\s*=\\s*\\[`,
-  );
-  const m = source.match(startRe);
-  if (!m) return [];
-  const tail = source.slice(m.index + m[0].length);
-  const end = tail.indexOf("];");
-  if (end === -1) return [];
-  return [...tail.slice(0, end).matchAll(/"((?:[^"\\]|\\.)*)"/g)].map((x) =>
-    x[1].replace(/\\"/g, '"'),
-  );
+function textOf(value, ctx) {
+  if (value instanceof JsxText) return stripJsx(value.source, ctx);
+  if (typeof value === "string") return value;
+  if (typeof value === "number") return String(value);
+  return "";
 }
 
-function extractEndpoints(source) {
-  const items = extractArrayOfObjects(source, "endpoints");
-  return items.filter(
-    (e) => e && typeof e === "object" && (e.method || e.path || e.title),
-  );
+const FEATURE_ARRAYS = [
+  "platformFeatures",
+  "apiCategories",
+  "webhookFeatures",
+  "rateLimitTiers",
+  "architectureLayers",
+  "developerTools",
+  "configCategories",
+  "selfHostingPaths",
+  "selfHostingOptions",
+];
+
+const STRING_ARRAYS = [
+  "principles",
+  "rules",
+  "requirements",
+  "considerations",
+  "commonTasks",
+];
+
+function normaliseParams(list, ctx) {
+  if (!Array.isArray(list)) return [];
+  return list
+    .filter((p) => p && typeof p === "object" && typeof p.name === "string")
+    .map((p) => ({
+      name: p.name,
+      type: textOf(p.type, ctx),
+      required: p.required === true,
+      default: p.default === undefined ? undefined : textOf(p.default, ctx),
+      description: textOf(p.description, ctx),
+    }));
 }
 
-function extractGenericFeatureArray(source, name) {
-  return extractArrayOfObjects(source, name);
+function normaliseEndpoint(e, ctx) {
+  const notes = (Array.isArray(e.notes) ? e.notes : [])
+    .map((n) =>
+      n && typeof n === "object" && !(n instanceof JsxText)
+        ? textOf(n.body, ctx)
+        : textOf(n, ctx),
+    )
+    .filter(Boolean);
+  const errors = (Array.isArray(e.errors) ? e.errors : [])
+    .filter((er) => er && typeof er === "object")
+    .map((er) => ({ code: er.code, description: textOf(er.description, ctx) }));
+  return {
+    method: textOf(e.method, ctx),
+    path: textOf(e.path, ctx),
+    title: textOf(e.title, ctx),
+    id: textOf(e.id, ctx),
+    description: textOf(e.description, ctx),
+    auth:
+      e.auth instanceof JsxText || typeof e.auth === "string"
+        ? textOf(e.auth, ctx)
+        : e.auth === true,
+    requestBody: typeof e.requestBody === "string" ? e.requestBody : undefined,
+    responseExample:
+      typeof e.responseExample === "string" ? e.responseExample : undefined,
+    bodyParams: normaliseParams(e.bodyParams, ctx),
+    pathParams: normaliseParams(e.pathParams, ctx),
+    queryParams: normaliseParams(e.queryParams, ctx),
+    notes,
+    errors,
+  };
 }
 
-function extractFromPage(source) {
+export function extractFromPage(source, ctx, tableSnapshot) {
   const out = {
     hero: null,
     sections: [],
@@ -281,178 +293,162 @@ function extractFromPage(source) {
     endpoints: [],
     featureArrays: {},
     arrays: {},
+    tables: { literal: [], generated: [] },
+    problems: [],
   };
+  const lenient = { ...ctx, placeholder: "<value>" };
+  const decls = readDeclarations(source, { exported: false });
+  const declared = (name) =>
+    decls.has(name) ? evaluate(decls.get(name), lenient) : undefined;
 
-  const heroSimple = source.match(
-    /<DocsHero[\s\S]*?title="([^"]+)"[\s\S]*?description="([^"]+)"[\s\S]*?\/>/,
-  );
-  if (heroSimple) {
-    out.hero = { title: heroSimple[1], description: heroSimple[2] };
-  } else {
-    const heroTL = source.match(
-      /<DocsHero[\s\S]*?title=\{`([^`]+)`\}[\s\S]*?description=\{`([\s\S]+?)`\}[\s\S]*?\/>/,
-    );
-    if (heroTL) {
-      out.hero = { title: heroTL[1], description: heroTL[2] };
-    } else {
-      const heroMix = source.match(
-        /<DocsHero[\s\S]*?title=\{`([^`]+)`\}[\s\S]*?description="([^"]+)"[\s\S]*?\/>/,
-      );
-      if (heroMix) {
-        out.hero = { title: heroMix[1], description: heroMix[2] };
-      }
+  const hero = findElements(source, "DocsHero")[0];
+  if (hero) {
+    const a = readAttributes(hero.attrs, ctx);
+    if (typeof a.title === "string") {
+      out.hero = {
+        title: a.title,
+        description: typeof a.description === "string" ? a.description : "",
+      };
     }
   }
 
-  const sectionRe =
-    /<DocsSection[^>]*?id="([^"]+)"[^>]*?title="([^"]+)"[^>]*?>/g;
-  let m;
-  while ((m = sectionRe.exec(source)) !== null) {
-    out.sections.push({ id: m[1], title: m[2] });
-  }
-  const sectionTLRe =
-    /<DocsSection[^>]*?id="([^"]+)"[^>]*?title=\{`([^`]+)`\}[^>]*?>/g;
-  while ((m = sectionTLRe.exec(source)) !== null) {
-    out.sections.push({ id: m[1], title: m[2] });
+  for (const el of findElements(source, "DocsSection")) {
+    const a = readAttributes(el.attrs, ctx);
+    if (typeof a.id === "string") {
+      out.sections.push({
+        id: a.id,
+        title: typeof a.title === "string" ? a.title : a.id,
+        body: el.body,
+      });
+    }
   }
 
-  const calloutRe =
-    /<DocsCallout[^>]*?variant="([^"]+)"[^>]*?title="([^"]+)"[^>]*?>([\s\S]*?)<\/DocsCallout>/g;
-  while ((m = calloutRe.exec(source)) !== null) {
+  const calloutRanges = [];
+  for (const el of findElements(source, "DocsCallout")) {
+    calloutRanges.push([el.start, el.end]);
+    const a = readAttributes(el.attrs, ctx);
     out.callouts.push({
-      variant: m[1],
-      title: m[2],
-      body: clampCallout(stripJsx(m[3])),
+      variant: typeof a.variant === "string" ? a.variant : "info",
+      title: typeof a.title === "string" ? a.title : "Note",
+      body: clampCallout(stripJsx(el.body, ctx)),
     });
   }
-  const calloutNoVariantRe =
-    /<DocsCallout[^>]*?title="([^"]+)"[^>]*?>([\s\S]*?)<\/DocsCallout>/g;
-  while ((m = calloutNoVariantRe.exec(source)) !== null) {
-    if (!out.callouts.find((c) => c.title === m[1])) {
-      out.callouts.push({
-        variant: "info",
-        title: m[1],
-        body: clampCallout(stripJsx(m[2])),
-      });
-    }
-  }
 
-  const codeTabsRe =
-    /<DocsCodeTabs[^>]*?tabs=\{(\[[\s\S]*?\])\}[^>]*?(?:\/>|>)/g;
-  while ((m = codeTabsRe.exec(source)) !== null) {
-    const arr = m[1];
-    const tabs = [];
-    const tabRe =
-      /\{\s*id:\s*"([^"]+)"\s*,\s*label:\s*"([^"]+)"\s*,\s*language:\s*"([^"]+)"\s*,\s*code:\s*"([\s\S]+?)"\s*\}/g;
-    let tm;
-    while ((tm = tabRe.exec(arr)) !== null) {
-      tabs.push({
-        id: tm[1],
-        label: tm[2],
-        language: tm[3],
-        code: tm[4].replace(/\\n/g, "\n").replace(/\\"/g, '"'),
-      });
-    }
+  for (const el of findElements(source, "DocsCodeTabs")) {
+    const a = readAttributes(el.attrs, lenient);
+    const tabs = (Array.isArray(a.tabs) ? a.tabs : [])
+      .filter((t) => t && typeof t.code === "string")
+      .map((t) => ({
+        label: typeof t.label === "string" ? t.label : String(t.id ?? ""),
+        language: typeof t.language === "string" ? t.language : "text",
+        code: t.code,
+      }));
     if (tabs.length) out.codeTabs.push(tabs);
   }
 
-  const codeRe =
-    /<CodeBlock[^>]*?code=\{`([\s\S]+?)`\}[\s\S]*?language="([^"]+)"[^>]*?\/>/g;
-  while ((m = codeRe.exec(source)) !== null) {
-    out.codeBlocks.push({ code: m[1], language: m[2] });
-  }
-  const codeReInline =
-    /<CodeBlock[^>]*?code="([^"]+)"[^>]*?language="([^"]+)"[^>]*?\/>/g;
-  while ((m = codeReInline.exec(source)) !== null) {
-    out.codeBlocks.push({
-      code: m[1].replace(/\\n/g, "\n"),
-      language: m[2],
-    });
-  }
-  const codeReCodeOnly = /<CodeBlock[^>]*?code=\{`([\s\S]+?)`\}[^>]*?\/>/g;
-  while ((m = codeReCodeOnly.exec(source)) !== null) {
-    if (!out.codeBlocks.find((b) => b.code === m[1])) {
-      out.codeBlocks.push({ code: m[1], language: "text" });
+  for (const el of findElements(source, "CodeBlock")) {
+    if (calloutRanges.some(([from, to]) => el.start >= from && el.end <= to))
+      continue;
+    const a = readAttributes(el.attrs, lenient);
+    if (typeof a.code === "string") {
+      out.codeBlocks.push({
+        code: a.code,
+        language: typeof a.language === "string" ? a.language : "text",
+      });
     }
   }
 
-  const h3Re = /<h3[^>]*>([\s\S]*?)<\/h3>/g;
-  while ((m = h3Re.exec(source)) !== null) {
-    const t = stripJsx(m[1]);
-    if (t) out.headings.push(t);
+  const heading = new Set();
+  for (const tag of ["h3", "h4"]) {
+    for (const el of findElements(source, tag)) {
+      const t = stripJsx(el.body, ctx).replace(/\s+/g, " ");
+      if (t) heading.add(t);
+    }
   }
-  const h4Re = /<h4[^>]*>([\s\S]*?)<\/h4>/g;
-  while ((m = h4Re.exec(source)) !== null) {
-    const t = stripJsx(m[1]);
-    if (t) out.headings.push(t);
-  }
+  out.headings = [...heading];
 
-  const pRe = /<p[^>]*>([\s\S]*?)<\/p>/g;
-  while ((m = pRe.exec(source)) !== null) {
-    const t = stripJsx(m[1])
-      .replace(/\{[^}]*\}/g, "")
-      .replace(/\s+/g, " ")
-      .trim();
-    if (
-      t &&
-      t.length > 30 &&
-      t.length < 600 &&
-      !t.includes("{") &&
-      !/^[{<]/.test(t)
-    ) {
-      out.paragraphs.push(t);
+  const seen = new Set();
+  for (const el of findElements(source, "p")) {
+    const t = stripJsx(el.body, ctx).replace(/\s+/g, " ").trim();
+    if (t.length >= MIN_PARAGRAPH_CHARS && !/^[{<]/.test(t) && !seen.has(t)) {
+      seen.add(t);
+      out.paragraphs.push(...splitParagraph(t));
     }
   }
 
-  out.endpoints = extractEndpoints(source);
-
-  for (const name of [
-    "platformFeatures",
-    "apiCategories",
-    "webhookFeatures",
-    "rateLimitTiers",
-    "architectureLayers",
-    "developerTools",
-    "configCategories",
-    "selfHostingPaths",
-    "selfHostingOptions",
-  ]) {
-    const arr = extractGenericFeatureArray(source, name);
-    if (arr.length) out.featureArrays[name] = arr;
+  const endpointDecl = declared("endpoints");
+  if (Array.isArray(endpointDecl)) {
+    out.endpoints = endpointDecl
+      .filter(
+        (e) => e && typeof e === "object" && (e.method || e.path || e.title),
+      )
+      .map((e) => normaliseEndpoint(e, ctx));
   }
 
-  for (const name of [
-    "principles",
-    "rules",
-    "requirements",
-    "considerations",
-    "commonTasks",
-  ]) {
-    const arr = extractArrayOfStrings(source, name);
-    if (arr.length) out.arrays[name] = arr;
+  for (const name of FEATURE_ARRAYS) {
+    const arr = declared(name);
+    if (Array.isArray(arr) && arr.length) {
+      out.featureArrays[name] = arr
+        .filter((item) => item && typeof item === "object")
+        .map((item) => ({
+          title: textOf(item.title ?? item.name, ctx),
+          description: textOf(item.description ?? item.desc, ctx),
+        }));
+    }
   }
 
+  for (const name of STRING_ARRAYS) {
+    const arr = declared(name);
+    if (Array.isArray(arr)) {
+      const strings = arr.filter((s) => typeof s === "string");
+      if (strings.length) out.arrays[name] = strings;
+    }
+  }
+
+  out.tables = extractDocsTables(source, ctx);
+  out.problems.push(
+    ...checkTables(
+      ctx.route,
+      out.tables,
+      tableSnapshot.filter((t) => t.route === ctx.route),
+      UNEXTRACTED_TABLES,
+    ),
+  );
   return out;
 }
 
-function renderPage(route, extracted) {
-  const label = PAGE_LABELS[route] || route.replace("/docs/", "");
-  const lines = [];
-  lines.push(`## ${label}`);
-  lines.push(`Route: ${route}`);
+function renderParams(lines, title, params) {
+  if (!params.length) return;
+  lines.push(`- **${title}:**`);
+  for (const p of params) {
+    const extras = [
+      p.required ? "required" : null,
+      p.default !== undefined ? `default ${p.default}` : null,
+    ].filter(Boolean);
+    lines.push(
+      `  - \`${p.name}\` (${p.type})${extras.length ? ` ${extras.join(", ")}` : ""}: ${p.description}`,
+    );
+  }
   lines.push("");
+}
+
+export function renderPage(route, label, extracted, tableSnapshot) {
+  const lines = [`## ${label}`, `Route: ${route}`, ""];
 
   if (extracted.hero) {
-    lines.push(`# ${extracted.hero.title}`);
-    lines.push(extracted.hero.description);
+    // The hero's title is the page's own name on almost every page, and a second
+    // heading with the same text made the index list the page twice.
+    if (extracted.hero.title.toLowerCase() !== label.toLowerCase()) {
+      lines.push(`**${extracted.hero.title}**`);
+    }
+    if (extracted.hero.description) lines.push(extracted.hero.description);
     lines.push("");
   }
 
   if (extracted.sections.length) {
     lines.push("### Sections");
-    for (const s of extracted.sections) {
+    for (const s of extracted.sections)
       lines.push(`- **${s.title}** (\`#${s.id}\`)`);
-    }
     lines.push("");
   }
 
@@ -460,9 +456,21 @@ function renderPage(route, extracted) {
     lines.push("### Callouts");
     for (const c of extracted.callouts) {
       lines.push(`> **${c.variant.toUpperCase()}: ${c.title}**`);
-      if (c.body) lines.push(`> ${c.body}`);
+      for (const line of c.body.split("\n"))
+        lines.push(line ? `> ${line}` : ">");
       lines.push("");
     }
+  }
+
+  const tables = [
+    ...extracted.tables.literal,
+    ...tableSnapshot.filter((t) => t.route === route),
+  ];
+  if (tables.length) {
+    lines.push("### Tables");
+    tables.forEach((table, n) =>
+      lines.push(...renderTable(table, `${label} table ${n + 1}`)),
+    );
   }
 
   if (Object.keys(extracted.featureArrays).length) {
@@ -470,13 +478,12 @@ function renderPage(route, extracted) {
     for (const [name, arr] of Object.entries(extracted.featureArrays)) {
       lines.push(`#### ${name}`);
       for (const item of arr) {
-        const title = item.title || item.name || JSON.stringify(item);
-        const desc = item.description || item.desc || "";
-        if (desc) {
-          lines.push(`- **${title}**: ${desc.slice(0, 250)}`);
-        } else {
-          lines.push(`- ${title}`);
-        }
+        const title = item.title || "(untitled)";
+        lines.push(
+          item.description
+            ? `- **${title}**: ${item.description.slice(0, 250)}`
+            : `- ${title}`,
+        );
       }
       lines.push("");
     }
@@ -494,56 +501,31 @@ function renderPage(route, extracted) {
   if (extracted.endpoints.length) {
     lines.push("### Endpoints");
     for (const e of extracted.endpoints) {
-      const method = e.method || "?";
-      const path = e.path || "/";
-      const title = e.title || "";
-      const desc = e.description || "";
-      lines.push(`#### \`${method} ${path}\`: ${title}`);
-      if (desc) lines.push(desc);
+      lines.push(`#### \`${e.method || "?"} ${e.path || "/"}\`: ${e.title}`);
+      if (e.description) lines.push(e.description);
       lines.push("");
-      if (e.auth) lines.push(`- **Auth required:** yes`);
-      if (e.requestBody) {
-        lines.push("- **Request body:**");
-        lines.push("```json");
-        lines.push(e.requestBody);
-        lines.push("```");
-        lines.push("");
-      }
-      if (e.responseExample) {
-        lines.push("- **Response (200):**");
-        lines.push("```json");
-        lines.push(e.responseExample);
-        lines.push("```");
-        lines.push("");
-      }
-      if (Array.isArray(e.pathParams) && e.pathParams.length) {
-        lines.push("- **Path parameters:**");
-        for (const p of e.pathParams) {
-          lines.push(
-            `  - \`${p.name}\` (${p.type})${p.required ? " required" : ""}: ${p.description || ""}`,
-          );
-        }
-        lines.push("");
-      }
-      if (Array.isArray(e.queryParams) && e.queryParams.length) {
-        lines.push("- **Query parameters:**");
-        for (const p of e.queryParams) {
-          lines.push(
-            `  - \`${p.name}\` (${p.type})${p.required ? " required" : ""}: ${p.description || ""}`,
-          );
-        }
-        lines.push("");
-      }
-      if (Array.isArray(e.notes) && e.notes.length) {
+      if (e.auth === true) lines.push("- **Auth required:** yes");
+      else if (e.auth) lines.push(`- **Auth:** ${e.auth}`);
+      if (e.requestBody)
+        lines.push("- **Request body:**", fence("json", e.requestBody), "");
+      if (e.responseExample)
+        lines.push(
+          "- **Response (200):**",
+          fence("json", e.responseExample),
+          "",
+        );
+      renderParams(lines, "Path parameters", e.pathParams);
+      renderParams(lines, "Query parameters", e.queryParams);
+      renderParams(lines, "Body parameters", e.bodyParams);
+      if (e.notes.length) {
         lines.push("- **Notes:**");
         for (const n of e.notes) lines.push(`  - ${n}`);
         lines.push("");
       }
-      if (Array.isArray(e.errors) && e.errors.length) {
+      if (e.errors.length) {
         lines.push("- **Errors:**");
-        for (const er of e.errors) {
+        for (const er of e.errors)
           lines.push(`  - \`${er.code}\`: ${er.description}`);
-        }
         lines.push("");
       }
     }
@@ -552,13 +534,12 @@ function renderPage(route, extracted) {
   if (extracted.codeTabs.length) {
     lines.push("### Code tabs");
     for (const tabs of extracted.codeTabs) {
-      for (const t of tabs) {
-        lines.push(`**${t.label}** (${t.language}):`);
-        lines.push("```" + t.language);
-        lines.push(t.code);
-        lines.push("```");
-        lines.push("");
-      }
+      for (const t of tabs)
+        lines.push(
+          `**${t.label}** (${t.language}):`,
+          fence(t.language, t.code),
+          "",
+        );
     }
   }
 
@@ -570,47 +551,117 @@ function renderPage(route, extracted) {
 
   if (extracted.paragraphs.length) {
     lines.push("### Notes");
-    for (const p of extracted.paragraphs.slice(0, 10)) lines.push(`- ${p}`);
+    for (const p of extracted.paragraphs) lines.push(`- ${p}`);
     lines.push("");
   }
 
   if (extracted.codeBlocks.length) {
     lines.push("### Code examples");
-    for (const c of extracted.codeBlocks.slice(0, 8)) {
-      const cleaned = c.code
-        .replace(/\$\{[^}]+\}/g, "<value>")
-        .replace(/\\n/g, "\n");
-      lines.push("```" + c.language);
-      lines.push(cleaned);
-      lines.push("```");
-      lines.push("");
-    }
+    for (const c of extracted.codeBlocks.slice(0, 8))
+      lines.push(fence(c.language, c.code), "");
   }
 
-  return lines.join("\n");
+  return lines;
 }
 
-function build() {
-  const pages = listDocPages();
-  if (pages.length === 0) {
-    console.error("[compile-docs-knowledge] No docs pages found at", DOCS_DIR);
-    process.exit(1);
+const SEARCH_TEXT_CHARS = 280;
+
+function searchText(text) {
+  const flat = text
+    .replace(/```[\s\S]*?```/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (flat.length <= SEARCH_TEXT_CHARS) return flat;
+  const cut = flat.slice(0, SEARCH_TEXT_CHARS);
+  return `${cut.slice(0, cut.lastIndexOf(" "))}...`;
+}
+
+/** One record per page and per table-of-contents anchor, in the shape DocsSearch reads. */
+function searchRecords(navPage, extracted, ctx, toc) {
+  const base = {
+    page: navPage.label,
+    section: navPage.section,
+    audience: navPage.audience,
+  };
+  const records = [
+    {
+      ...base,
+      href: navPage.href,
+      text: searchText(
+        [navPage.summary, extracted.hero?.description]
+          .filter(Boolean)
+          .join(" "),
+      ),
+    },
+  ];
+  for (const entry of toc) {
+    const section = extracted.sections.find((s) => s.id === entry.id);
+    const endpoint = extracted.endpoints.find((e) => e.id === entry.id);
+    const text = section
+      ? searchText(stripJsx(section.body, ctx))
+      : endpoint
+        ? searchText(
+            `${endpoint.method} ${endpoint.path}. ${endpoint.description}`,
+          )
+        : "";
+    records.push({
+      ...base,
+      href: `${navPage.href}#${entry.id}`,
+      heading: entry.label,
+      ...(text ? { text } : {}),
+    });
   }
-  if (pages.length < MIN_DOC_PAGES) {
-    console.error(
-      `[compile-docs-knowledge] Found only ${pages.length} docs pages, expected at least ${MIN_DOC_PAGES}. A page was renamed, moved or deleted; fix it or lower MIN_DOC_PAGES deliberately.`,
-    );
-    process.exit(1);
-  }
-  // A route not in PAGE_ORDER sorts to the end rather than to the front:
-  // indexOf returns -1 for it, and -1 used to put every unlisted page ahead of
-  // the curated ordering.
-  const orderOf = (route) =>
-    PAGE_ORDER.indexOf(route) + 1 || Number.MAX_SAFE_INTEGER;
-  pages.sort(
-    (a, b) =>
-      orderOf(a.route) - orderOf(b.route) || a.route.localeCompare(b.route),
+  return records;
+}
+
+/**
+ * Compile every docs page. Pure: reads sources, returns the files' contents
+ * and the problems found, writes nothing, so a test can call it.
+ */
+export function compileDocs({
+  root = ROOT,
+  snapshotPath = TABLE_SNAPSHOT,
+} = {}) {
+  const resolver = createResolver(root);
+  const labels = uiPathLabels(root);
+  const nav = readDocsNav(root, resolver);
+  const snapshot = loadTableSnapshot(snapshotPath);
+  const problems = [];
+  const unresolved = new Map();
+
+  const onDisk = new Map(
+    listDocPages(join(root, "app", "docs")).map((p) => [p.route, p]),
   );
+  const navHrefs = new Set(nav.map((p) => p.href));
+  const ordered = [
+    ...nav.map((p) => ({ ...p, disk: onDisk.get(p.href) })),
+    ...[...onDisk.keys()]
+      .filter((route) => !navHrefs.has(route))
+      .sort()
+      .map((route) => ({
+        href: route,
+        label: route.replace(/^\/docs\//, ""),
+        section: "Docs",
+        audience: "shared",
+        summary: "",
+        disk: onDisk.get(route),
+      })),
+  ];
+
+  // The floor is the registry itself: a page that is in the nav but has no
+  // file, or no readable content, would otherwise vanish and the build stay green.
+  if (nav.length === 0) problems.push("DOCS_NAV lists no pages.");
+  if (onDisk.size < nav.length) {
+    problems.push(
+      `app/docs has ${onDisk.size} pages but DOCS_NAV lists ${nav.length}. A page was renamed, moved or deleted.`,
+    );
+  }
+  for (const route of onDisk.keys()) {
+    if (!navHrefs.has(route))
+      console.warn(
+        `[compile-docs-knowledge] ${route} has a page but no DOCS_NAV entry; it is listed after the registered pages.`,
+      );
+  }
 
   const out = [
     "# VulnRadar Public Docs: AI Knowledge",
@@ -623,53 +674,83 @@ function build() {
     "`npm run dev`.",
     "",
     "Extraction covers: DocsHero, DocsSection, DocsCallout,",
-    "DocsCodeTabs, CodeBlock, EndpointCard (typed endpoints array),",
+    "DocsCodeTabs, CodeBlock, DocsTable, EndpointCard (typed endpoints array),",
     "Feature[] arrays (platformFeatures, apiCategories, etc.), TOC",
-    "headings, and prose paragraphs.",
+    "headings, prose paragraphs, and every setting in the settings registry.",
     "",
     "---",
     "",
   ];
 
+  const records = [];
   const summary = [];
-  for (const p of pages) {
-    const src = readFileSync(p.path, "utf8");
-    const ex = extractFromPage(src);
-    out.push(renderPage(p.route, ex));
+  for (const page of ordered) {
+    if (!page.disk) {
+      problems.push(
+        `${page.href} is in DOCS_NAV but app/docs has no page for it.`,
+      );
+      continue;
+    }
+    const source = readFileSync(page.disk.path, "utf8");
+    const ctx = resolver.scopeFor(page.disk.path, {
+      uiPathLabels: labels,
+      unresolved: new Set(),
+      route: page.href,
+    });
+    const extracted = extractFromPage(source, ctx, snapshot);
+    problems.push(...extracted.problems);
+    if (ctx.unresolved.size) unresolved.set(page.href, [...ctx.unresolved]);
+    if (!extracted.hero && extracted.sections.length === 0) {
+      problems.push(
+        `${page.href}: no hero and no sections were read, so the page would be empty in the knowledge file.`,
+      );
+    }
+
+    const lines = renderPage(page.href, page.label, extracted, snapshot);
+    if (page.href === SETTINGS_ROUTE) {
+      lines.push(...renderSettings(root, resolver).lines);
+    }
+    out.push(lines.join("\n"));
+    records.push(...searchRecords(page, extracted, ctx, page.toc ?? []));
     summary.push({
-      route: p.route,
-      hero: !!ex.hero,
-      sections: ex.sections.length,
-      callouts: ex.callouts.length,
-      codeTabs: ex.codeTabs.reduce((a, t) => a + t.length, 0),
-      codeBlocks: ex.codeBlocks.length,
-      endpoints: ex.endpoints.length,
-      features: Object.values(ex.featureArrays).reduce(
-        (a, arr) => a + arr.length,
-        0,
-      ),
-      paragraphs: ex.paragraphs.length,
-      headings: ex.headings.length,
+      route: page.href,
+      sections: extracted.sections.length,
+      callouts: extracted.callouts.length,
+      tables:
+        extracted.tables.literal.length +
+        snapshot.filter((t) => t.route === page.href).length,
+      endpoints: extracted.endpoints.length,
+      paragraphs: extracted.paragraphs.length,
     });
   }
 
-  out.push("---");
-  out.push("");
-  out.push("## Extraction summary (for debugging)");
-  out.push("");
-  out.push(
-    "| Page | Hero | Sections | Callouts | Code tabs | Code blocks | Endpoints | Features | Paragraphs | Headings |",
-  );
-  out.push("|---|---|---|---|---|---|---|---|---|---|");
-  for (const s of summary) {
-    out.push(
-      `| \`${s.route}\` | ${s.hero ? "✓" : "-"} | ${s.sections} | ${s.callouts} | ${s.codeTabs} | ${s.codeBlocks} | ${s.endpoints} | ${s.features} | ${s.paragraphs} | ${s.headings} |`,
+  const markdown = `${out.join("\n")}\n`;
+  for (const bad of leftoverTokens(markdown)) {
+    problems.push(
+      `an unresolved template token reached the knowledge file: ${bad}`,
     );
   }
-  out.push("");
 
-  const newestPage = pages
-    .map((p) => statSync(p.path).mtimeMs)
+  return {
+    markdown,
+    searchIndex: `[\n${records.map((r) => JSON.stringify(r)).join(",\n")}\n]\n`,
+    pages: ordered.filter((p) => p.disk),
+    summary,
+    problems,
+    unresolved,
+  };
+}
+
+function build() {
+  const result = compileDocs();
+  if (result.problems.length) {
+    for (const problem of result.problems)
+      console.error(`[compile-docs-knowledge] ${problem}`);
+    process.exit(1);
+  }
+
+  const newestPage = result.pages
+    .map((p) => statSync(p.disk.path).mtimeMs)
     .reduce((a, b) => Math.max(a, b), 0);
 
   // replaceOutput returns the previous output's mtime, read before it writes.
@@ -678,10 +759,16 @@ function build() {
   // working-tree signal only: git does not record mtimes, so on a fresh clone
   // (CI, the Docker build) every file carries the checkout time and this stays
   // quiet.
-  const previousMtime = replaceOutput(OUTPUT, out.join("\n"));
+  const previousMtime = replaceOutput(OUTPUT, result.markdown);
+  replaceOutput(SEARCH_INDEX_OUTPUT, result.searchIndex);
   console.log(
-    `[compile-docs-knowledge] wrote ${relative(ROOT, OUTPUT)} (${pages.length} pages)`,
+    `[compile-docs-knowledge] wrote ${relative(ROOT, OUTPUT)} (${result.pages.length} pages, ${result.markdown.length} bytes) and ${relative(ROOT, SEARCH_INDEX_OUTPUT)}`,
   );
+  for (const [route, names] of result.unresolved) {
+    console.warn(
+      `[compile-docs-knowledge] ${route}: left out ${names.length} expression(s) it could not evaluate: ${names.map((n) => n.slice(0, 70)).join("; ")}`,
+    );
+  }
 
   const daysStale = (newestPage - previousMtime) / 86400000;
   if (daysStale > 30) {
@@ -691,4 +778,5 @@ function build() {
   }
 }
 
-build();
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
+  build();

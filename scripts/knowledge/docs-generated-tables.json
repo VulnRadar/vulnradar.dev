@@ -1,0 +1,1592 @@
+{
+  "tables": [
+    {
+      "route": "/docs/administration",
+      "caption": "Every admin tab, its group, and what it is for",
+      "headers": [
+        "Tab",
+        "Group",
+        "What it is for"
+      ],
+      "rows": [
+        [
+          "Overview",
+          "Operations",
+          "A worst-first health list: scanner queue, failed scans, background workers, backups, logged errors, failed emails, security alerts, tickets and pending staff invites. Each row links to the tab that owns it."
+        ],
+        [
+          "Scanner Queue",
+          "Operations",
+          "Pending and running scans right now, with completed and failed counts over a recent window, and a flag when the queue is backed up."
+        ],
+        [
+          "Error Logs",
+          "Operations",
+          "Every console.error the app emits, with credentials, API keys, tokens and email addresses scrubbed before storage."
+        ],
+        [
+          "Email Logs",
+          "Operations",
+          "Every outbound email attempt, most recent first, with a redacted preview. The status is the mail server's accept or reject, which is not the same as delivered."
+        ],
+        [
+          "Backups",
+          "Operations",
+          "Runs a database backup on demand and lists the recent local backups. Uses pg_dump when it is installed and a built-in dumper when it is not."
+        ],
+        [
+          "Updater",
+          "Operations",
+          "Checks GitHub for a newer release and, for the super admin, installs it over a source checkout: checksum and signature verified, dependencies installed, database migrated. You build and restart yourself. On the official Docker image and on Vercel it shows why it is unavailable instead of a button."
+        ],
+        [
+          "Users",
+          "People",
+          "The user directory. Search matches name, email and user id, and filters and sorting apply across every account. Open an account for its details and the actions your role allows."
+        ],
+        [
+          "Teams",
+          "People",
+          "Every team on the platform, to view and manage. Needs the permission to view all teams, which only admin and super admin hold."
+        ],
+        [
+          "Staff",
+          "People",
+          "The staff directory, with each member's current activity, and staff invites: send one for an email and a role, see the pending ones, revoke one."
+        ],
+        [
+          "Audit Log",
+          "People",
+          "Every staff action across the platform, filterable. Exporting the whole table as CSV or JSON needs full admin and is itself logged."
+        ],
+        [
+          "Tickets",
+          "Support",
+          "The support inbox: user tickets with their reply thread, and a second view for messages sent through the contact form."
+        ],
+        [
+          "AI Chats",
+          "Support",
+          "Conversations users have had with the AI assistant, for support and moderation. Search and sort apply to the page currently loaded, not the whole table."
+        ],
+        [
+          "Security Alerts",
+          "Trust & Safety",
+          "Alerts raised by suspicious activity: a session or API key used from a new network, repeated failed sign-ins, a sign-in from a new device, a staff invite or staff SSO sign-in refused because the address was never verified. Filter by severity and mark each one resolved."
+        ],
+        [
+          "Access Rules",
+          "Trust & Safety",
+          "Whitelist and blacklist rules for IPs (CIDR ranges work) and URLs, with an optional expiry. They decide what can be scanned. One active whitelist rule switches on allowlist mode."
+        ],
+        [
+          "Blocked Data",
+          "Trust & Safety",
+          "Look up any host or URL and delete the scans stored for it and its subdomains, for data that ended up public and should not have. Also purges the cached public host-reputation row. Admin only."
+        ],
+        [
+          "Hosts & Shares",
+          "Trust & Safety",
+          "The public side of what users scan. Hosts lists every host cached at /host/[hostname], and you can purge one to pull it from the directory. Shares lists every scan that has had a share link: unlist it from the directory, or revoke the link for everyone holding it."
+        ],
+        [
+          "Broadcast",
+          "Messaging",
+          "Compose and send email to verified accounts: everyone, a plan, all paid users or one address. Saving stores a draft, sending is immediate, and a resend retries the recipients that failed and reaches anyone who joined the audience since."
+        ],
+        [
+          "Notifications",
+          "Messaging",
+          "Site notifications: the banners, modals, toasts and bell notifications users see, with start and end dates. Create and manage them here, and watch for ones about to lapse."
+        ],
+        [
+          "Revenue",
+          "Billing",
+          "Plan mix, accounts past due with their failed payments, and AI spend. Everything comes from data already synced into the app, so there are no live Stripe calls behind the page."
+        ],
+        [
+          "Settings",
+          "Configuration",
+          "Every runtime setting from the registry, grouped by tab, with Customized and Default badges, reset and export. The incident switches live under Operations, and the manual database cleanup is in the same tab."
+        ],
+        [
+          "Engine Feedback",
+          "Configuration",
+          "False-positive rate per check, from the feedback users submit on findings, with the worst checks flagged. Also how often each auto-tag rule is dismissed as wrong, the tags the AI suggested that no rule matched, and the rules you promoted from them."
+        ]
+      ]
+    },
+    {
+      "route": "/docs/ai",
+      "caption": "AI providers available for bring-your-own-key, from lib/ai/model-catalog.ts",
+      "headers": [
+        "Provider",
+        "Models",
+        "Example models"
+      ],
+      "rows": [
+        [
+          "OpenAI",
+          "10",
+          "GPT-5.4, GPT-5.4 mini, GPT-5.4 nano"
+        ],
+        [
+          "Anthropic (Claude)",
+          "5",
+          "Claude Fable 5.1, Claude Opus 5, Claude Opus 4.8"
+        ],
+        [
+          "Google Gemini",
+          "4",
+          "Gemini 3 Pro, Gemini 3 Flash, Gemini 2.5 Pro"
+        ],
+        [
+          "Groq",
+          "2",
+          "Llama 3.3 70B, Llama 3.1 8B (fast)"
+        ],
+        [
+          "Mistral",
+          "3",
+          "Mistral Large, Mistral Small, Codestral"
+        ],
+        [
+          "OpenRouter",
+          "2",
+          "GPT-4o mini (via OpenRouter), Llama 3.3 70B (via OpenRouter)"
+        ],
+        [
+          "Together AI",
+          "1",
+          "Llama 3.3 70B Turbo"
+        ],
+        [
+          "MiniMax",
+          "3",
+          "MiniMax M3, MiniMax M2.7 Speed, MiniMax M2.7"
+        ],
+        [
+          "DeepSeek",
+          "2",
+          "DeepSeek Chat, DeepSeek Reasoner"
+        ],
+        [
+          "MiniMax (Anthropic API)",
+          "1",
+          "MiniMax M3 (thinking)"
+        ],
+        [
+          "xAI (Grok)",
+          "3",
+          "Grok 4.6, Grok 4.5, Grok 4.1 Fast"
+        ]
+      ]
+    },
+    {
+      "route": "/docs/ai",
+      "caption": "AI credit tiers, from lib/billing/ai-credit-catalog.ts",
+      "headers": [
+        "Price",
+        "Tokens",
+        "Tokens per dollar"
+      ],
+      "rows": [
+        [
+          "$10",
+          "1,000,000",
+          "100,000"
+        ],
+        [
+          "$25",
+          "3,000,000",
+          "120,000"
+        ],
+        [
+          "$50",
+          "8,000,000",
+          "160,000"
+        ],
+        [
+          "$100",
+          "20,000,000",
+          "200,000"
+        ]
+      ]
+    },
+    {
+      "route": "/docs/architecture",
+      "caption": "Top-level directories",
+      "headers": [
+        "Directory",
+        "What is in it",
+        "Written up in"
+      ],
+      "rows": [
+        [
+          ".github/",
+          "CI workflows, the scan-gate Action, issue and PR templates, CODEOWNERS and Dependabot.",
+          "/docs/architecture#cicd"
+        ],
+        [
+          "app/",
+          "Next.js App Router: every page, layout and API route.",
+          "/docs/architecture#api"
+        ],
+        [
+          "audits/",
+          "Past audit runs, one folder each, with the findings behind them.",
+          "audits/README.md"
+        ],
+        [
+          "components/",
+          "React components, one folder per product surface. Listed below.",
+          "/docs/architecture#layout-components"
+        ],
+        [
+          "hooks/",
+          "The subscription verification hook. The other shared hooks are in lib/hooks.",
+          "/docs/billing"
+        ],
+        [
+          "lib/",
+          "Everything that is not a component: scanner, auth, billing, database, config. Listed below.",
+          "/docs/architecture#layout-lib"
+        ],
+        [
+          "public/",
+          "Static files served as they are: icons, Open Graph images, extension screenshots.",
+          "/docs/architecture"
+        ],
+        [
+          "scripts/",
+          "Database migrations, repair tools, backups and the knowledge compilers.",
+          "scripts/README.md"
+        ],
+        [
+          "tests/",
+          "Mirrors the source tree, see tests/README.md.",
+          "tests/README.md"
+        ]
+      ]
+    },
+    {
+      "route": "/docs/architecture",
+      "caption": "Directories under lib",
+      "headers": [
+        "Directory",
+        "What is in it",
+        "Written up in"
+      ],
+      "rows": [
+        [
+          "lib/admin/",
+          "Admin panel data: audit queries, usage reports, staff gates, the alert webhook.",
+          "/docs/administration"
+        ],
+        [
+          "lib/ai/",
+          "The chat, AI verification and summaries, and the generated knowledge files.",
+          "/docs/ai"
+        ],
+        [
+          "lib/api/",
+          "Request helpers: API key auth, parseBody, Validate, ApiResponse.",
+          "/docs/architecture#api"
+        ],
+        [
+          "lib/audit/",
+          "The framework behind the audits folder and scripts/audit.",
+          "audits/README.md"
+        ],
+        [
+          "lib/auth/",
+          "Sessions, two-step verification, password hashing, device trust, staff checks.",
+          "/docs/architecture#auth"
+        ],
+        [
+          "lib/backup/",
+          "Database backup jobs and the scheduled worker.",
+          "/docs/administration"
+        ],
+        [
+          "lib/billing/",
+          "Stripe, the plan catalog, credits and usage.",
+          "/docs/architecture#billing"
+        ],
+        [
+          "lib/brand/",
+          "The brand kit data behind /brand.",
+          "/docs/architecture"
+        ],
+        [
+          "lib/browserbase/",
+          "Browser sessions: the client, the concurrency queue, the log poller.",
+          "/docs/scanning"
+        ],
+        [
+          "lib/changelog/",
+          "The release notes /changelog renders.",
+          "/docs/architecture"
+        ],
+        [
+          "lib/config/",
+          "Every tunable: config-values.ts, the settings registry, env validation.",
+          "/docs/architecture#config"
+        ],
+        [
+          "lib/database/",
+          "The connection pool, query helpers, boot steps and schema files.",
+          "/docs/architecture#database"
+        ],
+        [
+          "lib/discord/",
+          "Discord sign-in and profile helpers.",
+          "/docs/account-security"
+        ],
+        [
+          "lib/docs/",
+          "The docs site's redirects, moved anchors and typed click paths.",
+          "/docs/architecture"
+        ],
+        [
+          "lib/domains/",
+          "Domain ownership checks, scope rules and the re-verify worker.",
+          "/docs/scanning"
+        ],
+        [
+          "lib/email/",
+          "Transactional email: sending, layouts and campaigns.",
+          "/docs/config"
+        ],
+        [
+          "lib/github/",
+          "GitHub OAuth, saved connections and API calls.",
+          "/docs/github"
+        ],
+        [
+          "lib/history/",
+          "Scan history: list filters, rescans and scan ids.",
+          "/docs/triage"
+        ],
+        [
+          "lib/hooks/",
+          "Shared React hooks.",
+          "/docs/architecture"
+        ],
+        [
+          "lib/i18n/",
+          "Locales, the message catalog and the translation guide.",
+          "lib/i18n/README.md"
+        ],
+        [
+          "lib/logging/",
+          "Logging, path and value redaction, request errors.",
+          "/docs/troubleshooting"
+        ],
+        [
+          "lib/net/",
+          "Small network helpers: host matching and Discord webhook URLs.",
+          "/docs/webhooks"
+        ],
+        [
+          "lib/notifications/",
+          "In-app notifications and the posture digest.",
+          "/docs/account-security"
+        ],
+        [
+          "lib/rate-limiting/",
+          "Rate limit buckets, daily quotas and concurrent-scan slots.",
+          "/docs/rate-limits"
+        ],
+        [
+          "lib/reports/",
+          "SARIF, Markdown, CSV, PDF and compliance reports.",
+          "/docs/reports"
+        ],
+        [
+          "lib/runtime/",
+          "Process-wide state that every bundled copy of a server module shares.",
+          "/docs/architecture"
+        ],
+        [
+          "lib/scanner/",
+          "The detection engine: checks, check data, active probes, protocol scanners.",
+          "/docs/architecture#scanner"
+        ],
+        [
+          "lib/security/",
+          "The security response times the contact mail and pages quote.",
+          "/docs/architecture"
+        ],
+        [
+          "lib/seo/",
+          "Page metadata and the content of the /checks pages.",
+          "/docs/architecture"
+        ],
+        [
+          "lib/server/",
+          "The front server's helpers: who may set X-Forwarded-For, and local plain HTTP.",
+          "/docs/config#proxy"
+        ],
+        [
+          "lib/support/",
+          "Support tickets and contact submissions.",
+          "/docs/administration"
+        ],
+        [
+          "lib/tags/",
+          "Scan tags and the rules that apply them automatically.",
+          "/docs/triage"
+        ],
+        [
+          "lib/teams/",
+          "Team helpers: the plan gate, scan sharing, team audit rows.",
+          "/docs/teams"
+        ],
+        [
+          "lib/tour/",
+          "The product tour's steps and positioning.",
+          "/docs/architecture"
+        ],
+        [
+          "lib/ui/",
+          "Client helpers: animation tokens, dates, plurals, clipboard.",
+          "/docs/architecture"
+        ],
+        [
+          "lib/updater/",
+          "In-app updates: release lookup, checksum and signature checks, apply.",
+          "/docs/self-hosting"
+        ],
+        [
+          "lib/uploads/",
+          "Avatar validation and storage.",
+          "/docs/account-security"
+        ],
+        [
+          "lib/webhooks/",
+          "Webhook delivery, signing and scan notifications.",
+          "/docs/webhooks"
+        ]
+      ]
+    },
+    {
+      "route": "/docs/architecture",
+      "caption": "Directories under components",
+      "headers": [
+        "Directory",
+        "What is in it",
+        "Written up in"
+      ],
+      "rows": [
+        [
+          "components/admin/",
+          "The admin panel.",
+          "/docs/administration"
+        ],
+        [
+          "components/ai-chat/",
+          "The floating support chat.",
+          "/docs/ai"
+        ],
+        [
+          "components/assets/",
+          "The /assets list of discovered hosts.",
+          "/docs/scanning"
+        ],
+        [
+          "components/auth/",
+          "Sign-in, sign-up and password reset forms.",
+          "/docs/account-security"
+        ],
+        [
+          "components/badge/",
+          "The badge builder at /badge.",
+          "/docs/sharing"
+        ],
+        [
+          "components/billing/",
+          "Checkout screens and credit purchases.",
+          "/docs/billing"
+        ],
+        [
+          "components/brand/",
+          "The /brand page.",
+          "/docs/architecture"
+        ],
+        [
+          "components/browser/",
+          "Pieces of the live browser session viewer.",
+          "/docs/scanning"
+        ],
+        [
+          "components/changelog/",
+          "The /changelog page.",
+          "/docs/architecture"
+        ],
+        [
+          "components/compare/",
+          "Comparing two scans.",
+          "/docs/sharing"
+        ],
+        [
+          "components/contact/",
+          "The contact form and the support ticket dialog.",
+          "/docs/troubleshooting"
+        ],
+        [
+          "components/dashboard/",
+          "The dashboard's loading state.",
+          "/docs/scanning"
+        ],
+        [
+          "components/demo/",
+          "The public demo scan.",
+          "/docs/scanning"
+        ],
+        [
+          "components/docs/",
+          "This documentation site: shell, navigation, tables, code blocks.",
+          "/docs/architecture"
+        ],
+        [
+          "components/domains/",
+          "The domain control panel at /domains.",
+          "/docs/scanning"
+        ],
+        [
+          "components/history/",
+          "Scan history lists and detail headers.",
+          "/docs/triage"
+        ],
+        [
+          "components/host/",
+          "The per-host page: danger score trend, takedown line.",
+          "/docs/scanning"
+        ],
+        [
+          "components/landing/",
+          "The marketing landing page.",
+          "/docs/architecture"
+        ],
+        [
+          "components/legal/",
+          "Shared layout for the legal pages.",
+          "/docs/architecture"
+        ],
+        [
+          "components/modals/",
+          "Dialogs used across surfaces: profile cards, image crop, terms.",
+          "/docs/architecture"
+        ],
+        [
+          "components/pricing/",
+          "The /pricing page.",
+          "/docs/billing"
+        ],
+        [
+          "components/profile/",
+          "Profile tabs and their dialogs.",
+          "/docs/account-security"
+        ],
+        [
+          "components/providers/",
+          "The auth and theme React providers.",
+          "/docs/architecture#auth"
+        ],
+        [
+          "components/public-scans/",
+          "The public scans directory.",
+          "/docs/sharing"
+        ],
+        [
+          "components/repos/",
+          "GitHub repository scans at /repos.",
+          "/docs/github"
+        ],
+        [
+          "components/scanner/",
+          "The scan form and the results view.",
+          "/docs/scanning"
+        ],
+        [
+          "components/seo/",
+          "Structured data and the scan call-to-action on SEO pages.",
+          "/docs/architecture"
+        ],
+        [
+          "components/shared/",
+          "Components more than one surface uses: dialogs, alerts, copy feedback, the tour.",
+          "/docs/architecture"
+        ],
+        [
+          "components/shares/",
+          "The /shares list of shared scans.",
+          "/docs/sharing"
+        ],
+        [
+          "components/support/",
+          "Translated messages in support conversations.",
+          "/docs/administration"
+        ],
+        [
+          "components/teams/",
+          "Team management screens.",
+          "/docs/teams"
+        ],
+        [
+          "components/ui/",
+          "shadcn/ui primitives.",
+          "/docs/architecture"
+        ]
+      ]
+    },
+    {
+      "route": "/docs/billing",
+      "caption": "Every per-plan limit the application enforces",
+      "headers": [
+        "Limit",
+        "Free",
+        "Core Supporter",
+        "Pro Supporter",
+        "Elite Supporter"
+      ],
+      "rows": [
+        [
+          "Scans per day",
+          "25",
+          "100",
+          "150",
+          "500"
+        ],
+        [
+          "Scans running at once",
+          "1",
+          "2",
+          "3",
+          "5"
+        ],
+        [
+          "URLs per bulk scan",
+          "5",
+          "10",
+          "25",
+          "100"
+        ],
+        [
+          "Pages one crawl may scan",
+          "25",
+          "50",
+          "100",
+          "250"
+        ],
+        [
+          "Scheduled scans",
+          "3",
+          "5",
+          "10",
+          "Unlimited"
+        ],
+        [
+          "API keys",
+          "1",
+          "3",
+          "10",
+          "Unlimited"
+        ],
+        [
+          "API requests per day",
+          "25",
+          "100",
+          "5,000",
+          "Unlimited"
+        ],
+        [
+          "Webhooks",
+          "1",
+          "1",
+          "5",
+          "Unlimited"
+        ],
+        [
+          "Teams",
+          "Not included",
+          "Not included",
+          "1",
+          "3"
+        ],
+        [
+          "Members per team",
+          "Not included",
+          "Not included",
+          "3",
+          "10"
+        ],
+        [
+          "AI tokens per window",
+          "80,000",
+          "400,000",
+          "2,000,000",
+          "8,000,000"
+        ],
+        [
+          "Repo-review tokens per window",
+          "One trial review per 24 hours",
+          "200,000",
+          "1,000,000",
+          "5,000,000"
+        ],
+        [
+          "Live-browser minutes per month",
+          "30",
+          "60",
+          "150",
+          "400"
+        ]
+      ]
+    },
+    {
+      "route": "/docs/billing",
+      "caption": "Credit top-up tiers currently sold",
+      "headers": [
+        "Credit",
+        "Tier",
+        "Price"
+      ],
+      "rows": [
+        [
+          "AI tokens",
+          "1,000,000 tokens",
+          "$10"
+        ],
+        [
+          "AI tokens",
+          "3,000,000 tokens",
+          "$25"
+        ],
+        [
+          "AI tokens",
+          "8,000,000 tokens",
+          "$50"
+        ],
+        [
+          "AI tokens",
+          "20,000,000 tokens",
+          "$100"
+        ],
+        [
+          "Repo review",
+          "1,000,000 tokens",
+          "$10"
+        ],
+        [
+          "Repo review",
+          "3,000,000 tokens",
+          "$25"
+        ],
+        [
+          "Repo review",
+          "8,000,000 tokens",
+          "$50"
+        ],
+        [
+          "Repo review",
+          "20,000,000 tokens",
+          "$100"
+        ],
+        [
+          "Live browser",
+          "30 minutes",
+          "$5"
+        ],
+        [
+          "Live browser",
+          "100 minutes",
+          "$15"
+        ],
+        [
+          "Live browser",
+          "220 minutes",
+          "$30"
+        ],
+        [
+          "Live browser",
+          "500 minutes",
+          "$60"
+        ]
+      ]
+    },
+    {
+      "route": "/docs/config",
+      "caption": "NEXT_PUBLIC variables, what each sets and what applies a change",
+      "headers": [
+        "Variable",
+        "What it sets",
+        "Needs"
+      ],
+      "rows": [
+        [
+          "NEXT_PUBLIC_APP_URL",
+          "Your own domain in pages, canonical tags, social cards, sitemap.xml and most email links. OAuth redirects and links that carry a token also read it from the running container, so it belongs in .env either way.",
+          "docker compose build app, or npm run build"
+        ],
+        [
+          "NEXT_PUBLIC_SUPPORT_EMAIL",
+          "Support address shown in the UI. Compose fills this build arg from SUPPORT_EMAIL in .env.",
+          "docker compose build app, or npm run build"
+        ],
+        [
+          "NEXT_PUBLIC_TURNSTILE_SITE_KEY",
+          "Turns on the Turnstile widget. The secret key beside it is an ordinary runtime variable.",
+          "docker compose build app, or npm run build"
+        ],
+        [
+          "NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY",
+          "Stripe checkout in the browser.",
+          "docker compose build app, or npm run build"
+        ],
+        [
+          "NEXT_PUBLIC_IPV4_ECHO_URL",
+          "IPv4 capture on dual-stack sign-ins.",
+          "npm run build. Not a Docker build arg, so under Docker add it to the Dockerfile and to build.args in docker-compose.yml first"
+        ],
+        [
+          "NEXT_PUBLIC_DISCORD_INVITE_URL",
+          "Discord invite URL",
+          "docker compose build app, or npm run build"
+        ],
+        [
+          "NEXT_PUBLIC_HOSTING_PROVIDER_NAME",
+          "Hosting provider",
+          "npm run build. Not a Docker build arg, so under Docker edit CONFIG_HOSTING_PROVIDER_NAME in lib/config/config-values.ts, then docker compose build app"
+        ],
+        [
+          "NEXT_PUBLIC_HOSTING_PROVIDER_URL",
+          "Hosting provider URL",
+          "npm run build. Not a Docker build arg, so under Docker edit CONFIG_HOSTING_PROVIDER_URL in lib/config/config-values.ts, then docker compose build app"
+        ],
+        [
+          "NEXT_PUBLIC_CHROME_WEB_STORE_URL",
+          "Chrome Web Store listing URL",
+          "docker compose build app, or npm run build"
+        ],
+        [
+          "NEXT_PUBLIC_FIREFOX_ADDON_URL",
+          "Firefox Add-ons listing URL",
+          "docker compose build app, or npm run build"
+        ],
+        [
+          "NEXT_PUBLIC_SOCIAL_YOUTUBE_URL",
+          "YouTube channel URL",
+          "npm run build. Not a Docker build arg, so under Docker edit CONFIG_SOCIAL_YOUTUBE_URL in lib/config/config-values.ts, then docker compose build app"
+        ],
+        [
+          "NEXT_PUBLIC_SOCIAL_TIKTOK_URL",
+          "TikTok profile URL",
+          "npm run build. Not a Docker build arg, so under Docker edit CONFIG_SOCIAL_TIKTOK_URL in lib/config/config-values.ts, then docker compose build app"
+        ],
+        [
+          "NEXT_PUBLIC_SOCIAL_INSTAGRAM_URL",
+          "Instagram profile URL",
+          "npm run build. Not a Docker build arg, so under Docker edit CONFIG_SOCIAL_INSTAGRAM_URL in lib/config/config-values.ts, then docker compose build app"
+        ],
+        [
+          "NEXT_PUBLIC_SOCIAL_X_URL",
+          "X (Twitter) profile URL",
+          "npm run build. Not a Docker build arg, so under Docker edit CONFIG_SOCIAL_X_URL in lib/config/config-values.ts, then docker compose build app"
+        ],
+        [
+          "NEXT_PUBLIC_SOCIAL_MASTODON_URL",
+          "Mastodon profile URL",
+          "npm run build. Not a Docker build arg, so under Docker edit CONFIG_SOCIAL_MASTODON_URL in lib/config/config-values.ts, then docker compose build app"
+        ],
+        [
+          "NEXT_PUBLIC_SOCIAL_BLUESKY_URL",
+          "Bluesky profile URL",
+          "npm run build. Not a Docker build arg, so under Docker edit CONFIG_SOCIAL_BLUESKY_URL in lib/config/config-values.ts, then docker compose build app"
+        ],
+        [
+          "NEXT_PUBLIC_SOCIAL_LINKEDIN_URL",
+          "LinkedIn page URL",
+          "npm run build. Not a Docker build arg, so under Docker edit CONFIG_SOCIAL_LINKEDIN_URL in lib/config/config-values.ts, then docker compose build app"
+        ],
+        [
+          "NEXT_PUBLIC_SOCIAL_REDDIT_URL",
+          "Reddit community URL",
+          "npm run build. Not a Docker build arg, so under Docker edit CONFIG_SOCIAL_REDDIT_URL in lib/config/config-values.ts, then docker compose build app"
+        ],
+        [
+          "NEXT_PUBLIC_SOCIAL_RSS_URL",
+          "RSS feed URL",
+          "npm run build. Not a Docker build arg, so under Docker edit CONFIG_SOCIAL_RSS_URL in lib/config/config-values.ts, then docker compose build app"
+        ],
+        [
+          "NEXT_PUBLIC_SEO_TWITTER_HANDLE",
+          "Twitter handle",
+          "npm run build. Not a Docker build arg, so under Docker edit CONFIG_SEO_TWITTER_HANDLE in lib/config/config-values.ts, then docker compose build app"
+        ],
+        [
+          "NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION",
+          "Google verification token",
+          "npm run build. Not a Docker build arg, so under Docker edit CONFIG_SEO_GOOGLE_VERIFICATION in lib/config/config-values.ts, then docker compose build app"
+        ],
+        [
+          "NEXT_PUBLIC_BING_SITE_VERIFICATION",
+          "Bing verification token",
+          "npm run build. Not a Docker build arg, so under Docker edit CONFIG_SEO_BING_VERIFICATION in lib/config/config-values.ts, then docker compose build app"
+        ]
+      ]
+    },
+    {
+      "route": "/docs/config",
+      "caption": "Context window and max output tokens per AI model, from lib/ai/model-catalog.ts",
+      "headers": [
+        "Provider",
+        "Model",
+        "Context window",
+        "Max output tokens",
+        "Notes"
+      ],
+      "rows": [
+        [
+          "OpenAI",
+          "GPT-5.4",
+          "400,000",
+          "128,000",
+          "Supports extended thinking."
+        ],
+        [
+          "OpenAI",
+          "GPT-5.4 mini",
+          "400,000",
+          "128,000",
+          "Supports extended thinking."
+        ],
+        [
+          "OpenAI",
+          "GPT-5.4 nano",
+          "400,000",
+          "128,000",
+          "Supports extended thinking. API only. Cheapest of the 5.4 line; prefer a larger model for finding verification."
+        ],
+        [
+          "OpenAI",
+          "GPT-5.2",
+          "400,000",
+          "128,000",
+          "Supports extended thinking."
+        ],
+        [
+          "OpenAI",
+          "GPT-5",
+          "400,000",
+          "128,000",
+          "-"
+        ],
+        [
+          "OpenAI",
+          "GPT-5 mini",
+          "400,000",
+          "128,000",
+          "-"
+        ],
+        [
+          "OpenAI",
+          "o3-mini (reasoning)",
+          "200,000",
+          "100,000",
+          "Supports extended thinking. Chat Completions doesn't return this model's reasoning text, only the final answer."
+        ],
+        [
+          "OpenAI",
+          "GPT-4o",
+          "128,000",
+          "16,384",
+          "-"
+        ],
+        [
+          "OpenAI",
+          "GPT-4o mini",
+          "128,000",
+          "16,384",
+          "-"
+        ],
+        [
+          "OpenAI",
+          "GPT-4 Turbo",
+          "128,000",
+          "4,096",
+          "-"
+        ],
+        [
+          "Anthropic (Claude)",
+          "Claude Fable 5.1",
+          "1,000,000",
+          "128,000",
+          "Supports extended thinking."
+        ],
+        [
+          "Anthropic (Claude)",
+          "Claude Opus 5",
+          "1,000,000",
+          "128,000",
+          "Supports extended thinking. Elevated safety classifiers may decline requests that look like exploit or malware content, even in a legitimate security-scanning context."
+        ],
+        [
+          "Anthropic (Claude)",
+          "Claude Opus 4.8",
+          "1,000,000",
+          "128,000",
+          "Supports extended thinking."
+        ],
+        [
+          "Anthropic (Claude)",
+          "Claude Sonnet 5",
+          "1,000,000",
+          "128,000",
+          "Supports extended thinking."
+        ],
+        [
+          "Anthropic (Claude)",
+          "Claude Haiku 4.5",
+          "200,000",
+          "64,000",
+          "Supports extended thinking."
+        ],
+        [
+          "Google Gemini",
+          "Gemini 3 Pro",
+          "1,000,000",
+          "64,000",
+          "Supports extended thinking."
+        ],
+        [
+          "Google Gemini",
+          "Gemini 3 Flash",
+          "1,000,000",
+          "64,000",
+          "Supports extended thinking."
+        ],
+        [
+          "Google Gemini",
+          "Gemini 2.5 Pro",
+          "1,048,576",
+          "65,536",
+          "Supports extended thinking."
+        ],
+        [
+          "Google Gemini",
+          "Gemini 2.5 Flash",
+          "1,048,576",
+          "65,536",
+          "Supports extended thinking."
+        ],
+        [
+          "Groq",
+          "Llama 3.3 70B",
+          "131,072",
+          "32,768",
+          "-"
+        ],
+        [
+          "Groq",
+          "Llama 3.1 8B (fast)",
+          "131,072",
+          "131,072",
+          "-"
+        ],
+        [
+          "Mistral",
+          "Mistral Large",
+          "128,000",
+          "not verified",
+          "-"
+        ],
+        [
+          "Mistral",
+          "Mistral Small",
+          "128,000",
+          "not verified",
+          "-"
+        ],
+        [
+          "Mistral",
+          "Codestral",
+          "256,000",
+          "not verified",
+          "Tuned for code. Same request shape as the other Mistral models."
+        ],
+        [
+          "OpenRouter",
+          "GPT-4o mini (via OpenRouter)",
+          "128,000",
+          "16,384",
+          "-"
+        ],
+        [
+          "OpenRouter",
+          "Llama 3.3 70B (via OpenRouter)",
+          "131,072",
+          "not verified",
+          "-"
+        ],
+        [
+          "Together AI",
+          "Llama 3.3 70B Turbo",
+          "131,072",
+          "not verified",
+          "-"
+        ],
+        [
+          "MiniMax",
+          "MiniMax M3",
+          "1,000,000",
+          "131,072",
+          "Reasoning only runs on MiniMax's Anthropic-compatible endpoint (the MiniMax (Anthropic API) provider below), which is what its own docs recommend. On this OpenAI-compatible URL the model answers without thinking."
+        ],
+        [
+          "MiniMax",
+          "MiniMax M2.7 Speed",
+          "204,800",
+          "131,072",
+          "VulnRadar's own managed AI runs this model."
+        ],
+        [
+          "MiniMax",
+          "MiniMax M2.7",
+          "204,800",
+          "131,072",
+          "-"
+        ],
+        [
+          "DeepSeek",
+          "DeepSeek Chat",
+          "128,000",
+          "8,000",
+          "-"
+        ],
+        [
+          "DeepSeek",
+          "DeepSeek Reasoner",
+          "64,000",
+          "8,000",
+          "Supports extended thinking. Chain-of-thought reasoning tokens (up to 32K) are separate from this output cap and from the context window."
+        ],
+        [
+          "MiniMax (Anthropic API)",
+          "MiniMax M3 (thinking)",
+          "1,000,000",
+          "131,072",
+          "Supports extended thinking. Thinking is off by default on M3 and is requested as {type: adaptive}, which this endpoint supports and the OpenAI-compatible one does not."
+        ],
+        [
+          "xAI (Grok)",
+          "Grok 4.6",
+          "500,000",
+          "128,000",
+          "Supports extended thinking."
+        ],
+        [
+          "xAI (Grok)",
+          "Grok 4.5",
+          "500,000",
+          "128,000",
+          "Supports extended thinking."
+        ],
+        [
+          "xAI (Grok)",
+          "Grok 4.1 Fast",
+          "2,000,000",
+          "128,000",
+          "Supports extended thinking. Largest context of the Grok line, and the cheapest. Good for whole-scan summaries."
+        ]
+      ]
+    },
+    {
+      "route": "/docs/github",
+      "caption": "One-time GitHub review credit tiers from lib/billing/github-credit-catalog.ts",
+      "headers": [
+        "Price",
+        "Tokens",
+        "Tokens per dollar"
+      ],
+      "rows": [
+        [
+          "$10",
+          "1,000,000",
+          "100,000"
+        ],
+        [
+          "$25",
+          "3,000,000",
+          "120,000"
+        ],
+        [
+          "$50",
+          "8,000,000",
+          "160,000"
+        ],
+        [
+          "$100",
+          "20,000,000",
+          "200,000"
+        ]
+      ]
+    },
+    {
+      "route": "/docs/rate-limits",
+      "headers": [
+        "Plan",
+        "Scans / day (session auth)",
+        "API requests / day (Bearer)"
+      ],
+      "rows": [
+        [
+          "Free",
+          "25",
+          "25"
+        ],
+        [
+          "Core",
+          "100",
+          "100"
+        ],
+        [
+          "Pro",
+          "150",
+          "5,000"
+        ],
+        [
+          "Elite",
+          "500",
+          "Unlimited"
+        ]
+      ]
+    },
+    {
+      "route": "/docs/reports",
+      "caption": "Compliance frameworks in the crosswalk and what a mapping to each means",
+      "headers": [
+        "Framework",
+        "References",
+        "What a mapping means"
+      ],
+      "rows": [
+        [
+          "PCI DSS 4.0.1",
+          "Requirement numbers (e.g. 6.2.4, 4.2.1)",
+          "The requirements a finding is relevant to, not an assessed pass or fail."
+        ],
+        [
+          "SOC 2 (Trust Services Criteria)",
+          "2017 Common Criteria, CC series (e.g. CC6.1)",
+          "The Common Criteria a Type II audit would gather evidence against."
+        ],
+        [
+          "ISO/IEC 27001:2022 (Annex A)",
+          "Annex A controls (e.g. A.8.28)",
+          "The finding is in scope for that control, not that the control is implemented or broken."
+        ],
+        [
+          "OWASP ASVS 4.0.3",
+          "Verification chapters V1 to V14 (e.g. V5)",
+          "The verification requirements that cover this class of finding."
+        ],
+        [
+          "HIPAA Security Rule",
+          "45 CFR Part 164 safeguards (e.g. 164.312(e)(1))",
+          "The technical or administrative safeguard a finding touches. An external scan cannot judge policies, BAAs, or physical safeguards."
+        ],
+        [
+          "GDPR (Art. 32)",
+          "Security-of-processing articles (e.g. 32(1)(a))",
+          "The security obligation a finding touches, not lawful basis or data-subject rights."
+        ]
+      ]
+    },
+    {
+      "route": "/docs/scanning",
+      "caption": "Each result panel, what it shows, and where its data comes from",
+      "headers": [
+        "Panel",
+        "What it shows",
+        "Where it comes from"
+      ],
+      "rows": [
+        [
+          "Summary",
+          "The rating, risk score, severity counts and engine confidence",
+          "Worked out from this scan's own findings and how many checks completed."
+        ],
+        [
+          "Screenshot",
+          "An image of the page",
+          "A real browser session, only when you asked for one."
+        ],
+        [
+          "Response headers",
+          "The headers the page answered with",
+          "The scan's page fetch."
+        ],
+        [
+          "DNS records",
+          "The records published for the host",
+          "DNS lookups made during the scan."
+        ],
+        [
+          "Ports",
+          "Which services answered, and any version they gave away",
+          "The optional TCP sweep of 145 ports."
+        ],
+        [
+          "Threat intelligence",
+          "What each reputation source said about the host",
+          "Third-party reputation lookups during the scan. A source that could not be reached is shown as unavailable, never as clean."
+        ],
+        [
+          "Software inventory",
+          "Server, framework, CDN, analytics and client libraries, with known CVEs per version",
+          "Fingerprints in the response, matched against OSV.dev and the NVD and enriched with CISA KEV and FIRST.org EPSS."
+        ],
+        [
+          "Subdomains",
+          "Hostnames found under the domain",
+          "A separate discovery run over passive public sources."
+        ],
+        [
+          "Look this up elsewhere",
+          "Links to third-party analysis services",
+          "Nothing is fetched or stored. Each one is a link your own browser follows."
+        ]
+      ]
+    },
+    {
+      "route": "/docs/teams",
+      "caption": "Team role capability matrix, from TEAM_ROLE_PERMISSIONS in lib/config/client-constants.ts",
+      "headers": [
+        "Role",
+        "Rename team",
+        "Manage members",
+        "Run/edit team scans",
+        "View reports",
+        "Delete team"
+      ],
+      "rows": [
+        [
+          "owner",
+          "Yes",
+          "Yes",
+          "Yes",
+          "Yes",
+          "Yes"
+        ],
+        [
+          "admin",
+          "Yes",
+          "Yes",
+          "Yes",
+          "Yes",
+          "No"
+        ],
+        [
+          "manager",
+          "Yes",
+          "Yes",
+          "No",
+          "Yes",
+          "No"
+        ],
+        [
+          "operator",
+          "Yes",
+          "No",
+          "Yes",
+          "Yes",
+          "No"
+        ],
+        [
+          "member",
+          "No",
+          "No",
+          "Yes",
+          "Yes",
+          "No"
+        ],
+        [
+          "viewer",
+          "No",
+          "No",
+          "No",
+          "Yes",
+          "No"
+        ]
+      ]
+    },
+    {
+      "route": "/docs/triage",
+      "caption": "Remediation statuses, from lib/scanner/remediation.ts",
+      "headers": [
+        "Stored value",
+        "Control label",
+        "In the list"
+      ],
+      "rows": [
+        [
+          "open",
+          "Open",
+          "No badge. Open is the implicit default, so no row is stored: setting a finding back to Open deletes any row it had."
+        ],
+        [
+          "in_progress",
+          "In progress",
+          "Brand-coloured badge. Counts as active work, so the row keeps full opacity in the list."
+        ],
+        [
+          "fixed",
+          "Fixed",
+          "Success-coloured badge. The row dims slightly so still-open findings stand out."
+        ],
+        [
+          "accepted_risk",
+          "Accepted risk",
+          "Muted badge (shown as Accepted). Dims in the list like Fixed."
+        ],
+        [
+          "wont_fix",
+          "Won't fix",
+          "Muted badge. Dims in the list like Fixed."
+        ]
+      ]
+    },
+    {
+      "route": "/docs/triage",
+      "caption": "Ticket statuses, from lib/support/ticket-constants.ts",
+      "headers": [
+        "Stored value",
+        "Label",
+        "What it means"
+      ],
+      "rows": [
+        [
+          "open",
+          "Open",
+          "Brand new, no staff reply yet."
+        ],
+        [
+          "awaiting_staff",
+          "Awaiting staff",
+          "You (or a shared teammate) replied. The ball is with staff."
+        ],
+        [
+          "awaiting_user",
+          "Awaiting your reply",
+          "Staff replied. The ball is with you."
+        ],
+        [
+          "resolved",
+          "Resolved",
+          "Marked done by you or staff. Replying reopens it as awaiting staff."
+        ],
+        [
+          "closed",
+          "Closed",
+          "No further replies accepted. A reply returns 409; open a new ticket to continue."
+        ]
+      ]
+    },
+    {
+      "route": "/docs/troubleshooting",
+      "caption": "Every scan failure message and its usual cause",
+      "headers": [
+        "What you see",
+        "What it usually is"
+      ],
+      "rows": [
+        [
+          "The target's hostname could not be resolved.",
+          "DNS returned nothing for the hostname. Check for a typo, a domain that has not propagated yet, or a host that only resolves inside a private network."
+        ],
+        [
+          "The target did not respond in time.",
+          "The connection opened but the response never arrived inside the timeout. Common on very slow origins and on hosts that silently drop non-browser traffic."
+        ],
+        [
+          "The target refused the connection or closed it early.",
+          "Connection refused or reset. Nothing is listening on that port, or a firewall dropped us. Confirm the URL scheme and port are the ones the site actually serves."
+        ],
+        [
+          "The target's TLS certificate could not be validated.",
+          "Self-signed, expired, wrong hostname, or an incomplete chain. This is a real finding about the site, not a scanner fault: check it in a browser."
+        ],
+        [
+          "The target could not be reached: the hostname did not resolve, or the connection was refused or closed early.",
+          "Seen on older scans. A page that simply will not answer no longer fails a single-URL scan: see below."
+        ],
+        [
+          "The target redirected to a different host, which the scanner does not follow. Scan the address it redirects to instead.",
+          "Seen on older scans. Today a redirect from example.com to app.example.com still completes the scan: the original host's DNS, TLS and reputation checks run, and the result records the host it pointed at."
+        ],
+        [
+          "The target resolves to an address the scanner is not allowed to reach.",
+          "The hostname points at a private or internal address. See the section on targets we refuse to scan."
+        ],
+        [
+          "Cancelled",
+          "You stopped the scan. Nothing was recorded."
+        ],
+        [
+          "Cancelled by an administrator.",
+          "An operator stopped it from the scanner queue, usually because it was stuck. Run it again."
+        ],
+        [
+          "Daily scan limit reached. Upgrade your plan or wait until midnight UTC for the limit to reset.",
+          "Your daily scan allowance ran out before a crawl started or part-way through a batch, and the URLs after that point were turned away. It resets at 00:00 UTC: run the rest then, or upgrade."
+        ],
+        [
+          "API key daily limit reached mid-batch.",
+          "The API key's own daily request limit ran out part-way through a batch, which is separate from the account's scans per day. Run the rest after the reset, or use a key with a higher limit."
+        ],
+        [
+          "The bulk scan batch this URL belonged to stopped before it ran.",
+          "The batch ended early for a reason other than its time limit, so this URL never started. Submit the URLs it did not reach again."
+        ],
+        [
+          "Bulk scan batch exceeded its 1800s time limit before this URL ran.",
+          "A bulk batch works through its URLs one at a time and has a time limit for the whole batch. URLs it had not reached by then never started. Submit them again in a smaller batch."
+        ],
+        [
+          "Scan failed to start.",
+          "The scan was accepted but its job could not be started. Run it again; if it repeats, open a support ticket with the URL and roughly when you ran it."
+        ],
+        [
+          "An unexpected error occurred during the scan.",
+          "The scanner broke while the scan was running, which is not about your site. Retry once; if it repeats on the same URL, open a support ticket."
+        ],
+        [
+          "An unexpected error occurred during the crawl scan.",
+          "The same failure during a crawl. Retry once; if it repeats on the same site, open a support ticket."
+        ],
+        [
+          "The scan ran past its time limit and was stopped.",
+          "The watchdog fired and the scan did not record which limit it hit. See timeouts below."
+        ],
+        [
+          "This scan did not run because a daily scan limit was reached. Nothing was scanned.",
+          "Seen on older scans. The same cause as the daily scan limit rows above."
+        ],
+        [
+          "This scan did not run: the batch it belonged to stopped before reaching it.",
+          "Seen on older scans. The same cause as the bulk batch rows above."
+        ],
+        [
+          "Scan exceeded the 300s time limit.",
+          "The watchdog fired. A crawl reports the same thing as 'Crawl scan exceeded the ...s time limit.' against its own, larger budget. See timeouts below."
+        ],
+        [
+          "The scan could not be completed because of an internal error. Please try again.",
+          "The catch-all. Retry once; if it repeats on the same URL, open a support ticket with the URL and roughly when you ran it, and the error log will have the detail."
+        ]
+      ]
+    }
+  ]
+}
