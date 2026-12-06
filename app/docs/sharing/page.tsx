@@ -159,14 +159,16 @@ export default function SharingDocsPage() {
 
         <DocsSubSection title="Who can publish a link">
           <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
-            Publishing or revoking a share is a write action scoped to the
-            scan&apos;s own team. The scan&apos;s owner can always do it; a
-            teammate can only when the team resource-access check grants write
-            on that scan. For a private personal scan there is no team, so the
-            owner is the only one who can share it. Anyone else, including a
-            team admin reaching for a teammate&apos;s private personal scan,
-            gets a generic <InlineCode>404</InlineCode>. The endpoint never
-            confirms a scan exists to someone who cannot manage it.
+            Only the person who ran a scan can publish it: create its share
+            link, list it in the directory or make it public. A teammate with
+            write access on the scan gets a <InlineCode>403</InlineCode> and
+            nothing is written, though they can still revoke the link and edit
+            notes. Anyone without write access, including a team admin reaching
+            for a teammate&apos;s private personal scan, gets a generic{" "}
+            <InlineCode>404</InlineCode>, so the endpoint never confirms a scan
+            exists to someone who cannot manage it. A scan that has not
+            completed cannot be shared (<InlineCode>409</InlineCode>), and an
+            older link to one no longer resolves.
           </p>
         </DocsSubSection>
 
@@ -232,8 +234,8 @@ export default function SharingDocsPage() {
             After creation, the listing status only changes through the explicit
             per-share toggle in the Shared reports row menu. That toggle
             requires an active share link (a scan with no link returns{" "}
-            <InlineCode>400</InlineCode>) and is scoped to the same owner or
-            team-write check as sharing itself.
+            <InlineCode>400</InlineCode>) and, like sharing itself, only the
+            scan&apos;s owner can flip it.
           </p>
           <DocsCallout variant="info" title="Directory rate limit">
             <p>
@@ -521,12 +523,12 @@ export default function SharingDocsPage() {
               {
                 scope: "user",
                 resolves:
-                  "The default. Only your own scans of that URL. The badge updates when you rescan it, and never leaves your account.",
+                  "The default. Only your own completed scans of that URL that are public and were not run behind a login. The badge follows your newest such scan, so a later private or logged-in rescan never shows through it.",
               },
               {
                 scope: "global",
                 resolves:
-                  "The newest scan of that URL by anyone, but only if that scan's owner marked it public. Lets the badge stay current when other people scan the URL too.",
+                  "The newest completed scan of that URL by anyone, but only if that scan is public and was not run behind a login. Lets the badge stay current when other people scan the URL too.",
               },
             ]}
           />
@@ -536,10 +538,11 @@ export default function SharingDocsPage() {
           >
             <p>
               When a global badge resolves to a scan you did not run, only the
-              findings summary is shown. That scan&apos;s notes and the identity
-              of whoever ran it stay private, and the public gate (
-              <InlineCode>is_public = true</InlineCode>) means a stranger&apos;s
-              private or authenticated scan can never be pulled in this way.
+              findings summary is shown. That scan&apos;s notes, the tags its
+              owner typed and the identity of whoever ran it stay private; only
+              the tags generated from its findings are shown. The public gate (
+              <InlineCode>is_public = true</InlineCode>, and not authenticated)
+              means a private or logged-in scan can never be pulled in this way.
             </p>
           </DocsCallout>
           <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
