@@ -126,6 +126,22 @@ describe("getPreviousCompletedScan", () => {
     );
   });
 
+  it("carries when the previous scan ran, for the since line", async () => {
+    mockQuery.mockResolvedValueOnce({
+      rows: [
+        {
+          id: 5,
+          url: NEW_URL,
+          findings: [],
+          scanned_at: new Date("2026-10-12T09:00:00.000Z"),
+        },
+      ],
+    });
+    expect((await getPreviousCompletedScan(7, NEW_URL, 42))?.scannedAt).toBe(
+      "2026-10-12T09:00:00.000Z",
+    );
+  });
+
   it("uses the looked-up url when the row does not say", async () => {
     mockQuery.mockResolvedValueOnce({
       rows: [{ id: 5, findings: [finding("a--b")] }],

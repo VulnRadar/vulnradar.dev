@@ -26,6 +26,8 @@ export interface PreviousScan {
   url: string;
   /** With every id in the form the scanner produces now. */
   findings: Vulnerability[];
+  /** ISO time it ran, so a "since" line can name the day. */
+  scannedAt?: string;
 }
 
 /**
@@ -80,8 +82,9 @@ export async function getPreviousCompletedScan(
     id: number;
     url: string;
     findings: unknown;
+    scanned_at: Date | string | null;
   }>(
-    `SELECT id, url, findings FROM scan_history
+    `SELECT id, url, findings, scanned_at FROM scan_history
      WHERE user_id = $1 AND url = ANY($2::text[]) AND id != $3
        AND status = 'completed' AND crawl_parent_id IS NULL
      ORDER BY scanned_at DESC, id DESC
@@ -94,9 +97,16 @@ export async function getPreviousCompletedScan(
     typeof row.findings === "string" ? JSON.parse(row.findings) : row.findings;
   const stored = Array.isArray(raw) ? (raw as Vulnerability[]) : [];
   const storedUrl = typeof row.url === "string" ? row.url : url;
+  const scannedAt =
+    row.scanned_at instanceof Date
+      ? row.scanned_at.toISOString()
+      : typeof row.scanned_at === "string"
+        ? row.scanned_at
+        : undefined;
   return {
     id: row.id,
     url: storedUrl,
+    ...(scannedAt ? { scannedAt } : {}),
     findings: stored.map((f) => {
       if (!f || typeof f !== "object") return f;
       const id = currentFindingId(f, storedUrl);

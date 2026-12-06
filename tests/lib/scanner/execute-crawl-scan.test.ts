@@ -895,7 +895,9 @@ describe("executeCrawlScan: notifications", () => {
         return { rows, rowCount: rows.length };
       }
       // No previous scan (lib/scanner/previous-scan.ts's lookup).
-      if (sql.includes("SELECT id, url, findings FROM scan_history")) {
+      if (
+        sql.includes("SELECT id, url, findings, scanned_at FROM scan_history")
+      ) {
         return { rows: [] };
       }
       return base(sql, params);

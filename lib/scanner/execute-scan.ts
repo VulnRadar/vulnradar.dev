@@ -282,6 +282,7 @@ async function diffAgainstPreviousScan(
   findings: Vulnerability[],
 ): Promise<{
   previousScanId: number;
+  previousScannedAt?: string;
   newIds: string[];
   fixedIds: string[];
 } | null> {
@@ -295,6 +296,7 @@ async function diffAgainstPreviousScan(
     );
     return {
       previousScanId: previous.id,
+      ...(previous.scannedAt ? { previousScannedAt: previous.scannedAt } : {}),
       newIds: added.map((f) => f.id),
       fixedIds: removed.map((f) => f.id),
     };

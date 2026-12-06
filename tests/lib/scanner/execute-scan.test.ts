@@ -1147,7 +1147,9 @@ describe("executeScan scores what the owner has not ruled out", () => {
       if (sql.includes("FROM scan_finding_feedback")) {
         return { rows: [{ finding_id: X.id }], rowCount: 1 };
       }
-      if (sql.includes("SELECT id, url, findings FROM scan_history")) {
+      if (
+        sql.includes("SELECT id, url, findings, scanned_at FROM scan_history")
+      ) {
         return previous
           ? {
               rows: [{ id: 77, url: previousUrl, findings: previous }],
@@ -1243,7 +1245,9 @@ describe("executeScan scores what the owner has not ruled out", () => {
       fixedIds: [Z.id],
     });
     const lookup = mockQuery.mock.calls.find(([sql]) =>
-      (sql as string).includes("SELECT id, url, findings FROM scan_history"),
+      (sql as string).includes(
+        "SELECT id, url, findings, scanned_at FROM scan_history",
+      ),
     );
     expect(lookup?.[0]).toContain("status = 'completed'");
     // Every stored spelling of the site, the same lookup the regression
