@@ -71,26 +71,37 @@ const SNAPSHOT = path.join(
 /** The settings registry table: /docs/config renders one per group, and the knowledge file gets them from the registry reader instead. */
 const SETTINGS_HEADERS = ["Setting", "Tier", "Type", "Default", "Description"];
 
+/** Drops each "<...>" span, the same cut /<[^>]+>/g made, without a pattern. */
+function stripTags(text: string): string {
+  let out = "";
+  let i = 0;
+  while (i < text.length) {
+    const close = text[i] === "<" ? text.indexOf(">", i + 1) : -1;
+    if (close > i + 1) {
+      i = close + 1;
+    } else {
+      out += text[i];
+      i++;
+    }
+  }
+  return out;
+}
+
 function plainText(node: unknown): string {
   if (isValidElement(node)) {
     return plainText(renderToStaticMarkup(node as never));
   }
-  return (
-    String(node ?? "")
-      .replace(/<[^>]+>/g, "")
-      // Markup escapes a text "<" as &lt;, so any "<" left is a broken tag.
-      .replace(/</g, "")
-      .replace(/&#x([0-9a-f]+);/gi, (_, h) =>
-        String.fromCharCode(parseInt(h, 16)),
-      )
-      .replace(/&#(\d+);/g, (_, d) => String.fromCharCode(Number(d)))
-      .replace(/&quot;/g, '"')
-      .replace(/&lt;/g, "<")
-      .replace(/&gt;/g, ">")
-      .replace(/&amp;/g, "&")
-      .replace(/\s+/g, " ")
-      .trim()
-  );
+  return stripTags(String(node ?? ""))
+    .replace(/&#x([0-9a-f]+);/gi, (_, h) =>
+      String.fromCharCode(parseInt(h, 16)),
+    )
+    .replace(/&#(\d+);/g, (_, d) => String.fromCharCode(Number(d)))
+    .replace(/&quot;/g, '"')
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&amp;/g, "&")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 async function renderPage(route: string): Promise<void> {
