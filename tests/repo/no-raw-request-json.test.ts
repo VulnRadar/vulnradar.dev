@@ -30,9 +30,6 @@ const BASELINE: readonly string[] = [
   "app/api/v3/admin/queue-status/cancel/route.ts",
   "app/api/v3/admin/route.ts",
   "app/api/v3/ai/chat/route.ts",
-  // Reads .text() and checks the length after buffering it. Moves to the
-  // capped parser in wave 4 (admin-broadcast-and-lists), which removes this.
-  "app/api/v3/ai/conversations/route.ts",
   "app/api/v3/ai/feedback/route.ts",
   "app/api/v3/auth/2fa/email-send/route.ts",
   "app/api/v3/auth/2fa/email-setup/route.ts",

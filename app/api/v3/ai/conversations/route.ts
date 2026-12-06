@@ -6,11 +6,13 @@ import { STAFF_PERMISSIONS } from "@/lib/auth/permissions-client";
 import { checkRateLimit, RATE_LIMITS } from "@/lib/rate-limiting/rate-limit";
 import { getClientIp, rateLimitIpKey } from "@/lib/api/request-utils";
 import { parsePagination } from "@/lib/api/pagination";
+import { readBodyBounded } from "@/lib/api/request-limits";
 import { escapeLikePattern } from "@/lib/history/list-filter";
 
 // A chat conversation blob is capped at 100 KB; reject anything materially
 // larger before we even parse it, so a hostile caller can't force a big JSON
-// parse. Read the raw body once (bounded) and parse from that.
+// parse. The bytes are counted as they arrive and the read stops at the cap,
+// so a chunked body is never buffered past it.
 const MAX_BODY_BYTES = 110_000;
 
 /** The window the moderator tiles and the two quality filters share. */
@@ -44,13 +46,14 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const raw = await req.text();
-  if (raw.length > MAX_BODY_BYTES) {
+  const read = await readBodyBounded(req, MAX_BODY_BYTES).catch(() => null);
+  if (read && !read.ok) {
     return NextResponse.json(
       { error: "Conversation too large." },
       { status: 413 },
     );
   }
+  const raw = read?.ok ? read.text : "";
 
   let body: {
     sessionId?: string;
@@ -287,6 +290,11 @@ export async function GET(req: NextRequest) {
       `(u.name ILIKE ${like} ESCAPE '\\' OR u.email ILIKE ${like} ESCAPE '\\' OR c.session_id::text ILIKE ${like} ESCAPE '\\')`,
     );
   }
+  // Signed-in or guest, over the whole table: the panel used to split only
+  // the page it had loaded.
+  const identity = searchParams.get("identity");
+  if (identity === "signed-in") conditions.push("c.user_id IS NOT NULL");
+  else if (identity === "guest") conditions.push("c.user_id IS NULL");
   // The two questions a moderator brings to this list: which answers did
   // people say were wrong, and which replies failed. Both over the same seven
   // days as the tiles that open them, so a tile's number and the rows it
@@ -306,6 +314,14 @@ export async function GET(req: NextRequest) {
   const where =
     conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
 
+  // Applied before the page is cut, so a sorted list is sorted across every
+  // page. Only these expressions reach the SQL; c.id keeps the pages stable.
+  const sortKey =
+    searchParams.get("sort") === "messages"
+      ? "jsonb_array_length(c.messages)"
+      : "c.last_message_at";
+  const sortDir = searchParams.get("dir") === "asc" ? "ASC" : "DESC";
+
   const [listResult, countResult, signalResult] = await Promise.all([
     pool.query(
       `SELECT c.id, c.session_id, c.user_id, c.created_at, c.last_message_at,
@@ -318,7 +334,7 @@ export async function GET(req: NextRequest) {
        FROM ai_conversations c
        LEFT JOIN users u ON u.id = c.user_id
        ${where}
-       ORDER BY c.last_message_at DESC, c.id DESC
+       ORDER BY ${sortKey} ${sortDir}, c.id DESC
        LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
       [...params, limit, offset],
     ),
@@ -339,6 +355,8 @@ export async function GET(req: NextRequest) {
       errors_7d: number;
       unhelpful_conversations_7d: number;
       errored_conversations_7d: number;
+      all_conversations: number;
+      signed_in_conversations: number;
     }>(
       `SELECT
          (SELECT COUNT(*) FROM ai_message_feedback
@@ -348,7 +366,9 @@ export async function GET(req: NextRequest) {
          (SELECT COUNT(DISTINCT conversation_id) FROM ai_message_feedback
            WHERE rating = -1 AND created_at > NOW() - INTERVAL '${SIGNAL_WINDOW_DAYS} days')::int AS unhelpful_conversations_7d,
          (SELECT COUNT(DISTINCT conversation_id) FROM ai_chat_events
-           WHERE error IS NOT NULL AND created_at > NOW() - INTERVAL '${SIGNAL_WINDOW_DAYS} days')::int AS errored_conversations_7d`,
+           WHERE error IS NOT NULL AND created_at > NOW() - INTERVAL '${SIGNAL_WINDOW_DAYS} days')::int AS errored_conversations_7d,
+         (SELECT COUNT(*) FROM ai_conversations)::int AS all_conversations,
+         (SELECT COUNT(*) FROM ai_conversations WHERE user_id IS NOT NULL)::int AS signed_in_conversations`,
     ),
   ]);
 
@@ -374,6 +394,8 @@ export async function GET(req: NextRequest) {
         signalResult.rows[0]?.unhelpful_conversations_7d ?? 0,
       erroredConversationsLast7Days:
         signalResult.rows[0]?.errored_conversations_7d ?? 0,
+      allConversations: signalResult.rows[0]?.all_conversations ?? 0,
+      signedInConversations: signalResult.rows[0]?.signed_in_conversations ?? 0,
     },
     page,
     limit,

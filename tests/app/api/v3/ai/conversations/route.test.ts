@@ -17,12 +17,16 @@ const mockQuery = vi.fn();
 vi.mock("@/lib/database/db", () => ({
   default: { query: (...a: unknown[]) => mockQuery(...a) },
 }));
+vi.mock("@/lib/rate-limiting/rate-limit", () => ({
+  checkRateLimit: async () => ({ allowed: true }),
+  RATE_LIMITS: { aiChat: {} },
+}));
 vi.mock("@/lib/api/request-utils", () => ({
   getClientIp: async () => "203.0.113.10",
   rateLimitIpKey: (ip: string) => ip,
 }));
 
-const { GET } = await import("@/app/api/v3/ai/conversations/route");
+const { GET, POST } = await import("@/app/api/v3/ai/conversations/route");
 const { STAFF_PERMISSIONS, hasStaffPermission } =
   await import("@/lib/auth/permissions-client");
 
@@ -102,6 +106,8 @@ describe("GET /api/v3/ai/conversations", () => {
                 errors_7d: 9,
                 unhelpful_conversations_7d: 2,
                 errored_conversations_7d: 3,
+                all_conversations: 8,
+                signed_in_conversations: 5,
               },
             ],
           };
@@ -166,9 +172,46 @@ describe("GET /api/v3/ai/conversations", () => {
         errorsLast7Days: 9,
         unhelpfulConversationsLast7Days: 2,
         erroredConversationsLast7Days: 3,
+        allConversations: 8,
+        signedInConversations: 5,
       });
       const [signals] = sqlOf("unhelpful_7d");
       expect(signals.sql).toContain("COUNT(DISTINCT conversation_id)");
+    });
+
+    it.each([
+      ["signed-in", "c.user_id IS NOT NULL"],
+      ["guest", "c.user_id IS NULL"],
+    ])(
+      "filters identity=%s before the page is cut",
+      async (identity, clause) => {
+        await get(`?identity=${identity}`);
+        expect(sqlOf("jsonb_array_length")[0].sql).toContain(clause);
+        expect(sqlOf("SELECT COUNT(*) FROM ai_conversations")[0].sql).toContain(
+          clause,
+        );
+      },
+    );
+
+    it("ignores an identity it does not know", async () => {
+      await get("?identity=1%3B%20DROP%20TABLE%20users");
+      expect(sqlOf("jsonb_array_length")[0].sql).not.toContain("c.user_id IS");
+    });
+
+    it.each([
+      [
+        "?sort=messages&dir=asc",
+        "ORDER BY jsonb_array_length(c.messages) ASC, c.id DESC",
+      ],
+      ["?sort=activity&dir=asc", "ORDER BY c.last_message_at ASC, c.id DESC"],
+      [
+        "?sort=messages",
+        "ORDER BY jsonb_array_length(c.messages) DESC, c.id DESC",
+      ],
+      ["?sort=c.id;DROP&dir=up", "ORDER BY c.last_message_at DESC, c.id DESC"],
+    ])("sorts by %s on the server", async (qs, order) => {
+      await get(qs);
+      expect(sqlOf("jsonb_array_length")[0].sql).toContain(order);
     });
 
     it("breaks ties on the primary key so OFFSET pages neither drop nor repeat", async () => {
@@ -193,5 +236,41 @@ describe("GET /api/v3/ai/conversations", () => {
     const res = await get("?id=12");
     expect(res.status).toBe(200);
     errors.mockRestore();
+  });
+});
+
+describe("POST /api/v3/ai/conversations body cap", () => {
+  const post = (body: BodyInit) =>
+    POST(
+      new NextRequest("http://localhost/api/v3/ai/conversations", {
+        method: "POST",
+        body,
+        duplex: "half",
+      } as ConstructorParameters<typeof NextRequest>[1]),
+    );
+
+  it("refuses an oversized body without reading past the cap", async () => {
+    let pulled = 0;
+    const chunk = new Uint8Array(50_000);
+    const stream = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        pulled += 1;
+        controller.enqueue(chunk);
+      },
+    });
+    const res = await post(stream);
+    expect(res.status).toBe(413);
+    await expect(res.json()).resolves.toEqual({
+      error: "Conversation too large.",
+    });
+    // 110 000 bytes is the cap: the third 50 000-byte chunk crosses it, and a
+    // chunked body that never ended is not read any further.
+    expect(pulled).toBeLessThanOrEqual(4);
+    expect(mockQuery).not.toHaveBeenCalled();
+  });
+
+  it("answers a body that is not JSON with a 400", async () => {
+    const res = await post("{nope");
+    expect(res.status).toBe(400);
   });
 });
