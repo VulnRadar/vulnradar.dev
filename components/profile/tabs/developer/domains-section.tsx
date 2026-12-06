@@ -153,8 +153,17 @@ export function DomainsSection({ setError, setSuccess }: DomainsSectionProps) {
     };
   }, [reloadKey]);
 
+  // Every handler starts from a clean page. The banners belong to the parent
+  // and outlive the action that raised them, so a failed add followed by a
+  // good one left both on screen, contradicting each other.
+  function clearBanners() {
+    setError(null);
+    setSuccess(null);
+  }
+
   async function handleAddDomain() {
     if (!newDomain.trim()) return;
+    clearBanners();
     setAdding(true);
     try {
       const res = await fetch(API.DOMAINS, {
@@ -202,7 +211,7 @@ export function DomainsSection({ setError, setSuccess }: DomainsSectionProps) {
 
   async function handleVerifyNow(domain: DomainItem) {
     setVerifyingId(domain.id);
-    setError(null);
+    clearBanners();
     try {
       const res = await fetch(`${API.DOMAINS}/${domain.id}/verify`, {
         method: "POST",
@@ -249,6 +258,7 @@ export function DomainsSection({ setError, setSuccess }: DomainsSectionProps) {
     domain: DomainItem,
     teamId: number | null,
   ): Promise<string | null> {
+    clearBanners();
     setAssigningTeamId(domain.id);
     try {
       const res = await fetch(`${API.DOMAINS}/${domain.id}`, {
@@ -286,6 +296,7 @@ export function DomainsSection({ setError, setSuccess }: DomainsSectionProps) {
    * reason so the confirmation stays open and shows it.
    */
   async function handleStopSharing(domain: DomainItem, teamName: string) {
+    clearBanners();
     let res: Response;
     try {
       res = await fetch(`${API.DOMAINS}/${domain.id}`, {
@@ -312,6 +323,7 @@ export function DomainsSection({ setError, setSuccess }: DomainsSectionProps) {
 
   async function handleDelete() {
     if (!deleteTarget) return;
+    clearBanners();
     setDeleting(true);
     setDeleteError(null);
     try {

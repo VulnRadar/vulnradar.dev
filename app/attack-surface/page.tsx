@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { PowerOff } from "lucide-react";
 import { Header } from "@/components/scanner/header";
 import { Footer } from "@/components/scanner/footer";
@@ -25,6 +25,20 @@ export default function AttackSurfacePage() {
   // loads behind its own placeholder, so gating costs no extra shift and the
   // disabled state never flashes where verification is on.
   const { featureDomainVerification, loaded } = useClientConfig();
+
+  // The same timings as the profile page, which this section also lives on:
+  // without them a banner stayed up until something else replaced it.
+  useEffect(() => {
+    if (!success) return;
+    const t = setTimeout(() => setSuccess(null), 5000);
+    return () => clearTimeout(t);
+  }, [success]);
+
+  useEffect(() => {
+    if (!error) return;
+    const t = setTimeout(() => setError(null), 8000);
+    return () => clearTimeout(t);
+  }, [error]);
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
