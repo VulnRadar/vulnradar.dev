@@ -1015,11 +1015,16 @@ function DashboardContent() {
   // from nothing. Worth a question, since the button sits next to a progress
   // bar people watch.
   function confirmCancelScan() {
+    // "Cancel" is the word for the scan everywhere else (the button, the
+    // announcement, the server's own status), and the dialog's dismiss button
+    // is the one that must not say it: "Cancel" next to "Stop the scan" was a
+    // mis-click waiting to happen.
     confirm({
-      title: "Stop this scan?",
+      title: "Cancel this scan?",
       description:
         "Everything it has checked so far is thrown away and no result is saved. Starting again runs the whole scan from the beginning.",
-      confirmLabel: "Stop the scan",
+      confirmLabel: "Cancel scan",
+      cancelLabel: "Keep scanning",
       danger: true,
       onConfirm: handleCancelScan,
     });
