@@ -429,9 +429,16 @@ export default function BillingDocsPage() {
           Purchases are final. The free tier exists so you can find out whether
           the tool works for you before paying, and cancelling immediately does
           not refund the remainder of the period. If something has gone wrong
-          with a charge, open a support ticket rather than a chargeback: a
-          dispute automatically claws back any credits the payment bought, which
-          is worse for you than a conversation.
+          with a charge, open a{" "}
+          <Link
+            href="/docs/support#open-ticket"
+            className="text-primary underline-offset-2 hover:underline"
+          >
+            support ticket
+          </Link>{" "}
+          rather than a chargeback: a dispute automatically claws back any
+          credits the payment bought, which is worse for you than a
+          conversation.
         </p>
         <DocsCallout variant="info" title="Where the policy lives">
           <p>

@@ -47,7 +47,7 @@ type GradeableFinding = Pick<Vulnerability, "aiVerdict" | "aiConfidence"> & {
 };
 
 /** Highest danger score each grade covers, in order. */
-const GRADE_THRESHOLDS: { maxScore: number; grade: SiteGrade }[] = [
+export const GRADE_THRESHOLDS: { maxScore: number; grade: SiteGrade }[] = [
   { maxScore: 0, grade: "A+" },
   { maxScore: 2, grade: "A" },
   { maxScore: 4, grade: "B" },

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { APP_NAME, APP_URL } from "@/lib/config/constants";
+import { APP_URL } from "@/lib/config/constants";
 import type { TocItem } from "@/components/docs/docs-types";
 import { DocsTocSpy } from "../docs-toc-spy";
 import {
@@ -18,13 +18,6 @@ import {
   REMEDIATION_LABELS,
   type RemediationStatus,
 } from "@/lib/scanner/remediation";
-import {
-  TICKET_CATEGORIES,
-  TICKET_CATEGORY_LABELS,
-  TICKET_STATUSES,
-  TICKET_STATUS_LABELS,
-  type TicketStatus,
-} from "@/lib/support/ticket-constants";
 
 /** Per-status prose for the remediation table, matching the list-badge and
  *  dimming behaviour in components/scanner/results-list.tsx. */
@@ -37,18 +30,6 @@ const STATUS_NOTES: Record<RemediationStatus, string> = {
   accepted_risk:
     "Muted badge (shown as Accepted). Dims in the list like Fixed.",
   wont_fix: "Muted badge. Dims in the list like Fixed.",
-};
-
-/** Meaning per ticket status, from the state machine in
- *  app/api/v3/support-tickets/[id]/route.ts and lib/support/ticket-constants.ts. */
-const TICKET_STATUS_NOTES: Record<TicketStatus, string> = {
-  open: "Brand new, no staff reply yet.",
-  awaiting_staff: "You (or a shared teammate) replied. The ball is with staff.",
-  awaiting_user: "Staff replied. The ball is with you.",
-  resolved:
-    "Marked done by you or staff. Replying reopens it as awaiting staff.",
-  closed:
-    "No further replies accepted. A reply returns 409; open a new ticket to continue.",
 };
 
 const remediationEndpoint: Endpoint = {
@@ -93,44 +74,6 @@ const remediationEndpoint: Endpoint = {
   ],
 };
 
-const ticketEndpoint: Endpoint = {
-  id: "ticket-post",
-  method: "POST",
-  path: "/support-tickets",
-  title: "Open a support ticket",
-  description:
-    "Create a tracked ticket and its first message. Available on every plan, including free. The only gate is a signed-in session (plus Cloudflare Turnstile when it is configured). The response is the new ticket row; the UI then opens its thread.",
-  requestBody: `{
-  "subject": "Scan times out on staging",
-  "category": "scanning",
-  "message": "Every scan of https://staging.example.com stalls at 90%."
-}`,
-  responseExample: `{
-  "ticket": {
-    "id": 128,
-    "subject": "Scan times out on staging",
-    "category": "scanning",
-    "status": "open",
-    "created_at": "2026-08-24T12:00:00.000Z",
-    "last_message_at": "2026-08-24T12:00:00.000Z"
-  }
-}`,
-  notes: [
-    "category is one of billing, scanning, account, other. subject is capped at 200 characters and the message at 5000.",
-    "Turnstile is verified the same way the public contact form does it, and is a no-op when Turnstile is not configured for the deployment.",
-    "You can hold at most 20 open tickets at once (open, awaiting staff, or awaiting your reply). Resolved and closed tickets do not count toward that.",
-  ],
-  errors: [
-    {
-      code: 400,
-      description:
-        "Missing subject or message, bad category, or a failed captcha",
-    },
-    { code: 401, description: "Not signed in" },
-    { code: 429, description: "Too many open tickets" },
-  ],
-};
-
 const tocItems: TocItem[] = [
   { id: "overview", label: "Overview" },
   { id: "remediation", label: "Remediation tracking" },
@@ -140,12 +83,6 @@ const tocItems: TocItem[] = [
   { id: "bulk", label: "Bulk actions", level: 2 },
   { id: "remediation-api", label: "Remediation API", level: 2 },
   { id: "false-positives", label: "False positives" },
-  { id: "tickets", label: "Support tickets" },
-  { id: "open-ticket", label: "Opening a ticket", level: 2 },
-  { id: "categories-statuses", label: "Categories and statuses", level: 2 },
-  { id: "sharing", label: "Sharing a ticket", level: 2 },
-  { id: "notifications", label: "Replies and notifications", level: 2 },
-  { id: "tickets-api", label: "Support ticket API", level: 2 },
 ];
 
 export default function TriageDocsPage() {
@@ -156,26 +93,22 @@ export default function TriageDocsPage() {
         id="top"
         badge="Workflow"
         title="Triage & Remediation"
-        description={`A scan tells you what is wrong. This is what happens next: you triage each finding, and when you need a human, you talk to us. Remediation tracking gives every finding a status, an assignee, and a due date that carry over to the next rescan of the same target. Support tickets open a threaded conversation with staff from the Contact page, on any plan including free.`}
+        description={`A scan tells you what is wrong. This is what happens next: you triage each finding. Remediation tracking gives every finding a status, an assignee, and a due date that carry over to the next rescan of the same target.`}
         stats={[
           { value: "5", label: "Remediation statuses" },
           { value: "200", label: "Findings per bulk update" },
-          { value: "Free", label: "Plan can open a ticket" },
         ]}
       />
 
       <DocsSection id="overview" title="Overview">
         <div className="max-w-[68ch] space-y-3 text-sm leading-relaxed text-muted-foreground sm:text-base">
           <p>
-            {APP_NAME} splits the after-scan workflow into two things a scan
-            report cannot do for you. The first is deciding what to do about
-            each finding and remembering that decision:{" "}
+            After a scan, the useful question is what you decided about each
+            finding, and whether that decision is still there on the next scan.
+            That is{" "}
             <strong className="text-foreground">remediation tracking</strong>.
-            The second is asking a human when a scan alone is not enough:{" "}
-            <strong className="text-foreground">support tickets</strong>. Both
-            are private to you: remediation is per-user and never appears on a
-            shared or public view of a scan, and a ticket is visible only to
-            you, staff, and any teammate you explicitly loop in.
+            It is private to you: it is per-user and never appears on a shared
+            or public view of a scan.
           </p>
           <p>
             Remediation tracking is separate from the accuracy feedback on a
@@ -195,14 +128,14 @@ export default function TriageDocsPage() {
           <p>
             The HTTP endpoints below live under{" "}
             <InlineCode>{APP_URL}/api/v3/</InlineCode>, the same base as the
-            rest of the app. The support ticket UI lives on the{" "}
+            rest of the app. Asking us for help is on{" "}
             <Link
-              href="/contact"
+              href="/docs/support"
               className="text-primary underline-offset-2 hover:underline"
             >
-              Contact page
-            </Link>{" "}
-            under the Support Ticket option.
+              Getting help
+            </Link>
+            .
           </p>
         </div>
       </DocsSection>
@@ -463,179 +396,6 @@ remediation key = (user_id, finding_id, finding_url)`}
           The verdict buttons call <InlineCode>POST /scan/feedback</InlineCode>,
           which takes a signed-in session only, with no API key equivalent.
         </p>
-      </DocsSection>
-
-      <DocsSection id="tickets" title="Support tickets">
-        <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
-          When a finding needs a person rather than a fix step, open a ticket.
-          It is a tracked, two-way thread with our team, not a fire-and-forget
-          email form. It lives on the{" "}
-          <Link
-            href="/contact"
-            className="text-primary underline-offset-2 hover:underline"
-          >
-            Contact page
-          </Link>{" "}
-          under the Support Ticket option, and it is available on{" "}
-          <strong className="text-foreground">
-            every plan, including free
-          </strong>
-          .
-        </p>
-
-        <DocsSubSection id="open-ticket" title="Opening a ticket">
-          <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
-            Sign in, pick the Support Ticket option on the Contact page, and
-            fill in a subject, a category, and a first message. The thread opens
-            immediately and staff reply into the same thread. There is one guard
-            rail: you can hold at most 20 open tickets at a time, so you cannot
-            stockpile them, and a captcha protects creation when Turnstile is
-            configured.
-          </p>
-        </DocsSubSection>
-
-        <DocsSubSection
-          id="categories-statuses"
-          title="Categories and statuses"
-        >
-          <p className="max-w-[68ch] text-sm text-muted-foreground">
-            Four categories, chosen when you open the ticket:{" "}
-            {TICKET_CATEGORIES.map((c) => TICKET_CATEGORY_LABELS[c]).join(", ")}
-            . The status then tracks whose turn it is:
-          </p>
-          <DocsTable
-            caption="Ticket statuses, from lib/support/ticket-constants.ts"
-            columns={[
-              { key: "value", header: "Stored value", className: "font-mono" },
-              { key: "label", header: "Label" },
-              { key: "note", header: "What it means", className: "w-full" },
-            ]}
-            data={TICKET_STATUSES.map((s) => ({
-              value: s,
-              label: TICKET_STATUS_LABELS[s],
-              note: TICKET_STATUS_NOTES[s],
-            }))}
-          />
-          <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
-            The flow is automatic: a new ticket is Open, your reply flips it to
-            awaiting staff, a staff reply flips it to awaiting your reply. You
-            can resolve or close your own ticket; staff can move it to any
-            state, including reopening. In a thread, you see your own messages
-            as &quot;You&quot; and staff replies as &quot;Support&quot;: a
-            staffer&apos;s real name is never exposed to a non-staff viewer, and
-            your identity is exposed only to staff.
-          </p>
-        </DocsSubSection>
-
-        <DocsSubSection id="sharing" title="Sharing a ticket with a teammate">
-          <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
-            A ticket can be shared, but narrowly on purpose. Only the owner can
-            share it, and only with a specific{" "}
-            <strong className="text-foreground">teammate</strong> (someone who
-            shares a team with you), chosen one at a time. There is no cap on
-            how many teammates end up with access, but there is no
-            share-with-the-whole-team button either, and no way to share with an
-            arbitrary account: the picker only lists people you already share a
-            team with, and it empties out once they all have access. Each share
-            is its own row, so revoking one does not touch the others.
-          </p>
-          <ul className="list-disc pl-6 space-y-2 text-sm text-muted-foreground">
-            <li>
-              A shared teammate can read the thread and reply, but cannot
-              resolve, close, reopen, or manage sharing. Those stay with the
-              owner and staff.
-            </li>
-            <li>
-              The teammate sees the ticket in their own list, flagged{" "}
-              <InlineCode>Shared with you</InlineCode> and labelled with who
-              opened it.
-            </li>
-            <li>
-              The owner can revoke a share at any time, which removes that
-              teammate&apos;s access to the thread.
-            </li>
-          </ul>
-        </DocsSubSection>
-
-        <DocsSubSection id="notifications" title="Replies and notifications">
-          <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
-            A staff reply reaches you two ways at once: an in-app bell
-            notification and an email. Both are transactional (you opened the
-            ticket), so they are sent directly and are not subject to marketing
-            notification preferences, and both link straight back to the thread
-            via <InlineCode>/contact?ticket=&#123;id&#125;</InlineCode>. In the
-            other direction, a new ticket or a user reply emails the staff
-            support inbox.
-          </p>
-          <DocsCallout variant="info" title="Per-user reply rate limit">
-            <p>
-              Because every reply emails the other party, replies are rate
-              limited per user (not per IP, since a reply is always
-              authenticated) on the standard API budget. Hit it and the reply
-              returns a 429 telling you how long to wait. Opening tickets is
-              bounded separately by the 20-open-tickets cap.
-            </p>
-          </DocsCallout>
-        </DocsSubSection>
-
-        <DocsSubSection id="tickets-api" title="Support ticket API">
-          <p className="max-w-[68ch] text-sm text-muted-foreground">
-            The same routes the Contact page UI calls. Every one is
-            session-gated; access to a specific ticket resolves to owner, staff,
-            or a shared teammate.
-          </p>
-          <DocsTable
-            caption="Support ticket endpoints under /api/v3"
-            columns={[
-              { key: "method", header: "Method", className: "font-mono" },
-              { key: "endpoint", header: "Endpoint", className: "font-mono" },
-              { key: "what", header: "What it does", className: "w-full" },
-            ]}
-            data={[
-              {
-                method: "GET",
-                endpoint: "/support-tickets",
-                what: "List your own tickets plus any shared with you, newest first.",
-              },
-              {
-                method: "POST",
-                endpoint: "/support-tickets",
-                what: "Open a new ticket (subject, category, message). Any plan.",
-              },
-              {
-                method: "GET",
-                endpoint: "/support-tickets/{id}",
-                what: "Fetch a ticket and its full message thread.",
-              },
-              {
-                method: "POST",
-                endpoint: "/support-tickets/{id}",
-                what: "Add a reply to the thread.",
-              },
-              {
-                method: "PATCH",
-                endpoint: "/support-tickets/{id}",
-                what: "Change status: resolve, close, or (staff) reopen.",
-              },
-              {
-                method: "GET",
-                endpoint: "/support-tickets/{id}/shares",
-                what: "List current shares and the teammates eligible to add.",
-              },
-              {
-                method: "POST",
-                endpoint: "/support-tickets/{id}/shares",
-                what: "Share the ticket with a teammate ({ userId }). Owner only.",
-              },
-              {
-                method: "DELETE",
-                endpoint: "/support-tickets/{id}/shares",
-                what: "Stop sharing with a teammate (?userId=N). Owner only.",
-              },
-            ]}
-          />
-          <EndpointCard {...ticketEndpoint} />
-        </DocsSubSection>
       </DocsSection>
     </div>
   );

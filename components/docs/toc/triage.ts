@@ -10,10 +10,4 @@ export const toc: TocItem[] = [
   { id: "bulk", label: "Bulk actions", level: 2 },
   { id: "remediation-api", label: "Remediation API", level: 2 },
   { id: "false-positives", label: "False positives" },
-  { id: "tickets", label: "Support tickets" },
-  { id: "open-ticket", label: "Opening a ticket", level: 2 },
-  { id: "categories-statuses", label: "Categories and statuses", level: 2 },
-  { id: "sharing", label: "Sharing a ticket", level: 2 },
-  { id: "notifications", label: "Replies and notifications", level: 2 },
-  { id: "tickets-api", label: "Support ticket API", level: 2 },
 ];

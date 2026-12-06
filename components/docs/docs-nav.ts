@@ -11,17 +11,21 @@ import { toc as architectureToc } from "./toc/architecture";
 import { toc as billingToc } from "./toc/billing";
 import { toc as cliToc } from "./toc/cli";
 import { toc as configToc } from "./toc/config";
+import { toc as checksToc } from "./toc/checks";
 import { toc as developersToc } from "./toc/developers";
 import { toc as extensionToc } from "./toc/extension";
 import { toc as githubToc } from "./toc/github";
+import { toc as glossaryToc } from "./toc/glossary";
 import { toc as homeToc } from "./toc/home";
 import { toc as rateLimitsToc } from "./toc/rate-limits";
 import { toc as reportsToc } from "./toc/reports";
+import { toc as resultsToc } from "./toc/results";
 import { toc as scanningToc } from "./toc/scanning";
 import { toc as scheduledScansToc } from "./toc/scheduled-scans";
 import { toc as selfHostingToc } from "./toc/self-hosting";
 import { toc as setupToc } from "./toc/setup";
 import { toc as sharingToc } from "./toc/sharing";
+import { toc as supportToc } from "./toc/support";
 import { toc as teamsToc } from "./toc/teams";
 import { toc as triageToc } from "./toc/triage";
 import { toc as troubleshootingToc } from "./toc/troubleshooting";
@@ -97,7 +101,7 @@ export const DOCS_NAV: NavSection[] = [
         source: "app/docs/triage/page.tsx",
         toc: triageToc,
         label: "Triage & Remediation",
-        summary: "Track findings from open to fixed, plus support tickets",
+        summary: "Move each finding from open to fixed",
       },
       {
         href: "/docs/teams",
@@ -286,6 +290,46 @@ export const DOCS_NAV: NavSection[] = [
         toc: developersToc,
         label: "Developer Documentation",
         summary: "Local workflow, scripts, and building an SDK",
+      },
+    ],
+  },
+  {
+    id: "reference",
+    title: "Reference",
+    audience: "shared",
+    items: [
+      {
+        href: "/docs/results",
+        template: "concept",
+        source: "app/docs/results/page.tsx",
+        toc: resultsToc,
+        label: "How a scan is scored",
+        summary:
+          "What severity, the verdict, the danger score, the grade and confidence mean",
+      },
+      {
+        href: "/docs/checks",
+        template: "reference",
+        source: "app/docs/checks/page.tsx",
+        toc: checksToc,
+        label: `What ${APP_NAME} checks`,
+        summary: "All categories with one line and a count each",
+      },
+      {
+        href: "/docs/glossary",
+        template: "reference",
+        source: "app/docs/glossary/page.tsx",
+        toc: glossaryToc,
+        label: "Glossary",
+        summary: "One line per term, each linking to the page that explains it",
+      },
+      {
+        href: "/docs/support",
+        template: "guide",
+        source: "app/docs/support/page.tsx",
+        toc: supportToc,
+        label: "Getting help",
+        summary: "Contact form or ticket, ticket statuses, reporting a bug",
       },
     ],
   },

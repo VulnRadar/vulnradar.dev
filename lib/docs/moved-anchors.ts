@@ -6,7 +6,19 @@
  * /docs/api#post-keys. It does survive a 308, which is why a retired page's
  * anchors are keyed on the redirect's destination rather than on the old URL.
  */
-export const MOVED_ANCHORS: Record<string, Record<string, string>> = {};
+export const MOVED_ANCHORS: Record<string, Record<string, string>> = {
+  // The support ticket sections left the triage guide for their own page.
+  // tickets-api has no section on the new page: the endpoints are session-only,
+  // so the support page says to manage tickets in the app.
+  "/docs/triage": {
+    tickets: "/docs/support#tickets",
+    "open-ticket": "/docs/support#open-ticket",
+    "categories-statuses": "/docs/support#categories-statuses",
+    sharing: "/docs/support#sharing",
+    notifications: "/docs/support#notifications",
+    "tickets-api": "/docs/support#tickets",
+  },
+};
 
 /** Where this path and location hash should forward to, if anywhere. */
 export function resolveMovedAnchor(

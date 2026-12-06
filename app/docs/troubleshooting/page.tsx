@@ -632,9 +632,15 @@ export default function TroubleshootingPage() {
         <p className="text-sm leading-relaxed text-muted-foreground">
           The scanning screen shows the sanitized failure reason with a copy
           button under &ldquo;Scanner output&rdquo;. Include that string, the
-          URL, and roughly when you ran it in a support ticket and an operator
-          can match it against the server-side error log, which carries the
-          detail the public message deliberately omits.
+          URL, and roughly when you ran it in a{" "}
+          <Link
+            href="/docs/support#open-ticket"
+            className="text-primary underline-offset-2 hover:underline"
+          >
+            support ticket
+          </Link>{" "}
+          and an operator can match it against the server-side error log, which
+          carries the detail the public message deliberately omits.
         </p>
         <p className="text-sm leading-relaxed text-muted-foreground">
           Running your own instance? The same failures are visible under{" "}

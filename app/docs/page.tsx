@@ -326,8 +326,15 @@ export default function DocsPage() {
           <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
             If something here is wrong or missing, say so. Bug reports and doc
             corrections go to the issue tracker; anything account-specific goes
-            through the contact form. Legal terms, the privacy policy, and the
-            acceptable-use rules for scanning targets you do not own are on the{" "}
+            through the contact form or a ticket, as{" "}
+            <Link
+              href="/docs/support"
+              className="text-primary underline-offset-2 hover:underline"
+            >
+              Getting help
+            </Link>{" "}
+            explains. Legal terms, the privacy policy, and the acceptable-use
+            rules for scanning targets you do not own are on the{" "}
             <Link
               href="/legal"
               className="text-primary underline-offset-2 hover:underline"
