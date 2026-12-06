@@ -487,7 +487,11 @@ export function ApiKeysSection({
                         {key.usage_today} of {key.daily_limit}
                       </span>
                     </div>
-                    <Progress value={pct} className="h-1.5" />
+                    <Progress
+                      value={pct}
+                      aria-label={`Requests today for the key named ${key.name}`}
+                      className="h-1.5"
+                    />
                   </div>
                 </li>
               );

@@ -17,7 +17,6 @@ import { hasAccessibleName } from "@/components/ui/progress";
 import { ROOT } from "./_contrast";
 
 const UNNAMED: Record<string, number> = {
-  "components/profile/tabs/developer/api-keys-section.tsx": 1,
   "components/scanner/subdomain-discovery.tsx": 1,
 };
 
