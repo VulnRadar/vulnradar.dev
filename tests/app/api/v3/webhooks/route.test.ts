@@ -836,30 +836,111 @@ describe("POST /api/v3/webhooks: secret", () => {
 });
 
 describe("POST /api/v3/webhooks: name", () => {
-  // `name || "Default"` kept any truthy value, so an object or a number went
-  // into the text column as whatever node-postgres serialised it to.
-  for (const name of [{ label: "Prod" }, 5, ["Prod"]]) {
-    it(`stores "Default" for the name ${JSON.stringify(name)}`, async () => {
-      mockQuery.mockResolvedValueOnce({ rows: [{ count: 0 }] });
-      mockQuery.mockResolvedValueOnce({ rows: [{ id: 1 }] });
-
+  // A name that was not text used to pass `name || "Default"`, create the
+  // webhook, and then fail in the confirmation email after the secret had been
+  // generated, so the caller got a 500 and could never see the secret.
+  for (const name of [{ label: "Prod" }, 123, ["Prod"]]) {
+    it(`refuses the name ${JSON.stringify(name)} with a 400 and writes nothing`, async () => {
       const res = await POST(
         postRequest({ url: "https://example.com/hook", name }),
       );
 
-      expect(res.status).toBe(201);
-      expect(mockQuery.mock.calls[1][0]).toContain("INSERT INTO webhooks");
-      expect(mockQuery.mock.calls[1][1][2]).toBe("Default");
+      expect(res.status).toBe(400);
+      expect(mockQuery).not.toHaveBeenCalled();
     });
   }
 
-  it("keeps a name that is a string", async () => {
+  it("keeps a name that is a string, trimmed", async () => {
     mockQuery.mockResolvedValueOnce({ rows: [{ count: 0 }] });
     mockQuery.mockResolvedValueOnce({ rows: [{ id: 1 }] });
 
-    await POST(postRequest({ url: "https://example.com/hook", name: "Prod" }));
+    await POST(
+      postRequest({ url: "https://example.com/hook", name: "  Prod  " }),
+    );
 
     expect(mockQuery.mock.calls[1][1][2]).toBe("Prod");
+  });
+
+  it("stores Default for a missing or blank name", async () => {
+    for (const body of [{}, { name: null }, { name: "   " }]) {
+      mockQuery.mockReset();
+      mockQuery.mockResolvedValueOnce({ rows: [{ count: 0 }] });
+      mockQuery.mockResolvedValueOnce({ rows: [{ id: 1 }] });
+      await POST(postRequest({ url: "https://example.com/hook", ...body }));
+      expect(mockQuery.mock.calls[1][1][2]).toBe("Default");
+    }
+  });
+
+  it("cuts a 150 character name to the 100 the column holds", async () => {
+    mockQuery.mockResolvedValueOnce({ rows: [{ count: 0 }] });
+    mockQuery.mockResolvedValueOnce({ rows: [{ id: 1 }] });
+
+    const res = await POST(
+      postRequest({ url: "https://example.com/hook", name: "n".repeat(150) }),
+    );
+
+    expect(res.status).toBe(201);
+    expect(mockQuery.mock.calls[1][1][2]).toBe("n".repeat(100));
+  });
+});
+
+describe("POST /api/v3/webhooks: events and severity floor", () => {
+  const insertParams = () => mockQuery.mock.calls[1][1] as unknown[];
+
+  function acceptInsert() {
+    mockQuery.mockResolvedValueOnce({ rows: [{ count: 0 }] });
+    mockQuery.mockResolvedValueOnce({ rows: [{ id: 1 }] });
+  }
+
+  it("gives a generic receiver both events by default", async () => {
+    acceptInsert();
+    await POST(postRequest({ url: "https://example.com/hook" }));
+    expect(insertParams()[8]).toEqual(["scan.completed", "scan.regressed"]);
+    expect(insertParams()[9]).toBeNull();
+  });
+
+  it.each([
+    "https://discord.com/api/webhooks/1/token",
+    "https://hooks.slack.com/services/T0/B0/token",
+  ])(
+    "starts a chat webhook (%s) on regressions only, so a schedule does not post hourly",
+    async (url) => {
+      acceptInsert();
+      await POST(postRequest({ url }));
+      expect(insertParams()[8]).toEqual(["scan.regressed"]);
+    },
+  );
+
+  it("takes the events the caller chose, in a fixed order and without repeats", async () => {
+    acceptInsert();
+    await POST(
+      postRequest({
+        url: "https://discord.com/api/webhooks/1/token",
+        events: ["scan.regressed", "scan.completed", "scan.completed"],
+        min_severity: "high",
+      }),
+    );
+    expect(insertParams()[8]).toEqual(["scan.completed", "scan.regressed"]);
+    expect(insertParams()[9]).toBe("high");
+  });
+
+  it.each([[[]], [["scan.started"]], ["scan.completed"], [[1]]])(
+    "refuses the events %j before writing anything",
+    async (events) => {
+      const res = await POST(
+        postRequest({ url: "https://example.com/hook", events }),
+      );
+      expect(res.status).toBe(400);
+      expect(mockQuery).not.toHaveBeenCalled();
+    },
+  );
+
+  it("refuses a severity floor that is not a severity", async () => {
+    const res = await POST(
+      postRequest({ url: "https://example.com/hook", min_severity: "urgent" }),
+    );
+    expect(res.status).toBe(400);
+    expect(mockQuery).not.toHaveBeenCalled();
   });
 });
 

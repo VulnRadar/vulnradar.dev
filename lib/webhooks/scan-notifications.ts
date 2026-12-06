@@ -56,11 +56,18 @@ import {
 } from "@/lib/webhooks/delivery-contract";
 import { deliveryFormat } from "@/lib/webhooks/detect-type";
 import { readWebhookUrl } from "@/lib/webhooks/secret";
+import {
+  SCAN_COMPLETED_EVENT,
+  SCAN_REGRESSED_EVENT,
+  WEBHOOK_EVENTS,
+  isSeverityName,
+  meetsMinSeverity,
+} from "@/lib/webhooks/events";
+import { SEVERITY_ORDER } from "@/lib/config/client-constants";
 import { pluralize } from "@/lib/ui/plural";
 
 /** Webhook event names this module can emit. */
-export const SCAN_COMPLETED_EVENT = "scan.completed";
-export const SCAN_REGRESSED_EVENT = "scan.regressed";
+export { SCAN_COMPLETED_EVENT, SCAN_REGRESSED_EVENT };
 
 export interface ScanNotificationSummary {
   critical: number;
@@ -568,6 +575,20 @@ interface WebhookRow {
   type: string;
   secret: string | null;
   scan_public_id: string | null;
+  /** Null or absent on a row from before events existed: it gets both. */
+  events?: string[] | null;
+  min_severity?: string | null;
+}
+
+/** Whether a scan's summary holds anything at or above the floor. */
+function summaryMeetsFloor(
+  summary: ScanNotificationSummary,
+  floor: string | null | undefined,
+): boolean {
+  if (!isSeverityName(floor)) return true;
+  return SEVERITY_ORDER.some(
+    (severity) => summary[severity] > 0 && meetsMinSeverity(severity, floor),
+  );
 }
 
 async function deliverScanWebhooks(
@@ -589,6 +610,7 @@ async function deliverScanWebhooks(
   // good, with nobody left on the team able to see where they went.
   const { rows } = await pool.query<WebhookRow>(
     `SELECT w.id, w.user_id, w.url, w.url_encrypted, w.type, w.secret,
+            w.events, w.min_severity,
             (SELECT public_id FROM scan_history WHERE id = $2) AS scan_public_id
        FROM webhooks w
       WHERE w.active = true
@@ -632,23 +654,40 @@ async function deliverScanWebhooks(
       // safeFetch's SSRF check before every attempt, so no separate
       // validateScanTarget call belongs here.
       const format = deliveryFormat(row.type, url ?? "");
-      try {
-        const envelope = newEnvelope();
-        await deliverWebhook(
-          target,
-          SCAN_COMPLETED_EVENT,
-          buildScanCompletedBody(format, params, envelope),
-          envelope.id,
-        );
-      } catch (err) {
-        console.error(`[${APP_NAME}] Webhook delivery failed`, {
-          event: SCAN_COMPLETED_EVENT,
-          type: row.type,
-          error: err instanceof Error ? err.message : String(err),
-        });
+      // What the owner asked to hear about. Filtered before deliverWebhook so
+      // an event nobody wanted is neither sent, logged nor counted toward the
+      // failure streak.
+      const wanted = row.events ?? WEBHOOK_EVENTS;
+      if (
+        wanted.includes(SCAN_COMPLETED_EVENT) &&
+        summaryMeetsFloor(params.summary, row.min_severity)
+      ) {
+        try {
+          const envelope = newEnvelope();
+          await deliverWebhook(
+            target,
+            SCAN_COMPLETED_EVENT,
+            buildScanCompletedBody(format, params, envelope),
+            envelope.id,
+          );
+        } catch (err) {
+          console.error(`[${APP_NAME}] Webhook delivery failed`, {
+            event: SCAN_COMPLETED_EVENT,
+            type: row.type,
+            error: err instanceof Error ? err.message : String(err),
+          });
+        }
       }
 
-      if (regression?.hasNewCriticalOrHigh !== true) return;
+      if (
+        regression?.hasNewCriticalOrHigh !== true ||
+        !wanted.includes(SCAN_REGRESSED_EVENT) ||
+        !regression.newFindings.some((f) =>
+          meetsMinSeverity(f.severity, row.min_severity),
+        )
+      ) {
+        return;
+      }
       try {
         const envelope = newEnvelope();
         await deliverWebhook(

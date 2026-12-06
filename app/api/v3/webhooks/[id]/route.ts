@@ -6,12 +6,22 @@ import { getSession } from "@/lib/auth";
 import pool from "@/lib/database/db";
 import { ERROR_MESSAGES } from "@/lib/config/constants";
 import { validateScanTarget } from "@/lib/scanner/safe-fetch";
+import { getClientIp } from "@/lib/api/request-utils";
+import { sendNotificationEmail } from "@/lib/notifications/notifications";
+import { webhookModifiedEmail } from "@/lib/email/email";
 import {
   detectWebhookType,
   isWebhookType,
+  WEBHOOK_NAME_MAX,
   WEBHOOK_TYPE_ERROR,
   type WebhookType,
 } from "@/lib/webhooks/detect-type";
+import {
+  isSeverityName,
+  parseWebhookEvents,
+  WEBHOOK_EVENTS_ERROR,
+  WEBHOOK_MIN_SEVERITY_ERROR,
+} from "@/lib/webhooks/events";
 import {
   readWebhookHost,
   readWebhookUrl,
@@ -65,15 +75,33 @@ export const PATCH = withErrorHandling(
     // update" below, the same as `{}`.
     const parsed = await readJsonObject(request, { allowEmpty: true });
     if (!parsed.ok) return parsed.response;
-    const { active, url, name, type: userType, teamId } = parsed.data;
+    const {
+      active,
+      url,
+      name,
+      type: userType,
+      teamId,
+      events: userEvents,
+      min_severity: userMinSeverity,
+    } = parsed.data;
 
     const hasActive = active !== undefined;
     const hasUrl = url !== undefined;
     const hasName = name !== undefined;
     const hasType = userType !== undefined;
     const hasTeamId = teamId !== undefined;
+    const hasEvents = userEvents !== undefined;
+    const hasMinSeverity = userMinSeverity !== undefined;
 
-    if (!hasActive && !hasUrl && !hasName && !hasType && !hasTeamId) {
+    if (
+      !hasActive &&
+      !hasUrl &&
+      !hasName &&
+      !hasType &&
+      !hasTeamId &&
+      !hasEvents &&
+      !hasMinSeverity
+    ) {
       return NextResponse.json({ error: "Nothing to update" }, { status: 400 });
     }
     if (
@@ -94,6 +122,23 @@ export const PATCH = withErrorHandling(
     }
     if (hasName && (typeof name !== "string" || !name.trim())) {
       return NextResponse.json({ error: "Invalid name" }, { status: 400 });
+    }
+    const events = hasEvents ? parseWebhookEvents(userEvents) : null;
+    if (hasEvents && events === null) {
+      return NextResponse.json(
+        { error: WEBHOOK_EVENTS_ERROR },
+        { status: 400 },
+      );
+    }
+    if (
+      hasMinSeverity &&
+      userMinSeverity !== null &&
+      !isSeverityName(userMinSeverity)
+    ) {
+      return NextResponse.json(
+        { error: WEBHOOK_MIN_SEVERITY_ERROR },
+        { status: 400 },
+      );
     }
     // An allowlist, not just a typeof. Any non-"auto" string used to be written
     // to the column unchanged, and nothing downstream validates it either:
@@ -141,10 +186,20 @@ export const PATCH = withErrorHandling(
       }
     }
 
+    // The columns beyond the owner and team are what the modification alert
+    // compares against, so it names only what really changed.
     const existingRes = await pool.query<{
       user_id: number;
       team_id: number | null;
-    }>("SELECT user_id, team_id FROM webhooks WHERE id = $1", [id]);
+      name?: string;
+      type?: string;
+      active?: boolean;
+      url?: string | null;
+      url_encrypted?: string | null;
+    }>(
+      "SELECT user_id, team_id, name, type, active, url, url_encrypted FROM webhooks WHERE id = $1",
+      [id],
+    );
     const webhook = existingRes.rows[0];
     if (!webhook) {
       return NextResponse.json({ error: "Webhook not found" }, { status: 404 });
@@ -230,6 +285,10 @@ export const PATCH = withErrorHandling(
     if (hasActive) {
       setClauses.push(`active = $${values.length + 1}`);
       values.push(active);
+      // Pausing or resuming by hand starts the failure streak over and takes
+      // the system's mark off, so a webhook the owner switched back on gets
+      // the full threshold again instead of pausing on its next failure.
+      setClauses.push("consecutive_failures = 0", "paused_by_system = false");
     }
     if (validatedUrl !== undefined) {
       // Encrypted like the address POST stores (enc-2). url_encrypted is set
@@ -242,10 +301,12 @@ export const PATCH = withErrorHandling(
       values.push(stored.urlEncrypted);
       setClauses.push(`url_host = $${values.length + 1}`);
       values.push(stored.urlHost);
+      // A new endpoint is a new streak.
+      if (!hasActive) setClauses.push("consecutive_failures = 0");
     }
     if (hasName) {
       setClauses.push(`name = $${values.length + 1}`);
-      values.push((name as string).slice(0, 100));
+      values.push((name as string).trim().slice(0, WEBHOOK_NAME_MAX));
     }
     if (resolvedType !== undefined) {
       setClauses.push(`type = $${values.length + 1}`);
@@ -254,6 +315,14 @@ export const PATCH = withErrorHandling(
     if (hasTeamId) {
       setClauses.push(`team_id = $${values.length + 1}`);
       values.push(teamIdUpdate);
+    }
+    if (events !== null) {
+      setClauses.push(`events = $${values.length + 1}::text[]`);
+      values.push(events);
+    }
+    if (hasMinSeverity) {
+      setClauses.push(`min_severity = $${values.length + 1}::varchar`);
+      values.push(userMinSeverity);
     }
 
     if (setClauses.length === 0) {
@@ -268,7 +337,8 @@ export const PATCH = withErrorHandling(
     const result = await pool.query(
       `UPDATE webhooks SET ${setClauses.join(", ")}
      WHERE id = $${values.length}
-     RETURNING id, url, url_encrypted, url_host, name, type, active, user_id, team_id, created_at`,
+     RETURNING id, url, url_encrypted, url_host, name, type, active, user_id, team_id, created_at,
+               events, min_severity, consecutive_failures, last_failure_at, paused_by_system`,
       values,
     );
 
@@ -280,10 +350,85 @@ export const PATCH = withErrorHandling(
     // a writer the address, so the answer opens it rather than echoing the
     // emptied url column.
     const { url_encrypted: _ciphertext, ...updated } = result.rows[0];
+    const openedUrl = readWebhookUrl(result.rows[0]);
+
+    // Where the results go, what shape they leave in, whether they leave at
+    // all and who else sees them are the four changes that matter to the
+    // creator. A rename and a filter change are not worth an email.
+    const changes: string[] = [];
+    if (
+      validatedUrl !== undefined &&
+      validatedUrl !== readWebhookUrl(webhook)
+    ) {
+      changes.push("address");
+    }
+    if (resolvedType !== undefined && resolvedType !== webhook.type) {
+      changes.push("type");
+    }
+    if (hasActive && active !== webhook.active) {
+      changes.push(active ? "resumed" : "paused");
+    }
+    if (hasTeamId && teamIdUpdate !== webhook.team_id) changes.push("team");
+    if (changes.length > 0) {
+      void notifyWebhookModified({
+        request,
+        session,
+        webhook,
+        name: updated.name,
+        changes,
+        endpoint: openedUrl ?? "",
+      });
+    }
+
     return NextResponse.json({
       ...updated,
-      url: readWebhookUrl(result.rows[0]),
+      url: openedUrl,
       url_host: readWebhookHost(result.rows[0]),
     });
   },
 );
+
+/**
+ * The alert goes to the webhook's creator, who owns where its results go,
+ * even when a teammate with write access made the change. Best effort: a mail
+ * failure is logged and never fails the edit.
+ */
+async function notifyWebhookModified(input: {
+  request: NextRequest;
+  session: { userId: number; email: string };
+  webhook: { user_id: number };
+  name: string;
+  changes: string[];
+  endpoint: string;
+}): Promise<void> {
+  try {
+    const { session, webhook } = input;
+    const byTeammate = webhook.user_id !== session.userId;
+    let ownerEmail = session.email;
+    if (byTeammate) {
+      const owner = await pool.query<{ email: string }>(
+        "SELECT email FROM users WHERE id = $1",
+        [webhook.user_id],
+      );
+      if (owner.rows.length === 0) return;
+      ownerEmail = owner.rows[0].email;
+    }
+    await sendNotificationEmail({
+      userId: webhook.user_id,
+      userEmail: ownerEmail,
+      type: "webhooks",
+      emailContent: webhookModifiedEmail(
+        input.name,
+        input.changes,
+        input.endpoint,
+        {
+          ipAddress: (await getClientIp()) || "Unknown",
+          userAgent: input.request.headers.get("user-agent") || "Unknown",
+          byTeammate,
+        },
+      ),
+    });
+  } catch (err) {
+    console.error("Failed to send webhook modified notification:", err);
+  }
+}

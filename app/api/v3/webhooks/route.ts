@@ -28,6 +28,7 @@ import {
 import {
   deliveryFormat,
   detectWebhookType,
+  WEBHOOK_NAME_MAX,
   resolveWebhookType,
   WEBHOOK_TYPE_ERROR,
 } from "@/lib/webhooks/detect-type";
@@ -38,6 +39,13 @@ import {
   readWebhookUrl,
   storeWebhookUrl,
 } from "@/lib/webhooks/secret";
+import {
+  defaultWebhookEvents,
+  isSeverityName,
+  parseWebhookEvents,
+  WEBHOOK_EVENTS_ERROR,
+  WEBHOOK_MIN_SEVERITY_ERROR,
+} from "@/lib/webhooks/events";
 import {
   buildDeliveryHeaders,
   readResponseSnippet,
@@ -154,7 +162,9 @@ export const GET = withErrorHandling(async () => {
   // tell the two apart, so it would either hide the team control from owners
   // or offer everyone a control that 403s.
   const result = await pool.query(
-    `SELECT id, url, url_encrypted, url_host, name, type, active, user_id, team_id, created_at FROM webhooks
+    `SELECT id, url, url_encrypted, url_host, name, type, active, user_id, team_id, created_at,
+            events, min_severity, consecutive_failures, last_failure_at, paused_by_system
+       FROM webhooks
      WHERE user_id = $1
         OR team_id IN (SELECT team_id FROM team_members WHERE user_id = $1)
      ORDER BY created_at DESC`,
@@ -216,10 +226,43 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
 
   const parsed = await readJsonObject(request);
   if (!parsed.ok) return parsed.response;
-  const { url, name, type: userType } = parsed.data;
+  const {
+    url,
+    name,
+    type: userType,
+    events: userEvents,
+    min_severity: userMinSeverity,
+  } = parsed.data;
   if (!url || typeof url !== "string") {
     return NextResponse.json(
       { error: "Webhook URL is required" },
+      { status: 400 },
+    );
+  }
+  // An omitted name is "Default"; a name that is there must be text. A number
+  // used to pass the check below, create the webhook, and then fail in the
+  // confirmation email, after the secret had been generated and could never be
+  // shown.
+  if (name !== undefined && name !== null && typeof name !== "string") {
+    return NextResponse.json({ error: "Invalid name" }, { status: 400 });
+  }
+  let events: string[] | null = null;
+  if (userEvents !== undefined) {
+    events = parseWebhookEvents(userEvents);
+    if (events === null) {
+      return NextResponse.json(
+        { error: WEBHOOK_EVENTS_ERROR },
+        { status: 400 },
+      );
+    }
+  }
+  if (
+    userMinSeverity !== undefined &&
+    userMinSeverity !== null &&
+    !isSeverityName(userMinSeverity)
+  ) {
+    return NextResponse.json(
+      { error: WEBHOOK_MIN_SEVERITY_ERROR },
       { status: 400 },
     );
   }
@@ -274,7 +317,13 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
     );
   }
 
-  const webhookName = typeof name === "string" && name ? name : "Default";
+  // Capped to the column (VARCHAR(100)) as PATCH does, so a long name is
+  // shortened instead of failing the INSERT.
+  const webhookName =
+    (typeof name === "string" ? name.trim() : "").slice(0, WEBHOOK_NAME_MAX) ||
+    "Default";
+  const webhookEvents =
+    events ?? defaultWebhookEvents(deliveryFormat(webhookType, url));
 
   // Generated here (not left to the column's migration-backfill DEFAULT)
   // so every webhook created through this route gets a fresh secret from
@@ -303,11 +352,12 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
     planLimits && planLimits.webhooks !== -1 ? planLimits.webhooks : null;
   const storedUrl = storeWebhookUrl(url);
   const result = await pool.query(
-    `INSERT INTO webhooks (user_id, url, name, type, secret, url_encrypted, url_host)
-     SELECT $1, $2, $3, $4, $5, $7, $8
+    `INSERT INTO webhooks (user_id, url, name, type, secret, url_encrypted, url_host, events, min_severity)
+     SELECT $1, $2, $3, $4, $5, $7, $8, $9::text[], $10::varchar
      WHERE $6::int IS NULL
         OR (SELECT COUNT(*) FROM webhooks WHERE user_id = $1) < $6::int
-     RETURNING id, name, type, active, user_id, team_id, created_at`,
+     RETURNING id, name, type, active, user_id, team_id, created_at, events, min_severity,
+               consecutive_failures, last_failure_at, paused_by_system`,
     [
       session.userId,
       storedUrl.url,
@@ -317,6 +367,8 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
       webhookCap,
       storedUrl.urlEncrypted,
       storedUrl.urlHost,
+      webhookEvents,
+      userMinSeverity ?? null,
     ],
   );
   if (result.rows.length === 0) {

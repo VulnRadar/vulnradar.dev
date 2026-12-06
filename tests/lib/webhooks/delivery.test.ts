@@ -48,6 +48,9 @@ vi.mock("@/lib/email/email", () => ({
 const { deliverWebhook, signWebhookPayload, SIGNATURE_HEADER } =
   await import("@/lib/webhooks/delivery");
 
+const isFailureUpdate = (sql: unknown) =>
+  String(sql).includes("consecutive_failures + 1");
+
 const webhook = {
   id: 10,
   ownerUserId: 42,
@@ -260,6 +263,7 @@ describe("deliverWebhook: webhook_failures notification", () => {
       if ((sql as string).includes("SELECT email FROM users")) {
         return { rows: [{ email: "owner@example.com" }] };
       }
+      if (isFailureUpdate(sql)) return { rows: [{ consecutive_failures: 1 }] };
       return { rows: [] };
     });
 
@@ -433,11 +437,14 @@ describe("deliverWebhook: the receiver's error body is bounded", () => {
 
 describe("deliverWebhook: who hears about a failure", () => {
   function emailLookupAnswers() {
-    mockQuery.mockImplementation(async (sql: string) =>
-      String(sql).includes("SELECT email FROM users")
-        ? { rows: [{ email: "creator@example.com" }] }
-        : { rows: [] },
-    );
+    mockQuery.mockImplementation(async (sql: string) => {
+      if (String(sql).includes("SELECT email FROM users")) {
+        return { rows: [{ email: "creator@example.com" }] };
+      }
+      return isFailureUpdate(sql)
+        ? { rows: [{ consecutive_failures: 1 }] }
+        : { rows: [] };
+    });
   }
 
   it("emails the creator named on the target", async () => {
@@ -523,5 +530,188 @@ describe("FEATURE_WEBHOOKS kill switch", () => {
       String(sql).includes("webhook_deliveries"),
     );
     expect(deliveryLogs).toHaveLength(0);
+  });
+});
+
+describe("which answers are retried", () => {
+  async function deliverOnceAnswering(status: number) {
+    vi.useFakeTimers();
+    mockSafeFetch.mockImplementation(
+      async () => new Response("no", { status }),
+    );
+    const promise = deliverWebhook(webhook, "scan.completed", "{}");
+    await vi.runAllTimersAsync();
+    await promise;
+    vi.useRealTimers();
+    return mockSafeFetch.mock.calls.length;
+  }
+
+  it.each([408, 429, 500, 502, 503])(
+    "tries a %i a second time",
+    async (status) => {
+      expect(await deliverOnceAnswering(status)).toBe(2);
+    },
+  );
+
+  it.each([400, 401, 403, 404, 410])(
+    "does not repeat a %i, which a second try cannot change",
+    async (status) => {
+      expect(await deliverOnceAnswering(status)).toBe(1);
+    },
+  );
+
+  it("retries a connection that never answered", async () => {
+    vi.useFakeTimers();
+    mockSafeFetch.mockRejectedValue(new Error("ECONNRESET"));
+    const promise = deliverWebhook(webhook, "scan.completed", "{}");
+    await vi.runAllTimersAsync();
+    await promise;
+    vi.useRealTimers();
+    expect(mockSafeFetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not retry an address our own guard refused", async () => {
+    mockValidateScanTarget.mockResolvedValue({
+      safe: false,
+      reason: "private address",
+      code: "blocked",
+    });
+    await deliverWebhook(webhook, "scan.completed", "{}");
+    expect(mockValidateScanTarget).toHaveBeenCalledTimes(1);
+  });
+
+  it("retries a name that did not resolve, which is the far end being down", async () => {
+    vi.useFakeTimers();
+    mockValidateScanTarget.mockResolvedValue({
+      safe: false,
+      reason: "does not resolve",
+      code: "unreachable",
+    });
+    const promise = deliverWebhook(webhook, "scan.completed", "{}");
+    await vi.runAllTimersAsync();
+    await promise;
+    vi.useRealTimers();
+    expect(mockValidateScanTarget).toHaveBeenCalledTimes(2);
+  });
+});
+
+/**
+ * A stand-in for the counter row, applying the same rule the UPDATE does, so
+ * the streak logic in deliverWebhook can be followed across many events. That
+ * the SQL itself does this is tests/integration/webhook-streaks.test.ts.
+ */
+function counterRow() {
+  const state = { streak: 0, active: true, pausedBySystem: false };
+  mockQuery.mockImplementation(async (sql: string, params: unknown[]) => {
+    const text = String(sql);
+    if (text.includes("SELECT email FROM users")) {
+      return { rows: [{ email: "owner@example.com" }] };
+    }
+    if (isFailureUpdate(text)) {
+      state.streak += 1;
+      const [, gone, threshold] = params as [number, boolean, number];
+      if (state.active && (gone || state.streak >= threshold)) {
+        state.active = false;
+        state.pausedBySystem = true;
+      }
+      return { rows: [{ consecutive_failures: state.streak }] };
+    }
+    if (text.includes("SET consecutive_failures = 0")) state.streak = 0;
+    return { rows: [] };
+  });
+  return state;
+}
+
+describe("failure streaks", () => {
+  const SECRET_URL = "https://hooks.example.dev/services/T0/B0/s3cr3t-token";
+  const target = { ...webhook, url: SECRET_URL };
+
+  async function deliverEvent(status: number) {
+    vi.useFakeTimers();
+    mockSafeFetch.mockImplementation(async () => new Response("x", { status }));
+    const promise = deliverWebhook(target, "scan.completed", "{}");
+    await vi.runAllTimersAsync();
+    await promise;
+    vi.useRealTimers();
+  }
+
+  it("sends one email for five failing events, and pauses the webhook at the fifth", async () => {
+    const row = counterRow();
+    for (let i = 0; i < 5; i++) await deliverEvent(503);
+
+    expect(mockSendNotificationEmail).toHaveBeenCalledTimes(1);
+    expect(row.streak).toBe(5);
+    expect(row.active).toBe(false);
+    expect(row.pausedBySystem).toBe(true);
+  });
+
+  it("keeps the webhook active below the threshold", async () => {
+    const row = counterRow();
+    for (let i = 0; i < 4; i++) await deliverEvent(503);
+    expect(row.active).toBe(true);
+  });
+
+  it("starts a new streak, and emails again, after a delivery gets through", async () => {
+    counterRow();
+    await deliverEvent(503);
+    await deliverEvent(503);
+    expect(mockSendNotificationEmail).toHaveBeenCalledTimes(1);
+
+    await deliverEvent(200);
+    await deliverEvent(503);
+    expect(mockSendNotificationEmail).toHaveBeenCalledTimes(2);
+  });
+
+  it("counts an event that recovers on its retry as a success", async () => {
+    const row = counterRow();
+    await deliverEvent(503);
+    vi.useFakeTimers();
+    mockSafeFetch
+      .mockResolvedValueOnce(new Response("fail", { status: 500 }))
+      .mockResolvedValueOnce(new Response(null, { status: 200 }));
+    const promise = deliverWebhook(target, "scan.completed", "{}");
+    await vi.runAllTimersAsync();
+    await promise;
+    vi.useRealTimers();
+    expect(row.streak).toBe(0);
+  });
+
+  it("pauses at once on a 410 and says that is why", async () => {
+    const row = counterRow();
+    await deliverEvent(410);
+
+    expect(mockSafeFetch).toHaveBeenCalledTimes(1);
+    expect(row.active).toBe(false);
+    expect(mockSendNotificationEmail).toHaveBeenCalledTimes(1);
+    const { html } = mockSendNotificationEmail.mock.calls[0][0].emailContent;
+    expect(html).toContain('"paused":true');
+    expect(html).toContain('"retried":false');
+  });
+
+  it("emails about a 410 even when it is not the first failure of the streak", async () => {
+    counterRow();
+    await deliverEvent(503);
+    await deliverEvent(410);
+    expect(mockSendNotificationEmail).toHaveBeenCalledTimes(2);
+  });
+
+  it("names the host in the failure email and nothing of the path or token", async () => {
+    counterRow();
+    await deliverEvent(503);
+
+    const { text } = mockSendNotificationEmail.mock.calls[0][0].emailContent;
+    expect(text).toBe("failed: https://hooks.example.dev");
+    expect(JSON.stringify(mockSendNotificationEmail.mock.calls)).not.toContain(
+      "s3cr3t-token",
+    );
+  });
+
+  it("does not email when the failure could not be counted", async () => {
+    mockQuery.mockImplementation(async (sql: string) => {
+      if (isFailureUpdate(sql)) throw new Error("db down");
+      return { rows: [] };
+    });
+    await deliverEvent(503);
+    expect(mockSendNotificationEmail).not.toHaveBeenCalled();
   });
 });

@@ -118,6 +118,9 @@ export function resolveWebhookType(
   return isWebhookType(userType) ? userType : null;
 }
 
+/** webhooks.name is VARCHAR(100); both routes cut a longer name to fit. */
+export const WEBHOOK_NAME_MAX = 100;
+
 /** The 400 body both routes return for a rejected type. */
 export const WEBHOOK_TYPE_ERROR = `type must be one of ${WEBHOOK_TYPES.map(
   (t) => `"${t}"`,

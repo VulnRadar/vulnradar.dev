@@ -20,6 +20,7 @@ import { safeReadBody } from "@/lib/scanner/read-bounded-body";
 import { sendNotificationEmail } from "@/lib/notifications/notifications";
 import { webhookDeliveryFailedEmail } from "@/lib/email/email";
 import { readWebhookSecret } from "@/lib/webhooks/secret";
+import { FAILURE_PAUSE_THRESHOLD } from "@/lib/webhooks/events";
 
 import {
   ATTEMPT_HEADER,
@@ -68,6 +69,21 @@ interface DeliveryAttempt {
   ok: boolean;
   httpStatus: number | null;
   responseSnippet: string;
+  /** Refused by our own SSRF check: asking again reads the same answer. */
+  blocked?: boolean;
+}
+
+/**
+ * Whether a second try can plausibly come out differently. A network error,
+ * a timeout, a 408, a 429 and a 5xx are the receiver or the path to it having
+ * a bad moment. A 400, 401, 403 or 404 is the receiver saying no, and 410 says
+ * it is gone: repeating those five seconds later only doubles the load and the
+ * log.
+ */
+function isRetryable(attempt: DeliveryAttempt): boolean {
+  if (attempt.blocked) return false;
+  const status = attempt.httpStatus;
+  return status === null || status === 408 || status === 429 || status >= 500;
 }
 
 interface DeliveryIdentity {
@@ -148,6 +164,9 @@ async function attemptDelivery(
       ok: false,
       httpStatus: null,
       responseSnippet: `Blocked: ${safety.reason || "unsafe URL"}`,
+      // A name that no longer resolves is the far end being down, which a
+      // retry can outlast; only a real refusal is final.
+      blocked: safety.code !== "unreachable",
     };
   }
 
@@ -198,11 +217,70 @@ async function logDelivery(
   }
 }
 
+/**
+ * One more failed event for this webhook, counted in a single statement so two
+ * scans failing at once cannot both read the same count. A webhook that has
+ * reached the threshold, or whose endpoint said 410 Gone, is switched off in
+ * the same statement and marked as paused by the system, which is how the list
+ * tells that from the owner's own pause. The SET expressions all see the row as
+ * it was, so `active` here is the state before this failure: a webhook the
+ * owner paused while the delivery was in flight is not claimed as ours.
+ *
+ * Returns the streak this failure made, or null when the webhook is gone or
+ * the write failed. Exported for the integration test that runs it on Postgres.
+ */
+export const RECORD_FAILURE_SQL = `UPDATE webhooks
+   SET consecutive_failures = consecutive_failures + 1,
+       last_failure_at = NOW(),
+       active = CASE
+         WHEN active AND ($2::boolean OR consecutive_failures + 1 >= $3::int)
+         THEN false ELSE active END,
+       paused_by_system = paused_by_system
+         OR (active AND ($2::boolean OR consecutive_failures + 1 >= $3::int))
+ WHERE id = $1
+ RETURNING consecutive_failures`;
+
+export async function recordDeliveryFailure(
+  webhookId: number,
+  gone: boolean,
+): Promise<number | null> {
+  try {
+    const { rows } = await pool.query<{ consecutive_failures: number }>(
+      RECORD_FAILURE_SQL,
+      [webhookId, gone, FAILURE_PAUSE_THRESHOLD],
+    );
+    return rows[0]?.consecutive_failures ?? null;
+  } catch (err) {
+    console.error(`[${APP_NAME}] Failed to record a webhook failure`, {
+      webhookId,
+      error: err instanceof Error ? err.message : String(err),
+    });
+    return null;
+  }
+}
+
+/** A delivery that got through ends the streak. */
+export async function recordDeliverySuccess(webhookId: number): Promise<void> {
+  try {
+    await pool.query(
+      `UPDATE webhooks SET consecutive_failures = 0
+        WHERE id = $1 AND consecutive_failures <> 0`,
+      [webhookId],
+    );
+  } catch (err) {
+    console.error(`[${APP_NAME}] Failed to reset a webhook failure streak`, {
+      webhookId,
+      error: err instanceof Error ? err.message : String(err),
+    });
+  }
+}
+
 async function notifyDeliveryFailed(
   webhook: WebhookDeliveryTarget,
   url: string,
   first: DeliveryAttempt,
-  retry: DeliveryAttempt,
+  retry: DeliveryAttempt | null,
+  paused: boolean,
 ): Promise<void> {
   try {
     const userResult = await pool.query<{ email: string }>(
@@ -211,12 +289,20 @@ async function notifyDeliveryFailed(
     );
     if (userResult.rows.length === 0) return;
 
-    const emailContent = webhookDeliveryFailedEmail(url, {
-      firstStatus: first.httpStatus,
-      retryStatus: retry.httpStatus,
-      manageUrl: `${APP_URL}/profile?tab=developer&dtab=webhooks`,
-      teammateScan: webhook.teammateScan === true,
-    });
+    // The host only. A Discord or Slack address carries its token in the
+    // path, and an inbox is forwarded, archived and indexed.
+    const emailContent = webhookDeliveryFailedEmail(
+      URL.canParse(url) ? new URL(url).origin : "",
+      {
+        firstStatus: first.httpStatus,
+        retryStatus: retry?.httpStatus ?? null,
+        retried: retry !== null,
+        pauseAfter: FAILURE_PAUSE_THRESHOLD,
+        paused,
+        manageUrl: `${APP_URL}/profile?tab=developer&dtab=webhooks`,
+        teammateScan: webhook.teammateScan === true,
+      },
+    );
     await sendNotificationEmail({
       userId: webhook.ownerUserId,
       userEmail: userResult.rows[0].email,
@@ -232,11 +318,13 @@ async function notifyDeliveryFailed(
 }
 
 /**
- * Delivers one webhook payload with a single retry: on network error,
- * an SSRF block, or a non-2xx response, wait RETRY_DELAY_MS and try
- * exactly once more. Every attempt gets its own webhook_deliveries row --
- * that's the fix for a receiver returning 500 being invisible. If both
- * attempts fail, the webhook_failures notification email fires. This is
+ * Delivers one webhook payload with a single retry: on a network error, a
+ * timeout, a 408, a 429 or a 5xx, wait RETRY_DELAY_MS and try exactly once
+ * more (isRetryable says why the other answers are final). Every attempt gets
+ * its own webhook_deliveries row -- that's the fix for a receiver returning 500
+ * being invisible. If the event still fails, it counts toward the webhook's
+ * failure streak: the first failure of a streak sends the webhook_failures
+ * email, and FAILURE_PAUSE_THRESHOLD in a row pauses the webhook. This is
  * intentionally not a backoff/retry-queue system: a fire-and-forget scan
  * notification doesn't need guaranteed delivery, just visibility when it
  * fails.
@@ -283,16 +371,33 @@ export async function deliverWebhook(
     attempt: 1,
   });
   await logDelivery(webhook.id, eventType, first);
-  if (first.ok) return;
+  if (first.ok) {
+    await recordDeliverySuccess(webhook.id);
+    return;
+  }
 
-  await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS));
+  let retry: DeliveryAttempt | null = null;
+  if (isRetryable(first)) {
+    await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS));
 
-  const retry = await attemptDelivery(url, body, signingSecret, {
-    ...delivery,
-    attempt: 2,
-  });
-  await logDelivery(webhook.id, eventType, retry);
-  if (retry.ok) return;
+    retry = await attemptDelivery(url, body, signingSecret, {
+      ...delivery,
+      attempt: 2,
+    });
+    await logDelivery(webhook.id, eventType, retry);
+    if (retry.ok) {
+      await recordDeliverySuccess(webhook.id);
+      return;
+    }
+  }
 
-  await notifyDeliveryFailed(webhook, url, first, retry);
+  // The event failed. Only the first failure of a streak emails: a receiver
+  // that stays down used to mail the owner on every scan, which taught people
+  // to turn the alert off. A 410 is the exception, because it pauses the
+  // webhook and the owner should hear why.
+  const gone = (retry ?? first).httpStatus === 410;
+  const streak = await recordDeliveryFailure(webhook.id, gone);
+  if (streak === 1 || (gone && streak !== null)) {
+    await notifyDeliveryFailed(webhook, url, first, retry, gone);
+  }
 }

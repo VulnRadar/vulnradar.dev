@@ -66,7 +66,7 @@ export const GET = withErrorHandling(
       `SELECT id, event_type, http_status, response_snippet, attempted_at
        FROM webhook_deliveries
       WHERE webhook_id = $1
-      ORDER BY attempted_at DESC
+      ORDER BY attempted_at DESC, id DESC
       LIMIT $2`,
       [id, MAX_DELIVERIES],
     );

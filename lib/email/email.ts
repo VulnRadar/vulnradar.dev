@@ -49,6 +49,7 @@ import { logError } from "@/lib/logging/log";
 import { safeDisplayName } from "@/lib/email/safe-name";
 import { SECURITY_ACK_HOURS } from "@/lib/security/response-times";
 import { pluralize } from "@/lib/ui/plural";
+import { formatDate } from "@/lib/ui/format-date";
 import { escapeRegExp } from "@/lib/utils/escape";
 import type { NotificationColumn } from "@/lib/notifications/columns";
 
@@ -1595,12 +1596,59 @@ export function webhookDeletedEmail(
   };
 }
 
+/**
+ * A webhook that was edited, as its owner needs to hear it. The quietest way
+ * to take scan results out of an account is to repoint a webhook, so an edit
+ * to where it goes, what it receives or whether it is live is mailed to the
+ * creator even when a teammate made it. A rename is not.
+ */
+export function webhookModifiedEmail(
+  webhookName: string,
+  changes: string[],
+  webhookUrl: string,
+  details: SecurityAlertDetails & { byTeammate?: boolean },
+) {
+  const safeName = escapeHtml(webhookName);
+  const endpoint = maskedWebhookEndpoint(webhookUrl);
+  const changed = changes.join(", ");
+  const who = details.byTeammate
+    ? "A teammate with access to this webhook"
+    : "Someone signed in to your account";
+  return {
+    template: "webhookModified",
+    preheader: `${webhookName}: ${changed} changed.`,
+    subject: `A webhook was changed on your ${APP_NAME} account`,
+    text: `${who} just changed the webhook "${webhookName}" on your ${APP_NAME} account.\n\nChanged: ${changed}\nEndpoint: ${endpoint}\nIP address: ${details.ipAddress}\nDevice: ${textDevice(details.userAgent)}\n\nIf this wasn't you or someone you trust, delete the webhook from your webhook settings and rotate its signing secret.`,
+    html: `
+      ${emailHeading("A webhook was changed")}
+      ${emailLead(`${who} just changed the webhook "${safeName}" on your ${APP_NAME} account.`)}
+      ${emailDetailPanel([
+        { label: "Webhook name", value: safeName },
+        { label: "Changed", value: escapeHtml(changed), accent: "warn" },
+        { label: "Endpoint", value: escapeHtml(endpoint), mono: true },
+        ...securityDetailRows(details),
+      ])}
+      ${emailNote(
+        "If this wasn't you or someone you trust, delete the webhook from your webhook settings and rotate its signing secret.",
+        "warn",
+      )}
+    `,
+  };
+}
+
 interface WebhookFailureDetails {
   firstStatus: number | null;
   retryStatus: number | null;
   manageUrl: string;
   /** The scan was a teammate's, reaching a team webhook this person created. */
   teammateScan?: boolean;
+  /** False when the first answer was one a second try cannot change, so there
+   *  was no retry to report. Absent means there was one. */
+  retried?: boolean;
+  /** Failed deliveries in a row after which the webhook pauses itself. */
+  pauseAfter?: number;
+  /** The webhook was paused by this failure (the endpoint said 410 Gone). */
+  paused?: boolean;
 }
 
 function statusLabel(status: number | null): string {
@@ -1615,14 +1663,25 @@ export function webhookDeliveryFailedEmail(
   const safeUrl = escapeHtml(endpoint);
   const firstLabel = statusLabel(details.firstStatus);
   const retryLabel = statusLabel(details.retryStatus);
+  const retried = details.retried !== false;
+  const attempts = retried
+    ? "Both the initial attempt and the retry failed."
+    : `The endpoint answered ${firstLabel}, which a retry would not change, so none was made.`;
   const lead = details.teammateScan
-    ? `A teammate's scan finished, but ${APP_NAME} couldn't deliver the result to the team webhook you created. Both the initial attempt and the retry failed.`
-    : `A scan finished, but ${APP_NAME} couldn't deliver the result to your webhook. Both the initial attempt and the retry failed.`;
+    ? `A teammate's scan finished, but ${APP_NAME} couldn't deliver the result to the team webhook you created. ${attempts}`
+    : `A scan finished, but ${APP_NAME} couldn't deliver the result to your webhook. ${attempts}`;
+  const aftermath = details.paused
+    ? `${APP_NAME} paused this webhook because the endpoint says it is gone (HTTP 410). Resume it from your webhook settings once the endpoint is back.`
+    : details.pauseAfter
+      ? `This is the only email you will get until a delivery succeeds. After ${details.pauseAfter} failed deliveries in a row ${APP_NAME} pauses the webhook, and your webhook settings show it as paused. Check that your endpoint is reachable and returns a 2xx status.`
+      : "The webhook is still active, so future scans will keep trying to deliver to it. Check that your endpoint is reachable and returns a 2xx status, or pause it until it's fixed.";
   return {
     template: "webhookDeliveryFailed",
-    preheader: `${firstLabel} on the first attempt, ${retryLabel} on the retry.`,
+    preheader: retried
+      ? `${firstLabel} on the first attempt, ${retryLabel} on the retry.`
+      : `${firstLabel}, so ${APP_NAME} did not retry.`,
     subject: `${APP_NAME} couldn't deliver a scan to your webhook`,
-    text: `${lead}\n\nWebhook: ${endpoint}\nFirst attempt: ${firstLabel}\nRetry: ${retryLabel}\n\nThe webhook is still active, so future scans will keep trying to deliver to it. Check that your endpoint is reachable and returns a 2xx status, then manage it at ${details.manageUrl}`,
+    text: `${lead}\n\nWebhook: ${endpoint}\nFirst attempt: ${firstLabel}${retried ? `\nRetry: ${retryLabel}` : ""}\n\n${aftermath} Manage it at ${details.manageUrl}`,
     html: `
       ${emailHeading("Webhook delivery failed")}
       ${emailLead(lead)}
@@ -1633,16 +1692,17 @@ export function webhookDeliveryFailedEmail(
           value: firstLabel,
           accent: "warn",
         },
-        {
-          label: "Retry",
-          value: retryLabel,
-          accent: "warn",
-        },
+        ...(retried
+          ? [
+              {
+                label: "Retry",
+                value: retryLabel,
+                accent: "warn" as const,
+              },
+            ]
+          : []),
       ])}
-      ${emailNote(
-        "The webhook is still active, so future scans will keep trying to deliver to it. Check that your endpoint is reachable and returns a 2xx status, or pause it until it's fixed.",
-        "warn",
-      )}
+      ${emailNote(aftermath, "warn")}
       ${emailButton(details.manageUrl, "Manage webhooks")}
     `,
   };
@@ -3089,6 +3149,38 @@ export function apiKeyBindingResetEmail(
         `If you didn't do this, revoke the key from your API settings and email ${supportLink()}.`,
         "bad",
       )}
+    `,
+  };
+}
+
+/**
+ * The heads-up before an API key with an expiry stops working.
+ * manageUrl is built by the sender from serverAppUrl(), which is async and
+ * reads the saved URL setting, so a template that stays synchronous takes it.
+ */
+export function apiKeyExpiringEmail(
+  keyName: string,
+  expiresAt: Date | string,
+  manageUrl: string,
+) {
+  const safeName = escapeHtml(keyName);
+  const date = formatDate(expiresAt);
+  return {
+    template: "apiKeyExpiring",
+    preheader: `Calls with ${keyName} fail after ${date}.`,
+    subject: `Your API key ${keyName} expires on ${date}`,
+    text: `Your API key "${keyName}" expires on ${date}. Calls made with it fail after that date.\n\nIf something still uses it, create a replacement under Profile > Developer > API Keys and switch over before then: ${manageUrl}`,
+    html: `
+      ${emailHeading("An API key is about to expire")}
+      ${emailLead(`Your API key "${safeName}" expires on ${escapeHtml(date)}. Calls made with it fail after that date.`)}
+      ${emailDetailPanel([
+        { label: "Key name", value: safeName },
+        { label: "Expires", value: escapeHtml(date), accent: "warn" },
+      ])}
+      ${emailParagraph(
+        "If something still uses it, create a replacement under Profile &gt; Developer &gt; API Keys and switch over before then.",
+      )}
+      ${emailButton(manageUrl, "Open API keys")}
     `,
   };
 }

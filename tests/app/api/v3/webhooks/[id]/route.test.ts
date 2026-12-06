@@ -25,6 +25,16 @@ vi.mock("@/lib/scanner/safe-fetch", () => ({
   validateScanTarget: (...args: unknown[]) => mockValidateScanTarget(...args),
 }));
 
+vi.mock("@/lib/api/request-utils", () => ({
+  getClientIp: vi.fn(async () => "203.0.113.9"),
+}));
+
+const mockSendNotificationEmail = vi.fn();
+vi.mock("@/lib/notifications/notifications", () => ({
+  sendNotificationEmail: (...args: unknown[]) =>
+    mockSendNotificationEmail(...args),
+}));
+
 const { PATCH } = await import("@/app/api/v3/webhooks/[id]/route");
 
 function params(id = "10") {
@@ -45,6 +55,8 @@ beforeEach(() => {
   mockGetSession.mockResolvedValue({ userId: 7, email: "owner@example.com" });
   mockValidateScanTarget.mockReset();
   mockValidateScanTarget.mockResolvedValue({ safe: true });
+  mockSendNotificationEmail.mockReset();
+  mockSendNotificationEmail.mockResolvedValue(true);
 });
 
 describe("PATCH /api/v3/webhooks/[id]", () => {
@@ -549,5 +561,254 @@ describe("PATCH /api/v3/webhooks/[id]: the URL and type belong to the creator", 
       expect((await res.json()).error).toBe("Invalid URL");
       expect(mockQuery).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe("PATCH /api/v3/webhooks/[id]: the alert to the creator", () => {
+  const OLD_URL = "https://hooks.slack.com/services/T0/B0/old-token";
+  const NEW_URL = "https://hooks.slack.com/services/T0/B0/new-token";
+  const existing = {
+    user_id: 7,
+    team_id: null,
+    name: "Ops",
+    type: "slack",
+    active: true,
+    url: OLD_URL,
+    url_encrypted: null,
+  };
+
+  function updated(overrides: Record<string, unknown> = {}) {
+    return {
+      rows: [
+        {
+          id: 10,
+          url: OLD_URL,
+          url_host: "hooks.slack.com",
+          name: "Ops",
+          type: "slack",
+          active: true,
+          user_id: 7,
+          team_id: null,
+          ...overrides,
+        },
+      ],
+    };
+  }
+
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+  it("emails the owner when the address changes, naming the host and no token", async () => {
+    mockQuery.mockResolvedValueOnce({ rows: [existing] });
+    mockQuery.mockResolvedValueOnce(updated({ url: NEW_URL }));
+
+    const res = await PATCH(patchRequest({ url: NEW_URL }), params());
+    expect(res.status).toBe(200);
+
+    await vi.waitFor(() =>
+      expect(mockSendNotificationEmail).toHaveBeenCalled(),
+    );
+    const call = mockSendNotificationEmail.mock.calls[0][0];
+    expect(call).toMatchObject({
+      userId: 7,
+      userEmail: "owner@example.com",
+      type: "webhooks",
+    });
+    expect(call.emailContent.template).toBe("webhookModified");
+    expect(call.emailContent.text).toContain("address");
+    expect(call.emailContent.text).toContain("203.0.113.9");
+    expect(JSON.stringify(call.emailContent)).not.toContain("new-token");
+  });
+
+  it("says what changed when the webhook is paused", async () => {
+    mockQuery.mockResolvedValueOnce({ rows: [existing] });
+    mockQuery.mockResolvedValueOnce(updated({ active: false }));
+
+    await PATCH(patchRequest({ active: false }), params());
+
+    await vi.waitFor(() =>
+      expect(mockSendNotificationEmail).toHaveBeenCalled(),
+    );
+    expect(
+      mockSendNotificationEmail.mock.calls[0][0].emailContent.text,
+    ).toContain("Changed: paused");
+  });
+
+  it("does not email for a rename", async () => {
+    mockQuery.mockResolvedValueOnce({ rows: [existing] });
+    mockQuery.mockResolvedValueOnce(updated({ name: "Renamed" }));
+
+    const res = await PATCH(patchRequest({ name: "Renamed" }), params());
+    await settle();
+
+    expect(res.status).toBe(200);
+    expect(mockSendNotificationEmail).not.toHaveBeenCalled();
+  });
+
+  it("does not email when the address sent is the one already saved", async () => {
+    mockQuery.mockResolvedValueOnce({ rows: [existing] });
+    mockQuery.mockResolvedValueOnce(updated());
+
+    await PATCH(patchRequest({ url: OLD_URL }), params());
+    await settle();
+
+    expect(mockSendNotificationEmail).not.toHaveBeenCalled();
+  });
+
+  it("does not email for a change of events or severity floor", async () => {
+    mockQuery.mockResolvedValueOnce({ rows: [existing] });
+    mockQuery.mockResolvedValueOnce(updated());
+
+    await PATCH(
+      patchRequest({ events: ["scan.completed"], min_severity: "high" }),
+      params(),
+    );
+    await settle();
+
+    expect(mockSendNotificationEmail).not.toHaveBeenCalled();
+  });
+
+  it("sends the alert to the creator, not the teammate who made the change", async () => {
+    mockQuery.mockResolvedValueOnce({
+      rows: [{ ...existing, user_id: 99, team_id: 1 }],
+    });
+    mockQuery.mockResolvedValueOnce({ rows: [{ role: "member" }] });
+    mockQuery.mockResolvedValueOnce({ rows: [{ role: "user" }] });
+    mockQuery.mockResolvedValueOnce(updated({ user_id: 99, active: false }));
+    mockQuery.mockResolvedValueOnce({
+      rows: [{ email: "creator@example.com" }],
+    });
+
+    await PATCH(patchRequest({ active: false }), params());
+
+    await vi.waitFor(() =>
+      expect(mockSendNotificationEmail).toHaveBeenCalled(),
+    );
+    const call = mockSendNotificationEmail.mock.calls[0][0];
+    expect(call).toMatchObject({
+      userId: 99,
+      userEmail: "creator@example.com",
+      type: "webhooks",
+    });
+    expect(call.emailContent.text).toMatch(/^A teammate/);
+  });
+
+  it("still answers 200 when the alert cannot be sent", async () => {
+    mockSendNotificationEmail.mockRejectedValue(new Error("smtp down"));
+    mockQuery.mockResolvedValueOnce({ rows: [existing] });
+    mockQuery.mockResolvedValueOnce(updated({ url: NEW_URL }));
+
+    const res = await PATCH(patchRequest({ url: NEW_URL }), params());
+
+    expect(res.status).toBe(200);
+  });
+});
+
+describe("PATCH /api/v3/webhooks/[id]: events, severity floor and the streak", () => {
+  const existing = { user_id: 7, team_id: null };
+  const row = {
+    id: 10,
+    url: "https://example.com/hook",
+    name: "Prod",
+    type: "generic",
+    active: true,
+  };
+
+  it("writes the events as a text array in a fixed order", async () => {
+    mockQuery.mockResolvedValueOnce({ rows: [existing] });
+    mockQuery.mockResolvedValueOnce({ rows: [row] });
+
+    const res = await PATCH(
+      patchRequest({ events: ["scan.regressed", "scan.completed"] }),
+      params(),
+    );
+
+    expect(res.status).toBe(200);
+    const [sql, values] = mockQuery.mock.calls[1];
+    expect(sql).toContain("events = $1::text[]");
+    expect(values).toEqual([["scan.completed", "scan.regressed"], 10]);
+  });
+
+  it("clears the floor with null and sets it with a severity", async () => {
+    mockQuery.mockResolvedValueOnce({ rows: [existing] });
+    mockQuery.mockResolvedValueOnce({ rows: [row] });
+    await PATCH(patchRequest({ min_severity: null }), params());
+    expect(mockQuery.mock.calls[1][1]).toEqual([null, 10]);
+
+    mockQuery.mockReset();
+    mockQuery.mockResolvedValueOnce({ rows: [existing] });
+    mockQuery.mockResolvedValueOnce({ rows: [row] });
+    await PATCH(patchRequest({ min_severity: "critical" }), params());
+    expect(mockQuery.mock.calls[1][1]).toEqual(["critical", 10]);
+  });
+
+  it.each([[[]], [["scan.started"]], ["scan.completed"]])(
+    "refuses the events %j before querying",
+    async (events) => {
+      const res = await PATCH(patchRequest({ events }), params());
+      expect(res.status).toBe(400);
+      expect(mockQuery).not.toHaveBeenCalled();
+    },
+  );
+
+  it("refuses a severity floor that is not a severity", async () => {
+    const res = await PATCH(patchRequest({ min_severity: "urgent" }), params());
+    expect(res.status).toBe(400);
+    expect(mockQuery).not.toHaveBeenCalled();
+  });
+
+  it("starts the streak over, and drops the system's mark, when the owner resumes it", async () => {
+    mockQuery.mockResolvedValueOnce({ rows: [existing] });
+    mockQuery.mockResolvedValueOnce({ rows: [row] });
+
+    await PATCH(patchRequest({ active: true }), params());
+
+    const sql = mockQuery.mock.calls[1][0] as string;
+    expect(sql).toContain("consecutive_failures = 0");
+    expect(sql).toContain("paused_by_system = false");
+  });
+
+  it("starts a new streak for a new address, and leaves a rename's streak alone", async () => {
+    mockQuery.mockResolvedValueOnce({ rows: [existing] });
+    mockQuery.mockResolvedValueOnce({ rows: [row] });
+    await PATCH(patchRequest({ url: "https://example.com/other" }), params());
+    expect(mockQuery.mock.calls[1][0]).toContain("consecutive_failures = 0");
+
+    mockQuery.mockReset();
+    mockQuery.mockResolvedValueOnce({ rows: [existing] });
+    mockQuery.mockResolvedValueOnce({ rows: [row] });
+    await PATCH(patchRequest({ name: "Renamed" }), params());
+    expect(mockQuery.mock.calls[1][0]).not.toContain(
+      "SET consecutive_failures",
+    );
+    expect(mockQuery.mock.calls[1][0]).not.toContain(
+      "consecutive_failures = 0",
+    );
+  });
+
+  it("trims a name and cuts it to the 100 the column holds", async () => {
+    mockQuery.mockResolvedValueOnce({ rows: [existing] });
+    mockQuery.mockResolvedValueOnce({ rows: [row] });
+
+    await PATCH(patchRequest({ name: `  ${"n".repeat(150)}` }), params());
+
+    expect(mockQuery.mock.calls[1][1][0]).toBe("n".repeat(100));
+  });
+
+  it("returns the filter and the streak state with the row", async () => {
+    mockQuery.mockResolvedValueOnce({ rows: [existing] });
+    mockQuery.mockResolvedValueOnce({ rows: [row] });
+
+    await PATCH(patchRequest({ name: "Prod" }), params());
+
+    const sql = mockQuery.mock.calls[1][0] as string;
+    for (const column of [
+      "events",
+      "min_severity",
+      "consecutive_failures",
+      "last_failure_at",
+      "paused_by_system",
+    ]) {
+      expect(sql).toContain(column);
+    }
   });
 });
