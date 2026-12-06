@@ -1,8 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { detect } from "@/lib/scanner/inventory/engine";
 import { buildInventoryInput } from "@/lib/scanner/inventory/input";
+import { BACKEND_FRAMEWORK_FINGERPRINTS } from "@/lib/scanner/inventory/fingerprints/backend-frameworks";
+import { cmsCommerceFingerprints } from "@/lib/scanner/inventory/fingerprints/cms-commerce";
+import { frontendServiceFingerprints } from "@/lib/scanner/inventory/fingerprints/frontend-services";
+import { panelFingerprints } from "@/lib/scanner/inventory/fingerprints/panels";
+import { phpFrameworkFingerprints } from "@/lib/scanner/inventory/fingerprints/php-frameworks";
+import { SERVER_FINGERPRINTS } from "@/lib/scanner/inventory/fingerprints/servers";
 import type {
   Detection,
   Fingerprint,
@@ -75,8 +81,10 @@ export function parseHeadersFile(text: string): Headers {
 
 export function listFixtures(root: string = FIXTURE_ROOT): string[] {
   if (!existsSync(root)) return [];
+  // nvd/ and osv/ hold recorded CVE API answers, not page captures; a page
+  // fixture is a directory with an expect.json.
   return readdirSync(root)
-    .filter((entry) => statSync(path.join(root, entry)).isDirectory())
+    .filter((entry) => existsSync(path.join(root, entry, "expect.json")))
     .sort();
 }
 
@@ -160,25 +168,70 @@ export function checkFixture(
   return problems;
 }
 
+const DATA_TABLES: readonly (readonly Fingerprint[])[] = [
+  BACKEND_FRAMEWORK_FINGERPRINTS,
+  cmsCommerceFingerprints,
+  frontendServiceFingerprints,
+  panelFingerprints,
+  phpFrameworkFingerprints,
+  SERVER_FINGERPRINTS,
+];
+
+/**
+ * Names in a fixture that one module run alone cannot judge, because another
+ * data table also produces them there: a product another table also defines
+ * (Next.js from the header in one table and from the page in another), or one
+ * another table implies from a product the same fixture expects (PHP from
+ * WordPress). The merged registry test owns those.
+ */
+export function namesSharedWithOtherTables(
+  table: readonly Fingerprint[],
+  fixtureNames: readonly string[] = [],
+): Set<string> {
+  const own = new Set(table);
+  const expected = new Set(fixtureNames);
+  const shared = new Set<string>();
+  for (const other of DATA_TABLES) {
+    for (const fp of other) {
+      if (own.has(fp)) continue;
+      shared.add(fp.name);
+      if (!expected.has(fp.name)) continue;
+      for (const implied of fp.implies ?? []) shared.add(implied.name);
+    }
+  }
+  return shared;
+}
+
 /**
  * Register one test per fixture whose `must` names one of `moduleNames`, run
  * with `table` alone. Call it at the top level of a data module's test file.
+ * Names another data table also produces in that fixture are left out (see
+ * namesSharedWithOtherTables).
  */
 export function runModuleFixtures(
   table: readonly Fingerprint[],
   moduleNames: readonly string[],
   root: string = FIXTURE_ROOT,
 ): void {
-  const names = new Set(moduleNames);
   describe("fixtures", () => {
     for (const slug of listFixtures(root)) {
       const fixture = loadFixture(slug, root);
+      // Only the repository's fixtures are judged by the real tables; a test
+      // that brings its own root brings its own table too.
+      const shared =
+        root === FIXTURE_ROOT
+          ? namesSharedWithOtherTables(
+              table,
+              fixture.expect.must.map((m) => m.name),
+            )
+          : new Set<string>();
+      const names = new Set(moduleNames.filter((n) => !shared.has(n)));
       const own =
         fixture.expect.must.some((m) => names.has(m.name)) ||
         (fixture.expect.mustNot ?? []).some((n) => names.has(n));
       if (!own) continue;
       it(slug, () => {
-        expect(checkFixture(fixture, table, moduleNames)).toEqual([]);
+        expect(checkFixture(fixture, table, [...names])).toEqual([]);
       });
     }
   });

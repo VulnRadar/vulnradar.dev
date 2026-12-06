@@ -3,11 +3,14 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import type { Fingerprint } from "@/lib/scanner/inventory/types";
+import { frontendServiceFingerprints } from "@/lib/scanner/inventory/fingerprints/frontend-services";
+import { phpFrameworkFingerprints } from "@/lib/scanner/inventory/fingerprints/php-frameworks";
 import {
   checkFixture,
   FIXTURE_ROOT,
   listFixtures,
   loadFixture,
+  namesSharedWithOtherTables,
   parseHeadersFile,
   runModuleFixtures,
   type FixtureExpect,
@@ -112,6 +115,8 @@ describe("fixtures on disk", () => {
     write("b-two", {});
     write("a-one", {});
     writeFileSync(path.join(root, "README.md"), "x");
+    mkdirSync(path.join(root, "nvd"));
+    writeFileSync(path.join(root, "nvd", "drupal-10.json"), "{}");
     expect(listFixtures(root)).toEqual(["a-one", "b-two"]);
     expect(listFixtures(path.join(root, "missing"))).toEqual([]);
   });
@@ -170,6 +175,29 @@ describe("fixtures on disk", () => {
     expect(checkFixture(fixture, TABLE, ["Drupal"])).toEqual([
       "mixed: expected Drupal, found nothing",
     ]);
+  });
+});
+
+describe("namesSharedWithOtherTables", () => {
+  it("hands a product another table also produces to the merged test", () => {
+    // Next.js is defined in two tables, so it is always shared.
+    expect(
+      namesSharedWithOtherTables(frontendServiceFingerprints).has("Next.js"),
+    ).toBe(true);
+    // PHP is only shared where the fixture also expects WordPress, which
+    // implies it from another table; a Laravel page keeps PHP to its module.
+    expect(
+      namesSharedWithOtherTables(phpFrameworkFingerprints, [
+        "WordPress",
+        "PHP",
+      ]).has("PHP"),
+    ).toBe(true);
+    const laravel = namesSharedWithOtherTables(phpFrameworkFingerprints, [
+      "Laravel",
+      "PHP",
+    ]);
+    expect(laravel.has("PHP")).toBe(false);
+    expect(laravel.has("Laravel")).toBe(false);
   });
 });
 
