@@ -441,7 +441,7 @@ export const SEVERITY_PALETTE = [
     token: "severity-critical",
     name: "Critical",
     light: { hsl: "0 84% 33%", hex: "#9b0d0d" },
-    dark: { hsl: "0 84% 60%", hex: "#ef4343" },
+    dark: { hsl: "0 84% 70%", hex: "#f37272" },
   },
   {
     token: "severity-high",
@@ -452,14 +452,14 @@ export const SEVERITY_PALETTE = [
   {
     token: "severity-medium",
     name: "Medium",
-    light: { hsl: "45 93% 26%", hex: "#806105" },
+    light: { hsl: "45 93% 22%", hex: "#6c5204" },
     dark: { hsl: "45 93% 47%", hex: "#e7b008" },
   },
   {
     token: "severity-low",
     name: "Low",
-    light: { hsl: "210 90% 39%", hex: "#0a63bd" },
-    dark: { hsl: "210 90% 56%", hex: "#2a8ff4" },
+    light: { hsl: "210 90% 33%", hex: "#0854a0" },
+    dark: { hsl: "210 90% 61%", hex: "#429cf5" },
   },
   {
     token: "severity-info",

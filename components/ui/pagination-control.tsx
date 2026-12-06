@@ -33,7 +33,7 @@ export function PageArrowButton({
     <button
       type="button"
       className={cn(
-        "h-11 w-11 sm:h-8 sm:w-8 rounded-md flex items-center justify-center border border-border/40 transition-colors duration-150 ease-out",
+        "h-11 w-11 sm:h-8 sm:w-8 rounded-md flex items-center justify-center border border-border/40 transition-colors duration-100 ease-out",
         disabled
           ? "text-muted-foreground/30 cursor-not-allowed bg-muted/10"
           : "text-muted-foreground hover:text-foreground hover:bg-muted/50 hover:border-border/60",

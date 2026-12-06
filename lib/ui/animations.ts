@@ -88,7 +88,7 @@ export const transitions = {
 // kept here and in tests/lib/ui/animations.test.ts anyway, because composing
 // from tokens that already exist under components/ costs nothing and is the
 // only thing that keeps this file safe if the build is ever narrowed again.
-// `duration-100` satisfies it via components/shared/site-notifications.tsx and
+// `duration-100` satisfies it via components/ui/pagination-control.tsx and
 // `motion-reduce:transition-none` via components/scanner/inline-auth-form.tsx.
 export const toggles = {
   /** The toggle's own surface: text, background and border settle together. */
