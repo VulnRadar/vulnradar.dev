@@ -1,0 +1,23 @@
+{
+  "kind": "real",
+  "capturedAt": "2026-10-31",
+  "url": "https://example.test/login",
+  "must": [
+    {
+      "name": "Laravel",
+      "minConfidence": 95
+    },
+    {
+      "name": "Livewire",
+      "minConfidence": 95
+    },
+    {
+      "name": "PHP",
+      "minConfidence": 90
+    },
+    {
+      "name": "Cloudflare"
+    }
+  ],
+  "mustNot": ["WordPress", "Paymenter"]
+}

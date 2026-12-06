@@ -1,0 +1,7 @@
+{
+  "kind": "synthetic",
+  "capturedAt": "2026-12-05",
+  "url": "https://example.test/",
+  "must": [],
+  "mustNot": ["Laravel", "Livewire", "PHP"]
+}

@@ -1,0 +1,4 @@
+HTTP/1.1 200 OK
+Content-Type: text/html; charset=UTF-8
+Set-Cookie: PHPSESSID=xxxxxxxxxxxxxxxxxxxxxxxxxx; path=/; HttpOnly
+Set-Cookie: _csrf=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxa%3A2%3A%7Bi%3A0%3Bs%3A5%3A%22_csrf%22%3Bi%3A1%3Bs%3A32%3A%22xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx%22%3B%7D; path=/; HttpOnly

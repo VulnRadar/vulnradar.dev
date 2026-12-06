@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+                <meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1"/>
+<meta name="csrf-token" content="xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"/>
+<!-- Favicon -->
+<meta name="color-scheme" content="light"/>
+<link rel="sitemap" type="application/xml" href="/sitemap.xml"/>
+
+<link
+    rel="preload"
+    href="/fonts/instrumentSans/InstrumentSans-Regular.woff2"
+    as="font"
+    type="font/woff2"
+    crossorigin="anonymous"
+/>
+
+<link rel="preconnect" href="https://E3MIRNPJH5-dsn.algolia.net" crossorigin/>
+<link rel="preconnect" href="https://fonts.bunny.net">
+<link href="https://fonts.bunny.net/css?family=merriweather:400&display=swap" rel="stylesheet">
+
+
+<link rel="preload" as="style" href="https://example.test/build/assets/app-BX2NcgM5.css" /><link rel="modulepreload" as="script" href="https://example.test/build/assets/app-0PoMMIvq.js" /><link rel="modulepreload" as="script" href="https://example.test/build/assets/ai-boost-setup-DRBTO1R1.js" /><link rel="modulepreload" as="script" href="https://example.test/build/assets/mediaQuery-D4BYDVhy.js" /><link rel="stylesheet" href="https://example.test/build/assets/app-BX2NcgM5.css" /><script type="module" src="https://example.test/build/assets/app-0PoMMIvq.js"></script>
+
+    <!-- Fathom - beautiful, simple website analytics -->
+    <script src="https://cdn.usefathom.com/script.js" data-site="DVMEKBYF" data-spa="auto" defer></script>
+    <!-- / Fathom -->
+
+<!-- Google Tag Manager -->
+        <script>
+            (function (w, d, s, l, i) {
+                w[l] = w[l] || [];
+                w[l].push({'gtm.start': new Date().getTime(), event: 'gtm.js'});
+                var f = d.getElementsByTagName(s)[0],
+                    j = d.createElement(s),
+                    dl = l != 'dataLayer' ? '&l=' + l : '';
+                j.async = true;
+                j.src = 'https://example.test/analytics/gtm.js?id=' + i + dl;
+                f.parentNode.insertBefore(j, f);
+            })(window, document, 'script', 'dataLayer', 'GTM-T8K8RFRX');
+        </script>
+        <!-- / Google Tag Manager -->
+    
+
+<script>
+    const alwaysLightMode = true;
+    const alwaysDarkMode = false;
+    window.algolia_app_id = 'E3MIRNPJH5';
+    window.algolia_search_key = '1fa3a8fec06eb1858d6ca137211225c0';
+    window.version = '13.x';
+
+    if (alwaysDarkMode) {
+        document.documentElement.classList.add('dark');
+        document.documentElement.setAttribute('data-theme', 'dark');
+        document.documentElement.setAttribute('color-theme', 'dark');
+    } else if (alwaysLightMode) {
+        document.documentElement.classList.remove('dark');
+        document.documentElement.setAttribute('data-theme', 'light');
+        document.documentElement.setAttribute('color-theme', 'light');
+    } else {
+        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const hasNoThemeOrIsSystemTheme = !localStorage.theme || localStorage.theme === 'system';
+
+        if (localStorage.theme === 'dark' || (hasNoThemeOrIsSystemTheme && prefersDark)) {
+            document.documentElement.classList.add('dark');
+            document.documentElement.setAttribute('data-theme', 'dark');
+            document.documentElement.setAttribute('color-theme', 'dark');
+        } else {
+            document.documentElement.classList.remove('dark');
+            document.documentElement.setAttribute('data-theme', 'light');
+            document.documentElement.setAttribute('color-theme', 'light');
+        }
+    }
+</script>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        // Set a CSS variable for the viewport width for the divider component
+        document.documentElement.style.setProperty('--viewport-width', (document.body.clientWidth || 0) + 'px');
+    });
+
+    window.addEventListener(
+        'resize',
+        function () {
+            document.documentElement.style.setProperty('--viewport-width', (document.body.clientWidth || 0) + 'px');
+        },
+        {passive: true},
+    );
+</script>
+
+        <link rel="modulepreload" as="script" href="https://example.test/build/assets/inertia-QSqWzARV.js" /><link rel="modulepreload" as="script" href="https://example.test/build/assets/rolldown-runtime-XKyaHtl9.js" /><script type="module" src="https://example.test/build/assets/inertia-QSqWzARV.js"></script>        <link rel="apple-touch-icon" sizes="180x180" href="/img/favicon/apple-touch-icon.png" data-inertia="apple-touch-icon-light">
+<link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/favicon-32x32.png" data-inertia="favicon-32-light">
+<link rel="icon" type="image/png" sizes="16x16" href="/img/favicon/favicon-16x16.png" data-inertia="favicon-16-light">
+<link rel="manifest" href="/img/favicon/site.webmanifest" data-inertia="favicon-manifest">
+<link rel="mask-icon" href="/img/favicon/safari-pinned-tab.svg" color="#ff2d20" data-inertia="favicon-mask">
+<link rel="shortcut icon" href="/img/favicon/favicon.ico" data-inertia="favicon-shortcut">
+<meta name="msapplication-TileColor" content="#ff2d20" data-inertia="msapplication-TileColor">
+<meta name="msapplication-config" content="/img/favicon/browserconfig.xml" data-inertia="msapplication-config">
+<meta name="theme-color" content="#ffffff" data-inertia="theme-color">
+<title data-inertia>Laravel - The clean stack for Artisans and agents</title>
+<meta name="description" content="Laravel is a framework for building modern web apps and AI agents. Expressive syntax, built-in tools, and everything you need to ship fast." data-inertia="description">
+<meta property="og:type" content="website" data-inertia="og:type">
+<meta property="og:site_name" content="Laravel" data-inertia="og:site_name">
+<meta property="og:locale" content="en_US" data-inertia="og:locale">
+<meta property="og:url" content="https://example.test/" data-inertia="og:url">
+<meta property="og:title" content="Laravel - The clean stack for Artisans and agents" data-inertia="og:title">
+<meta property="og:description" content="Laravel is a framework for building modern web apps and AI agents. Expressive syntax, built-in tools, and everything you need to ship fast." data-inertia="og:description">
+<meta property="og:image" content="https://example.test/images/og/laravel-home.png" data-inertia="og:image">
+<meta property="twitter:card" content="summary_large_image" data-inertia="twitter:card">
+<meta name="twitter:site" content="@laravel" data-inertia="twitter:site">
+<meta property="twitter:url" content="https://example.test/" data-inertia="twitter:url">
+<meta property="twitter:title" content="Laravel - The clean stack for Artisans and agents" data-inertia="twitter:title">
+<meta property="twitter:description" content="Laravel is a framework for building modern web apps and AI agents. Expressive syntax, built-in tools, and everything you need to ship fast." data-inertia="twitter:description">
+<meta property="twitter:image" content="https://example.test/images/og/laravel-home.png" data-inertia="twitter:image">
+<link rel="canonical" href="https://example.test/" data-inertia="canonical">
+                    <script type="application/ld+json">
+                {"@context":"https://schema.org","@graph":[{"@type":"WebPage","@id":"https://example.test/#webpage","url":"https://example.test/","name":"Laravel - The clean stack for Artisans and agents","description":"Laravel is a framework for building modern web apps and AI agents. Expressive syntax, built-in tools, and everything you need to ship fast.","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Laravel","url":"https://example.test/","@id":"https://example.test/#website","publisher":{"@type":"Organization","@id":"https://example.test/#organization"}},"mainEntity":{"@type":"Organization","name":"Laravel","description":"Laravel is a PHP web application framework featuring expressive, elegant syntax, designed to free developers to create without sweating the small things.","url":"https://example.test/","@id":"https://example.test/#organization","knowsAbout":[{"@type":"Thing","name":"Laravel","@id":"https://www.wikidata.org/wiki/Q13634357"}],"hasOfferCatalog":{"@type":"OfferCatalog","name":"Laravel Services","itemListElement":[{"@type":"Offer","itemOffered":{"@type":"Service","name":"Laravel Cloud","@id":"https://example.test/cloud","url":"https://example.test/cloud","provider":{"@type":"Organization","@id":"https://example.test/#organization"}}},{"@type":"Offer","itemOffered":{"@type":"Service","name":"Forge","@id":"https://forge.example.test","url":"https://forge.example.test","provider":{"@type":"Organization","@id":"https://example.test/#organization"}}},{"@type":"Offer","itemOffered":{"@type":"Service","name":"Laravel Nightwatch","@id":"https://example.test/nightwatch","url":"https://example.test/nightwatch","provider":{"@type":"Organization","@id":"https://example.test/#organization"}}},{"@type":"Offer","itemOffered":{"@type":"Service","name":"Laravel Nova","@id":"https://nova.example.test","url":"https://nova.example.test","provider":{"@type":"Organization","@id":"https://example.test/#organization"}}},{"@type":"Offer","itemOffered":{"@type":"Service","name":"Laravel Vapor","@id":"https://vapor.example.test","url":"https://vapor.example.test","provider":{"@type":"Organization","@id":"https://example.test/#organization"}}}]},"review":[{"@type":"Review","author":{"@type":"Person","name":"Adam Wathan","jobTitle":"Founder","worksFor":{"@type":"Organization","name":"Tailwind","sameAs":["https://www.google.com/search?kgmid=/g/11mw737tbt"]}},"reviewBody":"I've been using Laravel for nearly a decade and have never been tempted to switch to anything else."},{"@type":"Review","author":{"@type":"Person","name":"Ian Callahan","worksFor":{"@type":"Organization","name":"Harvard Art Museums","sameAs":["https://www.wikidata.org/wiki/Q3783572","https://maps.app.goo.gl/B92mZrznrtmyzKTv9","https://share.google/74WRFXXKqe6lbdFub"]}},"reviewBody":"Laravel is our sourdough starter and multitool for web projects large and small. 10 years in, it remains fresh and useful."},{"@type":"Review","author":{"@type":"Person","name":"Aaron Francis","jobTitle":"Co-founder","worksFor":{"@type":"Organization","name":"Try Hard Studios"}},"reviewBody":"Laravel takes the pain out of building modern, scalable web apps."},{"@type":"Review","author":{"@type":"Person","name":"Chandresh Patel","jobTitle":"CEO","worksFor":{"@type":"Organization","name":"Bacancy","sameAs":["https://www.google.com/search?kgmid=/g/11j65xypzj","https://share.google/7taNsjWWkuzRFVQNA"]}},"reviewBody":"Laravel's elegance, performance, and developer experience are unmatched."},{"@type":"Review","author":{"@type":"Person","name":"Jack Ellis","jobTitle":"Founder","worksFor":{"@type":"Organization","name":"Fathom Analytics","sameAs":["https://www.google.com/search?kgmid=/g/11g9n08njd"]}},"reviewBody":"The Laravel ecosystem has been integral to the success of our business. The framework allows us to move fast and ship regularly."},{"@type":"Review","author":{"@type":"Person","name":"Erika Heidi","jobTitle":"Creator","worksFor":{"@type":"Organization","name":"Minicli"}},"reviewBody":"Laravel is a breath of fresh air in the PHP ecosystem, with a brilliant community around it."},{"@type":"Review","author":{"@type":"Person","name":"Zuzana Kunckova","jobTitle":"Founder","worksFor":{"@type":"Organization","name":"Larabelles"}},"reviewBody":"The framework, the ecosystem and the community - it's the perfect package."}],"aggregateRating":{"@type":"AggregateRating","ratingValue":5,"reviewCount":7,"ratingCount":7},"sameAs":["https://www.google.com/search?kgmid=/m/0jwy148","https://github.com/laravel","https://x.com/laravel","https://www.youtube.com/@LaravelPHP","https://www.wikidata.org/wiki/Q13634357","https://en.wikipedia.org/wiki/Laravel"]}},{"@type":"SoftwareApplication","name":"Laravel Nova","@id":"https://nova.example.test","url":"https://nova.example.test","description":"A beautifully designed administration panel for Laravel applications, providing tools to manage database records, custom actions, filters, metrics, and resource relationships.","operatingSystem":["Web"],"applicationCategory":"BusinessApplication","provider":{"@type":"Organization","@id":"https://example.test/#organization"},"about":[{"@type":"Thing","name":"Web application","@id":"https://www.wikidata.org/wiki/Q189210"},{"@type":"Thing","name":"Back-end development","@id":"https://www.wikidata.org/wiki/Q110245837"}]},{"@type":"SoftwareApplication","name":"Laravel Vapor","@id":"https://vapor.example.test","url":"https://vapor.example.test","description":"A serverless deployment platform for Laravel, powered by AWS, offering auto-scaling, zero server maintenance, and pay-per-use infrastructure for PHP applications.","operatingSystem":["Web"],"applicationCategory":"DeveloperApplication","provider":{"@type":"Organization","@id":"https://example.test/#organization"},"about":[{"@type":"Thing","name":"Cloud computing","@id":"https://www.wikidata.org/wiki/Q483639"},{"@type":"Thing","name":"Serverless computing","@id":"https://www.wikidata.org/wiki/Q3958022"}]},{"@type":"SoftwareApplication","name":"Forge","@id":"https://forge.example.test","url":"https://forge.example.test","description":"A server management and deployment tool that lets developers provision and manage servers across various cloud providers, and automates deployment of PHP applications.","operatingSystem":["Web"],"applicationCategory":"DeveloperApplication","provider":{"@type":"Organization","@id":"https://example.test/#organization"},"about":[{"@type":"Thing","name":"Server (computing)","@id":"https://www.wikidata.org/wiki/Q44127"},{"@type":"Thing","name":"Software deployment","@id":"https://www.wikidata.org/wiki/Q2297740"}]},{"@type":"SoftwareApplication","name":"Laravel Cloud","@id":"https://example.test/cloud","url":"https://example.test/cloud","description":"A fully managed platform for deploying, scaling, and monitoring Laravel applications, including managed databases, compute, and queues with scale-to-zero infrastructure.","operatingSystem":["Web"],"applicationCategory":"DeveloperApplication","provider":{"@type":"Organization","@id":"https://example.test/#organization"},"about":[{"@type":"Thing","name":"Cloud computing","@id":"https://www.wikidata.org/wiki/Q483639"},{"@type":"Thing","name":"Platform as a service","@id":"https://www.wikidata.org/wiki/Q1153767"}]},{"@type":"SoftwareApplication","name":"Laravel Nightwatch","@id":"https://example.test/nightwatch","url":"https://example.test/nightwatch","description":"A monitoring solution built specifically for Laravel applications, offering zero-configuration activity monitoring, log ingestion, automated alerts, and real-time performance tracking.","operatingSystem":["Web"],"applicationCategory":"DeveloperApplication","provider":{"@type":"Organization","@id":"https://example.test/#organization"},"about":[{"@type":"Thing","name":"Application performance management","@id":"https://www.wikidata.org/wiki/Q17012863"}]}]}
+            </script>
+            </head>
+<body>
+
+        <script data-page="app" type="application/json">{"component":"home","props":{"errors":{},"appUrl":"https:\/\/example.test","events":[{"type":"laracon","name":"Laracon AU","startDate":"2026-11-04T00:00:00.000000Z","endDate":"2026-11-06T00:00:00.000000Z","location":"Brisbane, QLD","url":"https:\/\/laracon.au\/","thumbnail":"https:\/\/fls-9f826fcc-b2ad-40d8-813f-9cf7dac049fa.laravel.cloud\/events\/images\/01KSVBA0V0WYV8XJQDSSWWP3QQ.png","coverImage":"https:\/\/fls-9f826fcc-b2ad-40d8-813f-9cf7dac049fa.laravel.cloud\/events\/images\/01KSVBA1F9FP58F60TSRKDRDG3.png","countryCode":"AU","logo":"https:\/\/fls-9f826fcc-b2ad-40d8-813f-9cf7dac049fa.laravel.cloud\/events\/images\/01KT4G1RPYMP80HR0YBRBY8N93.svg"},{"type":"laravel-meetup","name":"Laravel Vienna in November Meetup","startDate":"2026-11-17T00:00:00.000000Z","endDate":"2026-11-17T00:00:00.000000Z","location":"Dotbite GmbH, Barichgasse 38\/1\/6, 1030 Wien, Austria","url":"https:\/\/luma.com\/01mia7ag","thumbnail":"\/images\/community\/meetup-cover-photos\/CE-Vienna.png","coverImage":"\/images\/community\/meetup-cover-photos\/CE-Vienna.png","countryCode":"AT","logo":null},{"type":"laravel-meetup","name":"Laravel Switzerland November Meetup","startDate":"2026-11-18T00:00:00.000000Z","endDate":"2026-11-18T00:00:00.000000Z","location":"Helga Digital Agency LLC, Brückfeldstrasse 16, 3012 Bern, Switzerland","url":"https:\/\/luma.com\/z25itfkm","thumbnail":"\/images\/community\/meetup-cover-photos\/CE-Swiss.png","coverImage":"\/images\/community\/meetup-cover-photos\/CE-Swiss.png","countryCode":"CH","logo":null},{"type":"laravel-meetup","name":"PHPxPhilly December Meetup","startDate":"2026-12-02T00:00:00.000000Z","endDate":"2026-12-02T00:00:00.000000Z","location":"109 S 13th St Suite 119 Philadelphia PA 19107","url":"https:\/\/phpxphilly.com\/meetups\/486962730466004992\/rsvps","thumbnail":"https:\/\/fls-9f826fcc-b2ad-40d8-813f-9cf7dac049fa.laravel.cloud\/events\/images\/01M240M1Q8MJGV46JY01S89WHZ.png","coverImage":"https:\/\/fls-9f826fcc-b2ad-40d8-813f-9cf7dac049f
+<link rel="preload" as="image" href="https://fls-9f826fcc-b2ad-40d8-813f-9cf7dac049fa.laravel.cloud/events/images/01KT4G1RPYMP80HR0YBRBY8N93.svg"/>
+<form data-hs-do-not-collect="" class="space-y-3" noValidate="">
+<input type="hidden" name="country"/>
+<script type="text/javascript">
+            !(function () {
+                'use strict';
+                window.RudderSnippetVersion = '3.0.60';
+                var e = 'rudderanalytics';
+                window[e] || (window[e] = []);
+                var rudderanalytics = window[e];
+                if (Array.isArray(rudderanalytics)) {
+                    if (true === rudderanalytics.snippetExecuted && window.console && console.error) {
+                        console.error('RudderStack JavaScript SDK snippet included more than once.');
+                    } else {
+                        ((rudderanalytics.snippetExecuted = true), (window.rudderAnalyticsBuildType = 'legacy'));
+                        var sdkBaseUrl = 'https://cdn.rudderlabs.com';
+                        var sdkVersion = 'v3';
+                        var sdkFileName = 'rsa.min.js';
+                        var scriptLoadingMode = 'async';
+                        var r = [
+                            'setDefaultInstanceKey',
+                            'load',
+                            'ready',
+                            'page',
+                            'track',
+                            'identify',
+                            'alias',
+                            'group',
+                            'reset',
+                            'setAnonymousId',
+                            'startSession',
+                            'endSession',
+                            'consent',
+                        ];
+                        for (var n = 0; n < r.length; n++) {
+                            var t = r[n];
+                            rudderanalytics[t] = (function (r) {
+                                return function () {
+                                    var n;
+                                    Array.isArray(window[e])
+                                        ? rudderanalytics.push([r].concat(Array.prototype.slice.call(arguments)))
+                                        : null === (n = window[e][r]) || void 0 === n || n.apply(window[e], arguments);
+                                };
+                            })(t);
+                        }
+                        try {
+                            (new Function(
+                                'class Test{field=()=>{};test({prop=[]}={}){return prop?(prop?.property??[...prop]):import("");}}',
+                            ),
+                                (window.rudderAnalyticsBuildType = 'modern'));
+                        } catch (i) {}
+                        var d = document.head || document.getElementsByTagName('head')[0];
+                        var o = document.body || document.getElementsByTagName('body')[0];
+                        ((window.rudderAnalyticsAddScript = function (e, r, n) {
+                            var t = document.createElement('script');
+                            ((t.src = e),
+                                t.setAttribute('data-loader', 'RS_JS_SDK'),
+                                r && n && t.setAttribute(r, n),
+                                'async' === scriptLoadingMode
+                                    ? (t.async = true)
+                                    : 'defer' === scriptLoadingMode && (t.defer = true),
+                                d ? d.insertBefore(t, d.firstChild) : o.insertBefore(t, o.firstChild));
+                        }),
+                            (window.rudderAnalyticsMount = function () {
+                                (!(function () {
+                                    if ('undefined' == typeof globalThis) {
+                                        var e;
+                                        var r = (function getGlobal() {
+                                            return 'undefined' != typeof self
+                                                ? self
+                                                : 'undefined' != typeof window
+                                                  ? window
+                                                  : null;
+                                        })();
+                                        r &&
+                            </script>
+<script src="https://analytics.ahrefs.com/analytics.js" data-key="xxxxxxxxxxxxxxxxxxxxxx" async></script>
+<script type="text/javascript" id="hs-script-loader" async defer src="//js.hs-scripts.com/45240648.js"></script>
+<script>
+            window.oaiq = window.oaiq || function () {
+                (window.oaiq.q = window.oaiq.q || []).push(arguments);
+            };
+            oaiq("init", { pixelId: "GJp2Ez6EheeXxtPeSqnxiT" });
+        </script>
+<script async src="https://bzrcdn.openai.com/sdk/oaiq.min.js"></script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a53574fdda44d31b',t:'MTc5MzQ3OTAzOQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a53574fdda44d31b',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a53574fdda44d31b',t:'MTc5MzQ3OTAzOQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a53574fdda44d31b',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script>
+</body>
+</html>

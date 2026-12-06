@@ -1,0 +1,27 @@
+{
+  "kind": "real",
+  "capturedAt": "2026-10-31",
+  "url": "https://example.test/",
+  "must": [
+    {
+      "name": "Statamic",
+      "minConfidence": 95
+    },
+    {
+      "name": "Laravel",
+      "minConfidence": 95
+    },
+    {
+      "name": "PHP",
+      "minConfidence": 90
+    },
+    {
+      "name": "Inertia.js",
+      "minConfidence": 80
+    },
+    {
+      "name": "Cloudflare"
+    }
+  ],
+  "mustNot": ["WordPress"]
+}
