@@ -45,7 +45,8 @@ describe("GET /api/v3/badge/scans", () => {
     expect(mockQuery).toHaveBeenCalledTimes(1);
     const [sql, params] = mockQuery.mock.calls[0];
     expect(sql).toContain("WHERE sh.user_id = $1");
-    expect(params).toEqual([42]);
+    // One past the cap of 50, so the route can tell "exactly 50" from "more".
+    expect(params).toEqual([42, 51]);
   });
 
   it("returns the user's scans with summary and findings parsed from JSON strings", async () => {
@@ -175,5 +176,47 @@ describe("GET /api/v3/badge/scans", () => {
     const [sql] = mockQuery.mock.calls[0];
     expect(sql).toContain("DISTINCT ON (sh.url)");
     expect(sql).toContain("ORDER BY sh.url, sh.scanned_at DESC");
+  });
+
+  it("reports truncated when more URLs exist than the cap, and returns only the cap", async () => {
+    mockGetSession.mockResolvedValue({ userId: 42 });
+    const row = (id: number) => ({
+      id,
+      url: `https://site-${id}.example.com`,
+      share_token: null,
+      findings_count: 0,
+      scanned_at: "2026-01-15T00:00:00.000Z",
+      summary: { total: 0 },
+      findings: [],
+    });
+    mockQuery.mockResolvedValueOnce({
+      rows: Array.from({ length: 51 }, (_, i) => row(i + 1)),
+    });
+
+    const json = await (await GET()).json();
+
+    expect(json.scans).toHaveLength(50);
+    expect(json.limit).toBe(50);
+    expect(json.truncated).toBe(true);
+  });
+
+  it("does not report truncated at exactly the cap", async () => {
+    mockGetSession.mockResolvedValue({ userId: 42 });
+    mockQuery.mockResolvedValueOnce({
+      rows: Array.from({ length: 50 }, (_, i) => ({
+        id: i + 1,
+        url: `https://site-${i + 1}.example.com`,
+        share_token: null,
+        findings_count: 0,
+        scanned_at: "2026-01-15T00:00:00.000Z",
+        summary: { total: 0 },
+        findings: [],
+      })),
+    });
+
+    const json = await (await GET()).json();
+
+    expect(json.scans).toHaveLength(50);
+    expect(json.truncated).toBe(false);
   });
 });

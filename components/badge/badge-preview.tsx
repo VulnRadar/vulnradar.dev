@@ -15,7 +15,11 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { API, APP_NAME } from "@/lib/config/client-constants";
 import { cn } from "@/lib/ui/utils";
-import { copyToClipboard as copyTextToClipboard } from "@/lib/ui/clipboard";
+import {
+  CopiedAnnouncement,
+  useCopyFeedback,
+} from "@/components/shared/copy-feedback";
+import { InlineAlert } from "@/components/shared/inline-alert";
 import { UrlDisplay } from "@/components/shared/url-display";
 import type { ScanEntry } from "./badge-types";
 import { LeadingIcon } from "@/components/shared/leading-icon";
@@ -108,18 +112,29 @@ function ScopeToggle({
   onScopeChange?: (scope: "user" | "global") => void;
 }) {
   const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const isGlobal = scope === "global";
 
   async function toggle(checked: boolean) {
     const next = checked ? "global" : "user";
     setPending(true);
+    setError(null);
     try {
       const res = await fetch(API.BADGE_SITE, {
         method: "PATCH",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ url, scope: next }),
       });
-      if (res.ok) onScopeChange?.(next);
+      if (res.ok) {
+        onScopeChange?.(next);
+        return;
+      }
+      const data = await res.json().catch(() => null);
+      setError(
+        data?.error || "Could not change this setting. Nothing was changed.",
+      );
+    } catch {
+      setError("Could not reach the server. Nothing was changed.");
     } finally {
       setPending(false);
     }
@@ -148,6 +163,11 @@ function ScopeToggle({
             ? "On: the badge shows the newest scan of this URL by anyone, not just you. Their notes and identity stay private, only the findings summary shows."
             : "Off: the badge only updates when you scan this URL yourself. Turn this on if other people also scan it and you want the badge to stay current either way."}
         </p>
+        {error && (
+          <InlineAlert tone="error" className="mt-2">
+            {error}
+          </InlineAlert>
+        )}
       </div>
     </div>
   );
@@ -230,7 +250,7 @@ function SnippetRow({
         variant="ghost"
         size="sm"
         onClick={onCopy}
-        aria-label={copied ? `${label} copied` : `Copy the ${label} snippet`}
+        aria-label={`Copy the ${label} snippet`}
         className="h-8 shrink-0 px-2 gap-1 text-xs"
       >
         {copied ? (
@@ -248,6 +268,7 @@ function SnippetRow({
           </>
         )}
       </Button>
+      <CopiedAnnouncement copied={copied} noun={`${label} snippet`} />
     </div>
   );
 }
@@ -259,7 +280,7 @@ export function BadgePreview({
   onScopeChange,
   onRevoked,
 }: BadgePreviewProps) {
-  const [copiedField, setCopiedField] = useState<string | null>(null);
+  const { copied: copiedField, copy } = useCopyFeedback();
 
   const origin = typeof window !== "undefined" ? window.location.origin : "";
   const badgeUrl = token ? `${origin}${API.BADGE}/${token}` : "";
@@ -270,13 +291,6 @@ export function BadgePreview({
   const markdownSnippet = token
     ? `[![Secured by ${APP_NAME}](${badgeUrl})](${shareUrl})`
     : "";
-
-  async function copyToClipboard(text: string, field: string) {
-    if (await copyTextToClipboard(text)) {
-      setCopiedField(field);
-      setTimeout(() => setCopiedField(null), 2000);
-    }
-  }
 
   if (!selected) {
     return (
@@ -364,21 +378,21 @@ export function BadgePreview({
             icon={Code2}
             code={htmlSnippet}
             copied={copiedField === "html"}
-            onCopy={() => copyToClipboard(htmlSnippet, "html")}
+            onCopy={() => copy(htmlSnippet, "html")}
           />
           <SnippetRow
             label="Markdown"
             icon={Code2}
             code={markdownSnippet}
             copied={copiedField === "md"}
-            onCopy={() => copyToClipboard(markdownSnippet, "md")}
+            onCopy={() => copy(markdownSnippet, "md")}
           />
           <SnippetRow
             label="Image URL"
             icon={ImageIcon}
             code={badgeUrl}
             copied={copiedField === "url"}
-            onCopy={() => copyToClipboard(badgeUrl, "url")}
+            onCopy={() => copy(badgeUrl, "url")}
           />
         </div>
       </div>

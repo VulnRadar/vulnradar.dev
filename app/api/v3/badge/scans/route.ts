@@ -3,6 +3,8 @@ import { getSession } from "@/lib/auth";
 import pool from "@/lib/database/db";
 import { withErrorHandling } from "@/lib/api/api-utils";
 
+const BADGE_SCANS_MAX = 50;
+
 export const GET = withErrorHandling(async () => {
   const session = await getSession();
   if (!session) {
@@ -38,11 +40,12 @@ export const GET = withErrorHandling(async () => {
        ORDER BY sh.url, sh.scanned_at DESC
      ) latest_per_url
      ORDER BY scanned_at DESC
-     LIMIT 50`,
-    [session.userId],
+     LIMIT $2`,
+    // One past the cap, so `truncated` tells "exactly the cap" from "more".
+    [session.userId, BADGE_SCANS_MAX + 1],
   );
 
-  const scans = result.rows.map((row) => ({
+  const scans = result.rows.slice(0, BADGE_SCANS_MAX).map((row) => ({
     id: row.id,
     url: row.url,
     share_token: row.share_token,
@@ -60,5 +63,9 @@ export const GET = withErrorHandling(async () => {
 
   // Named envelope, like every other collection route. A bare array leaves
   // nowhere to put a total or a cursor later without breaking callers.
-  return NextResponse.json({ scans });
+  return NextResponse.json({
+    scans,
+    limit: BADGE_SCANS_MAX,
+    truncated: result.rows.length > BADGE_SCANS_MAX,
+  });
 });

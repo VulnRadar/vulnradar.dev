@@ -56,7 +56,10 @@ export default function SharesPage() {
     1,
   );
   const [shareModalOpen, setShareModalOpen] = useState(false);
-  const [selectedShare, setSelectedShare] = useState<Share | null>(null);
+  // The id, not a copy of the row: a copy went stale the moment the list
+  // changed under the open modal, so a report just listed publicly still read
+  // as Off in its own switch.
+  const [selectedShareId, setSelectedShareId] = useState<number | null>(null);
   const [confirmRevoke, setConfirmRevoke] = useState<Share | null>(null);
   const [query, setQuery] = useState<ShareQuery>(SHARE_QUERY_DEFAULTS);
 
@@ -74,8 +77,13 @@ export default function SharesPage() {
     : { ...SHARE_QUERY_DEFAULTS, search: query.search };
   const filteredShares = applyShareQuery(shares, effectiveQuery);
 
+  const selectedShare = shares.find((s) => s.id === selectedShareId) ?? null;
+
   const { totalPages, getPage } = usePagination(filteredShares, pageSize);
-  const paginatedShares = getPage(currentPage);
+  // ?page=9 on a 2-page list shows page 2 (getPage already clamps the slice),
+  // so the control and the range it prints are clamped to match.
+  const displayPage = Math.min(currentPage, totalPages);
+  const paginatedShares = getPage(displayPage);
 
   // page=1 is the implicit default, so it's left out of the URL entirely
   // rather than ever showing up as ?page=1.
@@ -237,11 +245,6 @@ export default function SharesPage() {
           s.id === share.id ? { ...s, expiresAt: nextExpiresAt } : s,
         ),
       );
-      setSelectedShare((prev) =>
-        prev && prev.id === share.id
-          ? { ...prev, expiresAt: nextExpiresAt }
-          : prev,
-      );
     } catch (err) {
       console.error("Failed to change share expiry:", err);
       toast({
@@ -277,7 +280,7 @@ export default function SharesPage() {
           1,
           Math.ceil(stillShown.length / pageSize),
         );
-        if (currentPage > newTotalPages) handlePageChange(newTotalPages);
+        if (displayPage > newTotalPages) handlePageChange(newTotalPages);
       } else {
         // A non-ok response used to fall out of this `if` and do nothing at
         // all: the spinner stopped, the row stayed, and the user had no way
@@ -416,7 +419,7 @@ export default function SharesPage() {
               togglingPubliclyListed={togglingPubliclyListed}
               onRevoke={requestRevoke}
               onOpenShareModal={(share) => {
-                setSelectedShare(share);
+                setSelectedShareId(share.id);
                 setShareModalOpen(true);
               }}
               onTogglePubliclyListed={confirmTogglePubliclyListed}
@@ -427,7 +430,7 @@ export default function SharesPage() {
               account-wide total would describe a different list. */}
           {!listError && filteredShares.length > 0 && (
             <PaginationControl
-              currentPage={currentPage}
+              currentPage={displayPage}
               totalPages={totalPages}
               onPageChange={handlePageChange}
               pageSize={pageSize}

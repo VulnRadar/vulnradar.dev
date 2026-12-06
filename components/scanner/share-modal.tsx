@@ -24,6 +24,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/ui/utils";
+import { useRadioGroupKeys } from "@/lib/hooks/use-radio-group-keys";
 import {
   useCopyFeedback,
   CopiedAnnouncement,
@@ -143,6 +144,22 @@ export function ShareModal({
   function handleCopy() {
     copy(shareUrl);
   }
+
+  // Arrow keys check the option they land on, so a press has to be able to
+  // refuse: nothing while a change is in flight, and nothing for "Never" on a
+  // link that already never expires.
+  function selectPreset(label: string) {
+    const preset = EXPIRY_PRESETS.find((p) => p.label === label);
+    if (!preset || !onExpiryChange || updatingExpiry) return;
+    if (preset.days === null && !expiresAt) return;
+    onExpiryChange(preset.days);
+  }
+  const { getRadioProps } = useRadioGroupKeys({
+    values: EXPIRY_PRESETS.map((p) => p.label),
+    selected:
+      EXPIRY_PRESETS.find((p) => p.days === selectedDays)?.label ?? null,
+    onSelect: selectPreset,
+  });
 
   function handleShare(option: (typeof SHARE_OPTIONS)[number]) {
     const url = option.getUrl(shareUrl, title);
@@ -270,21 +287,22 @@ export function ShareModal({
                   // make the highlighted button inert on exactly the links that
                   // needed changing (see the docblock on activePreset). It is
                   // now narrowed to the one press that genuinely cannot change
-                  // anything: Never on a link that already has no expiry.
-                  // Pressing a timed preset ALWAYS re-issues it, so clicking
-                  // "30 days" on a 30-day link with three days left restarts
-                  // the window rather than doing nothing.
-                  const isNoOp = preset.days === null && !expiresAt;
+                  // anything: Never on a link that already has no expiry
+                  // (selectPreset). Pressing a timed preset ALWAYS re-issues
+                  // it, so clicking "30 days" on a 30-day link with three days
+                  // left restarts the window rather than doing nothing.
                   return (
                     <button
                       key={preset.label}
                       type="button"
                       role="radio"
                       aria-checked={active}
-                      disabled={updatingExpiry}
-                      onClick={() => {
-                        if (!isNoOp) onExpiryChange(preset.days);
-                      }}
+                      // aria-disabled, not disabled: a button that disables
+                      // itself under the finger drops keyboard focus, and the
+                      // arrows would stop working mid-change.
+                      aria-disabled={updatingExpiry}
+                      {...getRadioProps(preset.label)}
+                      onClick={() => selectPreset(preset.label)}
                       className={cn(
                         // a11y (SC 2.5.5): px-3 py-1.5 on text-xs was a 26px
                         // target, the smallest interactive element left in the
@@ -292,7 +310,7 @@ export function ShareModal({
                         // the rest of the app now uses.
                         "flex h-11 flex-1 basis-16 items-center justify-center rounded-md border px-3 text-xs font-medium transition-colors sm:h-9",
                         "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
-                        "disabled:cursor-not-allowed disabled:opacity-60",
+                        "aria-disabled:cursor-not-allowed aria-disabled:opacity-60",
                         active
                           ? "border-primary bg-primary/10 text-primary"
                           : "border-input text-muted-foreground hover:bg-muted hover:text-foreground",

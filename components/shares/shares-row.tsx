@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import {
   ExternalLink,
   Trash2,
@@ -24,7 +23,10 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/ui/utils";
-import { copyToClipboard } from "@/lib/ui/clipboard";
+import {
+  CopiedAnnouncement,
+  useCopyFeedback,
+} from "@/components/shared/copy-feedback";
 import type { Share } from "./shares-types";
 import {
   getSeverityInfo,
@@ -50,16 +52,9 @@ export function SharesRow({
   onOpenShareModal,
   onTogglePubliclyListed,
 }: SharesRowProps) {
-  const [copied, setCopied] = useState(false);
+  const { copied, copy } = useCopyFeedback();
   const severity = getSeverityInfo(share);
   const expiry = formatExpiry(share.expiresAt);
-
-  async function handleCopy() {
-    if (await copyToClipboard(getShareUrl(share.token))) {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    }
-  }
 
   return (
     <div className="group relative flex flex-col gap-2 border-l-2 border-transparent py-3 pl-4 pr-4 transition-colors hover:bg-muted/30 sm:grid sm:grid-cols-[1fr_110px_100px_110px_120px_80px] sm:items-center sm:gap-4 sm:py-3.5">
@@ -142,10 +137,9 @@ export function SharesRow({
           variant="ghost"
           size="icon"
           className="h-11 w-11 sm:h-8 sm:w-8"
-          onClick={handleCopy}
+          onClick={() => copy(getShareUrl(share.token))}
           title="Copy link"
           aria-label="Copy share link"
-          aria-pressed={copied}
         >
           {copied ? (
             <Check className="h-4 w-4 text-[hsl(var(--success))]" />
@@ -153,6 +147,7 @@ export function SharesRow({
             <Copy className="h-4 w-4" />
           )}
         </Button>
+        <CopiedAnnouncement copied={copied} noun="share link" />
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button

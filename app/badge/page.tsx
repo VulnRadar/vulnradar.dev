@@ -11,6 +11,7 @@ import { AppPageShell } from "@/components/shared/app-page-shell";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Button } from "@/components/ui/button";
 import { AlertTriangle } from "lucide-react";
+import { InlineAlert } from "@/components/shared/inline-alert";
 import { API } from "@/lib/config/client-constants";
 import {
   BadgeScanList,
@@ -26,6 +27,9 @@ export default function BadgePage() {
   // A failed load is not "nothing to badge": that state tells the user to
   // run a scan, which cannot fix a request that failed.
   const [loadFailed, setLoadFailed] = useState(false);
+  // Set when the server held back URLs past its cap, so the list is not
+  // mistaken for every site on file.
+  const [truncatedAt, setTruncatedAt] = useState<number | null>(null);
   const [selected, setSelected] = useState<ScanEntry | null>(null);
   const [generating, setGenerating] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -53,6 +57,7 @@ export default function BadgePage() {
             ? data.scans
             : [],
       );
+      setTruncatedAt(data?.truncated ? data.limit : null);
     } catch {
       setLoadFailed(true);
     } finally {
@@ -154,21 +159,29 @@ export default function BadgePage() {
       ) : scans.length === 0 ? (
         <BadgeEmptyState />
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8 items-start">
-          <BadgeScanList
-            scans={scans}
-            selected={selected}
-            searchQuery={searchQuery}
-            onSearchChange={setSearchQuery}
-            onSelect={handleSelect}
-          />
-          <BadgePreview
-            selected={selected}
-            token={selected?.site_badge_token ?? null}
-            generating={generating}
-            onScopeChange={handleScopeChange}
-            onRevoked={handleRevoked}
-          />
+        <div className="flex flex-col gap-6">
+          {truncatedAt !== null && (
+            <InlineAlert tone="info" live="off">
+              Showing the {truncatedAt} URLs you scanned most recently. Badges
+              you already placed for older URLs keep working.
+            </InlineAlert>
+          )}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8 items-start">
+            <BadgeScanList
+              scans={scans}
+              selected={selected}
+              searchQuery={searchQuery}
+              onSearchChange={setSearchQuery}
+              onSelect={handleSelect}
+            />
+            <BadgePreview
+              selected={selected}
+              token={selected?.site_badge_token ?? null}
+              generating={generating}
+              onScopeChange={handleScopeChange}
+              onRevoked={handleRevoked}
+            />
+          </div>
         </div>
       )}
     </AppPageShell>
