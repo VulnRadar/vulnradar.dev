@@ -37,6 +37,10 @@ describe("scopeOf", () => {
     ["page-stack-trace-disclosed", "content", "any"],
     ["sql-error-exposure", undefined, "any"],
     ["some-secret-scanner", "secrets-extended", "any"],
+    ["aws-credentials-exposed", "content", "any"],
+    ["dotenv-file-content-leaked", "configuration", "any"],
+    ["spring-boot-actuator-exposed", "information-disclosure", "any"],
+    ["supply-chain-lockfile-exposed", "supply-chain", "any"],
     ["hsts-missing", "headers", "origin"],
     ["server-header-disclosure", "headers", "origin"],
     ["x-powered-by-exposed", "headers", "origin"],
@@ -100,6 +104,17 @@ describe("response scopes in the engine", () => {
       expect(found.has(id), id).toBe(false);
     }
     expect(result.checksSkipped).toBeGreaterThan(0);
+  });
+
+  it("a key leaked in a JSON body is still found", () => {
+    const found = ids(
+      run(
+        200,
+        { "content-type": "application/json" },
+        '{"key":"-----BEGIN RSA PRIVATE KEY-----"}',
+      ),
+    );
+    expect(found.has("private-key-exposed")).toBe(true);
   });
 
   it("a 200 JSON response is held to the same scopes as a JSON 404", () => {

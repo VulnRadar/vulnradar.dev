@@ -32,6 +32,11 @@ const ANY =
 const ORIGIN =
   /^(hsts|strict-transport|server|x-powered-by|x-aspnet|via-header|cors|access-control|xcto|nosniff|cookie|set-cookie|page-cookie|etag-inode|deprecated-tls|x-[a-z-]+-exposed$)|-cookie-/;
 
+// A leaked secret or an exposed file (.env, lockfile, actuator, a key) is
+// found in whatever body the URL returned: JSON, plain text or an error page.
+const EXPOSED =
+  /-(exposed|leaked|exposure|leak)$|hardcoded|^(base64-credentials|api-key-in-url)$/;
+
 // shortcut: scopes are inferred from the check id, not declared per check, so
 // a new check lands in html-document (the strict default) until it matches one
 // of the patterns above; upgrade to a field on PageCheck if the list grows.
@@ -46,6 +51,7 @@ export function scopeOf(id: string, category?: Category): CheckScope {
   }
   if (ANY.test(id)) return "any";
   if (category === "cookies" || ORIGIN.test(id)) return "origin";
+  if (EXPOSED.test(id)) return "any";
   return "html-document";
 }
 
