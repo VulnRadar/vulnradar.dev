@@ -77,7 +77,9 @@ describe("the scan-limit wording", () => {
   it("says free scans only to the free plan", () => {
     render(limitModal("free"));
     expect(document.body.textContent).toContain("free scans");
-    expect(screen.getByText("Upgrade to Core Supporter for more scans a day"));
+    expect(
+      screen.getByText("Upgrade to Core Supporter for more scans a day"),
+    ).toBeTruthy();
   });
 
   it("does not tell a Pro subscriber they used free scans or offer Core", () => {

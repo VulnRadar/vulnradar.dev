@@ -74,7 +74,7 @@ describe("danger confirmations", () => {
           if (entry.name !== "node_modules") walk(rel);
           continue;
         }
-        if (!/\.tsx$/.test(entry.name)) continue;
+        if (!entry.name.endsWith(".tsx")) continue;
         const source = fs.readFileSync(path.join(ROOT, rel), "utf8");
         const confirmLabel = /confirmLabel(?:=|:\s*)\{?\s*"([^"]+)"/g;
         let match: RegExpExecArray | null;
