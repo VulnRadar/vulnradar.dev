@@ -19,7 +19,6 @@
   "captureScreenshot": "ページのスクリーンショットを取得",
   "captureScreenshotHint": "実際のブラウザーを 1 回開きます。ブラウザー時間を消費します。",
   "scanPorts": "一般的なポートをスキャン",
-  "scanPortsHint": "よく使われる {count} ポートを確認します。ドメインの認証が必要です。",
   "scanAgain": "このサイトをもう一度スキャン",
   "scanAgainTitle": "このサイトをもう一度スキャンしますか？",
   "scanAgainBody": "{host} を新たにスキャンします。本日のスキャン回数を 1 回消費します。この結果は残ります。",

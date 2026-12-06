@@ -19,7 +19,6 @@
   "captureScreenshot": "Capturer la page",
   "captureScreenshotHint": "Ouvre un vrai navigateur une fois. Consomme vos minutes de navigateur.",
   "scanPorts": "Analyser les ports courants",
-  "scanPortsHint": "Balaie {count} ports connus. Nécessite un domaine vérifié.",
   "scanAgain": "Analyser ce site à nouveau",
   "scanAgainTitle": "Analyser ce site à nouveau ?",
   "scanAgainBody": "{host} est analysé à nouveau, ce qui consomme une des analyses du jour. Ce résultat est conservé.",

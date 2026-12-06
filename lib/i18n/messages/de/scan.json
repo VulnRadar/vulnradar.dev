@@ -19,7 +19,6 @@
   "captureScreenshot": "Screenshot der Seite aufnehmen",
   "captureScreenshotHint": "Öffnet einmal einen echten Browser. Verbraucht deine Browser-Minuten.",
   "scanPorts": "Gängige Ports scannen",
-  "scanPortsHint": "Prüft {count} bekannte Ports. Erfordert eine verifizierte Domain.",
   "scanAgain": "Diese Seite erneut scannen",
   "scanAgainTitle": "Diese Seite erneut scannen?",
   "scanAgainBody": "{host} wird neu gescannt, das verbraucht einen der heutigen Scans. Dieses Ergebnis bleibt erhalten.",

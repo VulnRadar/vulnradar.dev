@@ -991,7 +991,7 @@ export function ScanForm({
                 {isScanning ? (
                   <>
                     <Loader2 aria-hidden className="h-4 w-4 animate-spin" />
-                    <span className="truncate">
+                    <span className="max-w-[14rem] truncate">
                       {t("scanning", { host: portScanHost ?? "" })}
                     </span>
                   </>

@@ -19,7 +19,6 @@
   "captureScreenshot": "Capturar a página",
   "captureScreenshotHint": "Abre um navegador real uma vez. Usa seus minutos de navegador.",
   "scanPorts": "Escanear portas comuns",
-  "scanPortsHint": "Varre {count} portas conhecidas. Precisa de um domínio verificado.",
   "scanAgain": "Escanear este site de novo",
   "scanAgainTitle": "Escanear este site de novo?",
   "scanAgainBody": "{host} é escaneado do zero, o que gasta um dos escaneamentos de hoje. Este resultado é mantido.",
