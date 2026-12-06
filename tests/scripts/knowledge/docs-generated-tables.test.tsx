@@ -75,18 +75,22 @@ function plainText(node: unknown): string {
   if (isValidElement(node)) {
     return plainText(renderToStaticMarkup(node as never));
   }
-  return String(node ?? "")
-    .replace(/<[^>]+>/g, "")
-    .replace(/&#x([0-9a-f]+);/gi, (_, h) =>
-      String.fromCharCode(parseInt(h, 16)),
-    )
-    .replace(/&#(\d+);/g, (_, d) => String.fromCharCode(Number(d)))
-    .replace(/&quot;/g, '"')
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&amp;/g, "&")
-    .replace(/\s+/g, " ")
-    .trim();
+  return (
+    String(node ?? "")
+      .replace(/<[^>]+>/g, "")
+      // Markup escapes a text "<" as &lt;, so any "<" left is a broken tag.
+      .replace(/</g, "")
+      .replace(/&#x([0-9a-f]+);/gi, (_, h) =>
+        String.fromCharCode(parseInt(h, 16)),
+      )
+      .replace(/&#(\d+);/g, (_, d) => String.fromCharCode(Number(d)))
+      .replace(/&quot;/g, '"')
+      .replace(/&lt;/g, "<")
+      .replace(/&gt;/g, ">")
+      .replace(/&amp;/g, "&")
+      .replace(/\s+/g, " ")
+      .trim()
+  );
 }
 
 async function renderPage(route: string): Promise<void> {
