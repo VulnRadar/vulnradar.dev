@@ -225,6 +225,10 @@ describe("POST /api/v3/ai/chat: gates", () => {
     const res = await ask("hi");
     expect(res.status).toBe(429);
     expect(fetchMock).not.toHaveBeenCalled();
+    // Counted in words, not "2 minute(s)".
+    expect((await res.json()).error).toBe(
+      "Too many AI requests. Try again in 2 minutes.",
+    );
   });
 
   it("refuses an account banned from AI chat", async () => {

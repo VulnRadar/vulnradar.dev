@@ -27,6 +27,7 @@ import {
 } from "@/lib/ai/chat/stream-protocol";
 import { getSession } from "@/lib/auth";
 import { checkRateLimit, RATE_LIMITS } from "@/lib/rate-limiting/rate-limit";
+import { retryIn } from "@/lib/api/retry-in";
 import { getSettings } from "@/lib/config/runtime-config";
 import pool from "@/lib/database/db";
 import { getDailyLimit } from "@/lib/rate-limiting/daily-limits";
@@ -257,7 +258,7 @@ export async function POST(req: Request) {
   if (!rl.allowed) {
     return Response.json(
       {
-        error: `Too many AI requests. Try again in ${Math.ceil(rl.retryAfterSeconds / 60)} minute(s).`,
+        error: `Too many AI requests. Try again in ${retryIn(rl.retryAfterSeconds)}.`,
       },
       { status: 429 },
     );
