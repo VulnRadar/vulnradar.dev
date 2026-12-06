@@ -12,6 +12,12 @@
  * stolen super admin password installed a release on the host.
  * lib/auth/staff-step-up.ts now asks for a second factor whatever that
  * setting says, and no job is created without one.
+ *
+ * The route installs code on the host, so the gates in front of the password
+ * are pinned too, in order: admin, super admin, a deployment that can update,
+ * no job already running, the rate limit, then the password, the second
+ * factor and the job. A loosened role check or a dropped re-auth would
+ * otherwise ship green.
  */
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { NextRequest } from "next/server";
@@ -31,9 +37,11 @@ let passwordHash: string | null = null;
 let totpEnabled = false;
 let totpSecret: string | null = null;
 let lastCounter: string | null = null;
+const dbQueries: string[] = [];
 vi.mock("@/lib/database/db", () => ({
   default: {
     query: vi.fn(async (sql: string) => {
+      dbQueries.push(sql);
       if (sql.includes("SELECT password_hash FROM users")) {
         return { rows: [{ password_hash: passwordHash }] };
       }
@@ -69,18 +77,19 @@ vi.mock("@/lib/database/db", () => ({
 vi.mock("@/lib/email/email", () => ({ isEmailConfigured: () => true }));
 
 const mockLogAction = vi.fn();
+let admin: { userId: number; role: string } | null = null;
 vi.mock("@/lib/auth/authorization", () => ({
-  requireAdmin: async () => ({ userId: 1, role: "super_admin" }),
+  requireAdmin: async () => admin,
   isSuperAdminRole: (role: string) => role === "super_admin",
   logAction: (...args: unknown[]) => mockLogAction(...args),
 }));
 
+let rateLimited = false;
 vi.mock("@/lib/rate-limiting/rate-limit", () => ({
-  checkRateLimit: async () => ({
-    allowed: true,
-    remaining: 9,
-    retryAfterSeconds: 0,
-  }),
+  checkRateLimit: async () =>
+    rateLimited
+      ? { allowed: false, remaining: 0, retryAfterSeconds: 600 }
+      : { allowed: true, remaining: 9, retryAfterSeconds: 0 },
   RATE_LIMITS: { adminReauth: { maxAttempts: 10, windowSeconds: 900 } },
 }));
 
@@ -88,19 +97,22 @@ vi.mock("@/lib/api/request-utils", () => ({
   getClientIp: async () => "203.0.113.9",
 }));
 
+let support: { supported: boolean; reason?: string } = { supported: true };
 vi.mock("@/lib/updater/environment", () => ({
-  isUpdaterSupported: () => ({ supported: true }),
+  isUpdaterSupported: () => support,
 }));
 
 const mockCreateJob = vi.fn();
+let activeJobId: string | null = null;
 vi.mock("@/lib/updater/job-store", () => ({
   createJob: (...args: unknown[]) => mockCreateJob(...args),
-  getActiveJobId: () => null,
+  getActiveJobId: () => activeJobId,
   getJob: () => null,
 }));
 
+const mockRunUpdateJob = vi.fn();
 vi.mock("@/lib/updater/apply", () => ({
-  runUpdateJob: vi.fn(async () => {}),
+  runUpdateJob: (...args: unknown[]) => mockRunUpdateJob(...args),
 }));
 
 const { POST } = await import("@/app/api/v3/admin/updater/apply/route");
@@ -128,10 +140,107 @@ beforeEach(async () => {
   totpEnabled = false;
   totpSecret = null;
   lastCounter = null;
+  admin = { userId: 1, role: "super_admin" };
+  rateLimited = false;
+  support = { supported: true };
+  activeJobId = null;
+  dbQueries.length = 0;
   mockCreateJob.mockReset();
   mockCreateJob.mockReturnValue({ id: "job-1" });
   mockLogAction.mockReset();
+  mockRunUpdateJob.mockReset();
+  mockRunUpdateJob.mockResolvedValue(undefined);
 }, 20000);
+
+/** A super admin with a password and an authenticator, sending both. */
+function readyToApply() {
+  passwordHash = rightHash ?? null;
+  totpEnabled = true;
+  totpSecret = encryptApiKey(SECRET);
+  return { currentAdminPassword: PASSWORD, totpCode: generateTOTP(SECRET) };
+}
+
+const readsAUser = () => dbQueries.some((sql) => /FROM users/.test(sql));
+
+describe("POST /api/v3/admin/updater/apply gates before the password", () => {
+  it("refuses a request with no admin session", async () => {
+    admin = null;
+    const res = await apply(readyToApply());
+    expect(res.status).toBe(403);
+    expect((await res.json()).error).toBe("Admin access required.");
+    expect(mockCreateJob).not.toHaveBeenCalled();
+    expect(readsAUser()).toBe(false);
+  });
+
+  it("refuses an admin who is not the super admin, whatever they send", async () => {
+    admin = { userId: 2, role: "admin" };
+    const res = await apply(readyToApply());
+    expect(res.status).toBe(403);
+    expect((await res.json()).error).toMatch(/^Only the super admin/);
+    expect(mockCreateJob).not.toHaveBeenCalled();
+    expect(readsAUser()).toBe(false);
+  });
+
+  it("answers 400 with the reason on a deployment that cannot update", async () => {
+    support = { supported: false, reason: "Read-only filesystem." };
+    const res = await apply(readyToApply());
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toBe("Read-only filesystem.");
+    expect(mockCreateJob).not.toHaveBeenCalled();
+  });
+
+  it("answers 409 while a job runs, before reading any password", async () => {
+    activeJobId = "job-0";
+    const res = await apply(readyToApply());
+    expect(res.status).toBe(409);
+    expect(readsAUser()).toBe(false);
+    expect(mockCreateJob).not.toHaveBeenCalled();
+  });
+
+  it("answers 429 when rate limited, before any users query", async () => {
+    rateLimited = true;
+    const res = await apply(readyToApply());
+    expect(res.status).toBe(429);
+    expect((await res.json()).error).toMatch(/Try again in 10 minute/);
+    expect(readsAUser()).toBe(false);
+    expect(mockCreateJob).not.toHaveBeenCalled();
+  });
+});
+
+describe("POST /api/v3/admin/updater/apply success", () => {
+  it("creates the job once, audit-logs it and starts the update for the requested version", async () => {
+    const res = await apply({ ...readyToApply(), targetVersion: " v9.9.9 " });
+    expect(res.status).toBe(202);
+    expect(await res.json()).toEqual({ jobId: "job-1" });
+    expect(mockCreateJob).toHaveBeenCalledTimes(1);
+    expect(mockCreateJob).toHaveBeenCalledWith("v9.9.9", 1);
+    expect(mockLogAction).toHaveBeenCalledWith(
+      1,
+      null,
+      "updater_apply_started",
+      expect.stringContaining("job-1"),
+      "203.0.113.9",
+    );
+    expect(mockRunUpdateJob).toHaveBeenCalledWith("job-1", "v9.9.9");
+  }, 20000);
+
+  it("still starts the update when the audit write throws, so the slot is never wedged", async () => {
+    mockLogAction.mockImplementation(async () => {
+      throw new Error("connection terminated");
+    });
+    const res = await apply(readyToApply());
+    expect(res.status).toBe(202);
+    // runUpdateJob is what releases the job slot when it finishes.
+    expect(mockRunUpdateJob).toHaveBeenCalledWith("job-1", "latest");
+  }, 20000);
+
+  it("answers 409 when another request took the slot first", async () => {
+    mockCreateJob.mockReturnValue(null);
+    const res = await apply(readyToApply());
+    expect(res.status).toBe(409);
+    expect(mockRunUpdateJob).not.toHaveBeenCalled();
+  }, 20000);
+});
 
 describe("POST /api/v3/admin/updater/apply re-auth", () => {
   it("asks a super admin with no password for the mailed code, with stepUp", async () => {
