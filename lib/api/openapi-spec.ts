@@ -279,7 +279,7 @@ export function buildOpenApiSpec(baseUrl: string): Record<string, unknown> {
           tags: ["History"],
           summary: "Update a scan's notes, visibility, or teams",
           description:
-            "Edit one past scan. Send only the fields you want to change: an absent field is left alone, and a body with none of them is a 400. Turning isPublic off revokes any existing share link. A scan can be shared with several teams at once: send `teamIds` as the complete set you want it shared with.",
+            "Edit one past scan. Send only the fields you want to change: an absent field is left alone, and a body with none of them is a 400. Only the scan's owner can change isPublic; a teammate with write access gets a 403 for it. Turning isPublic off revokes any existing share link. A scan can be shared with several teams at once: send `teamIds` as the complete set you want it shared with.",
           security: [{ apiKey: ["scan:write"] }],
           requestBody: {
             required: true,
@@ -301,7 +301,8 @@ export function buildOpenApiSpec(baseUrl: string): Record<string, unknown> {
             "400": { $ref: "#/components/responses/BadRequest" },
             "401": { $ref: "#/components/responses/Unauthorized" },
             "403": {
-              description: "The API key is missing the scan:write scope",
+              description:
+                "The API key is missing the scan:write scope, or the caller is not the scan's owner and sent isPublic",
             },
             "404": { $ref: "#/components/responses/NotFound" },
           },
