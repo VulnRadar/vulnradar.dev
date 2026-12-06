@@ -47,6 +47,8 @@ import type {
   WebhookDelivery,
 } from "./developer/types";
 import { ApiKeysSection } from "./developer/api-keys-section";
+import type { ApiKeyLifetime } from "@/lib/api/api-key-lifetime";
+import { networkFailure, serverFailure } from "@/lib/ui/failure-copy";
 import {
   WebhooksSection,
   type WebhookEditDraft,
@@ -185,11 +187,19 @@ export function ProfileDeveloperTab({
   setSchedules: parentSetSchedules,
   webhooksLoadFailed,
   onRetryWebhooks,
+  apiKeysLoadFailed,
+  onRetryApiKeys,
+  schedulesLoadFailed,
+  onRetrySchedules,
 }: ProfileTabProps & {
   /** The page's webhooks request failed. Set by the profile page, which keeps
    *  the failure until a reload succeeds, so it outlives the error banner. */
   webhooksLoadFailed?: boolean;
   onRetryWebhooks?: () => void;
+  apiKeysLoadFailed?: boolean;
+  onRetryApiKeys?: () => void;
+  schedulesLoadFailed?: boolean;
+  onRetrySchedules?: () => void;
 }) {
   const { me, isStaff, isLoading: authLoading } = useAuth();
   // Staff get every premium limit/feature this tab gates behind a plan,
@@ -333,6 +343,7 @@ export function ProfileDeveloperTab({
     Math.min(new Date().getDate(), 28),
   );
   const [addingSchedule, setAddingSchedule] = useState(false);
+  const [newKeyLifetime, setNewKeyLifetime] = useState<ApiKeyLifetime>("never");
   const [togglingScheduleId, setTogglingScheduleId] = useState<number | null>(
     null,
   );
@@ -392,7 +403,11 @@ export function ProfileDeveloperTab({
     setGeneratingKey(true);
     setError(null);
     try {
-      const body = { name: newKeyName || "Default", scopes: newKeyScopes };
+      const body = {
+        name: newKeyName || "Default",
+        scopes: newKeyScopes,
+        expiresInDays: newKeyLifetime,
+      };
 
       const res = await fetch(API.KEYS, {
         method: "POST",
@@ -465,9 +480,9 @@ export function ProfileDeveloperTab({
         method: "POST",
         headers: { "Content-Type": "application/json" },
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setConfirmError(data.error || "Failed to revoke key.");
+        setConfirmError(serverFailure("your key was not revoked", data.error));
         return false;
       }
       setApiKeys((prev) => prev.filter((k) => k.id !== keyId));
@@ -476,7 +491,7 @@ export function ProfileDeveloperTab({
       );
       return true;
     } catch {
-      setConfirmError("Failed to revoke key.");
+      setConfirmError(networkFailure("your key was not revoked"));
       return false;
     } finally {
       setKeyActionPending(null);
@@ -1039,6 +1054,10 @@ export function ProfileDeveloperTab({
           keyActionPending={keyActionPending}
           onRequestConfirm={requestConfirm}
           formatDate={formatDate}
+          loadFailed={apiKeysLoadFailed}
+          onRetryLoad={onRetryApiKeys}
+          newKeyLifetime={newKeyLifetime}
+          onNewKeyLifetimeChange={setNewKeyLifetime}
         />
       )}
 
@@ -1126,6 +1145,8 @@ export function ProfileDeveloperTab({
           addingSchedule={addingSchedule}
           onAddSchedule={handleAddSchedule}
           onSaveScheduleEdit={handleSaveScheduleEdit}
+          loadFailed={schedulesLoadFailed}
+          onRetryLoad={onRetrySchedules}
           onRequestConfirm={requestConfirm}
           scheduleTimestamp={scheduleTimestamp}
           userPlan={planKnown ? effectivePlan : null}
