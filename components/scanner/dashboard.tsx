@@ -14,13 +14,10 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { cn } from "@/lib/ui/utils";
-import { formatRelativeTime } from "@/lib/ui/relative-time";
 import { useLocale, useTranslations } from "next-intl";
-import {
-  scanRowState,
-  SCAN_ROW_STATE_LABEL,
-  PARTIAL_SCAN_HINT,
-} from "@/components/history/history-types";
+import { useFormatters, useSeverityLabel } from "@/lib/i18n/hooks";
+import { useNow } from "@/lib/ui/clock";
+import { scanRowState } from "@/components/history/history-types";
 import { parseUrl } from "@/lib/ui/parse-url";
 import { API, ROUTES } from "@/lib/config/client-constants";
 import {
@@ -115,6 +112,7 @@ function TrendBadge({
   current: number;
   previous: number;
 }) {
+  const t = useTranslations("dashboard");
   if (previous === 0) return null;
   const delta = current - previous;
   const pct = (delta / previous) * 100;
@@ -129,7 +127,7 @@ function TrendBadge({
       )}
     >
       <Icon aria-hidden className="h-2.5 w-2.5" />
-      <span className="sr-only">{isUp ? "up " : "down "}</span>
+      <span className="sr-only">{isUp ? t("trendUp") : t("trendDown")} </span>
       {Math.abs(pct).toFixed(0)}%
     </span>
   );
@@ -234,7 +232,12 @@ function FirstRunPanel() {
 
 export function Dashboard() {
   const t = useTranslations("dashboard");
+  const tResult = useTranslations("result");
+  const tCommon = useTranslations("common");
   const locale = useLocale();
+  const fmt = useFormatters();
+  const now = useNow();
+  const severityLabel = useSeverityLabel();
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
@@ -284,7 +287,7 @@ export function Dashboard() {
             className="bg-transparent"
             onClick={load}
           >
-            Retry
+            {tCommon("retry")}
           </Button>
         }
       />
@@ -372,13 +375,13 @@ export function Dashboard() {
               {t("daysCount", { count: activity.length })}
             </span>
             <TooltipProvider delayDuration={100}>
+              {/* The bars are only a picture of the table beside them: a
+                  hover tooltip on a span nobody can focus told a keyboard or
+                  screen-reader user nothing, so the numbers are in a table
+                  that is read out and the bars are hidden from them. */}
               <div
+                aria-hidden="true"
                 className="flex h-8 flex-1 items-end gap-px"
-                role="img"
-                aria-label={`${t("activityAlt", {
-                  from: fmtDay(activity[0].day, locale),
-                  to: fmtDay(activity[activity.length - 1].day, locale),
-                })}, ${t("scansTotal", { count: recentHalf + priorHalf })}`}
               >
                 {activity.map((d, i) => (
                   <Tooltip key={i}>
@@ -403,13 +406,37 @@ export function Dashboard() {
                       <p className="text-muted-foreground">
                         {t("scansCount", { count: d.scans })}
                         {d.scans > 0 &&
-                          ` · ${t("issuesCount", { count: d.issues })}`}
+                          `, ${t("issuesCount", { count: d.issues })}`}
                       </p>
                     </TooltipContent>
                   </Tooltip>
                 ))}
               </div>
             </TooltipProvider>
+            <table className="sr-only">
+              <caption>
+                {`${t("activityAlt", {
+                  from: fmtDay(activity[0].day, locale),
+                  to: fmtDay(activity[activity.length - 1].day, locale),
+                })}, ${t("scansTotal", { count: recentHalf + priorHalf })}`}
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">{t("colDate")}</th>
+                  <th scope="col">{t("colScans")}</th>
+                  <th scope="col">{t("colIssues")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {activity.map((d) => (
+                  <tr key={d.day}>
+                    <th scope="row">{fmtDay(d.day, locale)}</th>
+                    <td>{d.scans}</td>
+                    <td>{d.issues}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
             <span className="inline-flex shrink-0 items-center gap-1.5 text-[11px] tabular-nums text-muted-foreground">
               {t("scansCount", { count: recentHalf + priorHalf })}
               <TrendBadge current={recentHalf} previous={priorHalf} />
@@ -477,7 +504,7 @@ export function Dashboard() {
                           {parseUrl(scan.url).full}
                         </span>
                         <span className="mt-0.5 block text-xs text-muted-foreground">
-                          {formatRelativeTime(scan.scanned_at)}
+                          {fmt.relativeTime(scan.scanned_at, now)}
                           {scan.source === "api" && ` ${t("viaApi")}`}
                         </span>
                       </span>
@@ -485,7 +512,7 @@ export function Dashboard() {
                         <span
                           title={
                             rowState === "partial"
-                              ? PARTIAL_SCAN_HINT
+                              ? t("partialHint")
                               : undefined
                           }
                           className={cn(
@@ -496,8 +523,14 @@ export function Dashboard() {
                           )}
                         >
                           {rowState === "clean"
-                            ? "Clean"
-                            : SCAN_ROW_STATE_LABEL[rowState]}
+                            ? tResult("clean")
+                            : rowState === "running"
+                              ? tResult("running")
+                              : rowState === "cancelled"
+                                ? tResult("cancelled")
+                                : rowState === "unfinished"
+                                  ? tResult("didNotFinish")
+                                  : t("partlyChecked")}
                         </span>
                       ) : (
                         <span
@@ -506,10 +539,7 @@ export function Dashboard() {
                             tone?.text || "text-muted-foreground",
                           )}
                         >
-                          {scan.findings_count}{" "}
-                          <span className="font-normal text-muted-foreground">
-                            {scan.findings_count === 1 ? "finding" : "findings"}
-                          </span>
+                          {tResult("findings", { count: scan.findings_count })}
                         </span>
                       )}
                     </a>
@@ -532,7 +562,7 @@ export function Dashboard() {
                 {t("findingsBySeverity")}
               </h2>
               <span className="text-xs tabular-nums text-muted-foreground">
-                {totalIssues.toLocaleString()} total
+                {t("totalCount", { count: totalIssues })}
               </span>
             </div>
             <ul className="flex flex-col px-4 py-2">
@@ -543,7 +573,7 @@ export function Dashboard() {
                 return (
                   <li key={sev} className="flex items-center gap-3 py-1.5">
                     <span className="min-w-14 shrink-0 text-xs text-muted-foreground">
-                      {tone.label}
+                      {severityLabel(sev)}
                     </span>
                     <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
                       <span
