@@ -1,6 +1,14 @@
 import { ChevronRight } from "lucide-react";
 import { cn } from "@/lib/ui/utils";
 import { LeadingIcon } from "@/components/shared/leading-icon";
+import Link from "next/link";
+import { APP_NAME } from "@/lib/config/client-constants";
+import {
+  isOversizeRelease,
+  releaseIsoDate,
+  releaseSlug,
+} from "@/components/changelog/release-meta";
+import { releaseHref } from "@/components/changelog/pagination";
 import {
   CHANGE_CATEGORIES,
   CHANGE_CATEGORY_ORDER as CATEGORY_ORDER,
@@ -82,11 +90,6 @@ const CATEGORY_NOUN: Record<ChangeCategory, string> = {
 const GROUP_PREVIEW = 8;
 const GROUP_COLLAPSE_MIN = 14;
 
-/** Anchor id for a release, so a version can be linked directly. */
-function releaseSlug(version: string): string {
-  return `v${version.replace(/[^a-zA-Z0-9]+/g, "-")}`;
-}
-
 interface CategoryGroup {
   category: ChangeCategory | "other";
   label: string;
@@ -129,14 +132,6 @@ function groupByCategory(changes: Change[]): CategoryGroup[] {
   }
 
   return groups;
-}
-
-/** "August 29, 2026" as a machine-readable date, or nothing if it will not parse. */
-function isoDate(date: string): string | undefined {
-  const parsed = new Date(`${date} UTC`);
-  return Number.isNaN(parsed.getTime())
-    ? undefined
-    : parsed.toISOString().slice(0, 10);
 }
 
 function ChangeRow({ change }: { change: Change }) {
@@ -241,14 +236,23 @@ function CategorySection({
 export function ChangelogRelease({
   release,
   isLatest,
+  full = false,
 }: {
   release: Release;
   isLatest: boolean;
+  /**
+   * Render every entry. Lists leave this off, and a release too large to sit
+   * in a list renders as a summary card that links to its own page, which is
+   * where `full` is set.
+   */
+  full?: boolean;
 }) {
   const slug = releaseSlug(release.version);
   const groups = groupByCategory(release.changes);
   const total = release.changes.length;
-  const machineDate = isoDate(release.date);
+  const machineDate = releaseIsoDate(release.date);
+  const condensed = !full && isOversizeRelease(release);
+  const permalink = releaseHref(release.version);
 
   return (
     <article
@@ -258,22 +262,39 @@ export function ChangelogRelease({
     >
       <div className="mb-4 flex flex-col gap-1">
         <div className="flex flex-wrap items-center gap-2">
-          <a
-            href={`#${slug}`}
-            aria-label={`Link to version ${release.version}`}
-            className={cn(
-              // min-h-6 states the 24px floor outright: the chip only reached
-              // it through a 20px line plus 2px of padding a side, which one
-              // change of type size would have quietly undone.
-              "inline-flex min-h-6 items-center rounded-md px-2.5 py-0.5 font-mono text-sm font-semibold",
-              "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
-              isLatest
-                ? "bg-primary text-primary-foreground"
-                : "bg-secondary text-foreground hover:bg-accent",
-            )}
-          >
-            v{release.version}
-          </a>
+          {full ? (
+            <a
+              href={`#${slug}`}
+              aria-label={`Link to version ${release.version}`}
+              className={cn(
+                // min-h-6 states the 24px floor outright: the chip only
+                // reached it through a 20px line plus 2px of padding a
+                // side, which one change of type size would have quietly
+                // undone.
+                "inline-flex min-h-6 items-center rounded-md px-2.5 py-0.5 font-mono text-sm font-semibold",
+                "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
+                isLatest
+                  ? "bg-primary text-primary-foreground"
+                  : "bg-secondary text-foreground hover:bg-accent",
+              )}
+            >
+              v{release.version}
+            </a>
+          ) : (
+            <Link
+              href={permalink}
+              aria-label={`Open version ${release.version} on its own page`}
+              className={cn(
+                "inline-flex min-h-6 items-center rounded-md px-2.5 py-0.5 font-mono text-sm font-semibold",
+                "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
+                isLatest
+                  ? "bg-primary text-primary-foreground"
+                  : "bg-secondary text-foreground hover:bg-accent",
+              )}
+            >
+              v{release.version}
+            </Link>
+          )}
           <time
             className="text-sm text-muted-foreground"
             dateTime={machineDate}
@@ -293,7 +314,7 @@ export function ChangelogRelease({
           id={`${slug}-heading`}
           className="text-lg sm:text-xl font-semibold tracking-tight text-foreground text-balance"
         >
-          {release.title}
+          {APP_NAME} {release.version}: {release.title}
         </h2>
         {release.summary && (
           <p className="max-w-[76ch] text-sm leading-relaxed text-muted-foreground">
@@ -313,7 +334,7 @@ export function ChangelogRelease({
           {groups.map((group) => (
             <a
               key={group.category}
-              href={`#${slug}-${group.category}`}
+              href={`${condensed ? permalink : ""}#${slug}-${group.category}`}
               className="group/link flex min-h-9 items-center gap-1.5 rounded-sm text-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
             >
               <span
@@ -331,11 +352,20 @@ export function ChangelogRelease({
         </nav>
       )}
 
-      <div className="flex flex-col gap-7">
-        {groups.map((group) => (
-          <CategorySection key={group.category} group={group} slug={slug} />
-        ))}
-      </div>
+      {condensed ? (
+        <Link
+          href={permalink}
+          className="-my-1.5 inline-flex min-h-11 items-center rounded-sm py-1.5 text-sm font-medium text-primary hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          Read all {total} changes in {release.version}
+        </Link>
+      ) : (
+        <div className="flex flex-col gap-7">
+          {groups.map((group) => (
+            <CategorySection key={group.category} group={group} slug={slug} />
+          ))}
+        </div>
+      )}
     </article>
   );
 }

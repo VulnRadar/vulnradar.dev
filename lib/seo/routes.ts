@@ -9,6 +9,13 @@ import { getAllChecks, SEO_CATEGORIES } from "@/lib/seo/checks-content";
 import { getAllAlternatives } from "@/lib/seo/alternatives";
 import { DOCS_PAGES } from "@/components/docs/docs-nav";
 import { CHECK_CATEGORY_LAST_MODIFIED } from "@/lib/config/check-stats.generated";
+import { CHANGELOG } from "@/lib/changelog/data";
+import {
+  CHANGELOG_PAGE_COUNT,
+  changelogPageHref,
+  releaseHref,
+} from "@/components/changelog/pagination";
+import { releaseIsoDate } from "@/components/changelog/release-meta";
 
 export interface PublicRoute {
   path: string;
@@ -107,6 +114,29 @@ const CHECK_ROUTES: readonly PublicRoute[] = getAllChecks().map((check) => ({
   lastModified: CHECK_CATEGORY_LAST_MODIFIED[check.category],
 }));
 
+// The history is server-rendered as numbered pages and one page per release,
+// so a search for "VulnRadar 3.8.0 release notes" can land on that release.
+// Page 1 is the hand-listed /changelog above. A release still marked
+// "Unreleased" has no date to report, so it gets no lastmod rather than a
+// made-up one.
+const CHANGELOG_PAGE_ROUTES: readonly PublicRoute[] = Array.from(
+  { length: CHANGELOG_PAGE_COUNT - 1 },
+  (_, i) => ({
+    path: changelogPageHref(i + 2),
+    priority: 0.3,
+    changeFrequency: "monthly" as const,
+  }),
+);
+
+const CHANGELOG_RELEASE_ROUTES: readonly PublicRoute[] = CHANGELOG.map(
+  (release) => ({
+    path: releaseHref(release.version),
+    priority: 0.5,
+    changeFrequency: "monthly" as const,
+    lastModified: releaseIsoDate(release.date),
+  }),
+);
+
 /**
  * Every crawlable, indexable route: the hand-listed pages plus the generated
  * per-category, per-competitor, and per-check pages.
@@ -116,6 +146,8 @@ export const PUBLIC_ROUTES: readonly PublicRoute[] = [
   ...DOCS_ROUTES,
   ...CATEGORY_ROUTES,
   ...ALTERNATIVE_ROUTES,
+  ...CHANGELOG_PAGE_ROUTES,
+  ...CHANGELOG_RELEASE_ROUTES,
   ...CHECK_ROUTES,
 ];
 

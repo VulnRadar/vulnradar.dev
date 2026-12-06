@@ -1,0 +1,82 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound, permanentRedirect } from "next/navigation";
+import { PublicPageShell } from "@/components/shared/public-page-shell";
+import { CHANGELOG } from "@/lib/changelog/data";
+import { APP_NAME } from "@/lib/config/client-constants";
+import { ChangelogRelease } from "@/components/changelog/changelog-release";
+import { releaseMetadata } from "@/components/changelog/changelog-metadata";
+import {
+  findReleaseIndex,
+  releaseHref,
+} from "@/components/changelog/pagination";
+
+interface Props {
+  params: Promise<{ version: string }>;
+}
+
+const NEIGHBOUR_CLASS =
+  "inline-flex min-h-10 items-center rounded-md border border-border/60 px-4 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring";
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const index = findReleaseIndex((await params).version);
+  return index === -1 ? {} : releaseMetadata(CHANGELOG[index]);
+}
+
+export default async function ChangelogReleasePage({ params }: Props) {
+  const { version } = await params;
+  const index = findReleaseIndex(version);
+  if (index === -1) {
+    // "v3.9.1" is how the release chips and the GitHub tags write it.
+    if (version.startsWith("v") && findReleaseIndex(version.slice(1)) !== -1) {
+      permanentRedirect(releaseHref(version.slice(1)));
+    }
+    notFound();
+  }
+
+  const release = CHANGELOG[index];
+  const newer = CHANGELOG[index - 1];
+  const older = CHANGELOG[index + 1];
+
+  return (
+    <PublicPageShell maxWidth="max-w-6xl" padding="py-8 sm:py-10">
+      <div className="mx-auto max-w-3xl">
+        <header className="mb-8">
+          <p className="mb-3 text-sm">
+            <Link
+              href="/changelog"
+              className="rounded-sm text-muted-foreground hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              All releases
+            </Link>
+          </p>
+          <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-balance text-foreground">
+            {APP_NAME} {release.version} release notes
+          </h1>
+        </header>
+
+        <ChangelogRelease release={release} isLatest={index === 0} full />
+
+        <nav
+          aria-label="Neighbouring releases"
+          className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-border/50 pt-6"
+        >
+          {newer ? (
+            <Link href={releaseHref(newer.version)} className={NEIGHBOUR_CLASS}>
+              Newer: {newer.version}
+            </Link>
+          ) : (
+            <span aria-hidden="true" />
+          )}
+          {older ? (
+            <Link href={releaseHref(older.version)} className={NEIGHBOUR_CLASS}>
+              Older: {older.version}
+            </Link>
+          ) : (
+            <span aria-hidden="true" />
+          )}
+        </nav>
+      </div>
+    </PublicPageShell>
+  );
+}
