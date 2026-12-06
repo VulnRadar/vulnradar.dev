@@ -3295,7 +3295,7 @@ Returns the full catalogue of detection checks. Use this to display human-readab
 ```json
 {
   "success": true,
-  "count": 859,
+  "count": 856,
   "categories": {
     "content": 155,
     "headers": 145,
@@ -3339,7 +3339,7 @@ Returns the full catalogue of detection checks. Use this to display human-readab
 
 - **Notes:**
   - Unauthenticated.
-  - Backed by lib/scanner/checks-data/*.json (804 legacy checks) plus lib/scanner/checks/page-checks/ (55 checks on the newer PageCheck architecture, described in Architecture): 855+ entries across 18 categories at the time of writing. Read count from the response rather than hardcoding it.
+  - Backed by lib/scanner/checks-data/*.json (802 legacy checks) plus lib/scanner/checks/page-checks/ (55 checks on the newer PageCheck architecture, described in Architecture): 855+ entries across 18 categories at the time of writing. Read count from the response rather than hardcoding it.
   - Each legacy category has its own JSON file and a matching detector module under lib/scanner/checks/. The newer page-content checks declare their own metadata inline instead of a JSON file.
   - type values come from the per-category JSON schema: header, combined, content, and so on.
 
@@ -4728,6 +4728,7 @@ A tour of the VulnRadar codebase: how the pieces fit together, where config live
 | lib/history/ | Scan history: list filters, rescans and scan ids. | /docs/triage |
 | lib/hooks/ | Shared React hooks. | /docs/architecture |
 | lib/i18n/ | Locales, the message catalog and the translation guide. | lib/i18n/README.md |
+| lib/jobs/ | The one-at-a-time job record that backups and updates share. | /docs/self-hosting |
 | lib/logging/ | Logging, path and value redaction, request errors. | /docs/troubleshooting |
 | lib/net/ | Small network helpers: host matching and Discord webhook URLs. | /docs/webhooks |
 | lib/notifications/ | In-app notifications and the posture digest. | /docs/account-security |
@@ -4746,6 +4747,7 @@ A tour of the VulnRadar codebase: how the pieces fit together, where config live
 | lib/ui/ | Client helpers: animation tokens, dates, plurals, clipboard. | /docs/architecture |
 | lib/updater/ | In-app updates: release lookup, checksum and signature checks, apply. | /docs/self-hosting |
 | lib/uploads/ | Avatar validation and storage. | /docs/account-security |
+| lib/utils/ | Escaping for LIKE patterns and regular expressions. | /docs/architecture |
 | lib/webhooks/ | Webhook delivery, signing and scan notifications. | /docs/webhooks |
 
 **Table: Directories under components**
@@ -4956,7 +4958,7 @@ Build SDKs, integrations, and tools for VulnRadar: the finding types API, SDK co
 - This page covers two audiences:
 - Endpoints, request/response shapes, and rate-limit semantics live on the API Reference and Rate Limits pages. The rest of this page is the integration manual.
 - The Finding Types endpoint returns the full catalogue of detection checks. Use it to display human-readable titles, categorize findings, or build SDKs that know every check ID ahead of time.
-- Backed by lib/scanner/checks-data/*.json, one file per category, for the 804 legacy checks. Adding one of those means editing the JSON for its category and the matching detector in lib/scanner/checks/. The other 55 checks live on a newer PageCheck architecture under lib/scanner/checks/page-checks/ with metadata declared inline; see Architecture .
+- Backed by lib/scanner/checks-data/*.json, one file per category, for the 802 legacy checks. Adding one of those means editing the JSON for its category and the matching detector in lib/scanner/checks/. The other 55 checks live on a newer PageCheck architecture under lib/scanner/checks/page-checks/ with metadata declared inline; see Architecture .
 - When building an SDK for VulnRadar, follow these guidelines.
 - All authenticated requests require a Bearer token. Keys are prefixed vr_live_:
 - Full request/response shapes: see API Reference .
@@ -4986,7 +4988,7 @@ curl https://vulnradar.dev/api/v3/finding-types
 ```json
 {
   "success": true,
-  "count": 859,
+  "count": 856,
   "data": [
     {
       "id": "hsts-missing",

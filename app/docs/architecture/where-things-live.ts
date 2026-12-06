@@ -133,6 +133,10 @@ const NOTES: Record<RepoPath, { what: string; doc: string }> = {
     what: "Locales, the message catalog and the translation guide.",
     doc: "lib/i18n/README.md",
   },
+  "lib/jobs": {
+    what: "The one-at-a-time job record that backups and updates share.",
+    doc: "/docs/self-hosting",
+  },
   "lib/logging": {
     what: "Logging, path and value redaction, request errors.",
     doc: "/docs/troubleshooting",
@@ -204,6 +208,10 @@ const NOTES: Record<RepoPath, { what: string; doc: string }> = {
   "lib/uploads": {
     what: "Avatar validation and storage.",
     doc: "/docs/account-security",
+  },
+  "lib/utils": {
+    what: "Escaping for LIKE patterns and regular expressions.",
+    doc: "/docs/architecture",
   },
   "lib/webhooks": {
     what: "Webhook delivery, signing and scan notifications.",

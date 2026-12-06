@@ -616,6 +616,11 @@
           "lib/i18n/README.md"
         ],
         [
+          "lib/jobs/",
+          "The one-at-a-time job record that backups and updates share.",
+          "/docs/self-hosting"
+        ],
+        [
           "lib/logging/",
           "Logging, path and value redaction, request errors.",
           "/docs/troubleshooting"
@@ -704,6 +709,11 @@
           "lib/uploads/",
           "Avatar validation and storage.",
           "/docs/account-security"
+        ],
+        [
+          "lib/utils/",
+          "Escaping for LIKE patterns and regular expressions.",
+          "/docs/architecture"
         ],
         [
           "lib/webhooks/",
