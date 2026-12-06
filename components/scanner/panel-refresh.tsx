@@ -369,8 +369,10 @@ export function PanelNotRunRow({
         {/* No truncate: `title` is the panel's own name ("Open ports", "DNS
             records", "Page screenshot"), and every sibling on this row is
             shrink-0, so on a phone the clip landed on the one string that says
-            what the panel is. The row already wraps. */}
-        <span className="min-w-0 flex-1 text-sm font-medium text-foreground">
+            what the panel is. The row already wraps. The min-width is what
+            makes it wrap: with min-w-0 the title shrank to 42px on a 375px
+            phone and "screenshot" overflowed onto the status beside it. */}
+        <span className="min-w-32 flex-1 text-sm font-medium text-foreground">
           {title}
         </span>
         <span className="shrink-0 text-xs text-muted-foreground">{status}</span>
