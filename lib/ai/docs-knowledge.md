@@ -37,7 +37,7 @@ Paste a URL, get a ranked list of what is wrong with it and how to fix each one.
 - When VulnRadar crawls a site for a multi-page scan, its crawler identifies itself as VulnRadar and reads /robots.txt before discovering pages. To keep specific paths out of a VulnRadar scan, add a group that names VulnRadar with Disallow rules:
 - Only a group that names VulnRadar specifically is honored. A blanket User-agent: * rule does not fence the scanner out, so a site's general bot policy never quietly narrows a security scan you asked for. Rules are matched as standard robots.txt path prefixes.
 - This affects page discovery only. Search engines follow their own * rules, so anything you disallow for VulnRadar stays fully indexable for them. And a URL you enter directly is always scanned, robots.txt or not: the rule shapes what the crawler wanders into, not what you deliberately point it at.
-- If something here is wrong or missing, say so. Bug reports and doc corrections go to the issue tracker; anything account-specific goes through the contact form. Legal terms, the privacy policy, and the acceptable-use rules for scanning targets you do not own are on the legal pages . These docs are in English only. The app, the sign-up email and the Vera assistant follow your account language.
+- If something here is wrong or missing, say so. Bug reports and doc corrections go to the issue tracker; anything account-specific goes through the contact form or a ticket, as Getting help explains. Legal terms, the privacy policy, and the acceptable-use rules for scanning targets you do not own are on the legal pages . These docs are in English only. The app, the sign-up email and the Vera assistant follow your account language.
 
 ### Code examples
 ```text
@@ -370,13 +370,12 @@ Point a URL at a schedule and VulnRadar re-scans it on its own: hourly, every 6 
 ## Triage & Remediation
 Route: /docs/triage
 
-A scan tells you what is wrong. This is what happens next: you triage each finding, and when you need a human, you talk to us. Remediation tracking gives every finding a status, an assignee, and a due date that carry over to the next rescan of the same target. Support tickets open a threaded conversation with staff from the Contact page, on any plan including free.
+A scan tells you what is wrong. This is what happens next: you triage each finding. Remediation tracking gives every finding a status, an assignee, and a due date that carry over to the next rescan of the same target.
 
 ### Sections
 - **Overview** (`#overview`)
 - **Remediation tracking** (`#remediation`)
 - **False positives** (`#false-positives`)
-- **Support tickets** (`#tickets`)
 
 ### Callouts
 > **INFO: The freshest value wins**
@@ -387,9 +386,6 @@ A scan tells you what is wrong. This is what happens next: you triage each findi
 
 > **WARNING: Bulk is deliberately conservative**
 > Status is always applied. Assignee and due date are applied only when you actually set them in the dialog, so a bulk "mark fixed" does not wipe assignees or dates you set on individual findings. The per-finding note is never touched by a bulk action. Setting the bulk status to Open clears each selected row, exactly like the single-finding control.
-
-> **INFO: Per-user reply rate limit**
-> Because every reply emails the other party, replies are rate limited per user (not per IP, since a reply is always authenticated) on the standard API budget. Hit it and the reply returns a 429 telling you how long to wait. Opening tickets is bounded separately by the 20-open-tickets cap.
 
 ### Tables
 **Table: Remediation endpoints under /api/v3**
@@ -409,19 +405,6 @@ A scan tells you what is wrong. This is what happens next: you triage each findi
 | Confirmed | Stays | Unchanged | Still counted | Counts for the check |
 | Not applicable | Stays | Unchanged | Still counted | Counts in the check's total |
 
-**Table: Support ticket endpoints under /api/v3**
-
-| Method | Endpoint | What it does |
-|---|---|---|
-| GET | /support-tickets | List your own tickets plus any shared with you, newest first. |
-| POST | /support-tickets | Open a new ticket (subject, category, message). Any plan. |
-| GET | /support-tickets/{id} | Fetch a ticket and its full message thread. |
-| POST | /support-tickets/{id} | Add a reply to the thread. |
-| PATCH | /support-tickets/{id} | Change status: resolve, close, or (staff) reopen. |
-| GET | /support-tickets/{id}/shares | List current shares and the teammates eligible to add. |
-| POST | /support-tickets/{id}/shares | Share the ticket with a teammate ({ userId }). Owner only. |
-| DELETE | /support-tickets/{id}/shares | Stop sharing with a teammate (?userId=N). Owner only. |
-
 **Table: Remediation statuses, from lib/scanner/remediation.ts**
 
 | Stored value | Control label | In the list |
@@ -432,20 +415,10 @@ A scan tells you what is wrong. This is what happens next: you triage each findi
 | accepted_risk | Accepted risk | Muted badge (shown as Accepted). Dims in the list like Fixed. |
 | wont_fix | Won't fix | Muted badge. Dims in the list like Fixed. |
 
-**Table: Ticket statuses, from lib/support/ticket-constants.ts**
-
-| Stored value | Label | What it means |
-|---|---|---|
-| open | Open | Brand new, no staff reply yet. |
-| awaiting_staff | Awaiting staff | You (or a shared teammate) replied. The ball is with staff. |
-| awaiting_user | Awaiting your reply | Staff replied. The ball is with you. |
-| resolved | Resolved | Marked done by you or staff. Replying reopens it as awaiting staff. |
-| closed | Closed | No further replies accepted. A reply returns 409; open a new ticket to continue. |
-
 ### Notes
-- VulnRadar splits the after-scan workflow into two things a scan report cannot do for you. The first is deciding what to do about each finding and remembering that decision: remediation tracking. The second is asking a human when a scan alone is not enough: support tickets. Both are private to you: remediation is per-user and never appears on a shared or public view of a scan, and a ticket is visible only to you, staff, and any teammate you explicitly loop in.
+- After a scan, the useful question is what you decided about each finding, and whether that decision is still there on the next scan. That is remediation tracking. It is private to you: it is per-user and never appears on a shared or public view of a scan.
 - Remediation tracking is separate from the accuracy feedback on a finding (confirmed, false positive, not applicable). That feedback tunes the global detection confidence model; remediation records what you have done about the finding and nothing else. The two controls sit next to each other on an open finding but never touch the same data. What each verdict changes is under False positives .
-- The HTTP endpoints below live under https://vulnradar.dev/api/v3/, the same base as the rest of the app. The support ticket UI lives on the Contact page under the Support Ticket option.
+- The HTTP endpoints below live under https://vulnradar.dev/api/v3/, the same base as the rest of the app. Asking us for help is on Getting help .
 - Open any finding on your own scan and you get a Your remediation tracking control: a status, and once the status leaves Open, a note, an assignee, and a due date. It is stored per finding, per user, and it is remembered the next time you scan the same target.
 - Five states, in the order they appear in the control. Open is the default and is never stored as a row; the other four persist.
 - Once a finding is anything other than Open, the control offers Add details, or Edit details once something is saved. It opens a dialog with three optional fields:
@@ -459,14 +432,6 @@ A scan tells you what is wrong. This is what happens next: you triage each findi
 - Accepted risk and Won't fix are different in kind: they are remediation statuses, and they say the finding is real and you have decided not to act on it. The finding stays in your views, your exports and your score, the check's accuracy figure is not touched, and it only becomes a SARIF suppression if you ask for one with applyTriage=true. Use false positive when the scanner was wrong, not when the fix is not worth doing.
 - Only a verdict you give yourself does any of this. When AI verification doubts a finding, the buttons stay unpressed with a line saying what it suggested, and the finding stays visible, still counts in the score and still fails the CI gate until you mark it.
 - The verdict buttons call POST /scan/feedback, which takes a signed-in session only, with no API key equivalent.
-- When a finding needs a person rather than a fix step, open a ticket. It is a tracked, two-way thread with our team, not a fire-and-forget email form. It lives on the Contact page under the Support Ticket option, and it is available on every plan, including free .
-- Sign in, pick the Support Ticket option on the Contact page, and fill in a subject, a category, and a first message. The thread opens immediately and staff reply into the same thread. There is one guard rail: you can hold at most 20 open tickets at a time, so you cannot stockpile them, and a captcha protects creation when Turnstile is configured.
-- Four categories, chosen when you open the ticket: . The status then tracks whose turn it is:
-- The flow is automatic: a new ticket is Open, your reply flips it to awaiting staff, a staff reply flips it to awaiting your reply. You can resolve or close your own ticket; staff can move it to any state, including reopening. In a thread, you see your own messages as "You" and staff replies as "Support": a staffer's real name is never exposed to a non-staff viewer, and your identity is exposed only to staff.
-- A ticket can be shared, but narrowly on purpose. Only the owner can share it, and only with a specific teammate (someone who shares a team with you), chosen one at a time. There is no cap on how many teammates end up with access, but there is no share-with-the-whole-team button either, and no way to share with an arbitrary account: the picker only lists people you already share a team with, and it empties out once they all have access. Each share is its own row, so revoking one does not touch the others.
-- A staff reply reaches you two ways at once: an in-app bell notification and an email. Both are transactional (you opened the ticket), so they are sent directly and are not subject to marketing notification preferences, and both link straight back to the thread via /contact?ticket={id}. In the other direction, a new ticket or a user reply emails the staff support inbox.
-- Because every reply emails the other party, replies are rate limited per user (not per IP, since a reply is always authenticated) on the standard API budget. Hit it and the reply returns a 429 telling you how long to wait. Opening tickets is bounded separately by the 20-open-tickets cap.
-- The same routes the Contact page UI calls. Every one is session-gated; access to a specific ticket resolves to owner, staff, or a shared teammate.
 
 ### Code examples
 ```text
@@ -1056,9 +1021,10 @@ Point VulnRadar at a repo you have connected instead of a live URL. It reads the
 - Everything here requires a logged-in session. There is no Bearer-key path for GitHub scanning yet, unlike the URL scan API. Requests without a session return 401.
 - The whole flow lives on /repos: connect an account, curate a working set of repos, scan one, read the findings, and file an issue. The sections below map each step to the endpoint behind it.
 - POST /api/v3/scan/github runs the pipeline in order and stops at the first gate that fails. An empty repo, or one with no scannable files, is rejected before any AI token is spent. An oversized repo is not rejected: every file that fits the file caps below is pattern-scanned, the AI review covers as much as the per-run ceiling and your allowance admit, and the result says how much. The free plan is the one exception, when no file fits a single AI batch (see the planning step below).
-- Filtering happens on tree metadata alone, before any content is fetched, so it is cheap enough to run as a gate. Directory segments like node_modules, vendor, dist, build, .next, target, and venv are skipped, as are binary-looking extensions (images, fonts, archives, compiled artifacts) and, deliberately, .lock and .map files. Anything not recognized as binary is fetched and only then size-checked, so an unusual-but-valid text extension is not silently dropped.
+- Filtering happens on tree metadata alone, before any content is fetched, so it is cheap enough to run as a gate. Directory segments like node_modules, vendor, dist, build, .next, target, and venv are skipped, as are binary-looking extensions (images, fonts, archives, compiled artifacts) and, deliberately, .lock and .map files and the lockfiles package-lock.json, pnpm-lock.yaml and npm-shrinkwrap.json. A monorepo's packages/ directory is reviewed; a NuGet package restored into it, found by its .nupkg, is skipped like vendored code.
+- Anything not recognized as binary is fetched and only then size-checked, so an unusual-but-valid text extension is not silently dropped.
 - Three caps bound cost and abuse. They are runtime settings an admin can retune, shipped at:
-- When a cap cuts the list short, the scan still runs on what fit and the response reports filesSkippedByCaps: true.
+- When a cap cuts the list short, the scan still runs on what fit and filesSkippedByCaps counts the files left out. filesSkippedByRules counts the ones the directory, lockfile and extension rules dropped, and treeTruncated is true when GitHub listed only part of the repo, so files past that point were never seen.
 - The secret pass runs every detector from the URL scanner's secrets-extended check set against each file's raw text. Those detectors already ignore the URL and headers and only read the body, so they run unmodified against source. Findings come back with confidence 70, detection method Source file pattern matching, and a location.file instead of a URL.
 - A committed .env or .env.example is not skipped by filename. Instead, obvious placeholder values on KEY=VALUE lines ( your_key_here, changeme, postgres://user:password@localhost/db, and similar) are redacted before the detectors see them. A real-looking value on the same line still fires. Detection follows the shape of the value, not the filename.
 - Line numbers are not populated on secret findings: the shared detectors return an evidence string, not a match position.
@@ -1075,7 +1041,7 @@ Point VulnRadar at a repo you have connected instead of a live URL. It reads the
 - A file over the ceiling on its own is skipped and listed in aiReviewCoverage.filesSkippedOverRunCap while the review carries on with the rest. The pattern-based secret scan still checks every file, and the coverage is saved with the scan, so reopening it from the repo's history shows the same notice.
 - To AI-review more of a large repo in one run, an admin raises GITHUB_REVIEW_MAX_TOKENS_PER_RUN in the admin panel's settings (the AI group), up to 2,000,000. It is a runtime setting, so the next scan uses it without a redeploy.
 - When billing is on, a one-time top-up at /github-credits adds to a purchased balance that never expires and is spent only after the window allowance runs out. Credits and the plan window are separate balances with separate ledgers. Tiers:
-- In the app, open a saved URL scan, choose File as GitHub issue from its actions menu, enter the repo and press Create issue. The menu item appears once GitHub is connected. Repo scans have their own page without that menu, so filing one goes through the endpoint.
+- In the app, open a saved URL scan, choose File as GitHub issue from its actions menu, enter the repo and press Create issue. The menu item appears once GitHub is connected. A repo scan has the same File as GitHub issue button above its findings on the repo's page, with the scanned repo filled in.
 - POST /api/v3/scan/github-issue pushes a scan's findings into a repo as a GitHub issue, using your connected token. It is owner-initiated only: you must own the scan (a teammate who can view it cannot file it), and you must have a GitHub connection. The scan referenced by scanId can be any scan you own, a URL scan as much as a repo scan, so this doubles as a way to open a tracked issue from any VulnRadar result.
 - On success the response is the created issue's URL and number. If the token lacks write access or the repo has issues disabled, the call returns 502 with a message pointing at those two causes. If GitHub does not answer in time it returns 504: the issue may have been created, so check the repo before filing again.
 - Paths below drop the /api/v3 prefix. Every endpoint is session-authenticated; API keys are not accepted on any of them.
@@ -1544,8 +1510,12 @@ docker compose logs -f app
 - Skip step 4 and the new container boots, sees a database older than MIN_SCHEMA_VERSION, prints a SCHEMA VERSION MISMATCH box and exits 1, which is a crash loop, not a rollback.
 - Staff single sign-on now trusts an email address only when the ID token says email_verified is true. Microsoft Entra ID sends no such claim unless you configure it, so on an Entra install every staff SSO sign-in is refused after this upgrade. Either add the claim at your provider, or have the super admin turn on STAFF_OIDC_ACCEPT_MISSING_EMAIL_VERIFIED in Settings, Advanced. Only the super admin can set it, and a token that says false is still refused with it on. Until then, staff sign in another way, such as with a password.
 - The details are in the staff SSO section of the administration docs .
-- Installs that run from a source checkout can update from Admin, Updater instead of the steps above: bare Node under systemd or PM2, and the panel eggs that run VulnRadar from its own directory (Pterodactyl, Pelican, unRAID). Only the super admin can apply an update, and it asks for their password again.
-- It downloads the release tarball and its checksum file from the GitHub release, refuses to continue on a checksum mismatch, verifies the cosign signature when the cosign binary is on the host (a missing binary is skipped, a signature that fails aborts the update), copies the files over the app directory, runs npm ci, then npm run db:migrate, which takes the pre-migration backup first.
+- Installs that run from a source checkout can update from Admin, Updater instead of the steps above: bare Node under systemd or PM2, and the panel eggs that run VulnRadar from its own directory (Pterodactyl, Pelican, unRAID). Only the super admin can apply an update, and it asks for their password again. It downloads the release tarball, its checksum file and the cosign signature bundle of each from the GitHub release, and refuses a release that is missing any of the four.
+- It verifies the checksum file's signature first, then the tarball's, and only then compares the checksum, so no hash is trusted before its signature is. The signatures must come from the project's release workflow on main or a version tag; anything else aborts the update.
+- Without the cosign binary on the host the update stops before downloading anything. Setting VULNRADAR_UPDATER_ALLOW_UNSIGNED=true in the environment lets it continue on the checksum alone; the job is then marked unsigned in the panel and its log. It is an environment variable rather than an admin setting so that a stolen admin session cannot switch it on.
+- It also downloads and verifies the release that is running now, to tell your files and edits from the release's. Your edits to lib/config/config-values.ts are backed up to backups/updater and merged into the new release's copy; if you and the release changed the same lines, the update stops before a file is copied and says where the backup is.
+- Only files the previous release shipped are removed when the new one drops them, so files you added stay, and public/local (served at /local/...) is never touched: put your own static files there. .env.example is refreshed with each release and .env is left alone. It then copies the files over the app directory, runs npm ci --include=dev (the build needs the dev dependencies), then npm run db:migrate, which takes the pre-migration backup first. An install whose running version has no published release cannot use the updater, and it says so before changing anything.
+- The update from 3.9 to 4.0.0 still runs the 3.9 updater, which does none of this. Before that one update, back up lib/config/config-values.ts and any files you added under public/, and after it run npm ci --include=dev before npm run build.
 - It stops there. It does not build and it does not restart: when the log says it is done, run npm run build and restart the process yourself. It also refuses to install a release older than the one running.
 - The official Docker image sets VULNRADAR_UPDATER_DISABLED=true, so there the panel shows a reason instead of a button: anything the updater wrote into a container would be discarded the next time the container is recreated, so an image updates by being replaced, with the steps above. Vercel gets the same refusal, and so does any install whose app directory the process cannot create files in, since an update that fails part way through leaves the files describing a version that is not installed.
 - Reverting the image alone is only safe when the new version made no schema change. If it did, the old code will not tolerate the new schema, so the database has to go back too.
@@ -2102,13 +2072,13 @@ resolve(key) = database value  ??  environment override  ??  shipped default
 - `FEATURE_SCHEDULED_SCANS` (runtime tier; bool; default true): Scheduled scans. Recurring scans on a cron schedule.
 - `FEATURE_BULK_SCANS` (runtime tier; bool; default true): Bulk scans. Scanning many URLs in one submission.
 - `FEATURE_PDF_REPORTS` (runtime tier; bool; default true): PDF reports. Downloadable PDF export of a scan result.
-- `FEATURE_EMAIL_NOTIFICATIONS` (runtime tier; bool; default true): Email notifications. Transactional mail other than authentication. Security mail is always sent.
+- `FEATURE_EMAIL_NOTIFICATIONS` (runtime tier; bool; default true): Email notifications. Switches off optional notification mail: scan results, scheduled scans, API key and usage notices, webhook alerts, team and product mail. Security mail is always sent: sign-in, password, two-factor, session and account changes. Each user's own notification preferences still apply on top of this.
 - `FEATURE_DOMAIN_VERIFICATION` (runtime tier; bool; default true): Domain verification. DNS TXT-based domain ownership verification. Turning this off also disables active-probes scanning entirely, since that requires a verified domain and there would be no way to become verified.
 - `DOMAIN_REVERIFY_ENABLED` (runtime tier; bool; default true): Periodic domain re-verification. Re-checks a verified domain's DNS TXT record periodically and revokes its active-probes permission if it no longer resolves -- closes the gap where a domain that changes hands keeps the original account's scan permission forever. On by default as a safety mechanism.
 - `DOMAIN_REVERIFY_INTERVAL_DAYS` (runtime tier; int; default 30; min 1; max 365): Domain re-verify staleness window (days). A verified domain is re-checked once it's been this many days since its last check.
 - `DOMAIN_REVERIFY_BATCH_SIZE` (runtime tier; int; default 50; min 1; max 1000): Domain re-verify batch size. Caps how many domains one worker tick re-checks, so a large domains table can't turn a single tick into an unbounded burst of DNS lookups.
 - `POSTURE_DIGEST_ENABLED` (runtime tier; bool; default true): Posture digest emails. Weekly cross-site summary email for users who opt in. Turning this off pauses the worker for everyone without changing anyone's individual opt-in.
-- `SCHEDULED_BACKUP_ENABLED` (runtime tier; bool; default false): Scheduled database backups. Take an automatic pg_dump backup on a fixed interval, independent of migrations and the admin-triggered manual backup. Off by default: enable once BACKUP_DIR (and, for offsite copies, BACKUP_OFFSITE_UPLOAD_URL) are set up the way you want.
+- `SCHEDULED_BACKUP_ENABLED` (runtime tier; bool; default false): Scheduled database backups. Take an automatic pg_dump backup whenever the newest one in BACKUP_DIR is older than the backup interval, independent of migrations and the admin-triggered manual backup. It looks shortly after the app starts and every few minutes after, so a deployment that restarts often still gets backups. Off by default: enable once BACKUP_DIR (and, for offsite copies, BACKUP_OFFSITE_UPLOAD_URL) are set up the way you want.
 
 ### Settings: Billing
 - `BILLING_ENABLED` (runtime tier; bool; default true): Billing enabled. Turning this off gives every user the unlimited-mode limit and unlocks the plan-gated scan features. That half is live within the resolver TTL. The UI half is not: the pricing page and its nav link, the auth-page plan panel, the upgrade prompts and the /checkout guards all read the compiled CONFIG_BILLING_ENABLED, so they stay up until you set that to false in lib/config/config-values.ts and rebuild.
@@ -2174,7 +2144,7 @@ resolve(key) = database value  ??  environment override  ??  shipped default
 - `BILLING_ELITE_SUPPORTER_CONCURRENT_SCANS` (runtime tier; int; default 5; min -1; max 1000): Elite supporter concurrent scans. Max scans an elite supporter may have running at once. Kept modest even at the top tier -- this shares one process's resources with every other scan currently running, for every user.
 
 ### Settings: Rate Limits
-- `RATE_LIMIT_LOGIN_ATTEMPTS` (runtime tier; int; default 5; min 1; max 100): Login attempts per window. Failed logins allowed from one IP before it is locked out for the rest of the window.
+- `RATE_LIMIT_LOGIN_ATTEMPTS` (runtime tier; int; default 5; min 1; max 100): Login attempts per window. Login attempts allowed from one IP before it is locked out for the rest of the window. The lock on a single address is derived from this and its window: a larger allowance over a longer window, shared across every IP and counted for any address typed, registered or not, so two attempts cannot tell whether an account exists.
 - `RATE_LIMIT_LOGIN_WINDOW_MINUTES` (runtime tier; int; default 15; min 1; max 1440): Login window (minutes). Length of the login rate-limit bucket.
 - `RATE_LIMIT_SIGNUP_ATTEMPTS` (runtime tier; int; default 3; min 1; max 100): Signup attempts per window. Accounts one IP may create per window.
 - `RATE_LIMIT_SIGNUP_WINDOW_MINUTES` (runtime tier; int; default 60; min 1; max 1440): Signup window (minutes). Length of the signup rate-limit bucket.
@@ -2203,7 +2173,7 @@ resolve(key) = database value  ??  environment override  ??  shipped default
 - `RATE_LIMIT_AI_VERIFY_WINDOW_MINUTES` (runtime tier; int; default 60; min 1; max 1440): AI verify window (minutes). Length of the AI verify rate-limit bucket.
 - `RATE_LIMIT_AI_SUMMARY_ATTEMPTS` (runtime tier; int; default 20; min 1; max 10000): AI summary requests per window. AI scan-summary generate/regenerate requests one user may send per window. A cached summary is returned without consuming this limit; only real generation calls count.
 - `RATE_LIMIT_AI_SUMMARY_WINDOW_MINUTES` (runtime tier; int; default 60; min 1; max 1440): AI summary window (minutes). Length of the AI summary rate-limit bucket.
-- `RATE_LIMIT_ADMIN_REAUTH_ATTEMPTS` (runtime tier; int; default 10; min 1; max 100): Admin re-auth attempts per window. Password attempts allowed at the admin panel's re-auth gate before it locks out for the rest of the window.
+- `RATE_LIMIT_ADMIN_REAUTH_ATTEMPTS` (runtime tier; int; default 10; min 1; max 100): Admin re-auth attempts per window. Wrong passwords allowed at the admin panel's re-auth gate before it locks out for the rest of the window. Only a wrong password counts, and only on actions that ask for one: edits that need no password (a note, a badge, a name) do not spend it.
 - `RATE_LIMIT_ADMIN_REAUTH_WINDOW_MINUTES` (runtime tier; int; default 15; min 1; max 1440): Admin re-auth window (minutes). Length of the admin re-auth rate-limit bucket.
 - `RATE_LIMIT_BILLING_VERIFY_ATTEMPTS` (runtime tier; int; default 5; min 1; max 100): Billing verify attempts per window. Attempts allowed at the 6-digit billing verification code before lockout. Keep this low: the code space is small enough to brute-force without a tight gate.
 - `RATE_LIMIT_BILLING_VERIFY_WINDOW_MINUTES` (runtime tier; int; default 5; min 1; max 1440): Billing verify window (minutes). Length of the billing verification rate-limit bucket. Should stay at or below the code's own validity window.
@@ -2343,8 +2313,8 @@ resolve(key) = database value  ??  environment override  ??  shipped default
 - `ADAPTIVE_CONFIDENCE_ENABLED` (runtime tier; bool; default true): Adaptive confidence scoring. Automatically discounts a finding's confidence when its check is flagged by the two engine-feedback settings above (a real, statistically meaningful false-positive rate from user feedback). Off falls back to each check's static, hand-set confidence forever.
 - `PAGINATION_DEFAULT_PAGE_SIZE` (runtime tier; int; default 20; min 1; max 200): Default page size. Rows returned when a request does not ask for a page size.
 - `BADGE_CACHE_MAX_AGE_SECONDS` (runtime tier; int; default 3600; min 0; max 604800): Badge cache max age (seconds). How long a CDN or browser caches the embeddable SVG scan-status badge and its JSON stats before re-fetching. Shorten for fresher badges on a frequently-rescanned target, lengthen to cut load on a high-traffic README badge.
-- `ADMIN_ALERT_WEBHOOK_URL` (runtime tier; string; default a secret, never shown; max 2048): Admin alert webhook URL. Receives a signed POST for critical system events (boot-time schema failures, scans orphaned by an unclean shutdown). Points at any endpoint that accepts an incoming webhook: Slack, Discord, PagerDuty, a SIEM. Write-only, because a Slack or Discord webhook URL is itself the credential: once saved it is not shown again or written to the audit log. Reset it to disable alerts.
-- `ADMIN_ALERT_WEBHOOK_SECRET` (runtime tier; string; default a secret, never shown; max 256): Admin alert webhook secret. Optional. When set, each alert is signed the same way customer-facing webhooks are (X-VulnRadar-Signature: sha256=<hmac>), so the receiver can verify it actually came from this app.
+- `ADMIN_ALERT_WEBHOOK_URL` (runtime tier; string; default a secret, never shown; max 2048): Admin alert webhook URL. Receives a POST for critical system events (boot-time schema failures, scans orphaned by an unclean shutdown). A Slack webhook URL gets a plain text message, a Discord one gets a message that cannot mention anyone, and any other endpoint (PagerDuty, a SIEM, your own receiver) gets the event as JSON. Write-only, because a Slack or Discord webhook URL is itself the credential: once saved it is not shown again or written to the audit log. Reset it to disable alerts.
+- `ADMIN_ALERT_WEBHOOK_SECRET` (runtime tier; string; default a secret, never shown; max 256): Admin alert webhook secret. Optional. When set, each JSON alert is signed the same way customer-facing webhooks are (X-VulnRadar-Signature: sha256=<hmac>), so a receiver you built can verify it actually came from this app. Slack and Discord alerts are not signed: those two authenticate by the secret inside their URL.
 - `ENFORCE_STAFF_2FA` (runtime tier; bool; default true): Require 2FA for staff/admin panel access. On by default for new installs. While it is on, a staff or admin account without two-factor is refused by every /admin page and admin API, and can still reach Profile, Security to turn two-factor on and get back in. An upgrade from before 4.0.0 whose staff included an account without two-factor keeps it off, saved here as an explicit off, and the server log says how many; the Staff page lists them. Turn it on once they have enrolled.
 - `STAFF_OIDC_ISSUER_URL` (runtime tier; string; default empty; max 512; super admin only): Staff SSO: OIDC issuer URL. Base URL of your OIDC identity provider (e.g. https://your-org.okta.com, https://login.microsoftonline.com/<tenant>/v2.0). Must serve a standard /.well-known/openid-configuration discovery document. Leave empty to disable staff SSO -- privileged accounts sign in with password/OAuth like everyone else. Only the super admin can change this: whoever chooses the provider decides which staff account an ID token signs into, the super admin's included.
 - `STAFF_OIDC_CLIENT_ID` (runtime tier; string; default empty; max 256; super admin only): Staff SSO: OIDC client ID. The client/application ID your IdP issued when you registered this app. Required alongside the issuer URL and client secret for staff SSO to activate. Only the super admin can change this.
@@ -2361,7 +2331,7 @@ resolve(key) = database value  ??  environment override  ??  shipped default
 - `CLEANUP_SECURITY_ALERTS_RETENTION_DAYS` (runtime tier; int; default 180; min 1; max 3650): Security alert retention (days). How long brute-force/anomaly alert rows are kept before cleanup purges them.
 - `CLEANUP_SYSTEM_ERROR_LOGS_RETENTION_DAYS` (runtime tier; int; default 30; min 1; max 3650): System error log retention (days). How long captured console.error rows (Admin > System > Error Logs) are kept before cleanup purges them.
 - `CLEANUP_EMAIL_LOG_RETENTION_DAYS` (runtime tier; int; default 30; min 1; max 3650): Email log retention (days). How long the outbound email log (Admin > System > Email Logs) is kept before cleanup purges it.
-- `CLEANUP_SCAN_FINDING_FEEDBACK_RETENTION_DAYS` (runtime tier; int; default 90; min 1; max 3650): Scan finding feedback retention (days). How long engine accuracy-feedback rows are kept before cleanup purges them. Raise this on lower scan volume so enough feedback accumulates before rows are purged.
+- `CLEANUP_SCAN_FINDING_FEEDBACK_RETENTION_DAYS` (runtime tier; int; default 90; min 1; max 3650): Scan finding feedback retention (days). How long engine accuracy-feedback rows are kept before cleanup purges them. Two kinds never age out: a user's false-positive verdict, because it is the instruction that keeps that finding hidden, and a row the AI verifier wrote. Both are removed with the account. Raise this on lower scan volume so enough feedback accumulates before the rest is purged.
 - `CLEANUP_USER_NOTIFICATIONS_RETENTION_DAYS` (runtime tier; int; default 90; min 1; max 3650): User notification retention (days). How long in-app notification-bell history is kept before cleanup purges it.
 - `CLEANUP_GITHUB_REVIEW_USAGE_RETENTION_DAYS` (runtime tier; int; default 180; min 1; max 3650): Usage counter retention (days). How long GitHub repo AI review, AI usage and live-browser usage counters are kept before cleanup purges them. AI and live-browser counters also keep the windows still being read, so a low value cannot cut those short.
 - `CLEANUP_KEV_CACHE_RETENTION_DAYS` (runtime tier; int; default 7; min 1; max 365): KEV cache row retention (days). How long dead CISA KEV cache rows accumulate before this housekeeping delete runs. Distinct from the KEV cache freshness window in the AI/Scanning settings above.
@@ -3648,6 +3618,10 @@ Your webhooks plus any assigned to a team you belong to. Team co-membership alon
       "type": "generic",
       "active": true,
       "team_id": null,
+      "events": ["scan.completed", "scan.regressed"],
+      "min_severity": null,
+      "consecutive_failures": 0,
+      "paused_by_system": false,
       "created_at": "2026-08-01T00:00:00.000Z"
     }
   ]
@@ -3658,6 +3632,7 @@ Your webhooks plus any assigned to a team you belong to. Team co-membership alon
   - url is null for a teammate without write access to the webhook, because a Discord or Slack webhook URL is the credential for posting to that channel. url_host names the host either way.
   - The signing secret is never returned here. It is shown once when the webhook is created and once more when it is rotated, the same contract an API key's raw value has.
   - Session cookie auth: an API key cannot reach the webhook routes.
+  - consecutive_failures counts failed events in a row; at 5, or at once on a 410 Gone, the webhook pauses itself and paused_by_system is true.
 
 - **Errors:**
   - `401`: Unauthorized
@@ -3670,7 +3645,9 @@ Register a public HTTPS endpoint to be called when a scan completes.
 {
   "url": "https://hooks.example.com/vulnradar",
   "name": "CI alerts",
-  "type": "auto"
+  "type": "auto",
+  "events": ["scan.completed", "scan.regressed"],
+  "min_severity": null
 }
 ```
 
@@ -3693,6 +3670,7 @@ Register a public HTTPS endpoint to be called when a scan completes.
   - type is "auto" (or omitted) to detect the payload format from the URL, or one of "discord", "slack", "generic" to force it. Any other value is a 400: it used to be stored verbatim, and since delivery only recognises those three names, a webhook saved as "Discord" silently received generic JSON forever.
   - https only, and the URL is checked against the same private-address guard the scanner uses, so localhost, link-local and private-range targets are refused.
   - The number of webhooks you can hold is capped by your plan.
+  - events is optional: a non-empty list of scan.completed and scan.regressed. Without it a Discord or Slack webhook gets scan.regressed only and any other webhook gets both. min_severity is optional too: a severity name below which nothing is sent.
 
 - **Errors:**
   - `400`: Missing or unparseable URL, a non-HTTPS or blocked target, or the plan limit is reached
@@ -4356,11 +4334,11 @@ Receive real-time notifications when scans complete. VulnRadar auto-detects the 
 
 ### Notes
 - Webhooks fire after every successful scan triggered by a session or an API key. Most scans run as background jobs, so delivery happens when the job actually finishes rather than when the request that started it returned; an authenticated scan and a GitHub repo scan run inline, and fire as they finish. Each delivery is signed (see Security below) and re-checks the destination URL against the SSRF rules again at delivery time, not just when you registered it.
-- A delivery that fails (network error, timeout, or a non-2xx response) gets exactly one retry a few seconds later; if that also fails, the attempt is logged and, if you have the notification enabled, you get an email. The per-user cap is set by your plan, not a flat number: . Free accounts do get a webhook: the step up you pay for is 1 to 5 at Pro Supporter.
+- A delivery that fails with a network error, a timeout, a 408, a 429 or a 5xx gets one retry a few seconds later; any other answer is final. The first failed event of a streak emails you, if you have the notification enabled, and after 5 failed events in a row the webhook pauses itself, or at once when the endpoint answers 410 Gone. A successful delivery resets the streak. The per-user cap is set by your plan, not a flat number: . Free accounts do get a webhook: the step up you pay for is 1 to 5 at Pro Supporter.
 - Every kind of scan fires them: a single-URL scan, a crawl (what --crawl runs in the CLI and the GitHub Action), a bulk run, an authenticated scan, and a GitHub repo scan. Only one of those used to, so if you registered a webhook and never saw a delivery from a crawl or an authenticated scan, that is why.
 - Failed, cancelled and timed-out scans never fire a webhook. The events below describe a scan that finished and was saved.
 - A webhook can also be assigned to a team. It then fires on any scan shared with that team, for as long as the person who created it is still a member; once they leave, it goes back to firing on their own scans only. Teammates whose role manages scans (owner, admin, operator, member) can see the full address, pause, rename, test and delete it. A manager or viewer sees the name and the host only, because the URL of a Discord or Slack webhook is the credential for posting there. Only the creator can change the address, the type or the team, or rotate the signing secret.
-- Each delivery is one POST with these headers. Check the signature before you trust the body, and answer with a 2xx within 10 seconds. Anything else gets one retry after 5 seconds, and then the delivery is given up on.
+- Each delivery is one POST with these headers. Check the signature before you trust the body, and answer with a 2xx within 10 seconds. A timeout, a network error, a 408, a 429 or a 5xx gets one retry after 5 seconds, and then the delivery is given up on. Any other answer, a 400, 401, 403, 404 or 410, is given up on at once.
 - No timestamp is signed in the first signature header, so a captured delivery still verifies later. Check that scanned_at is recent, or verify the V2 header when present and compare its t with your clock, which also covers the timestamp itself.
 - A retry can reach you after you already handled the first attempt, if your answer was lost on the way back. Treat the event together with data.scan_id as the idempotency key, or the X-VulnRadar-Delivery value, and ignore a repeat.
 - VulnRadar detects the platform by matching the URL pattern. Override with the type body field if needed.
@@ -5062,4 +5040,205 @@ docker run --rm -d -p 5433:5432 -e POSTGRES_PASSWORD=pw -e POSTGRES_DB=vulnradar
 
 INTEGRATION_DATABASE_URL=postgresql://postgres:pw@127.0.0.1:5433/vulnradar_test npx vitest run --config tests/integration/vitest.config.ts
 ```
+
+## How a scan is scored
+Route: /docs/results
+
+
+### Sections
+- **The pieces** (`#model`)
+- **Severity** (`#severity`)
+- **Exploitable and hardening** (`#exploitable`)
+- **Verdict** (`#verdict`)
+- **Danger score** (`#danger-score`)
+- **Grade** (`#grade`)
+- **Confidence** (`#confidence`)
+- **What Verify with AI changes** (`#ai`)
+- **What marking a false positive does** (`#feedback`)
+- **A worked example** (`#example`)
+- **What this means for you** (`#for-you`)
+- **Next** (`#next`)
+
+### Callouts
+> **INFO: Same engine, every plan**
+> Scoring is identical for every account and on a self-hosted instance. Plans change how much you can scan, not how a result is read.
+
+### Tables
+**Table: Each number on a scan result, the question it answers, and what it is computed from**
+
+| Piece | Question it answers | Computed from |
+|---|---|---|
+| Severity | How bad is this one finding, if it is real? | The check's catalogue entry. Fixed per check, never per scan. |
+| Verdict | Is there evidence the site can be attacked right now? | Only the exploitable findings, plus a few hardening gaps in bulk. |
+| Danger score | How far into that verdict is this scan? | The verdict, then every finding's severity and kind. |
+| Grade | The danger score as one letter. | The danger score and nothing else. |
+| Confidence | How much of the scan could be trusted to have run? | Whether every part of the scan finished, and how each finding was detected. |
+
+**Table: The three verdicts, the condition for each, and how each is shown**
+
+| Verdict | When | Colour |
+|---|---|---|
+|  | Critical exploitable findings reach CONFIG_SAFETY_UNSAFE_CRITICAL_EXPLOIT_WEIGHT (1), or high exploitable findings reach CONFIG_SAFETY_UNSAFE_HIGH_EXPLOIT_WEIGHT (2). | red |
+|  | Not Exploitable, and any of: a critical exploitable finding below the Exploitable bar, a single high exploitable finding, medium exploitable findings reaching CONFIG_SAFETY_CAUTION_MEDIUM_EXPLOIT_WEIGHT (3), or high or critical hardening findings reaching CONFIG_SAFETY_CAUTION_HIGH_HARDENING_WEIGHT (5). | amber |
+|  | Everything else, including a scan with many hardening gaps and nothing exploitable. | green |
+
+**Table: The five severity levels, what each means, and a rule of thumb for when to fix it**
+
+| Level | Meaning | Fix it |
+|---|---|---|
+| Critical | An attacker can use this now, and the damage is large. | Before anything else. |
+| High | A serious weakness, or a likely route to a critical one. | This week. |
+| Medium | Real but bounded: it needs a second condition to hurt you. | In the next round of normal work. |
+| Low | A small gap or a missing precaution. | When you are next in that code or config. |
+| Info | Something worth knowing about the site, not a fault. | No deadline. |
+
+**Table: Scans of different shapes and the verdict, score and grade each one produces**
+
+| Scan | Verdict | Score | Grade |
+|---|---|---|---|
+| 4 medium hardening gaps, nothing else | Clean | 1 | A |
+| 200 low hardening gaps | Clean | 4 | B |
+| 5 high hardening gaps | Caution | 6 | C |
+| 1 high exploitable finding and 4 medium hardening gaps | Caution | 7 | D |
+| 2 high exploitable findings | Exploitable | 10 | F |
+
+**Table: Each grade, the danger scores it covers, and what it means**
+
+| Grade | Score | Meaning |
+|---|---|---|
+| A+ | 0 | No issues found. |
+| A | 1 to 2 | Informational findings only. |
+| B | 3 to 4 | Hardening gaps: best-practice headers or settings are missing. |
+| C | 5 to 6 | Significant hardening gaps, or one exploitable medium-severity issue. |
+| D | 7 to 8 | Exploitable high-severity issues found. |
+| F | 9 to 10 | Critical exploitable vulnerabilities found. |
+
+### Notes
+- Five levels, worst first. The level comes from the check's catalogue entry, so the same check reports the same severity on every site; what changes between sites is which checks fire. The fix-by column is a rule of thumb for planning, not something the scanner enforces.
+- Each finding also carries a CVSS 3.1 score. It is a representative score for that kind of finding, worked out from its severity, its category and how it was detected, and it always lands in the same band NVD uses for the severity. It is not a measurement of your site's exact configuration, so use it to sort, not to quote.
+- The scanner sorts findings into two kinds by what they are, and severity does not decide it. An exploitable finding is evidence the site can be attacked: an Open Redirect, credentials in a URL, a SQL injection. A hardening finding is a missing precaution: a missing Missing HSTS header can be High and is still hardening.
+- Only exploitable findings can make a site Exploitable. A finding that matches neither list counts as exploitable when it is Critical and as hardening when it is High, and is left out of the verdict otherwise. Info findings never count towards it.
+- The verdict is the headline of a scan. It is read from the counts of exploitable and hardening findings against four bars. The bars are build-time constants, not admin settings: the scan page, the badge and the public lists all work the verdict out in the browser and on the server, and a bar that only one side knew would make them disagree.
+- Lists and badges print the word in the first column; the stored value is safe, caution or unsafe. A scan with no findings at all reads "Nothing found" on the scan page rather than a verdict, and a scan that did not finish says so instead of calling the host clean.
+- The danger score runs from 0 to 10 and is always a whole number. It starts from the verdict, adds each finding by severity (exploitable findings count most, hardening gaps a fraction, everything else almost nothing), rounds, and is then held inside the verdict's band. That is why a Clean site with a long list of hardening gaps never reads 10 out of 10, and why an Exploitable one never reads as low as a clean one.
+- Marking a finding as a false positive recomputes the score, the grade and the verdict without it, on your own copy of the scan. The finding stays in the list with its mark. What each mark changes is on Triage and remediation .
+- The grade is the danger score as a letter, from one table and nothing else, so a grade can never disagree with the score beside it.
+- Because the score is held inside the verdict's band, a Clean site can only grade A+, A or B. A Caution site lands in C or D, and an Exploitable one in D or F.
+- Engine confidence is a percentage shown on the scan summary and returned as engineConfidence. It says how far to trust the result, and it is not a measure of how safe the site is. It drops when part of the scan could not finish (DNS records, the TLS and certificate checks, or the live page fetch), because a missing group of checks is not the same as a clean one. It also reflects how each finding was detected: a header that is plainly absent is more certain than a pattern found in page text.
+- A low figure with a named incomplete group is usually a slow target, and running the scan again often clears it. See Partial results .
+- Verify with AI re-reads a finding against live evidence and attaches a verdict (confirmed, possible false positive, or uncertain) with a reason. That is a suggestion shown on the finding. It does not change the severity, and it does not move the verdict, the danger score or the grade: the page the verifier reads was written by the site being scanned, so its opinion cannot be allowed to lower that site's own rating. Only a mark you give a finding yourself changes what counts. How to run it, and what it costs, is on AI features .
+- Marking a finding as a false positive on your own scan hides it from your views and exports, recomputes the score, grade and verdict without it, and counts against that check's accuracy. Confirmed and Not applicable change nothing about the score. The full table is on Triage and remediation .
+- A scan finds one high Open Redirect and four medium Missing HSTS-style hardening gaps. The redirect is exploitable, so a single one is enough for . Its full weight plus a fraction for each of the four gaps takes the score to the top of that band: , grade . Fix the redirect and the same scan becomes , score , grade , because what is left is hardening only.
+- Scoring is identical for every account and on a self-hosted instance. Plans change how much you can scan, not how a result is read.
+
+## What VulnRadar checks
+Route: /docs/checks
+
+VulnRadar runs the same set of checks on every plan. Here is the set by category, with a count for each. The page for every individual check, with its fix steps, is in the catalogue.
+
+### Sections
+- **The categories** (`#categories`)
+- **The port sweep** (`#port-sweep`)
+- **The software inventory** (`#software-inventory`)
+
+### Tables
+**Table: Every check category, the id used in a scan request, what it covers, and how many checks it holds**
+
+| Category | Id | What it covers | Checks |
+|---|---|---|---|
+| Headers | headers | CSP, HSTS, X-Frame-Options, referrer policy, permissions policy. | 128 |
+| SSL | ssl | Certificate chain, signature algorithm, issuer, expiry date. | 14 |
+| TLS | tls | Protocol version, cipher suite, ALPN negotiation, OCSP stapling. | 24 |
+| Content | content | XSS sinks, reflected parameters, open redirects, mixed content. | 154 |
+| Cookies | cookies | Secure, HttpOnly, SameSite, scope, __Host- and __Secure- prefixes. | 28 |
+| Config | configuration | Server banner, framework fingerprint, exposed debug endpoints. | 24 |
+| Info disclosure | information-disclosure | Source maps, .env files, .git exposure, stack traces in errors. | 55 |
+| DNS | dns | DNSSEC, CAA records, dangling CNAMEs, open zone transfers. | 29 |
+| Email | email | MX records, SMTP TLS, SPF alignment, spoofing surface area. | 35 |
+| API | api | CORS policy, rate-limit headers, GraphQL introspection, OpenAPI. | 64 |
+| Code | code | Inline JS patterns, vulnerable library versions, leaked tokens. | 107 |
+| Secrets | secrets-extended | AWS keys, Stripe, GitHub, OpenAI, generic high-entropy strings. | 62 |
+| AI code | vibe-code | Placeholder auth, disabled TLS verification, weak crypto: the gaps generated code ships with. | 36 |
+| Client-side | client-side | DOM XSS sinks, postMessage origin checks, unsafe-inline CSP, prototype pollution. | 26 |
+| Supply chain | supply-chain | Exposed lock files, dependency manifests, build artifacts, source maps. | 49 |
+| Host validation | host-validation | Open redirects, SSRF through the Host header, subdomain takeover markers. | 13 |
+| Reputation | reputation | Google Web Risk lookup for known malware, phishing, and unwanted-software listings. | 3 |
+| Active probing | active-probes | Opt-in only: submits real values through discovered forms and flags XSS, SQL and template injection, open redirects and CORS from the response itself. No blind or time-based detection. | 5 |
+
+### Notes
+- Every check has a stable id, so a finding you triage today keeps the same id on the next scan and in the API response. The id in the second column is also the name you pass in the scanners list of a scan request to run only that category.
+- The counts are every check the engine runs. The page behind a category lists the checks that have a catalogue entry, which can be a few fewer. The detection files themselves are described under the scanner engine , and the full catalogue is served, without authentication, by the finding types endpoint for anyone building an SDK.
+- The port sweep is separate from the categories and opt-in, behind the single portScan option. It opens a bounded TCP connection to each of curated well-known ports, reads whatever greeting comes back, and reports which services answered and any version they gave away. It does not depend on the URL scheme: SSH is probed the same way whether you entered an https:// address or a bare host. It needs a verified domain and runs on Quick and Deep scans; the options are on Scanning a site .
+- Beyond the catalogue, every scan fingerprints the software the host runs: server, framework, CDN, analytics and client-side libraries. Any version it can read is matched against known CVEs through OSV.dev and the NVD, enriched with CISA KEV and FIRST.org EPSS. A vulnerable version raises one aggregated finding that lists its CVE ids.
+
+## Glossary
+Route: /docs/glossary
+
+One line for each term these docs use about VulnRadar, in alphabetical order. Each links to the page that explains it properly.
+
+### Sections
+- **Terms** (`#terms`)
+- **See also** (`#see-also`)
+
+## Getting help
+Route: /docs/support
+
+Send a message from the contact form when you have one thing to say, and open a ticket when you want a thread with the VulnRadar team. Bugs and wrong docs pages go to GitHub.
+
+### Sections
+- **Contact form or ticket** (`#choose`)
+- **Tickets** (`#tickets`)
+- **Limits** (`#limits`)
+- **Bugs and wrong docs pages** (`#bugs`)
+- **Next** (`#next`)
+
+### Callouts
+> **INFO: The cap counts recent tickets too**
+> The -ticket cap is on tickets in flight, not on how many you have ever opened. An account that gets answers and closes its tickets never meets it.
+
+### Tables
+**Table: The contact form compared with a support ticket**
+
+| Detail | Contact form | Support ticket |
+|---|---|---|
+| What it is | One message into the team's inbox. | A tracked, two-way thread you can come back to. |
+| Account | None needed. | You sign in. Every plan can open one, including free. |
+| Use it for | Bug Report, Feature Request, Security Issue, General Help, Billing Issue, Enterprise, Apply for Staff, Feedback | Anything where you expect a back and forth: a scan that keeps failing, a billing question, an account problem. |
+
+**Table: Ticket statuses, whose turn each one means, and what you can do**
+
+| Status | Whose turn | What you can do |
+|---|---|---|
+| Open | The team's. Nobody has replied yet. | Add to it, or Mark resolved if you no longer need help. |
+| Awaiting staff | The team's. You or a shared teammate replied last. | Wait for the reply, or Mark resolved. |
+| Awaiting your reply | Yours. The team replied last. | Reply, or Mark resolved. |
+| Resolved | Nobody's. You or the team marked it done. | Press Reopen, or reply, and it goes back to the team. |
+| Closed | Nobody's. It takes no more replies. | Open a new ticket to continue. Close ticket asks first, because you cannot undo it. |
+
+**Table: Support ticket limits and what happens when you hit one**
+
+| Limit | Value | What happens |
+|---|---|---|
+| Tickets in flight per account | 20 | Open ticket is refused until one frees up. A resolved or closed ticket keeps its slot for 24 hours, so opening and closing tickets in a loop cannot get round it. |
+| Subject length | 200 characters | The field stops accepting text. |
+| Message length | 5000 characters | The field stops accepting text. |
+
+### Notes
+- Both start on the Contact page , under "What is this about?". The difference is what comes back.
+- A security vulnerability goes through the Security Issue option on the contact form, never into a public issue.
+- Go to the Contact page and choose Support Ticket. Your tickets are listed under it.
+- Fill in a subject, one of the categories below, and your first message. Open ticket stays disabled until the subject and message are filled in and the captcha, when one is shown, is done.
+- Your ticket appears in the list with the status Open. A reply comes back to the thread, by email and in your notifications.
+- Put the URL you scanned and roughly when you ran it in the first message. It saves the question we would otherwise ask first.
+- You choose one category when you open the ticket: . The status then says whose turn it is.
+- You can resolve or close your own ticket. Staff can move it to any status. In a thread your own messages read as You and the team's as Support: a staff member's name is not shown to you, and your identity is shown only to staff.
+- Only the person who opened a ticket sees Share. The dialog lists the people who share a team with you and do not have access yet.
+- Press Add beside their name and save. If nobody is listed, you have no teammates yet: add people to a team first.
+- The teammate sees it in their ticket list, labelled with who shared it. They can read the thread and reply. They cannot resolve, close, reopen or manage sharing: those stay with you and staff.
+- You can remove a teammate at any time, and they can no longer see or reply to that ticket. There is no share-with-everyone option and no way to share with someone who is not on a team with you.
+- A reply from the team reaches you twice: in your notifications and by email. Both are about a ticket you opened, so they are sent whatever your marketing preferences say, and both link straight back to the thread. In the other direction, a new ticket or a reply from you emails the support inbox.
+- Each reply emails the other side, so replies are rate limited per account. Hit it and the reply is refused with a 429 that says how long to wait.
+- The -ticket cap is on tickets in flight, not on how many you have ever opened. An account that gets answers and closes its tickets never meets it.
+- A scanner bug, a false result you can reproduce, or a mistake in these docs belongs in the GitHub issue tracker , where anyone can see whether it is already known. Something about your own account goes through the contact form or a ticket instead.
+- Every docs page ends with "Report a problem with this page". It opens a new issue that already names the page and the section you were reading.
 

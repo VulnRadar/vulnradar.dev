@@ -1470,6 +1470,144 @@ The largest release since 3.0, and a pass over the whole product rather than one
   Each operation shows whether it takes an API key, a session or nothing. Session and public operations can be sent without a key. There is a filter, groups, deep links, and a confirmation before a delete or a scan.
 - [Copy] **[FIXED]** **Playground Code Samples**
   Copied samples now use full URLs, and quotes, newlines and backslashes in a request body no longer break the cURL, Python, Go, PHP or Ruby versions. The prefilled scan body no longer asks for a port scan that needs a verified domain.
+- [ShieldCheck] **[SECURITY]** **Updater signatures fail closed**
+  The in-app updater now refuses a release that is missing either signature bundle. It verifies the checksum file's signature before trusting any hash and only accepts signatures made by the release workflow from main or a version tag. On a host without cosign the update stops unless the operator sets VULNRADAR_UPDATER_ALLOW_UNSIGNED, and an update installed that way is marked unsigned in the admin panel.
+- [Settings] **[SELFHOST]** **Updates keep your config and files**
+  Updating from the admin panel now merges your edits to config-values.ts into the new release's copy and saves a backup first. If both changed the same lines, it stops before changing anything. Files you added, such as a custom logo, are no longer deleted, public/local is never touched, and .env.example now arrives with each release. The update from 3.9 to 4.0.0 still runs the 3.9 updater, so before that one update back up config-values.ts and anything you added under public, and run npm ci --include=dev before npm run build.
+- [Package] **[FIXED]** **Updater installs build dependencies**
+  The in-app updater now installs dev dependencies too, so the npm run build it asks you to run afterwards no longer fails on a production server.
+- [Lock] **[SECURITY]** **Disabled accounts no longer run scheduled scans**
+  Disabling an account now stops its scheduled scans, along with the emails and webhooks they sent. A scheduled run is shared with a team only while its owner is still on that team.
+- [CalendarClock] **[FIXED]** **Scheduled scans stay on when a site's DNS fails**
+  A scheduled scan whose site name briefly fails to resolve now counts as a failed run and emails you once, instead of switching the schedule off for good. Cancelling a scheduled run no longer counts as a failure or sends a failure email.
+- [CalendarClock] **[IMPROVED]** **Schedules say why a run was skipped**
+  Each schedule now records what happened on its last run, including when it was skipped for your plan, your daily limit, too many scans already running or the site's rate limit. You get one email on the first skip. A run held back by too many running scans is retried a few minutes later instead of waiting for the next slot.
+- [CalendarClock] **[CHANGED]** **Schedules keep the scan's own settings**
+  Scheduled runs now use the privacy, mode, scanner, port scan and screenshot settings stored on the schedule, and a deep schedule crawls the site up to your plan's page limit. Scheduled passes no longer overlap, and every scheduled run is charged against the daily scan limit before it starts.
+- [ShieldAlert] **[SECURITY]** **Scanned pages can no longer steer AI verification**
+  Text on a scanned page or in a scanned repository is now handed to the AI as data, and a page that tries to talk to the verifier gets an uncertain verdict. AI verdicts no longer lower a site's public safety rating, danger score or badge. Only your own verdicts do.
+- [KeyRound] **[SECURITY]** **Saved AI key that no longer decrypts**
+  If your saved AI key can no longer be read, verification, summaries, tag suggestions and repository reviews are refused, each saying why, with a warning in your AI settings. Your scans are no longer sent to the instance's AI in its place.
+- [Globe] **[SECURITY]** **Public host report summaries**
+  A host's public report shows an AI summary only when the scan's owner has verified the domain, so another account cannot put words on a site's public page.
+- [Bug] **[FIXED]** **File as GitHub issue**
+  Issues filed from a scan no longer include the URL's query string, and finding titles can no longer mention people, link elsewhere or reference other issues.
+- [GitMerge] **[FIXED]** **Clear errors from GitHub repo scans**
+  A repository scan now says what went wrong when GitHub refuses it: an expired connection asks you to reconnect, a missing or inaccessible repository answers 404, an empty repository or an unknown branch answers 422, and a GitHub rate limit answers 429 with Retry-After. All of these used to be a generic server error. Applies to the v3 endpoint and carries into v4.
+- [Package] **[FIXED]** **Monorepo packages are reviewed**
+  Repository scans no longer skip every packages directory, so the source of a JavaScript monorepo is reviewed. Lockfiles such as package-lock.json and pnpm-lock.yaml are skipped by name. The result gives the number of files the size limits left out and warns when GitHub listed only part of the repository.
+- [GitMerge] **[ADDED]** **Scan a branch, tag or commit from /repos**
+  A repository's page has an optional Ref field beside Rescan. Leave it empty for the default branch, and the result shows which ref was scanned. A saved repository scan can be filed as a GitHub issue from the same page, the way a URL scan can.
+- [Search] **[ACCESSIBILITY]** **Repository picker announces loading**
+  The repository picker tells screen readers when the list is loading, when it has arrived and when it failed, and it uses the same search field as the other lists.
+- [Bell] **[FIXED]** **Crawl alerts only on what is new**
+  A crawl compared itself with its own start page, so the critical and high regression email and the scan.regressed webhook fired on every crawl, CI crawl runs included. A crawl is now compared with the previous crawl of the same site.
+- [BarChart3] **[FIXED]** **Host score trend shows one point per crawl**
+  A crawl's per-page rows no longer flood the host score-trend chart. The trend endpoint also takes a signed-in owner scope that includes your private scans.
+- [Shield] **[SECURITY]** **Crawl software inventory stays within one crawl**
+  Detected software was shared between scans of the same host for five minutes, so one user's signed-in crawl could show components on another user's public crawl and report CVEs the site no longer had. Each crawl now builds its inventory from its own pages only.
+- [Layers] **[FIXED]** **Stable crawl finding ids and no duplicate start page**
+  Merged crawl findings get the same id on every crawl regardless of page order, and a start URL with a trailing slash or fragment is no longer scanned, charged and listed twice. A crawl also applies your false-positive verdicts to its score. Crawl finding ids change once with this release, so earlier triage marks on crawl findings do not carry over.
+- [Gauge] **[FIXED]** **Bulk scans no longer block single scans**
+  The URLs waiting in a bulk batch used to each count as a running scan, so a single scan was refused and scheduled scans were skipped until the whole batch drained. Only the URL actually being scanned counts against your concurrent scan limit now.
+- [Mail] **[CHANGED]** **One summary email per bulk scan**
+  A bulk scan now sends a single summary email when the batch finishes, instead of one scan-complete email per URL. Critical and high severity alerts still arrive per URL.
+- [Webhook] **[ADDED]** **Webhook event filters**
+  Each webhook now chooses whether it gets every completed scan or only new critical and high findings, and through the API it can also set a minimum severity. New Discord and Slack webhooks start on new critical or high findings only, so an hourly schedule no longer posts all day. Existing webhooks keep getting both.
+- [Webhook] **[CHANGED]** **Failing webhooks pause themselves**
+  A webhook whose endpoint keeps failing now sends you one email for the streak instead of one per scan, and pauses itself after 5 failed deliveries in a row, or at once if the endpoint answers 410 Gone. Only failures a second try can fix are retried. The webhook list shows the failure streak and marks a webhook paused by the system.
+- [ShieldCheck] **[SECURITY]** **Alert when a webhook is changed**
+  Changing a webhook's address, type, team or paused state now emails the person who created it, even when a teammate made the change. Renaming it does not.
+- [Webhook] **[FIXED]** **Webhook list and delivery log fixes**
+  Creating a webhook with a name that is not text now returns a clear error instead of a server error, and long names are shortened to 100 characters. The delivery log no longer shows one webhook's attempts under another when you open two quickly, and screen readers hear it load.
+- [Pencil] **[IMPROVED]** **Edit a recurring scan instead of recreating it**
+  A recurring scan now has an Edit button. Change its address, how often it runs, the time of day and what it scans without deleting it, so it keeps its team and history. Only the schedule's owner can change the address and what it scans.
+- [CalendarClock] **[IMPROVED]** **Recurring scans say why a run was skipped**
+  Each recurring scan shows a status line when its last run did not produce a scan, for example that hourly needs a higher plan or that the last runs failed 3 in a row, and links to that site's history.
+- [Lock] **[ADDED]** **Recurring scans carry privacy and scan options**
+  Choose whether a recurring scan's results are private or public, whether it scans the start page or crawls the site, and whether it takes a screenshot, scans ports or limits the scanners. A schedule with no choice stays private, and one started from a scan's menu starts from that scan's visibility, port scan and screenshot settings. Port scans only run against a domain you have verified.
+- [Code] **[API]** **Schedules API returns outcomes and options**
+  The v3 schedules endpoint now returns each schedule's last outcome, its reason, its failure streak and its scan options. PATCH accepts frequency, time of day, address and the options, and recomputes the next run when the timing changes.
+- [Settings] **[ADMIN]** **Clearer settings help**
+  The admin settings now describe what they really do: feedback retention keeps a user's false-positive verdicts, the email switch never holds back security mail, the alert webhook sends Slack and Discord their own message formats, and scheduled backups are due whenever the newest dump is older than the interval.
+- [Columns3] **[FIXED]** **Compare only uses finished scans**
+  Compare and report export now refuse a scan that is still running or failed, and tell you so. Before, a failed scan looked like a clean one, so every finding showed as fixed and a CI job that polled too early downloaded an empty report. The host list on the Compare page now covers your whole history, and unfinished scans show as unavailable.
+- [Columns3] **[IMPROVED]** **Compare matches findings by ID and shows severity changes**
+  Two different findings with the same title are no longer merged into one. A finding that stayed but changed severity now has its own Severity changed section and appears in the exported CSV.
+- [Columns3] **[ADDED]** **Compare against the previous scan**
+  Opening Compare with just a scan ID (?b=) compares that scan with the previous finished scan of the same URL.
+- [Columns3] **[FIXED]** **Compare no longer runs the same diff twice**
+  Picking a host with exactly two scans used to fetch the same comparison twice, and a slow response could overwrite the pair you had moved on to. Each pair now runs once and only the latest response is shown.
+- [Languages] **[IMPROVED]** **Language section and page chrome follow your language**
+  The Language setting on your profile, the site navigation, the footer, the dark mode switch, the cookie notice and the offline banner now read in the language you picked, including their screen reader labels. A failed language save is explained in that language, and a successful one shows a short confirmation.
+- [Languages] **[CHANGED]** **More of the scanner is translated**
+  The verdict and grade explanations and the cancel-scan question now have translations in Spanish, French, German, Brazilian Portuguese and Japanese.
+- [CreditCard] **[FIXED]** **Scan limit message matches your plan**
+  The daily scan limit prompt no longer tells paying subscribers they used their free scans. It names the next plan up, and on the top plan it says the limit resets at midnight UTC.
+- [RefreshCw] **[FIXED]** **Scan again keeps your privacy setting**
+  Scanning a site again now repeats the original's private or public setting and its port scan and screenshot options, and the confirmation says which visibility the new scan gets. A scan that signed in opens the form with the address filled in and asks for the login again.
+- [BarChart3] **[FIXED]** **Dashboard counts only URL scans**
+  The dashboard totals, recent scans, severity breakdown and top findings no longer include GitHub repo scans, matching the History page.
+- [Languages] **[IMPROVED]** **Dashboard widgets follow your language**
+  Recent scans, severity names, totals, relative times and the retry button now use your language. The 14-day activity chart has a screen-reader table with a row for each day. A result that could not be saved now says so instead of disappearing.
+- [Globe] **[FIXED]** **Scan form keeps http:// targets**
+  Typing http:// before a host now scans it over plain HTTP instead of silently switching to https. SSL and TLS checks are skipped for those targets, and the deep-scan page picker starts from the same address.
+- [Languages] **[IMPROVED]** **Scan form speaks your language**
+  The scan button, check family and active probe pickers, target notes, bulk scan panel and their screen reader labels now follow the language you picked. The port sweep hint now states the real number of ports it checks.
+- [Lock] **[CHANGED]** **Signed-in scans stay private**
+  A scan that signs in first is sent as private unless you turn the privacy switch off yourself, and the form says so beside the switch.
+- [Smartphone] **[ACCESSIBILITY]** **Bigger tap targets on the scan form**
+  Enable all, Import spec, Clear, Select all and Copy are now at least 24 pixels tall, and Import spec and Clear are 44 pixels tall on a phone. The scan progress card now says check families where it counted them, matching what screen readers hear.
+- [Sparkles] **[ADDED]** **New since your last scan**
+  A scan of a site you scanned before now says how many findings are new and how many were fixed since the previous scan and when it ran, links to the comparison, marks new findings with a New pill and has a Show only new filter.
+- [Filter] **[FIXED]** **Findings search no longer collides with History**
+  Opening a scan from a searched History list no longer filters its findings by the History search. The findings list keeps its filters in its own URL parameters (fq, fsev, fcat, fsort, fgroup), so old links that used ?sev= or ?q= for the findings list no longer apply them. Typing in the search box no longer re-renders every row, and very long reports show 300 rows with a Show more button.
+- [Languages] **[IMPROVED]** **Scan result view in your language**
+  The verdict headline, the grade explanations and the AI summary labels on a scan result follow the language you picked, and numbers such as checks run and duration use that language's formatting.
+- [Zap] **[PERFORMANCE]** **Fewer requests from the scan menu**
+  The scan actions menu now loads your teams, GitHub connection and AI availability the first time you open it, and shares them across scans, instead of on every result. Share, Verify with AI and Summarize open a loading dialog at once instead of nothing. Scan this site again keeps a private scan private, and Compare with previous scan compares the scan you are looking at.
+- [Activity] **[FIXED]** **History follows running scans**
+  A scan that is still pending or running now updates in the History list on its own and fills in its findings when it finishes, including after Rescan, without a reload.
+- [Search] **[FIXED]** **History search no longer shows stale results**
+  A slow answer to an earlier search can no longer replace the results of a newer one, and Load older scans never adds rows from a different search. A link with a search in it loads once with that search applied.
+- [List] **[FIXED]** **Load older scans on every History list**
+  Load older scans now appears whenever there are older scans, not only while searching, so scans beyond the first 100 can be reached.
+- [Network] **[FIXED]** **Assets keep your page and open in History**
+  Reloading /assets on page 3 now stays on page 3, and switching between My scans and All public hosts always shows the scope you picked. On My scans a host opens its scans in History, private hosts included, with the public report as a second link.
+- [Key] **[SECURITY]** **API keys can expire**
+  A new API key can be set to expire after 30 days, 90 days or a year. Each key row shows how long it has left, you get an email a week before a key stops working, and an expired key is refused like a revoked one. Keys made without a lifetime never expire, as before.
+- [Code] **[IMPROVED]** **CI snippet for new API keys**
+  After you create an API key, the panel shows a ready-to-paste GitHub Action, GitLab job and curl command that read the key from a secret named VULNRADAR_TOKEN, with links to the CI docs.
+- [Users] **[FIXED]** **Account deletion protects your teams**
+  The delete account dialog lists the teams you own with their member counts and will not delete the account while one of them still has other members. It points you to Transfer ownership or deleting the team first. Failed deletions now say plainly that the account was not deleted.
+- [UserCog] **[FIXED]** **Profile settings show what really happened**
+  A saved notification setting no longer flips back when you leave the tab and return. If your API keys, webhooks or scheduled scans fail to load, that section says so with a Retry button instead of looking empty. The error banner no longer animates its scroll when you have reduced motion turned on.
+- [Share2] **[FIXED]** **Shared reports modal shows the real listing state**
+  After you list a shared report in Public Scans, the switch in the share dialog now turns on and its text updates, instead of still reading Off. The page also stays on the last real page when a page number in the address is too high.
+- [Tag] **[FIXED]** **Badge page reports failures and the 50 URL limit**
+  Changing which scans a badge follows now shows an error when the request fails, and the badge page says when it lists only your 50 most recent URLs.
+- [Copy] **[ACCESSIBILITY]** **Copy buttons and expiry choices on shares and badges**
+  Copying a share link or a badge snippet is now announced to screen readers, and the link expiry choices work with the arrow keys as one control.
+- [Globe] **[FIXED]** **Domain panel no longer reports all-clear on a failed load**
+  If the block state or the scan list of a verified domain fails to load, the panel now says it could not check and offers Retry, instead of showing 'Scanning is allowed' or 'Nothing published'. The block button stays locked until the state is known.
+- [Crosshair] **[FIXED]** **Attack surface banners clear themselves**
+  Error and success messages on the attack surface page no longer pile up. Each new action clears the old messages, and they disappear on their own after a few seconds.
+- [BellRing] **[FIXED]** **Notification bell reports a failed invite load**
+  When the team invites could not be loaded, the bell now says so instead of showing an empty inbox, even if the other notifications loaded fine.
+- [MessagesSquare] **[PERFORMANCE]** **Chat button no longer slows pages where it does not appear**
+  The AI chat code is no longer downloaded on the docs, admin and live browser pages, where it never showed. Signed-out visitors get a plain chat button that loads the chat only when they use it.
+- [Image] **[PERFORMANCE]** **Brand images are cached for a day**
+  The favicon, app icons and extension screenshots are now cached by the browser for a day instead of being rechecked on every page view.
+- [Database] **[SECURITY]** **Pages rendered on demand are no longer written to disk**
+  Pages for unknown check and alternative names are kept in memory only, so made-up addresses cannot fill the server's disk.
+- [MessageSquare] **[ACCESSIBILITY]** **Chat copy button is announced to screen readers**
+  Copying a chat reply now tells screen reader users that it was copied, and the chat sign-in prompt uses the standard button.
+- [BookOpen] **[ADDED]** **New docs page: How a scan is scored**
+  Explains severity, the exploitable versus hardening split, the verdict, the 0 to 10 danger score, the letter grade and engine confidence, with the thresholds taken from the scanner and a worked example.
+- [BookOpen] **[ADDED]** **New docs pages: What VulnRadar checks, Glossary and Getting help**
+  Lists every check category with a count and a link, defines the terms the docs use, and explains when to use the contact form, when to open a ticket, the ticket statuses and how to report a bug.
+- [LifeBuoy] **[CHANGED]** **Support ticket docs moved out of Triage**
+  The support ticket sections now live on Getting help. Old Triage links to them forward to the new page. The ticket-sharing line now says the teammate sees the ticket in their ticket list, and the cap note says a resolved or closed ticket keeps its slot for a day.
 
 ---
 
@@ -3778,6 +3916,6 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 ## Quick reference
 
 - **Total releases:** 73
-- **Total changes documented:** 1581
+- **Total changes documented:** 1650
 - **Latest:** v4.0.0 (Unreleased) - The Things That Were Written Down Twice
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release
