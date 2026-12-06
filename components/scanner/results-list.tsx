@@ -472,13 +472,6 @@ export function ResultsList({
     return null;
   }
 
-  // Deep-linkable selection: the list itself is only ever mounted while no
-  // finding is selected (the dashboard and history pages both swap it out
-  // for IssueDetail once onSelectIssue fires), so this is the one place
-  // that can notice a ?finding=<id> already in the URL - on first mount
-  // (page load or refresh) and on every later change (back/forward, or
-  // another tab writing the same URL) - and re-select it without either
-  // page needing its own copy of this lookup.
   // The newest findings and handler, read by callbacks that must keep one
   // identity for the life of the list (see handleSelectIssue).
   const latest = useRef({ findings, onSelectIssue });
@@ -486,6 +479,13 @@ export function ResultsList({
     latest.current = { findings, onSelectIssue };
   }, [findings, onSelectIssue]);
 
+  // Deep-linkable selection: the list itself is only ever mounted while no
+  // finding is selected (the dashboard and history pages both swap it out
+  // for IssueDetail once onSelectIssue fires), so this is the one place
+  // that can notice a ?finding=<id> already in the URL - on first mount
+  // (page load or refresh) and on every later change (back/forward, or
+  // another tab writing the same URL) - and re-select it without either
+  // page needing its own copy of this lookup.
   const selectFromUrl = useCallback(() => {
     const id = getQueryParam(FINDING_QUERY_PARAM);
     if (!id) return;

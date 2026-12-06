@@ -135,7 +135,6 @@ export function DiscoverCard({
   progressMessage,
   error,
   onDiscover,
-  headingRef,
 }: {
   loading: boolean;
   /** The loading detail stays out of sight for the first moments so a fast or
@@ -146,7 +145,6 @@ export function DiscoverCard({
   progressMessage: string;
   error: string | null;
   onDiscover: () => void;
-  headingRef?: React.Ref<HTMLHeadingElement>;
 }) {
   return (
     <div className="rounded-xl border border-border bg-card p-4">
@@ -154,11 +152,7 @@ export function DiscoverCard({
         <div className="flex items-start gap-2.5">
           <LeadingIcon icon={Globe} className="text-muted-foreground" />
           <div>
-            <h3
-              ref={headingRef}
-              tabIndex={-1}
-              className="text-sm font-semibold text-foreground focus-visible:outline-hidden"
-            >
+            <h3 className="text-sm font-semibold text-foreground">
               Subdomain discovery
             </h3>
             <p className="text-xs text-muted-foreground">

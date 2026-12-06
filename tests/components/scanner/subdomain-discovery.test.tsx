@@ -76,10 +76,4 @@ describe("DiscoverCard", () => {
     expect(out).toMatch(TRIGGER);
     expect(out).toContain('aria-disabled="false"');
   });
-
-  it("has a heading that can take focus, for the end of a run", () => {
-    expect(card()).toMatch(
-      /<h3[^>]*tabindex="-1"[^>]*>Subdomain discovery<\/h3>/,
-    );
-  });
 });

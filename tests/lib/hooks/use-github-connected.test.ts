@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
  * useGithubConnected answers whether "File as GitHub issue" can work, with one
- * request per page load and none until a caller wants the answer.
+ * request per minute and none until a caller wants the answer.
  */
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import { renderHook, waitFor } from "@testing-library/react";
@@ -74,6 +74,22 @@ describe("useGithubConnected", () => {
     renderHook(() => useGithubConnected());
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks again once the answer is older than a minute, so a disconnect shows", async () => {
+    const now = vi.spyOn(Date, "now").mockReturnValue(1_000_000);
+    answer({ connected: true });
+    const first = renderHook(() => useGithubConnected());
+    await waitFor(() => expect(first.result.current).toBe(true));
+    first.unmount();
+
+    now.mockReturnValue(1_000_000 + 61_000);
+    answer({ connected: false });
+    const second = renderHook(() => useGithubConnected());
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(second.result.current).toBe(false);
+    now.mockRestore();
   });
 
   it("does not keep a dropped connection as an answer", async () => {

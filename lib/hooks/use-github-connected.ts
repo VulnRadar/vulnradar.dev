@@ -8,12 +8,16 @@ import { API } from "@/lib/config/client-constants";
  * issue" needs: POST /api/v3/scan/github-issue reads the stored token and
  * refuses without one.
  *
- * One answer per page load, shared by every caller: the scan actions menu
- * asks when it is first opened, and a person browsing ten scans used to cost
- * ten identical requests. A failed or refused request is not kept, so the next
- * look asks again.
+ * One answer shared by every caller for a minute: the scan actions menu asks
+ * when it is first opened, and a person browsing ten scans used to cost ten
+ * identical requests. The limit is there because GitHub can be disconnected
+ * from the profile page without a reload, and a connection kept for the whole
+ * page load would go on offering "File as GitHub issue" after that. A request
+ * that never got an answer (offline) is not kept, so the next look asks again.
  */
-let connection: Promise<boolean> | null = null;
+const CONNECTION_TTL_MS = 60_000;
+
+let connection: { at: number; answer: Promise<boolean> } | null = null;
 
 /** Forgets the shared answer. Tests only. */
 export function resetGithubConnectedCache(): void {
@@ -21,15 +25,17 @@ export function resetGithubConnectedCache(): void {
 }
 
 function loadConnection(): Promise<boolean> {
-  if (connection) return connection;
+  if (connection && Date.now() - connection.at < CONNECTION_TTL_MS) {
+    return connection.answer;
+  }
   const request: Promise<boolean> = fetch(API.ACCOUNT_GITHUB)
     .then((res) => (res.ok ? res.json() : { connected: false }))
     .then((data: { connected?: boolean }) => Boolean(data.connected))
     .catch(() => {
-      if (connection === request) connection = null;
+      if (connection?.answer === request) connection = null;
       return false;
     });
-  connection = request;
+  connection = { at: Date.now(), answer: request };
   return request;
 }
 
