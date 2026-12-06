@@ -77,6 +77,12 @@ export function DomainControlPanel({
 }) {
   const [scans, setScans] = useState<DomainScan[] | null>(null);
   const [block, setBlock] = useState<DomainBlock | null>(null);
+  // Whether `block` is an answer or just the initial null. Without this a
+  // failed block request left `block` null, which the card read as "Scanning
+  // is allowed": a positive claim about a state nobody had managed to read.
+  const [blockKnown, setBlockKnown] = useState(false);
+  const [blockLoadFailed, setBlockLoadFailed] = useState(false);
+  const [scansLoadFailed, setScansLoadFailed] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -90,43 +96,56 @@ export function DomainControlPanel({
   // component this panel opens inside) already uses.
   const [reloadKey, setReloadKey] = useState(0);
   const reload = () => setReloadKey((k) => k + 1);
+  const retry = () => {
+    setLoading(true);
+    reload();
+  };
+  // A reload after an action that failed keeps the old answers on screen, so
+  // say they may be old instead of letting them pass for current.
+  const refreshFailed =
+    (blockLoadFailed && blockKnown) || (scansLoadFailed && scans !== null);
+  const checkingBlock = !blockKnown && (loading || !blockLoadFailed);
 
   useEffect(() => {
     let cancelled = false;
 
-    async function load() {
+    // The two requests are independent, so each reports its own failure and a
+    // failure keeps whatever the panel already showed: wiping the list to []
+    // turned a dropped request into "Nothing published".
+    async function loadScans() {
       try {
-        // One await, two requests: the block state and the scan list are
-        // independent, and running them in series doubled the wait on a panel
-        // that opens inline under a row.
-        const [scansRes, blockRes] = await Promise.all([
-          fetch(API.DOMAIN_SCANS(domainId)),
-          fetch(API.DOMAIN_BLOCK(domainId)),
-        ]);
+        const res = await fetch(API.DOMAIN_SCANS(domainId));
+        if (!res.ok) throw new Error(String(res.status));
+        const data = await res.json();
         if (cancelled) return;
-        setError(null);
-        if (!scansRes.ok) {
-          throw new Error("Could not load scans of this domain.");
-        }
-        const scansData = await scansRes.json();
-        if (cancelled) return;
-        setScans(Array.isArray(scansData.scans) ? scansData.scans : []);
-        if (blockRes.ok) setBlock((await blockRes.json()).block ?? null);
-      } catch (e) {
-        if (cancelled) return;
-        setError(
-          e instanceof Error
-            ? e.message
-            : "Could not load scans of this domain.",
-        );
-        setScans([]);
-      } finally {
-        // `loading` starts true and is never set back to it. On the reload
-        // after an action the list is already on screen, and flipping to a
-        // spinner would replace what the user is reading with a skeleton in
-        // order to tell them the thing they just did worked.
-        if (!cancelled) setLoading(false);
+        setScans(Array.isArray(data.scans) ? data.scans : []);
+        setScansLoadFailed(false);
+      } catch {
+        if (!cancelled) setScansLoadFailed(true);
       }
+    }
+
+    async function loadBlock() {
+      try {
+        const res = await fetch(API.DOMAIN_BLOCK(domainId));
+        if (!res.ok) throw new Error(String(res.status));
+        const data = await res.json();
+        if (cancelled) return;
+        setBlock(data.block ?? null);
+        setBlockKnown(true);
+        setBlockLoadFailed(false);
+      } catch {
+        if (!cancelled) setBlockLoadFailed(true);
+      }
+    }
+
+    async function load() {
+      await Promise.all([loadScans(), loadBlock()]);
+      // `loading` starts true and is never set back to it. On the reload
+      // after an action the list is already on screen, and flipping to a
+      // spinner would replace what the user is reading with a skeleton in
+      // order to tell them the thing they just did worked.
+      if (!cancelled) setLoading(false);
     }
 
     void load();
@@ -176,6 +195,8 @@ export function DomainControlPanel({
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "That did not go through.");
       setBlock(data.block ?? null);
+      setBlockKnown(true);
+      setBlockLoadFailed(false);
       setNotice(
         next === "block"
           ? "Scanning is switched off for this domain and everything under it."
@@ -197,6 +218,23 @@ export function DomainControlPanel({
       )}
     >
       {error && <InlineAlert tone="error">{error}</InlineAlert>}
+      {refreshFailed && (
+        <InlineAlert tone="warning">
+          <span className="flex flex-wrap items-center justify-between gap-2">
+            <span>
+              Could not refresh this panel. What is shown may be out of date.
+            </span>
+            <Button
+              size="sm"
+              variant="outline"
+              className="h-8 text-xs"
+              onClick={retry}
+            >
+              Retry
+            </Button>
+          </span>
+        </InlineAlert>
+      )}
       {notice && <InlineAlert tone="success">{notice}</InlineAlert>}
 
       {/* Blocking first: it is the strongest statement on this panel and the
@@ -218,35 +256,55 @@ export function DomainControlPanel({
             />
             <span className="min-w-0">
               <span className="block font-medium text-foreground">
-                {block
-                  ? "Scanning is switched off for this domain"
-                  : "Scanning is allowed"}
+                {!blockKnown
+                  ? checkingBlock
+                    ? "Checking whether scanning is switched off"
+                    : "Could not check whether scanning is switched off"
+                  : block
+                    ? "Scanning is switched off for this domain"
+                    : "Scanning is allowed"}
               </span>
               <span className="block text-muted-foreground">
-                {block
-                  ? block.liftable
-                    ? "Nobody can scan this domain or any host under it. You put this in place, so you can lift it."
-                    : "This block was put in place by staff, so it cannot be lifted here."
-                  : "Anyone can run a scan against this domain. Switching it off refuses every scan of it, from every account, including yours."}
+                {!blockKnown
+                  ? checkingBlock
+                    ? "The block switch stays locked until we know."
+                    : "Scanning may or may not be blocked right now. Try again before changing it."
+                  : block
+                    ? block.liftable
+                      ? "Nobody can scan this domain or any host under it. You put this in place, so you can lift it."
+                      : "This block was put in place by staff, so it cannot be lifted here."
+                    : "Anyone can run a scan against this domain. Switching it off refuses every scan of it, from every account, including yours."}
               </span>
             </span>
           </p>
-          {(!block || block.liftable) && (
-            <Button
-              size="sm"
-              variant={block ? "outline" : "destructive"}
-              className="h-9 shrink-0 gap-1.5"
-              disabled={busy !== null}
-              onClick={() => setConfirming(block ? "unblock" : "block")}
-            >
-              {busy === "block" || busy === "unblock" ? (
-                <Loader2 aria-hidden className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <Ban aria-hidden className="h-3.5 w-3.5" />
-              )}
-              {block ? "Allow scanning" : "Block scanning"}
-            </Button>
-          )}
+          <div className="flex shrink-0 items-center gap-1.5">
+            {!blockKnown && !checkingBlock && (
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-9 gap-1.5"
+                onClick={retry}
+              >
+                Retry
+              </Button>
+            )}
+            {(!blockKnown || !block || block.liftable) && (
+              <Button
+                size="sm"
+                variant={block ? "outline" : "destructive"}
+                className="h-9 shrink-0 gap-1.5"
+                disabled={busy !== null || !blockKnown}
+                onClick={() => setConfirming(block ? "unblock" : "block")}
+              >
+                {busy === "block" || busy === "unblock" ? (
+                  <Loader2 aria-hidden className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Ban aria-hidden className="h-3.5 w-3.5" />
+                )}
+                {block ? "Allow scanning" : "Block scanning"}
+              </Button>
+            )}
+          </div>
         </div>
       </div>
 
@@ -307,12 +365,27 @@ export function DomainControlPanel({
           work they did.
         </p>
 
-        {loading ? (
+        {scans === null && loading ? (
           <p className="flex items-center gap-2 py-4 text-sm text-muted-foreground">
             <Loader2 aria-hidden className="h-4 w-4 animate-spin" />
             Loading scans of this domain
           </p>
-        ) : !scans || scans.length === 0 ? (
+        ) : scans === null ? (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-card px-3.5 py-3 text-sm text-muted-foreground">
+            <span>
+              Could not load scans of this domain, so we cannot say whether any
+              are public.
+            </span>
+            <Button
+              size="sm"
+              variant="outline"
+              className="h-8 text-xs"
+              onClick={retry}
+            >
+              Retry
+            </Button>
+          </div>
+        ) : scans.length === 0 ? (
           <p className="rounded-lg border border-border bg-card px-3.5 py-3 text-sm text-muted-foreground">
             Nothing published. No scan of this domain is readable by anyone who
             is not signed in.
