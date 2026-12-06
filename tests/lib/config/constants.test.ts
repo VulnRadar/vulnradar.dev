@@ -7,6 +7,7 @@ import {
   API,
   API_CURRENT_VERSION,
 } from "@/lib/config/constants";
+import * as constants from "@/lib/config/constants";
 import { PUBLIC_PATHS } from "@/lib/config/public-paths";
 import { isLegacyPublicApi } from "@/lib/api/route-registry";
 
@@ -114,6 +115,16 @@ describe("API.SCAN_DISCOVER_PROGRESS", () => {
     expect(API.SCAN_DISCOVER_PROGRESS("a/b")).toBe(
       "/api/v3/scan/discover/progress/a%2Fb",
     );
+  });
+});
+
+// Nothing imported these, and each described a way of doing it that no route
+// uses: a regex table for validation (routes read their body with
+// readJsonObject and check fields by hand) and a "Bearer " literal that the
+// one case-insensitive parser in lib/api/bearer.ts replaced.
+describe("exports with no importer stay deleted", () => {
+  it.each(["PATTERNS", "BEARER_PREFIX"])("%s is not exported", (name) => {
+    expect(name in constants).toBe(false);
   });
 });
 

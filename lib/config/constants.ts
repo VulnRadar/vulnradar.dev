@@ -349,24 +349,6 @@ export const SUCCESS_MESSAGES = {
   DELETED: "Resource deleted successfully",
 };
 
-// REGEX PATTERNS
-//
-// LEGACY DEFAULT ONLY -- zero importers. A route reads its body with
-// parseBody and checks fields with Validate (lib/api/api-utils.ts), and a few
-// use zod schemas; these were the older shapes. Do not reach for
-// PATTERNS.EMAIL over z.string().email(): the regex here accepts addresses
-// zod rejects, so a route validating with this one would let through what the
-// zod routes will not (AUDIT-011#drift-24).
-export const PATTERNS = {
-  EMAIL: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
-  URL: /^https?:\/\/.+/i,
-  DOMAIN:
-    /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)*[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i,
-  PASSWORD: /^.{8,}$/, // At least 8 characters
-  BACKUP_CODE: /^[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/,
-  TOTP_CODE: /^\d{6}$/,
-};
-
 // RATE LIMIT CONFIGS (from config-values.ts)
 //
 // Compiled defaults only -- NOT resolver-aware, does not consult an admin's
@@ -609,7 +591,6 @@ export const DEFAULT_API_KEY_DAILY_LIMIT = CONFIG_DEFAULT_API_KEY_DAILY_LIMIT;
 
 // Auth / headers
 export const AUTH_HEADER = "authorization";
-export const BEARER_PREFIX = "Bearer ";
 
 // TOTP issuer
 export const TOTP_ISSUER = APP_NAME;

@@ -644,6 +644,10 @@ export const EXTENSION_REPO = CONFIG_EXTENSION_REPO;
 export const CLI_REPO = CONFIG_CLI_REPO;
 export const API_CURRENT_VERSION = CONFIG_API_CURRENT_VERSION;
 
+// How many ports the opt-in sweep probes, counted from the table the sweep
+// itself reads, so the scan form's hint and the docs cannot disagree with it.
+export { COMMON_PORT_COUNT } from "./common-ports";
+
 // Self-hosters set NEXT_PUBLIC_APP_URL (see the Dockerfile's build ARG and
 // .env.example); read it here so it actually reaches this constant instead
 // of always resolving to the hardcoded CONFIG_APP_URL placeholder. Every

@@ -430,3 +430,56 @@ describe("STAFF_OIDC_ACCEPT_MISSING_EMAIL_VERIFIED", () => {
     expect(def.help).not.toContain("—");
   });
 });
+
+describe("help text that describes behaviour another module owns", () => {
+  const help = (key: keyof typeof SETTINGS_REGISTRY) =>
+    SETTINGS_REGISTRY[key].help;
+
+  it("says a user's false-positive verdict is not purged as old feedback", () => {
+    const text = help("CLEANUP_SCAN_FINDING_FEEDBACK_RETENTION_DAYS");
+    expect(text).toMatch(/false-positive verdict, because/);
+    expect(text).toMatch(/never age out/);
+    expect(text).not.toMatch(/telemetry/i);
+  });
+
+  it("names the three alert webhook payload shapes", () => {
+    const text = help("ADMIN_ALERT_WEBHOOK_URL");
+    expect(text).toMatch(/Slack webhook URL gets a plain text message/);
+    expect(text).toMatch(/Discord one gets a message that cannot mention/);
+    expect(text).toMatch(/any other endpoint .* gets the event as JSON/);
+    expect(help("ADMIN_ALERT_WEBHOOK_SECRET")).toMatch(
+      /Slack and Discord alerts are not signed/,
+    );
+  });
+
+  it("keeps security mail outside the email kill switch", () => {
+    expect(help("FEATURE_EMAIL_NOTIFICATIONS")).toMatch(
+      /Security mail is always sent/,
+    );
+  });
+
+  it("says only a wrong password on a gated action spends the re-auth allowance", () => {
+    expect(help("RATE_LIMIT_ADMIN_REAUTH_ATTEMPTS")).toMatch(
+      /Only a wrong password counts/,
+    );
+  });
+
+  it("describes the backup worker as comparing against the newest dump", () => {
+    expect(help("SCHEDULED_BACKUP_ENABLED")).toMatch(
+      /newest one in BACKUP_DIR is older/,
+    );
+  });
+});
+
+describe("constants nothing read", () => {
+  it.each([
+    "CONFIG_SITE_NOTIFICATION_DEFAULT_DISMISS_DAYS",
+    "CONFIG_BILLING_HISTORY_PAGE_SIZE",
+  ])(
+    "%s is gone from config-values and the never-configurable list",
+    (name) => {
+      expect(name in configValues).toBe(false);
+      expect(name.replace(/^CONFIG_/, "") in NEVER_CONFIGURABLE).toBe(false);
+    },
+  );
+});

@@ -11,6 +11,7 @@ import {
   SOCIAL_PLATFORM_IDS,
   SOCIAL_PROFILE_URLS,
   type SocialPlatformId,
+  COMMON_PORT_COUNT,
 } from "@/lib/config/client-constants";
 import { FROZEN } from "@/lib/api/frozen-paths";
 import {
@@ -549,5 +550,23 @@ describe("per-scan history entries", () => {
 
   it("keeps one name for the public-listing toggle", () => {
     expect("SHARE_PUBLICLY_LISTED" in API).toBe(false);
+  });
+});
+
+describe("COMMON_PORT_COUNT", () => {
+  it("counts the table the sweep reads, so the scan form cannot state another number", async () => {
+    const { COMMON_PORTS } = await import("@/lib/config/common-ports");
+    const sweep = await import("@/lib/scanner/port-scan");
+    expect(COMMON_PORT_COUNT).toBe(COMMON_PORTS.size);
+    expect(sweep.COMMON_PORT_COUNT).toBe(COMMON_PORT_COUNT);
+    expect(COMMON_PORT_COUNT).toBeGreaterThan(100);
+  });
+
+  it("is reachable from client code without the socket module", () => {
+    const source = fs.readFileSync(
+      path.join(process.cwd(), "lib/config/common-ports.ts"),
+      "utf8",
+    );
+    expect(source).not.toMatch(/node:|from "net"/);
   });
 });

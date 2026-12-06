@@ -1536,14 +1536,6 @@ export const CONFIG_NOTIFICATION_POLL_INTERVAL_MS = 5 * 60 * 1000;
 // site-notifications.tsx have their own, shorter fallback below.
 export const CONFIG_NOTIFICATION_DEFAULT_DISMISS_DAYS = 365;
 
-// Same fallback concept as above, for the banner/modal/toast notification
-// types rendered by components/shared/site-notifications.tsx. Kept as its
-// own setting rather than reusing CONFIG_NOTIFICATION_DEFAULT_DISMISS_DAYS:
-// the two components have always shipped different defaults (this one 30
-// days, the bell 365) and unifying them would be a behavior change, not a
-// refactor.
-export const CONFIG_SITE_NOTIFICATION_DEFAULT_DISMISS_DAYS = 30;
-
 // OPERATIONAL CONTROLS - the four switches an operator reaches for during an
 // incident. Distinct from the FEATURE_* flags below: those decide which
 // product features a deployment ships, these decide whether the service is
@@ -1653,9 +1645,11 @@ export const CONFIG_POSTURE_DIGEST_MAX_FINDINGS_LISTED = 15;
 // space and pg_dump-availability preconditions an operator should opt into
 // deliberately, not discover after the fact.
 export const CONFIG_SCHEDULED_BACKUP_ENABLED = false;
-// How often the in-process worker takes a backup. NOT admin-configurable
-// (see NEVER_CONFIGURABLE in registry.ts): read once when the timer is
-// registered, so a runtime change would not take effect.
+// How old the newest backup in BACKUP_DIR may get before the in-process
+// worker takes another; it checks shortly after boot and every few minutes
+// after. NOT admin-configurable (see NEVER_CONFIGURABLE in registry.ts): read
+// once when the worker is registered, so a runtime change would not take
+// effect.
 export const CONFIG_SCHEDULED_BACKUP_INTERVAL_MS = 24 * 60 * 60 * 1000; // 24h
 
 // BILLING / PREMIUM CONFIGURATION - UPDATE IF NEEDED
@@ -1685,9 +1679,6 @@ export const CONFIG_BILLING_UNLIMITED_MODE_LIMIT = -1;
 // at or below RATE_LIMIT_BILLING_VERIFY_WINDOW_MINUTES, the window the
 // verification attempts themselves are rate-limited over.
 export const CONFIG_BILLING_VERIFY_CODE_EXPIRY_MINUTES = 5;
-
-// Invoice/payment rows returned by getBillingHistory to the Billing tab.
-export const CONFIG_BILLING_HISTORY_PAGE_SIZE = 50;
 
 // How often the hidden free-plan GitHub AI code review trial renews (see
 // lib/billing/github-review-usage.ts). Only ever consulted for a plan whose

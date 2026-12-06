@@ -995,7 +995,7 @@ export const SETTINGS_REGISTRY = {
     default: CONFIG_FEATURE_EMAIL_NOTIFICATIONS,
     group: "Features",
     label: "Email notifications",
-    help: "Transactional mail other than authentication. Security mail is always sent.",
+    help: "Switches off optional notification mail: scan results, scheduled scans, API key and usage notices, webhook alerts, team and product mail. Security mail is always sent: sign-in, password, two-factor, session and account changes. Each user's own notification preferences still apply on top of this.",
   },
   FEATURE_DOMAIN_VERIFICATION: {
     tier: "runtime",
@@ -1047,7 +1047,7 @@ export const SETTINGS_REGISTRY = {
     default: CONFIG_SCHEDULED_BACKUP_ENABLED,
     group: "Features",
     label: "Scheduled database backups",
-    help: "Take an automatic pg_dump backup on a fixed interval, independent of migrations and the admin-triggered manual backup. Off by default: enable once BACKUP_DIR (and, for offsite copies, BACKUP_OFFSITE_UPLOAD_URL) are set up the way you want.",
+    help: "Take an automatic pg_dump backup whenever the newest one in BACKUP_DIR is older than the backup interval, independent of migrations and the admin-triggered manual backup. It looks shortly after the app starts and every few minutes after, so a deployment that restarts often still gets backups. Off by default: enable once BACKUP_DIR (and, for offsite copies, BACKUP_OFFSITE_UPLOAD_URL) are set up the way you want.",
   },
 
   // BILLING
@@ -1702,7 +1702,7 @@ export const SETTINGS_REGISTRY = {
     default: CONFIG_RATE_LIMIT_LOGIN_ATTEMPTS,
     group: "Rate Limits",
     label: "Login attempts per window",
-    help: "Failed logins allowed from one IP before it is locked out for the rest of the window.",
+    help: "Login attempts allowed from one IP before it is locked out for the rest of the window. The lock on a single address is derived from this and its window: a larger allowance over a longer window, shared across every IP and counted for any address typed, registered or not, so two attempts cannot tell whether an account exists.",
     min: 1,
     max: 100,
   },
@@ -1992,7 +1992,7 @@ export const SETTINGS_REGISTRY = {
     default: CONFIG_RATE_LIMIT_ADMIN_REAUTH_ATTEMPTS,
     group: "Rate Limits",
     label: "Admin re-auth attempts per window",
-    help: "Password attempts allowed at the admin panel's re-auth gate before it locks out for the rest of the window.",
+    help: "Wrong passwords allowed at the admin panel's re-auth gate before it locks out for the rest of the window. Only a wrong password counts, and only on actions that ask for one: edits that need no password (a note, a badge, a name) do not spend it.",
     min: 1,
     max: 100,
   },
@@ -3297,7 +3297,7 @@ export const SETTINGS_REGISTRY = {
     default: CONFIG_ADMIN_ALERT_WEBHOOK_URL,
     group: "Advanced",
     label: "Admin alert webhook URL",
-    help: "Receives a signed POST for critical system events (boot-time schema failures, scans orphaned by an unclean shutdown). Points at any endpoint that accepts an incoming webhook: Slack, Discord, PagerDuty, a SIEM. Write-only, because a Slack or Discord webhook URL is itself the credential: once saved it is not shown again or written to the audit log. Reset it to disable alerts.",
+    help: "Receives a POST for critical system events (boot-time schema failures, scans orphaned by an unclean shutdown). A Slack webhook URL gets a plain text message, a Discord one gets a message that cannot mention anyone, and any other endpoint (PagerDuty, a SIEM, your own receiver) gets the event as JSON. Write-only, because a Slack or Discord webhook URL is itself the credential: once saved it is not shown again or written to the audit log. Reset it to disable alerts.",
     max: 2048,
     secret: true,
   },
@@ -3307,7 +3307,7 @@ export const SETTINGS_REGISTRY = {
     default: CONFIG_ADMIN_ALERT_WEBHOOK_SECRET,
     group: "Advanced",
     label: "Admin alert webhook secret",
-    help: "Optional. When set, each alert is signed the same way customer-facing webhooks are (X-VulnRadar-Signature: sha256=<hmac>), so the receiver can verify it actually came from this app.",
+    help: "Optional. When set, each JSON alert is signed the same way customer-facing webhooks are (X-VulnRadar-Signature: sha256=<hmac>), so a receiver you built can verify it actually came from this app. Slack and Discord alerts are not signed: those two authenticate by the secret inside their URL.",
     max: 256,
     secret: true,
   },
@@ -3483,7 +3483,7 @@ export const SETTINGS_REGISTRY = {
     default: CONFIG_CLEANUP_SCAN_FINDING_FEEDBACK_RETENTION_DAYS,
     group: "Advanced",
     label: "Scan finding feedback retention (days)",
-    help: "How long engine accuracy-feedback rows are kept before cleanup purges them. Raise this on lower scan volume so enough feedback accumulates before rows are purged.",
+    help: "How long engine accuracy-feedback rows are kept before cleanup purges them. Two kinds never age out: a user's false-positive verdict, because it is the instruction that keeps that finding hidden, and a row the AI verifier wrote. Both are removed with the account. Raise this on lower scan volume so enough feedback accumulates before the rest is purged.",
     min: 1,
     max: 3650,
   },
@@ -3653,7 +3653,7 @@ export const NEVER_CONFIGURABLE = {
     "Read directly from the shipped constant in lib/notifications/posture-digest.ts, so a runtime admin edit would not move the digest window.",
   BROADCAST_RESEND_COOLDOWN_MINUTES:
     "A safety interlock, not a preference: it is the only thing stopping a second click from mailing the entire user base the same announcement again, and it is enforced inside the claiming UPDATE so two concurrent clicks cannot both win. An admin control for it would be a control for switching it off, on the same screen as the button it protects. Change it in config-values.ts and rebuild.",
-  // The seven below were runtime-tier entries in SETTINGS_REGISTRY, which
+  // The five below were runtime-tier entries in SETTINGS_REGISTRY, which
   // promises effect within the resolver's 30 second TTL. None of them had a
   // getSetting reader, so each was an admin control that saved successfully
   // and changed nothing. Listed here, in the same form as the entries above,
@@ -3667,10 +3667,6 @@ export const NEVER_CONFIGURABLE = {
     "Read directly from the shipped constant by every route that clamps a page size (admin content, email logs, error logs, public scans), so a runtime admin edit would not raise or lower any of their caps.",
   MAX_EMAIL_LENGTH:
     "Reached only through the DATABASE limits object in lib/config/constants.ts, never through the resolver, and it must stay at or below the email column's own 255 character width regardless.",
-  SITE_NOTIFICATION_DEFAULT_DISMISS_DAYS:
-    "components/shared/site-notifications.tsx hardcodes the 30 day fallback in the browser, where no server-side resolver runs, so a runtime admin edit would not change how long a dismissed banner stays dismissed.",
-  BILLING_HISTORY_PAGE_SIZE:
-    "Nothing reads it: there is no invoice/payment history route to page through yet, so the setting describes behaviour that does not exist.",
   ENTERPRISE_EMAIL:
     "Nothing renders it. The address is exported from lib/config/constants.ts and reaches no page, template or email, so editing it here changed nothing anywhere.",
   SCAN_SCREENSHOT_VIEWPORT_WIDTH:
