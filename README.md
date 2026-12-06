@@ -138,6 +138,11 @@ that page computes them rather than stating them.
 Secrets are environment-only and have no admin control: `DATABASE_URL`,
 `API_KEY_ENCRYPTION_KEY`, `STRIPE_SECRET_KEY`, SMTP credentials, Discord OAuth.
 
+The in-app updater (Admin -> Updater, source installs only) merges your edits to
+`lib/config/config-values.ts` into each new release's copy, backs the old one
+up to `backups/updater`, and never touches `public/local`, the place for your own
+static files.
+
 **How a value gets read:** `lib/config/config-values.ts` exports the raw
 `CONFIG_*` constants. `lib/config/registry.ts` classifies each one into
 `SETTINGS_REGISTRY` (type, bounds, admin tab, tier).
