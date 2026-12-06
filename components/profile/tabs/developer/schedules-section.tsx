@@ -6,6 +6,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import { InlineAlert } from "@/components/shared/inline-alert";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   AlertTriangle,
@@ -79,6 +80,10 @@ interface SchedulesSectionProps {
   scheduleDayOfMonthLocal: number;
   onScheduleDayOfMonthLocalChange: (value: number) => void;
   addingSchedule: boolean;
+  /** The schedules request failed. An empty list then means "unknown", so the
+   *  list is replaced by this notice and nothing can be added on top of it. */
+  loadFailed?: boolean;
+  onRetryLoad?: () => void;
   /** Called with what the new schedule scans and who can see it. The form
    *  owns those fields (they start from the scan the schedule was made from),
    *  so they are handed over at submit instead of threaded through as props. */
@@ -527,6 +532,8 @@ export function SchedulesSection({
   scheduleDayOfMonthLocal,
   onScheduleDayOfMonthLocalChange,
   addingSchedule,
+  loadFailed = false,
+  onRetryLoad,
   onAddSchedule,
   onSaveScheduleEdit,
   onRequestConfirm,
@@ -605,7 +612,9 @@ export function SchedulesSection({
                 />
               </div>
               <Button
-                disabled={!scheduleUrl || addingSchedule || isLocked}
+                disabled={
+                  !scheduleUrl || addingSchedule || isLocked || loadFailed
+                }
                 onClick={() => onAddSchedule(scanOptions)}
                 className="shrink-0"
               >
@@ -652,7 +661,20 @@ export function SchedulesSection({
           </div>
 
           {/* Schedule list */}
-          {schedules.length === 0 ? (
+          {loadFailed ? (
+            <div className="flex flex-col items-start gap-3">
+              <InlineAlert tone="error">
+                Your scheduled scans could not be loaded, so the list is not
+                shown and nothing can be added until it is. They have not been
+                removed.
+              </InlineAlert>
+              {onRetryLoad && (
+                <Button variant="outline" size="sm" onClick={onRetryLoad}>
+                  Retry
+                </Button>
+              )}
+            </div>
+          ) : schedules.length === 0 ? (
             <p className="text-sm text-muted-foreground py-2 max-w-prose leading-relaxed">
               No recurring scans yet. Add a URL above to have it re-scanned on a
               schedule, so a regression shows up without anyone remembering to
