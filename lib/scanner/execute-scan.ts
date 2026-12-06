@@ -733,7 +733,7 @@ async function runScan(params: ExecuteScanParams): Promise<void> {
     softwareInventoryPromise.catch(() => {});
 
     // Which response the page checks were graded on, so checks about an HTML
-    // document skip a 404 or a JSON answer (lib/scanner/response-scope.ts).
+    // document skip a JSON answer (lib/scanner/response-scope.ts).
     const pageInfo =
       response && !noPage && protocolType === "http"
         ? describeResponse(response.status, headers, bodyForChecks)
