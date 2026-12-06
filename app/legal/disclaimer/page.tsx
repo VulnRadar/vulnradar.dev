@@ -6,12 +6,12 @@ import {
 import { getSettings } from "@/lib/config/runtime-config";
 import {
   LegalPageHeader,
-  legalShownDate,
   LegalSection,
   LegalList,
   LegalCallout,
   LegalToc,
 } from "@/components/legal";
+import { termsShownDate } from "@/lib/auth/terms-revision";
 import { EmailLink } from "@/components/shared/email-link";
 import { inlineLinkClass } from "@/components/shared/inline-link";
 
@@ -31,13 +31,20 @@ const SECTIONS = [
 ];
 
 export default async function DisclaimerPage() {
-  const { LEGAL_EMAIL: legalEmail, TERMS_UPDATED_AT: termsUpdatedAt } =
-    await getSettings(["LEGAL_EMAIL", "TERMS_UPDATED_AT"] as const);
+  const {
+    LEGAL_EMAIL: legalEmail,
+    TERMS_UPDATED_AT: termsUpdatedAt,
+    TERMS_REVISED_AT: termsRevisedAt,
+  } = await getSettings([
+    "LEGAL_EMAIL",
+    "TERMS_UPDATED_AT",
+    "TERMS_REVISED_AT",
+  ] as const);
   return (
     <article className="space-y-8">
       <LegalPageHeader
         title="Disclaimer"
-        lastUpdated={legalShownDate(termsUpdatedAt)}
+        lastUpdated={termsShownDate(termsUpdatedAt, termsRevisedAt)}
         type="disclaimer"
       />
 

@@ -40,8 +40,26 @@ describe("privacy page last-updated date", () => {
       /TERMS_UPDATED_AT: \{[^}]*default: CONFIG_TERMS_UPDATED_AT/,
     );
     expect(registry).not.toContain("CONFIG_PRIVACY_UPDATED_AT");
-    expect(read("app/legal/terms/page.tsx")).toMatch(
-      /lastUpdated=\{termsUpdatedAt\}/,
+  });
+});
+
+describe("terms and acceptable-use last-updated date", () => {
+  it("shows the later of the re-accept date and the revision date", () => {
+    for (const page of [
+      "app/legal/terms/page.tsx",
+      "app/legal/acceptable-use/page.tsx",
+    ]) {
+      const src = read(page);
+      expect(src).toMatch(
+        /lastUpdated=\{termsShownDate\(termsUpdatedAt, termsRevisedAt\)\}/,
+      );
+      expect(src).toContain('"TERMS_REVISED_AT"');
+    }
+  });
+
+  it("defaults the revision date in the registry", () => {
+    expect(read("lib/config/registry.ts")).toMatch(
+      /TERMS_REVISED_AT: \{[^}]*default: CONFIG_TERMS_REVISED_AT/,
     );
   });
 });

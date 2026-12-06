@@ -31,6 +31,9 @@ export interface MeResponse {
   /** Runtime-configurable TERMS_UPDATED_AT setting, echoed by /auth/me so the
    *  ToS gate can compare it against tosAcceptedAt without a second request. */
   termsUpdatedAt: string | null;
+  /** TERMS_REVISED_AT: shown and announced once, never forces re-acceptance. */
+  termsRevisedAt: string | null;
+  termsRevisionSummary: string | null;
   /** True when this session is an active admin-impersonation session. */
   isImpersonating: boolean;
   totpEnabled: boolean;

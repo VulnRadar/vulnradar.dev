@@ -2,7 +2,6 @@ import { APP_NAME, LEGAL_ENTITY } from "@/lib/config/constants";
 import { getSettings } from "@/lib/config/runtime-config";
 import {
   LegalPageHeader,
-  legalShownDate,
   LegalSection,
   LegalList,
   LegalCallout,
@@ -10,6 +9,7 @@ import {
 } from "@/components/legal";
 import { EmailLink } from "@/components/shared/email-link";
 import { InlineLink, inlineLinkClass } from "@/components/shared/inline-link";
+import { termsShownDate } from "@/lib/auth/terms-revision";
 
 const SECTIONS = [
   {
@@ -35,16 +35,18 @@ export default async function AcceptableUsePage() {
     LEGAL_EMAIL: legalEmail,
     SECURITY_EMAIL: securityEmail,
     TERMS_UPDATED_AT: termsUpdatedAt,
+    TERMS_REVISED_AT: termsRevisedAt,
   } = await getSettings([
     "LEGAL_EMAIL",
     "SECURITY_EMAIL",
     "TERMS_UPDATED_AT",
+    "TERMS_REVISED_AT",
   ] as const);
   return (
     <article className="space-y-8">
       <LegalPageHeader
         title="Acceptable Use Policy"
-        lastUpdated={legalShownDate(termsUpdatedAt)}
+        lastUpdated={termsShownDate(termsUpdatedAt, termsRevisedAt)}
         type="acceptable-use"
       />
 

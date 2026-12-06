@@ -1,11 +1,11 @@
 import { LEGAL_ENTITY, ROUTES } from "@/lib/config/constants";
-import { getSetting } from "@/lib/config/runtime-config";
+import { getSettings } from "@/lib/config/runtime-config";
 import {
   LegalPageHeader,
-  legalShownDate,
   LegalSection,
   LegalToc,
 } from "@/components/legal";
+import { termsShownDate } from "@/lib/auth/terms-revision";
 import { EmailLink } from "@/components/shared/email-link";
 import { InlineLink, inlineLinkClass } from "@/components/shared/inline-link";
 
@@ -23,13 +23,14 @@ const olClass =
   "list-decimal space-y-2.5 pl-5 text-sm leading-relaxed text-muted-foreground marker:text-primary";
 
 export default async function DMCAPage() {
-  const termsUpdatedAt = await getSetting("TERMS_UPDATED_AT");
+  const { TERMS_UPDATED_AT: termsUpdatedAt, TERMS_REVISED_AT: termsRevisedAt } =
+    await getSettings(["TERMS_UPDATED_AT", "TERMS_REVISED_AT"] as const);
   const agent = LEGAL_ENTITY.dmcaAgent;
   return (
     <article className="space-y-8">
       <LegalPageHeader
         title="DMCA and Copyright Policy"
-        lastUpdated={legalShownDate(termsUpdatedAt)}
+        lastUpdated={termsShownDate(termsUpdatedAt, termsRevisedAt)}
         type="dmca"
       />
 

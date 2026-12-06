@@ -154,6 +154,7 @@ const MULTILINE_SETTING_KEYS: ReadonlySet<string> = new Set([
   "APP_DESCRIPTION",
   "SEO_TAGLINE",
   "TERMS_CHANGE_SUMMARY",
+  "TERMS_REVISION_SUMMARY",
 ]);
 
 export function isMultilineSetting(key: string): boolean {

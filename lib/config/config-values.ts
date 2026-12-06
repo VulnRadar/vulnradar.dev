@@ -302,6 +302,13 @@ export const CONFIG_SECURITY_EMAIL = "security@vulnradar.dev";
 export const CONFIG_ENTERPRISE_EMAIL = "enterprise@vulnradar.dev";
 export const CONFIG_NOREPLY_EMAIL = "noreply@vulnradar.dev";
 export const CONFIG_TERMS_UPDATED_AT = "2026-08-14";
+// The date the Terms and the Acceptable Use Policy show as "last updated", and
+// the revision signed-in users are told about once in a dismissible notice.
+// Moving it never asks anyone to re-accept: CONFIG_TERMS_UPDATED_AT does that,
+// and it also signs out the browser extension until they do.
+export const CONFIG_TERMS_REVISED_AT = "2026-12-20";
+export const CONFIG_TERMS_REVISION_SUMMARY =
+  "VulnRadar is now operated by WSLATL LLC, doing business as VulnRadar, and the legal pages name the company and its address. We also added a refund policy and support terms, and the privacy policy now covers Gravatar and Cloudflare.";
 // The date the privacy page shows as its "last updated". It is separate from
 // CONFIG_TERMS_UPDATED_AT on purpose: that one decides who must re-accept the
 // terms (and an extension session is refused with 403 TERMS_ACCEPTANCE_REQUIRED

@@ -784,8 +784,6 @@ export const LEGAL_ENTITY = {
   nameWithDba: "WSLATL LLC, doing business as VulnRadar",
   /** The line receipts and the pricing page carry. */
   billedBy: "Billed by WSLATL LLC (VulnRadar)",
-  /** The date the entity wording on the legal pages was last revised. */
-  updatedAt: "2026-12-20",
   dmcaAgent: {
     name: "Liam Henry",
     company: "WSLATL LLC",

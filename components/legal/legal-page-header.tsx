@@ -1,26 +1,12 @@
-import {
-  LEGAL_ENTITY,
-  LEGAL_OPERATOR_SENTENCE,
-} from "@/lib/config/client-constants";
+import { LEGAL_OPERATOR_SENTENCE } from "@/lib/config/client-constants";
 import { LegalLanguageNotice } from "./legal-language-notice";
-
-/**
- * The date a Terms-dated page shows: the later of TERMS_UPDATED_AT and the
- * entity revision. TERMS_UPDATED_AT is the re-accept trigger, so the entity
- * wording moves the shown date without asking anyone to accept again.
- */
-export function legalShownDate(termsUpdatedAt: string): string {
-  return termsUpdatedAt > LEGAL_ENTITY.updatedAt
-    ? termsUpdatedAt
-    : LEGAL_ENTITY.updatedAt;
-}
 
 interface LegalPageHeaderProps {
   title: string;
   /**
-   * ISO date (YYYY-MM-DD), from `TERMS_UPDATED_AT` in
-   * `lib/config/constants.ts` (the privacy page uses its own
-   * `CONFIG_PRIVACY_UPDATED_AT`). Formatted for display here rather than in
+   * ISO date (YYYY-MM-DD), from the `TERMS_UPDATED_AT` setting (the terms
+   * and acceptable-use pages show the later of it and `TERMS_REVISED_AT`, and
+   * the privacy page uses its own `CONFIG_PRIVACY_UPDATED_AT`). Formatted for display here rather than in
    * every page, so there is exactly one place that turns "2026-03-16" into
    * "March 16, 2026".
    */

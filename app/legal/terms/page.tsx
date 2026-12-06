@@ -7,13 +7,13 @@ import {
 import { getSettings } from "@/lib/config/runtime-config";
 import {
   LegalPageHeader,
-  legalShownDate,
   LegalSection,
   LegalList,
   LegalToc,
 } from "@/components/legal";
 import { EmailLink } from "@/components/shared/email-link";
 import { InlineLink, inlineLinkClass } from "@/components/shared/inline-link";
+import { termsShownDate } from "@/lib/auth/terms-revision";
 
 const SECTIONS = [
   { id: "description-of-service", label: "1. Description of Service" },
@@ -42,8 +42,15 @@ export default async function TermsPage() {
   // Two calls, not one: getSettings returns Record<K, SettingValue<K>>, so
   // mixing string-valued and number-valued keys in a single call widens every
   // field to `string | number`. Both read the same cached snapshot.
-  const { LEGAL_EMAIL: legalEmail, TERMS_UPDATED_AT: termsUpdatedAt } =
-    await getSettings(["LEGAL_EMAIL", "TERMS_UPDATED_AT"] as const);
+  const {
+    LEGAL_EMAIL: legalEmail,
+    TERMS_UPDATED_AT: termsUpdatedAt,
+    TERMS_REVISED_AT: termsRevisedAt,
+  } = await getSettings([
+    "LEGAL_EMAIL",
+    "TERMS_UPDATED_AT",
+    "TERMS_REVISED_AT",
+  ] as const);
   const {
     CLEANUP_API_USAGE_RETENTION_DAYS: apiUsageDays,
     CLEANUP_DATA_REQUESTS_RETENTION_DAYS: dataRequestDays,
@@ -55,7 +62,7 @@ export default async function TermsPage() {
     <article className="space-y-8">
       <LegalPageHeader
         title="Terms of Service"
-        lastUpdated={legalShownDate(termsUpdatedAt)}
+        lastUpdated={termsShownDate(termsUpdatedAt, termsRevisedAt)}
         type="terms"
       />
 
