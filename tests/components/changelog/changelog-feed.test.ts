@@ -46,6 +46,10 @@ describe("buildChangelogFeed", () => {
     );
   });
 
+  it("names an author, which Atom requires when entries carry none", () => {
+    expect(xml).toContain("<author><name>Acme</name></author>");
+  });
+
   it("leaves out a release that has not shipped", () => {
     expect(xml).not.toContain("2.0.0");
     expect(xml.match(/<entry>/g)).toHaveLength(2);
@@ -66,7 +70,9 @@ describe("buildChangelogFeed", () => {
   });
 
   it("takes the feed date from the newest dated release", () => {
-    expect(xml).toContain("<updated>2026-03-02T00:00:00Z</updated>\n  <entry>");
+    expect(xml).toContain(
+      "<updated>2026-03-02T00:00:00Z</updated>\n  <author>",
+    );
   });
 
   it("is capped", () => {

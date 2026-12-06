@@ -14,7 +14,8 @@ export function escapeXml(text: string): string {
 }
 
 /**
- * An Atom 1.0 feed of the newest releases.
+ * An Atom 1.0 feed of the newest releases. Atom requires an author on the
+ * feed when its entries carry none, so the product is named once at the top.
  *
  * A release whose date does not parse ("Unreleased", the block still being
  * written) is left out: an entry needs an `updated` timestamp, and announcing
@@ -55,6 +56,7 @@ export function buildChangelogFeed(
   <link rel="self" type="application/atom+xml" href="${escapeXml(`${appUrl}/changelog/feed.xml`)}"/>
   <link rel="alternate" type="text/html" href="${escapeXml(`${appUrl}/changelog`)}"/>
   <updated>${feedUpdated}</updated>
+  <author><name>${escapeXml(appName)}</name></author>
 ${entries.join("\n")}
 </feed>
 `;
