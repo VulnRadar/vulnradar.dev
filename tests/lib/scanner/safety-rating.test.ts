@@ -3,8 +3,19 @@ import {
   getSafetyRating,
   getDangerScore,
   getEngineConfidence,
+  compilePatterns,
+  SAFETY_THRESHOLDS,
+  EXPLOITABLE_TITLE_PATTERNS,
+  HARDENING_TITLE_PATTERNS,
+  INFORMATIONAL_TITLE_PATTERNS,
   type SafetyRating,
 } from "@/lib/scanner/safety-rating";
+import {
+  CONFIG_SAFETY_UNSAFE_CRITICAL_EXPLOIT_WEIGHT,
+  CONFIG_SAFETY_UNSAFE_HIGH_EXPLOIT_WEIGHT,
+  CONFIG_SAFETY_CAUTION_MEDIUM_EXPLOIT_WEIGHT,
+  CONFIG_SAFETY_CAUTION_HIGH_HARDENING_WEIGHT,
+} from "@/lib/config/config-values";
 import { detectors as codeDetectors } from "@/lib/scanner/checks/code";
 import { detectors as contentDetectors } from "@/lib/scanner/checks/content";
 import { detectors as secretsExtendedDetectors } from "@/lib/scanner/checks/secrets-extended";
@@ -112,85 +123,73 @@ describe("getSafetyRating — regression (no AI verdict at all)", () => {
   });
 });
 
-describe("getSafetyRating — AI verdict weighting", () => {
-  it("does NOT rate unsafe for a single critical exploitable finding the AI flags possible_fp at high confidence", () => {
-    const finding = critical({ aiVerdict: "possible_fp", aiConfidence: 90 });
-    expect(getSafetyRating([finding])).not.toBe("unsafe");
-    // Still worth a second look -- just not the headline "unsafe" verdict.
-    expect(getSafetyRating([finding])).toBe("caution");
+/**
+ * An AI verdict is a suggestion about a finding, and the scanned site wrote
+ * much of what the model read to reach it: a page could talk the verifier
+ * into "possible_fp" and so launder its own "Safe to visit" badge, its public
+ * listing and its host report. Owner decision T2: whatever suppresses,
+ * discounts or scores reads a person's verdict only. So the rating and the
+ * score are the same with or without an AI verdict on any finding.
+ */
+describe("getSafetyRating and getDangerScore ignore AI verdicts", () => {
+  const verdicts = [
+    { aiVerdict: "possible_fp" as const, aiConfidence: 97 },
+    { aiVerdict: "possible_fp" as const, aiConfidence: 60 },
+    { aiVerdict: "uncertain" as const, aiConfidence: 70 },
+    { aiVerdict: "confirmed" as const, aiConfidence: 95 },
+  ];
+
+  it.each(verdicts)(
+    "rates a critical exploitable finding unsafe with a $aiVerdict verdict at $aiConfidence",
+    (verdict) => {
+      expect(getSafetyRating([critical(verdict)])).toBe("unsafe");
+      expect(getDangerScore([critical(verdict)])).toBe(
+        getDangerScore([critical()]),
+      );
+    },
+  );
+
+  it("does not let possible_fp verdicts lower a public score", () => {
+    const findings = [
+      high({ title: "Open Redirect A" }),
+      high({ title: "Open Redirect B" }),
+      high({ title: "Open Redirect C" }),
+    ];
+    const dismissed = findings.map((f) => ({
+      ...f,
+      aiVerdict: "possible_fp" as const,
+      aiConfidence: 97,
+    }));
+    expect(getSafetyRating(dismissed)).toBe(getSafetyRating(findings));
+    expect(getDangerScore(dismissed)).toBe(getDangerScore(findings));
+  });
+});
+
+describe("compilePatterns", () => {
+  it("leaves out a pattern that does not compile instead of carrying a null", () => {
+    expect(compilePatterns(["("])).toEqual([]);
+    expect(compilePatterns(["(", "a+"]).map((r) => r.source)).toEqual(["a+"]);
   });
 
-  it("still rates unsafe for the same critical finding when unverified", () => {
+  it("still rates with every shipped pattern compiled", () => {
     expect(getSafetyRating([critical()])).toBe("unsafe");
   });
+});
 
-  it("still rates unsafe for the same critical finding when AI-confirmed", () => {
-    const finding = critical({ aiVerdict: "confirmed", aiConfidence: 95 });
-    expect(getSafetyRating([finding])).toBe("unsafe");
+describe("the thresholds the verdict reads, for the docs", () => {
+  it("are exported from here with the values config-values holds", () => {
+    expect(SAFETY_THRESHOLDS).toEqual({
+      unsafeCriticalExploitWeight: CONFIG_SAFETY_UNSAFE_CRITICAL_EXPLOIT_WEIGHT,
+      unsafeHighExploitWeight: CONFIG_SAFETY_UNSAFE_HIGH_EXPLOIT_WEIGHT,
+      cautionMediumExploitWeight: CONFIG_SAFETY_CAUTION_MEDIUM_EXPLOIT_WEIGHT,
+      cautionHighHardeningWeight: CONFIG_SAFETY_CAUTION_HIGH_HARDENING_WEIGHT,
+    });
   });
 
-  it("discounts a possible_fp harder as the AI's own confidence rises", () => {
-    const lowConfidenceFp = critical({
-      aiVerdict: "possible_fp",
-      aiConfidence: 60,
-    });
-    const highConfidenceFp = critical({
-      aiVerdict: "possible_fp",
-      aiConfidence: 97,
-    });
-    // Neither alone crosses the unsafe bar, but low-confidence doubt should
-    // weigh closer to "unverified" than high-confidence doubt does.
-    expect(getSafetyRating([lowConfidenceFp])).toBe("caution");
-    expect(getSafetyRating([highConfidenceFp])).toBe("caution");
-    expect(getDangerScore([lowConfidenceFp])).toBeGreaterThan(
-      getDangerScore([highConfidenceFp]),
-    );
-  });
-
-  it("lets several AI-discounted critical possible_fp findings still add up to unsafe", () => {
-    // Two possible_fp criticals at low (60) AI confidence: weight ~0.55
-    // each, summing to ~1.1 -- enough combined signal to still gate unsafe.
-    const findings = [
-      critical({
-        title: "SQL Injection in /search",
-        aiVerdict: "possible_fp",
-        aiConfidence: 60,
-      }),
-      critical({
-        title: "Command Injection in /export",
-        aiVerdict: "possible_fp",
-        aiConfidence: 60,
-      }),
-    ];
-    expect(getSafetyRating(findings)).toBe("unsafe");
-  });
-
-  it("gives uncertain a smaller discount than possible_fp", () => {
-    const uncertainFinding = high({
-      aiVerdict: "uncertain",
-      aiConfidence: 70,
-    });
-    const possibleFpFinding = high({
-      aiVerdict: "possible_fp",
-      aiConfidence: 70,
-    });
-    expect(getDangerScore([uncertainFinding])).toBeGreaterThan(
-      getDangerScore([possibleFpFinding]),
-    );
-  });
-
-  it("treats a finding with no aiVerdict identically to today regardless of neighboring AI-verified findings", () => {
-    const unverified = high({ title: "Open Redirect via redirect_uri" });
-    const withoutNeighbor = getSafetyRating([unverified]);
-    const withConfirmedNeighbor = getSafetyRating([
-      unverified,
-      medium({ aiVerdict: "confirmed", aiConfidence: 90 }),
-    ]);
-    // Adding one confirmed medium exploitable elsewhere shouldn't change how
-    // the unverified high finding itself is judged (still exactly one full
-    // weight high exploitable -> caution either way).
-    expect(withoutNeighbor).toBe("caution");
-    expect(withConfirmedNeighbor).toBe("caution");
+  it("export the title patterns that sort a finding into a tier", () => {
+    expect(EXPLOITABLE_TITLE_PATTERNS).toContain("SQL Injection");
+    expect(HARDENING_TITLE_PATTERNS).toContain("Missing HSTS");
+    expect(INFORMATIONAL_TITLE_PATTERNS).toContain("Server Header");
   });
 });
 
@@ -240,64 +239,6 @@ describe("getDangerScore — regression (no AI verdict at all)", () => {
     expect(
       getDangerScore([{ severity: "unknown", title: "Something Odd" }]),
     ).toBe(0);
-  });
-});
-
-describe("getDangerScore — AI verdict weighting", () => {
-  it("scores several possible_fp findings meaningfully lower than the same findings all confirmed", () => {
-    const confirmedFindings = [
-      high({
-        title: "Open Redirect A",
-        aiVerdict: "confirmed",
-        aiConfidence: 90,
-      }),
-      high({
-        title: "Open Redirect B",
-        aiVerdict: "confirmed",
-        aiConfidence: 90,
-      }),
-      high({
-        title: "Open Redirect C",
-        aiVerdict: "confirmed",
-        aiConfidence: 90,
-      }),
-    ];
-    const possibleFpFindings = confirmedFindings.map((f) => ({
-      ...f,
-      aiVerdict: "possible_fp" as const,
-      aiConfidence: 90,
-    }));
-
-    const confirmedScore = getDangerScore(confirmedFindings);
-    const possibleFpScore = getDangerScore(possibleFpFindings);
-
-    expect(confirmedScore).toBeGreaterThan(possibleFpScore);
-    expect(confirmedScore - possibleFpScore).toBeGreaterThanOrEqual(3);
-  });
-
-  it("does not let a single high-confidence possible_fp critical alone reach the unverified/confirmed danger score", () => {
-    const unverifiedScore = getDangerScore([critical()]);
-    const confirmedScore = getDangerScore([
-      critical({ aiVerdict: "confirmed", aiConfidence: 95 }),
-    ]);
-    const possibleFpScore = getDangerScore([
-      critical({ aiVerdict: "possible_fp", aiConfidence: 90 }),
-    ]);
-
-    expect(unverifiedScore).toBe(10);
-    expect(confirmedScore).toBe(10);
-    expect(possibleFpScore).toBeLessThan(unverifiedScore);
-  });
-
-  it("does not penalize or boost a finding with no aiVerdict", () => {
-    const plain = high();
-    const withUndefinedVerdict = { ...high(), aiVerdict: undefined };
-    expect(getDangerScore([plain])).toBe(
-      getDangerScore([withUndefinedVerdict]),
-    );
-    expect(getSafetyRating([plain])).toBe(
-      getSafetyRating([withUndefinedVerdict]),
-    );
   });
 });
 

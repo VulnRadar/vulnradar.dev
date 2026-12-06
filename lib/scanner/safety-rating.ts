@@ -5,7 +5,6 @@ import {
   CONFIG_SAFETY_CAUTION_HIGH_HARDENING_WEIGHT,
 } from "@/lib/config/config-values";
 import { SEVERITY_LEVELS } from "@/lib/config/client-constants";
-import type { Vulnerability } from "@/lib/scanner/types";
 
 // ════════════════════════════════════════════════════════════════════════════
 // SMART SAFETY RATING ENGINE
@@ -24,75 +23,29 @@ import type { Vulnerability } from "@/lib/scanner/types";
 
 export type SafetyRating = "safe" | "caution" | "unsafe";
 
-interface Finding extends Pick<Vulnerability, "aiVerdict" | "aiConfidence"> {
+// AI verdicts (aiVerdict, aiConfidence) are deliberately not read here. They
+// used to discount a finding the verifier called a likely false positive, and
+// the verifier reads text the scanned site wrote, so a page could talk it
+// into "possible_fp" and launder its own "Safe to visit" badge, its public
+// listing and its host report. Owner decision T2: whatever suppresses,
+// discounts or scores reads a person's verdict only. The AI's verdict stays on
+// the finding as a suggestion.
+interface Finding {
   severity: string;
   title: string;
   confidence?: number;
 }
 
-// ── AI VERDICT WEIGHTING ───────────────────────────────────────────────────
-//
-// lib/ai/verify-findings.ts re-checks findings against live evidence and
-// attaches aiVerdict/aiConfidence. Without this, a finding the AI already
-// flagged as a likely false positive counts exactly the same as one it
-// actively confirmed, which defeats the point of running verification.
-//
-//  - No verdict (AI never ran, or hasn't finished -- most scans won't have
-//    100% AI coverage): weight 1, i.e. today's behavior, unchanged.
-//  - "confirmed": corroborated against live evidence -- full weight, and a
-//    touch above 1 since it's been actively backed up rather than merely
-//    unexamined.
-//  - "uncertain": the AI could neither confirm nor rule the finding out.
-//    That's meaningfully different from "the AI thinks this is wrong", so
-//    it gets a much smaller discount than possible_fp.
-//  - "possible_fp": the AI actively suspects this is wrong. Scaled by its
-//    own aiConfidence (60-97, see verify-findings.ts) because the model
-//    itself expresses a gradient here -- a possible_fp called at 90+
-//    confidence is a far stronger signal than one it was only 60% sure of.
-// ════════════════════════════════════════════════════════════════════════════
-
-const AI_CONFIDENCE_MIN = 60;
-const AI_CONFIDENCE_MAX = 97;
-const CONFIRMED_WEIGHT = 1.1;
-const UNCERTAIN_WEIGHT = 0.75;
-const POSSIBLE_FP_WEIGHT_AT_MIN_CONFIDENCE = 0.55;
-const POSSIBLE_FP_WEIGHT_AT_MAX_CONFIDENCE = 0.1;
-
-const clamp = (n: number, min: number, max: number): number =>
-  Math.min(max, Math.max(min, n));
-
-function aiWeight(f: Pick<Finding, "aiVerdict" | "aiConfidence">): number {
-  switch (f.aiVerdict) {
-    case "confirmed":
-      return CONFIRMED_WEIGHT;
-    case "uncertain":
-      return UNCERTAIN_WEIGHT;
-    case "possible_fp": {
-      const confidence = clamp(
-        f.aiConfidence ?? AI_CONFIDENCE_MIN,
-        AI_CONFIDENCE_MIN,
-        AI_CONFIDENCE_MAX,
-      );
-      const t =
-        (confidence - AI_CONFIDENCE_MIN) /
-        (AI_CONFIDENCE_MAX - AI_CONFIDENCE_MIN);
-      return (
-        POSSIBLE_FP_WEIGHT_AT_MIN_CONFIDENCE -
-        t *
-          (POSSIBLE_FP_WEIGHT_AT_MIN_CONFIDENCE -
-            POSSIBLE_FP_WEIGHT_AT_MAX_CONFIDENCE)
-      );
-    }
-    default:
-      // No verdict at all: AI verification never ran on this finding, or
-      // hasn't finished yet. Absence of a verdict must never be treated as
-      // a signal of wrongness -- neutral, full weight.
-      return 1;
-  }
-}
+/** The thresholds getSafetyRating compares against, for /docs/results to print. */
+export const SAFETY_THRESHOLDS = {
+  unsafeCriticalExploitWeight: CONFIG_SAFETY_UNSAFE_CRITICAL_EXPLOIT_WEIGHT,
+  unsafeHighExploitWeight: CONFIG_SAFETY_UNSAFE_HIGH_EXPLOIT_WEIGHT,
+  cautionMediumExploitWeight: CONFIG_SAFETY_CAUTION_MEDIUM_EXPLOIT_WEIGHT,
+  cautionHighHardeningWeight: CONFIG_SAFETY_CAUTION_HIGH_HARDENING_WEIGHT,
+} as const;
 
 // ── TIER 1: Actively Exploitable Vulnerabilities ──────────────────────────
-const exploitablePatterns = [
+export const EXPLOITABLE_TITLE_PATTERNS = [
   "SQL Injection",
   "Command Injection",
   "XXE Vulnerability",
@@ -134,7 +87,7 @@ const exploitablePatterns = [
 ];
 
 // ── TIER 2: Hardening Recommendations ─────────────────────────────────────
-const hardeningPatterns = [
+export const HARDENING_TITLE_PATTERNS = [
   "Missing HSTS",
   "Missing Content Security Policy",
   "Missing X-Frame-Options",
@@ -159,7 +112,7 @@ const hardeningPatterns = [
 ];
 
 // ── TIER 3: Always Informational ──────────────────────────────────────────
-const alwaysInfoPatterns = [
+export const INFORMATIONAL_TITLE_PATTERNS = [
   "Framework-Required",
   "Server Technology",
   "Server Header",
@@ -184,43 +137,23 @@ const alwaysInfoPatterns = [
   "Input.*maxlength",
 ];
 
-function compilePatterns(patterns: string[]): RegExp[] {
-  return patterns.map((p) => {
+/** Case-insensitive regexps for `patterns`, leaving out any that do not compile. */
+export function compilePatterns(patterns: readonly string[]): RegExp[] {
+  return patterns.flatMap((p) => {
     try {
-      return new RegExp(p, "i");
+      return [new RegExp(p, "i")];
     } catch {
-      return null as unknown as RegExp;
+      return [];
     }
   });
 }
 
-const exploitableRegexps = compilePatterns(exploitablePatterns);
-const hardeningRegexps = compilePatterns(hardeningPatterns);
-const alwaysInfoRegexps = compilePatterns(alwaysInfoPatterns);
+const exploitableRegexps = compilePatterns(EXPLOITABLE_TITLE_PATTERNS);
+const hardeningRegexps = compilePatterns(HARDENING_TITLE_PATTERNS);
+const informationalRegexps = compilePatterns(INFORMATIONAL_TITLE_PATTERNS);
 
-const COMPILED = new Map<string[], RegExp[]>([
-  [exploitablePatterns, exploitableRegexps],
-  [hardeningPatterns, hardeningRegexps],
-  [alwaysInfoPatterns, alwaysInfoRegexps],
-]);
-
-const matchesAny = (title: string, patterns: string[]): boolean => {
-  const regexps = COMPILED.get(patterns);
-  if (regexps) {
-    return regexps.some((re, i) =>
-      re
-        ? re.test(title)
-        : title.toLowerCase().includes(patterns[i].toLowerCase()),
-    );
-  }
-  return patterns.some((p) => {
-    try {
-      return new RegExp(p, "i").test(title);
-    } catch {
-      return title.toLowerCase().includes(p.toLowerCase());
-    }
-  });
-};
+const matchesAny = (title: string, regexps: RegExp[]): boolean =>
+  regexps.some((re) => re.test(title));
 
 export function getSafetyRating(findings: Finding[]): SafetyRating {
   const exploitable: Finding[] = [];
@@ -228,11 +161,11 @@ export function getSafetyRating(findings: Finding[]): SafetyRating {
 
   for (const f of findings) {
     if (f.severity === SEVERITY_LEVELS.INFO) continue;
-    if (matchesAny(f.title, alwaysInfoPatterns)) continue;
+    if (matchesAny(f.title, informationalRegexps)) continue;
 
-    if (matchesAny(f.title, exploitablePatterns)) {
+    if (matchesAny(f.title, exploitableRegexps)) {
       exploitable.push(f);
-    } else if (matchesAny(f.title, hardeningPatterns)) {
+    } else if (matchesAny(f.title, hardeningRegexps)) {
       hardening.push(f);
     } else {
       if (f.severity === SEVERITY_LEVELS.CRITICAL) {
@@ -243,60 +176,43 @@ export function getSafetyRating(findings: Finding[]): SafetyRating {
     }
   }
 
-  // Every threshold below is a weighted sum, not a raw count: each finding
-  // contributes aiWeight(f) (1 when it has no AI verdict) instead of a flat
-  // 1. With no AI coverage at all every weight is exactly 1, so every sum
-  // equals the old count and every comparison below fires identically to
-  // before -- this is a pure extension, not a behavior change, for the
-  // common case of partial or missing AI verification.
-  const weightedSum = (arr: Finding[], severity: string): number =>
-    arr
-      .filter((f) => f.severity === severity)
-      .reduce((sum, f) => sum + aiWeight(f), 0);
+  const count = (arr: Finding[], severity: string): number =>
+    arr.filter((f) => f.severity === severity).length;
 
-  // ANY critical exploitable = UNSAFE. Weighted so a single critical finding
-  // the AI has actively flagged as a likely false positive (a possible_fp
-  // verdict at real confidence) can no longer alone dictate the scan's
-  // headline verdict -- while several AI-discounted criticals can still add
-  // up to the same signal as one full-weight one.
+  // ANY critical exploitable = UNSAFE.
   //
   // The four comparison thresholds below are the operator-facing bar of the
   // whole engine and used to be bare literals here (AUDIT-014#magic-07). They
   // now live in lib/config/config-values.ts, which is the documented
   // self-hoster edit point; see the NEVER_CONFIGURABLE entries in
   // lib/config/registry.ts for why they are build-tier rather than
-  // admin-editable. Values are unchanged.
-  const criticalExploitWeight = weightedSum(
-    exploitable,
-    SEVERITY_LEVELS.CRITICAL,
-  );
-  if (criticalExploitWeight >= CONFIG_SAFETY_UNSAFE_CRITICAL_EXPLOIT_WEIGHT)
+  // admin-editable.
+  const criticalExploits = count(exploitable, SEVERITY_LEVELS.CRITICAL);
+  if (criticalExploits >= CONFIG_SAFETY_UNSAFE_CRITICAL_EXPLOIT_WEIGHT)
     return "unsafe";
 
-  // Multiple HIGH exploitable (2+, weighted) = UNSAFE
-  const highExploitWeight = weightedSum(exploitable, SEVERITY_LEVELS.HIGH);
-  if (highExploitWeight >= CONFIG_SAFETY_UNSAFE_HIGH_EXPLOIT_WEIGHT)
-    return "unsafe";
+  // Multiple HIGH exploitable (2+) = UNSAFE
+  const highExploits = count(exploitable, SEVERITY_LEVELS.HIGH);
+  if (highExploits >= CONFIG_SAFETY_UNSAFE_HIGH_EXPLOIT_WEIGHT) return "unsafe";
 
-  // A critical exploitable finding exists but AI verification discounted it
-  // below the "unsafe on its own" bar. Don't let it disappear entirely --
-  // fall back to CAUTION instead of dropping straight to safe.
-  if (criticalExploitWeight > 0) return "caution";
+  // A critical exploitable finding under a raised "unsafe" bar still never
+  // drops straight to safe.
+  if (criticalExploits > 0) return "caution";
 
-  // Single HIGH exploitable (weighted) = CAUTION
-  if (highExploitWeight >= 1) return "caution";
+  // Single HIGH exploitable = CAUTION
+  if (highExploits >= 1) return "caution";
 
-  // Medium exploitable (3+, weighted) = CAUTION
-  const mediumExploitWeight = weightedSum(exploitable, SEVERITY_LEVELS.MEDIUM);
-  if (mediumExploitWeight >= CONFIG_SAFETY_CAUTION_MEDIUM_EXPLOIT_WEIGHT)
+  // Medium exploitable (3+) = CAUTION
+  const mediumExploits = count(exploitable, SEVERITY_LEVELS.MEDIUM);
+  if (mediumExploits >= CONFIG_SAFETY_CAUTION_MEDIUM_EXPLOIT_WEIGHT)
     return "caution";
 
-  // Many high hardening issues (weighted) = CAUTION at most. This is the
-  // threshold to raise on a fleet where a few missing headers are normal.
-  const highHardeningWeight =
-    weightedSum(hardening, SEVERITY_LEVELS.HIGH) +
-    weightedSum(hardening, SEVERITY_LEVELS.CRITICAL);
-  if (highHardeningWeight >= CONFIG_SAFETY_CAUTION_HIGH_HARDENING_WEIGHT)
+  // Many high hardening issues = CAUTION at most. This is the threshold to
+  // raise on a fleet where a few missing headers are normal.
+  const highHardening =
+    count(hardening, SEVERITY_LEVELS.HIGH) +
+    count(hardening, SEVERITY_LEVELS.CRITICAL);
+  if (highHardening >= CONFIG_SAFETY_CAUTION_HIGH_HARDENING_WEIGHT)
     return "caution";
 
   return "safe";
@@ -344,9 +260,8 @@ export function getDangerScore(findings: Finding[]): number {
     const sev = f.severity.toLowerCase();
     const baseWeight = SEVERITY_WEIGHTS[sev] ?? 0.1;
 
-    const isExploitable = matchesAny(f.title, exploitablePatterns);
-    const isHardening =
-      !isExploitable && matchesAny(f.title, hardeningPatterns);
+    const isExploitable = matchesAny(f.title, exploitableRegexps);
+    const isHardening = !isExploitable && matchesAny(f.title, hardeningRegexps);
 
     // Exploitable: full weight. Hardening: 15%. Info/other: 5%.
     let multiplier: number;
@@ -354,10 +269,7 @@ export function getDangerScore(findings: Finding[]): number {
     else if (isHardening) multiplier = 0.15;
     else multiplier = 0.05;
 
-    // Scale by how much AI verification trusts this specific finding.
-    // aiWeight is 1 when there's no verdict, so this is a no-op for the
-    // common partial/no-AI-coverage case.
-    score += baseWeight * multiplier * aiWeight(f);
+    score += baseWeight * multiplier;
   }
 
   return Math.min(tierCap[rating], Math.round(score));
