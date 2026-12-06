@@ -12,6 +12,7 @@ import {
   logAuditAction,
 } from "@/lib/auth/authorization";
 import { STAFF_PERMISSIONS } from "@/lib/auth/permissions-client";
+import { escapeLikePattern } from "@/lib/utils/escape";
 
 // List all teams with stats
 export const GET = withErrorHandling(async (request: Request) => {
@@ -29,7 +30,7 @@ export const GET = withErrorHandling(async (request: Request) => {
 
   const { searchParams } = new URL(request.url);
   const search = searchParams.get("search") || "";
-  const searchEscaped = search.replace(/[\\%_]/g, "\\$&");
+  const searchEscaped = escapeLikePattern(search);
   const { page, limit, offset } = parsePagination(searchParams, {
     defaultLimit: 10,
     maxLimit: 100,

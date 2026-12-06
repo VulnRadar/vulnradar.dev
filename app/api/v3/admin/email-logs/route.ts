@@ -4,6 +4,7 @@ import { requireAdmin, logAction } from "@/lib/auth/authorization";
 import { getClientIp } from "@/lib/api/request-utils";
 import { parsePagination } from "@/lib/api/pagination";
 import { withErrorHandling } from "@/lib/api/api-utils";
+import { escapeLikePattern } from "@/lib/utils/escape";
 import { logError } from "@/lib/logging/log";
 import {
   FAILURE_WINDOW_HOURS,
@@ -136,13 +137,12 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
       // Escape LIKE metacharacters so the search is exact-substring, not a
       // pattern. Without this a literal "_" matches any character and a bare
       // "%" degrades to a full scan of email_logs, one of the highest-volume
-      // tables in the schema. Same one-liner the user and team searches use
-      // (app/api/v3/admin/route.ts, app/api/v3/admin/teams/route.ts).
+      // tables in the schema.
       //
       // error_message and template are searchable because a delivery problem
       // is found by what the relay said ("SpamAssassin") or by which message
       // it was, and neither is in the subject or the recipient.
-      params.push(`%${search.replace(/[\\%_]/g, "\\$&")}%`);
+      params.push(`%${escapeLikePattern(search)}%`);
       const like = `$${params.length} ESCAPE '\\'`;
       conditions.push(
         `(recipient ILIKE ${like} OR subject ILIKE ${like} OR template ILIKE ${like} OR error_message ILIKE ${like})`,

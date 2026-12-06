@@ -5,7 +5,7 @@ import {
   auditActionsIn,
   type AuditCategoryId,
 } from "@/lib/admin/audit-actions";
-import { escapeLikePattern } from "@/lib/history/list-filter";
+import { escapeLikePattern } from "@/lib/utils/escape";
 
 /**
  * The audit log's server-side filters.

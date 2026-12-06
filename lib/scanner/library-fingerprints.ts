@@ -14,6 +14,7 @@
  */
 
 import { compareSemver } from "@/lib/updater/semver";
+import { escapeRegExp } from "@/lib/utils/escape";
 
 export interface LibraryFingerprint {
   name: string;
@@ -165,10 +166,6 @@ const WORDPRESS_CORE_FILES: Readonly<Record<string, RegExp>> = {
 };
 const WORDPRESS_CORE_VERSION =
   /\/wp-includes\/js\/[^?#]*\?(?:[^#]*&)?ver=(\d+\.\d+\.\d+)/i;
-
-function escapeRegExp(s: string): string {
-  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
 
 /**
  * Whether the URL loads the library itself rather than something that sits

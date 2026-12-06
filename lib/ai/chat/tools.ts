@@ -14,6 +14,7 @@ import { publicScanErrorMessage } from "@/lib/api/scan-error-message";
 import { canMakeRequest } from "@/lib/rate-limiting/daily-limits";
 import { SEVERITY_ORDER } from "@/lib/config/client-constants";
 import { ROUTES } from "@/lib/config/constants";
+import { escapeLikePattern } from "@/lib/utils/escape";
 import type { Vulnerability } from "@/lib/scanner/types";
 
 /**
@@ -180,7 +181,8 @@ export async function listMyScans(
   opts: { limit?: number; urlContains?: string } = {},
 ) {
   const limit = Math.min(Math.max(opts.limit ?? 10, 1), 25);
-  const filter = opts.urlContains?.trim().slice(0, 200) || null;
+  const contains = opts.urlContains?.trim().slice(0, 200);
+  const filter = contains ? `%${escapeLikePattern(contains)}%` : null;
   const res = await pool.query<{
     public_id: string;
     url: string;
@@ -195,7 +197,7 @@ export async function listMyScans(
             findings_count, scanned_at
        FROM scan_history
       WHERE user_id = $1
-        AND ($2::text IS NULL OR url ILIKE '%' || $2 || '%')
+        AND ($2::text IS NULL OR url ILIKE $2 ESCAPE '\\')
       ORDER BY scanned_at DESC
       LIMIT $3`,
     [userId, filter, limit],

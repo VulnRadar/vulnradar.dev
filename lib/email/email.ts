@@ -49,6 +49,7 @@ import { logError } from "@/lib/logging/log";
 import { safeDisplayName } from "@/lib/email/safe-name";
 import { SECURITY_ACK_HOURS } from "@/lib/security/response-times";
 import { pluralize } from "@/lib/ui/plural";
+import { escapeRegExp } from "@/lib/utils/escape";
 import type { NotificationColumn } from "@/lib/notifications/columns";
 
 // SMTP CREDENTIALS
@@ -681,10 +682,6 @@ async function logEmailAttempt(params: {
       status: params.status,
     });
   }
-}
-
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
 /**

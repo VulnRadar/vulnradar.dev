@@ -2,7 +2,7 @@ import pool from "@/lib/database/db";
 import { PLANS } from "@/lib/billing/catalog";
 import { STAFF_ROLE_HIERARCHY } from "@/lib/config/client-constants";
 import { staffRolesByRank } from "@/lib/admin/staff-roles";
-import { escapeLikePattern } from "@/lib/history/list-filter";
+import { escapeLikePattern } from "@/lib/utils/escape";
 
 /**
  * The admin user list's filters, sort and page query.

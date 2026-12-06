@@ -1,5 +1,5 @@
 import pool from "@/lib/database/db";
-import { escapeLikePattern } from "@/lib/history/list-filter";
+import { escapeLikePattern } from "@/lib/utils/escape";
 import {
   OPEN_TICKET_STATUSES,
   TICKET_STATUSES,
