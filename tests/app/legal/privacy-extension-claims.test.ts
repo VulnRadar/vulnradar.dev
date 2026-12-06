@@ -33,7 +33,7 @@ describe("privacy policy claims about the browser extension", () => {
       expect(text, category).toContain(`<strong>${category}</strong>`);
     }
     expect(EXTENSION_FACTS.autoScanSkipsSearchEngines).toBe(true);
-    expect(text).toContain("Auto-scan skips the major search engines");
+    expect(text).toContain("skips the major search engines");
   });
 
   it("does not claim page titles are sent", () => {
