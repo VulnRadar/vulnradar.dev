@@ -6,10 +6,48 @@ import {
   ChevronsLeft,
   ChevronsRight,
 } from "lucide-react";
+import { useId, type ReactNode } from "react";
 import { cn } from "@/lib/ui/utils";
 import { toggles } from "@/lib/ui/animations";
 
 const PAGE_SIZE_OPTIONS = [10, 25, 50, 100];
+
+/**
+ * One of the four arrows. Disabled is aria-disabled plus a no-op guard rather
+ * than the `disabled` attribute: a disabled button drops out of the tab order,
+ * so a keyboard user who activated "Next page" onto the last page had the
+ * focused button vanish from under them and landed on <body>.
+ */
+export function PageArrowButton({
+  disabled,
+  onActivate,
+  label,
+  children,
+}: {
+  disabled: boolean;
+  onActivate: () => void;
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      className={cn(
+        "h-11 w-11 sm:h-8 sm:w-8 rounded-md flex items-center justify-center border border-border/40 transition-colors duration-150 ease-out",
+        disabled
+          ? "text-muted-foreground/30 cursor-not-allowed bg-muted/10"
+          : "text-muted-foreground hover:text-foreground hover:bg-muted/50 hover:border-border/60",
+      )}
+      aria-disabled={disabled}
+      onClick={() => {
+        if (!disabled) onActivate();
+      }}
+      aria-label={label}
+    >
+      {children}
+    </button>
+  );
+}
 
 interface PaginationControlProps {
   currentPage: number;
@@ -35,6 +73,7 @@ export function PaginationControl({
 }: PaginationControlProps) {
   const showSizeSelector =
     pageSize !== undefined && onPageSizeChange !== undefined;
+  const sizeLabelId = useId();
 
   function getVisiblePages() {
     const pages: (number | "ellipsis")[] = [];
@@ -54,13 +93,13 @@ export function PaginationControl({
 
   const visiblePages = getVisiblePages();
 
-  // "Showing X–Y of Z" label
+  // "Showing X to Y of Z" label
   const rangeLabel = (() => {
     if (totalItems === undefined || pageSize === undefined)
       return `Page ${currentPage} of ${totalPages}`;
     const from = (currentPage - 1) * pageSize + 1;
     const to = Math.min(currentPage * pageSize, totalItems);
-    return `${from}–${to} of ${totalItems}`;
+    return `${from} to ${to} of ${totalItems}`;
   })();
 
   // Hide the whole thing only when there isn't enough content for even the
@@ -78,22 +117,37 @@ export function PaginationControl({
   if (nothingToPage) return null;
 
   return (
-    <div
+    <nav
+      aria-label="Pagination"
       className={cn(
         "flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3",
         className,
       )}
     >
+      {/* Announces the range after every page or size change. The visible copy
+          beside the size buttons is aria-hidden so it is not read twice. */}
+      <span role="status" className="sr-only">
+        {rangeLabel}
+      </span>
       {/* Left: per-page selector */}
       {showSizeSelector && (
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-muted-foreground font-medium uppercase tracking-wider">
+          <span
+            id={sizeLabelId}
+            className="text-[11px] text-muted-foreground font-medium uppercase tracking-wider"
+          >
             Show
           </span>
-          <div className="flex items-center rounded-lg border border-border/40 bg-muted/20 p-0.5">
+          <div
+            role="group"
+            aria-labelledby={sizeLabelId}
+            className="flex items-center rounded-lg border border-border/40 bg-muted/20 p-0.5"
+          >
             {PAGE_SIZE_OPTIONS.map((size) => (
               <button
                 key={size}
+                type="button"
+                aria-label={`Show ${size} per page`}
                 onClick={() => {
                   if (size !== pageSize) onPageSizeChange(size);
                 }}
@@ -112,7 +166,10 @@ export function PaginationControl({
               </button>
             ))}
           </div>
-          <span className="text-[11px] text-muted-foreground">
+          <span
+            aria-hidden="true"
+            className="text-[11px] text-muted-foreground"
+          >
             {rangeLabel}
           </span>
         </div>
@@ -130,35 +187,20 @@ export function PaginationControl({
           row already wraps, so the extra height costs nothing but space. */}
       {totalPages > 1 && (
         <div className="flex flex-wrap items-center justify-center gap-1">
-          {/* First page */}
-          <button
-            className={cn(
-              "h-11 w-11 sm:h-8 sm:w-8 rounded-md flex items-center justify-center border border-border/40 transition-colors duration-150 ease-out",
-              currentPage <= 1
-                ? "text-muted-foreground/30 cursor-not-allowed bg-muted/10"
-                : "text-muted-foreground hover:text-foreground hover:bg-muted/50 hover:border-border/60",
-            )}
+          <PageArrowButton
             disabled={currentPage <= 1}
-            onClick={() => onPageChange(1)}
-            aria-label="First page"
+            onActivate={() => onPageChange(1)}
+            label="First page"
           >
             <ChevronsLeft className="h-4 w-4" />
-          </button>
-
-          {/* Previous page */}
-          <button
-            className={cn(
-              "h-11 w-11 sm:h-8 sm:w-8 rounded-md flex items-center justify-center border border-border/40 transition-colors duration-150 ease-out",
-              currentPage <= 1
-                ? "text-muted-foreground/30 cursor-not-allowed bg-muted/10"
-                : "text-muted-foreground hover:text-foreground hover:bg-muted/50 hover:border-border/60",
-            )}
+          </PageArrowButton>
+          <PageArrowButton
             disabled={currentPage <= 1}
-            onClick={() => onPageChange(currentPage - 1)}
-            aria-label="Previous page"
+            onActivate={() => onPageChange(currentPage - 1)}
+            label="Previous page"
           >
             <ChevronLeft className="h-4 w-4" />
-          </button>
+          </PageArrowButton>
 
           {/* Page numbers */}
           <div className="flex items-center gap-0.5 mx-1">
@@ -173,6 +215,7 @@ export function PaginationControl({
               ) : (
                 <button
                   key={p}
+                  type="button"
                   className={cn(
                     "h-11 min-w-11 sm:h-8 sm:min-w-8 px-2 rounded-md text-xs font-medium",
                     toggles.control,
@@ -190,38 +233,23 @@ export function PaginationControl({
             )}
           </div>
 
-          {/* Next page */}
-          <button
-            className={cn(
-              "h-11 w-11 sm:h-8 sm:w-8 rounded-md flex items-center justify-center border border-border/40 transition-colors duration-150 ease-out",
-              currentPage >= totalPages
-                ? "text-muted-foreground/30 cursor-not-allowed bg-muted/10"
-                : "text-muted-foreground hover:text-foreground hover:bg-muted/50 hover:border-border/60",
-            )}
+          <PageArrowButton
             disabled={currentPage >= totalPages}
-            onClick={() => onPageChange(currentPage + 1)}
-            aria-label="Next page"
+            onActivate={() => onPageChange(currentPage + 1)}
+            label="Next page"
           >
             <ChevronRight className="h-4 w-4" />
-          </button>
-
-          {/* Last page */}
-          <button
-            className={cn(
-              "h-11 w-11 sm:h-8 sm:w-8 rounded-md flex items-center justify-center border border-border/40 transition-colors duration-150 ease-out",
-              currentPage >= totalPages
-                ? "text-muted-foreground/30 cursor-not-allowed bg-muted/10"
-                : "text-muted-foreground hover:text-foreground hover:bg-muted/50 hover:border-border/60",
-            )}
+          </PageArrowButton>
+          <PageArrowButton
             disabled={currentPage >= totalPages}
-            onClick={() => onPageChange(totalPages)}
-            aria-label="Last page"
+            onActivate={() => onPageChange(totalPages)}
+            label="Last page"
           >
             <ChevronsRight className="h-4 w-4" />
-          </button>
+          </PageArrowButton>
         </div>
       )}
-    </div>
+    </nav>
   );
 }
 

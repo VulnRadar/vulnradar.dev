@@ -1,12 +1,14 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Check, Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { APP_URL, ROUTES } from "@/lib/config/client-constants";
 import { EXACT_CHECK_COUNT } from "@/lib/config/check-stats.generated";
-import { copyToClipboard } from "@/lib/ui/clipboard";
+import {
+  CopiedAnnouncement,
+  useCopyFeedback,
+} from "@/components/shared/copy-feedback";
 import { BULK_URLS_FREE, BULK_URLS_TOP } from "./plan-facts";
 
 const API_BASE = APP_URL.replace(/\/$/, "");
@@ -45,7 +47,7 @@ function responseSample(checksRun: number) {
 }
 
 function CodeBlock({ code, label }: { code: string; label: string }) {
-  const [copied, setCopied] = useState(false);
+  const { copied, copy } = useCopyFeedback();
 
   return (
     <div className="rounded-xl border border-border/60 bg-muted/40 overflow-hidden min-w-0">
@@ -54,15 +56,8 @@ function CodeBlock({ code, label }: { code: string; label: string }) {
         <Button
           variant="ghost"
           size="sm"
-          aria-label={
-            copied ? `${label} snippet copied` : `Copy ${label} snippet`
-          }
-          onClick={async () => {
-            if (await copyToClipboard(code)) {
-              setCopied(true);
-              setTimeout(() => setCopied(false), 1800);
-            }
-          }}
+          aria-label={`Copy ${label} snippet`}
+          onClick={() => void copy(code)}
           className="h-7 px-2 gap-1.5 text-xs text-muted-foreground hover:text-foreground"
         >
           {copied ? (
@@ -74,6 +69,7 @@ function CodeBlock({ code, label }: { code: string; label: string }) {
             {copied ? "Copied" : "Copy"}
           </span>
         </Button>
+        <CopiedAnnouncement copied={copied} noun={`${label} snippet`} />
       </div>
       <pre className="p-4 overflow-x-auto text-xs leading-6 font-mono text-foreground/90">
         <code>{code}</code>

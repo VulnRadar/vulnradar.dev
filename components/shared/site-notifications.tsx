@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { usePathname } from "next/navigation";
 import {
   X,
@@ -73,6 +73,96 @@ function dismissNotification(
   durationHours?: number | null,
 ): void {
   setCookie(`dismissed_${cookieId}`, "1", durationHours);
+}
+
+/** How long a toast stays up when nothing is holding it. */
+const TOAST_MS = 6000;
+/** A toast carrying an action link gets time to be read, reached and used. */
+const TOAST_WITH_ACTION_MS = 20000;
+
+export function toastDuration(
+  n: Pick<Notification, "action_url" | "action_url_2">,
+): number {
+  return n.action_url || n.action_url_2 ? TOAST_WITH_ACTION_MS : TOAST_MS;
+}
+
+export interface ToastTimer {
+  /** Hold the countdown. It stays held until every reason has resumed. */
+  pause: (reason: string) => void;
+  resume: (reason: string) => void;
+  stop: () => void;
+}
+
+/**
+ * The toast's one timer, kept out of React so a re-render cannot restart it.
+ *
+ * The expiry callback sits in a box the caller owns, read when the timer
+ * fires: the parent can hand a new function every render and the countdown
+ * neither notices nor restarts. Pausing keeps the time already spent, so a
+ * toast hovered at 2 s of 6 resumes with 4 s, not 6.
+ */
+export function startToastTimer(
+  durationMs: number,
+  onExpire: { current: () => void },
+): ToastTimer {
+  let remaining = durationMs;
+  let startedAt = Date.now();
+  let done = false;
+  const held = new Set<string>();
+  const fire = () => {
+    done = true;
+    onExpire.current();
+  };
+  let timer = setTimeout(fire, remaining);
+  return {
+    pause(reason) {
+      if (done) return;
+      if (held.size === 0) {
+        clearTimeout(timer);
+        remaining -= Date.now() - startedAt;
+      }
+      held.add(reason);
+    },
+    resume(reason) {
+      if (done || !held.delete(reason) || held.size > 0) return;
+      startedAt = Date.now();
+      timer = setTimeout(fire, Math.max(0, remaining));
+    },
+    stop() {
+      done = true;
+      clearTimeout(timer);
+    },
+  };
+}
+
+/**
+ * A non-dismissible toast is a notice the admin wants kept: it gets no timer.
+ * The close button is still there, so it is never stuck on screen.
+ */
+export function scheduleToastExpiry(
+  n: Pick<Notification, "is_dismissible" | "action_url" | "action_url_2">,
+  onExpire: { current: () => void },
+): ToastTimer | null {
+  return n.is_dismissible ? startToastTimer(toastDuration(n), onExpire) : null;
+}
+
+/**
+ * The two ways a toast goes away. Running out of time only hides it for this
+ * page view; recording a dismissal for 30 days is something a person does, by
+ * pressing the X. Recording it on expiry meant anyone who looked away for six
+ * seconds never saw the notice again.
+ */
+export function toastClosers(
+  n: Pick<Notification, "cookie_id" | "dismiss_duration_hours">,
+  finish: () => void,
+) {
+  return {
+    expire: finish,
+    close: () => {
+      dismissNotification(n.cookie_id, n.dismiss_duration_hours);
+      finish();
+    },
+  };
 }
 
 // Design tokens matching site aesthetic - uses CSS variables for theme consistency
@@ -384,68 +474,69 @@ export function SiteToast({
     isNotificationDismissed(notification.cookie_id),
   );
   const [exiting, setExiting] = useState(false);
-  const [progress, setProgress] = useState(100);
   const config = variantConfig[notification.variant];
   const Icon = config.icon;
 
-  const handleDismiss = useCallback(() => {
+  const finish = useCallback(() => {
     setExiting(true);
     setTimeout(() => {
-      dismissNotification(
-        notification.cookie_id,
-        notification.dismiss_duration_hours,
-      );
       setDismissed(true);
       onDismiss();
     }, 150);
-  }, [notification.cookie_id, notification.dismiss_duration_hours, onDismiss]);
+  }, [onDismiss]);
+  const closers = toastClosers(notification, finish);
 
-  // Auto-dismiss with progress bar.
-  //
-  // Not gated on is_dismissible, which it used to be. That flag decides
-  // whether closing writes a cookie that keeps the notice away on later
-  // visits; it was never meant to decide whether a toast in the corner of the
-  // screen ever goes away. Gated, a non-dismissible toast had no timer AND no
-  // close button, so it was permanent furniture on every page for the rest of
-  // the session. It reappears on the next visit either way, which is what the
-  // flag is for.
+  // The timer depends on the notification alone. What it calls sits in a box
+  // refreshed after each render, so a parent re-render (which hands this
+  // component a new onDismiss every time) never restarts the countdown.
+  const expireRef = useRef(closers.expire);
   useEffect(() => {
-    const duration = 6000;
-    const interval = 50;
-    const decrement = (interval / duration) * 100;
-
-    const progressTimer = setInterval(() => {
-      setProgress((prev) => Math.max(0, prev - decrement));
-    }, interval);
-
-    const dismissTimer = setTimeout(handleDismiss, duration);
-
-    return () => {
-      clearInterval(progressTimer);
-      clearTimeout(dismissTimer);
-    };
-  }, [notification.is_dismissible, handleDismiss]);
+    expireRef.current = closers.expire;
+  });
+  const timerRef = useRef<ToastTimer | null>(null);
+  const { id, is_dismissible, action_url, action_url_2 } = notification;
+  useEffect(() => {
+    const timer = scheduleToastExpiry(
+      { is_dismissible, action_url, action_url_2 },
+      expireRef,
+    );
+    timerRef.current = timer;
+    return () => timer?.stop();
+    // Keyed by the id on purpose: a different id is a different toast, and
+    // nothing else may restart the countdown.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
 
   if (dismissed) return null;
 
   return (
     <div
       className={cn(
-        "pointer-events-auto w-full max-w-[calc(100vw-2rem)] sm:max-w-sm rounded-lg border border-border bg-card shadow-lg overflow-hidden transition-all duration-150",
+        "toast-card pointer-events-auto w-full max-w-[calc(100vw-2rem)] sm:max-w-sm rounded-lg border border-border bg-card shadow-lg overflow-hidden transition-all duration-150",
         exiting
           ? "opacity-0 translate-x-4 scale-95"
           : "opacity-100 translate-x-0 scale-100",
       )}
+      onMouseEnter={() => timerRef.current?.pause("hover")}
+      onMouseLeave={() => timerRef.current?.resume("hover")}
+      onFocus={() => timerRef.current?.pause("focus")}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+          timerRef.current?.resume("focus");
+        }
+      }}
     >
-      {/* Progress bar */}
-      {notification.is_dismissible && (
-        <div className="h-0.5 bg-muted">
+      {/* Countdown bar: drawn by CSS and paused by the same hover and focus
+          that pause the timer (.toast-countdown in app/globals.css). */}
+      {is_dismissible && (
+        <div className="h-0.5 bg-muted" aria-hidden="true">
           <div
-            className={cn(
-              "h-full transition-all duration-100 ease-linear",
-              config.progressBar,
-            )}
-            style={{ width: `${progress}%` }}
+            className={cn("h-full toast-countdown", config.progressBar)}
+            style={
+              {
+                "--toast-ms": `${toastDuration(notification)}ms`,
+              } as React.CSSProperties
+            }
           />
         </div>
       )}
@@ -514,7 +605,7 @@ export function SiteToast({
               clear something covering the corner of the page they are on. */}
           {
             <button
-              onClick={handleDismiss}
+              onClick={closers.close}
               // a11y (SC 2.5.8): p-1 around a 14px icon is a 22x22 target.
               // The modal's close button above uses a 16px icon and lands
               // exactly on 24; this one did not, so it gets an explicit box.
@@ -549,7 +640,13 @@ export function SiteNotifications({
   );
   const banners = onThisPage.filter((n) => n.type === "banner");
   const modals = onThisPage.filter((n) => n.type === "modal");
-  const toasts = onThisPage.filter((n) => n.type === "toast");
+  // A toast that timed out wrote no dismissal cookie, so without this set it
+  // would be seeded straight back into the empty queue. It lasts for this page
+  // view and returns on the next load, which is the point of not recording it.
+  const [goneToasts, setGoneToasts] = useState<ReadonlySet<number>>(new Set());
+  const toasts = onThisPage.filter(
+    (n) => n.type === "toast" && !goneToasts.has(n.id),
+  );
 
   // The scanner app header (components/scanner/header.tsx) is
   // `position: fixed`, so it always paints at viewport top regardless of
@@ -613,9 +710,13 @@ export function SiteNotifications({
     }
   }, [toasts, toastQueue.length]);
 
-  const removeToast = useCallback((id: number) => {
-    setToastQueue((prev) => prev.filter((t) => t.id !== id));
-  }, []);
+  const removeToast = useCallback(
+    (id: number) => {
+      setGoneToasts((prev) => new Set(prev).add(id));
+      setToastQueue((prev) => prev.filter((t) => t.id !== id));
+    },
+    [setGoneToasts],
+  );
 
   return (
     <>

@@ -39,7 +39,7 @@ export function CopyButton({
       <button
         type="button"
         onClick={() => void copy(stripShellPrompt(text))}
-        aria-label={copied ? `Copied ${label}` : `Copy ${label}`}
+        aria-label={`Copy ${label}`}
         className={cn(
           captionButton,
           copied && "text-primary border-primary/40",
