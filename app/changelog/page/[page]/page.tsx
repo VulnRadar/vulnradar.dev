@@ -29,6 +29,7 @@ export default async function ChangelogNumberedPage({ params }: Props) {
     <PublicPageShell maxWidth="max-w-6xl" padding="py-8 sm:py-10">
       <BreadcrumbStructuredData
         items={[
+          { name: "Home", path: "/" },
           { name: "Changelog", path: "/changelog" },
           { name: `Page ${page}`, path: changelogPageHref(page) },
         ]}
