@@ -33,7 +33,11 @@ export interface GithubScanOutcome {
   scanHistoryId: number | null;
   ref: string;
   filesScanned: number;
+  /** Files that passed the filters but did not fit the scan's size caps. */
   filesSkippedByCaps: number;
+  /** GitHub listed only part of the repo's tree, so some files were never
+   *  seen. False from a server that predates the field. */
+  treeTruncated: boolean;
   aiTokensUsed: number;
   aiReviewSkipped: boolean;
   /** AI is switched off in the account's settings, so no file was sent to a

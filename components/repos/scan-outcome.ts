@@ -15,6 +15,7 @@ export function parseGithubScanResponse(
     ref,
     filesScanned,
     filesSkippedByCaps,
+    treeTruncated,
     aiTokensUsed,
     aiReviewSkipped,
     aiReviewDisabled,
@@ -29,7 +30,12 @@ export function parseGithubScanResponse(
     scanHistoryId: typeof scanHistoryId === "number" ? scanHistoryId : null,
     ref: typeof ref === "string" ? ref : "",
     filesScanned: Number(filesScanned) || 0,
-    filesSkippedByCaps: Number(filesSkippedByCaps) || 0,
+    // A number only: 3.9.x sent a boolean here, which Number() reads as 1.
+    filesSkippedByCaps:
+      typeof filesSkippedByCaps === "number" && filesSkippedByCaps > 0
+        ? filesSkippedByCaps
+        : 0,
+    treeTruncated: treeTruncated === true,
     aiTokensUsed: Number(aiTokensUsed) || 0,
     aiReviewSkipped: aiReviewSkipped === true,
     aiReviewDisabled: aiReviewDisabled === true,

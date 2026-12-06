@@ -148,9 +148,12 @@ export default function GithubScanningPage() {
             are skipped, as are binary-looking extensions (images, fonts,
             archives, compiled artifacts) and, deliberately,{" "}
             <InlineCode>.lock</InlineCode> and <InlineCode>.map</InlineCode>{" "}
-            files. Anything not recognized as binary is fetched and only then
-            size-checked, so an unusual-but-valid text extension is not silently
-            dropped.
+            files and the lockfiles <InlineCode>package-lock.json</InlineCode>,{" "}
+            <InlineCode>pnpm-lock.yaml</InlineCode> and{" "}
+            <InlineCode>npm-shrinkwrap.json</InlineCode>. A monorepo&apos;s{" "}
+            <InlineCode>packages/</InlineCode> directory is reviewed. Anything
+            not recognized as binary is fetched and only then size-checked, so
+            an unusual-but-valid text extension is not silently dropped.
           </p>
           <p className="max-w-[68ch] text-sm text-muted-foreground">
             Three caps bound cost and abuse. They are runtime settings an admin
@@ -182,9 +185,12 @@ export default function GithubScanningPage() {
             ]}
           />
           <p className="max-w-[68ch] text-sm text-muted-foreground">
-            When a cap cuts the list short, the scan still runs on what fit and
-            the response reports{" "}
-            <InlineCode>filesSkippedByCaps: true</InlineCode>.
+            When a cap cuts the list short, the scan still runs on what fit and{" "}
+            <InlineCode>filesSkippedByCaps</InlineCode> counts the files left
+            out. <InlineCode>filesSkippedByRules</InlineCode> counts the ones
+            the directory, lockfile and extension rules dropped, and{" "}
+            <InlineCode>treeTruncated</InlineCode> is true when GitHub listed
+            only part of the repo, so files past that point were never seen.
           </p>
         </DocsSubSection>
 
@@ -309,8 +315,10 @@ export default function GithubScanningPage() {
             keep visible.
           </li>
           <li>
-            Press <strong>Scan</strong> on a repo. A scan started here always
-            reads the default branch. To scan a branch, tag or commit SHA, send{" "}
+            Press <strong>Scan</strong> on a repo to scan its default branch. To
+            scan a branch, tag or commit SHA, open the repo and type it in the{" "}
+            <strong>Ref</strong> field beside <strong>Rescan</strong>; the
+            result says which ref it read. Through the API, send{" "}
             <InlineCode>ref</InlineCode> to{" "}
             <a
               href="#post-scan-github"
@@ -433,8 +441,9 @@ export default function GithubScanningPage() {
           In the app, open a saved URL scan, choose{" "}
           <strong>File as GitHub issue</strong> from its actions menu, enter the
           repo and press <strong>Create issue</strong>. The menu item appears
-          once GitHub is connected. Repo scans have their own page without that
-          menu, so filing one goes through the endpoint.
+          once GitHub is connected. A repo scan has the same{" "}
+          <strong>File as GitHub issue</strong> button above its findings on the
+          repo&apos;s page, with the scanned repo filled in.
         </p>
         <p className="max-w-[68ch] text-sm text-muted-foreground">
           <InlineCode>POST /api/v3/scan/github-issue</InlineCode> pushes a
@@ -551,7 +560,9 @@ export default function GithubScanningPage() {
   "scanHistoryId": 1234,
   "ref": "main",
   "filesScanned": 128,
-  "filesSkippedByCaps": false,
+  "filesSkippedByCaps": 2,
+  "filesSkippedByRules": 41,
+  "treeTruncated": false,
   "aiTokensUsed": 41200,
   "aiReviewSkipped": false,
   "aiReviewDisabled": false,
@@ -577,15 +588,29 @@ export default function GithubScanningPage() {
               {
                 code: 400,
                 description:
-                  "No connection, bad repo name, or no scannable files",
+                  "No connection, an expired GitHub connection (reconnect it), a bad repo name or ref, or no scannable files",
               },
               { code: 401, description: "Unauthorized" },
+              {
+                code: 404,
+                description:
+                  "The repository does not exist or your GitHub connection cannot access it",
+              },
+              {
+                code: 422,
+                description:
+                  "The repository is empty, or the ref names no branch, tag or commit in it",
+              },
               {
                 code: 403,
                 description:
                   "The free plan's trial is used and the GitHub review credits left do not cover one AI batch, or, on the free plan, no file in the repo fits one AI batch under the per-run ceiling, or AI is switched off on the free plan",
               },
-              { code: 429, description: "Too many requests" },
+              {
+                code: 429,
+                description:
+                  "Too many requests, or GitHub's rate limit for your account is used up (Retry-After says how long to wait)",
+              },
             ]}
           />
 

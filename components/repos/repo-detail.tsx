@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/shared/empty-state";
 import { InlineAlert } from "@/components/shared/inline-alert";
@@ -24,6 +26,7 @@ import { formatDateTime } from "@/lib/ui/format-date";
 import type { GithubRepo, GithubScanOutcome } from "./types";
 import { GithubIcon } from "./github-icon";
 import { createLatestRequest } from "./latest-request";
+import { FileRepoIssueDialog } from "./file-issue-dialog";
 import {
   aiReviewNotice,
   historyAiReviewNotice,
@@ -73,7 +76,11 @@ interface RepoScanRow {
 interface RepoDetailProps {
   repo: GithubRepo;
   onBack: () => void;
-  onScan: (repoFullName: string) => Promise<GithubScanOutcome | null>;
+  /** `ref` is a branch, tag or commit; undefined scans the default branch. */
+  onScan: (
+    repoFullName: string,
+    ref?: string,
+  ) => Promise<GithubScanOutcome | null>;
   scanning: boolean;
 }
 
@@ -92,6 +99,8 @@ export function RepoDetail({
   scanning,
 }: RepoDetailProps) {
   const [scans, setScans] = useState<RepoScanRow[] | null>(null);
+  const [scanRef, setScanRef] = useState("");
+  const [filingIssue, setFilingIssue] = useState(false);
   const [loadingScans, setLoadingScans] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -192,7 +201,7 @@ export function RepoDetail({
   };
 
   const handleScanClick = async () => {
-    const outcome = await onScan(repo.fullName);
+    const outcome = await onScan(repo.fullName, scanRef.trim() || undefined);
     if (!outcome) return;
     // The fresh result takes the pane; a timeline row still loading must not
     // land on top of it.
@@ -294,26 +303,56 @@ export function RepoDetail({
             {repo.fullName}
           </h1>
         )}
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={handleScanClick}
-          disabled={scanning}
-          className="gap-1.5 shrink-0"
+        {/* A form, so Enter in the ref field starts the scan; its own line on a
+            phone, so the repo name keeps the first. Empty means the
+            default branch (owner decision D26). */}
+        <form
+          className="flex w-full items-center gap-2 sm:w-auto sm:shrink-0"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!scanning) handleScanClick();
+          }}
         >
-          {scanning ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-          ) : (
-            <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-          )}
-          {/* This sits outside the loadingScans branch below, so `scans` is
+          <Label
+            htmlFor="repo-scan-ref"
+            className="text-xs font-normal text-muted-foreground"
+          >
+            Ref
+          </Label>
+          <Input
+            id="repo-scan-ref"
+            value={scanRef}
+            onChange={(e) => setScanRef(e.target.value)}
+            placeholder="Default branch"
+            maxLength={255}
+            autoComplete="off"
+            spellCheck={false}
+            className="h-9 min-w-0 flex-1 sm:w-44 sm:flex-none"
+          />
+          <Button
+            type="submit"
+            size="sm"
+            variant="outline"
+            disabled={scanning}
+            className="gap-1.5 shrink-0"
+          >
+            {scanning ? (
+              <Loader2
+                className="h-3.5 w-3.5 animate-spin"
+                aria-hidden="true"
+              />
+            ) : (
+              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
+            {/* This sits outside the loadingScans branch below, so `scans` is
               still null while the timeline skeleton is up. The old
               `scans && scans.length > 0 ? "Rescan" : "Scan"` collapsed that
               null into "Scan", labelling a repo with a year of history as
               never scanned until the fetch landed. "Run scan" is the label
               for a history we have not read yet, and claims neither. */}
-          {scans === null ? "Run scan" : scans.length > 0 ? "Rescan" : "Scan"}
-        </Button>
+            {scans === null ? "Run scan" : scans.length > 0 ? "Rescan" : "Scan"}
+          </Button>
+        </form>
       </div>
 
       {selectedScanId !== null ? (
@@ -346,6 +385,20 @@ export function RepoDetail({
                     ))}
                   </InlineAlert>
                 )}
+                {/* The same action a saved URL scan has in its menu (owner
+                    decision D27). This page only renders for a connected
+                    account, so it needs no connection check of its own. */}
+                <div className="flex justify-end">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setFilingIssue(true)}
+                    className="gap-1.5"
+                  >
+                    <GithubIcon className="h-3.5 w-3.5" />
+                    File as GitHub issue
+                  </Button>
+                </div>
                 <ScanSummary result={scanDetail} hideHeader />
                 {scanDetail.findings.length > 0 ? (
                   <ResultsList
@@ -435,6 +488,14 @@ export function RepoDetail({
             </button>
           ))}
         </div>
+      )}
+
+      {filingIssue && selectedScanId !== null && (
+        <FileRepoIssueDialog
+          onOpenChange={(open) => !open && setFilingIssue(false)}
+          scanId={selectedScanId}
+          defaultRepo={repo.fullName}
+        />
       )}
     </div>
   );

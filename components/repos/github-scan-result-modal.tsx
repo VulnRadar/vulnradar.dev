@@ -28,6 +28,11 @@ import type { Severity } from "@/lib/scanner/types";
 import { aiReviewNotice, aiReviewStatValue } from "./scan-outcome";
 import type { GithubScanOutcome } from "./types";
 
+/** A full commit SHA is shown the way GitHub shows it, seven characters. */
+function shortRef(ref: string): string {
+  return /^[0-9a-f]{40}$/i.test(ref) ? ref.slice(0, 7) : ref;
+}
+
 interface GithubScanResultModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -206,8 +211,8 @@ export function GithubScanResultModal({
                   tone="muted"
                 />
                 <Stat
-                  label="Branch"
-                  value={outcome.ref || "default"}
+                  label="Ref"
+                  value={shortRef(outcome.ref) || "default"}
                   icon={GitBranch}
                   tone="muted"
                 />
@@ -226,6 +231,12 @@ export function GithubScanResultModal({
                 <p className="border-t border-border px-6 py-3 text-xs text-muted-foreground">
                   {pluralize(outcome.filesSkippedByCaps, "file")} skipped to
                   stay within the scan size limit.
+                </p>
+              )}
+              {outcome.treeTruncated && (
+                <p className="border-t border-border px-6 py-3 text-xs text-muted-foreground">
+                  GitHub listed only part of this repository&apos;s files, so
+                  the files past that point were not scanned.
                 </p>
               )}
             </DialogBody>

@@ -221,7 +221,10 @@ export default function ReposPage() {
   };
 
   const handleScan = useCallback(
-    async (repoFullName: string): Promise<GithubScanOutcome | null> => {
+    async (
+      repoFullName: string,
+      ref?: string,
+    ): Promise<GithubScanOutcome | null> => {
       const controller = new AbortController();
       scanAbortRef.current = controller;
       setScanningRepo(repoFullName);
@@ -232,7 +235,8 @@ export default function ReposPage() {
         const res = await fetch(API.SCAN_GITHUB, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ repoFullName }),
+          // No ref means the default branch, resolved on the server.
+          body: JSON.stringify(ref ? { repoFullName, ref } : { repoFullName }),
           signal: controller.signal,
         });
         const data = await res.json();
@@ -453,8 +457,8 @@ export default function ReposPage() {
 
           {/* A concrete example of what a review turns up, so "AI review"
                 isn't just a claim in a sentence. */}
-          <div className="rounded-xl border border-border/60 bg-muted/30 overflow-hidden">
-            <div className="flex items-center gap-2 border-b border-border/60 bg-muted/50 px-3.5 py-2">
+          <div className="rounded-xl border border-border bg-card overflow-hidden">
+            <div className="flex items-center gap-2 border-b border-border bg-muted/50 px-3.5 py-2">
               <span className="h-2.5 w-2.5 rounded-full bg-destructive/60" />
               <span className="h-2.5 w-2.5 rounded-full bg-[hsl(var(--severity-medium))]/60" />
               <span className="h-2.5 w-2.5 rounded-full bg-[hsl(var(--success))]/60" />
@@ -490,7 +494,7 @@ export default function ReposPage() {
                 </span>
               </code>
             </pre>
-            <div className="flex items-start gap-2 border-t border-border/60 px-4 py-3">
+            <div className="flex items-start gap-2 border-t border-border px-4 py-3">
               <LeadingIcon
                 icon={ShieldAlert}
                 line="xs"
