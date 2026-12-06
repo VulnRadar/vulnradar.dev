@@ -404,15 +404,22 @@ describe("bulk rows waiting their turn", () => {
     return mockQuery.mock.calls.at(-1)?.[1][1];
   }
 
-  it("excludes an admitted batch's rows from the count until each is released", async () => {
+  it("excludes a batch's later rows from the count until each is released, and counts the first from admission", async () => {
     mockGetUserPlanLimits.mockResolvedValue(planLimits(3));
     mockConnect.mockResolvedValue(fakeClient([0]));
     await reserveConcurrentScanBatch(7, async () => [11, 12, 13]);
 
-    expect(await countedIds()).toEqual([11, 12, 13]);
+    expect(await countedIds()).toEqual([12, 13]);
     releaseBulkWaiting([11]);
     expect(await countedIds()).toEqual([12, 13]);
     releaseBulkWaiting([12, 13]);
+    expect(await countedIds()).toEqual([]);
+  });
+
+  it("registers nothing for a one-row batch, since that row is its slot", async () => {
+    mockGetUserPlanLimits.mockResolvedValue(planLimits(3));
+    mockConnect.mockResolvedValue(fakeClient([0]));
+    await reserveConcurrentScanBatch(7, async () => [51]);
     expect(await countedIds()).toEqual([]);
   });
 

@@ -185,6 +185,21 @@ describeIntegration("bulk rows waiting their turn", () => {
     releaseBulkWaiting(ids);
   });
 
+  it("holds one slot from admission, so a second batch sent at once is refused at a cap of 1", async () => {
+    await setSettings({
+      BILLING_ENABLED: true,
+      BILLING_FREE_CONCURRENT_SCANS: 1,
+    });
+    const user = await createUser();
+    const ids = await admitBatch(user.id, 3);
+
+    const second = await reserveConcurrentScanBatch(user.id, async (client) => [
+      await insertOne(client, user.id),
+    ]);
+    expect(second.ok).toBe(false);
+    releaseBulkWaiting(ids);
+  });
+
   it("counts a released row that is still pending, as it did before the batch existed", async () => {
     await setSettings({
       BILLING_ENABLED: true,

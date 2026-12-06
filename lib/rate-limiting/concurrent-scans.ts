@@ -288,12 +288,15 @@ export async function reserveConcurrentScanSlot(
  * mean a Core Supporter (cap 2) could only ever queue 2 of the 10 URLs their
  * plan sells them, which is the cap answering a question it was not asked.
  *
- * What the batch's rows occupy while they wait is nothing: they are recorded
- * in `bulkWaiting` before the transaction commits, so the count skips them
- * until runBulkBatch releases each one as its turn comes. The one scan the
- * batch is running at any moment does count, so a user at their cap is still
- * refused a second scan while a batch drains, but a user with room for two is
- * no longer locked out by a batch of twenty queued rows. This function
+ * A batch holds exactly one slot from the moment it is admitted: its first
+ * row counts as the 'pending' scan it is, and every later row is recorded in
+ * `bulkWaiting` before the transaction commits, so the count skips them until
+ * runBulkBatch releases each one as its turn comes. Holding the slot from
+ * admission, rather than from when the first row starts, is what stops two
+ * bulk submissions sent together from each passing the check against an
+ * account with one free slot and then running side by side. A user at their
+ * cap is refused a second scan while a batch drains, but a user with room for
+ * two is not locked out by a batch of twenty queued rows. This function
  * refuses only when the account is already at capacity before the batch is
  * admitted at all.
  */
@@ -334,8 +337,9 @@ export async function reserveConcurrentScanBatch(
     const scanIds = await insertRows(client);
     const publicIds = await publicIdsOf(client, scanIds);
     // Before the COMMIT, so no other request can count these rows in the gap
-    // between them becoming visible and being registered.
-    for (const id of scanIds) bulkWaiting.add(id);
+    // between them becoming visible and being registered. The first row stays
+    // out: it is the batch's one slot.
+    for (const id of scanIds.slice(1)) bulkWaiting.add(id);
     registered = scanIds;
     await client.query("COMMIT");
     return { ok: true, scanIds, publicIds };
