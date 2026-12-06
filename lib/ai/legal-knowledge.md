@@ -242,30 +242,63 @@ database or logs.
 ### 2. Browser Extension
 The VulnRadar browser extension (Chrome and Firefox) connects to your
 {" " + APP_NAME} account using an API key you generate and paste into
-the extension&apos;s Settings page. It scans whatever page you tell it
-to scan and, unless you turn its Site Alerts off, checks the pages you
-open against past scans so it can show a result or offer a scan.
+the extension&apos;s Options page. It talks to the VulnRadar website only (or to
+the instance a self-hosted build points at) and sends nothing to any
+other origin. It has no analytics, telemetry or third-party scripts,
+and it does not run in private windows.
+
+Nothing about a page is sent until you agree, once, to the scanning
+rules: only scan sites you own or have permission to test, the
+responsibility is yours, and you accept these policies. Your
+agreement (its version and time) is stored on your device and not
+sent to us.
 
 What the extension sends to our servers
 
-- Your API key, on every request, to authenticate
-you.
-- The URL of the page you manually scan, whether
-triggered from the popup, the right-click "Scan this
-link" menu item, or the on-page card&apos;s "Scan this
-site" button.
-- The hostname and URL of pages you open, while a feature that
-needs them is turned on
+- Your API key, as a Bearer token, to authenticate
+you. Besides that, the extension checks your key and account when
+the browser starts and whenever its popup or Options page opens,
+asks for the site&apos;s version, fetches your scan history,
+follows a running scan and downloads a report you export. None of
+those sends a page address.
+- The address of a page you scan yourself (the
+popup, a rescan, the right-click "Scan this link" menu
+item, or the on-page card&apos;s "Scan this site"
+button), without the part after # and without any
+user name and password in it. The scan is saved to your account
+history like any other scan.
+- Site Alerts (on by default): for each public
+page you open, at most once every 45 seconds per site, its
+hostname and its address
+without the query string or the part after #. A
+path with a secret in it (a long token, a UUID or a JWT as one
+segment, as in a password-reset or sign-in link) is cut to the
+site&apos;s root. The lookup only reads existing scans: it does
+not start a scan and we do not store the address. The site name
+and the address without its query string are kept on your device
+for a short time so the card can come back.
+- Auto-scan (off by default): the page address
+without the part after #. It skips the major search
+engines (so searches you make there are not sent), the local
+names listed below, and any address with a token, code, key,
+secret, signature, OTP, reset or session in its query string or a
+secret in its path. It never runs active probing or the port
+sweep, and it runs at most once per site per cooldown (6 hours
+unless you change it).
 
-: the on-page "Site Alerts" card, which looks the page
-up against past scans to show a result or a one-click scan offer,
-at most once every 45 seconds per site, and auto-scan, which scans
-pages in the background without you clicking anything. Site Alerts
-are on by default and auto-scan is off by default; both can be
-turned off in Settings. Auto-scan skips the major search engines.
-A Site Alerts lookup only reads existing scans and does not store
-the address. If both features are off, the extension does not
-report page visits at all.
+Site Alerts and auto-scan never send anything for localhost, an IP
+address, or a name ending in .localhost,
+.local, .internal, .lan,
+.test or .home.arpa, or with no dot at all.
+Another internal name with a dot, such as wiki.company.com, is treated
+like any public site, so mute it from its card or turn Site Alerts
+off if you do not want it looked up. Turning off both Site Alerts
+switches stops those lookups everywhere.
+
+Every scan the extension starts is sent as private, so its findings
+are not published on the site&apos;s public page, whatever your
+account&apos;s default is. The extension cannot publish a scan; you
+do that on the website.
 
 Data categories the extension declares to Firefox
 
@@ -273,31 +306,53 @@ Firefox asks every extension to declare what kinds of data it
 collects. Ours declares four, and they are the same four described
 above, in plain words:
 
-- Browsing activity: the pages it checks.
+- Browsing activity: the pages Site Alerts looks
+up and auto-scan scans.
 - Authentication information: your API key.
 - Website content: the links you right-click to
 scan.
 - Search terms: the address of a search results
-page, when you scan one manually. Auto-scan skips the major search
-engines, so it never sends one.
+page, when you scan one yourself. Site Alerts drops the query
+string and auto-scan skips the major search engines, so neither
+sends your searches.
 
 What the extension does NOT do
 
-- It does not read, copy, or transmit the content of the pages you visit (text, images, forms, or scripts), or their titles. It only sends the hostname and URL, as described above.
+- It does not read, copy, or send the content of the pages you visit (text, images, forms, or scripts), or their titles, or your cookies.
+- It checks, on your device only, whether a page has a cookie that looks like a sign-in, so the scan prompt can mention that a signed-in page may look different to the scanner. That check is never sent anywhere.
 - It does not monitor clicks, keystrokes, mouse movement, or scrolling on any page.
 - It does not run any code it fetches at runtime; everything it executes ships inside the extension package you installed from the Chrome Web Store or Firefox Add-ons.
 
 What is stored on your device
 
-Your API key, extension settings, and a local cache of recent scan
-results are stored in the browser&apos;s own extension storage (
+The extension keeps the following in the browser&apos;s own extension
+storage (
 
 browser.storage.local
 
-), on your device only. Uninstalling the extension deletes all of it.
-It does not touch the account or scan history stored on our servers,
-covered under Section 1 above and deleted the same way regardless of
-whether you ever installed the extension.
+), on your device only, not synced across devices and not encrypted:
+your API key with your account email, name, user id, plan, role,
+two-factor state and avatar address; your settings, including allow
+and block lists, muted and snoozed sites; your agreement to the
+scanning rules; your recent scan history and last results (addresses
+and findings), and a scan in progress; rate-limit figures and
+auto-scan times; and the sites Site Alerts looked up, with their
+cached results.
+
+Options, Privacy, "Clear cache" removes all of it. Signing
+out removes the key, your account details and the scan data, and
+keeps your settings. Uninstalling the extension deletes everything.
+None of this touches the account or scan history stored on our
+servers, covered under Section 1 above and deleted the same way
+whether or not you ever installed the extension.
+
+This describes version 0.3.0 and later. Earlier versions filter
+less: Site Alerts can send a page path as it is, even when it holds
+a token, a scan you start yourself sends the whole address including
+the part after # and any user name and password, and
+the oldest versions also look up pages in private windows and on
+local addresses. Update the extension from its store to get the
+behaviour described here.
 
 ### 3. How We Use Your Information
 - To provide, maintain, and improve the Service.
