@@ -1215,9 +1215,13 @@ export function ScanActionsMenu({
                   key: "schedule",
                   label: "Scan this site on a schedule",
                   icon: CalendarClock,
+                  // The schedule starts from this scan's own settings, so a
+                  // private scan does not become a public schedule. A missing
+                  // param means private, which is also the safe guess while
+                  // the visibility is not loaded yet.
                   onSelect: () =>
                     router.push(
-                      `${ROUTES.PROFILE}?tab=developer&dtab=schedules&schedule=${encodeURIComponent(result.url)}`,
+                      `${ROUTES.PROFILE}?tab=developer&dtab=schedules&schedule=${encodeURIComponent(result.url)}${isPublic === true ? "&schedulePublic=1" : ""}${result.portScan ? "&schedulePorts=1" : ""}${result.screenshot ? "&scheduleScreenshot=1" : ""}`,
                     ),
                 },
               ]
