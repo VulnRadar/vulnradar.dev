@@ -54,6 +54,11 @@ scripts/
 │
 ├── knowledge/                     # Build the AI knowledge files (predev + prebuild)
 │   ├── compile-docs-knowledge.mjs # app/docs/**  -> lib/ai/docs-knowledge.md
+│   │                              #    and public/docs-search-index.json
+│   ├── docs-source.mjs            # Scanner and evaluator the docs compiler reads pages with
+│   ├── docs-tables.mjs            # DocsTable extraction from source
+│   ├── docs-generated-tables.json # Snapshot of tables built at render time (regenerate when one changes)
+│   ├── settings-reader.mjs        # lib/config/registry.ts -> one settings section per group
 │   ├── compile-changelog-knowledge.mjs  # -> changelog-knowledge.md
 │   ├── compile-checks-knowledge.mjs  # -> checks-knowledge.md + checks-index.md,
 │   │                                 #    also lib/config/check-stats.generated.ts
