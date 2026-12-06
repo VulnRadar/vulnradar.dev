@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { ChevronDown, ChevronRight, Server } from "lucide-react";
 import type { ClosedPort, PortScanResult } from "@/lib/scanner/port-scan";
 import { API } from "@/lib/config/client-constants";
@@ -38,6 +38,26 @@ interface PortScanPanelProps {
 }
 
 /**
+ * What a screen reader hears about a sweep: that it is running, and when it has
+ * finished, in a live region that is always mounted (a region inserted with its
+ * first text is not reliably announced) and sits outside the panel, which
+ * changes shape when the result lands.
+ */
+export function PortScanStatus({
+  busy,
+  message,
+}: {
+  busy: boolean;
+  message: string;
+}) {
+  return (
+    <div aria-live="polite" aria-busy={busy} className="sr-only">
+      <p role="status">{busy ? "Running the port sweep" : message}</p>
+    </div>
+  );
+}
+
+/**
  * "Open ports" panel: the result of the opt-in, ownership-gated curated port
  * sweep (lib/scanner/port-scan.ts). Collapsible, monospace, with each open
  * port's number, service, and any banner. Mirrors DnsRecordsPanel's styling
@@ -57,6 +77,11 @@ export function PortScanPanel({
 }: PortScanPanelProps) {
   const panelId = useId();
   const [expanded, setExpanded] = useState(false);
+  const [finished, setFinished] = useState("");
+  // Where focus goes when a sweep started from the "Run port sweep" row ends:
+  // that row is replaced by the panel, and its button goes with it.
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  const focusPanel = useRef(false);
   // Owner gate, plan gate, in-flight state and the keep-stale-on-failure rule
   // all come from the shared hook; see components/scanner/panel-refresh.tsx.
   const refresh = usePanelRefresh<PortScanResult>({
@@ -65,8 +90,21 @@ export function PortScanPanel({
     responseKey: "portScan",
     feature: PREMIUM_FEATURES.port_refetch,
     failureMessage: "Could not refresh the port sweep.",
-    onRefreshed,
+    onRefreshed: (fresh) => {
+      if (!portScan) focusPanel.current = true;
+      setFinished(
+        `Port sweep finished: ${fresh.open.length} open of ${fresh.portsScanned} checked.`,
+      );
+      onRefreshed?.(fresh);
+    },
   });
+
+  useEffect(() => {
+    if (focusPanel.current && portScan) {
+      focusPanel.current = false;
+      toggleRef.current?.focus();
+    }
+  }, [portScan]);
 
   // Absent field: the port sweep is opt-in at scan time (lib/scanner/
   // execute-scan.ts only runs it when the portScan flag is set), so a scan
@@ -86,6 +124,7 @@ export function PortScanPanel({
     return (
       <>
         {refresh.modal}
+        <PortScanStatus busy={refresh.refreshing} message={finished} />
         <PanelNotRunRow
           icon={Server}
           title="Open ports"
@@ -105,8 +144,10 @@ export function PortScanPanel({
   return (
     <>
       {refresh.modal}
+      <PortScanStatus busy={refresh.refreshing} message={finished} />
       <div className="overflow-hidden rounded-xl border border-border bg-card">
         <button
+          ref={toggleRef}
           type="button"
           onClick={() => setExpanded(!expanded)}
           aria-expanded={expanded}
@@ -268,7 +309,7 @@ function ClosedSection({ ports }: { ports: ClosedPort[] }) {
               <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-muted-foreground">
                 {p.service}
               </span>
-              <span className="shrink-0 font-mono text-[10px] text-muted-foreground/70">
+              <span className="shrink-0 font-mono text-[10px] text-muted-foreground">
                 closed
               </span>
             </div>

@@ -119,6 +119,113 @@ const MAX_LIVE_PERCENT = 96;
  */
 const LOADING_UI_DELAY_MS = 800;
 
+/**
+ * The card a host with no discovery result yet shows, in every state of the
+ * first run. The Discover button stays mounted through loading and errors:
+ * this used to swap for a loading card and back, so the keyboard user who
+ * pressed it lost the element holding focus and a screen reader heard nothing
+ * at all. State changes land in one live region under it, which is mounted
+ * whether or not it has anything to say, since a region inserted together with
+ * its first text is not reliably announced.
+ */
+export function DiscoverCard({
+  loading,
+  showProgressUi,
+  progress,
+  progressMessage,
+  error,
+  onDiscover,
+  headingRef,
+}: {
+  loading: boolean;
+  /** The loading detail stays out of sight for the first moments so a fast or
+   *  cached discovery never flashes a near-zero bar; the status text is there
+   *  for assistive tech either way. */
+  showProgressUi: boolean;
+  progress: number;
+  progressMessage: string;
+  error: string | null;
+  onDiscover: () => void;
+  headingRef?: React.Ref<HTMLHeadingElement>;
+}) {
+  return (
+    <div className="rounded-xl border border-border bg-card p-4">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="flex items-start gap-2.5">
+          <LeadingIcon icon={Globe} className="text-muted-foreground" />
+          <div>
+            <h3
+              ref={headingRef}
+              tabIndex={-1}
+              className="text-sm font-semibold text-foreground focus-visible:outline-hidden"
+            >
+              Subdomain discovery
+            </h3>
+            <p className="text-xs text-muted-foreground">
+              Find related subdomains using CT logs, passive DNS, and common
+              prefix brute-force
+            </p>
+          </div>
+        </div>
+        {/* aria-disabled rather than disabled: a button that disables itself
+            while it has focus drops it, and the press that started the run
+            would leave the keyboard with nowhere to be. */}
+        <Button
+          onClick={onDiscover}
+          aria-disabled={loading}
+          size="sm"
+          variant="outline"
+          className="gap-2 bg-transparent shrink-0 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+        >
+          {loading ? (
+            <Loader2 aria-hidden className="h-3.5 w-3.5 animate-spin" />
+          ) : (
+            <Search aria-hidden className="h-3.5 w-3.5" />
+          )}
+          Discover subdomains
+        </Button>
+      </div>
+      <div aria-live="polite" aria-busy={loading}>
+        {loading && (
+          <div role="status" className={cn(showProgressUi && "mt-4")}>
+            <p
+              className={cn(
+                showProgressUi
+                  ? "text-sm font-medium text-foreground"
+                  : "sr-only",
+              )}
+            >
+              Discovering subdomains
+            </p>
+            {showProgressUi && (
+              <>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {progressMessage}
+                </p>
+                <div className="mt-3 w-full max-w-xs">
+                  <Progress
+                    value={progress}
+                    aria-label="Subdomain discovery progress"
+                    className="h-2"
+                  />
+                  <p className="mt-1.5 font-mono text-[10px] tabular-nums text-muted-foreground">
+                    {progress}% complete
+                  </p>
+                </div>
+              </>
+            )}
+          </div>
+        )}
+        {error && (
+          <p role="alert" className="mt-3 text-sm text-destructive">
+            {error}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export function SubdomainDiscovery({
   url,
   onScanSubdomain,
@@ -156,6 +263,13 @@ export function SubdomainDiscovery({
   // Gates the loading card itself (see LOADING_UI_DELAY_MS above), separate
   // from `loading`, which still tracks whether a request is in flight.
   const [showProgressUi, setShowProgressUi] = useState(false);
+  // What a screen reader is told when a run ends. Rendered in a live region
+  // that outlives the swap from the Discover card to the result card.
+  const [announcement, setAnnouncement] = useState("");
+  // The result card's heading button, where focus goes when a run that was
+  // started from the Discover button finishes: that button is gone by then.
+  const resultToggleRef = useRef<HTMLButtonElement>(null);
+  const focusResult = useRef(false);
   const progressInterval = useRef<NodeJS.Timeout | null>(null);
   const loadingUiTimer = useRef<NodeJS.Timeout | null>(null);
 
@@ -167,6 +281,13 @@ export function SubdomainDiscovery({
       userPlan,
       PREMIUM_FEATURES.subdomain_discovery.requiredPlan,
     );
+
+  useEffect(() => {
+    if (focusResult.current && manualResult) {
+      focusResult.current = false;
+      resultToggleRef.current?.focus();
+    }
+  }, [manualResult]);
 
   // Cleanup timers on unmount
   useEffect(() => {
@@ -221,7 +342,7 @@ export function SubdomainDiscovery({
     // Anonymous/shared viewers have no UI path that calls this (no button
     // rendered below), but this is the actual line that would spend
     // rate-limit budget and hit a 401 -- guard it directly too.
-    if (readOnly) return;
+    if (readOnly || loading) return;
 
     // Check if user has premium access for refresh
     if (forceRefresh && !canRefreshDNS) {
@@ -258,8 +379,12 @@ export function SubdomainDiscovery({
           setError(data.error || "Discovery failed");
         }
       } else {
+        if (!forceRefresh) focusResult.current = true;
         setManualResult(data);
         setExpanded(true);
+        setAnnouncement(
+          `Subdomain discovery finished: ${data.total} found, ${data.reachable} reachable.`,
+        );
       }
     } catch {
       setError("Failed to discover subdomains");
@@ -274,90 +399,44 @@ export function SubdomainDiscovery({
     }
   }
 
-  if (!effectiveResult && !loading) {
+  const liveAnnouncement = (
+    <p role="status" aria-live="polite" className="sr-only">
+      {announcement}
+    </p>
+  );
+
+  if (!effectiveResult) {
     // No cached data for this host: the shared page renders nothing at
     // all rather than an empty state or a button anonymous viewers can't
     // use anyway.
     if (readOnly) return null;
     return (
       <>
+        {liveAnnouncement}
         <PremiumUpgradeModal
           open={showUpgradeModal}
           onOpenChange={setShowUpgradeModal}
           feature={PREMIUM_FEATURES.subdomain_discovery}
           currentPlan={userPlan}
         />
-        <div className="rounded-xl border border-border bg-card p-4">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <div className="flex items-start gap-2.5">
-              <LeadingIcon icon={Globe} className="text-muted-foreground" />
-              <div>
-                <h3 className="text-sm font-semibold text-foreground">
-                  Subdomain discovery
-                </h3>
-                <p className="text-xs text-muted-foreground">
-                  Find related subdomains using CT logs, passive DNS, and common
-                  prefix brute-force
-                </p>
-              </div>
-            </div>
-            <Button
-              onClick={() => handleDiscover(false)}
-              disabled={loading}
-              size="sm"
-              variant="outline"
-              className="gap-2 bg-transparent shrink-0"
-            >
-              <Search aria-hidden className="h-3.5 w-3.5" />
-              Discover subdomains
-            </Button>
-          </div>
-          {error && <p className="text-sm text-destructive mt-3">{error}</p>}
-        </div>
+        <DiscoverCard
+          loading={loading}
+          showProgressUi={showProgressUi}
+          progress={progress}
+          progressMessage={progressMessage}
+          error={error}
+          onDiscover={() => handleDiscover(false)}
+        />
       </>
     );
   }
-
-  if (loading) {
-    // Still under LOADING_UI_DELAY_MS: hold off rendering anything so a
-    // fast (or cached) discovery never flashes a near-zero progress bar.
-    // If it's still running once the timer fires, showProgressUi flips
-    // true and this renders the real bar below.
-    if (!showProgressUi) return null;
-    return (
-      <div className="rounded-xl border border-border bg-card p-6">
-        <div className="flex flex-col items-center gap-3">
-          <Loader2 aria-hidden className="h-5 w-5 animate-spin text-primary" />
-          <div className="text-center">
-            <p className="text-sm font-medium text-foreground">
-              Discovering subdomains
-            </p>
-            <p className="text-xs text-muted-foreground mt-1">
-              {progressMessage}
-            </p>
-          </div>
-          <div className="w-full max-w-xs">
-            <Progress
-              value={progress}
-              aria-label="Subdomain discovery progress"
-              className="h-2"
-            />
-            <p className="text-[10px] font-mono tabular-nums text-muted-foreground text-center mt-1.5">
-              {progress}% complete
-            </p>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (!effectiveResult) return null;
 
   const reachable = effectiveResult.subdomains.filter((s) => s.reachable);
   const unreachable = effectiveResult.subdomains.filter((s) => !s.reachable);
 
   return (
     <>
+      {liveAnnouncement}
       <PremiumUpgradeModal
         open={showUpgradeModal}
         onOpenChange={setShowUpgradeModal}
@@ -373,6 +452,7 @@ export function SubdomainDiscovery({
         )}
       >
         <button
+          ref={resultToggleRef}
           type="button"
           onClick={() => setExpanded(!expanded)}
           // a11y (SC 4.1.2): every sibling result panel (response headers,
