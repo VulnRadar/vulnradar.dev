@@ -19,6 +19,7 @@ import pool from "@/lib/database/db";
 import { getSetting } from "@/lib/config/runtime-config";
 import { extractCheckId } from "./check-id";
 import { RETIRED_CHECK_REDIRECTS } from "@/lib/seo/retired-checks";
+import { escapeLikePattern } from "@/lib/utils/escape";
 
 // Re-exported so the existing importers keep working; the rule itself lives in
 // a module with no database import.
@@ -480,9 +481,7 @@ export async function fetchCheckFeedbackVerdicts(
   for (const id of checkIds) out.set(id, []);
 
   // LIKE metacharacters in a check id would otherwise widen the match.
-  const patterns = checkIds.map(
-    (id) => `${id.replace(/[\\%_]/g, (c) => `\\${c}`)}--%`,
-  );
+  const patterns = checkIds.map((id) => `${escapeLikePattern(id)}--%`);
   // A hard ceiling on top of the per-check cap: this is a live admin read,
   // not a report job.
   const globalCap = Math.min(checkIds.length * perCheck * 2, 2000);
