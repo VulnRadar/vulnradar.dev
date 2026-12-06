@@ -108,6 +108,7 @@ function DashboardContent() {
   const searchParams = useSearchParams();
   const { me } = useAuth();
   const t = useTranslations("dashboard");
+  const tScan = useTranslations("scan");
   const {
     scanStatusPollIntervalMs,
     scanTimeoutSeconds,
@@ -1047,11 +1048,10 @@ function DashboardContent() {
     // is the one that must not say it: "Cancel" next to "Stop the scan" was a
     // mis-click waiting to happen.
     confirm({
-      title: "Cancel this scan?",
-      description:
-        "Everything it has checked so far is thrown away and no result is saved. Starting again runs the whole scan from the beginning.",
-      confirmLabel: "Cancel scan",
-      cancelLabel: "Keep scanning",
+      title: tScan("cancelTitle"),
+      description: tScan("cancelBody"),
+      confirmLabel: tScan("cancelScan"),
+      cancelLabel: tScan("keepScanning"),
       danger: true,
       onConfirm: handleCancelScan,
     });
