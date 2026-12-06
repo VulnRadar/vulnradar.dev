@@ -53,21 +53,19 @@ const ALLOWED: Partial<Record<`${Rule}:${string}`, number>> = {
   "typedUiPath:app/docs/ai/page.tsx": 3,
   "address:app/docs/api/page.tsx": 1,
   "revisionNarration:app/docs/api/page.tsx": 2,
-  "typedUiPath:app/docs/api/playground/page.tsx": 1,
   "typedUiPath:app/docs/cli/page.tsx": 1,
   "typedUiPath:app/docs/config/page.tsx": 1,
   "revisionNarration:app/docs/config/page.tsx": 1,
   "address:app/docs/developers/page.tsx": 1,
   "typedUiPath:app/docs/github/page.tsx": 2,
   "typedUiPath:app/docs/page.tsx": 1,
-  "revisionNarration:app/docs/rate-limits/page.tsx": 1,
   "address:app/docs/self-hosting/page.tsx": 8,
   "revisionNarration:app/docs/self-hosting/page.tsx": 1,
   "address:app/docs/setup/page.tsx": 1,
   "typedUiPath:app/docs/sharing/page.tsx": 2,
   "typedUiPath:app/docs/webhooks/page.tsx": 1,
 };
-const ALLOWED_TOTAL = 36;
+const ALLOWED_TOTAL = 34;
 
 const files = walk("app/docs");
 

@@ -110,7 +110,8 @@ export const ERROR_GUIDE: Record<ErrorCode, ErrorGuide> = {
   NOT_IN_V4: {
     retry: "no",
     where: "A path under /api/v4 that v4 does not have",
-    action: "Read the migration page for where the call went.",
+    action:
+      "Dashboard routes are not part of the API. Check the path against the API reference.",
   },
   UNSUPPORTED_API_VERSION: {
     retry: "no",
