@@ -68,7 +68,11 @@ export default function SharedScanPage() {
   );
   const [crawlInfo, setCrawlInfo] = useState<CrawlInfo | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  // Why the report is not on screen. "gone" is the link itself (revoked,
+  // expired, mistyped); "unavailable" is this one load (offline, a 5xx, a
+  // proxy's HTML error page), and the same link may well work a moment later.
+  const [failure, setFailure] = useState<"gone" | "unavailable" | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const [selectedIssue, setSelectedIssue] = useState<Vulnerability | null>(
     null,
   );
@@ -92,9 +96,12 @@ export default function SharedScanPage() {
     async function load() {
       try {
         const res = await fetch(`${API.SHARED}/${encodeURIComponent(token)}`);
+        if (res.status === 400 || res.status === 404 || res.status === 410) {
+          setFailure("gone");
+          return;
+        }
         if (!res.ok) {
-          const data = await res.json();
-          setError(data.error || "This shared scan could not be found.");
+          setFailure("unavailable");
           return;
         }
         const data = await res.json();
@@ -113,13 +120,20 @@ export default function SharedScanPage() {
           setCrawlInfo(data.crawl);
         }
       } catch {
-        setError("Failed to load shared scan.");
+        // A network failure, or a 200 whose body is not the JSON it should be.
+        setFailure("unavailable");
       } finally {
         setLoading(false);
       }
     }
     load();
-  }, [token]);
+  }, [token, attempt]);
+
+  function retry() {
+    setFailure(null);
+    setLoading(true);
+    setAttempt((n) => n + 1);
+  }
 
   return (
     <PublicPageShell
@@ -130,16 +144,19 @@ export default function SharedScanPage() {
       <div className="flex flex-col gap-6">
         {loading && <SharedScanSkeleton />}
 
-        {!loading && error && (
-          <div className="flex flex-col items-center gap-5 py-20 text-center">
+        {!loading && failure === "gone" && (
+          <div
+            role="alert"
+            className="flex flex-col items-center gap-5 py-20 text-center"
+          >
             <CircleAlert aria-hidden className="h-8 w-8 text-destructive" />
             <div className="flex max-w-sm flex-col gap-2">
               <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-balance text-foreground">
-                This link doesn&rsquo;t work anymore
+                This link no longer works
               </h1>
               <p className="text-sm leading-relaxed text-muted-foreground">
-                {error} The person who shared it may have revoked access, or the
-                link was typed wrong.
+                The person who shared it may have revoked it or let it expire,
+                or the link was copied wrong.
               </p>
             </div>
             <Button asChild className="gap-2">
@@ -147,6 +164,27 @@ export default function SharedScanPage() {
                 Scan your own site with {APP_NAME}
                 <ArrowRight aria-hidden className="h-4 w-4" />
               </Link>
+            </Button>
+          </div>
+        )}
+
+        {!loading && failure === "unavailable" && (
+          <div
+            role="alert"
+            className="flex flex-col items-center gap-5 py-20 text-center"
+          >
+            <CircleAlert aria-hidden className="h-8 w-8 text-destructive" />
+            <div className="flex max-w-sm flex-col gap-2">
+              <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-balance text-foreground">
+                We could not load this report
+              </h1>
+              <p className="text-sm leading-relaxed text-muted-foreground">
+                The link itself is probably fine. Check your connection, then
+                try again.
+              </p>
+            </div>
+            <Button type="button" onClick={retry}>
+              Try again
             </Button>
           </div>
         )}
