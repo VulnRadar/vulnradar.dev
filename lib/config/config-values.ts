@@ -1799,7 +1799,8 @@ export const CONFIG_BILLING_PRO_SUPPORTER_BROWSERBASE_MINUTES_PER_MONTH = 150;
 export const CONFIG_BILLING_ELITE_SUPPORTER_BROWSERBASE_MINUTES_PER_MONTH = 400;
 
 // Max scans a user may have in status 'pending'/'running' at once (see
-// lib/rate-limiting/concurrent-scans.ts). VulnRadar runs as one persistent
+// lib/rate-limiting/concurrent-scans.ts; a bulk batch's rows still waiting
+// their turn do not count, only the one it is scanning). VulnRadar runs as one persistent
 // Node process with no job queue, so this is a real shared-capacity limit,
 // not just a monetization tier -- keep these modest even at the top plan.
 export const CONFIG_BILLING_FREE_CONCURRENT_SCANS = 1;

@@ -85,7 +85,8 @@ export interface PlanLimits {
    * (POST /scan) and a crawl's own tracker row both count; a crawl's
    * individual page rows do not (they're written directly as 'completed'
    * once already scanned, never occupy a 'pending'/'running' slot of
-   * their own). -1 is a valid value here (unlimited), unlike the AI/
+   * their own), and neither do a bulk batch's rows still waiting their
+   * turn: only the one it is scanning counts. -1 is a valid value here (unlimited), unlike the AI/
    * Browserbase fields above, since a scan is VulnRadar's own compute, not
    * a metered third-party API with a real per-unit cost.
    */
