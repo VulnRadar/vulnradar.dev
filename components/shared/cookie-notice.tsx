@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { ROUTES } from "@/lib/config/client-constants";
 import { cn } from "@/lib/ui/utils";
@@ -33,6 +34,7 @@ export function isCoveredByModal(
  * only if it hasn't been dismissed.
  */
 export function CookieNotice() {
+  const t = useTranslations("cookie");
   const [visible, setVisible] = useState(false);
   const [covered, setCovered] = useState(false);
   const barRef = useRef<HTMLDivElement>(null);
@@ -116,7 +118,7 @@ export function CookieNotice() {
     <div
       ref={barRef}
       role="region"
-      aria-label="Cookie notice"
+      aria-label={t("label")}
       // Everything fixed to the bottom already adds --vr-cookie-h, so the chat
       // launcher's collision probe must not also climb over this bar.
       data-publishes-bottom-offset="--vr-cookie-h"
@@ -129,15 +131,16 @@ export function CookieNotice() {
     >
       <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:gap-4 sm:px-6">
         <p className="flex-1 text-sm text-muted-foreground">
-          We use only essential cookies to keep you signed in and the app
-          working, no advertising or third-party tracking. See our{" "}
-          <a
-            href={ROUTES.LEGAL_PRIVACY}
-            className="text-primary hover:underline"
-          >
-            Privacy Policy
-          </a>
-          .
+          {t.rich("body", {
+            link: (chunks) => (
+              <a
+                href={ROUTES.LEGAL_PRIVACY}
+                className="text-primary hover:underline"
+              >
+                {chunks}
+              </a>
+            ),
+          })}
         </p>
         {/* Both controls at 44px on a phone, stepping back down from sm. This
             bar sits over the bottom of every page in the product and its two
@@ -146,12 +149,12 @@ export function CookieNotice() {
             so the extra height is picked up by everything anchored above it. */}
         <div className="flex shrink-0 items-center gap-2">
           <Button size="sm" onClick={dismiss} className="h-11 sm:h-8">
-            Got it
+            {t("gotIt")}
           </Button>
           <button
             type="button"
             onClick={dismiss}
-            aria-label="Dismiss cookie notice"
+            aria-label={t("dismiss")}
             className="flex h-11 w-11 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:h-auto sm:w-auto sm:p-1.5"
           >
             <X className="h-4 w-4" />

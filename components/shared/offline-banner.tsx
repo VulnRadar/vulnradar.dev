@@ -1,6 +1,7 @@
 "use client";
 
 import { WifiOff } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useOnline } from "@/lib/hooks/use-online";
 
 /**
@@ -18,6 +19,7 @@ import { useOnline } from "@/lib/hooks/use-online";
  */
 export function OfflineBanner() {
   const online = useOnline();
+  const t = useTranslations("offline");
   if (online) return null;
 
   return (
@@ -37,8 +39,7 @@ export function OfflineBanner() {
           className="h-4 w-4 shrink-0 text-[hsl(var(--warning))]"
         />
         <span>
-          <span className="font-medium">You are offline.</span> Nothing on this
-          page is up to date.
+          <span className="font-medium">{t("title")}</span> {t("body")}
         </span>
       </p>
     </div>
