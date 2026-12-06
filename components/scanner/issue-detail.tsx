@@ -28,7 +28,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { EditDialog } from "@/components/shared/edit-dialog";
-import { formatDate } from "@/lib/ui/format-date";
+import { useNow } from "@/lib/ui/clock";
+import { formatDueDate, isOverdue, toDateInputValue } from "./due-date";
 import { SEVERITY_TONE } from "@/components/scanner/severity-badge";
 import type { Vulnerability } from "@/lib/scanner/types";
 import { cn } from "@/lib/ui/utils";
@@ -317,36 +318,6 @@ export function FindingFeedback({
   );
 }
 
-/** A stored due date (timestamptz string) formatted for an
- *  <input type="date"> ("YYYY-MM-DD"), or "" when there is none. Uses the
- *  date's local components so the day shown matches the day picked. */
-function toDateInputValue(due: string | null | undefined): string {
-  if (!due) return "";
-  const d = new Date(due);
-  if (Number.isNaN(d.getTime())) return "";
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${d.getFullYear()}-${m}-${day}`;
-}
-
-/** True when a due date is in the past (day granularity) AND the finding is
- *  still open work, so the "overdue" badge only nags about things that
- *  actually still need doing (not ones already fixed / accepted / won't-fix). */
-function isOverdue(
-  due: string | null | undefined,
-  status: RemediationStatus,
-): boolean {
-  if (!due) return false;
-  if (status === "fixed" || status === "accepted_risk" || status === "wont_fix")
-    return false;
-  const d = new Date(due);
-  if (Number.isNaN(d.getTime())) return false;
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  d.setHours(0, 0, 0, 0);
-  return d.getTime() < today.getTime();
-}
-
 /** The three free-text details a status other than Open can carry, as the
  *  dialog's fields hold them (dueAt is a `YYYY-MM-DD` date input value). */
 export interface RemediationDetailsDraft {
@@ -424,12 +395,6 @@ export async function postRemediationDetails(
   }
 }
 
-/** A `YYYY-MM-DD` value read as a local calendar day. `new Date("2026-11-08")`
- *  is midnight UTC, which is the evening before anywhere west of Greenwich. */
-function formatDueDate(value: string): string {
-  return formatDate(new Date(`${value}T00:00:00`));
-}
-
 /**
  * The owner's per-finding remediation lifecycle: Open / In progress / Fixed
  * / Accepted risk / Won't fix, plus an optional note and free-text assignee,
@@ -481,6 +446,7 @@ export function RemediationControl({
   const { confirm, confirmDialog } = useConfirm();
   const [error, setError] = useState(false);
   const teammates = useTeammates();
+  const now = useNow();
 
   // Freshest value wins: seed from the server-attached status, then confirm
   // against the API on mount (it may have changed in another tab/session).
@@ -639,7 +605,7 @@ export function RemediationControl({
             </button>
           ))}
         </div>
-        {isOverdue(dueAt, status) && (
+        {isOverdue(dueAt, status, new Date(now)) && (
           <span className="inline-flex items-center rounded-md border border-[hsl(var(--severity-high))]/30 bg-[hsl(var(--severity-high))]/10 px-2 py-0.5 text-[11px] font-medium text-[hsl(var(--severity-high))]">
             Overdue
           </span>
@@ -1008,7 +974,7 @@ function Evidence({
       className="overflow-hidden rounded-xl border border-border bg-card"
     >
       <div className="flex items-center justify-between gap-2 border-b border-border bg-muted/40 px-4 py-2">
-        <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+        <h2 className="text-base font-semibold tracking-tight text-foreground">
           What the scanner saw
         </h2>
         <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
@@ -1288,7 +1254,7 @@ export function IssueDetail({
             {issue.description}
           </p>
           {issue.detectionMethod && (
-            <p className="font-mono text-[11px] text-muted-foreground/80">
+            <p className="font-mono text-[11px] text-muted-foreground">
               Detected by: {issue.detectionMethod}
               {issue.cveIds && issue.cveIds.length > 0 && (
                 <> &middot; {issue.cveIds.join(", ")}</>
@@ -1298,7 +1264,7 @@ export function IssueDetail({
           {!issue.detectionMethod &&
             issue.cveIds &&
             issue.cveIds.length > 0 && (
-              <p className="font-mono text-[11px] text-muted-foreground/80">
+              <p className="font-mono text-[11px] text-muted-foreground">
                 {issue.cveIds.join(", ")}
               </p>
             )}
@@ -1310,7 +1276,7 @@ export function IssueDetail({
               repository, so it is stripped and bounded before it is printed,
               and it is printed as text. */}
           {locationLabel && (
-            <p className="flex items-start gap-1.5 font-mono text-[11px] text-muted-foreground/80">
+            <p className="flex items-start gap-1.5 font-mono text-[11px] text-muted-foreground">
               {/* items-start, not items-center: break-all below guarantees a
                   long path wraps, and centring parked the file icon halfway
                   down a three-line path. */}
@@ -1407,10 +1373,10 @@ export function IssueDetail({
       {/* Why it matters: prose with the risk pulled out, not another icon card. */}
       <section className="grid grid-cols-1 gap-6 rounded-xl border border-border bg-card p-4 sm:p-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="flex flex-col gap-2">
-          <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          <h2 className="text-base font-semibold tracking-tight text-foreground">
             What this means
           </h2>
-          <p className="text-sm leading-relaxed text-foreground/90">
+          <p className="text-sm leading-relaxed text-foreground">
             {issue.explanation}
           </p>
         </div>
@@ -1420,10 +1386,10 @@ export function IssueDetail({
             tone.border,
           )}
         >
-          <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          <h2 className="text-base font-semibold tracking-tight text-foreground">
             If left unfixed
           </h2>
-          <p className="text-sm leading-relaxed text-foreground/90">
+          <p className="text-sm leading-relaxed text-foreground">
             {issue.riskImpact}
           </p>
         </div>
@@ -1440,7 +1406,7 @@ export function IssueDetail({
               <span className="shrink-0 pt-px font-mono text-xs tabular-nums text-muted-foreground">
                 {String(i + 1).padStart(2, "0")}
               </span>
-              <span className="leading-relaxed text-foreground/90">{step}</span>
+              <span className="leading-relaxed text-foreground">{step}</span>
             </li>
           ))}
         </ol>
