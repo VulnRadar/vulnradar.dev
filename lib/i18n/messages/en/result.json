@@ -50,5 +50,16 @@
   "aiSummary": "AI summary",
   "askAboutThis": "Ask about this",
   "partlyChecked": "Partly checked",
-  "partialHint": "Part of this host was never checked, so nothing found does not mean nothing is there. Open the scan to see which areas."
+  "partialHint": "Part of this host was never checked, so nothing found does not mean nothing is there. Open the scan to see which areas.",
+  "incompleteWarning": "{areas} did not finish, so this list may be missing findings. Run the scan again for a complete result.",
+  "findingCount": "{count, plural, one {<n>#</n> finding} other {<n>#</n> findings}}",
+  "checksRanCount": "{count, plural, one {<n>#</n> check ran} other {<n>#</n> checks ran}}",
+  "siteGradeSummaryAPlus": "No issues found.",
+  "siteGradeSummaryA": "Informational findings only.",
+  "siteGradeSummaryB": "Hardening gaps: best-practice headers or settings are missing.",
+  "siteGradeSummaryC": "Significant hardening gaps, or one exploitable medium-severity issue.",
+  "siteGradeSummaryD": "Exploitable high-severity issues found.",
+  "siteGradeSummaryF": "Critical exploitable vulnerabilities found.",
+  "diffSince": "{newCount, plural, one {# new} other {# new}}, {fixedCount, plural, one {# fixed} other {# fixed}} since {date}",
+  "diffSinceEarlier": "{newCount, plural, one {# new} other {# new}}, {fixedCount, plural, one {# fixed} other {# fixed}} since the previous scan"
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import {
   AlertTriangle,
   Check,
@@ -13,9 +14,9 @@ import {
   type LucideIcon as LucideIconType,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { Fragment, useState, type ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import type { ScanResult } from "@/lib/scanner/types";
-import { SITE_GRADE_SUMMARY, type SiteGrade } from "@/lib/scanner/site-grade";
+import type { SiteGrade } from "@/lib/scanner/site-grade";
 import { cn } from "@/lib/ui/utils";
 import { tourAnchor } from "@/lib/tour/anchors";
 import {
@@ -23,9 +24,14 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { copyToClipboard } from "@/lib/ui/clipboard";
-import { plural } from "@/lib/ui/plural";
-import { formatRelativeTime as getRelativeTime } from "@/lib/ui/relative-time";
+import { ROUTES } from "@/lib/config/client-constants";
+import { useFormatters } from "@/lib/i18n/hooks";
+import { useNow } from "@/lib/ui/clock";
+import {
+  CopiedAnnouncement,
+  useCopyFeedback,
+} from "@/components/shared/copy-feedback";
+import { readScanDiff, type ScanDiff } from "./scan-diff";
 import { SeverityDistribution } from "@/components/scanner/severity-badge";
 import { describeIncompleteAreas } from "@/lib/scanner/incomplete-labels";
 import { getSafetyRating } from "@/lib/scanner/safety-rating";
@@ -45,6 +51,12 @@ interface ScanSummaryProps {
    * rather than reporting it.
    */
   hideDuration?: boolean;
+  /**
+   * The scan's id as the Compare page takes it (the opaque public id, or the
+   * numeric one on the dashboard). Present on the owner's own surfaces, where
+   * the "new since last scan" line becomes a link to the comparison.
+   */
+  compareScanId?: string | number | null;
 }
 
 /**
@@ -76,9 +88,8 @@ const VERDICT = {
    */
   partial: {
     icon: ShieldAlert,
-    headline: "This scan did not finish",
-    detail:
-      "Parts of this scan never finished, so parts of this host were never looked at. Nothing came back, but treat that as incomplete rather than clean and run the scan again.",
+    headline: "verdictPartialHeadline",
+    detail: "verdictPartialDetail",
     rail: "bg-[hsl(var(--warning))]",
     text: "text-[hsl(var(--warning))]",
     tint: "bg-[hsl(var(--warning))]/5",
@@ -89,9 +100,8 @@ const VERDICT = {
    *  hardening recommendations, of which there are none. */
   clean: {
     icon: ShieldCheck,
-    headline: "Nothing found on this scan",
-    detail:
-      "Every enabled check ran against this host and not one of them fired. There is nothing here to fix.",
+    headline: "verdictCleanHeadline",
+    detail: "verdictCleanDetail",
     rail: "bg-[hsl(var(--success))]",
     text: "text-[hsl(var(--success))]",
     tint: "bg-[hsl(var(--success))]/5",
@@ -100,9 +110,8 @@ const VERDICT = {
   },
   safe: {
     icon: ShieldCheck,
-    headline: "Nothing exploitable found",
-    detail:
-      "Everything flagged here is a hardening recommendation, not a way in. Fix them when convenient.",
+    headline: "verdictSafeHeadline",
+    detail: "verdictSafeDetail",
     rail: "bg-[hsl(var(--success))]",
     text: "text-[hsl(var(--success))]",
     tint: "bg-[hsl(var(--success))]/5",
@@ -111,9 +120,8 @@ const VERDICT = {
   },
   caution: {
     icon: ShieldAlert,
-    headline: "Review before you trust this host",
-    detail:
-      "At least one finding could be exploitable depending on how the site is used. Read the high and critical entries first.",
+    headline: "verdictCautionHeadline",
+    detail: "verdictCautionDetail",
     rail: "bg-[hsl(var(--severity-medium))]",
     text: "text-[hsl(var(--severity-medium))]",
     tint: "bg-[hsl(var(--severity-medium))]/5",
@@ -122,9 +130,8 @@ const VERDICT = {
   },
   unsafe: {
     icon: ShieldX,
-    headline: "Actively exploitable issues found",
-    detail:
-      "The scanner found problems an attacker can use right now. Treat the critical findings as work for today.",
+    headline: "verdictUnsafeHeadline",
+    detail: "verdictUnsafeDetail",
     rail: "bg-[hsl(var(--severity-critical))]",
     text: "text-[hsl(var(--severity-critical))]",
     tint: "bg-[hsl(var(--severity-critical))]/5",
@@ -260,6 +267,15 @@ function Readout({
  * recomputed, so the badge, the public host report and the scan record all
  * state the same letter (see lib/scanner/site-grade.ts). Sits before the SSL
  * grade because it is about the whole site, not just the TLS handshake. */
+const SITE_GRADE_SUMMARY_KEY = {
+  "A+": "siteGradeSummaryAPlus",
+  A: "siteGradeSummaryA",
+  B: "siteGradeSummaryB",
+  C: "siteGradeSummaryC",
+  D: "siteGradeSummaryD",
+  F: "siteGradeSummaryF",
+} as const satisfies Record<SiteGrade, string>;
+
 function SiteGradeStat({ grade }: { grade: SiteGrade }) {
   const t = useTranslations("result");
   return (
@@ -272,7 +288,7 @@ function SiteGradeStat({ grade }: { grade: SiteGrade }) {
         <PopoverTrigger asChild>
           <button
             type="button"
-            aria-label="What does the site grade mean?"
+            aria-label={t("siteGradeHelp")}
             className={cn(
               "ml-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-muted-foreground/60 transition-colors hover:text-foreground",
               "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
@@ -282,15 +298,15 @@ function SiteGradeStat({ grade }: { grade: SiteGrade }) {
           </button>
         </PopoverTrigger>
         <PopoverContent align="start" className="w-72 text-left">
-          <p className="text-xs font-semibold text-foreground">Site grade</p>
+          <p className="text-xs font-semibold text-foreground">
+            {t("siteGrade")}
+          </p>
           <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
-            One letter for the whole site, on the same A+ to F scale other
-            scanners use. It is derived from the risk score beside it, not
-            scored separately, so the two can never disagree.
+            {t("siteGradeBody")}
           </p>
           <div className="mt-2.5 grid grid-cols-[auto_1fr] gap-x-2.5 gap-y-1 text-[11px]">
-            {(Object.entries(SITE_GRADE_SUMMARY) as [SiteGrade, string][]).map(
-              ([letter, summary]) => (
+            {(Object.keys(SITE_GRADE_SUMMARY_KEY) as SiteGrade[]).map(
+              (letter) => (
                 <Fragment key={letter}>
                   <span
                     className={cn(
@@ -300,7 +316,9 @@ function SiteGradeStat({ grade }: { grade: SiteGrade }) {
                   >
                     {letter}
                   </span>
-                  <span className="text-muted-foreground">{summary}</span>
+                  <span className="text-muted-foreground">
+                    {t(SITE_GRADE_SUMMARY_KEY[letter])}
+                  </span>
                 </Fragment>
               ),
             )}
@@ -326,7 +344,7 @@ function SslGradeStat({ grade }: { grade: string }) {
         <PopoverTrigger asChild>
           <button
             type="button"
-            aria-label="What does the SSL grade mean?"
+            aria-label={t("sslGradeHelp")}
             className={cn(
               // a11y (target size): p-0.5 around a 14px icon was an 18x18
               // target on a control that sits inline with body text, where
@@ -339,32 +357,25 @@ function SslGradeStat({ grade }: { grade: string }) {
           </button>
         </PopoverTrigger>
         <PopoverContent align="start" className="w-72 text-left">
-          <p className="text-xs font-semibold text-foreground">SSL/TLS grade</p>
+          <p className="text-xs font-semibold text-foreground">
+            {t("sslGradeTitle")}
+          </p>
           <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
-            A letter grade for this site&apos;s HTTPS setup, in the style of SSL
-            Labs. It comes from the TLS protocol version, the certificate&apos;s
-            validity and chain, the key strength, and the negotiated cipher.
-            Only sites served over HTTPS are graded.
+            {t("sslGradeBody")}
           </p>
           <div className="mt-2.5 grid grid-cols-[auto_1fr] gap-x-2.5 gap-y-1 text-[11px]">
             <span className="font-semibold text-[hsl(var(--success))]">
               A+ / A
             </span>
-            <span className="text-muted-foreground">Strong, modern TLS</span>
+            <span className="text-muted-foreground">{t("sslTierStrong")}</span>
             <span className="font-semibold text-primary">B</span>
-            <span className="text-muted-foreground">
-              Solid, with minor gaps
-            </span>
+            <span className="text-muted-foreground">{t("sslTierSolid")}</span>
             <span className="font-semibold text-[hsl(var(--severity-medium))]">
               C
             </span>
-            <span className="text-muted-foreground">
-              Dated config worth fixing
-            </span>
+            <span className="text-muted-foreground">{t("sslTierDated")}</span>
             <span className="font-semibold text-destructive">D / F</span>
-            <span className="text-muted-foreground">
-              Weak or broken: expired, self-signed, or an old protocol
-            </span>
+            <span className="text-muted-foreground">{t("sslTierWeak")}</span>
           </div>
         </PopoverContent>
       </Popover>
@@ -372,16 +383,59 @@ function SslGradeStat({ grade }: { grade: string }) {
   );
 }
 
+/**
+ * "3 new, 5 fixed since Oct 12", under the verdict. The question after every
+ * rescan is what changed, and the diff was already computed for the alert
+ * email; this is where it is shown. A link to the comparison when the caller
+ * knows this scan's id, plain text otherwise.
+ */
+function ScanDiffLine({
+  diff,
+  compareScanId,
+}: {
+  diff: ScanDiff;
+  compareScanId?: string | number | null;
+}) {
+  const t = useTranslations("result");
+  const fmt = useFormatters();
+  const date = fmt.date(diff.previousScannedAt);
+  const values = {
+    newCount: diff.newIds.length,
+    fixedCount: diff.fixedIds.length,
+  };
+  const text = date
+    ? t("diffSince", { ...values, date })
+    : t("diffSinceEarlier", values);
+  if (compareScanId === null || compareScanId === undefined) {
+    return <p className="text-sm text-muted-foreground">{text}</p>;
+  }
+  return (
+    <p className="text-sm">
+      <Link
+        href={`${ROUTES.COMPARE}?b=${encodeURIComponent(String(compareScanId))}`}
+        className="-my-1 inline-block rounded-sm py-1 text-foreground underline decoration-border underline-offset-4 transition-colors hover:decoration-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        {text}
+      </Link>
+    </p>
+  );
+}
+
 export function ScanSummary({
   result,
   hideHeader,
   hideDuration,
+  compareScanId,
 }: ScanSummaryProps) {
   const t = useTranslations("result");
+  const fmt = useFormatters();
+  const now = useNow();
   const { me } = useAuth();
   const isLoggedIn = !!me?.userId;
-  const [copied, setCopied] = useState(false);
+  const { copied, copy } = useCopyFeedback();
+  const diff = readScanDiff(result);
   const scanDate = new Date(result.scannedAt);
+  const scannedAgo = fmt.relativeTime(scanDate, now) ?? "";
   const total = result.summary.total;
   const incompleteAreas = describeIncompleteAreas(result.incomplete);
   const incomplete = incompleteAreas.length > 0;
@@ -407,22 +461,15 @@ export function ScanSummary({
     info: result.summary.info || 0,
   };
 
-  async function copyUrl() {
-    if (await copyToClipboard(result.url)) {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    }
-  }
-
   return (
     <div className="flex flex-col gap-3">
       {!hideHeader && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3">
           <button
             type="button"
-            onClick={copyUrl}
+            onClick={() => copy(result.url)}
             className="group flex min-w-0 items-center gap-2 rounded-sm text-left focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-            aria-label="Copy scanned URL"
+            aria-label={t("copyUrl")}
           >
             <span className="truncate font-mono text-sm text-foreground group-hover:text-primary transition-colors">
               {result.url.replace(/^https?:\/\//, "")}
@@ -439,8 +486,9 @@ export function ScanSummary({
               />
             )}
           </button>
+          <CopiedAnnouncement copied={copied} noun="scanned URL" />
           <span className="shrink-0 text-xs text-muted-foreground">
-            {getRelativeTime(scanDate)}
+            {scannedAgo}
           </span>
         </div>
       )}
@@ -489,11 +537,14 @@ export function ScanSummary({
                     verdict.text,
                   )}
                 >
-                  {verdict.headline}
+                  {t(verdict.headline)}
                 </h2>
                 <p className="max-w-prose text-sm leading-relaxed text-muted-foreground">
-                  {verdict.detail}
+                  {t(verdict.detail)}
                 </p>
+                {diff && (
+                  <ScanDiffLine diff={diff} compareScanId={compareScanId} />
+                )}
                 {/* A scan that found things AND did not finish is still a
                     partial scan. This used to say only that "some checks ran
                     out of time" and left naming them to the empty state
@@ -509,9 +560,9 @@ export function ScanSummary({
                       size="sm"
                     />
                     <span>
-                      {incompleteAreas.join(", ")} did not finish, so this list
-                      may be missing findings. Run the scan again for a complete
-                      result.
+                      {t("incompleteWarning", {
+                        areas: incompleteAreas.join(", "),
+                      })}
                     </span>
                   </p>
                 )}
@@ -524,13 +575,15 @@ export function ScanSummary({
                 how many checks actually ran. */}
             {total > 0 ? (
               <div className="flex flex-col gap-3 lg:border-l lg:border-border/70 lg:pl-9">
-                <p className="flex items-baseline gap-2">
-                  <span className="text-3xl font-semibold leading-none tracking-tight tabular-nums text-foreground">
-                    {total}
-                  </span>
-                  <span className="text-sm text-muted-foreground">
-                    {plural(total, "finding")}
-                  </span>
+                <p className="text-sm text-muted-foreground">
+                  {t.rich("findingCount", {
+                    count: total,
+                    n: (chunks) => (
+                      <span className="text-3xl font-semibold leading-none tracking-tight tabular-nums text-foreground">
+                        {chunks}
+                      </span>
+                    ),
+                  })}
                 </p>
                 <SeverityDistribution counts={counts} />
               </div>
@@ -538,16 +591,18 @@ export function ScanSummary({
               result.checksRun !== undefined &&
               result.checksRun > 0 && (
                 <div className="flex flex-col gap-2 lg:border-l lg:border-border/70 lg:pl-9">
-                  <p className="flex items-baseline gap-2">
-                    <span className="text-3xl font-semibold leading-none tracking-tight tabular-nums text-[hsl(var(--success))]">
-                      {result.checksRun.toLocaleString()}
-                    </span>
-                    <span className="text-sm text-muted-foreground">
-                      checks ran
-                    </span>
+                  <p className="text-sm text-muted-foreground">
+                    {t.rich("checksRanCount", {
+                      count: result.checksRun,
+                      n: (chunks) => (
+                        <span className="text-3xl font-semibold leading-none tracking-tight tabular-nums text-[hsl(var(--success))]">
+                          {chunks}
+                        </span>
+                      ),
+                    })}
                   </p>
                   <p className="text-sm leading-relaxed text-muted-foreground">
-                    None of them fired.
+                    {t("noneFired")}
                   </p>
                 </div>
               )
@@ -574,22 +629,30 @@ export function ScanSummary({
           {result.engineConfidence !== undefined && (
             <Readout
               label={t("confidence")}
-              value={`${result.engineConfidence}%`}
+              value={fmt.percent(result.engineConfidence / 100) ?? ""}
             />
           )}
           {result.checksRun !== undefined && result.checksRun > 0 && (
             <Readout
               label={t("checksRun")}
-              value={result.checksRun.toLocaleString()}
+              value={fmt.number(result.checksRun) ?? ""}
             />
           )}
           {!hideDuration && (
             <Readout
               label={t("duration")}
-              value={`${(result.duration / 1000).toFixed(1)}s`}
+              value={
+                fmt.number(result.duration / 1000, {
+                  style: "unit",
+                  unit: "second",
+                  unitDisplay: "narrow",
+                  minimumFractionDigits: 1,
+                  maximumFractionDigits: 1,
+                }) ?? ""
+              }
             />
           )}
-          <Readout label={t("scanned")} value={getRelativeTime(scanDate)} />
+          <Readout label={t("scanned")} value={scannedAgo} />
         </div>
       </div>
 
@@ -604,7 +667,7 @@ export function ScanSummary({
           <div className="mb-1.5 flex items-center justify-between gap-2">
             <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-primary">
               <Sparkles aria-hidden className="h-3.5 w-3.5" />
-              AI summary
+              {t("aiSummary")}
             </p>
             {isLoggedIn && (
               <button
@@ -615,7 +678,7 @@ export function ScanSummary({
                 className="inline-flex shrink-0 items-center gap-1 rounded-sm text-xs font-medium text-primary transition-colors hover:text-primary/80 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <MessageCircle aria-hidden className="h-3.5 w-3.5" />
-                Ask about this
+                {t("askAboutThis")}
               </button>
             )}
           </div>

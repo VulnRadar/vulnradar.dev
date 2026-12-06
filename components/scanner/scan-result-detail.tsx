@@ -7,7 +7,9 @@ import { OG_INSPECT_URL_TEMPLATE } from "@/lib/config/client-constants";
 import type { ScanResult, Vulnerability } from "@/lib/scanner/types";
 import { describeIncompleteAreas } from "@/lib/scanner/incomplete-labels";
 import { EmptyState } from "@/components/shared/empty-state";
+import { pluralize } from "@/lib/ui/plural";
 import { ScanSummary } from "./scan-summary";
+import { readScanDiff } from "./scan-diff";
 import { ResultsList } from "./results-list";
 import {
   CrawlPagesInfo,
@@ -141,6 +143,9 @@ export interface ScanResultDetailProps {
    *  bar. Set on the owner's own scan surfaces (dashboard, history); left off
    *  on the public host and shared-token views, which have no remediation. */
   canRemediate?: boolean;
+  /** Owner only: this scan's id as Compare takes it. Makes the "new since last
+   *  scan" line under the verdict a link to the comparison. */
+  compareScanId?: string | number | null;
 }
 
 const SECTION_HEADING =
@@ -198,6 +203,7 @@ export function ScanResultDetail({
   panelFooter,
   emptyFindings,
   canRemediate,
+  compareScanId,
 }: ScanResultDetailProps) {
   const hasResponseHeaders =
     !!result.responseHeaders && Object.keys(result.responseHeaders).length > 0;
@@ -206,6 +212,7 @@ export function ScanResultDetail({
   // words a user recognises. Anything unrecognised falls through as-is
   // rather than being dropped, so a new branch still surfaces.
   const incompleteAreas = describeIncompleteAreas(result.incomplete);
+  const diff = readScanDiff(result);
 
   return (
     <>
@@ -231,14 +238,19 @@ export function ScanResultDetail({
             <p className="text-xs leading-relaxed text-muted-foreground">
               {result.redirect.reason}
             </p>
-            <p className="break-all font-mono text-[11px] text-muted-foreground/70">
+            <p className="break-all font-mono text-[11px] text-muted-foreground">
               {result.redirect.requestedUrl} &rarr; {result.redirect.finalUrl}
             </p>
           </div>
         </div>
       )}
 
-      <ScanSummary result={result} hideHeader hideDuration={hideDuration} />
+      <ScanSummary
+        result={result}
+        hideHeader
+        hideDuration={hideDuration}
+        compareScanId={compareScanId}
+      />
 
       {afterSummary}
 
@@ -336,8 +348,7 @@ export function ScanResultDetail({
           aside={
             result.findings.length > 0 ? (
               <span className="text-xs tabular-nums text-muted-foreground">
-                {result.findings.length}{" "}
-                {result.findings.length === 1 ? "finding" : "findings"}
+                {pluralize(result.findings.length, "finding")}
               </span>
             ) : undefined
           }
@@ -359,6 +370,7 @@ export function ScanResultDetail({
         {result.findings.length > 0 ? (
           <ResultsList
             findings={result.findings}
+            newIds={diff?.newIds}
             onSelectIssue={onSelectIssue}
             scanUrl={canRemediate ? result.url : undefined}
           />

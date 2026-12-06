@@ -227,6 +227,7 @@ export function DashboardResults({
           <ScanActionsMenu
             result={displayResult}
             scanId={scanHistoryId}
+            publicId={scanPublicId}
             isOwner={Boolean(scanHistoryId)}
             onDeleted={onReset}
             onVerified={onFindingsUpdated}
@@ -263,6 +264,7 @@ export function DashboardResults({
         result={{ ...displayResult, findings: findingsWithRemediation }}
         onSelectIssue={onSelectIssue}
         canRemediate
+        compareScanId={scanPublicId ?? scanHistoryId}
         crawlInfo={crawlInfo}
         screenshotSrc={
           displayResult.screenshot && scanHistoryId

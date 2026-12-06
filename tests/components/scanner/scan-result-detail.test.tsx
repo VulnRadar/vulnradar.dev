@@ -1,0 +1,93 @@
+/**
+ * ScanResultDetail hands the scan's diff to the two parts that show it: the
+ * line under the verdict and the findings list. Both are replaced by stand-ins
+ * that print what they were given, since each has its own suite.
+ */
+import type { ReactNode } from "react";
+import { describe, expect, it, vi } from "vitest";
+import { renderToStaticMarkup } from "react-dom/server";
+import type { ScanResult, Vulnerability } from "@/lib/scanner/types";
+
+vi.mock("next/dynamic", () => ({
+  default: () => () => null,
+}));
+vi.mock("@/components/scanner/scan-summary", () => ({
+  ScanSummary: (props: { compareScanId?: string | number | null }) => (
+    <i data-summary={String(props.compareScanId ?? "none")} />
+  ),
+}));
+vi.mock("@/components/scanner/results-list", () => ({
+  ResultsList: (props: {
+    newIds?: readonly string[];
+    children?: ReactNode;
+  }) => <i data-new={(props.newIds ?? ["none"]).join(",")} />,
+}));
+
+const { ScanResultDetail } =
+  await import("@/components/scanner/scan-result-detail");
+
+function finding(id: string): Vulnerability {
+  return {
+    id,
+    title: id,
+    severity: "low",
+    category: "headers",
+    description: "",
+    evidence: "",
+    riskImpact: "",
+    explanation: "",
+    fixSteps: [],
+    codeExamples: [],
+  };
+}
+
+function result(findings: Vulnerability[], extra: object = {}): ScanResult {
+  return {
+    url: "https://example.com/",
+    scannedAt: "2026-10-01T00:00:00.000Z",
+    duration: 1,
+    findings,
+    summary: {
+      critical: 0,
+      high: 0,
+      medium: 0,
+      low: findings.length,
+      info: 0,
+      total: findings.length,
+    },
+    ...extra,
+  } as ScanResult;
+}
+
+const render = (r: ScanResult, compareScanId?: string) =>
+  renderToStaticMarkup(
+    <ScanResultDetail
+      result={r}
+      onSelectIssue={() => {}}
+      compareScanId={compareScanId}
+    />,
+  );
+
+describe("ScanResultDetail", () => {
+  it("passes the diff's new ids to the findings list and the scan id to the summary", () => {
+    const out = render(
+      result([finding("a"), finding("b")], {
+        diffAgainst: { previousScanId: 3, newIds: ["b"], fixedIds: [] },
+      }),
+      "abc",
+    );
+    expect(out).toContain('data-new="b"');
+    expect(out).toContain('data-summary="abc"');
+  });
+
+  it("passes nothing when the scan carries no diff", () => {
+    expect(render(result([finding("a")]))).toContain('data-new="none"');
+  });
+
+  it("counts one finding as 1 finding, not 1 findings", () => {
+    expect(render(result([finding("a")]))).toContain("1 finding<");
+    expect(render(result([finding("a"), finding("b")]))).toContain(
+      "2 findings<",
+    );
+  });
+});
