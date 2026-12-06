@@ -70,8 +70,14 @@ export async function generateApiKey(
    * that predates this parameter gets.
    */
   activeKeyCap?: number | null,
+  /** Days until the key stops working, or null/undefined for never. */
+  expiresInDays?: number | null,
 ) {
   const limit = dailyLimit ?? (await getSetting("DEFAULT_API_KEY_DAILY_LIMIT"));
+  const expiresAt =
+    expiresInDays == null
+      ? null
+      : new Date(Date.now() + expiresInDays * 24 * 60 * 60 * 1000);
   const { raw, prefix, keyHash } = newKeyMaterial();
 
   // The count matches the route's own definition of an active key: rows
@@ -82,12 +88,12 @@ export async function generateApiKey(
   // key_locator ($3) and key_encrypted ($7) are bound NULL rather than left
   // out of the column list, which keeps the parameter positions the callers'
   // tests already pin (the cap is $9).
-  const insertSql = `INSERT INTO api_keys (user_id, key_hash, key_locator, key_prefix, name, daily_limit, key_encrypted, scopes)
-     SELECT $1, $2, $3, $4, $5, $6, $7, $8
+  const insertSql = `INSERT INTO api_keys (user_id, key_hash, key_locator, key_prefix, name, daily_limit, key_encrypted, scopes, expires_at)
+     SELECT $1, $2, $3, $4, $5, $6, $7, $8, $10::timestamptz
      WHERE $9::int IS NULL
         OR (SELECT COUNT(*) FROM api_keys
              WHERE user_id = $1 AND revoked_at IS NULL) < $9::int
-     RETURNING id, key_prefix, name, daily_limit, created_at, scopes`;
+     RETURNING id, key_prefix, name, daily_limit, created_at, scopes, expires_at`;
   const params = [
     userId,
     keyHash,
@@ -98,6 +104,7 @@ export async function generateApiKey(
     null,
     JSON.stringify(scopes),
     activeKeyCap ?? null,
+    expiresAt,
   ];
 
   // Uncapped: no counting, so nothing to serialize.
@@ -496,7 +503,7 @@ export function __resetLegacyKeyRowCache(): void {
 
 /** Everything a lookup selects, shared so the digest and bcrypt paths agree. */
 const KEY_LOOKUP_SQL = `SELECT ak.id as key_id, ak.user_id, ak.name,
-              ak.revoked_at, ak.key_hash, ak.bound_ip, ak.scopes,
+              ak.revoked_at, ak.expires_at, ak.key_hash, ak.bound_ip, ak.scopes,
               u.email, u.name as user_name, u.tos_accepted_at, u.disabled_at,
               ${PLAN_COLUMNS}
          FROM api_keys ak
@@ -507,6 +514,7 @@ type KeyLookupRow = Parameters<typeof rowToResult>[0] &
   Parameters<typeof passesApiKeyIpBinding>[0] & {
     key_hash: string;
     revoked_at: string | null;
+    expires_at: string | Date | null;
     disabled_at: string | null;
   };
 
@@ -603,6 +611,11 @@ async function lookupApiKey(key: string): Promise<KeyValidationResult | null> {
   if (!row) return null;
 
   if (row.revoked_at || row.disabled_at) return null;
+  // An expired key is refused exactly like a revoked one, so every caller
+  // answers it with the same 401 and nothing reveals the key once existed.
+  if (row.expires_at && new Date(row.expires_at).getTime() <= Date.now()) {
+    return null;
+  }
   if (!(await passesApiKeyIpBinding(row))) return null;
   return rowToResult(row, termsUpdatedAt);
 }
@@ -963,7 +976,7 @@ export async function getUserApiKeys(userId: number) {
     // returning 403 from a new network. Without the value on the list there
     // is no visible cause and no way to fix it short of issuing a new key
     // (AUDIT-011#drift-27). Pairs with resetApiKeyBinding below.
-    `SELECT ak.id, ak.key_prefix, ak.name, ak.daily_limit, ak.created_at, ak.last_used_at, ak.revoked_at, ak.scopes, ak.bound_ip,
+    `SELECT ak.id, ak.key_prefix, ak.name, ak.daily_limit, ak.created_at, ak.last_used_at, ak.revoked_at, ak.scopes, ak.bound_ip, ak.expires_at,
                 (SELECT COUNT(*)::int FROM api_usage au WHERE au.api_key_id = ak.id AND au.used_at > NOW() - INTERVAL '24 hours') as usage_today
          FROM api_keys ak
          WHERE ak.user_id = $1

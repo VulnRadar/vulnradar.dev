@@ -123,6 +123,20 @@ export async function startBackgroundWorkers(appName: string): Promise<void> {
     );
   }
 
+  // Hourly: a key with an expiry gets one email a week before it stops
+  // working. See lib/api/api-key-expiry.ts.
+  try {
+    const { schedulePeriodicApiKeyExpiryWarnings } =
+      await import("@/lib/api/api-key-expiry");
+    schedulePeriodicApiKeyExpiryWarnings();
+    console.log(`[${appName}] Scheduled the API key expiry warnings.`);
+  } catch (scheduleError) {
+    console.error(
+      `[${appName}] Failed to schedule the API key expiry warnings:`,
+      scheduleError,
+    );
+  }
+
   // Off by default (SCHEDULED_BACKUP_ENABLED, see registry.ts): the timer is
   // always registered so flipping the setting on takes effect on the next tick
   // without a restart, same as posture digests above.
@@ -164,6 +178,10 @@ export async function stopBackgroundWorkers(appName: string): Promise<void> {
       (
         await import("@/lib/backup/scheduled-backup-worker")
       ).stopPeriodicBackup(),
+    async () =>
+      (
+        await import("@/lib/api/api-key-expiry")
+      ).stopPeriodicApiKeyExpiryWarnings(),
   ];
   for (const stop of stops) {
     try {

@@ -315,6 +315,33 @@ describe("POST /api/v3/keys", () => {
     expect(params[8]).toBe(1);
   });
 
+  it("stores the chosen lifetime as expires_at (ux-flows-11)", async () => {
+    mockGetUserPlan.mockResolvedValue("free");
+    mockQuery.mockResolvedValueOnce({ rows: [] });
+    mockQuery.mockResolvedValueOnce({
+      rows: [{ id: 9, key_prefix: "vr_live_dddddddd", name: "CI" }],
+    });
+    const before = Date.now();
+
+    const res = await POST(postRequest({ name: "CI", expiresInDays: 90 }));
+
+    expect(res.status).toBe(201);
+    const [sql, params] = mockQuery.mock.calls[1];
+    expect(sql).toContain("expires_at");
+    const stored = (params[9] as Date).getTime();
+    const ninetyDays = 90 * 24 * 60 * 60 * 1000;
+    expect(stored).toBeGreaterThanOrEqual(before + ninetyDays);
+    expect(stored).toBeLessThanOrEqual(Date.now() + ninetyDays);
+  });
+
+  it("refuses a lifetime it does not offer, and creates nothing", async () => {
+    const res = await POST(postRequest({ name: "CI", expiresInDays: 7 }));
+
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toContain("expiresInDays");
+    expect(mockQuery).not.toHaveBeenCalled();
+  });
+
   it("answers a refusal from inside the INSERT the way the count answers it", async () => {
     mockGetUserPlan.mockResolvedValue("free");
     mockQuery.mockResolvedValueOnce({ rows: [] }); // getUserApiKeys, still under

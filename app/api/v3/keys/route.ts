@@ -24,6 +24,10 @@ import {
 } from "@/lib/billing/plan-limits";
 import { ALL_API_KEY_SCOPES, type ApiKeyScope } from "@/lib/api/api-key-scopes";
 import { refuseWhileImpersonating } from "@/lib/auth/impersonation-guard";
+import {
+  API_KEY_LIFETIME_DAYS,
+  parseApiKeyLifetime,
+} from "@/lib/api/api-key-lifetime";
 
 export const GET = withErrorHandling(async () => {
   const session = await getSession();
@@ -69,8 +73,22 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
     );
   }
 
-  const parsed = await parseBody<{ name?: string; scopes?: unknown }>(request);
+  const parsed = await parseBody<{
+    name?: string;
+    scopes?: unknown;
+    expiresInDays?: unknown;
+  }>(request);
   if (!parsed.success) return ApiResponse.badRequest(parsed.error);
+
+  // Optional. A key that never expires stays the default, so a script written
+  // before this existed keeps working, and a value outside the offered set is
+  // refused rather than read as never.
+  const expiresInDays = parseApiKeyLifetime(parsed.data.expiresInDays);
+  if (expiresInDays === undefined) {
+    return ApiResponse.badRequest(
+      `expiresInDays must be one of: ${API_KEY_LIFETIME_DAYS.join(", ")} or "never"`,
+    );
+  }
   const name = (parsed.data.name?.trim() || "Default").slice(0, 100);
 
   const nameError = Validate.string(name, "Key name", 1, 100);
@@ -139,6 +157,7 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
     dailyLimit === -1 ? UNLIMITED_API_KEY_DAILY_LIMIT : dailyLimit,
     scopes,
     planLimits && planLimits.apiKeys !== -1 ? planLimits.apiKeys : null,
+    expiresInDays,
   );
   if (!key) {
     // The cap held inside the INSERT: another request took the last slot
