@@ -32,11 +32,17 @@ import { useIsomorphicLayoutEffect } from "@/lib/ui/use-isomorphic-layout-effect
 import { toggles } from "@/lib/ui/animations";
 import { tourAnchor } from "@/lib/tour/anchors";
 import type { Category, ScanStatus } from "@/lib/scanner/types";
+import {
+  CHECK_FAMILIES,
+  autoDisableFamilies,
+  buildScanSelection,
+  isProbeOnlyTarget,
+  looksLikeDomain,
+  looksLikeIp,
+} from "@/components/scanner/scan-target";
 import { CATEGORY_META } from "@/lib/scanner/category-meta";
 import {
   ACTIVE_PROBE_OPTIONS,
-  ACTIVE_PROBE_IDS,
-  activeProbeScanner,
   parseActiveProbeIds,
   type ActiveProbeId,
 } from "@/lib/scanner/active-probe-catalog";
@@ -65,125 +71,13 @@ import { useVerifiedDomains } from "@/lib/hooks/use-verified-domains";
 import { hostFromScanTarget } from "@/lib/domains/covering";
 import { LeadingIcon } from "@/components/shared/leading-icon";
 import { InlineAlert } from "@/components/shared/inline-alert";
-import { plural } from "@/lib/ui/plural";
+import { COMMON_PORT_COUNT } from "@/lib/scanner/common-port-count";
 export type ScanMode = "quick" | "deep" | "bulk";
 export type { InlineAuthValue };
 
-interface CheckFamily {
-  id: Category;
-  label: string;
-  shortLabel: string;
-  /** Small subheading the popover groups this row under. Consecutive
-   *  entries sharing a group render one heading, not one per row. */
-  group: string;
-  /** Categories that are auto-disabled when URL is plain HTTP */
-  requiresTls?: boolean;
-}
-
-const CHECK_FAMILIES: readonly CheckFamily[] = [
-  {
-    id: "headers",
-    label: "Security headers",
-    shortLabel: "Headers",
-    group: "Transport",
-  },
-  {
-    id: "ssl",
-    label: "SSL certificate",
-    shortLabel: "SSL",
-    group: "Transport",
-    requiresTls: true,
-  },
-  {
-    id: "tls",
-    label: "TLS details",
-    shortLabel: "TLS",
-    group: "Transport",
-    requiresTls: true,
-  },
-  {
-    id: "cookies",
-    label: "Cookie security",
-    shortLabel: "Cookies",
-    group: "Transport",
-  },
-  {
-    id: "content",
-    label: "Content analysis",
-    shortLabel: "Content",
-    group: "Content & config",
-  },
-  {
-    id: "information-disclosure",
-    label: "Info disclosure",
-    shortLabel: "Info",
-    group: "Content & config",
-  },
-  {
-    id: "configuration",
-    label: "Configuration",
-    shortLabel: "Config",
-    group: "Content & config",
-  },
-  { id: "dns", label: "DNS records", shortLabel: "DNS", group: "Network" },
-  {
-    id: "email",
-    label: "Email security",
-    shortLabel: "Email",
-    group: "Network",
-  },
-  { id: "api", label: "API surface", shortLabel: "API", group: "Network" },
-  {
-    id: "code",
-    label: "Code (SAST)",
-    shortLabel: "Code",
-    group: "Code & supply chain",
-  },
-  {
-    id: "secrets-extended",
-    label: "Secrets",
-    shortLabel: "Secrets",
-    group: "Code & supply chain",
-  },
-  {
-    id: "vibe-code",
-    label: "AI code patterns",
-    shortLabel: "AI code",
-    group: "Code & supply chain",
-  },
-  {
-    id: "client-side",
-    label: "Client-side JS security",
-    shortLabel: "Client-side",
-    group: "Code & supply chain",
-  },
-  {
-    id: "supply-chain",
-    label: "Supply chain artifacts",
-    shortLabel: "Supply chain",
-    group: "Code & supply chain",
-  },
-  {
-    id: "host-validation",
-    label: "Host validation checks",
-    shortLabel: "Host validation",
-    group: "Code & supply chain",
-  },
-  {
-    id: "reputation",
-    label: "Threat reputation",
-    shortLabel: "Reputation",
-    group: "Network",
-  },
-];
-
-/** Copy shown above the nine active-probe toggles. These submit real
- *  requests to the target rather than only reading its responses, so they are
- *  their own opt-in group (never in CHECK_FAMILIES, never on by default) and
- *  the API holds every one of them to the verified-domain-ownership gate. */
-const ACTIVE_PROBE_GROUP = "Active probing (writes to target)";
-
 export interface ScanFormPayload {
+  /** As typed, minus any scheme the scanner does not speak. An explicit
+   *  http:// or https:// is kept: it decides which one the scan uses. */
   url: string;
   mode: ScanMode;
   /** Selected check-family category ids plus any `active-probes:<id>` probe
@@ -256,68 +150,6 @@ const FOCUS_RING =
  *  not a spec, and JSON.parse on it would lock the tab up. */
 const SPEC_MAX_BYTES = 5 * 1024 * 1024;
 
-const DOMAIN_REGEX =
-  /^[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?(\.[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?)*(\.[a-zA-Z]{2,})?(:\d+)?(\/.*)?$/;
-
-const IPV4_REGEX =
-  /^(?:(?:25[0-5]|2[0-4]\d|[01]?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|[01]?\d?\d)(?::\d+)?(?:\/.*)?$/;
-
-function normalizeInput(input: string): string {
-  return input
-    .trim()
-    .replace(/^(?:https?|wss?|ftps?|sftp):\/\//i, "")
-    .replace(/\/+$/, "");
-}
-
-function looksLikeDomain(input: string): boolean {
-  if (!input) return false;
-  const cleaned = normalizeInput(input);
-  if (!cleaned) return false;
-  if (!cleaned.includes(".")) return false;
-  return DOMAIN_REGEX.test(cleaned);
-}
-
-function looksLikeIp(input: string): boolean {
-  if (!input) return false;
-  const cleaned = normalizeInput(input);
-  return IPV4_REGEX.test(cleaned);
-}
-
-/**
- * Inspect the URL and decide which check families are auto-disabled.
- *
- *   http://example.com     -> no TLS, no SSL
- *   example.com (no scheme) -> assume https -> all on
- *   raw IPv4                -> no HTTP checks (DNS/email only)
- */
-function autoDisableFamilies(rawUrl: string): Set<Category> {
-  const disabled = new Set<Category>();
-  if (/^http:\/\//i.test(rawUrl.trim())) {
-    disabled.add("ssl");
-    disabled.add("tls");
-  }
-  if (looksLikeIp(rawUrl)) {
-    // Raw IPs: web checks (headers, ssl, tls, cookies, content, info,
-    // configuration, code, secrets, api) all need a hostname + HTTP
-    // context. Leave dns + email as best-effort.
-    disabled.add("headers");
-    disabled.add("ssl");
-    disabled.add("tls");
-    disabled.add("cookies");
-    disabled.add("content");
-    disabled.add("information-disclosure");
-    disabled.add("configuration");
-    disabled.add("code");
-    disabled.add("secrets-extended");
-    disabled.add("api");
-  }
-  return disabled;
-}
-
-function isProbeOnlyTarget(rawUrl: string): boolean {
-  return looksLikeIp(rawUrl);
-}
-
 function parseModeFromQuery(raw: string | null): ScanMode {
   if (raw === "deep" || raw === "bulk") return raw;
   return "quick";
@@ -349,6 +181,7 @@ export function ScanForm({
       ? BULK_URL_UNLIMITED_CEILING
       : me.bulkScanUrls;
   const t = useTranslations("scan");
+  const tf = useTranslations("scanForm");
   const [url, setUrl] = useState(initialUrl ?? "");
   const [error, setError] = useState("");
   // Set when the entered URL isn't a useful target (a search engine / results
@@ -604,7 +437,7 @@ export function ScanForm({
     e.preventDefault();
     setError("");
     if (!looksLikeDomain(url) && !looksLikeIp(url)) {
-      setError("Enter a valid domain or IPv4 address.");
+      setError(tf("errInvalidTarget"));
       return;
     }
     // Warn (but don't block) before scanning a non-target like a search engine
@@ -612,9 +445,7 @@ export function ScanForm({
     // directly, so reaching here with a warning already showing still proceeds.
     const classification = classifyScanTarget(url);
     if (!classification.scannable && targetWarning === null) {
-      setTargetWarning(
-        classification.reason ?? "This may not be a useful scan target.",
-      );
+      setTargetWarning(classification.reason ?? tf("warnFallback"));
       return;
     }
     dispatchScan();
@@ -622,28 +453,13 @@ export function ScanForm({
 
   function dispatchScan() {
     setTargetWarning(null);
-    const familyList = CHECK_FAMILIES.map((f) => f.id).filter(
-      (id) => enabledFamilies.has(id) && !autoDisabled.has(id),
-    );
-    // Each selected active probe rides in `scanners` as its own
-    // `active-probes:<id>` selector, so the engine runs exactly the probes
-    // picked (see lib/scanner/active-probe-catalog.ts). These are opt-in and
-    // never implied by an omitted filter.
-    const activeProbeSelectors = ACTIVE_PROBE_IDS.filter((id) =>
-      selectedActiveProbes.has(id),
-    ).map(activeProbeScanner);
-    // Omitting `scanners` means "run every default category" server-side (see
-    // async-checks.ts's buildBranches), which never includes any active
-    // probe. So the filter can only be omitted when every family is enabled
-    // AND no active probe is selected -- any active-probe pick needs an
-    // explicit list to tell the server to run it.
-    const scanners: string[] | undefined =
-      activeProbeSelectors.length === 0 &&
-      familyList.length === CHECK_FAMILIES.length
-        ? undefined
-        : [...familyList, ...activeProbeSelectors];
+    const { url: target, scanners } = buildScanSelection({
+      rawUrl: url,
+      enabledFamilies,
+      selectedActiveProbes,
+    });
     onScan({
-      url: normalizeInput(url),
+      url: target,
       mode,
       scanners,
       auth: authValue ?? undefined,
@@ -667,23 +483,23 @@ export function ScanForm({
       .map((u) => u.trim())
       .filter(Boolean);
     if (lines.length === 0) {
-      setBulkError("Enter at least one URL.");
+      setBulkError(tf("bulkErrNone"));
       return;
     }
     if (lines.length > bulkUrlLimit) {
       setBulkError(
-        `${lines.length} URLs entered. A bulk run takes at most ${bulkUrlLimit}.`,
+        tf("bulkErrTooMany", { count: lines.length, limit: bulkUrlLimit }),
       );
       return;
     }
     const invalid = lines.filter(
-      (u) =>
-        !u.match(/^https?:\/\//i) ||
-        !looksLikeDomain(u.replace(/^https?:\/\//i, "")),
+      (u) => !u.match(/^https?:\/\//i) || !looksLikeDomain(u),
     );
     if (invalid.length > 0) {
       setBulkError(
-        `Every line needs a full URL starting with http:// or https://. Fix: ${invalid.slice(0, 2).join(", ")}${invalid.length > 2 ? " and others" : ""}`,
+        tf(invalid.length > 2 ? "bulkErrFormatMore" : "bulkErrFormat", {
+          examples: invalid.slice(0, 2).join(", "),
+        }),
       );
       return;
     }
@@ -704,7 +520,7 @@ export function ScanForm({
     // A spec is a text document; anything this size is not one, and parsing it
     // would just freeze the tab.
     if (file.size > SPEC_MAX_BYTES) {
-      setBulkError("That file is too large to be an API spec (over 5 MB).");
+      setBulkError(tf("specTooLarge"));
       return;
     }
     setSpecImporting(true);
@@ -713,9 +529,7 @@ export function ScanForm({
       try {
         spec = JSON.parse(await file.text());
       } catch {
-        setBulkError(
-          "That file is not valid JSON. Export the spec as JSON (a YAML spec has to be converted first).",
-        );
+        setBulkError(tf("specNotJson"));
         return;
       }
       const res = await fetch(API.SCAN_IMPORT_SPEC, {
@@ -725,12 +539,12 @@ export function ScanForm({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setBulkError(data?.error || "Could not read that spec.");
+        setBulkError(data?.error || tf("specFailed"));
         return;
       }
       const targets: string[] = Array.isArray(data.targets) ? data.targets : [];
       if (targets.length === 0) {
-        setBulkError("That spec declared no scannable URLs.");
+        setBulkError(tf("specEmpty"));
         return;
       }
       // Merged, not replaced: someone importing a second spec, or adding one
@@ -744,16 +558,16 @@ export function ScanForm({
       const added = merged.length - existing.length;
       setSpecNote(
         added === 0
-          ? `${data.format} spec read: every URL in it was already listed.`
-          : `Added ${added} URL${added === 1 ? "" : "s"} from a ${data.format} spec.`,
+          ? tf("specAllListed", { format: data.format })
+          : tf("specAdded", { added, format: data.format }),
       );
       if (merged.length > bulkUrlLimit) {
         setBulkError(
-          `That is ${merged.length} URLs. A bulk run takes at most ${bulkUrlLimit}, so trim the list before scanning.`,
+          tf("specTooMany", { count: merged.length, limit: bulkUrlLimit }),
         );
       }
     } catch {
-      setBulkError("Could not reach the server to read that spec.");
+      setBulkError(tf("specNetwork"));
     } finally {
       setSpecImporting(false);
       // Clear the input so picking the SAME file again still fires a change.
@@ -768,20 +582,21 @@ export function ScanForm({
 
   let targetNote: string | null = null;
   if (probeOnly) {
-    targetNote = "IPv4 target. DNS runs, web checks need a hostname.";
+    targetNote = tf("noteIp");
   } else if (isHttpScheme) {
-    targetNote =
-      "Plain HTTP target. Certificate and TLS checks are skipped for this run.";
+    targetNote = tf("noteHttp");
   } else if (trimmedUrl && looksLikeDomain(trimmedUrl)) {
-    const extras: string[] = [];
-    if (activeProbeCount > 0) {
-      extras.push(
-        `${activeProbeCount} active ${plural(activeProbeCount, "probe")}`,
-      );
-    }
-    targetNote = `${effectiveFamilies} of ${totalFamilies} check families will run${
-      extras.length > 0 ? `, plus ${extras.join(" and ")}.` : "."
-    }`;
+    targetNote =
+      activeProbeCount > 0
+        ? tf("noteFamiliesProbes", {
+            enabled: effectiveFamilies,
+            total: totalFamilies,
+            probes: activeProbeCount,
+          })
+        : tf("noteFamilies", {
+            enabled: effectiveFamilies,
+            total: totalFamilies,
+          });
   }
 
   return (
@@ -832,8 +647,8 @@ export function ScanForm({
             {mode === "deep" && t("modeDeepHint")}
             {mode === "bulk" &&
               (bulkLimitKnown
-                ? `Up to ${bulkUrlLimit} URLs, one per line`
-                : "One URL per line")}
+                ? tf("bulkHintLimit", { limit: bulkUrlLimit })
+                : tf("bulkHintNoLimit"))}
           </span>
         </div>
 
@@ -861,13 +676,15 @@ export function ScanForm({
               where this scan's results end up, and it was the wrong one for
               every private-by-default account. */}
           <span className="hidden text-[11px] text-muted-foreground sm:block">
-            {privacyPending
-              ? "Reading your account default..."
-              : privacy.keepPrivate === null
-                ? "Uses your account default."
-                : privacy.keepPrivate
-                  ? "Skips the public host page."
-                  : t("keepPrivateHint")}
+            {privacy.forcedByLogin
+              ? tf("privacyLogin")
+              : privacyPending
+                ? tf("privacyPending")
+                : privacy.keepPrivate === null
+                  ? tf("privacyDefault")
+                  : privacy.keepPrivate
+                    ? tf("privacyPrivate")
+                    : t("keepPrivateHint")}
           </span>
           <Switch
             id="scan-keep-private"
@@ -880,6 +697,11 @@ export function ScanForm({
           {/* The hint above is hidden on a phone to keep the row on one
               line, but "this will be public" is the one state nobody should
               have to discover afterwards, so it gets its own line there. */}
+          {privacy.forcedByLogin && (
+            <p className="basis-full text-[11px] text-muted-foreground sm:hidden">
+              {tf("privacyLogin")}
+            </p>
+          )}
           {privacy.keepPrivate === false && (
             <p className="basis-full text-[11px] text-muted-foreground sm:hidden">
               {t("keepPrivateHint")}
@@ -936,7 +758,10 @@ export function ScanForm({
                       !allFamiliesSelected && "border-primary/40 text-primary",
                       FOCUS_RING,
                     )}
-                    aria-label={`Check families, ${effectiveFamilies} of ${totalFamilies} enabled`}
+                    aria-label={tf("familiesAria", {
+                      enabled: effectiveFamilies,
+                      total: totalFamilies,
+                    })}
                   >
                     <ListFilter aria-hidden className="h-4 w-4" />
                     <span className="font-mono tabular-nums">
@@ -952,7 +777,7 @@ export function ScanForm({
                   <div className="border-b border-border bg-muted/30 px-3 pb-2 pt-3">
                     <div className="mb-0.5 flex items-center justify-between gap-2">
                       <h3 className="text-xs font-semibold text-foreground">
-                        Check families
+                        {tf("familiesHeading")}
                       </h3>
                       <button
                         type="button"
@@ -962,16 +787,21 @@ export function ScanForm({
                             : resetAllFamilies
                         }
                         className={cn(
-                          "rounded-md px-1.5 py-0.5 text-[11px] font-medium text-primary transition-colors hover:bg-primary/10",
+                          "min-h-6 rounded-md px-2 text-[11px] font-medium text-primary transition-colors hover:bg-primary/10",
                           FOCUS_RING,
                         )}
                       >
-                        {effectiveFamilies === 0 ? "Enable all" : "Disable all"}
+                        {effectiveFamilies === 0
+                          ? tf("enableAll")
+                          : tf("disableAll")}
                       </button>
                     </div>
                     <p className="text-[11px] text-muted-foreground">
-                      {effectiveFamilies}/{totalFamilies} enabled
-                      {probeOnly && ". Web checks are off for a raw IP"}
+                      {tf("familiesCount", {
+                        enabled: effectiveFamilies,
+                        total: totalFamilies,
+                      })}
+                      {probeOnly && `. ${tf("familiesRawIp")}`}
                     </p>
                   </div>
                   <div className="max-h-72 space-y-0.5 overflow-y-auto p-1">
@@ -987,7 +817,7 @@ export function ScanForm({
                             {newGroup && (
                               <p
                                 className={cn(
-                                  "px-2 pb-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground/60",
+                                  "px-2 pb-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground",
                                   i > 0 && "pt-2",
                                 )}
                               >
@@ -1021,7 +851,7 @@ export function ScanForm({
                                   {shortLabel}
                                 </span>
                                 {blurb && (
-                                  <span className="text-[11px] font-normal leading-snug text-muted-foreground/70">
+                                  <span className="text-[11px] font-normal leading-snug text-muted-foreground">
                                     {blurb}
                                   </span>
                                 )}
@@ -1066,7 +896,10 @@ export function ScanForm({
                       activeProbeCount > 0 && "border-primary/40 text-primary",
                       FOCUS_RING,
                     )}
-                    aria-label={`Active probing, ${activeProbeCount} of ${totalActiveProbes} enabled`}
+                    aria-label={tf("probesAria", {
+                      enabled: activeProbeCount,
+                      total: totalActiveProbes,
+                    })}
                   >
                     <Crosshair aria-hidden className="h-4 w-4" />
                     <span className="font-mono tabular-nums">
@@ -1082,15 +915,14 @@ export function ScanForm({
                   <div className="border-b border-border bg-muted/30 px-3 pb-2 pt-3">
                     <div className="mb-0.5 flex items-center justify-between gap-2">
                       <h3 className="text-xs font-semibold text-foreground">
-                        {ACTIVE_PROBE_GROUP}
+                        {tf("probesHeading")}
                       </h3>
-                      <span className="font-mono text-[11px] tabular-nums text-primary/70">
+                      <span className="font-mono text-[11px] tabular-nums text-primary">
                         {activeProbeCount}/{totalActiveProbes}
                       </span>
                     </div>
                     <p className="text-[11px] leading-snug text-muted-foreground">
-                      Each sends real payloads to the target and needs a
-                      verified domain. Off by default.
+                      {tf("probesNote")}
                     </p>
                   </div>
                   <div className="max-h-72 space-y-0.5 overflow-y-auto p-1">
@@ -1122,7 +954,7 @@ export function ScanForm({
                             >
                               {label}
                             </span>
-                            <span className="text-[11px] font-normal leading-snug text-muted-foreground/70">
+                            <span className="text-[11px] font-normal leading-snug text-muted-foreground">
                               {description}
                             </span>
                           </span>
@@ -1159,11 +991,13 @@ export function ScanForm({
                 {isScanning ? (
                   <>
                     <Loader2 aria-hidden className="h-4 w-4 animate-spin" />
-                    Scanning
+                    <span className="truncate">
+                      {t("scanning", { host: portScanHost ?? "" })}
+                    </span>
                   </>
                 ) : (
                   <>
-                    Scan
+                    {t("submit")}
                     <ArrowRight aria-hidden className="h-4 w-4" />
                   </>
                 )}
@@ -1197,8 +1031,8 @@ export function ScanForm({
               className="hidden text-[11px] text-muted-foreground sm:block"
             >
               {authScanDropsExtras
-                ? "Not available on a scan that signs in first."
-                : "Opens a real browser once. Uses your live-browser minutes."}
+                ? tf("notWithLogin")
+                : t("captureScreenshotHint")}
             </span>
             <Switch
               id="scan-capture-screenshot"
@@ -1240,11 +1074,15 @@ export function ScanForm({
                 // Two different reasons the switch is off, and telling
                 // somebody to verify a domain when the real problem is the
                 // login would send them to do work that changes nothing.
-                <>Not available on a scan that signs in first.</>
+                <>{tf("notWithLogin")}</>
               ) : portScanBlocked ? (
                 <>
-                  <span className="font-mono">{portScanHost}</span> is not a
-                  domain you have verified.{" "}
+                  {tf.rich("portBlocked", {
+                    host: (chunks) => (
+                      <span className="font-mono">{chunks}</span>
+                    ),
+                    name: portScanHost ?? "",
+                  })}{" "}
                   <Link
                     href={ROUTES.ATTACK_SURFACE}
                     className={cn(
@@ -1252,11 +1090,11 @@ export function ScanForm({
                       FOCUS_RING,
                     )}
                   >
-                    Verify it
+                    {tf("portVerify")}
                   </Link>
                 </>
               ) : (
-                "Sweeps ~130 well-known ports. Needs a verified domain."
+                tf("portSweepHint", { count: COMMON_PORT_COUNT })
               )}
             </span>
             <Switch
@@ -1264,7 +1102,7 @@ export function ScanForm({
               checked={portScan && !portScanBlocked}
               onCheckedChange={setPortScan}
               disabled={isScanning || portScanBlocked}
-              aria-label="Scan common ports"
+              aria-label={t("scanPorts")}
               aria-describedby={
                 portScanBlocked ? "scan-port-scan-blocked" : undefined
               }
@@ -1281,12 +1119,15 @@ export function ScanForm({
               {authScanDropsExtras ? (
                 // Same two-reason split as the desktop copy above: a scan
                 // that signs in first is not fixed by verifying a domain.
-                <>Not available on a scan that signs in first.</>
+                <>{tf("notWithLogin")}</>
               ) : (
                 <>
-                  Port scanning needs a verified domain, and{" "}
-                  <span className="font-mono">{portScanHost}</span> is not one
-                  yet.{" "}
+                  {tf.rich("portBlockedLong", {
+                    host: (chunks) => (
+                      <span className="font-mono">{chunks}</span>
+                    ),
+                    name: portScanHost ?? "",
+                  })}{" "}
                   <Link
                     href={ROUTES.ATTACK_SURFACE}
                     className={cn(
@@ -1294,7 +1135,7 @@ export function ScanForm({
                       FOCUS_RING,
                     )}
                   >
-                    Verify it
+                    {tf("portVerify")}
                   </Link>
                 </>
               )}
@@ -1313,7 +1154,7 @@ export function ScanForm({
                     className="h-7 text-xs"
                     onClick={dispatchScan}
                   >
-                    Scan anyway
+                    {tf("scanAnyway")}
                   </Button>
                   <Button
                     type="button"
@@ -1322,7 +1163,7 @@ export function ScanForm({
                     className="h-7 text-xs"
                     onClick={() => setTargetWarning(null)}
                   >
-                    Cancel
+                    {tf("cancel")}
                   </Button>
                 </div>
               </InlineAlert>
@@ -1360,7 +1201,7 @@ export function ScanForm({
               className="inline-flex items-center gap-1.5 text-xs text-muted-foreground"
             >
               <ListChecks aria-hidden className="h-3.5 w-3.5" />
-              One full URL per line
+              {tf("bulkLabel")}
             </label>
             <div className="flex items-center gap-2">
               <span
@@ -1393,12 +1234,12 @@ export function ScanForm({
                 onClick={() => specInputRef.current?.click()}
                 disabled={isBulkScanning || specImporting}
                 className={cn(
-                  "inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50",
+                  "inline-flex min-h-11 items-center gap-1 rounded-md px-2 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-6",
                   FOCUS_RING,
                 )}
               >
                 <FileJson aria-hidden className="h-3 w-3" />
-                {specImporting ? "Reading..." : "Import spec"}
+                {specImporting ? tf("readingSpec") : tf("importSpec")}
               </button>
               {bulkUrls && (
                 <button
@@ -1408,12 +1249,12 @@ export function ScanForm({
                     setSpecNote("");
                   }}
                   className={cn(
-                    "inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
+                    "inline-flex min-h-11 items-center gap-1 rounded-md px-2 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:min-h-6",
                     FOCUS_RING,
                   )}
                 >
                   <X aria-hidden className="h-3 w-3" />
-                  Clear
+                  {tf("clear")}
                 </button>
               )}
             </div>
@@ -1435,10 +1276,10 @@ export function ScanForm({
             rows={4}
             disabled={isBulkScanning}
             className={cn(
-              "w-full resize-y bg-transparent px-3 py-2.5 font-mono text-base sm:text-xs text-foreground placeholder:text-muted-foreground/60 disabled:opacity-50",
+              "w-full resize-y bg-transparent px-3 py-2.5 font-mono text-base sm:text-xs text-foreground placeholder:text-muted-foreground disabled:opacity-50",
               "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
             )}
-            aria-label="URLs to bulk scan, one per line"
+            aria-label={tf("bulkAria")}
             aria-invalid={!!bulkError}
             aria-describedby={bulkError ? "bulk-error" : undefined}
           />
@@ -1456,7 +1297,10 @@ export function ScanForm({
             <div className="flex flex-col gap-1.5 border-t border-border px-3 py-2.5">
               <div className="flex items-center justify-between text-xs">
                 <span className="text-foreground">
-                  Queuing scan {bulkProgress.current} of {bulkProgress.total}
+                  {tf("bulkQueuing", {
+                    current: bulkProgress.current,
+                    total: bulkProgress.total,
+                  })}
                 </span>
                 <span className="font-mono tabular-nums text-muted-foreground">
                   {Math.round(
@@ -1471,7 +1315,7 @@ export function ScanForm({
                 aria-valuemin={0}
                 aria-valuemax={bulkProgress.total}
                 aria-valuenow={bulkProgress.current}
-                aria-label="Bulk scan queueing progress"
+                aria-label={tf("bulkProgressAria")}
               >
                 <div
                   className="h-full rounded-full bg-primary transition-[width] duration-300 ease-out"
@@ -1500,18 +1344,17 @@ export function ScanForm({
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-border p-2 sm:p-2.5">
             <p className="min-w-0 pl-1 text-xs text-muted-foreground">
               {bulkCount === 0 ? (
-                "Each URL is scanned separately and counts against today's quota."
+                tf("bulkEmpty")
               ) : bulkLimitKnown && bulkCount > bulkUrlLimit ? (
                 <span className="text-destructive">
-                  {bulkCount} URLs pasted, {bulkUrlLimit} allowed on your plan.
-                  Remove {bulkCount - bulkUrlLimit} to continue.
+                  {tf("bulkOver", {
+                    count: bulkCount,
+                    limit: bulkUrlLimit,
+                    excess: bulkCount - bulkUrlLimit,
+                  })}
                 </span>
               ) : (
-                <>
-                  {bulkCount} {plural(bulkCount, "URL")} ready.{" "}
-                  {bulkCount === 1 ? "It counts" : "Each counts"} as one scan
-                  against today&apos;s quota.
-                </>
+                tf("bulkReady", { count: bulkCount })
               )}
             </p>
             <Button
@@ -1523,15 +1366,16 @@ export function ScanForm({
               {isBulkScanning ? (
                 <>
                   <Loader2 aria-hidden className="h-4 w-4 animate-spin" />
-                  Queuing{" "}
-                  {bulkProgress
-                    ? `${bulkProgress.current}/${bulkProgress.total}`
-                    : ""}
+                  {tf("bulkQueuingButton", {
+                    progress: bulkProgress
+                      ? `${bulkProgress.current}/${bulkProgress.total}`
+                      : "",
+                  })}
                 </>
               ) : (
                 <>
                   <ListChecks aria-hidden className="h-4 w-4" />
-                  Start bulk scan
+                  {tf("bulkStart")}
                 </>
               )}
             </Button>

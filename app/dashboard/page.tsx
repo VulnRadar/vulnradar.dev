@@ -20,6 +20,7 @@ import {
   type ScanFormPayload,
   type InlineAuthValue,
 } from "@/components/scanner/scan-form";
+import { discoverUrl } from "@/components/scanner/scan-target";
 import { ScanningIndicator } from "@/components/scanner/scanning-indicator";
 import { Dashboard } from "@/components/scanner/dashboard";
 import {
@@ -479,7 +480,7 @@ function DashboardContent() {
           // picker would only ever list the pages a signed-out visitor can
           // reach and an "authenticated crawl" would cover the marketing site.
           body: JSON.stringify({
-            url: `https://${url}`,
+            url: discoverUrl(url),
             ...(auth ? { auth } : {}),
           }),
         });

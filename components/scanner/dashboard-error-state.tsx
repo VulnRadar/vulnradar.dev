@@ -433,7 +433,7 @@ export function DashboardErrorState({
                   onClick={copyDetails}
                   aria-label="Copy error details"
                   className={cn(
-                    "inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium transition-colors",
+                    "inline-flex min-h-6 shrink-0 items-center gap-1 rounded-md px-2 text-[11px] font-medium transition-colors",
                     copied
                       ? "text-[hsl(var(--success))]"
                       : "text-muted-foreground hover:bg-muted hover:text-foreground",

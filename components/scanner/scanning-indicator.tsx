@@ -91,6 +91,15 @@ const MODE_CONFIG = {
   bulk: { label: "Bulk scan", icon: ListChecks },
 } as const;
 
+/**
+ * "4 of 20 check families". The visible counter and the screen reader status
+ * print this same string: the card said "checks" for a number that counts
+ * families, so one word meant 855+ on the landing page and 20 here.
+ */
+export function familiesProgressText(done: number, total: number): string {
+  return `${Math.min(done, total)} of ${total} check families`;
+}
+
 function getHostname(url: string): string {
   try {
     return new URL(url).hostname;
@@ -197,6 +206,10 @@ export function ScanningIndicator({
   }, [categories]);
 
   const hasRealProgress = categoriesTotal > 0;
+  const familiesProgress = familiesProgressText(
+    categoriesCompleted,
+    categoriesTotal,
+  );
 
   // The elapsed clock now exists only to drive the simulated fallback during
   // the brief window before the first status poll lands. It used to also feed
@@ -350,9 +363,7 @@ export function ScanningIndicator({
           bar moved. This says the same thing once per completed family, in
           a form that makes sense out of context. */}
       <p className="sr-only" role="status">
-        {hasRealProgress
-          ? `${Math.min(categoriesCompleted, categoriesTotal)} of ${categoriesTotal} check families complete.`
-          : "Scan starting."}
+        {hasRealProgress ? `${familiesProgress} complete.` : "Scan starting."}
         {/* Same region, not a second live one: the findings list below is not
             announced on its own, so a reader hears one sentence per poll
             instead of one per finding. */}
@@ -385,8 +396,7 @@ export function ScanningIndicator({
               than a guess, for the short window before the first poll. */}
           {hasRealProgress && (
             <span className="ml-auto font-mono text-xs tabular-nums text-muted-foreground">
-              {Math.min(categoriesCompleted, categoriesTotal)} of{" "}
-              {categoriesTotal} checks
+              {familiesProgress}
             </span>
           )}
         </div>

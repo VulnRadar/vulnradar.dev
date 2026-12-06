@@ -174,7 +174,7 @@ export function CrawlUrlSelector({
                 )
               }
               className={cn(
-                "shrink-0 rounded-md px-1.5 py-0.5 text-xs font-medium text-primary transition-colors hover:bg-primary/10",
+                "min-h-6 shrink-0 rounded-md px-2 text-xs font-medium text-primary transition-colors hover:bg-primary/10",
                 FOCUS_RING,
               )}
             >
