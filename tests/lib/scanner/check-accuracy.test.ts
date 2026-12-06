@@ -195,7 +195,9 @@ describe("aggregateCheckAccuracy", () => {
       ],
     });
 
-    const entry = (await aggregateCheckAccuracy()).get("page-form-missing-csrf-token");
+    const entry = (await aggregateCheckAccuracy()).get(
+      "page-form-missing-csrf-token",
+    );
 
     expect(entry).toMatchObject({
       distinctHosts: 1,
@@ -219,11 +221,19 @@ describe("aggregateCheckAccuracy", () => {
             ),
           ),
         ),
-        ...hostsOf("page-form-missing-csrf-token", "confirmed", 2, "human", "ok"),
+        ...hostsOf(
+          "page-form-missing-csrf-token",
+          "confirmed",
+          2,
+          "human",
+          "ok",
+        ),
       ],
     });
 
-    const entry = (await aggregateCheckAccuracy()).get("page-form-missing-csrf-token")!;
+    const entry = (await aggregateCheckAccuracy()).get(
+      "page-form-missing-csrf-token",
+    )!;
 
     expect(entry).toMatchObject({
       fpHosts: 3,
