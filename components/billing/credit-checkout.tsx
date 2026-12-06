@@ -1,12 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import {
-  Elements,
-  PaymentElement,
-  useStripe,
-  useElements,
-} from "@stripe/react-stripe-js";
+import { Elements, PaymentElement } from "@stripe/react-stripe-js";
 import { loadStripe } from "@stripe/stripe-js";
 import { Loader2 } from "lucide-react";
 import { useTheme } from "next-themes";
@@ -22,6 +17,7 @@ import {
   confirmBrowserbaseCreditPurchase,
 } from "@/app/actions/stripe";
 import { CHECKOUT_CONFIRM_BACKOFF_MS } from "./checkout-confirm";
+import { CHECKOUT_ERRORS, usePaymentSubmit } from "./use-payment-submit";
 import {
   CheckoutStatus,
   PaymentFormSkeleton,
@@ -155,74 +151,33 @@ function CheckoutForm({
   tier: CreditTier;
   onSuccess: (amount: number, balance: number) => void;
 }) {
-  const stripe = useStripe();
-  const elements = useElements();
-  const [isProcessing, setIsProcessing] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { ready, isProcessing, error, fail, begin, validateCard, confirm } =
+    usePaymentSubmit();
   const { status, run } = useConfirmPurchase(kind.id, onSuccess);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!stripe || !elements) return;
-
-    setIsProcessing(true);
-    setError(null);
+    if (!begin()) return;
 
     // Validate the payment details BEFORE touching Stripe's PaymentIntents
     // API at all: nothing has been created yet at this point, so an invalid
     // card number costs nothing to reject.
-    const { error: submitError } = await elements.submit();
-    if (submitError) {
-      setError(
-        submitError.message ??
-          "Your card details did not validate. Check the card number, expiry date and CVC, then submit again. Nothing has been charged.",
-      );
-      setIsProcessing(false);
-      return;
-    }
+    if (!(await validateCard())) return;
 
     let paymentIntent: { clientSecret: string; paymentIntentId: string };
     try {
       paymentIntent = await FLOWS[kind.id].createIntent(tier.id);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to start checkout");
-      setIsProcessing(false);
+      fail(err instanceof Error ? err.message : CHECKOUT_ERRORS.startFailed);
       return;
     }
 
-    const { error: confirmError, paymentIntent: confirmedIntent } =
-      await stripe.confirmPayment({
-        elements,
-        clientSecret: paymentIntent.clientSecret,
-        confirmParams: {
-          return_url: `${window.location.origin}/checkout/success?kind=${kind.successKind}`,
-        },
-        redirect: "if_required",
-      });
-
-    if (confirmError) {
-      setError(
-        confirmError.message ??
-          "Stripe could not take the payment and did not say why. Nothing has been charged. Submit again, or use a different card.",
-      );
-      setIsProcessing(false);
-      return;
-    }
-
-    if (
-      confirmedIntent?.status === "succeeded" ||
-      confirmedIntent?.status === "processing"
-    ) {
-      await run(paymentIntent.paymentIntentId);
-    } else {
-      // Reached when the intent comes back in any other state (requires_action
-      // the browser could not complete, canceled, still requiring a payment
-      // method). Nothing is captured in any of them.
-      setError(
-        `Your bank did not complete the payment, so nothing has been charged and no ${kind.unitMany} were added. Submit again, or use a different card.`,
-      );
-      setIsProcessing(false);
-    }
+    const paid = await confirm(
+      paymentIntent.clientSecret,
+      kind.successKind,
+      `Your bank did not complete the payment, so nothing has been charged and no ${kind.unitMany} were added. Submit again, or use a different card.`,
+    );
+    if (paid) await run(paymentIntent.paymentIntentId);
   };
 
   if (status === "confirming") {
@@ -273,7 +228,7 @@ function CheckoutForm({
       {error && <InlineAlert tone="error">{error}</InlineAlert>}
       <Button
         type="submit"
-        disabled={!stripe || !elements || isProcessing}
+        disabled={!ready || isProcessing}
         className="w-full h-11 gap-2"
         size="lg"
       >
