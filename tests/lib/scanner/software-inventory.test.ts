@@ -33,8 +33,7 @@ import {
   fingerprintSoftware,
   correlateSoftwareCves,
   analyzeSoftwareInventory,
-  recordSoftwareFingerprint,
-  readSoftwareFingerprint,
+  mergeSoftwareFingerprints,
   __resetSoftwareInventoryForTests,
   type SoftwareItem,
 } from "@/lib/scanner/software-inventory";
@@ -603,43 +602,47 @@ describe("analyzeSoftwareInventory", () => {
   });
 });
 
-// ── Fingerprint side channel (crawl path) ───────────────────────────────────
+// ── Merging page fingerprints (crawl path) ──────────────────────────────────
 
-describe("software fingerprint side channel", () => {
-  it("merges fingerprints recorded across pages of the same host", () => {
-    recordSoftwareFingerprint("example.com", [
-      item({ name: "nginx", version: "1.18.0" }),
+describe("mergeSoftwareFingerprints", () => {
+  it("merges fingerprints from several pages of one crawl", () => {
+    const merged = mergeSoftwareFingerprints([
+      [item({ name: "nginx", version: "1.18.0" })],
+      [
+        item({
+          name: "PHP",
+          version: "8.1.2",
+          category: "language",
+          source: "X-Powered-By header",
+        }),
+      ],
     ]);
-    recordSoftwareFingerprint("example.com", [
-      item({
-        name: "PHP",
-        version: "8.1.2",
-        category: "language",
-        source: "X-Powered-By header",
-      }),
-    ]);
-    const merged = readSoftwareFingerprint("example.com");
-    expect(merged?.map((i) => i.name).sort()).toEqual(["PHP", "nginx"]);
+    expect(merged.map((i) => i.name).sort()).toEqual(["PHP", "nginx"]);
   });
 
   it("prefers a versioned entry over a versionless one for the same software", () => {
-    recordSoftwareFingerprint("example.com", [
-      item({ name: "WordPress", category: "cms", source: "wp-content markup" }),
+    const merged = mergeSoftwareFingerprints([
+      [
+        item({
+          name: "WordPress",
+          category: "cms",
+          source: "wp-content markup",
+        }),
+      ],
+      [
+        item({
+          name: "WordPress",
+          version: "6.1",
+          category: "cms",
+          source: "meta generator",
+        }),
+      ],
     ]);
-    recordSoftwareFingerprint("example.com", [
-      item({
-        name: "WordPress",
-        version: "6.1",
-        category: "cms",
-        source: "meta generator",
-      }),
-    ]);
-    const merged = readSoftwareFingerprint("example.com");
     expect(merged).toHaveLength(1);
-    expect(merged![0].version).toBe("6.1");
+    expect(merged[0].version).toBe("6.1");
   });
 
-  it("returns undefined for a host with no recorded fingerprint", () => {
-    expect(readSoftwareFingerprint("nothing.example.com")).toBeUndefined();
+  it("returns nothing for a crawl whose pages detected nothing", () => {
+    expect(mergeSoftwareFingerprints([[], []])).toEqual([]);
   });
 });

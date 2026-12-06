@@ -1,5 +1,6 @@
 import type { Vulnerability } from "./types";
 import { SEVERITY_PRIORITY } from "@/lib/config/client-constants";
+import { generateId } from "./_helpers";
 
 /**
  * Merge a crawl's per-page findings into one list where each problem appears
@@ -21,10 +22,16 @@ import { SEVERITY_PRIORITY } from "@/lib/config/client-constants";
  * genuinely different findings. Nothing is lost either way: each merged entry
  * records every page it was seen on in `affectedPages`.
  *
- * The first occurrence keeps its id, and the host-level findings go in first,
- * so a finding seen on the crawl's main URL keeps the id a single-page scan of
- * that URL would give it. That is what keeps triage (suppressions,
- * remediation status) attached across a rescan.
+ * A merged finding's id is derived from what it is, not from which page was
+ * read first or which instance was the most severe: the check, the evidence
+ * with the page's address taken out, and the crawl's main URL. The same
+ * problem keeps the same id on every crawl whatever order the pages finished
+ * in, which is what keeps triage (suppressions, remediation status) attached
+ * across a rescan. It used to keep the id of the first or the most severe
+ * occurrence, so a re-crawl that reached the pages in another order, or in
+ * which a different page was the worst, moved the id and dropped the owner's
+ * marks. The per-page ids stay on the per-page rows, and `affectedPages`
+ * names the pages.
  */
 export interface PageFindings {
   url: string;
@@ -55,6 +62,7 @@ function evidenceKey(evidence: string | undefined, pageUrl: string): string {
 
 export function mergeFindingsAcrossPages(
   groups: PageFindings[],
+  mainUrl: string,
 ): Vulnerability[] {
   const byKey = new Map<string, Vulnerability>();
   const pagesByKey = new Map<string, string[]>();
@@ -75,7 +83,7 @@ export function mergeFindingsAcrossPages(
       }
       const pages = pagesByKey.get(key)!;
       if (!pages.includes(url)) pages.push(url);
-      // Keep the most severe instance as the one shown, and its id with it.
+      // Keep the most severe instance as the one shown.
       if (
         (SEVERITY_PRIORITY[finding.severity] ?? 0) >
         (SEVERITY_PRIORITY[seen.severity] ?? 0)
@@ -88,6 +96,8 @@ export function mergeFindingsAcrossPages(
   return order.map((key) => {
     const finding = byKey.get(key)!;
     const pages = pagesByKey.get(key)!;
-    return pages.length > 1 ? { ...finding, affectedPages: pages } : finding;
+    const [checkId, evidence] = JSON.parse(key) as [string, string];
+    const merged = { ...finding, id: generateId(checkId, mainUrl, evidence) };
+    return pages.length > 1 ? { ...merged, affectedPages: pages } : merged;
   });
 }

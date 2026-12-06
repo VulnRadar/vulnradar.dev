@@ -217,7 +217,6 @@ const BASELINE: ReadonlySet<string> = new Set([
   "lib/scanner/reputation-lookup.ts::summaryStore",
   "lib/scanner/reputation-lookup.ts::urlhausCache",
   "lib/scanner/software-inventory.ts::correlationCache",
-  "lib/scanner/software-inventory.ts::fingerprintStore",
   "lib/scanner/ssl-grade.ts::gradeStore",
   "lib/scanner/stale-scan-sweep.ts::activeStaleSweepTimer",
   "lib/scanner/subdomain-auto.ts::subdomainsStore",

@@ -87,10 +87,13 @@ import {
 } from "./port-scan";
 import {
   fingerprintSoftware,
-  recordSoftwareFingerprint,
-  readSoftwareFingerprint,
+  mergeSoftwareFingerprints,
   correlateSoftwareCves,
+  type SoftwareItem,
 } from "./software-inventory";
+import { scoreFindings, scoreMeta } from "./score-findings";
+import { getFalsePositiveIds } from "./remediation-store";
+import { ScanTargetError, classifyTargetFailure } from "./target-failure";
 import { notifyScanComplete } from "@/lib/webhooks/scan-notifications";
 
 /**
@@ -212,6 +215,13 @@ async function scanSingleUrl(
   onProgress?: ScanProgressHook,
   cancelSignal?: AbortSignal,
   session?: ScanSessionBinding,
+  /**
+   * This is the crawl's start page. The address guard refusing it ends the
+   * crawl (a ScanTargetError, kind target_blocked) instead of listing the page
+   * as unreachable: every other page is on the same host, so a crawl that
+   * carried on would complete as a clean crawl of a site it never read.
+   */
+  isStartPage = false,
 ): Promise<{
   url: string;
   findings: Vulnerability[];
@@ -241,6 +251,13 @@ async function scanSingleUrl(
    * result_meta.crawl.pagesUnreachable instead.
    */
   unreachable?: string;
+  /**
+   * What this page's response says is running on the site. Returned with the
+   * page, merged per crawl by the caller and gone with it: it used to be left
+   * in a process-wide map keyed by host, which another scan of the same host
+   * could read.
+   */
+  softwareItems?: SoftwareItem[];
 }> {
   const startTime = Date.now();
 
@@ -285,6 +302,15 @@ async function scanSingleUrl(
     // Not logged: a target that is down or slow is an outcome the result
     // records (STYLE.md, "Logging"), and a crawl of a flaky site would
     // otherwise write a row to the error log per page.
+    if (isStartPage) {
+      const failure = classifyTargetFailure(err);
+      if (failure?.code === "blocked") {
+        throw new ScanTargetError(
+          `Could not reach the target URL: ${err instanceof Error ? err.message : "address not allowed"}`,
+          failure.kind,
+        );
+      }
+    }
     return {
       url,
       findings: [],
@@ -344,15 +370,12 @@ async function scanSingleUrl(
       ? responseBody.slice(0, maxBodySize)
       : responseBody;
 
-  // Software inventory fingerprint (pure, no network): stash this page's
-  // detected components into the per-host side channel. Crawl pages all share
-  // one host, so these merge; execute-crawl-scan reads the merged set once for
-  // the main host and correlates it to CVEs (see lib/scanner/software-inventory.ts).
+  // Software inventory fingerprint (pure, no network), returned with the page.
+  // The crawl merges its pages' fingerprints once and correlates the result to
+  // CVEs (see lib/scanner/software-inventory.ts).
+  let softwareItems: SoftwareItem[] = [];
   try {
-    recordSoftwareFingerprint(
-      new URL(url).hostname,
-      fingerprintSoftware(headers, bodyForChecks, url),
-    );
+    softwareItems = fingerprintSoftware(headers, bodyForChecks, url);
   } catch {
     /* best-effort: a fingerprint hiccup never affects the page scan */
   }
@@ -416,6 +439,7 @@ async function scanSingleUrl(
     ],
     erroredChecks: syncResult.erroredChecks,
     page: pageInfo,
+    softwareItems,
   };
 }
 
@@ -779,6 +803,7 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
     // order no matter what order the pages finish in.
     const pageSlots: Array<Awaited<ReturnType<typeof scanSingleUrl>> | null> =
       Array.from({ length: pagesToScan.length }, () => null);
+    const startPage = canonicalPageUrl(normalizedMainUrl);
     let nextPageIndex = 0;
     let quotaExhausted = false;
     // Set when the soft deadline stopped the queue with pages still in it.
@@ -824,6 +849,7 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
           onProgress,
           cancelSignal,
           session,
+          pagesToScan[index] === startPage,
         );
       }
     };
@@ -925,12 +951,16 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
     // on every page survived once per page: a crawl of a Moodle site reported
     // 3,177 findings for problems a single-page scan counts under a hundred
     // times, and the summary, danger score and site grade were all computed
-    // from that. Host-level findings go in first so the id kept is the main
-    // URL's, which is what keeps triage attached across a rescan.
-    let allFindings: Vulnerability[] = mergeFindingsAcrossPages([
-      { url: normalizedMainUrl, findings: hostAsync.findings },
-      ...pageResults.map((pr) => ({ url: pr.url, findings: pr.findings })),
-    ]);
+    // from that. The merged id comes from the check, the evidence and the main
+    // URL, so it is the same on every crawl, which is what keeps triage
+    // attached across a rescan.
+    let allFindings: Vulnerability[] = mergeFindingsAcrossPages(
+      [
+        { url: normalizedMainUrl, findings: hostAsync.findings },
+        ...pageResults.map((pr) => ({ url: pr.url, findings: pr.findings })),
+      ],
+      normalizedMainUrl,
+    );
     const seenIds = new Set(allFindings.map((f) => f.id));
 
     // Curated port sweep result, captured concurrently above (host-level, once
@@ -958,26 +988,19 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
     }
 
     // General software inventory + version-to-CVE correlation for the crawl's
-    // main host. Every same-host page's fingerprint was merged into one
-    // per-host side channel above; read it back once and correlate (bounded,
-    // capped, per host+item cached, fail-open -- see software-inventory.ts).
-    // Its aggregated per-software CVE findings merge (deduped by id) into the
-    // same array BEFORE the exploit-intel pass, so they too pick up KEV/EPSS
-    // from their own CVE-naming text; the structured inventory goes to
-    // result_meta below.
+    // main host. The pages' own fingerprints are merged here, for THIS crawl
+    // only, and correlated once (bounded, capped, per host+item cached,
+    // fail-open -- see software-inventory.ts). Its aggregated per-software CVE
+    // findings merge (deduped by id) into the same array BEFORE the
+    // exploit-intel pass, so they too pick up KEV/EPSS from their own
+    // CVE-naming text; the structured inventory goes to result_meta below.
     let softwareInventory: Awaited<ReturnType<typeof correlateSoftwareCves>> =
       null;
     try {
-      let mainHost: string | null = null;
-      try {
-        mainHost = new URL(normalizedMainUrl).hostname;
-      } catch {
-        /* malformed URL: no host to correlate */
-      }
-      const fingerprint = mainHost
-        ? readSoftwareFingerprint(mainHost)
-        : undefined;
-      if (fingerprint && fingerprint.length > 0) {
+      const fingerprint = mergeSoftwareFingerprints(
+        readPages.map((pr) => pr.softwareItems ?? []),
+      );
+      if (fingerprint.length > 0) {
         softwareInventory = await correlateSoftwareCves(
           normalizedMainUrl,
           fingerprint,
@@ -1019,7 +1042,16 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
     allFindings = attachCvssScores(allFindings);
 
     const totalDuration = Date.now() - startTime;
-    const mergedSummary = summarizeFindings(allFindings);
+    // The owner's false-positive verdicts apply to a crawl too, as they do to
+    // a single scan (lib/scanner/score-findings.ts): a finding they ruled out
+    // stays in the list with its mark and stops counting towards the summary,
+    // the danger score, the grade and the confidence.
+    const score = scoreFindings(
+      allFindings,
+      await getFalsePositiveIds(authedUserId),
+      { incomplete: incomplete.length > 0 },
+    );
+    const mergedSummary = score.summary;
 
     // The first page that was actually read supplies the main headers. An
     // unreachable page has none to give.
@@ -1218,22 +1250,10 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
         // ten-page crawl ran ten times the catalogue. It was missing entirely,
         // so a crawl's summary was the only one without it.
         ...(crawlChecksRun > 0 ? { checksRun: crawlChecksRun } : {}),
-        // Same summary stats the single-URL path stores (execute-scan.ts), so a
-        // crawl result shows Risk score + Engine confidence like any other scan
-        // instead of leaving those stats silently blank. Computed from the
-        // merged, deduped findings across every crawled page.
-        dangerScore: getDangerScore(allFindings),
-        // The same whole-site A+ to F letter the single-URL path stores
-        // (execute-scan.ts). A crawl was the odd one out: it produced no
-        // siteGrade at all, so a crawl result showed no site grade and a
-        // badge pointed at one had to recompute what every other scan had
-        // already written down. Computed over the merged, deduped findings
-        // for the same reason dangerScore above is.
-        siteGrade: getSiteGrade(allFindings),
-        engineConfidence: getEngineConfidence(
-          allFindings,
-          incomplete.length > 0,
-        ),
+        // The same stats the single-URL path stores (execute-scan.ts): risk
+        // score, site grade, safety rating and engine confidence, computed
+        // over the merged, deduped findings across every crawled page.
+        ...scoreMeta(score),
         ...(authReport ? { authReport } : {}),
         ...(incomplete.length > 0 ? { incomplete } : {}),
         ...(erroredChecks.length > 0 ? { erroredChecks } : {}),
@@ -1334,6 +1354,8 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
       await finalizeScanFailure(scanId, "Cancelled", "cancelled");
     } else if (error instanceof CrawlRefusal) {
       await finalizeScanFailure(scanId, error.message, error.kind);
+    } else if (error instanceof ScanTargetError) {
+      await finalizeScanFailure(scanId, error.message, error.failureKind);
     } else {
       logError("scan", "crawl scan failed", error, {
         scanId,

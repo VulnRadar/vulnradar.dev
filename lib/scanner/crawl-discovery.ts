@@ -22,16 +22,16 @@
 import { isIP } from "node:net";
 import { safeFetch } from "./safe-fetch";
 import { safeReadBody } from "./read-bounded-body";
-import { APP_NAME } from "@/lib/config/constants";
 import type { ScanSessionBinding } from "./auth/types";
 import { canonicalPageUrl, isSamePageUrl } from "./page-url";
+import { SCANNER_UA_PRODUCT } from "./user-agent";
 
 /**
  * The User-Agent this crawler sends. It is also the token a site's robots.txt
  * names to fence VulnRadar out of specific paths (see parseRobots): a group
  * whose `User-agent:` is a substring of this string, e.g. `User-agent: VulnRadar`.
  */
-const CRAWLER_UA = `${APP_NAME}/1.0 (Crawler)`;
+const CRAWLER_UA = `${SCANNER_UA_PRODUCT} (Crawler)`;
 
 /**
  * How deep the link crawl follows links from the entry page. Depth 0 is the
@@ -505,8 +505,12 @@ export async function discoverPages(
     return [startUrl];
   }
 
-  const visited = new Set<string>([startUrl]);
-  const found: string[] = [startUrl];
+  // Seeded canonical, like every page found below: "/blog/" and the "/blog"
+  // a link to it normalises to are one page, and the raw spelling used to list
+  // it twice (scanned, charged and saved twice).
+  const seedUrl = canonicalPageUrl(startUrl);
+  const visited = new Set<string>([seedUrl]);
+  const found: string[] = [seedUrl];
   const queue: Array<{ url: string; depth: number }> = [
     { url: startUrl, depth: 0 },
   ];

@@ -1246,65 +1246,31 @@ export async function analyzeSoftwareInventory(
   }
 }
 
-// ── Per-host fingerprint side channel (crawl path) ──────────────────────────
+// ── Merging page fingerprints (crawl path) ─────────────────────────────────
 //
 // The single-URL path has headers+body in scope and calls
-// analyzeSoftwareInventory directly. The crawl path scans each page inside
-// scanSingleUrl, whose only return channel is a flat result -- so, exactly
-// like lib/scanner/reputation-lookup.ts's summary side channel, each page's
-// pure fingerprint is stashed here keyed by host (merged across pages, so a
-// CMS marker on any page counts), and execute-crawl-scan.ts reads the merged
-// set once for the main host and correlates it. Entries expire by TTL on
-// write so the map can never grow unbounded.
+// analyzeSoftwareInventory directly. The crawl path fingerprints each page
+// inside scanSingleUrl, which hands the pure result back with the page, and
+// executeCrawlScan merges the pages of THAT crawl and correlates them once.
+// It used to stash them in a process-global map keyed by host, which any
+// other scan of the host could read: behind-login software from one user's
+// authenticated crawl surfaced on another user's public crawl, and a re-scan
+// within the five-minute TTL reported components (and CVEs) the site no
+// longer had. Nothing outlives the crawl that produced it now.
 
-const FINGERPRINT_TTL_MS = 5 * 60 * 1000;
-const fingerprintStore = new Map<
-  string,
-  { items: SoftwareItem[]; at: number }
->();
-
-function mergeItems(
-  existing: SoftwareItem[],
-  incoming: SoftwareItem[],
+/** Merge page fingerprints into one list: a versioned entry beats a versionless one. */
+export function mergeSoftwareFingerprints(
+  pages: readonly SoftwareItem[][],
 ): SoftwareItem[] {
-  const out = [...existing];
+  const out: SoftwareItem[] = [];
   const seen = new Map<string, number>();
-  existing.forEach((it, i) => seen.set(it.name.toLowerCase(), i));
-  for (const item of incoming) pushItem(out, seen, item);
+  for (const items of pages) {
+    for (const item of items) pushItem(out, seen, item);
+  }
   return out.slice(0, MAX_INVENTORY_ITEMS);
 }
 
-/** Record a page's fingerprint for `host`, merged with anything already seen. */
-export function recordSoftwareFingerprint(
-  host: string,
-  items: SoftwareItem[],
-): void {
-  if (items.length === 0) return;
-  const now = Date.now();
-  for (const [key, entry] of fingerprintStore) {
-    if (now - entry.at > FINGERPRINT_TTL_MS) fingerprintStore.delete(key);
-  }
-  const h = host.toLowerCase();
-  const prev = fingerprintStore.get(h);
-  const merged = prev ? mergeItems(prev.items, items) : items;
-  fingerprintStore.set(h, { items: merged, at: now });
-}
-
-/** Read back the merged fingerprint for `host`, or undefined if none/stale. */
-export function readSoftwareFingerprint(
-  host: string,
-): SoftwareItem[] | undefined {
-  const entry = fingerprintStore.get(host.toLowerCase());
-  if (!entry) return undefined;
-  if (Date.now() - entry.at > FINGERPRINT_TTL_MS) {
-    fingerprintStore.delete(host.toLowerCase());
-    return undefined;
-  }
-  return entry.items;
-}
-
-/** Test-only: clear the correlation cache and the fingerprint side channel. */
+/** Test-only: clear the correlation cache. */
 export function __resetSoftwareInventoryForTests(): void {
   correlationCache.clear();
-  fingerprintStore.clear();
 }

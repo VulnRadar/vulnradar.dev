@@ -105,12 +105,24 @@ vi.mock("@/lib/email/email", () => ({
   criticalFindingsEmail: () => ({}),
 }));
 
+// The fingerprinting and the merge are the real ones. Only the correlation,
+// which goes to OSV and NVD, is replaced: it answers with what it was handed,
+// so a test can read back exactly which components a crawl asked about.
+const mockCorrelate = vi.fn();
+vi.mock("@/lib/scanner/software-inventory", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("@/lib/scanner/software-inventory")
+  >()),
+  correlateSoftwareCves: (...args: unknown[]) => mockCorrelate(...args),
+}));
+
 const { executeCrawlScan, crawlSoftDeadlineMs } =
   await import("@/lib/scanner/execute-crawl-scan");
 const { userAgentOf } = await import("./_user-agent-of");
 const { SCANNER_UA } = await import("@/lib/scanner/user-agent");
 const { invalidateSettingsCache } = await import("@/lib/config/runtime-config");
 const { currentScanId } = await import("@/lib/database/request-context");
+const { generateId } = await import("@/lib/scanner/_helpers");
 
 /** Columns per tuple in the per-page multi-row child INSERT. */
 const CHILD_INSERT_COLUMNS = 14;
@@ -216,6 +228,11 @@ beforeEach(() => {
   mockDeliverWebhook.mockReset();
   mockDeliverWebhook.mockResolvedValue(undefined);
   mockSendNotificationEmail.mockReset();
+  mockCorrelate.mockReset();
+  mockCorrelate.mockImplementation(async (_url: string, items: unknown[]) => ({
+    inventory: { host: "example.com", items, itemCount: items.length },
+    findings: [],
+  }));
 });
 
 describe("executeCrawlScan", () => {
@@ -447,7 +464,11 @@ describe("executeCrawlScan", () => {
         (params as unknown[])[7] === 41,
     );
     const findings = JSON.parse((completedCall![1] as unknown[])[0] as string);
-    expect(findings.map((f: { id: string }) => f.id)).toEqual(["host-dns-1"]);
+    // Derived from the check, the evidence and the main URL (crawl-merge.ts),
+    // not kept from whatever the host-level branch called it.
+    expect(findings.map((f: { id: string }) => f.id)).toEqual([
+      generateId("host-dns-1", "https://example.com/", ""),
+    ]);
   });
 
   it("reports a host-level branch that did not complete as incomplete", async () => {
@@ -1210,11 +1231,6 @@ describe("executeCrawlScan: pages that could not be read", () => {
       "Redirected to another host",
     ],
     [
-      "a blocked address",
-      Object.assign(new Error("x"), { code: "blocked" }),
-      "Address not allowed",
-    ],
-    [
       "a code on the cause",
       new Error("x", { cause: { code: "unreachable" } }),
       "Could not connect",
@@ -1239,6 +1255,42 @@ describe("executeCrawlScan: pages that could not be read", () => {
     expect(completedMeta(77).crawl.pagesUnreachable).toEqual([
       { url: "https://example.com/", reason },
     ]);
+  });
+
+  it("lists a refused address on a later page as unreachable and finishes the crawl", async () => {
+    mockSafeFetch.mockImplementation(async (url: string) => {
+      if (url.endsWith("/about")) {
+        throw Object.assign(new Error("x"), { code: "blocked" });
+      }
+      return new Response("<html></html>", {
+        status: 200,
+        headers: { "content-type": "text/html" },
+      });
+    });
+
+    await executeCrawlScan(baseParams({ scanId: 77 }));
+
+    expect(completedMeta(77).crawl.pagesUnreachable).toEqual([
+      { url: "https://example.com/about", reason: "Address not allowed" },
+    ]);
+  });
+
+  it("fails the crawl as target_blocked when the guard refuses the start page", async () => {
+    mockSafeFetch.mockRejectedValue(
+      Object.assign(new Error("Address is not allowed"), { code: "blocked" }),
+    );
+
+    await executeCrawlScan(baseParams({ scanId: 79 }));
+
+    const failure = failureUpdate(79);
+    expect(failure?.[2]).toBe("target_blocked");
+    expect(failure?.[0]).toContain("Could not reach the target URL");
+    expect(
+      mockQuery.mock.calls.some(([sql]) =>
+        (sql as string).includes("status = 'completed'"),
+      ),
+    ).toBe(false);
+    expect(wasInserted()).toBe(false);
   });
 
   it("does not log an unreachable page as an error", async () => {
@@ -1557,5 +1609,151 @@ describe("executeCrawlScan: the async-checks ceiling", () => {
     }
 
     expect(completedMeta(93).incomplete).toEqual(["osv-libraries"]);
+  });
+});
+
+// ── Child rows, scoped inventory, score and redaction ───────────────────────
+
+describe("executeCrawlScan: what a crawl writes and reads", () => {
+  it("marks every page row as the crawl's child, by the tracker's id", async () => {
+    await executeCrawlScan(baseParams({ scanId: 210 }));
+
+    const insert = mockQuery.mock.calls.find(([sql]) =>
+      (sql as string).includes("INSERT INTO scan_history"),
+    );
+    expect(insert).toBeDefined();
+    expect(insert![0]).toContain("crawl_parent_id)");
+    // $1 is the tracker row's id, written once per tuple.
+    expect(insert![0]).toContain("$1::integer)");
+    expect((insert![1] as unknown[])[0]).toBe(210);
+  });
+
+  it("keeps one crawl's software out of the next crawl of the same host", async () => {
+    // The first crawl is signed in and sees a server banner the public page
+    // does not carry. The inventory used to be a process-wide map keyed by
+    // host, so the second scan read it back.
+    mockSafeFetch.mockImplementation(
+      async () =>
+        new Response("<html></html>", {
+          status: 200,
+          headers: { "content-type": "text/html", server: "nginx/1.18.0" },
+        }),
+    );
+    await executeCrawlScan(baseParams({ scanId: 211, authedUserId: 1 }));
+
+    const first = completedMeta(211).softwareInventory;
+    expect(first.items.map((i: { name: string }) => i.name)).toContain("nginx");
+
+    mockCorrelate.mockClear();
+    mockSafeFetch.mockImplementation(
+      async () =>
+        new Response("<html></html>", {
+          status: 200,
+          headers: { "content-type": "text/html" },
+        }),
+    );
+    await executeCrawlScan(baseParams({ scanId: 212, authedUserId: 2 }));
+
+    expect(mockCorrelate).not.toHaveBeenCalled();
+    expect(completedMeta(212).softwareInventory).toBeUndefined();
+  });
+
+  it("merges the fingerprints of the pages of one crawl", async () => {
+    mockSafeFetch.mockImplementation(async (url: string) => {
+      const headers: Record<string, string> = { "content-type": "text/html" };
+      if (url.endsWith("/about")) headers["x-powered-by"] = "PHP/8.1.2";
+      else headers.server = "nginx/1.18.0";
+      return new Response("<html></html>", { status: 200, headers });
+    });
+
+    await executeCrawlScan(baseParams({ scanId: 213 }));
+
+    const names = (mockCorrelate.mock.calls[0][1] as { name: string }[])
+      .map((i) => i.name)
+      .sort();
+    expect(names).toEqual(["PHP", "nginx"]);
+  });
+
+  it("leaves a finding the owner ruled out in the list but out of the score", async () => {
+    mockRunSyncChecks.mockReturnValue({
+      findings: [
+        {
+          id: "crawl-critical--hash",
+          title: "Critical issue",
+          description: "d",
+          severity: "critical",
+          category: "configuration",
+          evidence: "e",
+          riskImpact: "",
+          explanation: "",
+          fixSteps: [],
+          codeExamples: [],
+        },
+      ],
+      checksRun: 1,
+      checksSkipped: 0,
+      deduped: 0,
+    });
+    const mergedId = generateId("crawl-critical", "https://example.com/", "e");
+    const defaultImpl = mockQuery.getMockImplementation()!;
+    mockQuery.mockImplementation(async (sql: string, params?: unknown[]) => {
+      if (sql.includes("FROM scan_finding_feedback")) {
+        return { rows: [{ finding_id: mergedId }], rowCount: 1 };
+      }
+      return defaultImpl(sql, params);
+    });
+
+    await executeCrawlScan(baseParams({ scanId: 214 }));
+
+    const call = mockQuery.mock.calls.find(
+      ([sql, params]) =>
+        (sql as string).includes("status = 'completed'") &&
+        (params as unknown[])[7] === 214,
+    )!;
+    const [findings, , summary, , , , meta] = (call[1] as string[]).map(
+      (v, i) => (i <= 2 || i === 6 ? JSON.parse(v) : v),
+    );
+    expect(findings.map((f: { id: string }) => f.id)).toEqual([mergedId]);
+    expect(summary.critical).toBe(0);
+    expect(summary.total).toBe(0);
+    expect(meta.dangerScore).toBe(0);
+  });
+
+  it("persists the page headers redacted, on the tracker and on every page row", async () => {
+    mockSafeFetch.mockImplementation(
+      async () =>
+        new Response("<html></html>", {
+          status: 200,
+          headers: {
+            "content-type": "text/html",
+            "set-cookie": "sid=third-party-session-token",
+            "www-authenticate": "Bearer realm=secret",
+            server: "nginx",
+          },
+        }),
+    );
+
+    await executeCrawlScan(baseParams({ scanId: 215 }));
+
+    const call = mockQuery.mock.calls.find(
+      ([sql, params]) =>
+        (sql as string).includes("status = 'completed'") &&
+        (params as unknown[])[7] === 215,
+    )!;
+    const tracker = JSON.parse((call[1] as string[])[5]);
+    expect(tracker["set-cookie"]).toBe("[redacted]");
+    expect(tracker["www-authenticate"]).toBe("[redacted]");
+    expect(tracker.server).toBe("nginx");
+
+    const RESPONSE_HEADERS = 8;
+    const tuples = childInsertTuples();
+    expect(tuples.length).toBeGreaterThan(0);
+    for (const tuple of tuples) {
+      const headers = JSON.parse(tuple[RESPONSE_HEADERS] as string);
+      expect(headers["set-cookie"]).toBe("[redacted]");
+    }
+    expect(JSON.stringify(mockQuery.mock.calls)).not.toContain(
+      "third-party-session-token",
+    );
   });
 });
