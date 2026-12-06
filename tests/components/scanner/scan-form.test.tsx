@@ -15,7 +15,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { NextIntlClientProvider } from "next-intl";
 import type { Locale } from "@/lib/i18n/config";
 import { getMessages } from "@/lib/i18n/messages";
-import { COMMON_PORT_COUNT } from "@/lib/scanner/common-port-count";
+import { COMMON_PORT_COUNT } from "@/lib/config/client-constants";
 import { ScanForm } from "@/components/scanner/scan-form";
 
 vi.mock("@/components/ui/popover", () => {

@@ -60,6 +60,7 @@ import {
 import {
   API,
   BULK_SCAN_CLIENT_URL_LIMIT,
+  COMMON_PORT_COUNT,
   ROUTES,
 } from "@/lib/config/client-constants";
 import { classifyScanTarget } from "@/lib/scanner/scan-target-classify";
@@ -71,7 +72,6 @@ import { useVerifiedDomains } from "@/lib/hooks/use-verified-domains";
 import { hostFromScanTarget } from "@/lib/domains/covering";
 import { LeadingIcon } from "@/components/shared/leading-icon";
 import { InlineAlert } from "@/components/shared/inline-alert";
-import { COMMON_PORT_COUNT } from "@/lib/scanner/common-port-count";
 export type ScanMode = "quick" | "deep" | "bulk";
 export type { InlineAuthValue };
 
