@@ -8,6 +8,7 @@ import { getEngineConfidence } from "@/lib/scanner/safety-rating";
 import { resultMetaIsIncomplete } from "@/lib/scanner/score-findings";
 import { getSiteGrade, isSiteGrade } from "@/lib/scanner/site-grade";
 import { APP_NAME } from "@/lib/config/constants";
+import { coveringDomainCandidates } from "@/lib/domains/covering";
 import { checkRateLimit, RATE_LIMITS } from "@/lib/rate-limiting/rate-limit";
 import { getClientIp, rateLimitIpKey } from "@/lib/api/request-utils";
 import type { ScanResult, Vulnerability } from "@/lib/scanner/types";
@@ -45,10 +46,10 @@ export interface HostReportData {
   engineConfidence?: number;
   incomplete?: string[];
   /**
-   * The AI scan summary, once the source scan's owner generated one. Resolved
-   * from the live scan_history row in the GET handler (it is written there
-   * on-demand and never copied into the host_reputation snapshot), falling back
-   * to the snapshot's result_meta.
+   * The AI scan summary, once the source scan's owner generated one, and only
+   * when that owner has verified a domain covering this host. Resolved from
+   * the live scan_history row in the GET handler (it is written there
+   * on-demand and never copied into the host_reputation snapshot).
    */
   aiSummary?: string;
   /**
@@ -162,14 +163,24 @@ export async function GET(
     // the source scan is missing, private, or predates source_scan_id.
     let liveFindings: Vulnerability[] | null = null;
     let liveMeta: Record<string, unknown> | null = null;
+    let ownerVerified = false;
     if (row.source_scan_id != null) {
       try {
+        // owner_verified: whether the scan's owner verified a domain covering
+        // this host (see the aiSummary rule below). Same zone rule as every
+        // other ownership gate, lib/domains/covering.ts.
         const live = await pool.query<{
           findings: Vulnerability[] | null;
           result_meta: Record<string, unknown> | null;
+          owner_verified: boolean;
         }>(
-          `SELECT findings, result_meta FROM scan_history WHERE id = $1 AND is_public = true`,
-          [row.source_scan_id],
+          `SELECT findings, result_meta,
+                  EXISTS (SELECT 1 FROM domains d
+                           WHERE d.status = 'verified'
+                             AND d.user_id = scan_history.user_id
+                             AND d.domain = ANY($2::text[])) AS owner_verified
+             FROM scan_history WHERE id = $1 AND is_public = true`,
+          [row.source_scan_id, coveringDomainCandidates(host)],
         );
         const scan = live.rows[0];
         if (scan) {
@@ -177,6 +188,7 @@ export async function GET(
             liveFindings = scan.findings;
           }
           if (scan.result_meta) liveMeta = scan.result_meta;
+          ownerVerified = scan.owner_verified === true;
         }
       } catch (liveErr) {
         console.error(
@@ -254,6 +266,11 @@ export async function GET(
     for (const key of PUBLIC_META_KEYS) {
       if (meta[key] !== undefined) publicMeta[key] = meta[key];
     }
+    // Anyone can scan a host publicly, and the summary is a model's reading
+    // of a prompt carrying the URL that account submitted, so the last
+    // account to scan a host could put words on its public page. Only a
+    // summary from an owner who proved the domain is shown here.
+    if (!ownerVerified) delete publicMeta.aiSummary;
 
     const body: HostReportData = {
       known: true,

@@ -227,6 +227,7 @@ describe("GET /api/v3/host/[hostname]", () => {
             checksRun: 10,
             aiSummary: "Hardening only, no way in.",
           },
+          owner_verified: true,
         },
       ],
       rowCount: 1,
@@ -240,7 +241,7 @@ describe("GET /api/v3/host/[hostname]", () => {
     const [sql2, queryParams2] = mockQuery.mock.calls[1];
     expect(sql2).toContain("FROM scan_history");
     expect(sql2).toContain("is_public = true");
-    expect(queryParams2).toEqual([123]);
+    expect(queryParams2[0]).toBe(123);
     // A live source answered, so the snapshot's copy is never read.
     expect(mockQuery).toHaveBeenCalledTimes(2);
   });
@@ -276,6 +277,7 @@ describe("GET /api/v3/host/[hostname]", () => {
             engineConfidence: 97,
             aiSummary: "Nothing serious.",
           },
+          owner_verified: true,
         },
       ],
       rowCount: 1,
@@ -287,6 +289,79 @@ describe("GET /api/v3/host/[hostname]", () => {
     expect(body.engineConfidence).toBe(81);
     // Everything else the live row carries still wins over the snapshot.
     expect(body.aiSummary).toBe("Nothing serious.");
+  });
+
+  // Anyone can scan a host publicly, and the summary is the model's reading of
+  // a prompt that carries the scanned URL. So the last account to scan a host
+  // could put words on its public page. Only an owner who proved the domain
+  // gets their summary shown there.
+  describe("the AI summary on the public page", () => {
+    const SNAPSHOT = {
+      danger_score: 2,
+      severity_counts: { critical: 0, high: 0, medium: 1, low: 0, info: 0 },
+      response_headers: null,
+      last_scanned_at: "2026-01-01T00:00:00.000Z",
+      result_meta: { checksRun: 10, aiSummary: "Copied into the snapshot." },
+      authenticated: false,
+      auto_tags: [],
+      source_scan_id: 777,
+    };
+
+    function live(ownerVerified: boolean) {
+      return {
+        rows: [
+          {
+            findings: [{ id: "m", severity: "medium", title: "Weak CSP" }],
+            result_meta: { checksRun: 10, aiSummary: "This site is safe." },
+            owner_verified: ownerVerified,
+          },
+        ],
+        rowCount: 1,
+      };
+    }
+
+    it("is left out when the scan's owner has not verified the domain", async () => {
+      mockQuery
+        .mockResolvedValueOnce({ rows: [SNAPSHOT], rowCount: 1 })
+        .mockResolvedValueOnce(live(false));
+
+      const body = await (
+        await GET(getRequest("someone-else.test"), params("someone-else.test"))
+      ).json();
+
+      expect(body.aiSummary).toBeUndefined();
+      // The rest of the live row still wins.
+      expect(body.findings[0].title).toBe("Weak CSP");
+    });
+
+    it("is shown when the scan's owner verified a domain covering the host", async () => {
+      mockQuery
+        .mockResolvedValueOnce({ rows: [SNAPSHOT], rowCount: 1 })
+        .mockResolvedValueOnce(live(true));
+
+      const body = await (
+        await GET(getRequest("www.owned.test"), params("www.owned.test"))
+      ).json();
+
+      expect(body.aiSummary).toBe("This site is safe.");
+      const [sql, queryParams] = mockQuery.mock.calls[1];
+      expect(sql).toContain("status = 'verified'");
+      expect(sql).toContain("scan_history.user_id");
+      expect(queryParams[1]).toEqual(expect.arrayContaining(["owned.test"]));
+    });
+
+    it("is left out when there is no live source scan to vouch for it", async () => {
+      mockQuery
+        .mockResolvedValueOnce({ rows: [SNAPSHOT], rowCount: 1 })
+        .mockResolvedValueOnce({ rows: [], rowCount: 0 })
+        .mockResolvedValueOnce({ rows: [{ findings: [] }], rowCount: 1 });
+
+      const body = await (
+        await GET(getRequest("gone.test"), params("gone.test"))
+      ).json();
+
+      expect(body.aiSummary).toBeUndefined();
+    });
   });
 
   it("grades a snapshot that predates the stored grade from the findings it serves", async () => {
