@@ -1,0 +1,30 @@
+{
+  "kind": "synthetic",
+  "capturedAt": "2026-12-05",
+  "url": "https://example.test/",
+  "must": [
+    {
+      "name": "Angular",
+      "minConfidence": 99,
+      "version": "17.1.2",
+      "versionKind": "exact"
+    },
+    {
+      "name": "Bootstrap",
+      "minConfidence": 90
+    },
+    {
+      "name": "jQuery",
+      "minConfidence": 90
+    },
+    {
+      "name": "Google reCAPTCHA",
+      "minConfidence": 90
+    },
+    {
+      "name": "hCaptcha",
+      "minConfidence": 90
+    }
+  ],
+  "mustNot": ["React", "Vue.js", "Next.js"]
+}

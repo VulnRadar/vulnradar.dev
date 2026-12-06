@@ -1,0 +1,28 @@
+{
+  "kind": "synthetic",
+  "capturedAt": "2026-12-05",
+  "url": "https://example.test/",
+  "must": [
+    {
+      "name": "SvelteKit",
+      "minConfidence": 90
+    },
+    {
+      "name": "Astro",
+      "minConfidence": 90
+    },
+    {
+      "name": "Remix",
+      "minConfidence": 90
+    },
+    {
+      "name": "Gatsby",
+      "minConfidence": 90
+    },
+    {
+      "name": "Qwik",
+      "minConfidence": 90
+    }
+  ],
+  "mustNot": ["Next.js", "React", "Nuxt"]
+}

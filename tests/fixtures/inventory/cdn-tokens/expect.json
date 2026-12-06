@@ -1,0 +1,28 @@
+{
+  "kind": "synthetic",
+  "capturedAt": "2026-12-05",
+  "url": "https://example.test/",
+  "must": [
+    {
+      "name": "Akamai",
+      "minConfidence": 99
+    },
+    {
+      "name": "Varnish",
+      "minConfidence": 90
+    },
+    {
+      "name": "Amazon CloudFront",
+      "minConfidence": 90
+    },
+    {
+      "name": "Fastly",
+      "minConfidence": 90
+    },
+    {
+      "name": "Sucuri",
+      "minConfidence": 90
+    }
+  ],
+  "mustNot": ["Cloudflare", "Vercel"]
+}

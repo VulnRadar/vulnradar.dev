@@ -1,0 +1,36 @@
+{
+  "kind": "synthetic",
+  "capturedAt": "2026-12-05",
+  "url": "https://example.test/",
+  "must": [
+    {
+      "name": "React",
+      "minConfidence": 90
+    },
+    {
+      "name": "Preact",
+      "minConfidence": 90
+    },
+    {
+      "name": "SolidJS",
+      "minConfidence": 85
+    },
+    {
+      "name": "Ember.js",
+      "minConfidence": 80
+    },
+    {
+      "name": "Alpine.js",
+      "minConfidence": 90
+    },
+    {
+      "name": "htmx",
+      "minConfidence": 90
+    },
+    {
+      "name": "Backbone.js",
+      "minConfidence": 90
+    }
+  ],
+  "mustNot": ["Next.js", "Angular", "Vue.js"]
+}

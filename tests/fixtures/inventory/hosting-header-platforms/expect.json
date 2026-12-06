@@ -1,0 +1,24 @@
+{
+  "kind": "synthetic",
+  "capturedAt": "2026-12-05",
+  "url": "https://example.test/",
+  "must": [
+    {
+      "name": "Netlify",
+      "minConfidence": 99
+    },
+    {
+      "name": "Fly.io",
+      "minConfidence": 99
+    },
+    {
+      "name": "Render",
+      "minConfidence": 99
+    },
+    {
+      "name": "Heroku",
+      "minConfidence": 90
+    }
+  ],
+  "mustNot": ["Vercel", "Cloudflare", "GitHub Pages"]
+}

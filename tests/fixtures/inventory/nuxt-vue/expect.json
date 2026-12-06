@@ -1,0 +1,32 @@
+{
+  "kind": "synthetic",
+  "capturedAt": "2026-12-05",
+  "url": "https://example.test/",
+  "must": [
+    {
+      "name": "Nuxt",
+      "minConfidence": 99
+    },
+    {
+      "name": "Vue.js",
+      "minConfidence": 99
+    },
+    {
+      "name": "Plausible",
+      "minConfidence": 90
+    },
+    {
+      "name": "Fathom Analytics",
+      "minConfidence": 90
+    },
+    {
+      "name": "Hotjar",
+      "minConfidence": 90
+    },
+    {
+      "name": "Mixpanel",
+      "minConfidence": 90
+    }
+  ],
+  "mustNot": ["Next.js", "React", "Angular"]
+}

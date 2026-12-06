@@ -1,0 +1,7 @@
+HTTP/2 200
+server: GitHub.com
+content-type: text/html; charset=utf-8
+last-modified: Fri, 04 Dec 2026 09:00:00 GMT
+access-control-allow-origin: *
+cache-control: max-age=600
+
