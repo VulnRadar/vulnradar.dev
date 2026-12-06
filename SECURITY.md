@@ -185,8 +185,8 @@ accepts a signature from any other workflow in the repository, on any
 branch. The release pipeline runs these same commands, with these same
 identities, right after it signs, and stops when they refuse a signature it
 just made. The in-app updater does what steps 1 to 3 do, with the same
-identity, before it extracts anything. It refuses a release that is missing either
-bundle, and a host without cosign, unless the operator sets
+identity, before it extracts anything. It refuses a release that is
+missing either bundle, and a host without cosign, unless the operator sets
 `VULNRADAR_UPDATER_ALLOW_UNSIGNED=true`; an update that ran that way is
 recorded as unsigned.
 

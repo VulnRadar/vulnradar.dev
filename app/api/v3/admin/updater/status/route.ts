@@ -31,8 +31,8 @@ export const dynamic = "force-dynamic";
  *
  * `?summary=1` is the cheap form for the panel's nav dot: the release comes
  * from an hour-long memo (lib/updater/release-summary.ts) and the cosign and
- * tar probes are skipped, so the response has no cosignAvailable, tarAvailable
- * or releaseNotes. Every /admin load made this request, and the full form
+ * tar probes are skipped, so the response has no cosignAvailable, tarAvailable,
+ * allowUnsigned or releaseNotes. Every /admin load made this request, and the full form
  * asks GitHub live and forks two processes; the dot needs one boolean that
  * changes once per release. The Updater tab does not pass `summary`, because
  * an admin there has just asked for the live answer.

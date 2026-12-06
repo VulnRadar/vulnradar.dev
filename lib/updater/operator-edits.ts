@@ -163,7 +163,7 @@ export async function planOperatorEdits(opts: {
         : mergeThreeWay(base, ours, theirs);
     if (merged === null) {
       throw new OperatorEditConflict(
-        `${relPath} has your own edits on lines this release also changes, so the update stopped before copying anything. Your copy is saved at ${path.relative(opts.appRoot, backupPath).split(path.sep).join("/")}. Undo the edits on the lines the release changes, run the update again, then make them again by hand.`,
+        `${relPath} has your own edits on or right next to lines this release also changes, so the update stopped before copying anything. Your copy is saved at ${path.relative(opts.appRoot, backupPath).split(path.sep).join("/")}. Undo the edits on and next to the lines the release changes, run the update again, then make them again by hand.`,
       );
     }
     edits.push({ relPath, merged, backupPath });
