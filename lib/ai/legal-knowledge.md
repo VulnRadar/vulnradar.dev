@@ -64,10 +64,27 @@ including the Computer Fraud and Abuse Act (CFAA).
 
 By using VulnRadar, you represent and warrant that:
 
-- You have proper authorization from the website owner to perform security scans.
+- You have permission from the owner or operator of every target you submit to scan it.
 - You are using the Service for legitimate security research, testing, or educational purposes only.
 - You will not use the Service to discover vulnerabilities for exploitation or malicious activity.
 - You will comply with all applicable laws and regulations.
+
+Permission to scan is your responsibility, not ours.
+
+You alone are responsible for having permission from the owner or
+operator of every target you submit, whether you submit it through the
+website, the API, the browser extension or the CLI, and for every
+target submitted with your account or your API keys. Nothing
+VulnRadar does gives you that permission: a scan that is allowed to
+run, a target that is not blocked, or a verified domain does not mean
+you are allowed to scan it. If you scan something you were not allowed
+to, you bear the liability for it, not VulnRadar, and you indemnify
+VulnRadar against any claim that results, as set out in Section 9.
+The
+
+Acceptable Use Policy
+
+says the same.
 
 ### 5. Prohibited Activities
 You agree NOT to:
@@ -129,6 +146,14 @@ MONTHS PRECEDING THE CLAIM, OR (B) $100 USD.
 You agree to indemnify, defend, and hold harmless VulnRadar and its
 operators from any claims, damages, or expenses arising from your use
 of the Service or violation of these Terms.
+
+That specifically includes any claim, demand, investigation or legal
+action, whether by the owner or operator of a target or by a
+government or law enforcement body, that arises from a scan of a
+target you did not have permission to scan, run with your account or
+your API keys through the website, the API, the browser extension or
+the CLI. You will cover the costs VulnRadar incurs as a result,
+including reasonable legal fees.
 
 ### 10. Termination
 We reserve the right to suspend or terminate your access at any time
@@ -758,7 +783,8 @@ Each change is also posted to a staff log channel.
 - Bot logs: the bot's server logs can contain
 user IDs and error details. Only a limited number of recent log
 files are kept.
-- Retention: transcripts do not expire
+- Retention: closed-ticket transcripts are kept
+until you ask for them to be deleted. They do not expire
 automatically.
 - Your access and deletion: you can read your own
 closed tickets at
@@ -796,7 +822,32 @@ our legal team
 Route: /legal/acceptable-use
 Last updated: 2026-08-14
 
-### 1. Permitted Uses
+### 1. Your Responsibility for What You Scan
+You are solely responsible for having permission to scan every
+target you submit.
+
+That permission has to come from the owner or operator of the target,
+and it applies the same whether you submit the target through the
+website, the API, the browser extension or the CLI. Whether you are
+allowed to scan something is between you and its owner, not something
+VulnRadar decides for you.
+
+- Submitting a target, or letting anyone submit one with your account or your API keys, is your statement that you have permission to scan it.
+- Nothing VulnRadar does gives you that permission. A scan that is
+allowed to run, a target that is not blocked, or a verified domain
+does not mean you are allowed to scan it.
+- If you scan something you were not allowed to, you bear the
+liability for it, not VulnRadar. That includes claims from the
+target&apos;s owner or operator and any investigation or action by
+law enforcement.
+- You indemnify VulnRadar against any claim that results, including
+its legal costs, as set out in the
+
+Terms of Service
+
+.
+
+### 2. Permitted Uses
 You may use VulnRadar to:
 
 - Scan websites that you own and operate.
@@ -805,7 +856,7 @@ You may use VulnRadar to:
 - Conduct security research on your own infrastructure or test environments.
 - Educate yourself about web security best practices using your own test sites.
 
-### 2. Prohibited Uses
+### 3. Prohibited Uses
 You may NOT use
 VulnRadar to:
 
@@ -819,7 +870,7 @@ VulnRadar to:
 - Share scan results publicly that could enable exploitation before remediation.
 - Use scan results to blackmail, extort, or coerce website owners.
 
-### 3. Authorization Documentation
+### 4. Authorization Documentation
 When scanning websites you do not own, you must maintain
 documentation. Acceptable forms include:
 
@@ -834,7 +885,7 @@ for obtaining and maintaining proof of authorization. VulnRadar may
 request proof at any time. Failure to provide adequate documentation
 may result in account suspension.
 
-### 4. Bug Bounty Programs
+### 5. Bug Bounty Programs
 If you use VulnRadar for bug bounty hunting:
 
 - Verify that the program scope explicitly permits automated scanning tools.
@@ -847,7 +898,7 @@ Disclaimer: VulnRadar
 does not guarantee that any particular bug bounty program permits our
 service. You are responsible for verifying program rules.
 
-### 5. Security Research Safe Harbor
+### 6. Security Research Safe Harbor
 We support good-faith security research. If conducting legitimate
 research in compliance with this policy:
 
@@ -860,7 +911,7 @@ Important: This safe
 harbor applies only to your use of VulnRadar. We cannot provide legal
 protection for your interactions with third-party targets.
 
-### 6. Responsible Disclosure
+### 7. Responsible Disclosure
 If you discover vulnerabilities while performing authorized testing,
 we encourage responsible disclosure:
 
@@ -869,7 +920,7 @@ we encourage responsible disclosure:
 - Do not exploit discovered vulnerabilities beyond demonstrating the issue.
 - Follow the target's vulnerability disclosure policy if one exists.
 
-### 7. Rate Limits and Fair Use
+### 8. Rate Limits and Fair Use
 Your account has a daily scan quota and a cap on how many API keys you
 may have at once, both set by your subscription plan. These limits
 prevent abuse and ensure fair access. Attempting to circumvent rate
@@ -879,7 +930,7 @@ Full quota table: see
 Rate Limits in the
 docs.
 
-### 8. Enforcement
+### 9. Enforcement
 Violations of this Acceptable Use Policy may result in:
 
 - Temporary or permanent suspension of your account.
@@ -888,7 +939,7 @@ Violations of this Acceptable Use Policy may result in:
 - Legal action to recover damages.
 - Cooperation with law enforcement investigations.
 
-### 9. Reporting Abuse
+### 10. Reporting Abuse
 If you believe VulnRadar is being used in violation of this policy,
 please report it to
 

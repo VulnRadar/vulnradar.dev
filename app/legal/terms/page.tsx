@@ -137,12 +137,34 @@ export default async function TermsPage() {
         <p>By using {APP_NAME}, you represent and warrant that:</p>
         <LegalList
           items={[
-            "You have proper authorization from the website owner to perform security scans.",
+            "You have permission from the owner or operator of every target you submit to scan it.",
             "You are using the Service for legitimate security research, testing, or educational purposes only.",
             "You will not use the Service to discover vulnerabilities for exploitation or malicious activity.",
             "You will comply with all applicable laws and regulations.",
           ]}
         />
+        <p>
+          <strong className="text-foreground">
+            Permission to scan is your responsibility, not ours.
+          </strong>{" "}
+          You alone are responsible for having permission from the owner or
+          operator of every target you submit, whether you submit it through the
+          website, the API, the browser extension or the CLI, and for every
+          target submitted with your account or your API keys. Nothing{" "}
+          {APP_NAME} does gives you that permission: a scan that is allowed to
+          run, a target that is not blocked, or a verified domain does not mean
+          you are allowed to scan it. If you scan something you were not allowed
+          to, you bear the liability for it, not {APP_NAME}, and you indemnify{" "}
+          {APP_NAME} against any claim that results, as set out in Section 9.
+          The{" "}
+          <Link
+            href="/legal/acceptable-use#scanning-responsibility"
+            className="text-primary hover:underline"
+          >
+            Acceptable Use Policy
+          </Link>{" "}
+          says the same.
+        </p>
       </LegalSection>
 
       <LegalSection id="prohibited-activities" title="5. Prohibited Activities">
@@ -234,6 +256,15 @@ export default async function TermsPage() {
           {LEGAL_ENTITY.nameWithDba} and its operators from any claims, damages,
           or expenses arising from your use of the Service or violation of these
           Terms.
+        </p>
+        <p>
+          That specifically includes any claim, demand, investigation or legal
+          action, whether by the owner or operator of a target or by a
+          government or law enforcement body, that arises from a scan of a
+          target you did not have permission to scan, run with your account or
+          your API keys through the website, the API, the browser extension or
+          the CLI. You will cover the costs {APP_NAME} incurs as a result,
+          including reasonable legal fees.
         </p>
       </LegalSection>
 

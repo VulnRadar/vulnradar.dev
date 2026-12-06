@@ -60,7 +60,8 @@ describe("privacy policy ModMail section", () => {
   it("states what is kept and what is not", () => {
     for (const phrase of [
       "Staff notes are not saved",
-      "transcripts do not expire automatically",
+      "closed-ticket transcripts are kept until you ask for them to be deleted",
+      "They do not expire automatically",
       "modmail.vulnradar.dev",
       "any blacklist entry remain",
       "direct messages with the bot remain in your Discord history",

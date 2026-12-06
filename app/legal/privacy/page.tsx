@@ -962,7 +962,8 @@ export default async function PrivacyPage() {
               files are kept.
             </>,
             <>
-              <strong>Retention</strong>: transcripts do not expire
+              <strong>Retention</strong>: closed-ticket transcripts are kept
+              until you ask for them to be deleted. They do not expire
               automatically.
             </>,
             <>
