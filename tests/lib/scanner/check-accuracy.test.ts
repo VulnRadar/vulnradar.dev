@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import type { CheckAccuracyCounts } from "@/lib/scanner/check-accuracy";
 
 const mockQuery = vi.fn();
 vi.mock("@/lib/database/db", () => ({
@@ -20,36 +21,85 @@ const {
 
 const RULE = { thresholdPercent: 20, minSampleSize: 5 };
 
-/** `n` account ids no other row has used: one verdict per distinct person. */
-let nextReporter = 1;
-function reporters(n: number): number[] {
-  return Array.from({ length: n }, () => nextReporter++);
-}
-
-/** Counts as aggregateCheckAccuracy builds them, every verdict a different person. */
+/** Counts as aggregateCheckAccuracy builds them, one person's verdict per host. */
 function counts(
   confirmed: number,
   falsePositive: number,
   notApplicable = 0,
-  users = confirmed + falsePositive + notApplicable,
-): {
-  confirmed: number;
-  falsePositive: number;
-  notApplicable: number;
-  total: number;
-  users: number;
-  falsePositiveRate: number;
-} {
-  const total = confirmed + falsePositive + notApplicable;
+  humanUsers = confirmed + falsePositive,
+): CheckAccuracyCounts {
+  const total = confirmed + falsePositive;
   return {
     confirmed,
     falsePositive,
     notApplicable,
     total,
-    users,
+    users: humanUsers,
+    humanUsers,
+    humanRows: total + notApplicable,
+    aiRows: 0,
+    distinctHosts: total + notApplicable,
+    fpHosts: falsePositive,
+    humanFpHosts: falsePositive,
+    weight: total,
+    fpWeight: falsePositive,
     falsePositiveRate:
       total > 0 ? Math.round((falsePositive / total) * 1000) / 10 : 0,
+    retired: false,
   };
+}
+
+interface Row {
+  finding_id: string;
+  finding_url: string | null;
+  verdict: "confirmed" | "false_positive" | "not_applicable";
+  source: "human" | "ai";
+  user_ids: number[];
+  row_count: number;
+}
+
+let nextReporter = 1;
+
+/** One group of the aggregate query: a verdict on a page, from one source. */
+function row(
+  findingId: string,
+  url: string | null,
+  verdict: Row["verdict"],
+  options: {
+    source?: Row["source"];
+    users?: number[];
+    rows?: number;
+  } = {},
+): Row {
+  const users = options.users ?? [nextReporter++];
+  return {
+    finding_id: findingId,
+    finding_url: url,
+    verdict,
+    source: options.source ?? "human",
+    user_ids: users,
+    row_count: options.rows ?? users.length,
+  };
+}
+
+/** `n` hosts of one check with the same verdict, each from an account of its own. */
+function hostsOf(
+  checkId: string,
+  verdict: Row["verdict"],
+  n: number,
+  source: Row["source"] = "human",
+  prefix = "h",
+): Row[] {
+  return Array.from({ length: n }, (_, i) =>
+    row(
+      `${checkId}--${prefix}${i}`,
+      `https://${prefix}${i}.example.test/`,
+      verdict,
+      {
+        source,
+      },
+    ),
+  );
 }
 
 beforeEach(() => {
@@ -81,74 +131,217 @@ describe("aggregateCheckAccuracy", () => {
     expect(params).toEqual([90]);
   });
 
-  it("aggregates verdict counts per check and computes a rounded false-positive rate", async () => {
+  it("reads both sources and groups by page and source, not by person", async () => {
+    mockQuery.mockResolvedValueOnce({ rows: [] });
+    await aggregateCheckAccuracy();
+    const [sql] = mockQuery.mock.calls[0];
+    expect(sql).toContain("user_id IS NOT NULL");
+    expect(sql).toContain("GROUP BY finding_id, finding_url, verdict, source");
+    expect(sql).not.toContain("source = 'human'");
+  });
+
+  it("counts hosts per verdict, keeps not_applicable out of the denominator, and rounds the rate", async () => {
     mockQuery.mockResolvedValue({
       rows: [
-        {
-          finding_id: "missing-hsts--aaa",
-          verdict: "confirmed",
-          user_ids: reporters(7),
-        },
-        {
-          finding_id: "missing-hsts--bbb",
-          verdict: "false_positive",
-          user_ids: reporters(3),
-        },
-        {
-          finding_id: "missing-hsts--ccc",
-          verdict: "not_applicable",
-          user_ids: reporters(2),
-        },
+        ...hostsOf("missing-hsts", "confirmed", 7, "human", "c"),
+        ...hostsOf("missing-hsts", "false_positive", 3, "human", "f"),
+        ...hostsOf("missing-hsts", "not_applicable", 2, "human", "n"),
       ],
     });
 
-    const result = await aggregateCheckAccuracy();
-    const entry = result.get("missing-hsts");
+    const entry = (await aggregateCheckAccuracy()).get("missing-hsts");
     expect(entry).toEqual({
       confirmed: 7,
       falsePositive: 3,
       notApplicable: 2,
-      total: 12,
+      total: 10,
       users: 12,
-      falsePositiveRate: 25, // 3/12 = 25.0%
+      humanUsers: 12,
+      humanRows: 12,
+      aiRows: 0,
+      distinctHosts: 12,
+      fpHosts: 3,
+      humanFpHosts: 3,
+      weight: 10,
+      fpWeight: 3,
+      falsePositiveRate: 30, // 3 of the 10 hosts the check applied to
+      retired: false,
     });
   });
 
-  it("counts people, not rows, and only rows a person wrote", async () => {
-    mockQuery.mockResolvedValueOnce({ rows: [] });
-    await aggregateCheckAccuracy();
-    const [sql] = mockQuery.mock.calls[0];
-    expect(sql).toContain("array_agg(DISTINCT user_id)");
-    expect(sql).toContain("user_id IS NOT NULL");
-    expect(sql).toContain("source = 'human'");
-    expect(sql).not.toContain("COUNT(*)");
-  });
-
-  it("folds one account's verdicts on many pages of a check into one report", async () => {
+  it("folds many pages, rescans and accounts on one host into one host", async () => {
+    // cookie-no-csrf-token in the production export: 53 of 57 rows were one
+    // page of one site.
     mockQuery.mockResolvedValue({
       rows: [
-        ...Array.from({ length: 26 }, (_, i) => ({
-          finding_id: `credit-card-pattern--p${i}`,
-          verdict: "false_positive",
-          user_ids: [501],
-        })),
-        {
-          finding_id: "credit-card-pattern--p0",
-          verdict: "confirmed",
-          user_ids: [502],
-        },
+        ...Array.from({ length: 53 }, (_, i) =>
+          row(
+            `cookie-no-csrf-token--p${i}`,
+            `https://moodle.example.test/page/${i}`,
+            "false_positive",
+            { source: "ai", users: [900 + (i % 4)] },
+          ),
+        ),
+        row(
+          "cookie-no-csrf-token--a",
+          "https://www.moodle.example.test/",
+          "false_positive",
+          {
+            source: "ai",
+            users: [1, 2, 3],
+            rows: 3,
+          },
+        ),
       ],
     });
 
-    const entry = (await aggregateCheckAccuracy()).get("credit-card-pattern");
+    const entry = (await aggregateCheckAccuracy()).get("cookie-no-csrf-token");
 
     expect(entry).toMatchObject({
-      falsePositive: 1,
-      confirmed: 1,
-      total: 2,
-      users: 2,
+      distinctHosts: 1,
+      fpHosts: 1,
+      total: 1,
+      aiRows: 56,
+      humanRows: 0,
     });
-    expect(assessCheckAccuracy(entry!, "critical", RULE).flagged).toBe(false);
+  });
+
+  it("flags a check that three hosts call a false positive, however many rows each has", async () => {
+    mockQuery.mockResolvedValue({
+      rows: [
+        ...["a", "b", "c"].flatMap((host, h) =>
+          [0, 1, 2, 3].map((page) =>
+            row(
+              `cookie-no-csrf-token--${host}${page}`,
+              `https://${host}.example.test/p${page}`,
+              "false_positive",
+              { users: [10 + h] },
+            ),
+          ),
+        ),
+        ...hostsOf("cookie-no-csrf-token", "confirmed", 2, "human", "ok"),
+      ],
+    });
+
+    const entry = (await aggregateCheckAccuracy()).get("cookie-no-csrf-token")!;
+
+    expect(entry).toMatchObject({
+      fpHosts: 3,
+      humanFpHosts: 3,
+      confirmed: 2,
+      total: 5,
+      humanRows: 14,
+      falsePositiveRate: 60,
+    });
+    expect(assessCheckAccuracy(entry, "medium", RULE).flagged).toBe(true);
+  });
+
+  it("lets a person's verdict on a host override the AI's on the same host", async () => {
+    mockQuery.mockResolvedValue({
+      rows: [
+        row("c--a", "https://site.example.test/", "false_positive", {
+          source: "ai",
+        }),
+        row("c--b", "https://site.example.test/x", "confirmed"),
+      ],
+    });
+
+    const entry = (await aggregateCheckAccuracy()).get("c");
+
+    expect(entry).toMatchObject({
+      confirmed: 1,
+      falsePositive: 0,
+      weight: 1,
+      aiRows: 1,
+      humanRows: 1,
+      falsePositiveRate: 0,
+    });
+  });
+
+  it("weighs a host only the AI has an opinion on at a quarter", async () => {
+    mockQuery.mockResolvedValue({
+      rows: [
+        ...hostsOf("c", "confirmed", 2, "human", "h"),
+        ...hostsOf("c", "false_positive", 4, "ai", "a"),
+      ],
+    });
+
+    const entry = (await aggregateCheckAccuracy()).get("c");
+
+    expect(entry).toMatchObject({
+      total: 6,
+      weight: 3,
+      fpWeight: 1,
+      humanFpHosts: 0,
+      falsePositiveRate: 33.3,
+    });
+  });
+
+  it("never flags a check on the AI's verdicts alone, however many hosts", async () => {
+    mockQuery.mockResolvedValue({
+      rows: hostsOf("c", "false_positive", 200, "ai"),
+    });
+
+    const entry = (await aggregateCheckAccuracy()).get("c")!;
+
+    expect(entry.falsePositiveRate).toBe(100);
+    expect(assessCheckAccuracy(entry, "critical", RULE)).toMatchObject({
+      flagged: false,
+      neverConfirmed: false,
+    });
+  });
+
+  it("does not flag a check when one person marked every host, whoever else agrees at AI weight", async () => {
+    mockQuery.mockResolvedValue({
+      rows: [
+        ...Array.from({ length: 26 }, (_, i) =>
+          row(`c--${i}`, `https://p${i}.example.test/`, "false_positive", {
+            users: [501],
+          }),
+        ),
+        ...hostsOf("c", "false_positive", 6, "ai", "ai"),
+      ],
+    });
+
+    const entry = (await aggregateCheckAccuracy()).get("c")!;
+
+    expect(entry).toMatchObject({ humanUsers: 1, fpHosts: 32 });
+    expect(assessCheckAccuracy(entry, "critical", RULE).flagged).toBe(false);
+  });
+
+  it("sends a tied host to confirmed and decides a split by which side has more accounts", async () => {
+    mockQuery.mockResolvedValue({
+      rows: [
+        row("tie--a", "https://one.example.test/", "false_positive"),
+        row("tie--b", "https://one.example.test/", "confirmed"),
+        row("tie--c", "https://two.example.test/", "false_positive"),
+        row("tie--d", "https://two.example.test/", "false_positive"),
+        row("tie--e", "https://two.example.test/", "confirmed"),
+      ],
+    });
+
+    const entry = (await aggregateCheckAccuracy()).get("tie");
+
+    expect(entry).toMatchObject({ confirmed: 1, falsePositive: 1 });
+  });
+
+  it("marks a check this release no longer emits as retired and never flags it", async () => {
+    mockQuery.mockResolvedValue({
+      rows: [
+        ...hostsOf("frame-busting-header-only", "false_positive", 10),
+        ...hostsOf("missing-hsts", "false_positive", 10),
+      ],
+    });
+
+    const result = await aggregateCheckAccuracy();
+    const retired = result.get("frame-busting-header-only")!;
+
+    expect(retired.retired).toBe(true);
+    expect(result.get("missing-hsts")?.retired).toBe(false);
+    expect(assessCheckAccuracy(retired, "medium", RULE)).toMatchObject({
+      flagged: false,
+      neverConfirmed: false,
+    });
   });
 
   it("does not flag a check until enough distinct accounts agree, whatever the sample size is set to", () => {
@@ -164,16 +357,8 @@ describe("aggregateCheckAccuracy", () => {
   it("keeps different checks in separate buckets", async () => {
     mockQuery.mockResolvedValue({
       rows: [
-        {
-          finding_id: "check-a--x",
-          verdict: "confirmed",
-          user_ids: reporters(1),
-        },
-        {
-          finding_id: "check-b--y",
-          verdict: "false_positive",
-          user_ids: reporters(1),
-        },
+        ...hostsOf("check-a", "confirmed", 1),
+        ...hostsOf("check-b", "false_positive", 1),
       ],
     });
 
@@ -188,19 +373,21 @@ describe("aggregateCheckAccuracy", () => {
     expect(result.size).toBe(0);
   });
 
+  it("groups a url that does not parse under its own text rather than dropping the verdict", async () => {
+    mockQuery.mockResolvedValue({
+      rows: [
+        row("odd--a", "not a url", "confirmed"),
+        row("odd--b", null, "confirmed"),
+      ],
+    });
+    expect((await aggregateCheckAccuracy()).get("odd")?.distinctHosts).toBe(2);
+  });
+
   it("rounds the false-positive rate to one decimal place", async () => {
     mockQuery.mockResolvedValue({
       rows: [
-        {
-          finding_id: "flaky--a",
-          verdict: "confirmed",
-          user_ids: reporters(2),
-        },
-        {
-          finding_id: "flaky--b",
-          verdict: "false_positive",
-          user_ids: reporters(1),
-        },
+        ...hostsOf("flaky", "confirmed", 2, "human", "c"),
+        ...hostsOf("flaky", "false_positive", 1, "human", "f"),
       ],
     });
     const result = await aggregateCheckAccuracy();
@@ -242,9 +429,11 @@ describe("neverConfirmedFloor", () => {
 
 describe("assessCheckAccuracy", () => {
   it("leaves the configured threshold + sample-size rule exactly as it was", () => {
-    // 20% of 5 samples: the existing rule, still flagged.
-    expect(assessCheckAccuracy(counts(3, 1, 1), "low", RULE).flagged).toBe(
-      true,
+    // 20% of 5 hosts: the existing rule, still flagged.
+    expect(assessCheckAccuracy(counts(4, 1), "low", RULE).flagged).toBe(true);
+    // not_applicable is not a sample: six hosts answered, four of them applied.
+    expect(assessCheckAccuracy(counts(3, 1, 2), "low", RULE).flagged).toBe(
+      false,
     );
     // Same rate, one sample short.
     expect(assessCheckAccuracy(counts(3, 1), "low", RULE).flagged).toBe(false);
@@ -291,7 +480,7 @@ describe("assessCheckAccuracy", () => {
       "critical",
       RULE,
     );
-    const lowAtThreshold = assessCheckAccuracy(counts(3, 1, 1), "low", RULE);
+    const lowAtThreshold = assessCheckAccuracy(counts(4, 1), "low", RULE);
     expect(criticalNeverConfirmed.priority).toBeGreaterThan(
       lowAtThreshold.priority,
     );

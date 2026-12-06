@@ -11,8 +11,11 @@ vi.mock("@/lib/config/runtime-config", () => ({
   getSetting: (...args: unknown[]) => mockGetSetting(...args),
 }));
 
-const { applyAdaptiveConfidence, _resetCheckAccuracyCacheForTests } =
-  await import("@/lib/scanner/adaptive-confidence");
+const {
+  applyAdaptiveConfidence,
+  _resetCheckAccuracyCacheForTests,
+  CONFIDENCE_FLOOR,
+} = await import("@/lib/scanner/adaptive-confidence");
 
 function finding(overrides: Partial<Vulnerability> = {}): Vulnerability {
   return {
@@ -41,15 +44,39 @@ function settings(overrides: Record<string, unknown> = {}) {
   mockGetSetting.mockImplementation(async (key: string) => defaults[key]);
 }
 
-/** `n` account ids no other row has used: one verdict per distinct person. */
-let nextReporter = 1;
-function reporters(n: number): number[] {
-  return Array.from({ length: n }, () => nextReporter++);
+interface Row {
+  finding_id: string;
+  finding_url: string;
+  verdict: string;
+  source: "human" | "ai";
+  user_ids: number[];
+  row_count: number;
 }
 
-function feedbackRows(
-  rows: { finding_id: string; verdict: string; user_ids: number[] }[],
-) {
+let nextReporter = 1;
+let nextHost = 1;
+
+/** `n` hosts of one check, each with one verdict from an account of its own. */
+function hosts(
+  checkId: string,
+  verdict: string,
+  n: number,
+  source: "human" | "ai" = "human",
+): Row[] {
+  return Array.from({ length: n }, () => {
+    const host = nextHost++;
+    return {
+      finding_id: `${checkId}--h${host}`,
+      finding_url: `https://h${host}.example.test/`,
+      verdict,
+      source,
+      user_ids: [nextReporter++],
+      row_count: 1,
+    };
+  });
+}
+
+function feedbackRows(rows: Row[]) {
   mockQuery.mockResolvedValue({ rows });
 }
 
@@ -83,61 +110,41 @@ describe("applyAdaptiveConfidence", () => {
   });
 
   it("leaves confidence untouched when feedback exists but sample size is below the threshold", async () => {
-    feedbackRows([
-      {
-        finding_id: "missing-hsts--x",
-        verdict: "false_positive",
-        user_ids: reporters(4),
-      },
-    ]); // total = 4, below ENGINE_FEEDBACK_MIN_SAMPLE_SIZE (5)
+    feedbackRows(hosts("missing-hsts", "false_positive", 4)); // 4 hosts, minimum is 5
     const result = await applyAdaptiveConfidence([finding({ confidence: 90 })]);
     expect(result[0].confidence).toBe(90);
   });
 
   it("leaves confidence untouched when the false-positive rate is below the noise threshold", async () => {
     feedbackRows([
-      {
-        finding_id: "missing-hsts--x",
-        verdict: "confirmed",
-        user_ids: reporters(9),
-      },
-      {
-        finding_id: "missing-hsts--y",
-        verdict: "false_positive",
-        user_ids: reporters(1),
-      },
-    ]); // total = 10, FP rate = 10%, below 20% threshold
+      ...hosts("missing-hsts", "confirmed", 9),
+      ...hosts("missing-hsts", "false_positive", 1),
+    ]); // 10 hosts, 10% false positive, below the 20% threshold
     const result = await applyAdaptiveConfidence([finding({ confidence: 90 })]);
     expect(result[0].confidence).toBe(90);
   });
 
   it("discounts confidence proportionally to the false-positive rate once a check is flagged", async () => {
     feedbackRows([
-      {
-        finding_id: "missing-hsts--x",
-        verdict: "confirmed",
-        user_ids: reporters(6),
-      },
-      {
-        finding_id: "missing-hsts--y",
-        verdict: "false_positive",
-        user_ids: reporters(4),
-      },
-    ]); // total = 10 (>= 5), FP rate = 40% (>= 20%) -> flagged
+      ...hosts("missing-hsts", "confirmed", 6),
+      ...hosts("missing-hsts", "false_positive", 4),
+    ]); // 10 hosts (>= 5), 40% false positive (>= 20%) -> flagged
     const result = await applyAdaptiveConfidence([finding({ confidence: 90 })]);
     // 90 * (1 - 0.4) = 54
     expect(result[0].confidence).toBe(54);
   });
 
-  // One account's verdicts used to lower a check's confidence on every
-  // customer's scans: 26 false_positive rows were 26 reports. The query now
-  // folds them to one person, and one person is under every floor.
-  it("does not discount a check one account marked false positive 26 times", async () => {
+  // One site rescanned, or one account marking every page, used to lower a
+  // check's confidence on every customer's scans: each row was a report.
+  it("does not discount a check one account marked false positive on 26 pages of one host", async () => {
     feedbackRows(
       Array.from({ length: 26 }, (_, i) => ({
         finding_id: `missing-hsts--page${i}`,
+        finding_url: `https://www.shop.example.test/page/${i}`,
         verdict: "false_positive",
+        source: "human" as const,
         user_ids: [777],
+        row_count: 1,
       })),
     );
     const result = await applyAdaptiveConfidence([finding({ confidence: 90 })]);
@@ -146,37 +153,46 @@ describe("applyAdaptiveConfidence", () => {
 
   it("does not discount a check below the distinct-account floor even when an admin lowers the sample size", async () => {
     settings({ ENGINE_FEEDBACK_MIN_SAMPLE_SIZE: 1 });
-    feedbackRows([
-      {
-        finding_id: "missing-hsts--x",
-        verdict: "false_positive",
-        user_ids: reporters(2),
-      },
-    ]);
+    feedbackRows(hosts("missing-hsts", "false_positive", 2));
     const result = await applyAdaptiveConfidence([finding({ confidence: 90 })]);
     expect(result[0].confidence).toBe(90);
   });
 
-  it("never floors confidence below 0", async () => {
+  it("does not discount a check only the AI verifier calls a false positive", async () => {
+    feedbackRows(hosts("missing-hsts", "false_positive", 40, "ai"));
+    const result = await applyAdaptiveConfidence([finding({ confidence: 90 })]);
+    expect(result[0].confidence).toBe(90);
+  });
+
+  it("counts the AI's hosts at a quarter when people have flagged the check too", async () => {
+    // Three people: one false positive, two confirmed (weight 3, one of it
+    // false). The AI adds eight false-positive hosts at a quarter each, so the
+    // weighed rate is (1 + 2) / (3 + 2) = 60%.
     feedbackRows([
-      {
-        finding_id: "missing-hsts--x",
-        verdict: "false_positive",
-        user_ids: reporters(10),
-      },
-    ]); // 100% false-positive rate
+      ...hosts("missing-hsts", "false_positive", 1),
+      ...hosts("missing-hsts", "confirmed", 2),
+      ...hosts("missing-hsts", "false_positive", 8, "ai"),
+    ]);
+    const result = await applyAdaptiveConfidence([
+      finding({ confidence: 100 }),
+    ]);
+    expect(result[0].confidence).toBe(40);
+  });
+
+  it("never takes confidence below the floor", async () => {
+    feedbackRows(hosts("missing-hsts", "false_positive", 10)); // 100% false positive
+    const result = await applyAdaptiveConfidence([finding({ confidence: 90 })]);
+    expect(result[0].confidence).toBe(CONFIDENCE_FLOOR);
+  });
+
+  it("does not raise a confidence that was already under the floor", async () => {
+    feedbackRows(hosts("missing-hsts", "false_positive", 10));
     const result = await applyAdaptiveConfidence([finding({ confidence: 5 })]);
-    expect(result[0].confidence).toBe(0);
+    expect(result[0].confidence).toBe(5);
   });
 
   it("leaves a finding with no confidence set at all completely alone", async () => {
-    feedbackRows([
-      {
-        finding_id: "missing-hsts--x",
-        verdict: "false_positive",
-        user_ids: reporters(10),
-      },
-    ]);
+    feedbackRows(hosts("missing-hsts", "false_positive", 10));
     const input = [finding({ confidence: undefined })];
     const result = await applyAdaptiveConfidence(input);
     expect(result[0]).toBe(input[0]);
@@ -184,13 +200,7 @@ describe("applyAdaptiveConfidence", () => {
   });
 
   it("only adjusts findings for the flagged check, leaving other checks' findings alone", async () => {
-    feedbackRows([
-      {
-        finding_id: "missing-hsts--x",
-        verdict: "false_positive",
-        user_ids: reporters(10),
-      },
-    ]);
+    feedbackRows(hosts("missing-hsts", "false_positive", 10));
     const result = await applyAdaptiveConfidence([
       finding({ id: "missing-hsts--abc", confidence: 90 }),
       finding({
@@ -199,18 +209,12 @@ describe("applyAdaptiveConfidence", () => {
         title: "Reflected XSS",
       }),
     ]);
-    expect(result[0].confidence).toBe(0); // flagged, 100% FP rate
+    expect(result[0].confidence).toBe(CONFIDENCE_FLOOR); // flagged, 100% FP rate
     expect(result[1].confidence).toBe(95); // untouched, no feedback for this check
   });
 
   it("queries scan_finding_feedback only once across multiple applyAdaptiveConfidence calls within the cache TTL", async () => {
-    feedbackRows([
-      {
-        finding_id: "missing-hsts--x",
-        verdict: "confirmed",
-        user_ids: reporters(5),
-      },
-    ]);
+    feedbackRows(hosts("missing-hsts", "confirmed", 5));
     await applyAdaptiveConfidence([finding()]);
     await applyAdaptiveConfidence([finding()]);
     expect(mockQuery).toHaveBeenCalledTimes(1);

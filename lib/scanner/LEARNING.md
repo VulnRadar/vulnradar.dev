@@ -50,47 +50,27 @@ When not specified, confidence defaults based on the check `type`:
 - `body-pattern` → 70
 - default → 55
 
-### 3. Adaptive Confidence (Future)
+### 3. Adaptive Confidence
 
-The learning system is designed for a future adaptive confidence step:
+`lib/scanner/check-accuracy.ts` turns `scan_finding_feedback` into one evidence record per check, and `lib/scanner/adaptive-confidence.ts` uses it to discount confidence on a check that people keep calling wrong. The admin Engine Feedback panel reads the same record live, so a check is discounted exactly when the panel shows it flagged.
 
-1. **Aggregate feedback**: Query `scan_finding_feedback` grouped by `finding_id` to compute false-positive rates per check.
-2. **Degrade confidence**: When a check's FP rate exceeds 30% (across N users), reduce its effective confidence score.
-3. **Domain-scoped suppression**: When a specific `(finding_id, domain)` pair accumulates 3+ false-positive verdicts from the same user, auto-suppress that check for that domain in future scans.
-4. **Global suppression**: If a check has >50% FP rate across all users globally, flag it for review and demote severity.
+**What is counted.** Hosts, not rows. A host is one site (lower-case, `www.` stripped) that someone gave a verdict on. Fifty rows from rescans, many pages or many accounts on one site are one host. A host's verdict is the one more accounts gave: false positive only when it has strictly more accounts than confirmed, so a tie is confirmed. Verdicts older than the feedback retention window are ignored.
 
-**Implementation sketch:**
+**Two sources.** A row's `source` is `human` (a click) or `ai` (the verifier pre-filled it). Both are read, and:
 
-```typescript
-// lib/scanner/adaptive-confidence.ts
-export async function getAdaptiveConfidence(
-  checkId: string,
-  domain: string,
-  userId: number,
-): Promise<number | null> {
-  const result = await pool.query(
-    `
-    SELECT
-      COUNT(*) FILTER (WHERE verdict = 'false_positive') AS fp_count,
-      COUNT(*) FILTER (WHERE verdict = 'confirmed') AS confirmed_count,
-      COUNT(*) AS total
-    FROM scan_finding_feedback
-    WHERE finding_id = $1
-      AND finding_url LIKE $2
-      AND user_id = $3
-  `,
-    [checkId, `%${domain}%`, userId],
-  );
+- A host with any human verdict takes that verdict alone. The AI's rows for it are ignored.
+- A host only the AI has a verdict on counts at 0.25 (`AI_HOST_WEIGHT`).
+- The AI can never flag a check by itself. Flagging needs at least one false-positive host a person reported, and at least three distinct accounts that gave a verdict themselves (`MIN_DISTINCT_USERS`), whatever the sample-size setting says.
 
-  const { fp_count, total } = result.rows[0];
-  if (total < 3) return null; // Not enough signal
-  const fpRate = fp_count / total;
-  if (fpRate > 0.7) return 0; // Auto-suppress
-  if (fpRate > 0.5) return 30; // Very low confidence
-  if (fpRate > 0.3) return 50; // Degraded confidence
-  return null; // Use default
-}
-```
+**not_applicable** is its own count and is not part of the denominator: `total` is confirmed plus false-positive hosts.
+
+**Retired checks.** An id in `lib/seo/retired-checks.ts` is aggregated with `retired: true` and is never flagged.
+
+**The rule.** A check is flagged when its weighed host count is at least `ENGINE_FEEDBACK_MIN_SAMPLE_SIZE` and its weighed false-positive rate is at least `ENGINE_FEEDBACK_NOISE_THRESHOLD_PERCENT`, subject to the human requirements above. Ranking in the panel uses the Wilson lower bound over the same weighed counts.
+
+**The discount.** A flagged check's findings get `confidence * (1 - rate / 100)`, never below `CONFIDENCE_FLOOR` (30). A finding that was already under the floor is left where it was. Confidence is display and tie-break only: severity, the score and the summary never change from feedback, so the same URL keeps producing the same result.
+
+Not built: per-domain auto-suppression and global severity demotion. A mostly-wrong check is fixed in code with a fixture, not hidden by a rate.
 
 ### 4. Adding New Checks (Modular Architecture)
 

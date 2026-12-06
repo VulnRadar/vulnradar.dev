@@ -39,13 +39,22 @@ vi.mock("@/lib/scanner/registry", () => ({
 
 const { GET } = await import("@/app/api/v3/admin/engine-feedback/checks/route");
 
-/**
- * `n` account ids no other row has used. The aggregate counts people, so each
- * fixture verdict is a different person, as the old per-row counts implied.
- */
 let nextReporter = 1;
-function reporters(n: number): number[] {
-  return Array.from({ length: n }, () => nextReporter++);
+let nextHost = 1;
+
+/** `n` hosts of one check, each with one verdict from an account of its own. */
+function hosts(checkId: string, verdict: string, n: number) {
+  return Array.from({ length: n }, () => {
+    const host = nextHost++;
+    return {
+      finding_id: `${checkId}--h${host}`,
+      finding_url: `https://h${host}.example.test/`,
+      verdict,
+      source: "human",
+      user_ids: [nextReporter++],
+      row_count: 1,
+    };
+  });
 }
 
 function withAdmin(userId = 7, role = "admin") {
@@ -83,26 +92,10 @@ describe("GET /api/v3/admin/engine-feedback/checks", () => {
     withAdmin();
     mockQuery.mockResolvedValueOnce({
       rows: [
-        {
-          finding_id: "cors-wildcard--ab12",
-          verdict: "false_positive",
-          user_ids: reporters(3),
-        },
-        {
-          finding_id: "cors-wildcard--cd34",
-          verdict: "confirmed",
-          user_ids: reporters(2),
-        },
-        {
-          finding_id: "cors-wildcard--ef56",
-          verdict: "not_applicable",
-          user_ids: reporters(1),
-        },
-        {
-          finding_id: "hsts-missing--gh78",
-          verdict: "confirmed",
-          user_ids: reporters(4),
-        },
+        ...hosts("cors-wildcard", "false_positive", 3),
+        ...hosts("cors-wildcard", "confirmed", 2),
+        ...hosts("cors-wildcard", "not_applicable", 1),
+        ...hosts("hsts-missing", "confirmed", 4),
       ],
     });
     mockGetCheckDef.mockImplementation((id: string) =>
@@ -126,10 +119,10 @@ describe("GET /api/v3/admin/engine-feedback/checks", () => {
       confirmed: 2,
       falsePositive: 3,
       notApplicable: 1,
-      total: 6,
+      total: 5,
     });
-    // 3/6 = 50%
-    expect(cors.falsePositiveRate).toBe(50);
+    // not_applicable is outside the denominator: 3 of 5 hosts = 60%
+    expect(cors.falsePositiveRate).toBe(60);
 
     const hsts = json.checks.find(
       (c: { checkId: string }) => c.checkId === "hsts-missing",
@@ -147,22 +140,10 @@ describe("GET /api/v3/admin/engine-feedback/checks", () => {
       rows: [
         // 1 sample, 100% false positive -- below the minimum sample size,
         // must NOT be flagged despite a high rate.
-        {
-          finding_id: "low-sample--aa",
-          verdict: "false_positive",
-          user_ids: reporters(1),
-        },
+        ...hosts("low-sample", "false_positive", 1),
         // 5 samples, 40% false positive -- clears both, must be flagged.
-        {
-          finding_id: "noisy-check--bb",
-          verdict: "false_positive",
-          user_ids: reporters(2),
-        },
-        {
-          finding_id: "noisy-check--cc",
-          verdict: "confirmed",
-          user_ids: reporters(3),
-        },
+        ...hosts("noisy-check", "false_positive", 2),
+        ...hosts("noisy-check", "confirmed", 3),
       ],
     });
 
@@ -189,16 +170,8 @@ describe("GET /api/v3/admin/engine-feedback/checks", () => {
     withAdmin();
     mockQuery.mockResolvedValueOnce({
       rows: [
-        {
-          finding_id: "async-missing-spf-record--1a2b",
-          verdict: "false_positive",
-          user_ids: reporters(1),
-        },
-        {
-          finding_id: "async-missing-spf-record--3c4d",
-          verdict: "confirmed",
-          user_ids: reporters(2),
-        },
+        ...hosts("async-missing-spf-record", "false_positive", 1),
+        ...hosts("async-missing-spf-record", "confirmed", 2),
       ],
     });
     mockGetCheckDef.mockReturnValue(undefined);
@@ -216,13 +189,7 @@ describe("GET /api/v3/admin/engine-feedback/checks", () => {
   it("falls back to the raw checkId as the title when the registry has no matching check", async () => {
     withAdmin();
     mockQuery.mockResolvedValueOnce({
-      rows: [
-        {
-          finding_id: "retired-check--zz",
-          verdict: "confirmed",
-          user_ids: reporters(1),
-        },
-      ],
+      rows: [...hosts("retired-check", "confirmed", 1)],
     });
     mockGetCheckDef.mockReturnValue(undefined);
 
@@ -240,18 +207,10 @@ describe("GET /api/v3/admin/engine-feedback/checks", () => {
     withAdmin();
     mockQuery.mockResolvedValueOnce({
       rows: [
-        { finding_id: "a--1", verdict: "confirmed", user_ids: reporters(10) },
-        {
-          finding_id: "a--2",
-          verdict: "false_positive",
-          user_ids: reporters(1),
-        },
-        {
-          finding_id: "b--1",
-          verdict: "false_positive",
-          user_ids: reporters(9),
-        },
-        { finding_id: "b--2", verdict: "confirmed", user_ids: reporters(1) },
+        ...hosts("a", "confirmed", 10),
+        ...hosts("a", "false_positive", 1),
+        ...hosts("b", "false_positive", 9),
+        ...hosts("b", "confirmed", 1),
       ],
     });
 
@@ -264,33 +223,17 @@ describe("GET /api/v3/admin/engine-feedback/checks", () => {
   });
 
   it("puts a never-confirmed critical above a low check sitting at the old threshold", async () => {
-    // The inversion the owner hit: vary-header-missing (low, 3 confirmed
-    // / 1 false / 5 total) was the flagged row, while credit-card-pattern
+    // The inversion the owner hit: vary-header-missing (low, 4 confirmed
+    // / 1 false, 5 hosts) was the flagged row, while credit-card-pattern
     // (critical, 0 confirmed / 1 false) was not shown at all because n=1
     // is under the sample floor.
     withAdmin();
     mockQuery.mockResolvedValueOnce({
       rows: [
-        {
-          finding_id: "vary-header-missing--a",
-          verdict: "confirmed",
-          user_ids: reporters(3),
-        },
-        {
-          finding_id: "vary-header-missing--b",
-          verdict: "false_positive",
-          user_ids: reporters(1),
-        },
-        {
-          finding_id: "vary-header-missing--c",
-          verdict: "not_applicable",
-          user_ids: reporters(1),
-        },
-        {
-          finding_id: "credit-card-pattern--d",
-          verdict: "false_positive",
-          user_ids: reporters(1),
-        },
+        ...hosts("vary-header-missing", "confirmed", 4),
+        ...hosts("vary-header-missing", "false_positive", 1),
+        ...hosts("vary-header-missing", "not_applicable", 1),
+        ...hosts("credit-card-pattern", "false_positive", 1),
       ],
     });
     mockGetCheckDef.mockImplementation((id: string) =>

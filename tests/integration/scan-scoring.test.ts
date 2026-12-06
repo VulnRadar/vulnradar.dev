@@ -294,7 +294,7 @@ describeIntegration("scan scoring and identity", () => {
     });
   });
 
-  it("counts 26 false positives from one account as one report, and ignores the AI's", async () => {
+  it("does not flag a check one account marked false positive on 26 hosts, with the AI agreeing on three more", async () => {
     const one = await seedUser();
     const checkId = unique("noisy-check").replace(/[^a-z0-9-]/g, "");
     for (let i = 0; i < 26; i++) {
@@ -318,7 +318,12 @@ describeIntegration("scan scoring and identity", () => {
 
     const counts = (await aggregateCheckAccuracy()).get(checkId);
 
-    expect(counts).toMatchObject({ falsePositive: 1, total: 1, users: 1 });
+    expect(counts).toMatchObject({
+      falsePositive: 29,
+      humanFpHosts: 26,
+      humanUsers: 1,
+      users: 4,
+    });
     expect(
       assessCheckAccuracy(counts!, "critical", {
         thresholdPercent: 20,
