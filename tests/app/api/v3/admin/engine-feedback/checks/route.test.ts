@@ -64,8 +64,6 @@ function withAdmin(userId = 7, role = "admin") {
 
 beforeEach(() => {
   mockQuery.mockReset();
-  // The evidence query after the aggregate: no rows unless a test queues them.
-  mockQuery.mockResolvedValue({ rows: [] });
   mockGetSession.mockReset();
   mockGetSetting.mockReset();
   mockGetSetting.mockImplementation(
@@ -272,29 +270,20 @@ describe("GET /api/v3/admin/engine-feedback/checks", () => {
 
   it("counts human and AI rows, hosts and false-positive hosts, and marks retired ids", async () => {
     withAdmin();
-    // Human verdicts by account: the existing aggregate.
-    mockQuery.mockResolvedValueOnce({
-      rows: [
-        {
-          finding_id: "frame-busting-header-only--a",
-          verdict: "false_positive",
-          user_ids: reporters(2),
-        },
-        {
-          finding_id: "cors-wildcard--a",
-          verdict: "false_positive",
-          user_ids: reporters(1),
-        },
-      ],
-    });
-    // Evidence by (finding, author, verdict, host).
     const row = (
       finding_id: string,
       source: string,
       verdict: string,
       host: string,
-      n: number,
-    ) => ({ finding_id, source, verdict, host, n });
+      row_count: number,
+    ) => ({
+      finding_id,
+      finding_url: `https://${host}/`,
+      verdict,
+      source,
+      user_ids: [nextReporter++],
+      row_count,
+    });
     mockQuery.mockResolvedValueOnce({
       rows: [
         row("cors-wildcard--a", "human", "false_positive", "a.example", 5),
@@ -317,33 +306,35 @@ describe("GET /api/v3/admin/engine-feedback/checks", () => {
     const byId = Object.fromEntries(
       json.checks.map((c: { checkId: string }) => [c.checkId, c]),
     );
-    // a.example votes FP; b.example is a tie (1 vs 1) so it does not; c.example
-    // only said not applicable. The AI host is not counted.
+    // a.example is a false positive; b.example is a tie (1 vs 1), which goes
+    // to confirmed; c.example only said not applicable; d.example is AI-only
+    // and still counts as a host, at a quarter weight in the rate.
     expect(byId["cors-wildcard"]).toMatchObject({
       humanRows: 9,
       aiRows: 7,
-      distinctHosts: 3,
-      fpHosts: 1,
+      distinctHosts: 4,
+      fpHosts: 2,
       retired: false,
     });
     expect(byId["frame-busting-header-only"]).toMatchObject({
       retired: true,
       distinctHosts: 1,
       fpHosts: 1,
+      flagged: false,
     });
   });
 
-  it("lists a check only the AI verifier has weighed in on, with no human counts", async () => {
+  it("lists a check only the AI verifier has weighed in on, and never flags it", async () => {
     withAdmin();
-    mockQuery.mockResolvedValueOnce({ rows: [] });
     mockQuery.mockResolvedValueOnce({
       rows: [
         {
           finding_id: "ai-only-check--a",
-          source: "ai",
+          finding_url: "https://x.example/",
           verdict: "false_positive",
-          host: "x.example",
-          n: 4,
+          source: "ai",
+          user_ids: [900],
+          row_count: 4,
         },
       ],
     });
@@ -353,14 +344,12 @@ describe("GET /api/v3/admin/engine-feedback/checks", () => {
     expect(json.checks).toHaveLength(1);
     expect(json.checks[0]).toMatchObject({
       checkId: "ai-only-check",
-      total: 0,
-      falsePositiveRate: 0,
       flagged: false,
       neverConfirmed: false,
       humanRows: 0,
       aiRows: 4,
-      distinctHosts: 0,
-      fpHosts: 0,
+      distinctHosts: 1,
+      fpHosts: 1,
     });
   });
 
