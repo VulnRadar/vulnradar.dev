@@ -7,7 +7,7 @@ import { checkRateLimit, RATE_LIMITS } from "@/lib/rate-limiting/rate-limit";
 import { getClientIp, rateLimitIpKey } from "@/lib/api/request-utils";
 import { parsePagination } from "@/lib/api/pagination";
 import { readBodyBounded } from "@/lib/api/request-limits";
-import { escapeLikePattern } from "@/lib/history/list-filter";
+import { escapeLikePattern } from "@/lib/utils/escape";
 
 // A chat conversation blob is capped at 100 KB; reject anything materially
 // larger before we even parse it, so a hostile caller can't force a big JSON

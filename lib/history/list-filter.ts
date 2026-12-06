@@ -22,9 +22,6 @@
 
 import { escapeLikePattern } from "@/lib/utils/escape";
 
-// app/api/v3/ai/conversations/route.ts still imports it from here.
-export { escapeLikePattern };
-
 export interface HistoryFilterInput {
   userId: number;
   /** Days of history the caller's plan keeps. <= 0 means unlimited. */
