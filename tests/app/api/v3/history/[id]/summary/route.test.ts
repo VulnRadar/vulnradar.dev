@@ -47,6 +47,17 @@ vi.mock("@/lib/billing/ai-usage", () => ({
   checkAiUsageQuota: (...args: unknown[]) => mockCheckAiUsageQuota(...args),
 }));
 
+const mockResolveUserEndpoint = vi.fn();
+vi.mock("@/lib/ai/verify-findings", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/lib/ai/verify-findings")>();
+  return {
+    ...actual,
+    resolveUserEndpoint: (...args: unknown[]) =>
+      mockResolveUserEndpoint(...args),
+  };
+});
+
 const { POST } = await import("@/app/api/v3/history/[id]/summary/route");
 
 function params(id = "10") {
@@ -94,6 +105,8 @@ beforeEach(() => {
     remaining: 19,
     retryAfterSeconds: 0,
   });
+  mockResolveUserEndpoint.mockReset();
+  mockResolveUserEndpoint.mockResolvedValue(null);
   mockCheckAiUsageQuota.mockReset();
   mockCheckAiUsageQuota.mockResolvedValue({
     allowed: true,
@@ -373,7 +386,7 @@ describe("POST /api/v3/history/[id]/summary: rate limiting", () => {
     expect(res.headers.get("Retry-After")).toMatch(/^[1-9]\d*$/);
     expect(json.code).toBe("RATE_LIMITED");
     expect(json.error).toContain("Too many AI summary requests");
-    expect(json.error).toContain("2 minute(s)");
+    expect(json.error).toContain("2 minutes");
     expect(mockGenerateScanSummary).not.toHaveBeenCalled();
     // No UPDATE query beyond the ai-config check and scan lookup.
     expect(mockQuery).toHaveBeenCalledTimes(2);
@@ -495,5 +508,27 @@ describe("POST /api/v3/history/[id]/summary: unified AI usage quota", () => {
     expect(res.status).toBe(200);
     const [, , usingOwnAiArg] = mockGenerateScanSummary.mock.calls[0];
     expect(usingOwnAiArg).toBe(true);
+  });
+
+  it("answers 409 with the reason when the saved AI key cannot be read", async () => {
+    const { UNREADABLE_AI_KEY } = await import("@/lib/ai/verify-findings");
+    const { UNREADABLE_AI_KEY_MESSAGE } =
+      await import("@/lib/ai/unreadable-key");
+    mockQuery
+      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({ rows: [scanRow] });
+    mockCheckAiUsageQuota.mockResolvedValue({
+      allowed: true,
+      usingOwnAi: true,
+      usedTokens: 0,
+      limitTokens: -1,
+    });
+    mockResolveUserEndpoint.mockResolvedValue(UNREADABLE_AI_KEY);
+
+    const res = await POST(postRequest(), params());
+    expect(res.status).toBe(409);
+    expect((await res.json()).error).toBe(UNREADABLE_AI_KEY_MESSAGE);
+    expect(mockGenerateScanSummary).not.toHaveBeenCalled();
+    expect(mockResolveUserEndpoint).toHaveBeenCalledWith(42);
   });
 });

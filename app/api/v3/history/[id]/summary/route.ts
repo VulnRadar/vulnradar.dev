@@ -10,6 +10,12 @@ import { versioned } from "@/lib/api/v4/wrap";
 import { ERROR_MESSAGES } from "@/lib/config/constants";
 import pool from "@/lib/database/db";
 import { generateScanSummary } from "@/lib/ai/scan-summary";
+import { UNREADABLE_AI_KEY_MESSAGE } from "@/lib/ai/unreadable-key";
+import {
+  resolveUserEndpoint,
+  UNREADABLE_AI_KEY,
+} from "@/lib/ai/verify-findings";
+import { retryIn } from "@/lib/api/retry-in";
 import { isAiDisabledForUser } from "@/lib/ai/user-ai-config";
 import { checkRateLimit, RATE_LIMITS } from "@/lib/rate-limiting/rate-limit";
 import { checkAiUsageQuota } from "@/lib/billing/ai-usage";
@@ -117,7 +123,7 @@ async function handler(
   if (!rl.allowed) {
     return burstLimitedResponse(
       rl,
-      `Too many AI summary requests. Try again in ${Math.ceil(rl.retryAfterSeconds / 60)} minute(s).`,
+      `Too many AI summary requests. Try again in ${retryIn(rl.retryAfterSeconds)}.`,
     );
   }
 
@@ -139,6 +145,19 @@ async function handler(
     authenticated: row.authenticated || false,
     ...meta,
   };
+
+  // A saved key that no longer decrypts counts as the user's own AI, and the
+  // summary refuses it rather than using the instance's. Say why here: the
+  // generic 502 below reads as an outage the user cannot fix.
+  if (
+    quota.usingOwnAi &&
+    (await resolveUserEndpoint(userId)) === UNREADABLE_AI_KEY
+  ) {
+    return NextResponse.json(
+      { error: UNREADABLE_AI_KEY_MESSAGE },
+      { status: 409 },
+    );
+  }
 
   const summaryText = await generateScanSummary(
     result,
