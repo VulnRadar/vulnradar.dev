@@ -855,6 +855,12 @@ export default defineConfig({
           functions: 95,
           branches: 95,
         },
+        "lib/scanner/csrf-names.ts": {
+          lines: 95,
+          statements: 95,
+          functions: 95,
+          branches: 95,
+        },
         "lib/scanner/platform-hosts.ts": {
           lines: 95,
           statements: 95,
