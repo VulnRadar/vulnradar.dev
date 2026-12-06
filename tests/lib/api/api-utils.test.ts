@@ -984,6 +984,34 @@ describe("email predicates", () => {
     expect(isValidEmailAddress("a".repeat(250) + "@b.co")).toBe(false);
   });
 
+  // A mailer that splits address lists reads "a,b@example.com" as two
+  // recipients and "<a@example.com>" as a display name.
+  it.each(["(", ")", "<", ">", "[", "]", ":", ";", ",", '"', "\\"])(
+    "isValidEmailAddress refuses %s in an address",
+    (char) => {
+      expect(isValidEmailAddress(`a${char}b@example.com`)).toBe(false);
+    },
+  );
+
+  it("isValidEmailAddress refuses a quoted local part and an angle-bracketed address", () => {
+    expect(isValidEmailAddress('"a b"@example.com')).toBe(false);
+    expect(isValidEmailAddress("<a@example.com>")).toBe(false);
+  });
+
+  it.each([
+    "first.last@example.com",
+    "user+tag@example.com",
+    "first-last@example.com",
+    "first_last@example.com",
+    "o'brien@example.com",
+  ])("isValidEmailAddress still accepts %s", (address) => {
+    expect(isValidEmailAddress(address)).toBe(true);
+  });
+
+  it("isLookupEmailAddress still lets a refused character through to the lookup", () => {
+    expect(isLookupEmailAddress("a,b@example.com")).toBe(true);
+  });
+
   it("isLookupEmailAddress lets an old-rule address through to the lookup", () => {
     expect(isLookupEmailAddress("admin@localhost")).toBe(true);
     expect(isLookupEmailAddress("a b@c")).toBe(true);
