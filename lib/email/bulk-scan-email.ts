@@ -8,7 +8,6 @@
  * this one only exists for lib/scanner/execute-bulk-scan.ts.
  */
 
-import { APP_URL } from "@/lib/config/constants";
 import {
   emailBulletList,
   emailButton,
@@ -45,7 +44,12 @@ function lineFor(o: BulkScanOutcome): string {
   return `${o.url} (${pluralize(o.summary.total, "finding")})`;
 }
 
-export function bulkScanCompleteEmail(outcomes: BulkScanOutcome[]) {
+/** `historyUrl` comes from the sender, which can await serverAppUrl(): the
+ *  build-time APP_URL is the upstream origin on a pulled image. */
+export function bulkScanCompleteEmail(
+  outcomes: BulkScanOutcome[],
+  historyUrl: string,
+) {
   const completed = outcomes.filter((o) => o.status === "completed");
   const notFinished = outcomes.length - completed.length;
   const totals = { critical: 0, high: 0, medium: 0, low: 0, info: 0, total: 0 };
@@ -60,7 +64,7 @@ export function bulkScanCompleteEmail(outcomes: BulkScanOutcome[]) {
   const hidden = outcomes.length - listed.length;
   if (hidden > 0) listed.push(`and ${pluralize(hidden, "more URL")}`);
 
-  const viewLink = `${APP_URL}/history`;
+  const viewLink = historyUrl;
   const scanned = `${completed.length} of ${pluralize(outcomes.length, "URL")}`;
   const findingCount = pluralize(totals.total, "finding");
   const preheader = `${findingCount} across ${scanned} scanned.`;

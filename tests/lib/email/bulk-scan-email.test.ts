@@ -15,13 +15,14 @@ function outcome(scanId: number, status: BulkScanOutcome["status"]) {
   } satisfies BulkScanOutcome;
 }
 
+const HISTORY = "https://scan.example.com/history";
+
 describe("bulkScanCompleteEmail", () => {
   it("totals findings across the completed URLs and counts the rest as unfinished", () => {
-    const mail = bulkScanCompleteEmail([
-      outcome(1, "completed"),
-      outcome(2, "completed"),
-      outcome(3, "failed"),
-    ]);
+    const mail = bulkScanCompleteEmail(
+      [outcome(1, "completed"), outcome(2, "completed"), outcome(3, "failed")],
+      HISTORY,
+    );
     expect(mail.subject).toBe("Bulk scan complete: 4 findings across 2 URLs");
     expect(mail.text).toContain("2 of 3 URLs scanned, 4 findings in total");
     expect(mail.text).toContain("1 URL did not finish");
@@ -31,15 +32,21 @@ describe("bulkScanCompleteEmail", () => {
     const many = Array.from({ length: 40 }, (_, i) =>
       outcome(i + 1, "completed"),
     );
-    const mail = bulkScanCompleteEmail(many);
+    const mail = bulkScanCompleteEmail(many, HISTORY);
     expect(mail.text.match(/^- https:/gm)).toHaveLength(25);
     expect(mail.text).toContain("and 15 more URLs");
   });
 
   it("escapes a URL in the HTML body", () => {
-    const mail = bulkScanCompleteEmail([
-      { ...outcome(1, "completed"), url: "https://x.example.com/?a=<b>" },
-    ]);
+    const mail = bulkScanCompleteEmail(
+      [{ ...outcome(1, "completed"), url: "https://x.example.com/?a=<b>" }],
+      HISTORY,
+    );
     expect(mail.html).not.toContain("<b>");
+  });
+
+  it("links to the history page it is given", () => {
+    const mail = bulkScanCompleteEmail([outcome(1, "completed")], HISTORY);
+    expect(mail.text).toContain(HISTORY);
   });
 });

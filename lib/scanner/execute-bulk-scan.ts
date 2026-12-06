@@ -34,6 +34,8 @@ import {
 } from "@/lib/email/bulk-scan-email";
 import { releaseBulkWaiting } from "@/lib/rate-limiting/concurrent-scans";
 import { logError } from "@/lib/logging/log";
+import { serverAppUrl } from "@/lib/config/server-app-url";
+import { ROUTES } from "@/lib/config/constants";
 
 /** One admitted URL: its reserved row plus everything executeScan needs. */
 export interface BulkQueuedScan {
@@ -77,7 +79,10 @@ async function sendBatchSummary(
       userId,
       userEmail: user.rows[0].email,
       type: "scan_complete",
-      emailContent: bulkScanCompleteEmail(rows),
+      emailContent: bulkScanCompleteEmail(
+        rows,
+        `${await serverAppUrl()}${ROUTES.HISTORY}`,
+      ),
     });
   } catch (err) {
     logError("scan", "could not send the bulk scan summary email", err, {
