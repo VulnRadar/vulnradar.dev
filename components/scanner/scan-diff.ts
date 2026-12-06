@@ -12,8 +12,9 @@ export interface ScanDiff {
   previousScanId: number;
   newIds: string[];
   fixedIds: string[];
-  /** When the previous scan ran. Not stored today; the summary line names the
-   *  date when it is there and says "the previous scan" when it is not. */
+  /** When the previous scan ran. Written by execute-scan.ts from
+   *  getPreviousCompletedScan, so it is only missing on scans stored before
+   *  4.0.0; the summary line then says "the previous scan" instead of a date. */
   previousScannedAt?: string;
 }
 
