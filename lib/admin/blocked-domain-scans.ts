@@ -1,6 +1,7 @@
 import pool from "@/lib/database/db";
 import { hostOfUrlSql } from "@/lib/database/sql-fragments";
 import { purgeScansWhere } from "@/lib/admin/purge-user-scans";
+import { escapeLikePattern } from "@/lib/utils/escape";
 
 /**
  * Finding and purging every cached scan of a blocked domain.
@@ -46,7 +47,7 @@ export function normalizeBlockedDomain(value: string): string {
  * comes first in the class.
  */
 function likePattern(domain: string): string {
-  return `%.${domain.replace(/[\\%_]/g, "\\$&")}`;
+  return `%.${escapeLikePattern(domain)}`;
 }
 
 export interface BlockedDomainScanRow {

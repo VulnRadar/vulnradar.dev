@@ -9,6 +9,7 @@
  * told it to.
  */
 import { normalizeRequestId } from "@/lib/database/request-context";
+import { escapeLikePattern } from "@/lib/utils/escape";
 
 export interface ErrorLogFilter {
   search?: string;
@@ -32,9 +33,8 @@ export function buildErrorLogWhere(filter: ErrorLogFilter): {
     // Escape LIKE metacharacters so the search is exact-substring, not a
     // pattern. Without this a literal "_" matches any character and a bare
     // "%" degrades to a full scan of system_error_logs, one of the
-    // highest-volume tables in the schema. Same one-liner the user and team
-    // searches use (app/api/v3/admin/route.ts, admin/teams/route.ts).
-    params.push(`%${search.replace(/[\\%_]/g, "\\$&")}%`);
+    // highest-volume tables in the schema.
+    params.push(`%${escapeLikePattern(search)}%`);
     const n = params.length;
     conditions.push(
       `(message ILIKE $${n} ESCAPE '\\' OR detail ILIKE $${n} ESCAPE '\\')`,
