@@ -187,9 +187,7 @@ export function hasHeader(headers: Headers, key: string): boolean {
   }
 }
 
-export function escapeRegExp(input: string): string {
-  return input.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
+export { escapeRegExp } from "@/lib/utils/escape";
 
 /**
  * The CSP header string plus any <meta http-equiv="Content-Security-Policy">
