@@ -483,9 +483,9 @@ export const API = {
   OPENAPI: "/api/v3/openapi.json",
   /** Public, unauthenticated: the latest public scan of a host, if any (app/host/[hostname]/page.tsx). */
   HOST: (hostname: string) => `/api/${API_VERSION}/host/${segment(hostname)}`,
-  /** Public, unauthenticated: up to the last 30 public/completed scans' risk scores for a host, oldest first (components/host/danger-score-trend.tsx). */
-  HOST_TREND: (hostname: string) =>
-    `/api/${API_VERSION}/host/${segment(hostname)}/trend`,
+  /** Up to the last 30 completed scans' risk scores for a host, oldest first (components/host/danger-score-trend.tsx). Public and unauthenticated by default, where only public scans count; `"mine"` is the signed-in owner's own scans of the host, private ones included. */
+  HOST_TREND: (hostname: string, scope?: "mine") =>
+    `/api/${API_VERSION}/host/${segment(hostname)}/trend${scope ? `?scope=${scope}` : ""}`,
 } as const;
 
 // APPLICATION ROUTES

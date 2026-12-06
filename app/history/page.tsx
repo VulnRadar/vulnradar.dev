@@ -40,6 +40,7 @@ import {
 } from "@/lib/history/scan-id";
 import { useHistoryList } from "@/lib/history/use-history-list";
 import { writePageParam } from "@/lib/history/url-writes";
+import { singleHostOfList } from "@/lib/history/single-host";
 
 import {
   type ScanRecord,
@@ -94,6 +95,11 @@ const IssueDetail = dynamic(
       default: m.IssueDetail,
     })),
   { loading: () => <HistoryDetailSkeleton /> },
+);
+const DangerScoreTrend = dynamic(() =>
+  import("@/components/host/danger-score-trend").then((m) => ({
+    default: m.DangerScoreTrend,
+  })),
 );
 const SubdomainDiscovery = dynamic(
   () =>
@@ -691,6 +697,10 @@ export default function HistoryPage() {
   // in history-filter-utils.ts as plain .ts so they are unit-testable.
   const filtered = useMemo(() => filterHistory(scans, query), [scans, query]);
   const hasFilters = activeFilterCount(query) > 0;
+  const trendHost = useMemo(
+    () => singleHostOfList(query.search, scans),
+    [query.search, scans],
+  );
 
   // Skip the very first run: it fires on mount too, and resetting there
   // would immediately wipe out a deep-linked ?page=N before it ever renders.
@@ -1011,6 +1021,13 @@ export default function HistoryPage() {
                   // is still useful on a short list.
                   showDropdowns={worthFiltering(scans.length)}
                 />
+              )}
+
+              {/* The owner's own score history for the host the search names,
+                  private scans included: the public report has nothing to show
+                  for a host the owner keeps private. */}
+              {trendHost && (
+                <DangerScoreTrend hostname={trendHost} scope="mine" />
               )}
 
               {/* What the loaded rows are a window onto, and the way past it.

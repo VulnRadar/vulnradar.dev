@@ -4680,7 +4680,7 @@ const CHANGELOG: Release[] = [
       {
         icon: BarChart3,
         label: "Host score trend shows one point per crawl",
-        desc: "A crawl's per-page rows no longer flood the host score-trend chart. The trend endpoint also takes a signed-in owner scope that includes your private scans.",
+        desc: "A crawl's per-page rows no longer flood the host score-trend chart. Filter History to one host and its risk score over time is charted from all of your scans of it, private ones included.",
         category: "fixed",
       },
       {

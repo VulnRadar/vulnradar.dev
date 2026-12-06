@@ -33,6 +33,11 @@ interface DangerScoreTrendProps {
    * down.
    */
   points?: HostScoreTrendPoint[] | null;
+  /**
+   * "mine" charts the signed-in owner's own scans of the host, private ones
+   * included, instead of the public series. The history list uses it.
+   */
+  scope?: "mine";
 }
 
 const chartConfig = {
@@ -56,7 +61,9 @@ const chartConfig = {
 export function DangerScoreTrend({
   hostname,
   points: suppliedPoints,
+  scope,
 }: DangerScoreTrendProps) {
+  const noun = scope === "mine" ? "scans of yours" : "public scans";
   const controlled = suppliedPoints !== undefined;
   const [fetchedPoints, setFetchedPoints] = useState<
     HostScoreTrendPoint[] | null
@@ -68,7 +75,7 @@ export function DangerScoreTrend({
     let cancelled = false;
     async function load() {
       try {
-        const res = await fetch(API.HOST_TREND(hostname));
+        const res = await fetch(API.HOST_TREND(hostname, scope));
         if (!res.ok) {
           if (!cancelled) setFetchFailed(true);
           return;
@@ -83,7 +90,7 @@ export function DangerScoreTrend({
     return () => {
       cancelled = true;
     };
-  }, [hostname, controlled]);
+  }, [hostname, controlled, scope]);
 
   const points = controlled ? suppliedPoints : fetchedPoints;
   const failed = controlled ? suppliedPoints === null : fetchFailed;
@@ -118,7 +125,7 @@ export function DangerScoreTrend({
     );
   }
 
-  // Known host, but not enough public scans to draw a line yet. Say so plainly
+  // Known host, but not enough scans to draw a line yet. Say so plainly
   // instead of rendering nothing, which reads as the chart being broken.
   if (points.length < 2) {
     return (
@@ -128,10 +135,11 @@ export function DangerScoreTrend({
         </h2>
         <p className="text-sm leading-relaxed text-muted-foreground">
           {points.length === 1
-            ? "Only one public scan of this host on record so far."
-            : "No public scans of this host on record yet."}{" "}
-          Scan it again and keep the result public to start charting how its
-          risk score changes over time.
+            ? `Only one ${scope === "mine" ? "scan of yours" : "public scan"} of this host on record so far.`
+            : `No ${noun} of this host on record yet.`}{" "}
+          {scope === "mine"
+            ? "Scan it again to start charting how its risk score changes over time."
+            : "Scan it again and keep the result public to start charting how its risk score changes over time."}
         </p>
       </div>
     );
@@ -149,7 +157,7 @@ export function DangerScoreTrend({
           Risk score over time
         </h2>
         <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-          {points.length} public scans on record
+          {points.length} {noun} on record
           {delta && delta.direction !== "flat" && (
             <span
               className={cn(
@@ -185,8 +193,8 @@ export function DangerScoreTrend({
         <div className="sr-only">
           <table>
             <caption>
-              Risk score for each of the last {data.length} public scans, on a
-              scale of 0 to 10
+              Risk score for each of the last {data.length} {noun}, on a scale
+              of 0 to 10
             </caption>
             <thead>
               <tr>
