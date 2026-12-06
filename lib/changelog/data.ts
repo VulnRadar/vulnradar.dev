@@ -152,7 +152,7 @@ const CHANGELOG: Release[] = [
       {
         icon: Package,
         label: "Advisories in the Build and Test Tools Are Gone",
-        desc: "cross-spawn (critical), vite, brace-expansion and minimatch (high) and the ESLint, typescript-eslint and Vitest packages (moderate) all moved to versions that carry the fixes. The brace-expansion pins in package.json were the reason that one stayed vulnerable, so they now point at the patched releases. None of these run in production, but they run on every contributor's machine and in CI.",
+        desc: "cross-spawn (critical), vite, brace-expansion and minimatch (high) and the ESLint, typescript-eslint and Vitest packages (moderate) all moved to versions that carry the fixes. The brace-expansion pins in package.json were the reason that one stayed vulnerable, so they now point at the patched releases. None of these run in production, but they run on every contributor's machine and in CI. The browser extension's packaging step had three more, all minimatch reached through archiver, and now resolves a patched minimatch.",
         category: "security",
       },
       {
