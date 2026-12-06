@@ -173,6 +173,10 @@ const NOTES: Record<RepoPath, { what: string; doc: string }> = {
     what: "Page metadata and the content of the /checks pages.",
     doc: "/docs/architecture",
   },
+  "lib/shared": {
+    what: "Share links and badges: which scan a token is allowed to publish.",
+    doc: "/docs/sharing",
+  },
   "lib/support": {
     what: "Support tickets and contact submissions.",
     doc: "/docs/administration",

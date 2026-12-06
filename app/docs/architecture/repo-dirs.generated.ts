@@ -42,6 +42,7 @@ export const REPO_DIRS = {
     "security",
     "seo",
     "server",
+    "shared",
     "support",
     "tags",
     "teams",
