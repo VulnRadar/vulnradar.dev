@@ -9,9 +9,8 @@
  * Deliberately conservative: a check only ever gets touched once it
  * crosses the EXACT same "flagged" rule the admin panel already uses
  * (isFlaggedNoisy: ENGINE_FEEDBACK_MIN_SAMPLE_SIZE +
- * ENGINE_FEEDBACK_NOISE_THRESHOLD_PERCENT, counted in hosts with the AI's
- * verdicts at a quarter weight, and never without a person's own false
- * positive and three accounts behind it),
+ * ENGINE_FEEDBACK_NOISE_THRESHOLD_PERCENT, counted in hosts from people's
+ * verdicts only, never the AI verifier's, with three accounts behind it),
  * so a check with too little feedback, or a normal/low false-positive
  * rate, is never adjusted -- this only kicks in for a check an admin
  * would already see flagged as noisy. The discount itself is

@@ -1417,7 +1417,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [FileSearch] **[ENGINE]** **Scans Record Which Response Was Graded**
   Scan results now record the status, content type and verdict of the response the page checks were graded on.
 - [Table2] **[ADMIN]** **Engine Feedback Shows Who Said What**
-  The Check Accuracy table in the admin Engine Feedback panel now has Hosts, FP hosts, Human and AI columns, so a check wrong on many sites reads differently from one wrong on a single site that keeps being rescanned. Checks only the AI verifier has weighed in on now appear as rows, and retired checks carry a Retired badge and no longer count as needing attention.
+  The Check Accuracy table in the admin Engine Feedback panel now counts people's verdicts in sites rather than rows, so a check wrong on many sites reads differently from one wrong on a single site that keeps being rescanned. The AI verifier's verdicts sit in their own AI hosts, AI FP hosts and AI rows columns and never count toward a check's rate. Checks only the AI verifier has weighed in on now appear as rows, and retired checks carry a Retired badge and no longer count as needing attention.
 - [FileText] **[ADMIN]** **Audit Log Can Record More Than Staff Actions**
   The audit log now records who acted (staff, a user, the system or an integration), how serious the event is, a target that is not an account, the request it came from and structured detail. Existing entries read as staff actions at normal severity, and an older release can still write to the upgraded table.
 - [Zap] **[PERFORMANCE]** **Faster Audit Log Filtering**

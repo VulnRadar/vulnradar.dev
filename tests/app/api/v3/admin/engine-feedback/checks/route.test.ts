@@ -307,19 +307,23 @@ describe("GET /api/v3/admin/engine-feedback/checks", () => {
       json.checks.map((c: { checkId: string }) => [c.checkId, c]),
     );
     // a.example is a false positive; b.example is a tie (1 vs 1), which goes
-    // to confirmed; c.example only said not applicable; d.example is AI-only
-    // and still counts as a host, at a quarter weight in the rate.
+    // to confirmed; c.example only said not applicable; d.example is AI-only,
+    // shown in the AI columns and left out of every count the rate reads.
     expect(byId["cors-wildcard"]).toMatchObject({
       humanRows: 9,
       aiRows: 7,
-      distinctHosts: 4,
-      fpHosts: 2,
+      confirmed: 1,
+      falsePositive: 1,
+      notApplicable: 1,
+      falsePositiveRate: 50,
+      aiHosts: 1,
+      aiFpHosts: 1,
       retired: false,
     });
     expect(byId["frame-busting-header-only"]).toMatchObject({
       retired: true,
-      distinctHosts: 1,
-      fpHosts: 1,
+      falsePositive: 1,
+      aiHosts: 0,
       flagged: false,
     });
   });
@@ -348,8 +352,10 @@ describe("GET /api/v3/admin/engine-feedback/checks", () => {
       neverConfirmed: false,
       humanRows: 0,
       aiRows: 4,
-      distinctHosts: 1,
-      fpHosts: 1,
+      total: 0,
+      falsePositiveRate: 0,
+      aiHosts: 1,
+      aiFpHosts: 1,
     });
   });
 

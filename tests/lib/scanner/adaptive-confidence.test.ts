@@ -164,10 +164,10 @@ describe("applyAdaptiveConfidence", () => {
     expect(result[0].confidence).toBe(90);
   });
 
-  it("counts the AI's hosts at a quarter when people have flagged the check too", async () => {
-    // Three people: one false positive, two confirmed (weight 3, one of it
-    // false). The AI adds eight false-positive hosts at a quarter each, so the
-    // weighed rate is (1 + 2) / (3 + 2) = 60%.
+  it("ignores the AI's hosts when people have reported the check too", async () => {
+    // Three people: one false positive, two confirmed, three hosts in all and
+    // under the sample size. Eight AI false-positive hosts do not count toward
+    // it or the rate (owner decision T2), so nothing is discounted.
     feedbackRows([
       ...hosts("missing-hsts", "false_positive", 1),
       ...hosts("missing-hsts", "confirmed", 2),
@@ -176,7 +176,7 @@ describe("applyAdaptiveConfidence", () => {
     const result = await applyAdaptiveConfidence([
       finding({ confidence: 100 }),
     ]);
-    expect(result[0].confidence).toBe(40);
+    expect(result[0].confidence).toBe(100);
   });
 
   it("never takes confidence below the floor", async () => {

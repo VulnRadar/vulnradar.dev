@@ -4421,7 +4421,7 @@ const CHANGELOG: Release[] = [
       {
         icon: Table2,
         label: "Engine Feedback Shows Who Said What",
-        desc: "The Check Accuracy table in the admin Engine Feedback panel now has Hosts, FP hosts, Human and AI columns, so a check wrong on many sites reads differently from one wrong on a single site that keeps being rescanned. Checks only the AI verifier has weighed in on now appear as rows, and retired checks carry a Retired badge and no longer count as needing attention.",
+        desc: "The Check Accuracy table in the admin Engine Feedback panel now counts people's verdicts in sites rather than rows, so a check wrong on many sites reads differently from one wrong on a single site that keeps being rescanned. The AI verifier's verdicts sit in their own AI hosts, AI FP hosts and AI rows columns and never count toward a check's rate. Checks only the AI verifier has weighed in on now appear as rows, and retired checks carry a Retired badge and no longer count as needing attention.",
         category: "admin",
       },
       {

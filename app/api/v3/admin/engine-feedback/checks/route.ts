@@ -32,12 +32,12 @@ export interface CheckAccuracyEntry {
   priority: number;
   /** Rows a person wrote, every verdict, not distinct accounts. */
   humanRows: number;
-  /** Rows the AI verifier pre-filled. Its hosts count at a quarter weight. */
+  /** Rows the AI verifier pre-filled. Shown as the AI's, never scored. */
   aiRows: number;
-  /** Hosts with any verdict, a person's or the AI's. */
-  distinctHosts: number;
-  /** Of those, hosts whose verdict is false positive. */
-  fpHosts: number;
+  /** Hosts only the AI verifier has a verdict on. Not in any count above. */
+  aiHosts: number;
+  /** Of those, hosts the AI called a false positive. */
+  aiFpHosts: number;
   /** The id is one a past release defined and this one does not. */
   retired: boolean;
 }
@@ -96,8 +96,8 @@ export const GET = withErrorHandling(async () => {
           falsePositiveRate: counts.falsePositiveRate,
           humanRows: counts.humanRows,
           aiRows: counts.aiRows,
-          distinctHosts: counts.distinctHosts,
-          fpHosts: counts.fpHosts,
+          aiHosts: counts.aiHosts,
+          aiFpHosts: counts.aiFpHosts,
           retired: counts.retired,
           ...assessCheckAccuracy(counts, severity, {
             thresholdPercent,

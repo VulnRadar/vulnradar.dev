@@ -95,8 +95,8 @@ interface CheckAccuracyEntry {
   priority: number;
   humanRows: number;
   aiRows: number;
-  distinctHosts: number;
-  fpHosts: number;
+  aiHosts: number;
+  aiFpHosts: number;
   retired: boolean;
 }
 
@@ -488,8 +488,8 @@ export function EngineFeedbackManager() {
       "Flagged",
       "Never confirmed",
       "Priority",
-      "Hosts",
-      "FP hosts",
+      "AI hosts",
+      "AI FP hosts",
       "Human rows",
       "AI rows",
       "Retired",
@@ -508,8 +508,8 @@ export function EngineFeedbackManager() {
         c.flagged ? "yes" : "no",
         c.neverConfirmed ? "yes" : "no",
         c.priority,
-        c.distinctHosts,
-        c.fpHosts,
+        c.aiHosts,
+        c.aiFpHosts,
         c.humanRows,
         c.aiRows,
         c.retired ? "yes" : "no",
@@ -869,7 +869,12 @@ export function EngineFeedbackManager() {
                             onClick={() => toggleCheckSort("total")}
                           />
                         </TableHead>
-                        {["Hosts", "FP hosts", "Human", "AI"].map((label) => (
+                        {[
+                          "AI hosts",
+                          "AI FP hosts",
+                          "Human rows",
+                          "AI rows",
+                        ].map((label) => (
                           <TableHead
                             key={label}
                             className="px-4 h-10 text-right text-[11px] font-semibold uppercase tracking-wider text-muted-foreground"
@@ -980,17 +985,17 @@ export function EngineFeedbackManager() {
                               {c.total}
                             </TableCell>
                             <TableCell className="px-4 py-3 text-right text-sm tabular-nums text-muted-foreground">
-                              {c.distinctHosts}
+                              {c.aiHosts}
                             </TableCell>
                             <TableCell
                               className={cn(
                                 "px-4 py-3 text-right text-sm tabular-nums",
-                                c.fpHosts > 0
+                                c.aiFpHosts > 0
                                   ? "text-destructive"
                                   : "text-muted-foreground",
                               )}
                             >
-                              {c.fpHosts}
+                              {c.aiFpHosts}
                             </TableCell>
                             <TableCell className="px-4 py-3 text-right text-sm tabular-nums text-muted-foreground">
                               {c.humanRows}
@@ -1088,10 +1093,10 @@ export function EngineFeedbackManager() {
                         Total {c.total}
                       </span>
                       <span className="tabular-nums">
-                        Hosts {c.distinctHosts} ({c.fpHosts} FP)
+                        AI hosts {c.aiHosts} ({c.aiFpHosts} FP)
                       </span>
                       <span className="tabular-nums">
-                        Human {c.humanRows}, AI {c.aiRows}
+                        Human rows {c.humanRows}, AI rows {c.aiRows}
                       </span>
                       <span
                         className={cn(

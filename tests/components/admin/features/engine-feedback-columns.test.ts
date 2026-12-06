@@ -1,7 +1,8 @@
 /**
- * The Check Accuracy table shows who said what: hosts, false-positive hosts,
- * human rows and AI rows beside the verdict counts, and badges a retired id
- * instead of treating it as something to fix. The panel is a render component
+ * The Check Accuracy table shows who said what: the verdict counts are
+ * people's (owner decision T2), and the AI verifier's hosts, false-positive
+ * hosts and rows sit in columns of their own, labelled as the AI's. A retired
+ * id gets a badge instead of being treated as something to fix. The panel is a render component
  * with no DOM test setup, so this reads its source, the same way the other
  * wiring tests in this folder do.
  */
@@ -29,8 +30,8 @@ describe("engine feedback check table columns", () => {
     for (const field of [
       "humanRows",
       "aiRows",
-      "distinctHosts",
-      "fpHosts",
+      "aiHosts",
+      "aiFpHosts",
       "retired",
     ]) {
       expect(src).toContain(`${field}: `);
@@ -39,7 +40,9 @@ describe("engine feedback check table columns", () => {
   });
 
   it("has a header for each column and widens the expanded row to match", () => {
-    expect(src).toContain('["Hosts", "FP hosts", "Human", "AI"]');
+    expect(src).toMatch(
+      /\[\s*"AI hosts",\s*"AI FP hosts",\s*"Human rows",\s*"AI rows",?\s*\]/,
+    );
     // 8 original columns plus the 4 new ones.
     expect(src).toContain("colSpan={12}");
   });
@@ -49,7 +52,7 @@ describe("engine feedback check table columns", () => {
   });
 
   it("exports the new columns in the CSV", () => {
-    for (const header of ["Hosts", "FP hosts", "Human rows", "AI rows"]) {
+    for (const header of ["AI hosts", "AI FP hosts", "Human rows", "AI rows"]) {
       expect(src).toContain(`"${header}",`);
     }
   });

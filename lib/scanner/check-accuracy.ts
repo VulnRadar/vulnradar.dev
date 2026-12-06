@@ -2,9 +2,9 @@
  * Aggregates scan_finding_feedback (collected app-wide via POST
  * /api/v3/scan/feedback) into a per-check false-positive rate: across
  * every host anyone gave a verdict on, what fraction of the hosts this check
- * fired on were marked false_positive rather than confirmed. A person's
- * verdict counts in full, the AI verifier's at a quarter, and a person's
- * verdict on a host overrides the AI's.
+ * fired on were marked false_positive rather than confirmed. Only people's
+ * verdicts are counted (owner decision T2); the AI verifier's are counted
+ * beside them for the admin panel and never move the rate.
  *
  * Shared by two consumers with different freshness needs: the admin
  * Engine Feedback panel (app/api/v3/admin/engine-feedback/checks/route.ts)
@@ -31,14 +31,15 @@ export { extractCheckId };
  * produced rows for it. `confirmed`, `falsePositive` and `notApplicable` are
  * numbers of hosts, each host counted once under its single verdict.
  *
- * Where a host has a verdict from a person, that is the host's verdict and the
- * AI verifier's rows for it are ignored (a human overrides the AI). A host
- * with only AI rows still counts, at AI_HOST_WEIGHT.
+ * Only a person's verdict makes a host count (owner decision T2: whatever
+ * suppresses, discounts or scores reads human rows only). The AI verifier's
+ * rows are kept apart, in `aiRows`, `aiHosts` and `aiFpHosts`, so the admin
+ * panel can show them as the AI's.
  */
 export interface CheckAccuracyCounts {
   /** Hosts whose verdict is "confirmed". */
   confirmed: number;
-  /** Hosts whose verdict is "false positive". Same number as `fpHosts`. */
+  /** Hosts whose verdict is "false positive". */
   falsePositive: number;
   /** Hosts whose verdict is "not applicable". Not part of `total`. */
   notApplicable: number;
@@ -56,32 +57,15 @@ export interface CheckAccuracyCounts {
   humanRows: number;
   /** Rows the AI verifier wrote, whatever their verdict. */
   aiRows: number;
-  /** Hosts with any verdict at all, not_applicable included. */
-  distinctHosts: number;
-  /** Hosts whose verdict is "false positive". */
-  fpHosts: number;
-  /** False-positive hosts that a person, not the AI, called so. */
-  humanFpHosts: number;
-  /**
-   * `total` with each host weighed: 1 when a person gave the verdict, AI_HOST_WEIGHT
-   * when only the AI did. What the sample-size rule and the rate are measured on.
-   */
-  weight: number;
-  /** The same weighing, over the false-positive hosts only. */
-  fpWeight: number;
-  /** 0-100, one decimal place, fpWeight over weight. */
+  /** Hosts only the AI verifier has a verdict on. Shown, never scored. */
+  aiHosts: number;
+  /** Of those, hosts the AI called a false positive. */
+  aiFpHosts: number;
+  /** 0-100, one decimal place, falsePositive over total. */
   falsePositiveRate: number;
   /** The id is one this release no longer emits (lib/seo/retired-checks.ts). */
   retired: boolean;
 }
-
-/**
- * How much one host that only the AI verifier has an opinion on counts next to
- * a host a person gave a verdict on. The verifier is right often enough to be
- * worth including and wrong often enough (it files a scanner's own bad fetch
- * as a false positive) that it must never be what flags a check.
- */
-export const AI_HOST_WEIGHT = 0.25;
 
 type Verdict = "confirmed" | "false_positive" | "not_applicable";
 
@@ -154,13 +138,12 @@ function isRetiredCheck(checkId: string): boolean {
  * positive rate would only ever drift upward, and that rate feeds the adaptive
  * confidence discount.
  *
- * Counted by host, from both sources. It used to be one count per row, then
- * per account, and in the production export one host (a Moodle site, rescanned
- * thirteen times) was 53 of the 57 rows behind a check's rate. The AI's rows
- * are kept and weighed (AI_HOST_WEIGHT) rather than dropped, but a host a
- * person has a verdict on takes that verdict alone. The ids are aggregated per
- * finding and URL here and unioned per check in JS, so the "which check is
- * this id" rule stays the one extractCheckId.
+ * Counted by host. It used to be one count per row, then per account, and in
+ * the production export one host (a Moodle site, rescanned thirteen times) was
+ * 53 of the 57 rows behind a check's rate. Both sources are read so the panel
+ * can show the AI's rows, but only a person's verdict decides a host. The ids
+ * are aggregated per finding and URL here and unioned per check in JS, so the
+ * "which check is this id" rule stays the one extractCheckId.
  */
 export async function aggregateCheckAccuracy(): Promise<
   Map<string, CheckAccuracyCounts>
@@ -230,47 +213,37 @@ export async function aggregateCheckAccuracy(): Promise<
   const out = new Map<string, CheckAccuracyCounts>();
   for (const [checkId, entry] of byCheck) {
     let confirmed = 0;
-    let fpHosts = 0;
-    let humanFpHosts = 0;
+    let falsePositive = 0;
     let notApplicable = 0;
-    let weight = 0;
-    let fpWeight = 0;
+    let aiHosts = 0;
+    let aiFpHosts = 0;
     for (const evidence of entry.hosts.values()) {
-      const byPerson = hasVerdict(evidence.human);
-      const verdict = hostVerdict(byPerson ? evidence.human : evidence.ai);
-      if (verdict === null) continue;
-      const hostWeight = byPerson ? 1 : AI_HOST_WEIGHT;
-      if (verdict === "not_applicable") {
-        notApplicable++;
+      if (!hasVerdict(evidence.human)) {
+        const aiVerdict = hostVerdict(evidence.ai);
+        if (aiVerdict !== null) aiHosts++;
+        if (aiVerdict === "false_positive") aiFpHosts++;
         continue;
       }
-      weight += hostWeight;
-      if (verdict === "confirmed") {
-        confirmed++;
-      } else {
-        fpHosts++;
-        fpWeight += hostWeight;
-        if (byPerson) humanFpHosts++;
-      }
+      const verdict = hostVerdict(evidence.human);
+      if (verdict === "confirmed") confirmed++;
+      else if (verdict === "false_positive") falsePositive++;
+      else if (verdict === "not_applicable") notApplicable++;
     }
-    const distinctHosts = confirmed + fpHosts + notApplicable;
-    if (distinctHosts === 0) continue;
+    if (confirmed + falsePositive + notApplicable + aiHosts === 0) continue;
+    const total = confirmed + falsePositive;
     out.set(checkId, {
       confirmed,
-      falsePositive: fpHosts,
+      falsePositive,
       notApplicable,
-      total: confirmed + fpHosts,
+      total,
       users: entry.users.size,
       humanUsers: entry.humanUsers.size,
       humanRows: entry.humanRows,
       aiRows: entry.aiRows,
-      distinctHosts,
-      fpHosts,
-      humanFpHosts,
-      weight,
-      fpWeight,
+      aiHosts,
+      aiFpHosts,
       falsePositiveRate:
-        weight > 0 ? Math.round((fpWeight / weight) * 1000) / 10 : 0,
+        total > 0 ? Math.round((falsePositive / total) * 1000) / 10 : 0,
       retired: isRetiredCheck(checkId),
     });
   }
@@ -289,10 +262,9 @@ export const MIN_DISTINCT_USERS = 3;
 /**
  * The one "this check is noisy" rule: the admin panel's flag and the adaptive
  * confidence discount both read it, so a check is discounted exactly when the
- * panel shows it flagged. The AI verifier's rows add to the weighed sample and
- * the rate but can never satisfy the rule alone: it needs three accounts and at
- * least one false-positive host that a person reported. A retired check is
- * never flagged, since nothing emits it any more.
+ * panel shows it flagged. It reads people's verdicts only, needs three of
+ * them and at least one false-positive host, and never flags a retired check,
+ * since nothing emits it any more.
  */
 export function isFlaggedNoisy(
   counts: CheckAccuracyCounts,
@@ -300,9 +272,9 @@ export function isFlaggedNoisy(
 ): boolean {
   return (
     !counts.retired &&
-    counts.humanFpHosts >= 1 &&
+    counts.falsePositive >= 1 &&
     counts.humanUsers >= MIN_DISTINCT_USERS &&
-    counts.weight >= rule.minSampleSize &&
+    counts.total >= rule.minSampleSize &&
     counts.falsePositiveRate >= rule.thresholdPercent
   );
 }
@@ -398,9 +370,8 @@ export interface CheckAccuracyAssessment {
   flagged: boolean;
   /**
    * Never once confirmed, and reported false on at least
-   * neverConfirmedFloor(severity) hosts (weighed), at least one of them by a
-   * person. Independent of `flagged`: it is what that rule structurally
-   * cannot see.
+   * neverConfirmedFloor(severity) hosts by people. Independent of `flagged`:
+   * it is what that rule structurally cannot see.
    */
   neverConfirmed: boolean;
   /** Sort key. Higher is more worth an operator's time. */
@@ -420,11 +391,10 @@ export function assessCheckAccuracy(
     neverConfirmed:
       !counts.retired &&
       counts.confirmed === 0 &&
-      counts.humanFpHosts >= 1 &&
-      counts.fpWeight >= neverConfirmedFloor(severity),
+      counts.falsePositive >= neverConfirmedFloor(severity),
     priority:
       Math.round(
-        wilsonLowerBound(counts.fpWeight, counts.weight) * weight * 10000,
+        wilsonLowerBound(counts.falsePositive, counts.total) * weight * 10000,
       ) / 10000,
   };
 }

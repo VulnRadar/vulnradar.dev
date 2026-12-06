@@ -294,7 +294,7 @@ describeIntegration("scan scoring and identity", () => {
     });
   });
 
-  it("does not flag a check one account marked false positive on 26 hosts, with the AI agreeing on three more", async () => {
+  it("does not flag a check one account marked false positive on 26 hosts, and ignores the AI's", async () => {
     const one = await seedUser();
     const checkId = unique("noisy-check").replace(/[^a-z0-9-]/g, "");
     for (let i = 0; i < 26; i++) {
@@ -318,11 +318,15 @@ describeIntegration("scan scoring and identity", () => {
 
     const counts = (await aggregateCheckAccuracy()).get(checkId);
 
+    // The AI's three hosts are shown as the AI's and do not move the score
+    // (owner decision T2).
     expect(counts).toMatchObject({
-      falsePositive: 29,
-      humanFpHosts: 26,
+      falsePositive: 26,
+      total: 26,
+      falsePositiveRate: 100,
       humanUsers: 1,
       users: 4,
+      aiFpHosts: 3,
     });
     expect(
       assessCheckAccuracy(counts!, "critical", {

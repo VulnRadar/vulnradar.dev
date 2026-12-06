@@ -7,8 +7,8 @@ import {
 import { describeIntegration, createUser, unique } from "./_db";
 
 /**
- * A check's accuracy is counted in hosts, from both sources, and a person's
- * verdict on a host outranks the AI's.
+ * A check's accuracy is counted in hosts, from people's verdicts only; the
+ * AI verifier's rows are read and counted apart (owner decision T2).
  *
  * The grouping (finding_id, finding_url, verdict, source), the `source`
  * column's default and the window filter are Postgres behaviour; a faked pool
@@ -45,7 +45,7 @@ async function verdict(
   );
 }
 
-describeIntegration("check accuracy counts hosts, weighed by source", () => {
+describeIntegration("check accuracy counts people's verdicts by host", () => {
   afterAll(async () => {
     if (seededUsers.length === 0) return;
     await pool.query(
@@ -109,13 +109,11 @@ describeIntegration("check accuracy counts hosts, weighed by source", () => {
     const counts = (await aggregateCheckAccuracy()).get(checkId)!;
 
     expect(counts).toMatchObject({
-      fpHosts: 3,
       falsePositive: 3,
-      humanFpHosts: 3,
       confirmed: 2,
       notApplicable: 1,
       total: 5,
-      distinctHosts: 6,
+      aiHosts: 0,
       humanRows: 21,
       aiRows: 0,
       humanUsers: 3,
@@ -125,7 +123,7 @@ describeIntegration("check accuracy counts hosts, weighed by source", () => {
     expect(assessCheckAccuracy(counts, "medium", RULE).flagged).toBe(true);
   });
 
-  it("lets a person's verdict on a host override the AI's, and weighs AI-only hosts at a quarter", async () => {
+  it("lets a person's verdict on a host override the AI's, and keeps AI-only hosts out of the rate", async () => {
     const checkId = checkIdFor("override");
     const person = await seedUser();
     const other = await seedUser();
@@ -159,13 +157,13 @@ describeIntegration("check accuracy counts hosts, weighed by source", () => {
 
     expect(counts).toMatchObject({
       confirmed: 1,
-      falsePositive: 4,
-      humanFpHosts: 0,
+      falsePositive: 0,
+      total: 1,
       humanRows: 1,
       aiRows: 5,
-      weight: 2,
-      fpWeight: 1,
-      falsePositiveRate: 50,
+      aiHosts: 4,
+      aiFpHosts: 4,
+      falsePositiveRate: 0,
     });
   });
 
@@ -183,7 +181,11 @@ describeIntegration("check accuracy counts hosts, weighed by source", () => {
 
     const counts = (await aggregateCheckAccuracy()).get(checkId)!;
 
-    expect(counts.falsePositiveRate).toBe(100);
+    expect(counts).toMatchObject({
+      total: 0,
+      aiFpHosts: 12,
+      falsePositiveRate: 0,
+    });
     expect(assessCheckAccuracy(counts, "critical", RULE)).toMatchObject({
       flagged: false,
       neverConfirmed: false,

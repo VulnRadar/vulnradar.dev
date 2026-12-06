@@ -38,11 +38,8 @@ function counts(
     humanUsers,
     humanRows: total + notApplicable,
     aiRows: 0,
-    distinctHosts: total + notApplicable,
-    fpHosts: falsePositive,
-    humanFpHosts: falsePositive,
-    weight: total,
-    fpWeight: falsePositive,
+    aiHosts: 0,
+    aiFpHosts: 0,
     falsePositiveRate:
       total > 0 ? Math.round((falsePositive / total) * 1000) / 10 : 0,
     retired: false,
@@ -159,11 +156,8 @@ describe("aggregateCheckAccuracy", () => {
       humanUsers: 12,
       humanRows: 12,
       aiRows: 0,
-      distinctHosts: 12,
-      fpHosts: 3,
-      humanFpHosts: 3,
-      weight: 10,
-      fpWeight: 3,
+      aiHosts: 0,
+      aiFpHosts: 0,
       falsePositiveRate: 30, // 3 of the 10 hosts the check applied to
       retired: false,
     });
@@ -200,9 +194,9 @@ describe("aggregateCheckAccuracy", () => {
     );
 
     expect(entry).toMatchObject({
-      distinctHosts: 1,
-      fpHosts: 1,
-      total: 1,
+      aiHosts: 1,
+      aiFpHosts: 1,
+      total: 0,
       aiRows: 56,
       humanRows: 0,
     });
@@ -236,8 +230,7 @@ describe("aggregateCheckAccuracy", () => {
     )!;
 
     expect(entry).toMatchObject({
-      fpHosts: 3,
-      humanFpHosts: 3,
+      falsePositive: 3,
       confirmed: 2,
       total: 5,
       humanRows: 14,
@@ -261,14 +254,15 @@ describe("aggregateCheckAccuracy", () => {
     expect(entry).toMatchObject({
       confirmed: 1,
       falsePositive: 0,
-      weight: 1,
+      total: 1,
+      aiHosts: 0,
       aiRows: 1,
       humanRows: 1,
       falsePositiveRate: 0,
     });
   });
 
-  it("weighs a host only the AI has an opinion on at a quarter", async () => {
+  it("counts a host only the AI has an opinion on as the AI's, never in the rate", async () => {
     mockQuery.mockResolvedValue({
       rows: [
         ...hostsOf("c", "confirmed", 2, "human", "h"),
@@ -279,12 +273,37 @@ describe("aggregateCheckAccuracy", () => {
     const entry = (await aggregateCheckAccuracy()).get("c");
 
     expect(entry).toMatchObject({
-      total: 6,
-      weight: 3,
-      fpWeight: 1,
-      humanFpHosts: 0,
-      falsePositiveRate: 33.3,
+      confirmed: 2,
+      falsePositive: 0,
+      total: 2,
+      aiHosts: 4,
+      aiFpHosts: 4,
+      falsePositiveRate: 0,
     });
+  });
+
+  it("does not let AI-only hosts push a check people mostly confirm over the line", async () => {
+    // Three people confirm on three hosts and one marks a fourth false
+    // positive: four hosts, under the sample size of five. Four AI-only false
+    // positive hosts must not make it five at 40 percent.
+    mockQuery.mockResolvedValue({
+      rows: [
+        ...hostsOf("c", "confirmed", 3, "human", "ok"),
+        ...hostsOf("c", "false_positive", 1, "human", "fp"),
+        ...hostsOf("c", "false_positive", 4, "ai", "ai"),
+      ],
+    });
+
+    const entry = (await aggregateCheckAccuracy()).get("c")!;
+
+    expect(entry).toMatchObject({
+      total: 4,
+      falsePositive: 1,
+      humanUsers: 4,
+      aiFpHosts: 4,
+      falsePositiveRate: 25,
+    });
+    expect(assessCheckAccuracy(entry, "medium", RULE).flagged).toBe(false);
   });
 
   it("never flags a check on the AI's verdicts alone, however many hosts", async () => {
@@ -294,14 +313,15 @@ describe("aggregateCheckAccuracy", () => {
 
     const entry = (await aggregateCheckAccuracy()).get("c")!;
 
-    expect(entry.falsePositiveRate).toBe(100);
+    expect(entry).toMatchObject({ total: 0, aiFpHosts: 200 });
+    expect(entry.falsePositiveRate).toBe(0);
     expect(assessCheckAccuracy(entry, "critical", RULE)).toMatchObject({
       flagged: false,
       neverConfirmed: false,
     });
   });
 
-  it("does not flag a check when one person marked every host, whoever else agrees at AI weight", async () => {
+  it("does not flag a check when one person marked every host, whatever the AI says", async () => {
     mockQuery.mockResolvedValue({
       rows: [
         ...Array.from({ length: 26 }, (_, i) =>
@@ -315,7 +335,11 @@ describe("aggregateCheckAccuracy", () => {
 
     const entry = (await aggregateCheckAccuracy()).get("c")!;
 
-    expect(entry).toMatchObject({ humanUsers: 1, fpHosts: 32 });
+    expect(entry).toMatchObject({
+      humanUsers: 1,
+      falsePositive: 26,
+      aiFpHosts: 6,
+    });
     expect(assessCheckAccuracy(entry, "critical", RULE).flagged).toBe(false);
   });
 
@@ -390,7 +414,7 @@ describe("aggregateCheckAccuracy", () => {
         row("odd--b", null, "confirmed"),
       ],
     });
-    expect((await aggregateCheckAccuracy()).get("odd")?.distinctHosts).toBe(2);
+    expect((await aggregateCheckAccuracy()).get("odd")?.confirmed).toBe(2);
   });
 
   it("rounds the false-positive rate to one decimal place", async () => {

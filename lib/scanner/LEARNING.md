@@ -56,17 +56,13 @@ When not specified, confidence defaults based on the check `type`:
 
 **What is counted.** Hosts, not rows. A host is one site (lower-case, `www.` stripped) that someone gave a verdict on. Fifty rows from rescans, many pages or many accounts on one site are one host. A host's verdict is the one more accounts gave: false positive only when it has strictly more accounts than confirmed, so a tie is confirmed. Verdicts older than the feedback retention window are ignored.
 
-**Two sources.** A row's `source` is `human` (a click) or `ai` (the verifier pre-filled it). Both are read, and:
-
-- A host with any human verdict takes that verdict alone. The AI's rows for it are ignored.
-- A host only the AI has a verdict on counts at 0.25 (`AI_HOST_WEIGHT`).
-- The AI can never flag a check by itself. Flagging needs at least one false-positive host a person reported, and at least three distinct accounts that gave a verdict themselves (`MIN_DISTINCT_USERS`), whatever the sample-size setting says.
+**Two sources.** A row's `source` is `human` (a click) or `ai` (the verifier pre-filled it). Only human rows decide a host, the rate, the flag and the discount (owner decision T2). The AI's rows are counted apart, as `aiRows`, `aiHosts` (hosts only the AI has a verdict on) and `aiFpHosts`, and the admin panel shows them in their own AI columns. Flagging needs at least one false-positive host and at least three distinct accounts that gave a verdict themselves (`MIN_DISTINCT_USERS`), whatever the sample-size setting says.
 
 **not_applicable** is its own count and is not part of the denominator: `total` is confirmed plus false-positive hosts.
 
 **Retired checks.** An id in `lib/seo/retired-checks.ts` is aggregated with `retired: true` and is never flagged.
 
-**The rule.** A check is flagged when its weighed host count is at least `ENGINE_FEEDBACK_MIN_SAMPLE_SIZE` and its weighed false-positive rate is at least `ENGINE_FEEDBACK_NOISE_THRESHOLD_PERCENT`, subject to the human requirements above. Ranking in the panel uses the Wilson lower bound over the same weighed counts.
+**The rule.** A check is flagged when its host count is at least `ENGINE_FEEDBACK_MIN_SAMPLE_SIZE` and its false-positive rate is at least `ENGINE_FEEDBACK_NOISE_THRESHOLD_PERCENT`, subject to the requirements above. Ranking in the panel uses the Wilson lower bound over the same counts.
 
 **The discount.** A flagged check's findings get `confidence * (1 - rate / 100)`, never below `CONFIDENCE_FLOOR` (30). A finding that was already under the floor is left where it was. Confidence is display and tie-break only: severity, the score and the summary never change from feedback, so the same URL keeps producing the same result.
 
