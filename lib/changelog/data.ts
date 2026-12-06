@@ -167,6 +167,12 @@ const CHANGELOG: Release[] = [
         desc: "Radix UI, React 19.3, Stripe, the AI SDK, Tailwind, lucide-react, recharts and the rest took their latest minor and patch releases. No major versions changed.",
         category: "changed",
       },
+      {
+        icon: Puzzle,
+        label: "Extension Privacy Section Matches the Extension",
+        desc: "The privacy policy's browser extension section now says exactly what version 0.3.0 of the extension sends and keeps: Site Alerts drops the query string and the part after #, cuts a path that holds a secret (such as a password-reset link) down to the site's root, and never looks up local names like .local or .internal; a scan you start leaves out the part after # and any user name and password; and the list of what is stored on your device is now complete. It also says what older versions did differently.",
+        category: "changed",
+      },
     ],
   },
   {

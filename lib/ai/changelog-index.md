@@ -32,6 +32,8 @@ Every dependency is now on its latest version within its current major, and npm 
   jspdf and jspdf-autotable were declared but never imported anywhere, and they were the only thing pulling in dompurify and about 25 other packages. They are gone, along with the dompurify advisory. PDF reports are unaffected, since they never used them.
 - [Package] **[CHANGED]** **Everything Else Moved Up Within Its Major**
   Radix UI, React 19.3, Stripe, the AI SDK, Tailwind, lucide-react, recharts and the rest took their latest minor and patch releases. No major versions changed.
+- [Puzzle] **[CHANGED]** **Extension Privacy Section Matches the Extension**
+  The privacy policy's browser extension section now says exactly what version 0.3.0 of the extension sends and keeps: Site Alerts drops the query string and the part after #, cuts a path that holds a secret (such as a password-reset link) down to the site's root, and never looks up local names like .local or .internal; a scan you start leaves out the part after # and any user name and password; and the list of what is stored on your device is now complete. It also says what older versions did differently.
 
 ---
 
@@ -1495,6 +1497,6 @@ entry is retrieved.
 ## Quick reference
 
 - **Total releases:** 76
-- **Total changes documented:** 872
+- **Total changes documented:** 873
 - **Latest:** v3.9.5 (December 6, 2026) - Dependency Advisories Cleared
 - **Earliest:** v1.0.0 (February 9, 2026) - First Release

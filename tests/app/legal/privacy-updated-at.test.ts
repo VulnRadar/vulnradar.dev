@@ -19,7 +19,7 @@ describe("privacy page last-updated date", () => {
   const privacy = read("app/legal/privacy/page.tsx");
 
   it("shows CONFIG_PRIVACY_UPDATED_AT", () => {
-    expect(CONFIG_PRIVACY_UPDATED_AT).toBe("2026-11-29");
+    expect(CONFIG_PRIVACY_UPDATED_AT).toBe("2026-12-06");
     expect(privacy).toMatch(/lastUpdated=\{CONFIG_PRIVACY_UPDATED_AT\}/);
   });
 
