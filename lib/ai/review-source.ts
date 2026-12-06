@@ -302,14 +302,18 @@ function evidenceIsAtLine(
   evidence: unknown,
 ): boolean {
   if (line === undefined || line > lines.length) return false;
-  if (typeof evidence !== "string" || !squash(evidence)) return false;
+  if (typeof evidence !== "string") return false;
+  // The prompt shows each line as "<n>: <code>" (buildFileBlock), and a quote
+  // that copied the numbers along with the code still quotes that code.
+  const quoted = squash(evidence.replace(/^[ \t]*\d+: ?/gm, ""));
+  if (!quoted) return false;
   const window = lines
     .slice(
       Math.max(0, line - 1 - EVIDENCE_WINDOW_LINES),
       line + EVIDENCE_WINDOW_LINES,
     )
     .join("\n");
-  return squash(window).includes(squash(evidence));
+  return squash(window).includes(quoted);
 }
 
 function parseFindings(text: string, files: RepoFile[]): Vulnerability[] {

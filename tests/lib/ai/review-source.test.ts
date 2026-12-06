@@ -329,6 +329,15 @@ describe("runGithubAiReview: the repository's text is data", () => {
     ).toHaveLength(1);
   });
 
+  it("keeps evidence quoted with the line numbers the prompt shows", async () => {
+    expect(
+      await review({
+        evidence: "3:   if (pass === 'letmein') return true;\n4:   return",
+      }),
+    ).toHaveLength(1);
+    expect(await review({ evidence: "3: " })).toHaveLength(0);
+  });
+
   it("drops a finding at a line past the end of the file", async () => {
     expect(await review({ line: 9999 })).toHaveLength(0);
   });
