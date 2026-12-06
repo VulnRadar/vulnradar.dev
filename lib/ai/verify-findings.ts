@@ -13,6 +13,9 @@ import { getSettings } from "@/lib/config/runtime-config";
 import { APP_NAME } from "@/lib/config/constants";
 import { logSafeError, logValue } from "@/lib/logging/log-value";
 import { AI_FEEDBACK_NOTE } from "@/lib/scanner/feedback-source";
+import { untrustedBlock } from "./untrusted-block";
+import { visibleText } from "./think-parser";
+import { UNREADABLE_AI_KEY_MESSAGE } from "./unreadable-key";
 import {
   settleAiTokens,
   type AiTokenReservation,
@@ -105,26 +108,38 @@ function reportUnreadableUserKey(userId: number, err: unknown): void {
   // The cause is the decrypt error's message, which never carries the value
   // being decrypted. The ciphertext itself is deliberately not logged.
   console.error(
-    `[AI-ENDPOINT] The saved AI key for user ${userId} does not decrypt, so their AI calls use the instance's AI instead of their own. If API_KEY_ENCRYPTION_KEY was rotated, set PREVIOUS_API_KEY_ENCRYPTION_KEY to the old value; otherwise the user has to save the key again (${err instanceof Error ? err.message : "decrypt failed"}). Reported once per process per user.`,
+    `[AI-ENDPOINT] The saved AI key for user ${userId} does not decrypt, so their verification, summaries, tag suggestions and repository reviews are refused until they save it again. If API_KEY_ENCRYPTION_KEY was rotated, set PREVIOUS_API_KEY_ENCRYPTION_KEY to the old value; otherwise the user has to save the key again (${err instanceof Error ? err.message : "decrypt failed"}). Reported once per process per user.`,
   );
 }
 
 /**
- * The AI endpoint a user configured for themselves, or null for everything
- * that means "use the instance's": no row, the VulnRadar AI option, an
- * incomplete row, and the two failures below.
+ * resolveUserEndpoint's answer for a saved key that no longer decrypts. Not
+ * null, because null means "use the instance's AI", and for this user that
+ * would send their scan to a provider they did not choose, on the instance's
+ * allowance. Every caller refuses instead (UNREADABLE_AI_KEY_MESSAGE).
+ */
+export const UNREADABLE_AI_KEY = Object.freeze({ unreadable: true as const });
+export type UnreadableAiKey = typeof UNREADABLE_AI_KEY;
+
+export function isUnreadableAiKey(
+  endpoint: AiEndpoint | UnreadableAiKey,
+): endpoint is UnreadableAiKey {
+  return endpoint === UNREADABLE_AI_KEY;
+}
+
+/**
+ * The AI endpoint a user configured for themselves; null for everything that
+ * means "use the instance's" (no row, the VulnRadar AI option, an incomplete
+ * row, a lookup that threw); or UNREADABLE_AI_KEY for a saved key that no
+ * longer decrypts (a rotated API_KEY_ENCRYPTION_KEY with no
+ * PREVIOUS_API_KEY_ENCRYPTION_KEY set).
  *
- * Both failures used to be silent, and both end the same way for the caller:
- * the instance's AI answers in place of the one the user chose. A saved key
- * that no longer decrypts (a rotated API_KEY_ENCRYPTION_KEY with no
- * PREVIOUS_API_KEY_ENCRYPTION_KEY set) and a lookup that threw both look,
- * from the outside, exactly like a user who never configured anything.
- * Neither changes what is returned; they are logged so an operator can tell
- * them apart.
+ * Both failures are logged so an operator can tell them apart from a user who
+ * never configured anything.
  */
 export async function resolveUserEndpoint(
   userId: number,
-): Promise<AiEndpoint | null> {
+): Promise<AiEndpoint | UnreadableAiKey | null> {
   try {
     const result = await pool.query(
       `SELECT use_vulnradar_ai, model_id, api_key_encrypted, base_url
@@ -146,7 +161,7 @@ export async function resolveUserEndpoint(
       apiKey = decryptApiKey(row.api_key_encrypted as string);
     } catch (err) {
       reportUnreadableUserKey(userId, err);
-      return null;
+      return UNREADABLE_AI_KEY;
     }
     unreadableKeyReported.delete(userId);
     return {
@@ -161,6 +176,20 @@ export async function resolveUserEndpoint(
     );
     return null;
   }
+}
+
+/**
+ * Where a user's one-shot AI call goes: their own endpoint, else the
+ * instance's, else null when neither is configured. UNREADABLE_AI_KEY is
+ * passed through, never replaced by the instance's endpoint.
+ */
+export async function resolveEndpointFor(
+  userId: number | null,
+): Promise<AiEndpoint | UnreadableAiKey | null> {
+  return (
+    (userId ? await resolveUserEndpoint(userId) : null) ??
+    resolveServerEndpoint()
+  );
 }
 
 /**
@@ -309,8 +338,10 @@ export function parseVerifyResponseText(
   findingId: string,
   text: string,
 ): VerifyResult | null {
-  const noThink = text.replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
-  const clean = noThink
+  // Reasoning is never the answer: a reply cut off inside an unclosed <think>
+  // carried a draft verdict the model had not committed to, and that draft
+  // used to be parsed as the verdict.
+  const clean = visibleText(text)
     .replace(/```(?:json)?\s*/g, "")
     .replace(/```/g, "")
     .trim();
@@ -356,40 +387,41 @@ export function buildVerifyPrompt(
   finding: Vulnerability,
   probe: ProbeData,
 ): string {
-  const probeSection = probe.error
-    ? `live_probe: { "error": "${probe.error}" }`
-    : `live_probe: ${JSON.stringify(
-        {
-          status_code: probe.status_code,
-          final_url: probe.final_url,
-          response_headers: probe.response_headers,
-          body_snippet: probe.body_snippet,
-        },
-        null,
-        2,
-      )}`;
+  const liveProbe = probe.error
+    ? { error: probe.error }
+    : {
+        status_code: probe.status_code,
+        final_url: probe.final_url,
+        response_headers: probe.response_headers,
+        body_snippet: probe.body_snippet,
+      };
 
+  // The title, the evidence, the excerpts and the probe are what the scanned
+  // site can write, so they go in the marked data block (see
+  // VERIFY_SYSTEM_PROMPT). String() rather than the raw value, so an
+  // element the old template could not turn into text still throws here and
+  // isAskableFinding still leaves it out.
+  //
   // evidenceExcerpts are the verbatim proof strings the original detector
-  // already extracted (e.g. the exact script src or matched pattern) — much
-  // smaller and more targeted than body_snippet, which is only the first
-  // 8KB of the page and may not contain the match at all for content deep
-  // in a large document. Passing them directly lets the AI confirm against
-  // the same text the detector matched instead of re-deriving it (or giving
-  // up) from a generic, possibly-irrelevant snippet.
-  const excerptsSection =
-    finding.evidenceExcerpts && finding.evidenceExcerpts.length > 0
-      ? `\nevidence_excerpts: ${JSON.stringify(finding.evidenceExcerpts)}`
-      : "";
+  // already extracted (e.g. the exact script src or matched pattern), much
+  // smaller and more targeted than body_snippet, which may not contain the
+  // match at all for content deep in a large document.
+  const data = {
+    title: String(finding.title),
+    evidence: String(finding.evidence),
+    ...(finding.evidenceExcerpts && finding.evidenceExcerpts.length > 0
+      ? { evidence_excerpts: finding.evidenceExcerpts }
+      : {}),
+    live_probe: liveProbe,
+  };
 
   return `Verify this ${APP_NAME} finding using the live probe data below.
 
 finding_id: ${finding.id}
-title: ${finding.title}
 category: ${finding.category}
 severity: ${finding.severity}
-evidence: ${finding.evidence}${excerptsSection}
 
-${probeSection}
+${untrustedBlock(data)}
 
 Return only JSON: {"verdict":"confirmed|possible_fp|uncertain","confidence":60-97,"reason":"one sentence citing specific live evidence, aim for roughly 300-500 characters but go longer if the evidence genuinely needs it"}`;
 }
@@ -847,15 +879,16 @@ export async function verifyFindingsBatchWithOutcome(
       };
     }
 
-    const endpoint =
-      (userId ? await resolveUserEndpoint(userId) : null) ??
-      resolveServerEndpoint();
+    const endpoint = await resolveEndpointFor(userId);
 
     if (!endpoint) {
       return {
         findings,
         outcome: { configured: false, verdicts: 0, attempted },
       };
+    }
+    if (isUnreadableAiKey(endpoint)) {
+      return { findings, outcome: unreadableKeyOutcome(attempted) };
     }
 
     const settings = await resolveVerifySettings();
@@ -1024,6 +1057,21 @@ export interface AiVerificationOutcome {
    * against `attempted` says how far it got.
    */
   budgetExhausted?: boolean;
+  /**
+   * Why the pass was refused, in words for the user, when the reason is
+   * theirs to fix: today only a saved AI key that no longer decrypts.
+   */
+  message?: string;
+}
+
+/** A pass refused because the user's saved key does not decrypt. */
+function unreadableKeyOutcome(attempted: number): AiVerificationOutcome {
+  return {
+    configured: true,
+    verdicts: 0,
+    attempted,
+    message: UNREADABLE_AI_KEY_MESSAGE,
+  };
 }
 
 /** The outcome of a pass that ran. Both routes report through this, so they count alike. */
@@ -1060,9 +1108,7 @@ export async function runAiVerification(
       return { configured: true, verdicts: 0, attempted: 0 };
     }
 
-    const endpoint =
-      (userId ? await resolveUserEndpoint(userId) : null) ??
-      resolveServerEndpoint();
+    const endpoint = await resolveEndpointFor(userId);
 
     if (!endpoint) {
       console.error(
@@ -1070,6 +1116,7 @@ export async function runAiVerification(
       );
       return { configured: false, verdicts: 0, attempted };
     }
+    if (isUnreadableAiKey(endpoint)) return unreadableKeyOutcome(attempted);
 
     const settings = await resolveVerifySettings();
     const probe = await probeTarget(

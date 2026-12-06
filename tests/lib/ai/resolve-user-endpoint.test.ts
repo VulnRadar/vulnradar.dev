@@ -22,7 +22,8 @@ vi.mock("@/lib/billing/ai-usage", () => ({
   recordAiTokens: vi.fn(),
 }));
 
-const { resolveUserEndpoint } = await import("@/lib/ai/verify-findings");
+const { resolveUserEndpoint, UNREADABLE_AI_KEY } =
+  await import("@/lib/ai/verify-findings");
 const { encryptApiKey } = await import("@/lib/auth/crypto");
 
 const KEY_A = "a".repeat(64);
@@ -94,10 +95,10 @@ describe("resolveUserEndpoint: a saved key that does not decrypt", () => {
     setEnv("API_KEY_ENCRYPTION_KEY", KEY_B);
   }
 
-  it("still returns null, so the caller falls back to the instance's endpoint as before", async () => {
+  it("says the key is unreadable, so the caller refuses rather than use the instance's endpoint", async () => {
     rotatedWithoutPrevious();
 
-    expect(await resolveUserEndpoint(101)).toBeNull();
+    expect(await resolveUserEndpoint(101)).toBe(UNREADABLE_AI_KEY);
   });
 
   it("names the user and the variable that recovers it", async () => {
@@ -179,7 +180,7 @@ describe("resolveUserEndpoint: a saved key that does not decrypt", () => {
     lookupReturns(configRow());
     setEnv("API_KEY_ENCRYPTION_KEY", undefined);
 
-    expect(await resolveUserEndpoint(109)).toBeNull();
+    expect(await resolveUserEndpoint(109)).toBe(UNREADABLE_AI_KEY);
 
     const lines = loggedLines();
     expect(lines).toHaveLength(1);

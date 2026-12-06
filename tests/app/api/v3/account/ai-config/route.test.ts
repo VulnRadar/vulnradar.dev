@@ -131,7 +131,51 @@ describe("GET /api/v3/account/ai-config", () => {
     const json = await res.json();
     expect(res.status).toBe(200);
     expect(json.apiKeyLast4).toBeNull();
+    // Every AI call for this user is refused until they save it again, so
+    // the settings tab has to be able to say why.
+    expect(json.keyUnreadable).toBe(true);
   });
+
+  it("does not flag a key that reads", async () => {
+    mockQuery.mockResolvedValueOnce({
+      rows: [
+        {
+          use_vulnradar_ai: false,
+          ai_disabled: false,
+          provider: "openai",
+          model_id: "gpt-4o",
+          api_key_encrypted: encryptApiKey("sk-live-abcd1234wxyz"),
+          base_url: null,
+          updated_at: null,
+        },
+      ],
+    });
+    const json = await (await GET()).json();
+    expect(json.keyUnreadable).toBe(false);
+  });
+
+  it.each(["abcd", "ab", "x"])(
+    "returns no characters of a key too short to mask (%s)",
+    async (key) => {
+      mockQuery.mockResolvedValueOnce({
+        rows: [
+          {
+            use_vulnradar_ai: false,
+            ai_disabled: false,
+            provider: "openai",
+            model_id: "gpt-4o",
+            api_key_encrypted: encryptApiKey(key),
+            base_url: null,
+            updated_at: null,
+          },
+        ],
+      });
+      const json = await (await GET()).json();
+      expect(json.apiKeyLast4).toBeNull();
+      expect(JSON.stringify(json)).not.toContain(`"${key}"`);
+      expect(json.keyUnreadable).toBe(false);
+    },
+  );
 
   it("returns 500 on a database error", async () => {
     mockQuery.mockRejectedValueOnce(new Error("db down"));

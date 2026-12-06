@@ -50,13 +50,14 @@
 
 import type { Vulnerability, Severity } from "@/lib/scanner/types";
 import {
-  resolveServerEndpoint,
-  resolveUserEndpoint,
+  resolveEndpointFor,
+  isUnreadableAiKey,
   type AiEndpoint,
 } from "./verify-findings";
+import { visibleText } from "./think-parser";
 import { postChatCompletion } from "@/lib/ai/transport";
 import { logSafeError, logValue } from "@/lib/logging/log-value";
-import { resolveAiCallTimeoutMs } from "@/lib/ai/reasoning";
+import { callWillReason, resolveAiCallTimeoutMs } from "@/lib/ai/reasoning";
 import { APP_NAME, SEVERITY_PRIORITY } from "@/lib/config/constants";
 import { getSettings } from "@/lib/config/runtime-config";
 import { CONFIG_MAX_TAG_LENGTH } from "@/lib/config/config-values";
@@ -76,6 +77,14 @@ const MIN_TAG_LENGTH = 3;
  */
 const DEFAULT_MAX_TAG_LENGTH = CONFIG_MAX_TAG_LENGTH;
 const MAX_TAG_WORDS = 6;
+
+/**
+ * The least output a call that reasons is given. AI_AUTOTAG_MAX_TOKENS is
+ * sized for two short tag names, and a reasoning model spends its thinking
+ * out of the same allowance: at 120 it ran out mid-thought and answered with
+ * nothing, or with an unclosed <think> whose lines were read as tags.
+ */
+const REASONING_MIN_OUTPUT_TOKENS = 2048;
 
 /** Letters, digits, spaces, and a narrow set of punctuation a real tag name might legitimately contain (e.g. "DNS/Email Hygiene Gaps"). Nothing else survives into a scan_tags row. */
 const VALID_TAG_PATTERN = /^[A-Za-z0-9][A-Za-z0-9 /&-]*$/;
@@ -212,7 +221,10 @@ export function sanitizeAiTagSuggestions(
   const seen = new Set<string>();
   const out: string[] = [];
 
-  for (const rawLine of text.split(/\r?\n/)) {
+  // Lines of reasoning are shaped like tags often enough to pass every check
+  // below, so they are removed first, and a reply that is only reasoning
+  // gives no tags.
+  for (const rawLine of visibleText(text).split(/\r?\n/)) {
     if (out.length >= maxSuggestions) break;
 
     const clean = stripListMarker(rawLine).replace(/["'`]/g, "").trim();
@@ -299,9 +311,10 @@ export async function generateAutoTagSuggestions(
     // the setting could not be read.
     if (await isAiDisabledForUser(userId)) return [];
 
-    const endpoint =
-      (await resolveUserEndpoint(userId)) ?? resolveServerEndpoint();
-    if (!endpoint) return [];
+    const endpoint = await resolveEndpointFor(userId);
+    // A saved key that does not decrypt gets no tags rather than the
+    // instance's AI reading this user's scan.
+    if (!endpoint || isUnreadableAiKey(endpoint)) return [];
 
     // Reused only for its usingOwnAi resolution (same account-level "does
     // this user have their own AI key" fact every AI feature in this app
@@ -341,7 +354,9 @@ export async function generateAutoTagSuggestions(
       const { suggestions, tokensUsed } = await callSuggestionModel(
         endpoint,
         prompt,
-        maxOutputTokens,
+        callWillReason(endpoint.baseUrl, endpoint.model, "summary")
+          ? Math.max(maxOutputTokens, REASONING_MIN_OUTPUT_TOKENS)
+          : maxOutputTokens,
         maxSuggestions,
         maxTagLength,
         controller.signal,

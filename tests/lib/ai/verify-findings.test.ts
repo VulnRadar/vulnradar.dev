@@ -1141,11 +1141,13 @@ describe("verifyFindingsBatchWithOutcome: Set-Cookie header capture in the live 
       null,
     );
 
-    const startIdx = sentPrompt.indexOf("live_probe: {");
-    expect(startIdx).toBeGreaterThan(-1);
-    const jsonStart = sentPrompt.indexOf("{", startIdx);
-    const returnIdx = sentPrompt.indexOf("\n\nReturn only JSON");
-    const probe = JSON.parse(sentPrompt.slice(jsonStart, returnIdx).trim());
+    // The probe travels inside the marked data block (see buildVerifyPrompt).
+    const block =
+      /^<<<SCAN_DATA (\w+)>>>\n([\s\S]*?)\n<<<END_SCAN_DATA \1>>>$/m.exec(
+        sentPrompt,
+      );
+    expect(block).not.toBeNull();
+    const probe = JSON.parse(block![2]).live_probe;
 
     const setCookie = probe.response_headers["set-cookie"];
     expect(Array.isArray(setCookie)).toBe(true);
@@ -1303,7 +1305,7 @@ describe("verdicts belong to the position that was asked about, not to its id", 
     (global.fetch as ReturnType<typeof vi.fn>).mockImplementation(
       async (_url: string, init: RequestInit) => {
         const body = JSON.parse(init.body as string);
-        const title = /title: (.+)/.exec(body.messages[1].content)?.[1];
+        const title = /"title": "([^"]*)"/.exec(body.messages[1].content)?.[1];
         return confirmedResponse(title ?? "unknown");
       },
     );
@@ -1394,7 +1396,7 @@ describe("verdicts belong to the position that was asked about, not to its id", 
     (global.fetch as ReturnType<typeof vi.fn>).mockImplementation(
       async (_url: string, init: RequestInit) => {
         const body = JSON.parse(init.body as string);
-        return body.messages[1].content.includes("title: good")
+        return body.messages[1].content.includes('"title": "good')
           ? confirmedResponse("good")
           : { ok: false, status: 503, text: async () => "down" };
       },
@@ -1640,7 +1642,7 @@ describe("verifyFindingsBatchWithOutcome: an element the prompt builder cannot r
       attempted: 2,
     });
     expect(global.fetch).toHaveBeenCalledTimes(2);
-    expect(prompts.every((p) => p.includes("title: Finding f"))).toBe(true);
+    expect(prompts.every((p) => p.includes('"title": "Finding f'))).toBe(true);
   });
 
   it("is not priced, so it neither raises the estimate nor sets the minimum", async () => {
@@ -1714,7 +1716,7 @@ describe("verifyFindingsBatchWithOutcome: evidence handed to the AI reviewer", (
     // The prompt must carry the detector's own verbatim proof, not rely
     // solely on the generic summary + a truncated body snippet that may
     // not contain the actual matched text.
-    expect(sentPrompt).toContain("evidence_excerpts:");
+    expect(sentPrompt).toContain('"evidence_excerpts":');
     expect(sentPrompt).toContain("http://cdn.example.com/widget.js");
   });
 
@@ -1735,7 +1737,7 @@ describe("verifyFindingsBatchWithOutcome: evidence handed to the AI reviewer", (
       null,
     );
 
-    expect(sentPrompt).not.toContain("evidence_excerpts:");
+    expect(sentPrompt).not.toContain('"evidence_excerpts":');
   });
 });
 

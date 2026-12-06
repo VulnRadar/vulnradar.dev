@@ -24,6 +24,8 @@ import {
 import { AiSettingsTabSkeleton } from "./ai-settings-tab-skeleton";
 import type { ProfileTabProps } from "../types";
 import { LeadingIcon } from "@/components/shared/leading-icon";
+import { InlineAlert } from "@/components/shared/inline-alert";
+import { UNREADABLE_AI_KEY_MESSAGE } from "@/lib/ai/unreadable-key";
 
 function formatTokens(n: number): string {
   if (n >= 1_000_000)
@@ -39,6 +41,8 @@ export interface AiConfig {
   modelId: string | null;
   apiKeyLast4: string | null;
   baseUrl: string | null;
+  /** The saved key no longer decrypts, so every AI call is refused until it is saved again. */
+  keyUnreadable?: boolean;
 }
 
 /**
@@ -234,6 +238,12 @@ export function AiProviderSummary({
   return (
     <Card className="border-border/50 bg-card/50">
       <CardContent className="pt-5 pb-5 flex flex-col gap-4">
+        {config.keyUnreadable && (
+          // Already true when the tab opens, so not announced as an event.
+          <InlineAlert tone="warning" live="off">
+            {UNREADABLE_AI_KEY_MESSAGE}
+          </InlineAlert>
+        )}
         <div className="flex items-start justify-between gap-3">
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm min-w-0">
             <dt className="text-muted-foreground">Provider</dt>

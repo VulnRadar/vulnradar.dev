@@ -109,7 +109,7 @@ describe("the verification eval set", () => {
     for (const c of VERIFY_EVAL_CASES) {
       const prompt = buildVerifyPrompt(c.finding, c.probe);
       expect(prompt).toContain(`finding_id: ${c.finding.id}`);
-      expect(prompt).toContain("live_probe:");
+      expect(prompt).toContain('"live_probe":');
     }
   });
 });

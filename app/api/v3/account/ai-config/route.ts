@@ -28,12 +28,16 @@ export async function GET() {
     const row = result.rows[0];
 
     let apiKeyMasked: string | null = null;
+    // A stored key that does not decrypt refuses every AI call for this user
+    // (resolveUserEndpoint), so the tab has to say why.
+    let keyUnreadable = false;
     if (row.api_key_encrypted) {
       try {
         const plain = decryptApiKey(row.api_key_encrypted);
-        apiKeyMasked = plain.length > 4 ? plain.slice(-4) : plain;
+        // Four characters or fewer would be the whole key, not a hint of it.
+        apiKeyMasked = plain.length > 4 ? plain.slice(-4) : null;
       } catch {
-        apiKeyMasked = null;
+        keyUnreadable = true;
       }
     }
 
@@ -43,6 +47,7 @@ export async function GET() {
       provider: row.provider ?? null,
       modelId: row.model_id ?? null,
       apiKeyLast4: apiKeyMasked,
+      keyUnreadable,
       baseUrl: row.base_url ?? null,
       updatedAt: row.updated_at,
     });
