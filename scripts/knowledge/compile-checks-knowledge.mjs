@@ -50,22 +50,20 @@ function roundDownForLabel(n) {
   return Math.floor(n / 5) * 5;
 }
 
-// Counts `id: "..."` occurrences across the page-checks/*.ts source files --
+// Lists `id: "..."` occurrences across the page-checks/*.ts source files --
 // that architecture declares its metadata inline instead of a JSON file, so
-// there's no array to Array.length here, just a grep-style count.
-function countPageChecks() {
-  if (!existsSync(PAGE_CHECKS_DIR)) return 0;
+// there's no array to read here, just a grep-style scan.
+function pageCheckIds() {
+  if (!existsSync(PAGE_CHECKS_DIR)) return [];
   const files = readdirSync(PAGE_CHECKS_DIR, { withFileTypes: true }).filter(
     (d) => d.isFile() && d.name.endsWith(".ts") && d.name !== "index.ts",
   );
-  let count = 0;
-  const idPattern = /\bid:\s*["']/g;
+  const ids = [];
   for (const f of files) {
     const src = readFileSync(join(PAGE_CHECKS_DIR, f.name), "utf8");
-    const matches = src.match(idPattern);
-    if (matches) count += matches.length;
+    for (const m of src.matchAll(/\bid:\s*["']([^"']*)["']/g)) ids.push(m[1]);
   }
-  return count;
+  return ids;
 }
 
 // ── Sitemap <lastmod> source dates ────────────────────────────────────────
@@ -441,8 +439,15 @@ async function build() {
   // ALSO regenerated here (see roundDownForLabel above) -- config-values.ts's
   // CONFIG_TOTAL_CHECKS_LABEL defaults to it, so it can't silently go stale
   // relative to the real check count the way a hand-typed "750+" eventually did.
-  const pageCheckCount = countPageChecks();
-  const exactCheckCount = totalChecks + pageCheckCount;
+  const pageIdList = pageCheckIds();
+  const pageCheckCount = pageIdList.length;
+  // A checks-data entry filed under a PageCheck's own id is that check's
+  // write-up, not a second check, so it is counted once.
+  const pageIdSet = new Set(pageIdList);
+  const documentedPageChecks = Object.values(byCategory)
+    .flat()
+    .filter((c) => pageIdSet.has(c.id)).length;
+  const exactCheckCount = totalChecks + pageCheckCount - documentedPageChecks;
   const roundedLabel = roundDownForLabel(exactCheckCount);
   const lastModified = categoryLastModified(files);
   const statsLines = [

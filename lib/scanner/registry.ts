@@ -279,20 +279,26 @@ for (const def of legacyCheckDefs) {
 // Synthetic definitions for checks written against the newer `PageCheck`
 // interface (lib/scanner/checks/page-checks/**) so category counts and
 // /finding-types lookups include them without a second bookkeeping path.
-const pageCheckDefs: CheckDef[] = pageChecks.map((pc) => ({
-  id: pc.id,
-  type: pc.method,
-  title: pc.title,
-  category: pc.category,
-  severity: pc.severity,
-  description: pc.description,
-  evidence: pc.description,
-  riskImpact: pc.riskImpact,
-  explanation: pc.explanation,
-  fixSteps: pc.fixSteps,
-  codeExamples: pc.codeExamples,
-  references: pc.references ?? [],
-}));
+// A checks-data entry filed under a PageCheck's own id is that check's
+// write-up for its /checks page (the page reads checks-data only), so the
+// legacy entry stands and the synthetic one is skipped.
+const legacyIds = new Set(legacyCheckDefs.map((d) => d.id));
+const pageCheckDefs: CheckDef[] = pageChecks
+  .filter((pc) => !legacyIds.has(pc.id))
+  .map((pc) => ({
+    id: pc.id,
+    type: pc.method,
+    title: pc.title,
+    category: pc.category,
+    severity: pc.severity,
+    description: pc.description,
+    evidence: pc.description,
+    riskImpact: pc.riskImpact,
+    explanation: pc.explanation,
+    fixSteps: pc.fixSteps,
+    codeExamples: pc.codeExamples,
+    references: pc.references ?? [],
+  }));
 
 export const allCheckDefs: CheckDef[] = [...legacyCheckDefs, ...pageCheckDefs];
 
