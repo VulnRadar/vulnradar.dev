@@ -84,10 +84,12 @@ describe("POST /api/v3/scan/github-issue: fix guides", () => {
 
     const body: string = mockCreateIssue.mock.calls[0][3].body;
     expect(body).toContain(
-      `- **[MEDIUM]** Missing HSTS ([fix guide](${APP_URL}/checks/hsts-missing))`,
+      "- **[MEDIUM]** `Missing HSTS` ([fix guide](" +
+        `${APP_URL}/checks/hsts-missing))`,
     );
     expect(body).toContain(
-      `- **[HIGH]** Missing SPF Record ([fix guide](${APP_URL}/checks/spf-record))`,
+      "- **[HIGH]** `Missing SPF Record` ([fix guide](" +
+        `${APP_URL}/checks/spf-record))`,
     );
   });
 
@@ -95,7 +97,7 @@ describe("POST /api/v3/scan/github-issue: fix guides", () => {
     await POST(req({ scanId: "Xk3pQ9aLmN", repo: "octo/site" }));
 
     const lines = (mockCreateIssue.mock.calls[0][3].body as string).split("\n");
-    expect(lines).toContain("- **[INFO]** Plain");
-    expect(lines).toContain("- **[INFO]** X");
+    expect(lines).toContain("- **[INFO]** `Plain`");
+    expect(lines).toContain("- **[INFO]** `X`");
   });
 });

@@ -173,6 +173,47 @@ describe("POST /api/v3/scan/github-issue: the report link in the issue", () => {
     );
   });
 
+  it("never carries the scanned URL's query string or fragment", async () => {
+    const body = await filedBody({
+      url: "https://app.example.com/invite?token=abc#frag",
+    });
+    expect(body).not.toContain("token=abc");
+    expect(body).not.toContain("#frag");
+    expect(body).toContain("`https://app.example.com/invite`");
+  });
+
+  it("renders a finding title so it cannot mention anyone, link anywhere or reference an issue", async () => {
+    const body = await filedBody({
+      findings: [
+        {
+          id: "ai-code-review--x",
+          severity: "high",
+          title: "@org/team [x](https://e.example) fixes #1",
+        },
+      ],
+    });
+    const line = body.split("\n").find((l) => l.includes("@org/team"))!;
+    // The whole title sits inside one code span, where GitHub forms no
+    // mention, link or issue reference.
+    expect(line).toBe(
+      "- **[HIGH]** `@org/team [x](https://e.example) fixes #1`",
+    );
+  });
+
+  it("keeps a title with backticks and line breaks inside its code span", async () => {
+    const body = await filedBody({
+      findings: [
+        {
+          id: "x",
+          severity: "low",
+          title: "a `b` c\n\n@everyone",
+        },
+      ],
+    });
+    expect(body).toContain("- **[LOW]** ``a `b` c @everyone``");
+    expect(body).not.toMatch(/^@everyone/m);
+  });
+
   it("only points at the full report when there is one", async () => {
     expect(await filedBody({ findings: manyFindings })).toContain(
       "...and 1 more (see the full report).",

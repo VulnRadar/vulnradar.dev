@@ -49,6 +49,25 @@ function publicReportUrl(scan: ScanHistoryRow): string | null {
   return host ? `${APP_URL}/host/${encodeURIComponent(host)}` : null;
 }
 
+/**
+ * `text` as one Markdown code span on one line. A finding title can be the
+ * model's reading of a scanned repository, and as plain Markdown it could
+ * mention a user or team (pinging them from the caller's account), link
+ * anywhere or reference another issue. GitHub forms none of those inside a
+ * code span. The fence is one backtick longer than any run inside the text,
+ * and padded when the text starts or ends with one, so no title can close it.
+ */
+function codeSpan(text: string): string {
+  const flat = String(text).replace(/\s+/g, " ").trim();
+  const longestRun = Math.max(
+    0,
+    ...(flat.match(/`+/g) ?? []).map((r) => r.length),
+  );
+  const fence = "`".repeat(longestRun + 1);
+  const pad = flat.startsWith("`") || flat.endsWith("`") ? " " : "";
+  return `${fence}${pad}${flat}${pad}${fence}`;
+}
+
 function buildIssueBody(
   url: string,
   findings: Vulnerability[],
@@ -59,7 +78,9 @@ function buildIssueBody(
     ", ",
   );
   const lines: string[] = [
-    `Security scan of \`${url}\` by ${APP_NAME}.`,
+    // The query and fragment are where tokens, invite codes and session ids
+    // ride, and the issue may be public.
+    `Security scan of ${codeSpan(url.split(/[?#]/)[0])} by ${APP_NAME}.`,
     "",
     `**${findings.length} finding${findings.length === 1 ? "" : "s"}**: ${counts}`,
     "",
@@ -74,7 +95,7 @@ function buildIssueBody(
     // starts at how to fix it rather than at a title.
     const guide = checkPageHref(f.id);
     lines.push(
-      `- **[${f.severity.toUpperCase()}]** ${f.title}${guide ? ` ([fix guide](${APP_URL}${guide}))` : ""}`,
+      `- **[${f.severity.toUpperCase()}]** ${codeSpan(f.title)}${guide ? ` ([fix guide](${APP_URL}${guide}))` : ""}`,
     );
   }
   if (bySeverity.length > MAX_FINDINGS_LISTED) {
