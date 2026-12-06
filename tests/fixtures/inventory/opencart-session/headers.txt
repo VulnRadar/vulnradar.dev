@@ -1,0 +1,5 @@
+HTTP/1.1 200 OK
+Server: Apache
+Content-Type: text/html; charset=UTF-8
+Set-Cookie: OCSESSID=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx; path=/
+Set-Cookie: currency=USD; expires=Sun, 06-Dec-2026 20:00:00 GMT; path=/

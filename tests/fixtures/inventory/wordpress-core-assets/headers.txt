@@ -1,0 +1,14 @@
+HTTP/1.1 200 OK
+Server: nginx
+Date: Sat, 31 Oct 2026 20:37:13 GMT
+Content-Type: text/html; charset=UTF-8
+Transfer-Encoding: chunked
+Connection: keep-alive
+Vary: Accept-Encoding
+Strict-Transport-Security: max-age=3600
+Link: <https://example.test/news/wp-json/>; rel="https://api.w.org/"
+Link: <https://example.test/news/wp-json/wp/v2/pages/15740>; rel="alternate"; title="JSON"; type="application/json"
+Link: <https://wp.me/PZhYe-45S>; rel=shortlink
+Vary: accept, content-type
+X-Frame-Options: SAMEORIGIN
+Alt-Svc: clear

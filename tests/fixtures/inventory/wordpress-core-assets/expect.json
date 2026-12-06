@@ -1,0 +1,18 @@
+{
+  "kind": "real",
+  "capturedAt": "2026-10-31",
+  "url": "https://example.test/news/",
+  "must": [
+    {
+      "name": "WordPress",
+      "minConfidence": 95,
+      "version": "7.2",
+      "versionKind": "prerelease"
+    },
+    {
+      "name": "PHP",
+      "minConfidence": 95
+    }
+  ],
+  "mustNot": ["Drupal", "Joomla", "Seriously Simple Podcasting"]
+}

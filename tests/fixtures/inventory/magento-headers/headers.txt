@@ -1,0 +1,6 @@
+HTTP/1.1 200 OK
+Server: nginx
+Content-Type: text/html; charset=UTF-8
+X-Magento-Cache-Debug: MISS
+X-Magento-Tags: store,cms_b,cms_p_home
+Set-Cookie: mage-cache-sessid=xxxx; expires=Sat, 05-Dec-2026 20:00:00 GMT; path=/

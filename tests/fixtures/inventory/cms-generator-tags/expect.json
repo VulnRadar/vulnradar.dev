@@ -1,0 +1,101 @@
+{
+  "kind": "synthetic",
+  "capturedAt": "2026-12-05",
+  "url": "https://example.test/",
+  "must": [
+    {
+      "name": "WordPress",
+      "minConfidence": 95,
+      "version": "6.4.3",
+      "versionKind": "exact"
+    },
+    {
+      "name": "Drupal",
+      "minConfidence": 95,
+      "version": "10",
+      "versionKind": "major"
+    },
+    { "name": "Joomla", "minConfidence": 95 },
+    { "name": "TYPO3", "minConfidence": 95 },
+    {
+      "name": "Ghost",
+      "minConfidence": 95,
+      "version": "5.75.1",
+      "versionKind": "exact"
+    },
+    {
+      "name": "Hugo",
+      "minConfidence": 95,
+      "version": "0.121.2",
+      "versionKind": "exact"
+    },
+    {
+      "name": "Gatsby",
+      "minConfidence": 95,
+      "version": "5.13.3",
+      "versionKind": "exact"
+    },
+    { "name": "Wix", "minConfidence": 95 },
+    { "name": "Squarespace", "minConfidence": 95 },
+    { "name": "Shopify", "minConfidence": 95 },
+    {
+      "name": "MediaWiki",
+      "minConfidence": 95,
+      "version": "1.41.0",
+      "versionKind": "exact"
+    },
+    { "name": "Magento", "minConfidence": 95 },
+    {
+      "name": "Jekyll",
+      "minConfidence": 95,
+      "version": "4.3.2",
+      "versionKind": "exact"
+    },
+    {
+      "name": "Eleventy",
+      "minConfidence": 95,
+      "version": "2.0.1",
+      "versionKind": "exact"
+    },
+    {
+      "name": "Hexo",
+      "minConfidence": 95,
+      "version": "6.3.0",
+      "versionKind": "exact"
+    },
+    {
+      "name": "Docusaurus",
+      "minConfidence": 95,
+      "version": "2.4.3",
+      "versionKind": "exact"
+    },
+    { "name": "Craft CMS", "minConfidence": 95 },
+    { "name": "Webflow", "minConfidence": 95 },
+    { "name": "HubSpot", "minConfidence": 95 },
+    { "name": "Pelican", "minConfidence": 95 },
+    { "name": "Middleman", "minConfidence": 95 },
+    {
+      "name": "Nikola",
+      "minConfidence": 95,
+      "version": "8.3.0",
+      "versionKind": "exact"
+    },
+    {
+      "name": "VuePress",
+      "minConfidence": 95,
+      "version": "1.9.10",
+      "versionKind": "exact"
+    },
+    { "name": "BookStack", "minConfidence": 95 },
+    {
+      "name": "Concrete CMS",
+      "minConfidence": 95,
+      "version": "8.5.4",
+      "versionKind": "exact"
+    },
+    { "name": "Contao", "minConfidence": 95 },
+    { "name": "PrestaShop", "minConfidence": 95 },
+    { "name": "SilverStripe", "minConfidence": 95 }
+  ],
+  "mustNot": ["WooCommerce"]
+}

@@ -1,0 +1,5 @@
+HTTP/1.1 200 OK
+Server: nginx
+Content-Type: text/html; charset=UTF-8
+Set-Cookie: woocommerce_items_in_cart=1; path=/
+Set-Cookie: woocommerce_cart_hash=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx; path=/
