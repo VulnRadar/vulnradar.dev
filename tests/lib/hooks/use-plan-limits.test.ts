@@ -7,10 +7,12 @@
  * missing, malformed or hostile field must fall back to the shipped catalog
  * value rather than reaching the page as NaN or as a string.
  */
-import { describe, it, expect } from "vitest";
+import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
 import { PLANS, type PlanLimits } from "@/lib/billing/catalog";
 import {
   parsePlanLimits,
+  loadPlanLimits,
+  resetPlanLimitsCache,
   CATALOG_PLAN_LIMITS,
 } from "@/lib/hooks/use-plan-limits";
 
@@ -107,5 +109,61 @@ describe("parsePlanLimits", () => {
     expect(PLANS.find((p) => p.id === "free")!.limits.dailyScans).toBe(
       before.free.dailyScans,
     );
+  });
+});
+
+describe("loadPlanLimits", () => {
+  beforeEach(() => resetPlanLimitsCache());
+  afterEach(() => vi.unstubAllGlobals());
+
+  const body = { free: { dailyScans: 7 } };
+
+  it("shares one request between callers that ask together and after", async () => {
+    const fetchMock = vi.fn(async () => ({ ok: true, json: async () => body }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const [a, b, c] = await Promise.all([
+      loadPlanLimits(),
+      loadPlanLimits(),
+      loadPlanLimits(),
+    ]);
+    const later = await loadPlanLimits();
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(a?.free.dailyScans).toBe(7);
+    expect(b).toBe(a);
+    expect(c).toBe(a);
+    expect(later).toBe(a);
+  });
+
+  it("asks again once the answer is stale", async () => {
+    const fetchMock = vi.fn(async () => ({ ok: true, json: async () => body }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await loadPlanLimits(1_000);
+    await loadPlanLimits(1_000 + 4 * 60_000);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await loadPlanLimits(1_000 + 6 * 60_000);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("resolves null on a failure and tries again on the next call", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValueOnce({ ok: true, json: async () => body });
+    vi.stubGlobal("fetch", fetchMock);
+
+    expect(await loadPlanLimits()).toBeNull();
+    expect((await loadPlanLimits())?.free.dailyScans).toBe(7);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("treats a non-ok response as no answer", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({ ok: false, json: async () => body })),
+    );
+    expect(await loadPlanLimits()).toBeNull();
   });
 });

@@ -19,7 +19,7 @@ import {
   BILLING_ENABLED,
   BILLING_HISTORY_RETENTION,
 } from "@/lib/config/client-constants";
-import { PLANS } from "@/lib/billing/catalog";
+import { PLANS, type PlanId } from "@/lib/billing/catalog";
 import { usePlanLimits } from "@/lib/hooks/use-plan-limits";
 
 export interface PremiumFeature {
@@ -34,6 +34,9 @@ export const PREMIUM_FEATURES: Record<string, PremiumFeature> = {
   scan_limit: {
     id: "scan_limit",
     name: "Daily Scan Limit Reached",
+    // The modal writes the real sentence from the plan the person is on
+    // (scanLimitDescription). This is the free plan's version, and what a
+    // caller that has no plan to hand gets.
     description:
       "You've used all your free scans for today. Upgrade to get more daily scans and keep your security monitoring running.",
     requiredPlan: "core_supporter",
@@ -80,6 +83,9 @@ const PLAN_PRICES: Record<string, number> = Object.fromEntries(
   PLANS.map((p) => [p.id, p.priceInCents / 100]),
 );
 
+// Cheapest first, the order PLANS is written in.
+const PLAN_ORDER: string[] = PLANS.map((p) => p.id);
+
 // These take the resolved number rather than looking a plan id up in a map
 // built from the catalog copy. This modal quotes what someone gets for paying,
 // and the catalog is only what shipped: enforcement reads the admin-editable
@@ -106,6 +112,52 @@ function getRetentionLabel(planId: string): string {
   return `${retention}-day scan history`;
 }
 
+type PaidPlanId = PremiumFeature["requiredPlan"];
+
+/**
+ * The plan to offer: the first one above what the person is on that also
+ * satisfies the feature. A Core subscriber who hits the scan limit is offered
+ * Pro rather than Core again, and a free account that taps a Pro-only feature
+ * is offered Pro rather than the cheaper tier that would not unlock it. Null
+ * on the top plan, where there is nothing left to sell.
+ */
+export function upgradeTarget(
+  currentPlan: string,
+  requiredPlan: PaidPlanId,
+): PaidPlanId | null {
+  const current = Math.max(PLAN_ORDER.indexOf(currentPlan), 0);
+  const required = PLAN_ORDER.indexOf(requiredPlan);
+  const next = PLAN_ORDER.find((_, i) => i > current && i >= required);
+  return (next as PaidPlanId | undefined) ?? null;
+}
+
+/**
+ * What the scan-limit modal says. It used to tell every plan "you've used all
+ * your free scans" and offer Core, so a paying Pro subscriber was told their
+ * paid scans were free and pointed at a cheaper plan. "Free" now appears only
+ * for the free plan, the plan offered is the one above the current one, and
+ * the top plan, which has none, is told when the limit resets.
+ */
+export function scanLimitDescription(
+  currentPlan: string,
+  dailyScans: number,
+  target: { name: string; dailyScans: number } | null,
+): string {
+  if (currentPlan === "free") return PREMIUM_FEATURES.scan_limit.description;
+  const used =
+    dailyScans > 0
+      ? `today's ${dailyScans.toLocaleString()} scans`
+      : "today's scans";
+  if (!target) {
+    return `You have used ${used}. The limit resets at midnight UTC.`;
+  }
+  const raised =
+    target.dailyScans > 0
+      ? `${target.dailyScans.toLocaleString()} scans a day`
+      : "more scans a day";
+  return `You have used ${used}. ${target.name} allows ${raised}, or the limit resets at midnight UTC.`;
+}
+
 interface PremiumUpgradeModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -117,11 +169,42 @@ export function PremiumUpgradeModal({
   open,
   onOpenChange,
   feature,
-  currentPlan: _currentPlan = "free",
+  currentPlan = "free",
 }: PremiumUpgradeModalProps) {
-  const requiredPlanLabel = PLAN_LABELS[feature.requiredPlan];
-  const requiredPlanPrice = PLAN_PRICES[feature.requiredPlan];
+  // This modal only exists to sell an upgrade, so on a self-hosted deployment
+  // with billing switched off there is nothing for it to say.
+  if (!BILLING_ENABLED) return null;
 
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      {/* The banded shell: the benefit list grows with the plan, and "Upgrade"
+          is the whole point of the modal, so it stays pinned in the footer
+          rather than scrolling away under a long list. */}
+      <DialogContent variant="shell" size="sm">
+        {/* A component of its own so the plan-limits request belongs to the
+            open dialog: Radix mounts its content only while open. The hook
+            used to sit in this shell, which every re-runnable result panel
+            mounts closed, so one scan result sent four to six identical
+            requests for a modal nobody had opened. */}
+        <PremiumUpgradeBody
+          feature={feature}
+          currentPlan={currentPlan}
+          onClose={() => onOpenChange(false)}
+        />
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function PremiumUpgradeBody({
+  feature,
+  currentPlan,
+  onClose,
+}: {
+  feature: PremiumFeature;
+  currentPlan: string;
+  onClose: () => void;
+}) {
   // Every number below is resolved from the settings the API enforces against
   // rather than the catalog copy compiled into this bundle, so an admin who
   // raises a quota is not left selling the old one (AUDIT-011#drift-10). The
@@ -130,9 +213,11 @@ export function PremiumUpgradeModal({
   // could not track any change at all, in config or catalog.
   const planLimits = usePlanLimits();
 
-  const getPlanBenefits = (
-    planId: PremiumFeature["requiredPlan"],
-  ): string[] => {
+  const isScanLimit = feature.id === "scan_limit";
+  const targetPlan = upgradeTarget(currentPlan, feature.requiredPlan);
+  const targetLabel = targetPlan ? PLAN_LABELS[targetPlan] : null;
+
+  const getPlanBenefits = (planId: PaidPlanId): string[] => {
     const limits = planLimits[planId];
     const retention = getRetentionLabel(planId);
     const countOf = (n: number, one: string, many: string) =>
@@ -176,43 +261,49 @@ export function PremiumUpgradeModal({
     return [];
   };
 
-  const benefits = getPlanBenefits(feature.requiredPlan);
-
-  // This modal only exists to sell an upgrade, so on a self-hosted deployment
-  // with billing switched off there is nothing for it to say.
-  if (!BILLING_ENABLED) return null;
+  const description = isScanLimit
+    ? scanLimitDescription(
+        currentPlan,
+        planLimits[currentPlan as PlanId]?.dailyScans ?? 0,
+        targetPlan
+          ? {
+              name: PLAN_LABELS[targetPlan],
+              dailyScans: planLimits[targetPlan].dailyScans,
+            }
+          : null,
+      )
+    : feature.description;
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      {/* The banded shell: the benefit list grows with the plan, and "Upgrade"
-          is the whole point of the modal, so it stays pinned in the footer
-          rather than scrolling away under a long list. */}
-      <DialogContent variant="shell" size="sm">
-        <DialogHeader>
-          <div className="flex items-center gap-3">
-            <div className="flex items-center justify-center w-10 h-10 rounded-full bg-primary/10">
-              <Crown className="h-5 w-5 text-primary" aria-hidden="true" />
-            </div>
-            <Badge variant="secondary" className="gap-1">
-              <Zap className="h-3 w-3" aria-hidden="true" />
-              Premium Feature
-            </Badge>
+    <>
+      <DialogHeader>
+        <div className="flex items-center gap-3">
+          <div className="flex items-center justify-center w-10 h-10 rounded-full bg-primary/10">
+            <Crown className="h-5 w-5 text-primary" aria-hidden="true" />
           </div>
-          <DialogTitle>{feature.name}</DialogTitle>
-          <DialogDescription>{feature.description}</DialogDescription>
-        </DialogHeader>
+          <Badge variant="secondary" className="gap-1">
+            <Zap className="h-3 w-3" aria-hidden="true" />
+            {isScanLimit ? "Daily limit" : "Premium Feature"}
+          </Badge>
+        </div>
+        <DialogTitle>{feature.name}</DialogTitle>
+        <DialogDescription>{description}</DialogDescription>
+      </DialogHeader>
 
+      {targetPlan && (
         <DialogBody className="space-y-4">
           <div className="rounded-lg border border-border bg-muted/30 p-4">
             <div className="flex items-center justify-between mb-3">
-              <span className="font-medium">{requiredPlanLabel} plan</span>
+              <span className="font-medium">{targetLabel} plan</span>
               <div className="text-right">
-                <span className="text-2xl font-bold">${requiredPlanPrice}</span>
+                <span className="text-2xl font-bold">
+                  ${PLAN_PRICES[targetPlan]}
+                </span>
                 <span className="text-muted-foreground">/mo</span>
               </div>
             </div>
             <ul className="space-y-2">
-              {benefits.map((benefit, i) => (
+              {getPlanBenefits(targetPlan).map((benefit, i) => (
                 <li key={i} className="flex items-center gap-2 text-sm">
                   <Check
                     className="h-4 w-4 text-primary shrink-0"
@@ -225,23 +316,27 @@ export function PremiumUpgradeModal({
           </div>
 
           <p className="text-xs text-muted-foreground text-center">
-            Upgrade to {requiredPlanLabel} or higher to unlock this feature
+            {isScanLimit
+              ? `Upgrade to ${targetLabel} for more scans a day`
+              : `Upgrade to ${targetLabel} or higher to unlock this feature`}
           </p>
         </DialogBody>
+      )}
 
-        <DialogFooter>
-          <Button variant="ghost" onClick={() => onOpenChange(false)}>
-            Maybe later
-          </Button>
+      <DialogFooter>
+        <Button variant="ghost" onClick={onClose}>
+          {targetPlan ? "Maybe later" : "Close"}
+        </Button>
+        {targetPlan && (
           <Button asChild>
             <Link href={ROUTES.PRICING}>
               <Crown className="h-4 w-4 mr-2" aria-hidden="true" />
-              Upgrade to {requiredPlanLabel}
+              Upgrade to {targetLabel}
             </Link>
           </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        )}
+      </DialogFooter>
+    </>
   );
 }
 
