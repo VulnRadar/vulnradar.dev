@@ -168,6 +168,46 @@ describe("GET /api/v3/history/[id]/report", () => {
     expect(res.headers.get("content-disposition")).toContain(".sarif");
   });
 
+  // A row inserted as pending (or left failed) has no findings, so a CI job
+  // that polled too early got a green SARIF with nothing in it.
+  it.each(["pending", "running", "failed", "cancelled"])(
+    "answers 409 with the status for a %s scan instead of exporting its empty findings",
+    async (status) => {
+      mockResolveScanRow.mockResolvedValue({ ...SCAN, status, findings: [] });
+
+      for (const format of ["sarif", "csv", "json", "md", "pdf"]) {
+        const res = await GET(req(format), params);
+        expect(res.status).toBe(409);
+        const body = await res.json();
+        expect(body.error).toContain(status);
+        expect(body.code).toBe("CONFLICT");
+        expect(body.details).toEqual({ scanStatus: status });
+      }
+      expect(mockSarif).not.toHaveBeenCalled();
+    },
+  );
+
+  it("still exports a completed scan", async () => {
+    mockResolveScanRow.mockResolvedValue({ ...SCAN, status: "completed" });
+
+    const res = await GET(req("sarif"), params);
+
+    expect(res.status).toBe(200);
+    expect(mockSarif).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not reveal the state of a scan the caller cannot read", async () => {
+    mockResolveScanRow.mockResolvedValue({
+      ...SCAN,
+      user_id: 99,
+      status: "failed",
+    });
+
+    const res = await GET(req("sarif"), params);
+
+    expect(res.status).toBe(404);
+  });
+
   it("returns a PDF for the owner", async () => {
     const res = await GET(req("pdf"), params);
     expect(res.status).toBe(200);

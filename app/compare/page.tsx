@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useIsomorphicLayoutEffect } from "@/lib/ui/use-isomorphic-layout-effect";
 // AppPageShell, not PublicPageShell. /compare diffs two scans out of the
 // caller's own history, so it has no meaning signed out and is not in
@@ -30,11 +30,10 @@ import {
   CompareSummaryStats,
   CompareFindingsList,
   CompareActionsMenu,
-  type ScanOption,
   type HostGroup,
   type DiffResult,
-  getDomain,
 } from "@/components/compare";
+import { isComparable } from "@/lib/history/compare-eligibility";
 import {
   resolveCompareRegion,
   resolveCompareUrlChange,
@@ -43,7 +42,10 @@ import { InlineAlert } from "@/components/shared/inline-alert";
 import { ListSearchInput } from "@/components/shared/list-filter-bar";
 
 export default function ComparePage() {
-  const [scans, setScans] = useState<ScanOption[]>([]);
+  // Hosts with two or more scans that can be diffed, from the server's own
+  // grouped query. Built from the first history page this used to miss any
+  // host whose scans were not among the newest, and offered failed scans.
+  const [hostGroups, setHostGroups] = useState<HostGroup[]>([]);
   const [selectedHost, setSelectedHost] = useState<string | null>(null);
   // Strings, not numbers: these hold scan_history.public_id. See
   // components/compare/compare-types.ts.
@@ -73,44 +75,50 @@ export default function ComparePage() {
    * and still shows its own inline pending state.
    */
   const [deepLinkPending, setDeepLinkPending] = useQuerySeededState(
-    () => getQueryParam("a") !== null && getQueryParam("b") !== null,
+    // A lone ?b= is a link to "this scan against the one before it".
+    () => getQueryParam("b") !== null,
     false,
   );
 
   useEffect(() => {
-    // A failed history load used to fall through to an empty list, which the
+    // A failed host load used to fall through to an empty list, which the
     // picker renders as "Nothing to compare yet". On a security product that
     // reads as "you have no scans", so a fetch failure has to look different
     // from genuinely having nothing.
-    fetch(API.HISTORY)
+    fetch(`${API.COMPARE}?hosts=1`)
       .then(async (r) => {
         if (!r.ok) {
           setScansFailed(true);
           return;
         }
         const d = await r.json();
-        const list = Array.isArray(d)
-          ? d
-          : Array.isArray(d?.scans)
-            ? d.scans
-            : [];
-        setScans(list);
+        setHostGroups(Array.isArray(d?.hosts) ? d.hosts : []);
       })
       .catch(() => setScansFailed(true))
       .finally(() => setLoadingScans(false));
   }, []);
 
-  const runCompare = useCallback(async (a: string, b: string) => {
+  // The comparison last requested, and a counter that numbers requests. A
+  // response is applied only while it is still the newest: a slow answer for
+  // a pair the reader has since left used to overwrite the one they asked
+  // for, so the screen showed a diff that did not match the URL.
+  const lastRunRef = useRef<{ a: string | null; b: string } | null>(null);
+  const requestRef = useRef(0);
+
+  const runCompare = useCallback(async (a: string | null, b: string) => {
+    const ticket = ++requestRef.current;
+    lastRunRef.current = { a, b };
     setLoading(true);
     setDiffResult(null);
     setCompareError(null);
     try {
       const res = await fetch(
-        `${API.COMPARE}?a=${encodeURIComponent(a)}&b=${encodeURIComponent(b)}`,
+        `${API.COMPARE}?${a ? `a=${encodeURIComponent(a)}&` : ""}b=${encodeURIComponent(b)}`,
       );
       const data = (await res.json().catch(() => null)) as {
         error?: string;
       } | null;
+      if (ticket !== requestRef.current) return;
       if (res.ok) {
         setDiffResult(data as DiffResult);
       } else {
@@ -128,6 +136,7 @@ export default function ComparePage() {
         );
       }
     } catch {
+      if (ticket !== requestRef.current) return;
       setCompareError(
         "Could not reach the server, so the comparison did not run. Check your connection and try again.",
       );
@@ -144,6 +153,10 @@ export default function ComparePage() {
   // state: it is only ever compared against the next read, and a render would
   // change nothing.
   const pairInUrlRef = useRef(false);
+  // True until the first URL read has been handled. Reset by the effect's
+  // cleanup so a development double-mount reads the entry URL as an entry
+  // again instead of as a picker write.
+  const enteredRef = useRef(false);
 
   useEffect(() => {
     const syncFromUrl = () => {
@@ -155,7 +168,10 @@ export default function ComparePage() {
         a,
         b,
         pairWasInUrl: pairInUrlRef.current,
+        lastRun: lastRunRef.current,
+        entering: !enteredRef.current,
       });
+      enteredRef.current = true;
       pairInUrlRef.current = a !== null && b !== null;
       setSelectedA(a);
       setSelectedB(b);
@@ -164,6 +180,12 @@ export default function ComparePage() {
         return;
       }
       if (change.clearResult) {
+        // The URL no longer names a comparison, so one still on its way must
+        // not land on a page that has moved on, and the same pair may be run
+        // again later.
+        requestRef.current++;
+        lastRunRef.current = null;
+        setLoading(false);
         setDiffResult(null);
         // The error belongs to the comparison the URL no longer names. Left
         // behind it sat over a host picker it had nothing to do with.
@@ -177,6 +199,7 @@ export default function ComparePage() {
     window.addEventListener(LOCATION_CHANGE_EVENT, syncFromUrl);
     window.addEventListener("popstate", syncFromUrl);
     return () => {
+      enteredRef.current = false;
       window.removeEventListener(LOCATION_CHANGE_EVENT, syncFromUrl);
       window.removeEventListener("popstate", syncFromUrl);
     };
@@ -198,41 +221,22 @@ export default function ComparePage() {
     setDeepLinkPending(false);
   }, [deepLinkPending, loadingScans, loading, setDeepLinkPending]);
 
-  // A deep link (?a=&b=) resolves selectedA/selectedB before the scan list
-  // has loaded, so there is nothing yet to derive a host from. Once `scans`
+  // A deep link (?a=&b=) resolves selectedA/selectedB before the host list
+  // has loaded, so there is nothing yet to derive a host from. Once it
   // arrives, backfill selectedHost so a still-loading comparison lands on
   // the host's own scan list (with its visible loading state) instead of
   // sitting on the generic host picker with no feedback.
   useEffect(() => {
     if (selectedHost !== null) return;
     if (selectedA === null || selectedB === null) return;
-    const match = scans.find((s) => s.id === selectedA || s.id === selectedB);
+    const match = hostGroups.find((g) =>
+      g.scans.some((s) => s.id === selectedA || s.id === selectedB),
+    );
     if (match) {
       // oxlint-disable-next-line react/set-state-in-effect -- one-time backfill, gated by the `selectedHost !== null` early-return above so it can't cascade once set
-      setSelectedHost(getDomain(match.url));
+      setSelectedHost(match.host);
     }
-  }, [scans, selectedA, selectedB, selectedHost]);
-
-  // Only hosts with 2+ scans can ever be diffed, so anything else is left
-  // out entirely rather than shown as a dead end. `scans` already comes
-  // back newest-first from the API, and grouping preserves that order.
-  const hostGroups = useMemo<HostGroup[]>(() => {
-    const byHost = new Map<string, ScanOption[]>();
-    for (const scan of scans) {
-      const host = getDomain(scan.url);
-      const list = byHost.get(host);
-      if (list) list.push(scan);
-      else byHost.set(host, [scan]);
-    }
-    return Array.from(byHost.entries())
-      .map(([host, hostScans]) => ({ host, scans: hostScans }))
-      .filter((g) => g.scans.length >= 2)
-      .sort(
-        (a, b) =>
-          new Date(b.scans[0].scanned_at).getTime() -
-          new Date(a.scans[0].scanned_at).getTime(),
-      );
-  }, [scans]);
+  }, [hostGroups, selectedA, selectedB, selectedHost]);
 
   // Arriving from a scan's actions menu as /compare?host=example.com.
   // Reaching a diff of the host you were just looking at used to be six
@@ -250,11 +254,13 @@ export default function ComparePage() {
     if (!host) return;
     hostParamHandledRef.current = true;
     const group = hostGroups.find((g) => g.host === host);
-    if (group && group.scans.length >= 2) {
+    // Finished scans only: a failed or running one has no findings to diff.
+    const usable = group ? group.scans.filter(isComparable) : [];
+    if (usable.length >= 2) {
       // Sorted rather than trusting the API's order, the same way
       // handleSelectHost below does: a diff reads left to right as older then
       // newer, so the older of the two most recent goes in slot A.
-      const recent = [...group.scans]
+      const recent = [...usable]
         .sort(
           (x, y) =>
             new Date(y.scanned_at).getTime() - new Date(x.scanned_at).getTime(),
@@ -265,9 +271,9 @@ export default function ComparePage() {
       setSelectedHost(host);
       setQueryParams({ a: String(older.id), b: String(newer.id), host: null });
     } else {
-      // Fewer than two scans of this host on the account, so there is nothing
-      // to diff. Filter the picker to it rather than dropping the user on the
-      // full list with no explanation for why they are there.
+      // Fewer than two finished scans of this host on the account, so there is
+      // nothing to diff. Filter the picker to it rather than dropping the user
+      // on the full list with no explanation for why they are there.
       setSearchQuery(host);
       removeQueryParam("host", { replace: true });
     }
@@ -280,6 +286,9 @@ export default function ComparePage() {
   const selectedGroup = selectedHost
     ? (hostGroups.find((g) => g.host === selectedHost) ?? null)
     : null;
+  const selectableCount = selectedGroup
+    ? selectedGroup.scans.filter(isComparable).length
+    : 0;
 
   const region = resolveCompareRegion({
     deepLinkPending,
@@ -291,18 +300,20 @@ export default function ComparePage() {
     setDiffResult(null);
     setCompareError(null);
     const group = hostGroups.find((g) => g.host === host);
-    if (group && group.scans.length === 2) {
+    const usable = group ? group.scans.filter(isComparable) : [];
+    if (usable.length === 2) {
       // No real choice to make with exactly two scans, so run the diff
       // immediately instead of making the user pick both manually.
-      const [older, newer] = [...group.scans].sort(
+      const [older, newer] = [...usable].sort(
         (x, y) =>
           new Date(x.scanned_at).getTime() - new Date(y.scanned_at).getTime(),
       );
       setSelectedA(older.id);
       setSelectedB(newer.id);
-      // One atomic write, same reason as toggleHostScan.
+      // One atomic write, same reason as toggleHostScan. It is also what runs
+      // the diff: the write re-enters syncFromUrl, so a second runCompare here
+      // fetched the same pair twice.
       setQueryParams({ a: older.id, b: newer.id });
-      runCompare(older.id, newer.id);
     } else {
       setSelectedA(null);
       setSelectedB(null);
@@ -428,9 +439,9 @@ export default function ComparePage() {
               {selectedHost}
             </h2>
             <p className="text-xs text-muted-foreground mt-1">
-              {selectedGroup.scans.length === 2
-                ? "Only two scans of this host exist, comparing them now."
-                : `${selectedGroup.scans.length} scans on record. Pick two to diff, the older one becomes the base automatically.`}
+              {selectableCount === 2
+                ? "Only two finished scans of this host exist, comparing them now."
+                : `${selectableCount} finished scans on record. Pick two to diff, the older one becomes the base automatically.`}
             </p>
           </div>
 
@@ -479,6 +490,7 @@ export default function ComparePage() {
             added={diffResult.diff.summary.added}
             removed={diffResult.diff.summary.removed}
             unchanged={diffResult.diff.summary.unchanged}
+            changed={diffResult.diff.summary.changed}
           />
           <CompareFindingsList diff={diffResult.diff} />
         </div>

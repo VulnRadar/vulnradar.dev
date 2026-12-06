@@ -80,7 +80,13 @@ describe("resolveCompareRegion", () => {
 describe("resolveCompareUrlChange", () => {
   it("runs the comparison when the URL names two scans", () => {
     expect(
-      resolveCompareUrlChange({ a: "x1", b: "y2", pairWasInUrl: false }),
+      resolveCompareUrlChange({
+        a: "x1",
+        b: "y2",
+        pairWasInUrl: false,
+        lastRun: null,
+        entering: false,
+      }),
     ).toEqual({
       run: { a: "x1", b: "y2" },
       clearResult: false,
@@ -91,7 +97,13 @@ describe("resolveCompareUrlChange", () => {
   it("clears a stale diff and error, and sends the page back to the host picker, when a full pair leaves the URL", () => {
     // The Compare nav link, or back off a saved comparison.
     expect(
-      resolveCompareUrlChange({ a: null, b: null, pairWasInUrl: true }),
+      resolveCompareUrlChange({
+        a: null,
+        b: null,
+        pairWasInUrl: true,
+        lastRun: null,
+        entering: false,
+      }),
     ).toEqual({ run: null, clearResult: true, resetHost: true });
   });
 
@@ -99,23 +111,122 @@ describe("resolveCompareUrlChange", () => {
     // Choosing a scan writes ?a= with no b. Resetting the host here sent the
     // reader back to the host picker on every first pick.
     expect(
-      resolveCompareUrlChange({ a: "x1", b: null, pairWasInUrl: false }),
+      resolveCompareUrlChange({
+        a: "x1",
+        b: null,
+        pairWasInUrl: false,
+        lastRun: null,
+        entering: false,
+      }),
     ).toEqual({ run: null, clearResult: true, resetHost: false });
   });
 
   it("keeps the host when the only picked scan is deselected", () => {
     expect(
-      resolveCompareUrlChange({ a: null, b: null, pairWasInUrl: false }),
+      resolveCompareUrlChange({
+        a: null,
+        b: null,
+        pairWasInUrl: false,
+        lastRun: null,
+        entering: false,
+      }),
     ).toEqual({ run: null, clearResult: true, resetHost: false });
   });
 
   it("keeps the host when one half of a pair is deselected", () => {
     expect(
-      resolveCompareUrlChange({ a: null, b: "y2", pairWasInUrl: true }),
+      resolveCompareUrlChange({
+        a: null,
+        b: "y2",
+        pairWasInUrl: true,
+        lastRun: null,
+        entering: false,
+      }),
     ).toEqual({ run: null, clearResult: true, resetHost: false });
     expect(
-      resolveCompareUrlChange({ a: "x1", b: null, pairWasInUrl: true }),
+      resolveCompareUrlChange({
+        a: "x1",
+        b: null,
+        pairWasInUrl: true,
+        lastRun: null,
+        entering: false,
+      }),
     ).toEqual({ run: null, clearResult: true, resetHost: false });
+  });
+
+  it("does not run a pair that is already the one requested", () => {
+    // Every unrelated location change re-enters the handler, and the host
+    // picker's own click is followed by the URL write it makes. Each used to
+    // fetch the same comparison again.
+    expect(
+      resolveCompareUrlChange({
+        a: "x1",
+        b: "y2",
+        pairWasInUrl: true,
+        lastRun: { a: "x1", b: "y2" },
+        entering: false,
+      }),
+    ).toEqual({ run: null, clearResult: false, resetHost: false });
+  });
+
+  it("runs again when either half of the pair differs from the last run", () => {
+    const lastRun = { a: "x1", b: "y2" };
+    for (const [a, b] of [
+      ["x1", "z3"],
+      ["z3", "y2"],
+      ["y2", "x1"],
+    ]) {
+      expect(
+        resolveCompareUrlChange({
+          a,
+          b,
+          pairWasInUrl: true,
+          lastRun,
+          entering: false,
+        }).run,
+      ).toEqual({ a, b });
+    }
+  });
+
+  it("runs a lone ?b= on entry, as the scan against the one before it", () => {
+    expect(
+      resolveCompareUrlChange({
+        a: null,
+        b: "y2",
+        pairWasInUrl: false,
+        lastRun: null,
+        entering: true,
+      }),
+    ).toEqual({
+      run: { a: null, b: "y2" },
+      clearResult: false,
+      resetHost: false,
+    });
+  });
+
+  it("does not run a lone ?b= written by the picker after entry", () => {
+    // Deselecting the first scan writes exactly this URL.
+    expect(
+      resolveCompareUrlChange({
+        a: null,
+        b: "y2",
+        pairWasInUrl: true,
+        lastRun: null,
+        entering: false,
+      }).run,
+    ).toBeNull();
+  });
+
+  it("does not run a lone ?b= twice", () => {
+    expect(
+      resolveCompareUrlChange({
+        a: null,
+        b: "y2",
+        pairWasInUrl: false,
+        lastRun: { a: null, b: "y2" },
+        entering: true,
+      }).run,
+    ).toBeNull();
   });
 
   it("walks the failed deep link back to a usable page", () => {
@@ -125,12 +236,16 @@ describe("resolveCompareUrlChange", () => {
       a: "gone",
       b: "kept",
       pairWasInUrl: false,
+      lastRun: null,
+      entering: false,
     });
     expect(first.run).toEqual({ a: "gone", b: "kept" });
     const second = resolveCompareUrlChange({
       a: null,
       b: null,
       pairWasInUrl: true,
+      lastRun: null,
+      entering: false,
     });
     expect(second.clearResult).toBe(true);
     expect(second.resetHost).toBe(true);
@@ -157,7 +272,7 @@ describe("app/compare/page.tsx wiring", () => {
       /change\.resetHost[\s\S]{0,40}setSelectedHost\(null\)/,
     );
     expect(page).toMatch(
-      /change\.clearResult[\s\S]{0,200}setCompareError\(null\)/,
+      /change\.clearResult[\s\S]{0,600}setCompareError\(null\)/,
     );
   });
 
@@ -170,6 +285,25 @@ describe("app/compare/page.tsx wiring", () => {
     expect(hostWrite).toBeGreaterThan(lastUrlWrite);
     // And only the once: a second, earlier call is the order this guards.
     expect(fn.match(/setSelectedHost\(host\)/g)).toHaveLength(1);
+  });
+
+  it("lets the URL write run the diff, never a second explicit call after it", () => {
+    const body = page.slice(page.indexOf("function handleSelectHost"));
+    const fn = body.slice(0, body.indexOf("function handleChangeHost"));
+    expect(fn).toContain("setQueryParams({ a: older.id, b: newer.id })");
+    expect(fn).not.toMatch(/runCompare\(/);
+  });
+
+  it("applies a response only while it is the newest request", () => {
+    expect(page).toContain("const ticket = ++requestRef.current");
+    // Both the answer and the failure path check it, or a slow error from a
+    // pair the reader left would still land.
+    expect(page.match(/ticket !== requestRef\.current/g)).toHaveLength(2);
+  });
+
+  it("builds the host list from the server, not from the first history page", () => {
+    expect(page).toContain("?hosts=1");
+    expect(page).not.toContain("API.HISTORY");
   });
 
   it("gives the host heading the panel-heading tier", () => {

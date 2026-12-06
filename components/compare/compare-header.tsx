@@ -8,6 +8,7 @@ import {
   getRelativeTime,
 } from "./compare-types";
 import { UrlDisplay } from "./compare-url-display";
+import { plural } from "@/lib/ui/plural";
 
 interface CompareHeaderProps {
   result: DiffResult;
@@ -29,7 +30,9 @@ function ScanColumn({ tag, scan }: { tag: string; scan: DiffResult["scanA"] }) {
         <span className="text-2xl sm:text-3xl font-semibold tabular-nums">
           {scan.findings_count}
         </span>
-        <span className="text-sm text-muted-foreground">issues</span>
+        <span className="text-sm text-muted-foreground">
+          {plural(scan.findings_count, "finding")}
+        </span>
       </p>
       <p className="text-xs text-muted-foreground mt-2">
         {formatDate(scan.scanned_at)} at {formatTime(scan.scanned_at)}

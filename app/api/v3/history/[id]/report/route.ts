@@ -163,6 +163,19 @@ async function handleReport(
     }
   }
 
+  // A pending, running or failed row is stored with zero findings, so a CI job
+  // that polled too early got a green SARIF with nothing in it. After the
+  // access check, so a scan the caller cannot read still answers 404.
+  if (scan.status != null && scan.status !== "completed") {
+    return ApiResponse.fail({
+      code: "CONFLICT",
+      message: `That scan did not finish (status: ${scan.status}). Export it once it has completed.`,
+      status: 409,
+      details: { scanStatus: scan.status },
+      request,
+    });
+  }
+
   // Owner sees their cross-rescan remediation status and their own
   // false-positive verdicts on each finding; a team-read viewer sees the
   // stored findings as-is, since triage is private to the person who did it.

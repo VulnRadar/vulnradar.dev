@@ -3,9 +3,26 @@ import { getSession } from "@/lib/auth";
 import pool from "@/lib/database/db";
 import { ERROR_MESSAGES } from "@/lib/config/constants";
 import { withErrorHandling } from "@/lib/api/api-utils";
-import { diffFindingsByKey } from "@/lib/scanner/finding-diff";
 import { scanNumericId } from "@/lib/history/resolve-scan";
+import { diffScans, parseStoredFindings } from "@/lib/history/compare-diff";
+import {
+  COMPARE_HOST_ROW_LIMIT,
+  COMPARE_SCAN_ROWS_SQL,
+  PREVIOUS_COMPLETED_SCAN_SQL,
+  groupCompareHosts,
+  previousScanParams,
+  type CompareScanRow,
+} from "@/lib/history/compare-queries";
 
+/**
+ * GET /api/v3/compare?a=<scan>&b=<scan>      diff two of the caller's scans
+ * GET /api/v3/compare?b=<scan>               a defaults to the scan before b
+ * GET /api/v3/compare?hosts=1                the hosts the picker offers
+ *
+ * Only COMPLETED scans diff. A pending, running or failed row is stored with
+ * zero findings, and diffing it read as "everything was fixed" (and, one route
+ * over, exported as a clean SARIF).
+ */
 export const GET = withErrorHandling(async (request: NextRequest) => {
   const session = await getSession();
   if (!session)
@@ -14,14 +31,51 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
       { status: 401 },
     );
 
-  const scanAId = request.nextUrl.searchParams.get("a");
-  const scanBId = request.nextUrl.searchParams.get("b");
+  if (request.nextUrl.searchParams.has("hosts")) {
+    const rows = await pool.query<CompareScanRow>(COMPARE_SCAN_ROWS_SQL, [
+      session.userId,
+      COMPARE_HOST_ROW_LIMIT,
+    ]);
+    return NextResponse.json({ hosts: groupCompareHosts(rows.rows) });
+  }
 
-  if (!scanAId || !scanBId) {
+  const scanBId = request.nextUrl.searchParams.get("b");
+  let scanAId = request.nextUrl.searchParams.get("a");
+
+  if (!scanBId || (!scanAId && request.nextUrl.searchParams.has("a"))) {
     return NextResponse.json(
       { error: "Both scan IDs (a and b) are required" },
       { status: 400 },
     );
+  }
+
+  if (!scanAId) {
+    // ?b= alone: b is the scan being looked at, a is whatever came before it.
+    const viewed = await pool.query(
+      `SELECT id, url, scanned_at FROM scan_history
+       WHERE user_id = $1 AND (public_id = $2 OR ($3::bigint IS NOT NULL AND id = $3))
+       LIMIT 1`,
+      [session.userId, scanBId, scanNumericId(scanBId)],
+    );
+    if (viewed.rows.length === 0) {
+      return NextResponse.json(
+        { error: "One or both scans not found" },
+        { status: 404 },
+      );
+    }
+    const previous = await pool.query(
+      PREVIOUS_COMPLETED_SCAN_SQL,
+      previousScanParams(session.userId, viewed.rows[0]),
+    );
+    if (previous.rows.length === 0) {
+      return NextResponse.json(
+        {
+          error: "There is no earlier finished scan of this URL to compare to",
+        },
+        { status: 404 },
+      );
+    }
+    scanAId = String(previous.rows[0].public_id ?? previous.rows[0].id);
   }
 
   // The ids reaching this route are scan_history.public_id: the history list
@@ -35,7 +89,7 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
   // lib/history/resolve-scan.ts; this one was the last that did not.
   // The user_id gate is unchanged, so this was never a cross-tenant read.
   const result = await pool.query(
-    `SELECT id, public_id, url, summary, findings, findings_count, duration, scanned_at, source
+    `SELECT id, public_id, url, summary, findings, findings_count, duration, scanned_at, source, status
      FROM scan_history
      WHERE (public_id = $1 OR ($3::bigint IS NOT NULL AND id = $3)
          OR public_id = $2 OR ($4::bigint IS NOT NULL AND id = $4))
@@ -76,65 +130,35 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
 
   const [scanA, scanB] = result.rows;
 
-  // Compute diff: which findings are new, removed, or still present
-  const rawA =
-    typeof scanA.findings === "string"
-      ? JSON.parse(scanA.findings)
-      : scanA.findings;
-  const rawB =
-    typeof scanB.findings === "string"
-      ? JSON.parse(scanB.findings)
-      : scanB.findings;
-  const findingsA: { title: string; severity: string }[] = (rawA || []).map(
-    (f: { title: string; severity: string }) => ({
-      title: f.title,
-      severity: f.severity,
-    }),
-  );
-  const findingsB: { title: string; severity: string }[] = (rawB || []).map(
-    (f: { title: string; severity: string }) => ({
-      title: f.title,
-      severity: f.severity,
-    }),
+  // After the not-found checks, so a scan that is not the caller's still
+  // answers 404 and never reveals what state it is in.
+  if (scanA.status !== "completed" || scanB.status !== "completed") {
+    return NextResponse.json(
+      {
+        error: "That scan did not finish",
+        status: result.rows.find((r) => r.status !== "completed")?.status,
+      },
+      { status: 409 },
+    );
+  }
+
+  const diff = diffScans(
+    { findings: parseStoredFindings(scanA.findings), url: scanA.url },
+    { findings: parseStoredFindings(scanB.findings), url: scanB.url },
   );
 
-  // Keyed by title: this route only ever has {title, severity} once a
-  // stored scan's findings are stripped down for the response (see the
-  // .map() above), not the full Vulnerability with its stable `id`. See
-  // lib/scanner/finding-diff.ts for why the regression-alert check (which
-  // does have `id`) keys on that instead.
-  const { added, removed, unchanged } = diffFindingsByKey(
-    findingsA,
-    findingsB,
-    (f) => f.title,
-  );
+  const brief = (scan: typeof scanA) => ({
+    id: scan.id,
+    url: scan.url,
+    summary: scan.summary,
+    findings_count: scan.findings_count,
+    scanned_at: scan.scanned_at,
+    source: scan.source,
+  });
 
   return NextResponse.json({
-    scanA: {
-      id: scanA.id,
-      url: scanA.url,
-      summary: scanA.summary,
-      findings_count: scanA.findings_count,
-      scanned_at: scanA.scanned_at,
-      source: scanA.source,
-    },
-    scanB: {
-      id: scanB.id,
-      url: scanB.url,
-      summary: scanB.summary,
-      findings_count: scanB.findings_count,
-      scanned_at: scanB.scanned_at,
-      source: scanB.source,
-    },
-    diff: {
-      added,
-      removed,
-      unchanged,
-      summary: {
-        added: added.length,
-        removed: removed.length,
-        unchanged: unchanged.length,
-      },
-    },
+    scanA: brief(scanA),
+    scanB: brief(scanB),
+    diff,
   });
 });

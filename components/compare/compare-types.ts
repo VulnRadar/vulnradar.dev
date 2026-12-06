@@ -10,9 +10,16 @@ export interface ScanOption {
   findings_count: number;
   scanned_at: string;
   source?: string;
+  /** scan_history.status. Only 'completed' can be diffed. */
+  status?: string;
+  /** Finished, but an area never ran, so its absence is not "fixed". */
+  incomplete?: boolean;
 }
 
-/** A host with 2+ scans on record, the only hosts a diff can be run against. */
+/**
+ * A host with 2+ scans that can be diffed. `scans` also carries its failed,
+ * running and incomplete scans, which the picker shows as unavailable.
+ */
 export interface HostGroup {
   host: string;
   scans: ScanOption[];
@@ -25,7 +32,14 @@ export interface DiffResult {
     added: { title: string; severity: string }[];
     removed: { title: string; severity: string }[];
     unchanged: { title: string; severity: string }[];
-    summary: { added: number; removed: number; unchanged: number };
+    /** Same finding in both scans at a different severity. */
+    changed: { title: string; severity: string; previousSeverity: string }[];
+    summary: {
+      added: number;
+      removed: number;
+      unchanged: number;
+      changed: number;
+    };
   };
 }
 

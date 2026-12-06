@@ -6,12 +6,14 @@ interface CompareSummaryStatsProps {
   added: number;
   removed: number;
   unchanged: number;
+  changed?: number;
 }
 
 export function CompareSummaryStats({
   added,
   removed,
   unchanged,
+  changed = 0,
 }: CompareSummaryStatsProps) {
   const cells: {
     value: number;
@@ -34,6 +36,19 @@ export function CompareSummaryStats({
       tone: "text-[hsl(var(--success))]",
       surface: "bg-[hsl(var(--success))]/5",
     },
+    // Only when something changed: most comparisons have none, and an empty
+    // fourth cell would narrow the three that matter.
+    ...(changed > 0
+      ? [
+          {
+            value: changed,
+            label: "Severity changed",
+            active: true,
+            tone: "text-foreground",
+            surface: "bg-muted/30",
+          },
+        ]
+      : []),
     {
       value: unchanged,
       label: "Unchanged",

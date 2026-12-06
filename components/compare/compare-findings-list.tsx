@@ -8,15 +8,17 @@ interface CompareFindingsListProps {
   diff: DiffResult["diff"];
 }
 
-type Variant = "added" | "removed" | "unchanged";
+type Variant = "added" | "removed" | "unchanged" | "changed";
 
 function FindingRow({
   title,
   severity,
   variant,
+  previousSeverity,
 }: {
   title: string;
   severity: string;
+  previousSeverity?: string;
   variant: Variant;
 }) {
   return (
@@ -51,7 +53,7 @@ function FindingRow({
             : "text-muted-foreground",
         )}
       >
-        {severity}
+        {previousSeverity ? `${previousSeverity} to ${severity}` : severity}
       </span>
     </li>
   );
@@ -71,7 +73,7 @@ function Group({
   count: number;
   tone: string;
   variant: Variant;
-  items: { title: string; severity: string }[];
+  items: { title: string; severity: string; previousSeverity?: string }[];
   scroll?: boolean;
 }) {
   return (
@@ -94,6 +96,7 @@ function Group({
             key={`${f.title}-${i}`}
             title={f.title}
             severity={f.severity}
+            previousSeverity={f.previousSeverity}
             variant={variant}
           />
         ))}
@@ -103,7 +106,10 @@ function Group({
 }
 
 export function CompareFindingsList({ diff }: CompareFindingsListProps) {
-  const allClean = diff.added.length === 0 && diff.removed.length === 0;
+  const allClean =
+    diff.added.length === 0 &&
+    diff.removed.length === 0 &&
+    diff.changed.length === 0;
 
   return (
     <div className="flex flex-col gap-4">
@@ -136,6 +142,17 @@ export function CompareFindingsList({ diff }: CompareFindingsListProps) {
           tone="text-[hsl(var(--success))]"
           variant="removed"
           items={diff.removed}
+        />
+      )}
+
+      {diff.changed.length > 0 && (
+        <Group
+          heading="Severity changed"
+          note="present in both scans, rated differently"
+          count={diff.changed.length}
+          tone="text-foreground"
+          variant="changed"
+          items={diff.changed}
         />
       )}
 

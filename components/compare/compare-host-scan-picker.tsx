@@ -3,6 +3,8 @@
 import { Check } from "lucide-react";
 import { cn } from "@/lib/ui/utils";
 import { focus } from "@/lib/ui/animations";
+import { pluralize } from "@/lib/ui/plural";
+import { isComparable } from "@/lib/history/compare-eligibility";
 import {
   type ScanOption,
   formatDate,
@@ -16,6 +18,20 @@ interface CompareHostScanPickerProps {
   selectedA: string | null;
   selectedB: string | null;
   onToggle: (id: string) => void;
+}
+
+/**
+ * Why a scan cannot be picked, or null when it can. A failed or running scan
+ * is stored with zero findings, and a scan with an area that never ran has
+ * fewer than it should, so diffing either one reports fixes that never
+ * happened.
+ */
+export function unavailableReason(scan: ScanOption): string | null {
+  if (isComparable(scan)) return null;
+  if (scan.status === "completed") return "Some checks did not run";
+  if (scan.status === "failed") return "Scan failed";
+  if (scan.status === "cancelled") return "Scan cancelled";
+  return "Scan did not finish";
 }
 
 /**
@@ -56,6 +72,7 @@ export function CompareHostScanPicker({
                 : "against"
               : null;
           const path = parseUrl(scan.url).path;
+          const unavailable = unavailableReason(scan);
 
           return (
             <li key={scan.id}>
@@ -63,12 +80,15 @@ export function CompareHostScanPicker({
                 type="button"
                 onClick={() => onToggle(scan.id)}
                 aria-pressed={isSelected}
+                disabled={unavailable !== null}
                 className={cn(
-                  "flex items-center gap-3 px-4 py-3 text-left w-full border-l-2 transition-colors",
+                  "flex items-center gap-3 px-4 py-3 text-left w-full border-l-2 transition-colors disabled:cursor-not-allowed disabled:opacity-60",
                   focus.ring,
                   isSelected
                     ? "bg-primary/5 border-l-primary"
-                    : "border-l-transparent hover:bg-muted/50",
+                    : unavailable === null
+                      ? "border-l-transparent hover:bg-muted/50"
+                      : "border-l-transparent",
                 )}
               >
                 <span className="flex-1 min-w-0">
@@ -83,20 +103,22 @@ export function CompareHostScanPicker({
                       </span>
                     )}
                   </span>
-                  <span className="flex items-center gap-2 mt-0.5 text-xs text-muted-foreground">
+                  <span className="flex items-center gap-x-3 gap-y-0.5 flex-wrap mt-0.5 text-xs text-muted-foreground">
                     <span>{getRelativeTime(scan.scanned_at)}</span>
-                    <span aria-hidden="true">·</span>
-                    <span
-                      className={cn(
-                        "font-medium tabular-nums",
-                        scan.findings_count === 0
-                          ? "text-[hsl(var(--success))]"
-                          : "text-foreground",
-                      )}
-                    >
-                      {scan.findings_count}{" "}
-                      {scan.findings_count === 1 ? "issue" : "issues"}
-                    </span>
+                    {unavailable ? (
+                      <span>{unavailable}</span>
+                    ) : (
+                      <span
+                        className={cn(
+                          "font-medium tabular-nums",
+                          scan.findings_count === 0
+                            ? "text-[hsl(var(--success))]"
+                            : "text-foreground",
+                        )}
+                      >
+                        {pluralize(scan.findings_count, "finding")}
+                      </span>
+                    )}
                   </span>
                 </span>
                 {tag && (

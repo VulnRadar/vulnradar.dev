@@ -48,6 +48,11 @@ export function CompareActionsMenu({ result }: CompareActionsMenuProps) {
     const rows = [
       ...result.diff.added.map((f) => ["Added", f.title, f.severity]),
       ...result.diff.removed.map((f) => ["Removed", f.title, f.severity]),
+      ...result.diff.changed.map((f) => [
+        `Severity changed (was ${f.previousSeverity})`,
+        f.title,
+        f.severity,
+      ]),
       ...result.diff.unchanged.map((f) => ["Unchanged", f.title, f.severity]),
     ].map((row) => row.map(escapeCsv));
     const csv = [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");

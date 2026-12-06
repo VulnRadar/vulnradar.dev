@@ -4,6 +4,7 @@ import { Globe, ChevronRight, AlertTriangle } from "lucide-react";
 import { cn } from "@/lib/ui/utils";
 import { pluralize } from "@/lib/ui/plural";
 import { focus } from "@/lib/ui/animations";
+import { isComparable } from "@/lib/history/compare-eligibility";
 import { Skeleton } from "@/components/ui/skeleton";
 import { tourAnchor } from "@/lib/tour/anchors";
 import { type HostGroup, getRelativeTime } from "./compare-types";
@@ -87,41 +88,43 @@ export function CompareHostPicker({
         </div>
       ) : (
         <ul className="flex flex-col max-h-[480px] overflow-y-auto divide-y divide-border/50">
-          {hosts.map(({ host, scans }) => (
-            <li key={host}>
-              <button
-                type="button"
-                onClick={() => onSelect(host)}
-                aria-label={`Compare scans for ${host}`}
-                // Every row, not just the first: the tour resolves an anchor
-                // to the first copy with a real box, and the row it lands on
-                // is whichever the host filter has left on screen. Its absence
-                // is also the signal the tour needs, since an account with
-                // nothing scanned twice renders this list empty and the step
-                // asking for a host to be clicked cannot be satisfied.
-                {...tourAnchor("compareHostRow")}
-                className={cn(
-                  "flex items-center gap-3 px-4 py-3.5 text-left w-full transition-colors hover:bg-muted/50",
-                  focus.ring,
-                )}
-              >
-                <span className="flex-1 min-w-0">
-                  <span className="font-mono text-sm font-medium truncate block">
-                    {host}
+          {hosts.map(({ host, scans: all }) => {
+            const scans = all.filter(isComparable);
+            return (
+              <li key={host}>
+                <button
+                  type="button"
+                  onClick={() => onSelect(host)}
+                  aria-label={`Compare scans for ${host}`}
+                  // Every row, not just the first: the tour resolves an anchor
+                  // to the first copy with a real box, and the row it lands on
+                  // is whichever the host filter has left on screen. Its absence
+                  // is also the signal the tour needs, since an account with
+                  // nothing scanned twice renders this list empty and the step
+                  // asking for a host to be clicked cannot be satisfied.
+                  {...tourAnchor("compareHostRow")}
+                  className={cn(
+                    "flex items-center gap-3 px-4 py-3.5 text-left w-full transition-colors hover:bg-muted/50",
+                    focus.ring,
+                  )}
+                >
+                  <span className="flex-1 min-w-0">
+                    <span className="font-mono text-sm font-medium truncate block">
+                      {host}
+                    </span>
+                    <span className="flex items-center gap-x-3 gap-y-0.5 flex-wrap mt-0.5 text-xs text-muted-foreground">
+                      <span>{pluralize(scans.length, "scan")}</span>
+                      <span>latest {getRelativeTime(scans[0].scanned_at)}</span>
+                    </span>
                   </span>
-                  <span className="flex items-center gap-2 mt-0.5 text-xs text-muted-foreground">
-                    <span>{pluralize(scans.length, "scan")}</span>
-                    <span aria-hidden="true">·</span>
-                    <span>latest {getRelativeTime(scans[0].scanned_at)}</span>
-                  </span>
-                </span>
-                <ChevronRight
-                  className="h-4 w-4 text-muted-foreground shrink-0"
-                  aria-hidden="true"
-                />
-              </button>
-            </li>
-          ))}
+                  <ChevronRight
+                    className="h-4 w-4 text-muted-foreground shrink-0"
+                    aria-hidden="true"
+                  />
+                </button>
+              </li>
+            );
+          })}
         </ul>
       )}
     </div>
