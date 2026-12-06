@@ -118,10 +118,14 @@ export function checkTables(route, { generated }, snapshot, allow = new Set()) {
 }
 
 function cell(text) {
-  return String(text)
-    .replace(/\s*\n\s*/g, " ")
-    .replace(/\|/g, "\\|")
-    .trim();
+  return (
+    String(text)
+      .replace(/\s*\n\s*/g, " ")
+      // Backslash first, so a cell ending in one cannot escape the pipe added after it.
+      .replace(/\\/g, "\\\\")
+      .replace(/\|/g, "\\|")
+      .trim()
+  );
 }
 
 export function renderTable(table, fallbackTitle) {
