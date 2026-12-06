@@ -6,8 +6,8 @@
  * history.replaceState so EVERY URL write in the app emits it, ours included.
  * The handler behind it used to reload the open scan on every one of those
  * events, which meant every control that writes a query param reloaded the
- * report. The findings list writes ?sev, ?cat, ?sort, ?group and ?q
- * (components/scanner/results-list.tsx) and pushes ?finding= when a finding is
+ * report. The findings list writes ?fq, ?fsev, ?fcat, ?fsort, ?fgroup and
+ * ?fnew (components/scanner/results-list.tsx) and pushes ?finding= when a finding is
  * opened, so toggling "Most severe first" ran setDetailLoading(true) plus
  * setScanDetail(null) and refetched: a fully loaded report blanked behind
  * HistoryDetailSkeleton, the list remounted (losing search focus and the
@@ -109,12 +109,10 @@ export function createScanParamTracker(): ScanParamTracker {
  * to one scan, so they are dropped when the URL moves to another scan or back
  * to the list: left behind, a search typed into one report filtered the next.
  *
- * ?q= and ?sort= are deliberately not here. Until the findings list moves to
- * its own fq, fsev, fcat, fsort and fgroup names it shares those two with this
- * page's list search and sort, and clearing them would erase the list's own
- * filters. The prefixed names are listed ahead of that change so this does not
- * need to be touched when it lands; sev, cat and group are the current names
- * of the three that do not collide.
+ * ?q= and ?sort= are deliberately not here: they are this page's own list
+ * search and sort, which the findings list used to share before it moved to
+ * its f-prefixed names. sev, cat and group are those older names, still
+ * cleared so a link written before the move does not leave them behind.
  */
 export const SCAN_SCOPED_PARAMS = [
   "finding",
@@ -123,6 +121,7 @@ export const SCAN_SCOPED_PARAMS = [
   "fcat",
   "fsort",
   "fgroup",
+  "fnew",
   "sev",
   "cat",
   "group",

@@ -215,7 +215,7 @@ export function clearQueryParams(opts: WriteOpts = {}): void {
  * app/**  and components/** are guarded against writing that initializer by
  * hand (tests/app/hydration-safety.test.ts); this file is where the last copy
  * of it lived, on /profile?tab=, /teams?team=, /repos?repo= and every scan
- * report opened with a ?sev=, ?cat= or ?q= filter already applied.
+ * report opened with a ?fsev=, ?fcat= or ?fq= filter already applied.
  */
 export function useQueryParam<T extends string = string>(
   name: string,

@@ -16,6 +16,7 @@ describe("scan-scoped params", () => {
         "fcat",
         "fsort",
         "fgroup",
+        "fnew",
         "sev",
         "cat",
         "group",
