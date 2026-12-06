@@ -48,12 +48,14 @@ const CI_SNIPPETS = [
   {
     id: "github",
     label: "GitHub Action",
-    code: `- uses: ${APP_REPO}/.github/actions/scan-gate@v${APP_VERSION}
-  with:
-    url: https://your-staging-url.com
-    api-key: \${{ secrets.${CI_SECRET_NAME} }}
-    max-critical: 0
-    max-high: 0`,
+    code: [
+      `- uses: ${APP_REPO}/.github/actions/scan-gate@v${APP_VERSION}`,
+      "  with:",
+      "    url: https://your-staging-url.com",
+      `    api-key: \${{ secrets.${CI_SECRET_NAME} }}`,
+      "    max-critical: 0",
+      "    max-high: 0",
+    ].join("\n"),
   },
   {
     id: "gitlab",
