@@ -15,8 +15,8 @@ const caller = vi.hoisted(() => ({
   current: null as null | { userId: number },
 }));
 
-vi.mock("@/lib/auth/auth", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/auth/auth")>()),
+vi.mock("@/lib/auth", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/auth")>()),
   getSession: async () => caller.current,
 }));
 vi.mock("server-only", () => ({}));
