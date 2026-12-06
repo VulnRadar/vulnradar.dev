@@ -1,0 +1,40 @@
+{
+  "resultsPerPage": 2,
+  "startIndex": 0,
+  "totalResults": 26,
+  "format": "NVD_CVE",
+  "version": "2.0",
+  "timestamp": "2026-12-06T04:14:29.216",
+  "vulnerabilities": [
+    {
+      "cve": {
+        "id": "CVE-2023-31250",
+        "vulnStatus": "Modified",
+        "metrics": {
+          "cvssMetricV31": [
+            {
+              "cvssData": {
+                "baseScore": 6.5
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "cve": {
+        "id": "CVE-2023-5256",
+        "vulnStatus": "Modified",
+        "metrics": {
+          "cvssMetricV31": [
+            {
+              "cvssData": {
+                "baseScore": 7.5
+              }
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

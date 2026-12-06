@@ -1,0 +1,54 @@
+{
+  "resultsPerPage": 2,
+  "startIndex": 0,
+  "totalResults": 55,
+  "format": "NVD_CVE",
+  "version": "2.0",
+  "timestamp": "2026-12-06T04:13:38.685",
+  "vulnerabilities": [
+    {
+      "cve": {
+        "id": "CVE-2019-11832",
+        "vulnStatus": "Modified",
+        "metrics": {
+          "cvssMetricV30": [
+            {
+              "cvssData": {
+                "baseScore": 7.5
+              }
+            }
+          ],
+          "cvssMetricV2": [
+            {
+              "cvssData": {
+                "baseScore": 9.3
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "cve": {
+        "id": "CVE-2019-12747",
+        "vulnStatus": "Modified",
+        "metrics": {
+          "cvssMetricV31": [
+            {
+              "cvssData": {
+                "baseScore": 8.8
+              }
+            }
+          ],
+          "cvssMetricV2": [
+            {
+              "cvssData": {
+                "baseScore": 6.5
+              }
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
