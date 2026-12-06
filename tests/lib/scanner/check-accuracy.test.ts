@@ -176,14 +176,14 @@ describe("aggregateCheckAccuracy", () => {
       rows: [
         ...Array.from({ length: 53 }, (_, i) =>
           row(
-            `cookie-no-csrf-token--p${i}`,
+            `page-form-missing-csrf-token--p${i}`,
             `https://moodle.example.test/page/${i}`,
             "false_positive",
             { source: "ai", users: [900 + (i % 4)] },
           ),
         ),
         row(
-          "cookie-no-csrf-token--a",
+          "page-form-missing-csrf-token--a",
           "https://www.moodle.example.test/",
           "false_positive",
           {
@@ -195,7 +195,7 @@ describe("aggregateCheckAccuracy", () => {
       ],
     });
 
-    const entry = (await aggregateCheckAccuracy()).get("cookie-no-csrf-token");
+    const entry = (await aggregateCheckAccuracy()).get("page-form-missing-csrf-token");
 
     expect(entry).toMatchObject({
       distinctHosts: 1,
@@ -212,18 +212,18 @@ describe("aggregateCheckAccuracy", () => {
         ...["a", "b", "c"].flatMap((host, h) =>
           [0, 1, 2, 3].map((page) =>
             row(
-              `cookie-no-csrf-token--${host}${page}`,
+              `page-form-missing-csrf-token--${host}${page}`,
               `https://${host}.example.test/p${page}`,
               "false_positive",
               { users: [10 + h] },
             ),
           ),
         ),
-        ...hostsOf("cookie-no-csrf-token", "confirmed", 2, "human", "ok"),
+        ...hostsOf("page-form-missing-csrf-token", "confirmed", 2, "human", "ok"),
       ],
     });
 
-    const entry = (await aggregateCheckAccuracy()).get("cookie-no-csrf-token")!;
+    const entry = (await aggregateCheckAccuracy()).get("page-form-missing-csrf-token")!;
 
     expect(entry).toMatchObject({
       fpHosts: 3,
