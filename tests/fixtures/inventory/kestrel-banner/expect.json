@@ -1,0 +1,12 @@
+{
+  "kind": "synthetic",
+  "capturedAt": "2026-12-05",
+  "url": "https://example.test/",
+  "must": [
+    {
+      "name": "Kestrel",
+      "minConfidence": 95
+    }
+  ],
+  "mustNot": []
+}

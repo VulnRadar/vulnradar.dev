@@ -1,0 +1,18 @@
+{
+  "kind": "synthetic",
+  "capturedAt": "2026-12-05",
+  "url": "https://example.test/",
+  "must": [
+    {
+      "name": "Gunicorn",
+      "minConfidence": 95,
+      "version": "20.1.0",
+      "versionKind": "exact"
+    },
+    {
+      "name": "Python",
+      "minConfidence": 90
+    }
+  ],
+  "mustNot": ["Django"]
+}

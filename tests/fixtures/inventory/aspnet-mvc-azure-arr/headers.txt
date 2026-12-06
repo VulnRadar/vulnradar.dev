@@ -1,0 +1,15 @@
+HTTP/1.1 200 OK
+Date: Sat, 31 Oct 2026 20:37:56 GMT
+Content-Type: text/html; charset=utf-8
+Content-Length: 25092
+Connection: keep-alive
+Cache-Control: private
+Set-Cookie: ARRAffinity=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx;Path=/;HttpOnly;Secure;Domain=example.test
+Set-Cookie: ARRAffinitySameSite=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx;Path=/;HttpOnly;SameSite=None;Secure;Domain=example.test
+Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
+X-AspNetMvc-Version: 5.3
+X-AspNet-Version: 4.0.30319
+X-Powered-By: ASP.NET
+x-azure-ref: 20261031T203755Z-17875568855m8b2qhC1DM17vv4000000064g0000000020ed
+X-Cache: CONFIG_NOCACHE
+Accept-Ranges: bytes

@@ -1,0 +1,20 @@
+{
+  "kind": "synthetic",
+  "capturedAt": "2026-12-05",
+  "url": "https://example.test/",
+  "must": [
+    {
+      "name": "Apache HTTP Server",
+      "minConfidence": 95,
+      "version": "2.4.6",
+      "versionKind": "exact"
+    },
+    {
+      "name": "OpenSSL",
+      "minConfidence": 95,
+      "version": "1.0.2k",
+      "versionKind": "exact"
+    }
+  ],
+  "mustNot": []
+}

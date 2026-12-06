@@ -1,0 +1,3 @@
+HTTP/1.1 200 OK
+Content-Type: text/html; charset=utf-8
+Set-Cookie: csrftoken=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx; expires=Sat, 04 Dec 2027 12:00:00 GMT; Max-Age=31449600; Path=/; SameSite=Lax

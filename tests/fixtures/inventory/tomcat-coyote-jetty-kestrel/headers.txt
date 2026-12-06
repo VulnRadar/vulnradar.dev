@@ -1,0 +1,5 @@
+HTTP/1.1 200 OK
+Content-Type: text/html; charset=utf-8
+Server: Apache-Coyote/1.1
+X-Powered-By: Servlet/3.0 JSP/2.2
+Set-Cookie: JSESSIONID=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx; Path=/; HttpOnly

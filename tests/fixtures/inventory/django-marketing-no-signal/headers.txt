@@ -1,0 +1,25 @@
+HTTP/1.1 200 OK
+Connection: keep-alive
+Content-Length: 20615
+Server: nginx
+Content-Type: text/html; charset=utf-8
+Content-Language: en
+X-Frame-Options: SAMEORIGIN
+X-Content-Type-Options: nosniff
+Referrer-Policy: same-origin
+Cross-Origin-Opener-Policy: same-origin
+Expires: Sat, 31 Oct 2026 20:38:00 GMT
+Cache-Control: max-age=300
+Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
+Permissions-Policy: interest-cohort=()
+X-XSS-Protection: 1; mode=block
+Access-Control-Allow-Origin: https://code.example.test
+Via: 1.1 varnish, 1.1 varnish
+Accept-Ranges: bytes
+Age: 269
+Date: Sat, 31 Oct 2026 20:37:29 GMT
+X-Served-By: cache-fra-eddf8230069-FRA, cache-mci680065-MCI
+X-Cache: HIT, MISS
+X-Cache-Hits: 45, 0
+X-Timer: S1793479049.945292,VS0,VE203
+Vary: Accept-Language, Accept-Encoding

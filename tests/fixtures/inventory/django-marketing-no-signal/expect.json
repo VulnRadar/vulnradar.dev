@@ -1,0 +1,7 @@
+{
+  "kind": "real",
+  "capturedAt": "2026-10-31",
+  "url": "https://example.test/",
+  "must": [{ "name": "nginx", "minConfidence": 95 }],
+  "mustNot": ["Django", "Python", "Laravel"]
+}

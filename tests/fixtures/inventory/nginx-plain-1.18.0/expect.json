@@ -1,0 +1,14 @@
+{
+  "kind": "synthetic",
+  "capturedAt": "2026-12-05",
+  "url": "https://example.test/",
+  "must": [
+    {
+      "name": "nginx",
+      "minConfidence": 95,
+      "version": "1.18.0",
+      "versionKind": "exact"
+    }
+  ],
+  "mustNot": ["Apache HTTP Server", "OpenResty"]
+}
