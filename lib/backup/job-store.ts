@@ -11,9 +11,12 @@
  * (the actual backup file on disk) survives the restart fine and is
  * discoverable independently -- see listBackupFiles in
  * app/api/v3/admin/backup/route.ts.
+ *
+ * The bookkeeping (single flight, capped log, capped history) is the shared
+ * registry in lib/jobs/job-registry.ts.
  */
 
-import { randomUUID } from "node:crypto";
+import { createJobRegistry } from "@/lib/jobs/job-registry";
 
 export type BackupJobStatus = "running" | "success" | "failed";
 
@@ -30,86 +33,45 @@ export interface BackupJob {
   startedByUserId: number | null;
 }
 
-const MAX_LOG_LINES = 2000;
-const MAX_COMPLETED_JOBS = 20;
-
-const jobs = new Map<string, BackupJob>();
-let activeJobId: string | null = null;
+const registry = createJobRegistry<BackupJob>("vulnradar.backup.jobs", {
+  maxLogLines: 2000,
+  maxCompletedJobs: 20,
+  finishedStatuses: ["success", "failed"],
+});
 
 export function getActiveJobId(): string | null {
-  return activeJobId;
+  return registry.getActiveJobId();
 }
 
 /** Test-only: clears all jobs and the active-job pointer between tests.
  *  No application code path calls this. */
 export function __resetForTests(): void {
-  jobs.clear();
-  activeJobId = null;
-}
-
-function pruneCompletedJobs(): void {
-  const completed = [...jobs.values()]
-    .filter((j) => j.status === "success" || j.status === "failed")
-    .sort((a, b) => a.startedAt.localeCompare(b.startedAt));
-  while (completed.length > MAX_COMPLETED_JOBS) {
-    const oldest = completed.shift();
-    if (oldest) jobs.delete(oldest.id);
-  }
+  registry.reset();
 }
 
 /**
  * Creates and reserves the active job slot, or refuses (returns null) if
- * one is already active. Same single-flight guarantee as the updater's
- * createJob (see that file's comment): this check-and-set is a single
- * synchronous operation with no `await` in between, so two concurrent
- * POST /api/v3/admin/backup requests can't both reserve the slot and
- * both end up spawning a pg_dump against the same database.
+ * one is already active, so two concurrent POST /api/v3/admin/backup
+ * requests can't both reserve the slot and both end up spawning a pg_dump
+ * against the same database.
  */
 export function createJob(startedByUserId: number | null): BackupJob | null {
-  if (activeJobId !== null) return null;
-  const job: BackupJob = {
-    id: randomUUID(),
-    status: "running",
-    log: [],
-    error: null,
-    startedAt: new Date().toISOString(),
-    finishedAt: null,
-    startedByUserId,
-  };
-  jobs.set(job.id, job);
-  activeJobId = job.id;
-  pruneCompletedJobs();
-  return job;
+  return registry.create({ status: "running", startedByUserId });
 }
 
 export function getJob(id: string): BackupJob | undefined {
-  return jobs.get(id);
+  return registry.get(id);
 }
 
 /** Most recently started job, active or finished -- used by GET to report
  *  "the latest backup's status" without the caller needing to know a
- *  job id. Ties (identical startedAt) resolve to whichever was inserted
- *  later, since only one job can be active at a time in practice. */
+ *  job id. */
 export function getLatestJob(): BackupJob | undefined {
-  let latest: BackupJob | undefined;
-  for (const job of jobs.values()) {
-    if (!latest || job.startedAt >= latest.startedAt) {
-      latest = job;
-    }
-  }
-  return latest;
+  return registry.latest();
 }
 
 export function appendLog(id: string, line: string): void {
-  const job = jobs.get(id);
-  if (!job) return;
-  for (const l of line.split(/\r?\n/)) {
-    if (l.length === 0) continue;
-    job.log.push(l);
-  }
-  if (job.log.length > MAX_LOG_LINES) {
-    job.log.splice(0, job.log.length - MAX_LOG_LINES);
-  }
+  registry.appendLog(id, line);
 }
 
 export function finishJob(
@@ -117,11 +79,5 @@ export function finishJob(
   status: "success" | "failed",
   error?: string,
 ): void {
-  const job = jobs.get(id);
-  if (!job) return;
-  job.status = status;
-  job.error = error ?? null;
-  job.finishedAt = new Date().toISOString();
-  if (activeJobId === id) activeJobId = null;
-  pruneCompletedJobs();
+  registry.finish(id, status, error);
 }

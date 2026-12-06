@@ -12,9 +12,12 @@
  * cancellation registry (lib/scanner/scan-jobs.ts) paired with a durable
  * DB row for the parts that make sense to keep -- updater jobs have no
  * durable part worth keeping.
+ *
+ * The bookkeeping (single flight, capped log, capped history) is the shared
+ * registry in lib/jobs/job-registry.ts.
  */
 
-import { randomUUID } from "node:crypto";
+import { createJobRegistry } from "@/lib/jobs/job-registry";
 
 export type UpdaterJobStatus =
   | "pending"
@@ -48,86 +51,53 @@ export interface UpdaterJob {
   startedByUserId: number;
 }
 
-const MAX_LOG_LINES = 4000;
-const MAX_COMPLETED_JOBS = 20;
-
-const jobs = new Map<string, UpdaterJob>();
-let activeJobId: string | null = null;
+const registry = createJobRegistry<UpdaterJob>("vulnradar.updater.jobs", {
+  maxLogLines: 4000,
+  maxCompletedJobs: 20,
+  finishedStatuses: ["completed", "failed"],
+});
 
 export function getActiveJobId(): string | null {
-  return activeJobId;
+  return registry.getActiveJobId();
 }
 
 /** Test-only: clears all jobs and the active-job pointer between tests.
  *  No application code path calls this. */
 export function __resetForTests(): void {
-  jobs.clear();
-  activeJobId = null;
-}
-
-function pruneCompletedJobs(): void {
-  const completed = [...jobs.values()]
-    .filter((j) => j.status === "completed" || j.status === "failed")
-    .sort((a, b) => a.startedAt.localeCompare(b.startedAt));
-  while (completed.length > MAX_COMPLETED_JOBS) {
-    const oldest = completed.shift();
-    if (oldest) jobs.delete(oldest.id);
-  }
+  registry.reset();
 }
 
 /**
  * Creates and reserves the active job slot, or refuses (returns null) if
- * one is already active. This check-and-set MUST stay a single
- * synchronous operation with no `await` in between -- that's what makes
- * it safe against two concurrent POST /apply requests each racing through
- * their own async gauntlet (rate limit, body parse, password re-auth)
- * before reaching this call. The route's own `getActiveJobId()` check
- * earlier is only a fast-path optimization to skip that work when a job
- * is already obviously running; this is the real, race-proof gate that
- * prevents two `runUpdateJob` calls from ever running concurrently
- * against the same app directory.
+ * one is already active. This is the real, race-proof gate that prevents
+ * two `runUpdateJob` calls from ever running concurrently against the same
+ * app directory; the route's own `getActiveJobId()` check earlier is only a
+ * fast path that skips the rate limit, body parse and password re-auth when
+ * a job is already obviously running.
  */
 export function createJob(
   targetVersion: string,
   startedByUserId: number,
 ): UpdaterJob | null {
-  if (activeJobId !== null) return null;
-  const job: UpdaterJob = {
-    id: randomUUID(),
+  return registry.create({
     targetVersion,
     status: "pending",
     steps: [],
-    log: [],
-    error: null,
     cosignVerified: null,
-    startedAt: new Date().toISOString(),
-    finishedAt: null,
     startedByUserId,
-  };
-  jobs.set(job.id, job);
-  activeJobId = job.id;
-  pruneCompletedJobs();
-  return job;
+  });
 }
 
 export function getJob(id: string): UpdaterJob | undefined {
-  return jobs.get(id);
+  return registry.get(id);
 }
 
 export function appendLog(id: string, line: string): void {
-  const job = jobs.get(id);
-  if (!job) return;
-  for (const l of line.split(/\r?\n/)) {
-    if (l.length === 0) continue;
-    job.log.push(l);
-  }
-  if (job.log.length > MAX_LOG_LINES) {
-    job.log.splice(0, job.log.length - MAX_LOG_LINES);
-  }
+  registry.appendLog(id, line);
 }
 
 export function setStatus(id: string, status: UpdaterJobStatus): void {
-  const job = jobs.get(id);
+  const job = registry.get(id);
   if (!job) return;
   job.status = status;
 }
@@ -139,7 +109,7 @@ export function setStep(
   status: UpdaterStepStatus,
   detail?: string,
 ): void {
-  const job = jobs.get(id);
+  const job = registry.get(id);
   if (!job) return;
   const existing = job.steps.find((s) => s.name === name);
   if (existing) {
@@ -154,7 +124,7 @@ export function setCosignResult(
   id: string,
   result: "verified" | "skipped" | "failed",
 ): void {
-  const job = jobs.get(id);
+  const job = registry.get(id);
   if (!job) return;
   job.cosignVerified = result;
 }
@@ -164,11 +134,5 @@ export function finishJob(
   status: "completed" | "failed",
   error?: string,
 ): void {
-  const job = jobs.get(id);
-  if (!job) return;
-  job.status = status;
-  job.error = error ?? null;
-  job.finishedAt = new Date().toISOString();
-  if (activeJobId === id) activeJobId = null;
-  pruneCompletedJobs();
+  registry.finish(id, status, error);
 }
