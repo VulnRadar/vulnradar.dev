@@ -3,8 +3,6 @@
   "product": "Produkt",
   "resources": "Ressourcen",
   "legal": "Rechtliches",
-  "company": "Unternehmen",
-  "builtWith": "Gebaut mit",
   "support": "{app} unterstützen",
   "copyright": "© {year} {app}. Nur für autorisierte Sicherheitstests.",
   "hostedBy": "Gehostet von <link>{provider}</link>",
@@ -29,5 +27,9 @@
   "acceptableUse": "Nutzungsrichtlinie",
   "disclaimer": "Haftungsausschluss",
   "dmca": "DMCA-Richtlinie",
-  "accessibility": "Barrierefreiheit"
+  "accessibility": "Barrierefreiheit",
+  "gdpr": "DSGVO / Datenanfrage",
+  "navLabel": "Navigation im Seitenfuß",
+  "contactUs": "Kontakt aufnehmen",
+  "logoAlt": "{app}-Logo"
 }

@@ -2,5 +2,9 @@
   "label": "Sprache",
   "description": "Die Sprache, in der dieses Konto die Website, seine E-Mails und die KI-Antworten liest.",
   "changed": "Sprache aktualisiert",
-  "select": "Sprache wählen"
+  "select": "Sprache wählen",
+  "appliesEverywhere": "Gilt überall: auf der Website, in den E-Mails, die wir dir senden, und in den Antworten des KI-Assistenten. Die Einstellung folgt deinem Konto in jeden Browser, in dem du dich anmeldest.",
+  "help": "Deine Sprache fehlt oder eine Übersetzung klingt falsch? Die Texte liegen in <repo>lib/i18n/messages</repo>: Jede Sprache ist ein Ordner, eine neue ist eine Kopie des Ordners <code>en</code>, und alles Unübersetzte fällt auf Englisch zurück, statt etwas zu zerbrechen. Schick einen Pull Request oder <contact>sag uns Bescheid</contact>, dann korrigieren wir es.",
+  "saveFailedTitle": "Die Sprache konnte nicht geändert werden",
+  "saveFailed": "Die Sprache konnte nicht gespeichert werden."
 }

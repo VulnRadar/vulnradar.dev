@@ -20,5 +20,10 @@
   "changelog": "変更履歴",
   "contact": "お問い合わせ",
   "dashboard": "ダッシュボード",
-  "startFree": "無料で始める"
+  "startFree": "無料で始める",
+  "main": "メイン",
+  "mobile": "モバイル",
+  "closeMenu": "メニューを閉じる",
+  "admin": "管理",
+  "logoAlt": "{app} のロゴ"
 }

@@ -7,125 +7,161 @@
  * tests/lib/i18n/catalog.test.ts fails while this file is out of date.
  */
 import deCommon from "./de/common.json";
+import deCookie from "./de/cookie.json";
 import deDashboard from "./de/dashboard.json";
 import deEmail from "./de/email.json";
 import deFooter from "./de/footer.json";
 import deLanguage from "./de/language.json";
 import deLegal from "./de/legal.json";
 import deNav from "./de/nav.json";
+import deOffline from "./de/offline.json";
 import deResult from "./de/result.json";
 import deScan from "./de/scan.json";
+import deTheme from "./de/theme.json";
 import enCommon from "./en/common.json";
+import enCookie from "./en/cookie.json";
 import enDashboard from "./en/dashboard.json";
 import enEmail from "./en/email.json";
 import enFooter from "./en/footer.json";
 import enLanguage from "./en/language.json";
 import enLegal from "./en/legal.json";
 import enNav from "./en/nav.json";
+import enOffline from "./en/offline.json";
 import enResult from "./en/result.json";
 import enScan from "./en/scan.json";
+import enTheme from "./en/theme.json";
 import esCommon from "./es/common.json";
+import esCookie from "./es/cookie.json";
 import esDashboard from "./es/dashboard.json";
 import esEmail from "./es/email.json";
 import esFooter from "./es/footer.json";
 import esLanguage from "./es/language.json";
 import esLegal from "./es/legal.json";
 import esNav from "./es/nav.json";
+import esOffline from "./es/offline.json";
 import esResult from "./es/result.json";
 import esScan from "./es/scan.json";
+import esTheme from "./es/theme.json";
 import frCommon from "./fr/common.json";
+import frCookie from "./fr/cookie.json";
 import frDashboard from "./fr/dashboard.json";
 import frEmail from "./fr/email.json";
 import frFooter from "./fr/footer.json";
 import frLanguage from "./fr/language.json";
 import frLegal from "./fr/legal.json";
 import frNav from "./fr/nav.json";
+import frOffline from "./fr/offline.json";
 import frResult from "./fr/result.json";
 import frScan from "./fr/scan.json";
+import frTheme from "./fr/theme.json";
 import jaCommon from "./ja/common.json";
+import jaCookie from "./ja/cookie.json";
 import jaDashboard from "./ja/dashboard.json";
 import jaEmail from "./ja/email.json";
 import jaFooter from "./ja/footer.json";
 import jaLanguage from "./ja/language.json";
 import jaLegal from "./ja/legal.json";
 import jaNav from "./ja/nav.json";
+import jaOffline from "./ja/offline.json";
 import jaResult from "./ja/result.json";
 import jaScan from "./ja/scan.json";
+import jaTheme from "./ja/theme.json";
 import ptBRCommon from "./pt-BR/common.json";
+import ptBRCookie from "./pt-BR/cookie.json";
 import ptBRDashboard from "./pt-BR/dashboard.json";
 import ptBREmail from "./pt-BR/email.json";
 import ptBRFooter from "./pt-BR/footer.json";
 import ptBRLanguage from "./pt-BR/language.json";
 import ptBRLegal from "./pt-BR/legal.json";
 import ptBRNav from "./pt-BR/nav.json";
+import ptBROffline from "./pt-BR/offline.json";
 import ptBRResult from "./pt-BR/result.json";
 import ptBRScan from "./pt-BR/scan.json";
+import ptBRTheme from "./pt-BR/theme.json";
 
 export const CATALOG = {
   de: {
     common: deCommon,
+    cookie: deCookie,
     dashboard: deDashboard,
     email: deEmail,
     footer: deFooter,
     language: deLanguage,
     legal: deLegal,
     nav: deNav,
+    offline: deOffline,
     result: deResult,
     scan: deScan,
+    theme: deTheme,
   },
   en: {
     common: enCommon,
+    cookie: enCookie,
     dashboard: enDashboard,
     email: enEmail,
     footer: enFooter,
     language: enLanguage,
     legal: enLegal,
     nav: enNav,
+    offline: enOffline,
     result: enResult,
     scan: enScan,
+    theme: enTheme,
   },
   es: {
     common: esCommon,
+    cookie: esCookie,
     dashboard: esDashboard,
     email: esEmail,
     footer: esFooter,
     language: esLanguage,
     legal: esLegal,
     nav: esNav,
+    offline: esOffline,
     result: esResult,
     scan: esScan,
+    theme: esTheme,
   },
   fr: {
     common: frCommon,
+    cookie: frCookie,
     dashboard: frDashboard,
     email: frEmail,
     footer: frFooter,
     language: frLanguage,
     legal: frLegal,
     nav: frNav,
+    offline: frOffline,
     result: frResult,
     scan: frScan,
+    theme: frTheme,
   },
   ja: {
     common: jaCommon,
+    cookie: jaCookie,
     dashboard: jaDashboard,
     email: jaEmail,
     footer: jaFooter,
     language: jaLanguage,
     legal: jaLegal,
     nav: jaNav,
+    offline: jaOffline,
     result: jaResult,
     scan: jaScan,
+    theme: jaTheme,
   },
   "pt-BR": {
     common: ptBRCommon,
+    cookie: ptBRCookie,
     dashboard: ptBRDashboard,
     email: ptBREmail,
     footer: ptBRFooter,
     language: ptBRLanguage,
     legal: ptBRLegal,
     nav: ptBRNav,
+    offline: ptBROffline,
     result: ptBRResult,
     scan: ptBRScan,
+    theme: ptBRTheme,
   },
 };

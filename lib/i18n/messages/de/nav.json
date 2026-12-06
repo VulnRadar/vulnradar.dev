@@ -20,5 +20,10 @@
   "changelog": "Änderungen",
   "contact": "Kontakt",
   "dashboard": "Übersicht",
-  "startFree": "Kostenlos starten"
+  "startFree": "Kostenlos starten",
+  "main": "Hauptnavigation",
+  "mobile": "Mobil",
+  "closeMenu": "Menü schließen",
+  "admin": "Admin",
+  "logoAlt": "{app}-Logo"
 }

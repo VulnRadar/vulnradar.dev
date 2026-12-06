@@ -20,5 +20,10 @@
   "changelog": "Changelog",
   "contact": "Contact",
   "dashboard": "Dashboard",
-  "startFree": "Start free"
+  "startFree": "Start free",
+  "main": "Main",
+  "mobile": "Mobile",
+  "closeMenu": "Close menu",
+  "admin": "Admin",
+  "logoAlt": "{app} logo"
 }

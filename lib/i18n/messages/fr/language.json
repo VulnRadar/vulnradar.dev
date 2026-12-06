@@ -2,5 +2,9 @@
   "label": "Langue",
   "description": "La langue dans laquelle ce compte lit le site, ses e-mails et les réponses de l'IA.",
   "changed": "Langue mise à jour",
-  "select": "Choisir une langue"
+  "select": "Choisir une langue",
+  "appliesEverywhere": "S'applique partout : le site, les e-mails que nous vous envoyons et les réponses de l'assistant IA. Il suit votre compte sur n'importe quel navigateur où vous vous connectez.",
+  "help": "Il manque votre langue, ou une traduction vous semble fausse ? Les textes sont dans <repo>lib/i18n/messages</repo> : chaque langue est un dossier, une nouvelle langue est une copie du dossier <code>en</code>, et tout ce qui reste non traduit retombe sur l'anglais sans rien casser. Envoyez une pull request ou <contact>dites-le-nous</contact> et nous corrigerons.",
+  "saveFailedTitle": "Impossible de changer la langue",
+  "saveFailed": "La langue n'a pas pu être enregistrée."
 }

@@ -2,5 +2,9 @@
   "label": "Idioma",
   "description": "El idioma en el que esta cuenta lee el sitio, sus correos y las respuestas de la IA.",
   "changed": "Idioma actualizado",
-  "select": "Elige un idioma"
+  "select": "Elige un idioma",
+  "appliesEverywhere": "Se aplica en todas partes: el sitio, los correos que te enviamos y las respuestas del asistente de IA. Acompaña a tu cuenta en cualquier navegador donde inicies sesión.",
+  "help": "¿Falta tu idioma o has visto una traducción que suena mal? Los textos están en <repo>lib/i18n/messages</repo>: cada idioma es una carpeta, uno nuevo es una copia de la carpeta <code>en</code>, y lo que quede sin traducir vuelve al inglés en lugar de romperse. Envía una pull request o <contact>cuéntanoslo</contact> y lo corregimos.",
+  "saveFailedTitle": "No se pudo cambiar el idioma",
+  "saveFailed": "No se pudo guardar el idioma."
 }

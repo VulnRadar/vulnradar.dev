@@ -1,8 +1,9 @@
 # Translations
 
-The language a reader gets is decided per request in `config.ts`: the
-account's saved setting, then this browser's cookie, then `Accept-Language`,
-then English. There are no locale-prefixed URLs, so every page keeps the
+The language a reader gets is decided per request in `config.ts`: this
+browser's cookie, then `Accept-Language`, then English. A signed-in account's
+saved setting reaches the cookie when it is changed and when a session starts,
+so a change made on one device shows on another at its next sign-in. There are no locale-prefixed URLs, so every page keeps the
 address it has and the ~750 generated `/checks` pages are generated once.
 
 ## Where the words live
@@ -20,7 +21,7 @@ translating one surface edit that surface's files and nobody else's.
   (`aiChat.json`). Then regenerate the list of imports:
 
   ```
-  node lib/i18n/build-catalog.mjs
+  npm run i18n:catalog
   ```
 
   `messages/catalog.ts` is that list. The imports have to be static (see

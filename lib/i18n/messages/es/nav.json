@@ -20,5 +20,10 @@
   "changelog": "Novedades",
   "contact": "Contacto",
   "dashboard": "Panel",
-  "startFree": "Empieza gratis"
+  "startFree": "Empieza gratis",
+  "main": "Principal",
+  "mobile": "Móvil",
+  "closeMenu": "Cerrar el menú",
+  "admin": "Administración",
+  "logoAlt": "Logotipo de {app}"
 }

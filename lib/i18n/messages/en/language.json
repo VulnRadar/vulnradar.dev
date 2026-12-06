@@ -2,5 +2,9 @@
   "label": "Language",
   "description": "The language this account reads the site, its emails and its AI answers in.",
   "changed": "Language updated",
-  "select": "Choose a language"
+  "select": "Choose a language",
+  "appliesEverywhere": "Applies everywhere: the site, the emails we send you, and the answers from the AI assistant. It follows your account to any browser you sign in on.",
+  "help": "Missing your language, or found a translation that reads wrong? The wording lives in <repo>lib/i18n/messages</repo>: each language is a folder, a new one is a copy of the <code>en</code> folder, and anything left untranslated falls back to English rather than breaking. Send a pull request, or <contact>tell us</contact> and we will fix it.",
+  "saveFailedTitle": "Could not change the language",
+  "saveFailed": "The language could not be saved."
 }
