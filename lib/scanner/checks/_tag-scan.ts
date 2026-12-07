@@ -32,6 +32,7 @@
  * ref: the budgets in tests/lib/scanner/_perf-budget.test.ts, which measure
  * both the per-detector cost and the cost of one whole sweep.
  */
+import { globalSingleton } from "@/lib/runtime/global-singleton";
 
 /**
  * How far past the element name an opening tag's `>` may sit, mirroring the
@@ -91,7 +92,10 @@ interface TagIndex {
  * string, so a single entry is all the reuse there is to be had, and it keeps
  * at most one body (the 1 MB scan limit) alive.
  */
-let cache: { body: string; index: TagIndex } | null = null;
+const cache = globalSingleton(
+  "vulnradar.scanner.tag-scan.cache",
+  (): { last: { body: string; index: TagIndex } | null } => ({ last: null }),
+);
 
 /** One pass over `body`, noting where each element name starts. Nothing here
  *  looks for a `>`: that depends on what the caller accepts, so it is left to
@@ -129,8 +133,10 @@ function buildIndex(body: string): TagIndex {
 }
 
 function indexOf(body: string): TagIndex {
-  if (cache?.body !== body) cache = { body, index: buildIndex(body) };
-  return cache.index;
+  if (cache.last?.body !== body) {
+    cache.last = { body, index: buildIndex(body) };
+  }
+  return cache.last.index;
 }
 
 /**
