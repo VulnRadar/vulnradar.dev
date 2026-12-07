@@ -118,6 +118,13 @@ jobs:
             sleep 30
           done
 
+      # No release ships with a high or critical advisory. The CI run above
+      # audited this commit when it ran, which can be days before the tag, and
+      # an advisory published since then counts just as much. This reads the
+      # lockfile the image installs from, so it needs no install.
+      - name: Refuse to publish with a high or critical advisory
+        run: npm audit --package-lock-only --audit-level=high
+
       # No QEMU step. It was here to emulate linux/arm64 back when this job
       # built both platforms at once, and it outlived that: the build below is
       # `platforms: linux/amd64` on an amd64 runner, which is native, and

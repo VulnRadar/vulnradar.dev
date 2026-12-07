@@ -238,11 +238,15 @@ jobs:
         # and fails this job outright. See the enforcement note at the top.
         run: npx tsc --noEmit
 
-      - name: Audit production dependencies
-        # Fails this job on a high or critical advisory in a runtime
-        # dependency. Only catches advisories that already exist, so it is not
-        # a defence against a freshly published malicious release.
-        run: npm audit --audit-level=high --omit=dev
+      - name: Audit every dependency
+        # Fails this job on a high or critical advisory anywhere in the
+        # lockfile, development dependencies included. It used to pass
+        # --omit=dev, which is how a critical cross-spawn advisory in a build
+        # tool shipped in v3.9.4: no release ships with a high or critical
+        # advisory, whatever it is used for. Only catches advisories that
+        # already exist, so it is not a defence against a freshly published
+        # malicious release.
+        run: npm audit --audit-level=high
 
       - name: Check generated AI-knowledge files are up to date
         # The AI system prompt is fed committed, generated files (lib/ai/*.md +
