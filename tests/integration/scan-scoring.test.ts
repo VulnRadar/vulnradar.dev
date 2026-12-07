@@ -289,9 +289,20 @@ describeIntegration("scan scoring and identity", () => {
     }>("SELECT result_meta FROM scan_history WHERE id = $1", [scanId]);
     expect(rows[0].result_meta.diffAgainst).toEqual({
       previousScanId: previous,
+      previousScannedAt: expect.any(String),
       newIds: [Y.id],
       fixedIds: [Z.id],
     });
+    // The date the summary line names ("since 12 Oct") is the previous
+    // scan's own scanned_at, not the time this scan ran.
+    const { rows: prev } = await pool.query<{ scanned_at: Date }>(
+      "SELECT scanned_at FROM scan_history WHERE id = $1",
+      [previous],
+    );
+    const stored = (
+      rows[0].result_meta.diffAgainst as { previousScannedAt: string }
+    ).previousScannedAt;
+    expect(new Date(stored).getTime()).toBe(prev[0].scanned_at.getTime());
   });
 
   it("does not flag a check one account marked false positive on 26 hosts, and ignores the AI's", async () => {

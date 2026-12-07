@@ -23,6 +23,13 @@ vi.mock("@/lib/auth", async (importOriginal) => {
     }),
   };
 });
+// The route reads the client IP through next/headers, which only works inside
+// a request scope. Calling the handler directly has none, so it gets empty
+// request headers, the same as a request with no forwarding headers.
+vi.mock("next/headers", () => ({
+  headers: async () => new Headers(),
+  cookies: async () => ({ get: () => undefined }),
+}));
 vi.mock("@/lib/scanner/safe-fetch", () => ({
   validateScanTarget: async () => ({ safe: true }),
 }));
