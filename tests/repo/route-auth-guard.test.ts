@@ -105,7 +105,6 @@ const ANONYMOUS: Record<string, Record<string, Reason>> = {
     OPTIONS: "not-found",
   },
   "app/api/security-txt/route.ts": { GET: "public-read" },
-  "app/api/version/route.ts": { GET: "health" },
   "app/api/v3/account/unsubscribe/route.ts": {
     GET: "signed-token",
     POST: "signed-token",

@@ -12,6 +12,8 @@ import {
 } from "@/lib/config/config-values";
 import { compareVersions } from "@/lib/updater/version-compare";
 import { fetchLatestRelease } from "@/lib/updater/github-release";
+import { parseSemver } from "@/lib/updater/semver";
+import { requireStaff } from "@/lib/auth/authorization";
 
 /**
  * lib/updater/github-release.ts was extracted specifically so this route and
@@ -23,6 +25,12 @@ import { fetchLatestRelease } from "@/lib/updater/github-release";
  * app calls it: its callers are the browser extension and self-hosters checking
  * their install, any number of whom can arrive at once, so it caches for an
  * hour rather than spending a GitHub rate-limit slot per request.
+ *
+ * The exact app and engine versions, and the up-to-date or behind verdict
+ * built from them, go to signed-in staff only. Anyone else could use them to
+ * pick the advisories that apply to this server, and the update check staff
+ * need lives in the admin Updater, which reads its own route. Clients that
+ * want to know which API versions to call use GET /api/health instead.
  */
 const VERSION_CHECK_CACHE_SECONDS = 3600;
 const VERSION_CHECK_TIMEOUT_MS = 5000;
@@ -48,7 +56,40 @@ const API_VERSIONS = {
     : {},
 };
 
+/**
+ * The answer for anyone who is not signed-in staff. Every key the shipped
+ * clients read is still here for 4.0.x: the Python SDK raises without a string
+ * `current` and the extension prints it, so it carries the release line (4)
+ * rather than the release. Drop `current` and `engine` in 4.1.
+ */
+const PUBLIC_ANSWER = {
+  current: String(parseSemver(APP_VERSION).core[0]),
+  engine: null,
+  api: API_VERSIONS,
+  latest: null,
+  status: "unknown",
+  message: "Sign in as staff to compare this server with the latest release.",
+  release_url: RELEASES_URL,
+};
+
+async function isStaff(): Promise<boolean> {
+  try {
+    return (await requireStaff()) !== null;
+  } catch {
+    // The route stays up through maintenance and a database outage, where the
+    // session lookup throws; that caller gets the public answer.
+    return false;
+  }
+}
+
 export async function GET() {
+  if (!(await isStaff())) return NextResponse.json(PUBLIC_ANSWER);
+  const res = await staffAnswer();
+  res.headers.set("Cache-Control", "private, no-store");
+  return res;
+}
+
+async function staffAnswer() {
   try {
     const release = await fetchLatestRelease({
       revalidateSeconds: VERSION_CHECK_CACHE_SECONDS,
