@@ -7,7 +7,7 @@
  * get_plans and get_product_facts each own their module alone instead of
  * editing the registry.
  */
-export const FACT_TOOL_NAMES = [] as const;
+export const FACT_TOOL_NAMES: readonly [] = [];
 
 export function buildFactTools() {
   return {};

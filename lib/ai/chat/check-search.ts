@@ -2,6 +2,7 @@ import { tokenize } from "@/lib/ai/knowledge-tokens.mjs";
 import { allCheckDefs } from "@/lib/scanner/registry";
 import { getCheckEmission } from "@/lib/scanner/check-emission";
 import { SEVERITY_ORDER } from "@/lib/config/client-constants";
+import { globalSingleton } from "@/lib/runtime/global-singleton";
 
 /**
  * Finding scanner checks by topic.
@@ -43,34 +44,36 @@ interface Doc {
   length: number;
 }
 
-let docs: Doc[] | null = null;
-let avgLength = 1;
-
 function add(tf: Map<string, number>, text: string, weight: number) {
   for (const term of tokenize(text)) tf.set(term, (tf.get(term) ?? 0) + weight);
 }
 
-function loadDocs(): Doc[] {
-  if (docs) return docs;
-  docs = allCheckDefs.map((def) => {
-    const tf = new Map<string, number>();
-    add(tf, def.id, WEIGHT_ID_TITLE);
-    add(tf, def.title, WEIGHT_ID_TITLE);
-    add(tf, def.category, WEIGHT_CATEGORY);
-    add(tf, def.description, WEIGHT_DESCRIPTION);
-    let length = 0;
-    for (const n of tf.values()) length += n;
-    return {
-      id: def.id,
-      title: def.title,
-      category: def.category,
-      severity: String(def.severity),
-      tf,
-      length,
-    };
+/** The registry as documents, built on first use. Kept on globalThis so the
+ *  route bundles and instrumentation share one copy instead of each building
+ *  its own. */
+function corpus(): { docs: Doc[]; avgLength: number } {
+  return globalSingleton("vulnradar.ai.check-search.corpus", () => {
+    const docs = allCheckDefs.map((def): Doc => {
+      const tf = new Map<string, number>();
+      add(tf, def.id, WEIGHT_ID_TITLE);
+      add(tf, def.title, WEIGHT_ID_TITLE);
+      add(tf, def.category, WEIGHT_CATEGORY);
+      add(tf, def.description, WEIGHT_DESCRIPTION);
+      let length = 0;
+      for (const n of tf.values()) length += n;
+      return {
+        id: def.id,
+        title: def.title,
+        category: def.category,
+        severity: String(def.severity),
+        tf,
+        length,
+      };
+    });
+    const avgLength =
+      docs.reduce((n, d) => n + d.length, 0) / (docs.length || 1);
+    return { docs, avgLength };
   });
-  avgLength = docs.reduce((n, d) => n + d.length, 0) / (docs.length || 1);
-  return docs;
 }
 
 function termsMatch(query: string, word: string): boolean {
@@ -126,7 +129,7 @@ const toRow = (d: Doc): CheckRow => ({
  */
 export function findChecks(filter: CheckFilter, limit = 10): CheckRow[] {
   const cap = Math.min(Math.max(Math.trunc(limit) || 1, 1), FIND_CHECKS_MAX);
-  const all = loadDocs();
+  const { docs: all, avgLength } = corpus();
   const queryTerms = [...new Set(tokenize(filter.query ?? ""))];
   const named = new Set(
     (filter.query ?? "").toLowerCase().split(/[^a-z0-9-]+/),
