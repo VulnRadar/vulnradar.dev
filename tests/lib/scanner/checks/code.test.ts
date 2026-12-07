@@ -461,6 +461,23 @@ const fixtures: DetectorFixtures = {
       expect: "skip",
     },
     {
+      description: "a literal start does not hide a tainted value after it",
+      body: "<script>d.innerHTML = '<p>' + location.hash;</script>",
+      expect: "fire",
+      evidenceIncludes: "URL, storage or a message",
+    },
+    {
+      description: "a tainted value on the line after the = is still read",
+      body: "<script>d.innerHTML =\n  location.hash;</script>",
+      expect: "fire",
+      evidenceIncludes: "URL, storage or a message",
+    },
+    {
+      description: "a literal-only markup string is not an input",
+      body: "<script>a.innerHTML = '<b>x</b>'; b.innerHTML = '<i>y</i>';</script>",
+      expect: "skip",
+    },
+    {
       description: "a comparison is not an assignment",
       body: "<script>if (a.innerHTML == x && b.innerHTML == y) go();</script>",
       expect: "skip",

@@ -640,10 +640,12 @@ const rawDetectors: Record<string, DetectFn> = {
     for (const script of extractScriptContents(body)) {
       const bundled = looksBundled(script);
       let sinks = 0;
-      for (const m of script.matchAll(/\.innerHTML\s*\+?=(?!=)(?!\s*["'])/g)) {
+      for (const m of script.matchAll(/\.innerHTML\s*\+?=(?!=)/g)) {
         if (++sinks > MAX_SINKS_PER_SCRIPT) break;
         const rhs = splitAtLineBreak(
-          script.slice(m.index + m[0].length, m.index + m[0].length + 200),
+          script
+            .slice(m.index + m[0].length, m.index + m[0].length + 200)
+            .trimStart(),
         ).split(";", 1)[0];
         // el.innerHTML = DOMPurify.sanitize(x) is the documented, secure fix
         // for this exact sink -- not the vulnerability. Only count assignments
@@ -652,8 +654,15 @@ const rawDetectors: Record<string, DetectFn> = {
           /DOMPurify\.sanitize|sanitize-html|purify\(|\.sanitize\(/i.test(rhs)
         )
           continue;
+        // `'<p>' + location.hash` is the classic sink, so a literal start
+        // is still read for taint; a bare literal is not an input.
         if (readsUntrustedSource(script, rhs)) tainted++;
-        else if (!bundled && !isConstantVariable(script, rhs)) plain++;
+        else if (
+          !bundled &&
+          !/^["'`]/.test(rhs) &&
+          !isConstantVariable(script, rhs)
+        )
+          plain++;
       }
     }
     if (tainted > 0) {
