@@ -15,10 +15,20 @@
  * be listed below with the reason it does not need to.
  */
 import { describe, it, expect } from "vitest";
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
-const API_ROOT = join(process.cwd(), "app/api/v3");
+import {
+  REPO_ROOT,
+  listApiRouteFiles,
+  pre40FileOf,
+  routeFile,
+  spaceFloors,
+} from "../../_helpers/api-routes";
+
+/** A route by the path it had under app/api/v3 before 4.0.0, wherever it lives now. */
+const fileOf = (rel: string) =>
+  join(REPO_ROOT, routeFile(rel.replace(/\/?route\.ts$/, "")));
 const ACTIONS_ROOT = join(process.cwd(), "app/actions");
 const GUARD = "refuseWhileImpersonating";
 /** A server action has no response to return, so it throws the same refusal. */
@@ -142,34 +152,40 @@ const NO_GUARD_NEEDED = new Map<string, string>([
   ],
 ]);
 
-/** Every route.ts under app/api/v3, as a path relative to that root. */
-function routeFiles(dir = API_ROOT, prefix = ""): string[] {
-  const out: string[] = [];
-  for (const entry of readdirSync(dir)) {
-    const full = join(dir, entry);
-    if (statSync(full).isDirectory()) {
-      out.push(...routeFiles(full, prefix ? `${prefix}/${entry}` : entry));
-    } else if (entry === "route.ts") {
-      out.push(prefix ? `${prefix}/${entry}` : entry);
-    }
-  }
-  return out;
-}
-
-const routes = routeFiles();
+/**
+ * Every route file in the three versioned spaces, keyed by the path it had
+ * under app/api/v3 before 4.0.0, so the reasons above keep naming the same
+ * routes after the files move. A route new in 4.0.0 keys by its own path.
+ */
+const SPACES = ["v3", "v4", "internal"] as const;
+const routeFiles = listApiRouteFiles({ spaces: SPACES });
+const absOf = new Map(
+  routeFiles.map((route) => [
+    pre40FileOf(route.file).replace(/^app\/api\/(?:v3\/)?/, ""),
+    route.abs,
+  ]),
+);
+const routes = [...absOf.keys()];
 
 describe("impersonation cannot rewrite the account it is impersonating", () => {
-  it("finds the API routes at all", () => {
-    // A move of app/api/v3 would otherwise turn this into a test that passes
-    // by finding nothing to check.
+  it("finds the API routes at all, in every space they moved to", () => {
+    // A walker over one tree would otherwise pass by finding nothing to check
+    // in the routes that moved to the others.
     expect(routes.length).toBeGreaterThan(50);
     expect(routes).toContain("auth/update/route.ts");
+    const floors = spaceFloors();
+    for (const space of SPACES) {
+      expect(
+        routeFiles.filter((route) => route.space === space).length,
+        space,
+      ).toBeGreaterThanOrEqual(floors[space]);
+    }
   });
 
   it("guards every route that writes a credential, or says why not", () => {
     const unguarded: string[] = [];
     for (const rel of routes) {
-      const source = readFileSync(join(API_ROOT, rel), "utf8");
+      const source = readFileSync(absOf.get(rel) ?? fileOf(rel), "utf8");
       if (!CREDENTIAL_WRITE.test(code(source))) continue;
       if (source.includes(GUARD)) continue;
       if (NO_GUARD_NEEDED.has(rel)) continue;
@@ -214,15 +230,12 @@ describe("impersonation cannot rewrite the account it is impersonating", () => {
       "keys/[id]/reset-binding/route.ts",
       "billing/subscription/cancel/route.ts",
     ]) {
-      expect(readFileSync(join(API_ROOT, rel), "utf8"), rel).toContain(GUARD);
+      expect(readFileSync(fileOf(rel), "utf8"), rel).toContain(GUARD);
     }
     // The one immediate cancel (POST /billing's duplicate was deleted,
     // sec-money-6): the guard has to come before the call that ends it.
     const cancel = code(
-      readFileSync(
-        join(API_ROOT, "billing/subscription/cancel/route.ts"),
-        "utf8",
-      ),
+      readFileSync(fileOf("billing/subscription/cancel/route.ts"), "utf8"),
     );
     expect(cancel.indexOf("cancelSubscriptionNow(")).toBeGreaterThan(0);
     expect(cancel.slice(0, cancel.indexOf("cancelSubscriptionNow("))).toContain(
@@ -342,7 +355,7 @@ describe("impersonation cannot rewrite the account it is impersonating", () => {
       "auth/discord/callback/route.ts",
       "account/github/connect/route.ts",
     ]) {
-      expect(readFileSync(join(API_ROOT, rel), "utf8"), rel).toContain(GUARD);
+      expect(readFileSync(fileOf(rel), "utf8"), rel).toContain(GUARD);
     }
   });
 
@@ -367,7 +380,7 @@ describe("impersonation cannot rewrite the account it is impersonating", () => {
   it("does not carry exceptions for routes that stopped writing credentials", () => {
     // An exception outliving the write it excused is a reason nobody can check.
     const stale = [...NO_GUARD_NEEDED.keys()].filter((rel) => {
-      const source = readFileSync(join(API_ROOT, rel), "utf8");
+      const source = readFileSync(fileOf(rel), "utf8");
       return !CREDENTIAL_WRITE.test(code(source));
     });
     expect(stale).toEqual([]);

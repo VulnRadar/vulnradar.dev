@@ -118,6 +118,39 @@ export function routeFile(oldTail: string): string {
   return readRouteMoves().moves[oldFile] ?? oldFile;
 }
 
+/**
+ * The pre-4.0 file a current route file came from, so a baseline keyed by
+ * the old layout keeps naming the same route after it moves. A file the
+ * moves map does not know (a permalink, a new route) answers with itself.
+ */
+export function pre40FileOf(file: string): string {
+  for (const [before, after] of Object.entries(readRouteMoves().moves)) {
+    if (after === file) return before;
+  }
+  return file;
+}
+
+/**
+ * How many pre-4.0 route files live in each space now, by the moves map.
+ * A walker asserts at least this many per space, so pointing it at one tree
+ * cannot quietly drop the routes that moved to another.
+ */
+export function spaceFloors(): Record<ApiSpace, number> {
+  const floors: Record<ApiSpace, number> = {
+    v3: 0,
+    v4: 0,
+    internal: 0,
+    root: 0,
+  };
+  const moves = readRouteMoves().moves;
+  for (const row of readPre40Routes()) {
+    floors[
+      spaceOf(join(REPO_ROOT, ...(moves[row.file] ?? row.file).split("/")))
+    ]++;
+  }
+  return floors;
+}
+
 /** The source text of {@link routeFile}. */
 export function routeSource(oldTail: string): string {
   const file = routeFile(oldTail);

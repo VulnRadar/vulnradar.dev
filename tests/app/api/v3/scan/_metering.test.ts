@@ -23,11 +23,15 @@
  * app/api/v3/scan/ fails this suite until somebody classifies it here.
  */
 import { describe, it, expect } from "vitest";
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import path from "node:path";
-
-const REPO_ROOT = path.resolve(__dirname, "../../../../..");
-const SCAN_API_DIR = path.join(REPO_ROOT, "app/api/v3/scan");
+import {
+  REPO_ROOT,
+  listApiRouteFiles,
+  pre40FileOf,
+  routeFile,
+  spaceFloors,
+} from "../../../../_helpers/api-routes";
 
 type Meter =
   /** Charges the per-user daily scan quota in lib/rate-limiting/daily-limits. */
@@ -79,97 +83,97 @@ const SCAN_EXECUTION_CALLS = [
 
 const ENTRY_POINTS: EntryPoint[] = [
   // ── Scans that charge the daily quota ────────────────────────────────────
-  { file: "app/api/v3/scan/route.ts", meter: "daily-scan-quota" },
-  { file: "app/api/v3/scan/bulk/route.ts", meter: "daily-scan-quota" },
-  { file: "app/api/v3/scan/crawl/route.ts", meter: "daily-scan-quota" },
-  { file: "app/api/v3/scan/authenticated/route.ts", meter: "daily-scan-quota" },
-  { file: "app/api/v3/scan/discover/route.ts", meter: "daily-scan-quota" },
+  { file: routeFile("scan"), meter: "daily-scan-quota" },
+  { file: routeFile("scan/bulk"), meter: "daily-scan-quota" },
+  { file: routeFile("scan/crawl"), meter: "daily-scan-quota" },
+  { file: routeFile("scan/authenticated"), meter: "daily-scan-quota" },
+  { file: routeFile("scan/discover"), meter: "daily-scan-quota" },
   { file: "lib/scanner/scheduled-scans-worker.ts", meter: "daily-scan-quota" },
 
   // ── Scan work on a different meter ───────────────────────────────────────
   {
-    file: "app/api/v3/demo-scan/route.ts",
+    file: routeFile("demo-scan"),
     meter: "ip-rate-limit",
     why: "Unauthenticated by design, so there is no account to charge. The per-IP request limit is the only meter available and must stay.",
   },
   {
-    file: "app/api/v3/scan/github/route.ts",
+    file: routeFile("scan/github"),
     meter: "github-review-quota",
     why: "Reviews repository source through the AI provider rather than fetching a site, and is metered by its own credit pool in lib/billing/github-review-usage.",
   },
 
   // ── Known gap ────────────────────────────────────────────────────────────
   {
-    file: "app/api/v3/scan/crawl/discover/route.ts",
+    file: routeFile("scan/crawl/discover"),
     meter: "daily-scan-quota-gap",
     why: "Calls discoverPages, which fetches robots.txt, the sitemaps it names and every page it walks, all against a caller-supplied host. Its sibling app/api/v3/scan/discover/route.ts charges incrementDailyCountCapped for exactly that work; this one is bounded only by the per-request rate limit, so the crawl half of recon is outside the scan quota. Closing it means charging the quota here the way the sibling does.",
   },
 
   // ── Scan-adjacent, rate-limited, no scan of their own ────────────────────
   {
-    file: "app/api/v3/scan/reputation/route.ts",
+    file: routeFile("scan/reputation"),
     meter: "request-rate-limit-only",
     why: "Looks a host up against reputation feeds; issues no scan against the target.",
   },
   {
-    file: "app/api/v3/scan/tags/route.ts",
+    file: routeFile("scan/tags"),
     meter: "request-rate-limit-only",
     why: "Edits tags on a stored scan.",
   },
   {
-    file: "app/api/v3/scan/verify/route.ts",
+    file: routeFile("scan/verify"),
     meter: "request-rate-limit-only",
     why: "AI verification of findings from a scan already charged; metered by the AI quota in its own suite.",
   },
   {
-    file: "app/api/v3/scan/verify-batch/route.ts",
+    file: routeFile("scan/verify-batch"),
     meter: "request-rate-limit-only",
     why: "Batch form of scan/verify, same reasoning.",
   },
 
   // ── Read-only / bookkeeping ──────────────────────────────────────────────
   {
-    file: "app/api/v3/scan/discover/progress/[requestId]/route.ts",
+    file: routeFile("scan/discover/progress/[requestId]"),
     meter: "not-a-scan-initiator",
     why: "Reads the progress record of a discovery run that was charged when it started.",
   },
   {
-    file: "app/api/v3/scan/status/[id]/route.ts",
+    file: routeFile("scan/status/[id]"),
     meter: "not-a-scan-initiator",
     why: "Reads the stored status of a scan already charged at start time. Its own header explains why it deliberately skips checkRateLimit: that call atomically CONSUMES an API-key quota unit, and a client polls this endpoint every few seconds for the life of one scan, so rate limiting it would spend a key's whole daily allowance on status checks.",
   },
   {
-    file: "app/api/v3/scan/feedback/route.ts",
+    file: routeFile("scan/feedback"),
     meter: "not-a-scan-initiator",
     why: "Records a true/false-positive verdict against a stored finding.",
   },
   {
-    file: "app/api/v3/scan/github-issue/route.ts",
+    file: routeFile("scan/github-issue"),
     meter: "not-a-scan-initiator",
     why: "Opens a GitHub issue from a stored finding.",
   },
   {
-    file: "app/api/v3/scan/github/history/route.ts",
+    file: routeFile("scan/github/history"),
     meter: "not-a-scan-initiator",
     why: "Lists past repository reviews.",
   },
   {
-    file: "app/api/v3/scan/import-spec/route.ts",
+    file: routeFile("scan/import-spec"),
     meter: "not-a-scan-initiator",
     why: "Parses an uploaded OpenAPI document into endpoints; the scan of them is a separate, metered request.",
   },
   {
-    file: "app/api/v3/scan/remediation/route.ts",
+    file: routeFile("scan/remediation"),
     meter: "not-a-scan-initiator",
     why: "Tracks remediation state on stored findings.",
   },
   {
-    file: "app/api/v3/scan/remediation/bulk/route.ts",
+    file: routeFile("scan/remediation/bulk"),
     meter: "not-a-scan-initiator",
     why: "Bulk form of scan/remediation.",
   },
   {
-    file: "app/api/v3/scan/screenshot/[id]/route.ts",
+    file: routeFile("scan/screenshot/[id]"),
     meter: "not-a-scan-initiator",
     why: "Serves the screenshot captured during an already-charged scan.",
   },
@@ -199,32 +203,58 @@ function rateLimiterLocalName(text: string): string | null {
   return named[1] ?? "checkRateLimit";
 }
 
-/** Every route.ts under app/api/v3/scan, repo-relative, posix separators. */
+const SPACES = ["v3", "v4", "internal"] as const;
+
+/** A route's path under /scan, whichever space its file moved to. */
+const isScanRoute = (template: string) =>
+  /^\/api\/(?:v3|v4|internal)\/scan(?:\/|$)/.test(template);
+
+/**
+ * Every scan route in the three versioned spaces, repo-relative. The scan
+ * family split across app/api/v4 and app/api/internal in 4.0.0, so a walk of
+ * one directory would quietly stop guarding the other half.
+ */
 function scanRouteFiles(): string[] {
-  const out: string[] = [];
-  const walk = (dir: string) => {
-    for (const entry of readdirSync(dir, { withFileTypes: true })) {
-      const full = path.join(dir, entry.name);
-      if (entry.isDirectory()) walk(full);
-      else if (entry.name === "route.ts") {
-        out.push(path.relative(REPO_ROOT, full).split(path.sep).join("/"));
-      }
-    }
-  };
-  walk(SCAN_API_DIR);
-  return out.sort();
+  return listApiRouteFiles({ spaces: SPACES })
+    .filter((route) => isScanRoute(route.template))
+    .map((route) => route.file)
+    .sort();
 }
 
 describe("scan entry-point metering table", () => {
-  it("lists every route under app/api/v3/scan, so a new one cannot ship unclassified", () => {
+  it("lists every route under /scan in every space, so a new one cannot ship unclassified", () => {
     const listed = ENTRY_POINTS.map((e) => e.file)
-      .filter((f) => f.startsWith("app/api/v3/scan/"))
+      .filter((f) => f.startsWith("app/api/") && /\/scan(?:\/|$)/.test(f))
+      .filter((f) => pre40FileOf(f).startsWith("app/api/v3/scan/"))
       .sort();
 
     expect(
       scanRouteFiles(),
-      "A route under app/api/v3/scan/ is missing from ENTRY_POINTS. Add it with the meter it charges. This assertion is the whole point of the file: four unmetered scan paths shipped because nothing forced that decision.",
+      "A route under /scan is missing from ENTRY_POINTS. Add it with the meter it charges. This assertion is the whole point of the file: four unmetered scan paths shipped because nothing forced that decision.",
     ).toEqual(listed);
+  });
+
+  it("finds the scan routes in every space they live in", () => {
+    const routes = listApiRouteFiles({ spaces: SPACES }).filter((route) =>
+      isScanRoute(route.template),
+    );
+    const scanFloors = { v3: 0, v4: 0, internal: 0 };
+    for (const entry of ENTRY_POINTS) {
+      const space = entry.file.split("/")[2];
+      if (space in scanFloors && pre40FileOf(entry.file).includes("/scan/")) {
+        scanFloors[space as keyof typeof scanFloors]++;
+      }
+    }
+    for (const space of SPACES) {
+      expect(
+        routes.filter((route) => route.space === space).length,
+        space,
+      ).toBe(scanFloors[space]);
+    }
+    expect(routes.length).toBeGreaterThan(15);
+    expect(spaceFloors().v3 + spaceFloors().v4 + spaceFloors().internal).toBe(
+      168,
+    );
   });
 
   it("names a reason for every entry that does not charge the daily scan quota", () => {

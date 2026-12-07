@@ -14,6 +14,7 @@ import {
   COMMON_PORT_COUNT,
 } from "@/lib/config/client-constants";
 import { FROZEN } from "@/lib/api/frozen-paths";
+import { REPO_ROOT, routeFile } from "../../_helpers/api-routes";
 import {
   CONFIG_DISCORD_INVITE_URL,
   CONFIG_SOCIAL_BLUESKY_URL,
@@ -532,11 +533,7 @@ describe("per-scan history entries", () => {
   it.each(ENTRIES)(
     "API.%s names a route file that answers the method the UI sends",
     (_n, _build, sub, method) => {
-      const file = path.resolve(
-        __dirname,
-        "../../..",
-        `app/api/v3/history/[id]${sub}/route.ts`,
-      );
+      const file = path.join(REPO_ROOT, routeFile(`history/[id]${sub}`));
       expect(fs.existsSync(file), file).toBe(true);
       // A route is either a plain handler or a versioned() export; both name
       // the method as the exported binding.

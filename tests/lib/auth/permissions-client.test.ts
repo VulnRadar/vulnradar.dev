@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { REPO_ROOT, routeFile } from "../../_helpers/api-routes";
 import {
   STAFF_PERMISSIONS,
   hasStaffPermission,
@@ -346,10 +347,7 @@ describe("specialist staff roles: billing/security_analyst/content_manager/ops",
 });
 
 describe("ADMIN_ACTIONS stays in sync with app/api/v3/admin/route.ts", () => {
-  const routeSource = readFileSync(
-    join(__dirname, "..", "..", "..", "app", "api", "v3", "admin", "route.ts"),
-    "utf8",
-  );
+  const routeSource = readFileSync(join(REPO_ROOT, routeFile("admin")), "utf8");
   const caseIds = [
     ...new Set(
       // [a-z0-9_]+, not just [a-z_]+ -- "reset_2fa" has a digit in it.
@@ -430,10 +428,7 @@ describe("permissions with no enforcement anywhere are not reintroduced", () => 
 });
 
 describe("the admin panel's user-detail cards are gated on their permissions", () => {
-  const routeSource = readFileSync(
-    join(__dirname, "..", "..", "..", "app", "api", "v3", "admin", "route.ts"),
-    "utf8",
-  );
+  const routeSource = readFileSync(join(REPO_ROOT, routeFile("admin")), "utf8");
   const panelSource = readFileSync(
     join(
       __dirname,
@@ -572,20 +567,7 @@ describe("canActOnTarget mirrors the admin route's target rules", () => {
   });
 
   it("the self-blocked list is the one the route enforces", () => {
-    const route = readFileSync(
-      join(
-        __dirname,
-        "..",
-        "..",
-        "..",
-        "app",
-        "api",
-        "v3",
-        "admin",
-        "route.ts",
-      ),
-      "utf8",
-    );
+    const route = readFileSync(join(REPO_ROOT, routeFile("admin")), "utf8");
     const start = route.indexOf("// Prevent self-modification");
     const block = route.slice(
       start,

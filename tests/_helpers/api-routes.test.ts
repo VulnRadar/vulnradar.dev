@@ -22,10 +22,12 @@ import {
   exportedHttpMethods,
   listApiRouteFiles,
   mutatingHandlers,
+  pre40FileOf,
   readPre40Routes,
   readRouteMoves,
   routeFile,
   routeSource,
+  spaceFloors,
   templateOfRouteFile,
 } from "./api-routes";
 
@@ -142,6 +144,50 @@ describe("routeFile", () => {
     expect(() => routeSource("no/such/route")).toThrow(
       /app\/api\/v3\/no\/such\/route\/route\.ts/,
     );
+  });
+});
+
+describe("pre40FileOf and spaceFloors", () => {
+  const override = {
+    moves: {
+      "app/api/v3/admin/route.ts": "app/api/internal/admin/route.ts",
+      "app/api/v3/scan/route.ts": "app/api/v4/scan/route.ts",
+    },
+    newRoutes: [],
+  };
+
+  it("maps a moved file back to the file it came from, and anything else to itself", () => {
+    moves.override = JSON.stringify(override);
+    try {
+      expect(pre40FileOf("app/api/internal/admin/route.ts")).toBe(
+        "app/api/v3/admin/route.ts",
+      );
+      expect(pre40FileOf("app/api/v3/health/route.ts")).toBe(
+        "app/api/v3/health/route.ts",
+      );
+    } finally {
+      moves.override = null;
+    }
+  });
+
+  it("counts each pre-4.0 route in the space the moves map puts it", () => {
+    moves.override = JSON.stringify(override);
+    try {
+      expect(spaceFloors()).toEqual({ v3: 166, v4: 1, internal: 1, root: 2 });
+    } finally {
+      moves.override = null;
+    }
+  });
+
+  it("finds at least the floor in every space on the tree as it is", () => {
+    const floors = spaceFloors();
+    for (const space of ["v3", "v4", "internal", "root"] as const) {
+      expect(
+        listApiRouteFiles({ spaces: [space] }).length,
+        space,
+      ).toBeGreaterThanOrEqual(floors[space]);
+    }
+    expect(Object.values(floors).reduce((a, b) => a + b, 0)).toBe(170);
   });
 });
 

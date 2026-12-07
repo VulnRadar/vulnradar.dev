@@ -1,7 +1,14 @@
 import { describe, it, expect } from "vitest";
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { buildOpenApiSpec } from "@/lib/api/openapi-spec";
+import {
+  REPO_ROOT,
+  listApiRouteFiles,
+  pre40FileOf,
+  routeFile,
+  spaceFloors,
+} from "../../_helpers/api-routes";
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- spec is an untyped
    OpenAPI document; the test walks it structurally. */
@@ -67,24 +74,22 @@ describe("buildOpenApiSpec", () => {
   // ref: AUDIT-014#apidoc-15
   it("documents exactly the methods each listed route actually exports", () => {
     const METHODS = ["get", "post", "put", "patch", "delete"] as const;
-    const root = process.cwd();
     const mismatches: string[] = [];
 
     for (const [specPath, item] of Object.entries(
       spec.paths as Record<string, any>,
     )) {
-      // OpenAPI templating ({id}) maps onto Next's dynamic segments ([id]).
-      const routeFile = join(
-        root,
-        "app/api/v3",
-        specPath.replace(/\{(\w+)\}/g, "[$1]"),
-        "route.ts",
+      // OpenAPI templating ({id}) maps onto Next's dynamic segments ([id]),
+      // and the v3 tail onto wherever that route's file lives now.
+      const file = join(
+        REPO_ROOT,
+        routeFile(specPath.slice(1).replace(/\{(\w+)\}/g, "[$1]")),
       );
-      if (!existsSync(routeFile)) {
-        mismatches.push(`${specPath}: no route file at ${routeFile}`);
+      if (!existsSync(file)) {
+        mismatches.push(`${specPath}: no route file at ${file}`);
         continue;
       }
-      const source = readFileSync(routeFile, "utf8");
+      const source = readFileSync(file, "utf8");
       // Both export styles are in use here: `export async function GET` and
       // `export const GET = withErrorHandling(...)`.
       const exported = METHODS.filter((m) =>
@@ -160,29 +165,35 @@ describe("buildOpenApiSpec", () => {
   // key and is absent from the spec is an endpoint no generated client knows
   // exists. ref: AUDIT-015#api-03
   it("documents every non-admin route an API key can authenticate against", () => {
-    const root = join(process.cwd(), "app/api/v3");
     // GET /auth/me accepts a key so the browser extension can identify the
     // account behind one, but it is an identity read rather than part of the
     // scan surface and the spec is deliberately a subset.
     const EXEMPT = new Set(["/auth/me"]);
 
-    const routeFiles: string[] = [];
-    const walk = (dir: string) => {
-      for (const entry of readdirSync(dir, { withFileTypes: true })) {
-        const full = join(dir, entry.name);
-        if (entry.isDirectory()) {
-          if (entry.name === "admin") continue;
-          walk(full);
-        } else if (entry.name === "route.ts") {
-          routeFiles.push(full);
-        }
-      }
+    // Every route in the three versioned spaces, by the v3 tail it had before
+    // the files moved (or, for a route new in 4.0.0, its tail in its space).
+    const SPACES = ["v3", "v4", "internal"] as const;
+    const routes = listApiRouteFiles({ spaces: SPACES });
+    const floors = spaceFloors();
+    for (const space of SPACES) {
+      expect(
+        routes.filter((route) => route.space === space).length,
+        space,
+      ).toBeGreaterThanOrEqual(floors[space]);
+    }
+    const tailOf = (route: (typeof routes)[number]) => {
+      const before = pre40FileOf(route.file);
+      return before.startsWith("app/api/v3/")
+        ? before.slice("app/api/v3".length).replace(/\/route\.ts$/, "")
+        : route.template.slice(`/api/${route.space}`.length);
     };
-    walk(root);
 
     const missing: string[] = [];
     let keyRoutes = 0;
-    for (const file of routeFiles) {
+    for (const route of routes) {
+      const tail = tailOf(route);
+      if (tail === "/admin" || tail.startsWith("/admin/")) continue;
+      const file = route.abs;
       // Comments stripped first. This was a bare substring test against the
       // raw file, so a route that merely NAMED validateApiKey in a comment
       // counted as authenticating with one, and the fix was to reword the
@@ -200,11 +211,9 @@ describe("buildOpenApiSpec", () => {
       if (!/\b(?:validateApiKey|authenticateApiKey)\s*\(/.test(source))
         continue;
       keyRoutes++;
-      const specPath = file
-        .slice(root.length)
-        .replace(/\\/g, "/")
-        .replace(/\/route\.ts$/, "")
-        .replace(/\[(\w+)\]/g, "{$1}");
+      const specPath = tail
+        .replace(/\[(\w+)\]/g, "{$1}")
+        .replace(/:(\w+)/g, "{$1}");
       if (EXEMPT.has(specPath)) continue;
       if (!(spec.paths as Record<string, any>)[specPath]) {
         missing.push(specPath);
