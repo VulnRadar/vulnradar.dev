@@ -4,9 +4,18 @@ import path from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 
 import {
+  __resetKnowledgeIndexForTests,
+  __setKnowledgeIndexForTests,
+  retrieveKnowledge,
+  type KnowledgeIndex,
+} from "@/lib/ai/knowledge-retrieval";
+
+import {
   HEADING_BOOST,
   INDEX_VERSION,
+  MAX_TERMS_PER_SECTION,
   MIN_SECTION_BYTES,
+  RARE_TERMS_PER_SECTION,
   assertUniqueRefs,
   buildIndex,
   indexableSections,
@@ -127,6 +136,42 @@ describe("buildIndex", () => {
     expect(byTf.get(0)! - byTf.get(1)!).toBeGreaterThanOrEqual(HEADING_BOOST);
   });
 
+  it("keeps a word said once in a long section when few sections use it", () => {
+    // More words said twice than the frequency cut keeps, then one word said
+    // once that no other section has. The cut alone dropped it.
+    const common = Array.from(
+      { length: MAX_TERMS_PER_SECTION + 20 },
+      (_, i) =>
+        `word${String.fromCharCode(97 + (i % 26))}${String.fromCharCode(97 + Math.floor(i / 26))}`,
+    );
+    const body = [...common, ...common].join(" ");
+    const index = indexOf({
+      "docs.md": [
+        "# Docs",
+        "## Long",
+        `${body} pterodactyl`,
+        "## Other",
+        `${body}`,
+      ].join("\n"),
+    });
+    expect(index.postings.pterodactyl).toEqual([[0, 1]]);
+    const [long, other] = index.sections as [
+      number,
+      number,
+      number,
+      string,
+      number,
+    ][];
+    // The rare word is not part of the length every score normalises by.
+    expect(long[4]).toBe(other[4]);
+    const postingsOfLong = Object.values(index.postings).filter((list) =>
+      (list as [number, number][]).some(([idx]) => idx === 0),
+    );
+    expect(postingsOfLong.length).toBeLessThanOrEqual(
+      MAX_TERMS_PER_SECTION + RARE_TERMS_PER_SECTION,
+    );
+  });
+
   it("stamps the version the loader insists on", () => {
     const index = indexOf({
       "docs.md": "# Docs\n## Page\nA page with enough body to be indexed.\n",
@@ -202,5 +247,17 @@ describe("the real corpus", () => {
     }
     const bareHeadings = sections.filter(([, , bytes]) => bytes < 40);
     expect(bareHeadings.map((s) => s[3])).toEqual([]);
+  });
+
+  it("finds a fact the docs state once: hosting on a Pterodactyl panel", () => {
+    __setKnowledgeIndexForTests(index as KnowledgeIndex);
+    try {
+      const [first] = retrieveKnowledge("pterodactyl panel", {
+        groupByPage: true,
+      });
+      expect(first?.page).toBe("docs/Self-Hosting");
+    } finally {
+      __resetKnowledgeIndexForTests();
+    }
   });
 });

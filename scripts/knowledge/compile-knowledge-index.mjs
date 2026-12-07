@@ -104,14 +104,27 @@ export const MIN_SECTION_BYTES = 40;
 /**
  * Terms kept per section, most frequent first. Enough to cover a section's
  * real vocabulary, capped so the index stays a file the server parses once
- * rather than a second megabyte of knowledge.
- *
- * It was 64 until a long self-hosting section that names Pterodactyl exactly
- * once stopped being findable by it: in a 5,000 byte section a word said once
- * is far below the 64th term. 128 finds it, at 580 KB instead of 370 KB; 256
- * adds another 290 KB and no more recall on the retrieval cases.
+ * rather than a second megabyte of knowledge. 256 added 290 KB and no recall
+ * on the retrieval cases.
  */
 export const MAX_TERMS_PER_SECTION = 128;
+
+/**
+ * Terms kept per section on top of those, rarest across the corpus first.
+ *
+ * The frequency cut alone loses a fact stated once in a long section. A
+ * 5,000 byte docs section has well over 128 words said twice or more, so a
+ * word said once never made the cut at any cap that keeps the file small: the
+ * self-hosting sections that name Pterodactyl had no posting for it, and a
+ * search for it found nothing. A word few sections use is the one a search
+ * for it needs, so these are picked by how few sections contain it.
+ *
+ * They are left out of the section's length (termCount), so the length
+ * normalisation every score depends on is what it was and they only add
+ * matches. 64 finds Pterodactyl and keeps the retrieval cases at or above
+ * their floors, at 780 KB instead of 580 KB.
+ */
+export const RARE_TERMS_PER_SECTION = 64;
 
 /**
  * Split markdown into { path, start, end } chunks, one per heading.
@@ -317,6 +330,10 @@ export function buildIndex({ aiDir = AI_DIR, sources = SOURCES } = {}) {
   const refs = [];
   const postings = new Map();
   let totalTerms = 0;
+  // Every section's terms are counted before any is cut, because picking the
+  // rare ones needs to know how many sections use each word.
+  const pending = [];
+  const sectionsWithTerm = new Map();
 
   for (const source of sources) {
     const path = join(aiDir, source.file);
@@ -345,29 +362,43 @@ export function buildIndex({ aiDir = AI_DIR, sources = SOURCES } = {}) {
         for (const term of tokenize(part.path))
           tf.set(term, (tf.get(term) ?? 0) + HEADING_BOOST);
         if (tf.size === 0) continue;
-
-        const kept = [...tf.entries()]
-          .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-          .slice(0, MAX_TERMS_PER_SECTION);
-
-        const sectionIdx = sections.length;
-        const termCount = kept.reduce((sum, [, n]) => sum + n, 0);
-        sections.push([
-          fileIdx,
-          part.start,
-          part.end - part.start,
-          part.path,
-          termCount,
-        ]);
-        refs.push(`${source.cmd}/${part.path}`);
-        totalTerms += termCount;
-
-        for (const [term, n] of kept) {
-          let list = postings.get(term);
-          if (!list) postings.set(term, (list = []));
-          list.push([sectionIdx, n]);
-        }
+        for (const term of tf.keys())
+          sectionsWithTerm.set(term, (sectionsWithTerm.get(term) ?? 0) + 1);
+        pending.push({ fileIdx, cmd: source.cmd, part, tf });
       }
+    }
+  }
+
+  for (const { fileIdx, cmd, part, tf } of pending) {
+    const byCount = [...tf.entries()].sort(
+      (a, b) => b[1] - a[1] || a[0].localeCompare(b[0]),
+    );
+    const frequent = byCount.slice(0, MAX_TERMS_PER_SECTION);
+    const rare = byCount
+      .slice(MAX_TERMS_PER_SECTION)
+      .sort(
+        (a, b) =>
+          sectionsWithTerm.get(a[0]) - sectionsWithTerm.get(b[0]) ||
+          a[0].localeCompare(b[0]),
+      )
+      .slice(0, RARE_TERMS_PER_SECTION);
+
+    const sectionIdx = sections.length;
+    const termCount = frequent.reduce((sum, [, n]) => sum + n, 0);
+    sections.push([
+      fileIdx,
+      part.start,
+      part.end - part.start,
+      part.path,
+      termCount,
+    ]);
+    refs.push(`${cmd}/${part.path}`);
+    totalTerms += termCount;
+
+    for (const [term, n] of [...frequent, ...rare]) {
+      let list = postings.get(term);
+      if (!list) postings.set(term, (list = []));
+      list.push([sectionIdx, n]);
     }
   }
 
