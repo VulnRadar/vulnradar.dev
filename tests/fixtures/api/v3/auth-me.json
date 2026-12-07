@@ -1,0 +1,78 @@
+{
+  "limited": {
+    "status": 200,
+    "body": {
+      "userId": 17,
+      "email": "dev@example.com",
+      "name": "Dev",
+      "plan": "pro",
+      "role": "user",
+      "totpEnabled": true,
+      "twoFactorMethod": "totp",
+      "avatarUrl": "/api/v3/avatar/17",
+      "scansPrivateByDefault": false,
+      "bulkScanUrls": 25,
+      "key": { "id": 88, "name": "CI", "scopes": ["scan:read", "scan:write"] },
+      "quota": {
+        "scans": {
+          "limit": 150,
+          "used": 12,
+          "remaining": 138,
+          "resetsAt": "2026-11-21T00:00:00.000Z"
+        },
+        "requests": {
+          "limit": 5000,
+          "used": 40,
+          "remaining": 4960,
+          "resetsAt": "2026-11-21T06:12:00.000Z"
+        }
+      }
+    }
+  },
+  "unlimited": {
+    "status": 200,
+    "body": {
+      "userId": 18,
+      "email": "elite@example.com",
+      "name": null,
+      "plan": "elite",
+      "role": "user",
+      "totpEnabled": false,
+      "twoFactorMethod": null,
+      "avatarUrl": null,
+      "scansPrivateByDefault": true,
+      "bulkScanUrls": -1,
+      "key": { "id": 90, "name": null, "scopes": ["scan:read"] },
+      "quota": {
+        "scans": {
+          "limit": 500,
+          "used": 0,
+          "remaining": 500,
+          "resetsAt": "2026-11-21T00:00:00.000Z"
+        },
+        "requests": {
+          "limit": null,
+          "used": 9,
+          "remaining": null,
+          "resetsAt": "2026-11-21T06:12:00.000Z"
+        }
+      }
+    }
+  },
+  "quotaUnreadable": {
+    "status": 200,
+    "body": {
+      "userId": 19,
+      "email": "ops@example.com",
+      "name": "Ops",
+      "plan": "free",
+      "role": "admin",
+      "totpEnabled": true,
+      "twoFactorMethod": "email",
+      "avatarUrl": null,
+      "scansPrivateByDefault": false,
+      "bulkScanUrls": 5,
+      "key": { "id": 91, "name": "laptop", "scopes": ["scan:read"] }
+    }
+  }
+}

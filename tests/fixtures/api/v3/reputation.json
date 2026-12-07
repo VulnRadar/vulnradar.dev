@@ -1,0 +1,59 @@
+{
+  "exact": {
+    "status": 200,
+    "body": {
+      "known": true,
+      "host": "example.com",
+      "dangerScore": 3,
+      "verdict": "caution",
+      "severityCounts": {
+        "critical": 0,
+        "high": 0,
+        "medium": 1,
+        "low": 2,
+        "info": 0
+      },
+      "lastScannedAt": "2026-11-20T10:15:00.000Z",
+      "scanId": 4512,
+      "scanPublicId": "3f2a9c4e8b1d4f6a9e0c7b5d2a1f8e63",
+      "matchType": "exact",
+      "scannedUrl": "https://example.com/pricing"
+    }
+  },
+  "hostDeletedSource": {
+    "status": 200,
+    "body": {
+      "known": true,
+      "host": "example.com",
+      "dangerScore": 1,
+      "verdict": "safe",
+      "severityCounts": {
+        "critical": 0,
+        "high": 0,
+        "medium": 0,
+        "low": 0,
+        "info": 1
+      },
+      "lastScannedAt": "2026-11-19T10:15:00.000Z",
+      "scanId": null,
+      "scanPublicId": null,
+      "matchType": "host",
+      "scannedUrl": null
+    }
+  },
+  "unknown": {
+    "status": 200,
+    "body": {
+      "known": false,
+      "host": "never.example.com",
+      "dangerScore": null,
+      "verdict": null,
+      "severityCounts": null,
+      "lastScannedAt": null,
+      "scanId": null,
+      "scanPublicId": null,
+      "matchType": null,
+      "scannedUrl": null
+    }
+  }
+}

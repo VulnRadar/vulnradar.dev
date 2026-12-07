@@ -1,0 +1,259 @@
+/**
+ * The API v4 wire types, for code that calls the API: the dashboard, docs
+ * samples, tests. Client-safe: type imports only, so nothing here pulls a
+ * server module into a browser bundle. The JSON Schemas in ./schemas describe
+ * the same shapes and the adapters in ./adapters produce them; the adapter
+ * tests validate every adapter output against the schemas.
+ */
+import type { ErrorCode } from "@/lib/api/error-codes";
+import type { FailureKind } from "@/lib/scanner/failure-kinds";
+import type { ScanAuthReport } from "@/lib/scanner/auth/types";
+import type { PageUnreachable } from "@/lib/scanner/target-failure";
+import type { ScanResult, Severity, Vulnerability } from "@/lib/scanner/types";
+
+export type V4ScanId = string;
+
+export interface V4ApiError {
+  error: string;
+  code: ErrorCode;
+  requestId: string;
+  details?: Record<string, unknown>;
+}
+
+export interface V4QuotaWindow {
+  /** Null means unlimited. */
+  limit: number | null;
+  used: number;
+  /** Null means unlimited. */
+  remaining: number | null;
+  resetsAt: string;
+}
+
+export interface V4Quota {
+  /** The plan's daily scans. Resets at the next 00:00 UTC. */
+  scans: V4QuotaWindow;
+  /** The key's request budget, a rolling 24 hours. Null without a key. */
+  requests: V4QuotaWindow | null;
+}
+
+/**
+ * Whether the scan looked at what it was asked to. "blocked" and
+ * "unreachable" mean the page itself was never read, so a clean result is
+ * not a clean site; "partial" means some named areas were not checked.
+ */
+export type V4ScanOutcome = "complete" | "partial" | "blocked" | "unreachable";
+
+export interface V4ScanSummary {
+  critical?: number;
+  high?: number;
+  medium?: number;
+  low?: number;
+  info?: number;
+  total?: number;
+}
+
+export interface V4CrawlPage {
+  url: string;
+  findings: Vulnerability[];
+  findingsCount: number;
+  summary: V4ScanSummary;
+  duration: number;
+}
+
+export interface V4Crawl {
+  pagesDiscovered: number;
+  pagesScanned: number;
+  pagesSkipped?: number;
+  pagesUnreachable?: { url: string; reason: string }[];
+  pages: V4CrawlPage[];
+}
+
+export interface V4ScanDiff {
+  newIds: string[];
+  fixedIds: string[];
+  previousScannedAt?: string;
+}
+
+export interface V4ScanTag {
+  tag: string;
+  source: "auto" | "user";
+}
+
+export interface V4Scan {
+  id: V4ScanId;
+  url: string;
+  scannedAt: string;
+  duration: number;
+  summary: V4ScanSummary;
+  findings: Vulnerability[];
+  responseHeaders?: Record<string, string>;
+  tags?: V4ScanTag[];
+  /** History detail only. */
+  notes?: string;
+  authenticated?: boolean;
+  isPublic?: boolean;
+  teamIds?: number[];
+  checksRun?: number;
+  checksErrored?: number;
+  dangerScore?: number;
+  siteGrade?: ScanResult["siteGrade"];
+  engineConfidence?: number;
+  sslGrade?: string;
+  incomplete?: string[];
+  pageUnreachable?: PageUnreachable;
+  redirect?: ScanResult["redirect"];
+  dnsRecords?: ScanResult["dnsRecords"];
+  subdomains?: ScanResult["subdomains"];
+  portScan?: ScanResult["portScan"];
+  threatIntel?: ScanResult["threatIntel"];
+  softwareInventory?: ScanResult["softwareInventory"];
+  screenshot?: { width: number; height: number; capturedAt: string };
+  aiSummary?: string;
+  diffAgainst?: V4ScanDiff;
+  authReport?: ScanAuthReport;
+  crawl?: V4Crawl;
+  outcome: V4ScanOutcome;
+  /** Why the outcome is not "complete". Absent when it is. */
+  outcomeReason?: string;
+}
+
+export type V4ScanJobStatus = "pending" | "running" | "completed" | "failed";
+
+export interface V4ScanStatus {
+  id: V4ScanId;
+  status: V4ScanJobStatus;
+  currentCategory: string | null;
+  categoriesCompleted: number;
+  categoriesTotal: number;
+  elapsedMs: number;
+  partialFindings?: { severity: Severity; title: string }[];
+  result?: V4Scan;
+  errorMessage?: string;
+  failureKind?: FailureKind;
+  /** Set once the scan has ended: from the result, or "unreachable" for a scan the target failed. */
+  outcome?: V4ScanOutcome;
+  outcomeReason?: string;
+}
+
+export interface V4ScanCreated {
+  id: V4ScanId;
+  status: "pending";
+  quota?: V4Quota;
+}
+
+export interface V4ScanCancelled {
+  id: V4ScanId;
+  status: "failed";
+  failureKind: "cancelled";
+}
+
+export interface V4AuthenticatedScan extends Omit<V4Scan, "id"> {
+  /** Null when the result could not be saved. */
+  id: V4ScanId | null;
+  persisted: boolean;
+}
+
+export interface V4HistoryRow {
+  id: V4ScanId;
+  url: string;
+  summary: V4ScanSummary;
+  findingsCount: number;
+  duration: number;
+  scannedAt: string;
+  source: string;
+  status: V4ScanJobStatus;
+  errorMessage: string | null;
+  incomplete: boolean;
+  tags: V4ScanTag[];
+}
+
+export interface V4HistoryPage {
+  scans: V4HistoryRow[];
+  total: number;
+  matched: number;
+  q: string | null;
+  tag: string | null;
+  limit: number;
+  offset: number;
+  maxLimit: number;
+  truncated: boolean;
+}
+
+export interface V4HistoryUpdate {
+  notes: string | null;
+  isPublic: boolean;
+  teamIds: number[];
+}
+
+export type V4BulkRow =
+  | { url: string; success: true; id: V4ScanId; status: "pending" }
+  | { url: string; success: false; error: string; code: ErrorCode };
+
+export interface V4BulkResult {
+  /** Every entry the request sent. */
+  submitted: number;
+  queued: number;
+  failed: number;
+  skipped: number;
+  results: V4BulkRow[];
+}
+
+export interface V4Reputation {
+  known: boolean;
+  host: string;
+  dangerScore: number | null;
+  verdict: "safe" | "caution" | "unsafe" | null;
+  severityCounts: Omit<Required<V4ScanSummary>, "total"> | null;
+  lastScannedAt: string | null;
+  scanId: V4ScanId | null;
+  matchType: "exact" | "host" | null;
+  scannedUrl: string | null;
+}
+
+export interface V4VerifyResult {
+  findings: Vulnerability[];
+  /** Whether the AI pass ran, and how far it got. */
+  ai?: Record<string, unknown>;
+}
+
+export interface V4Me {
+  userId: number;
+  email: string;
+  name: string | null;
+  plan: string;
+  role: string;
+  totpEnabled: boolean;
+  twoFactorMethod: string | null;
+  /** A relative path; resolve it against the API host. */
+  avatarUrl: string | null;
+  scansPrivateByDefault: boolean;
+  /** Null means unlimited. */
+  bulkScanUrls: number | null;
+  key: { id: number; name: string | null; scopes: string[] };
+  /** Absent when the figures could not be read (owner decision D34). */
+  quota?: V4Quota;
+}
+
+export interface V4ScanCreateRequest {
+  url: string;
+  scanners?: string[] | null;
+  isPublic?: boolean;
+  captureScreenshot?: boolean;
+  portScan?: boolean;
+  teamIds?: number[];
+}
+
+export interface V4CrawlCreateRequest extends V4ScanCreateRequest {
+  /** Pages chosen from a discover call; the crawl discovers its own without it. */
+  urls?: string[];
+}
+
+export interface V4BulkCreateRequest {
+  urls: string[];
+  isPublic?: boolean;
+  teamIds?: number[];
+}
+
+export interface V4VerifyRequest {
+  scanId: V4ScanId;
+}

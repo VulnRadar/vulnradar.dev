@@ -1,0 +1,20 @@
+{
+  "notesAndTeams": {
+    "status": 200,
+    "body": {
+      "notes": "Fixed in release 12.",
+      "isPublic": false,
+      "teamId": 3,
+      "teamIds": [3, 8]
+    }
+  },
+  "personal": {
+    "status": 200,
+    "body": {
+      "notes": null,
+      "isPublic": true,
+      "teamId": null,
+      "teamIds": []
+    }
+  }
+}

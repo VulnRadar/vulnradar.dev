@@ -1,0 +1,354 @@
+{
+  "pending": {
+    "status": 200,
+    "body": {
+      "publicId": "3f2a9c4e8b1d4f6a9e0c7b5d2a1f8e63",
+      "status": "pending",
+      "currentCategory": null,
+      "categoriesCompleted": 0,
+      "categoriesTotal": 14,
+      "elapsedMs": 0
+    }
+  },
+  "running": {
+    "status": 200,
+    "body": {
+      "publicId": "3f2a9c4e8b1d4f6a9e0c7b5d2a1f8e63",
+      "status": "running",
+      "currentCategory": "headers",
+      "categoriesCompleted": 5,
+      "categoriesTotal": 14,
+      "elapsedMs": 2480,
+      "partialFindings": [
+        {
+          "severity": "medium",
+          "title": "Missing Content-Security-Policy header"
+        },
+        { "severity": "low", "title": "Server version disclosed" }
+      ]
+    }
+  },
+  "completed": {
+    "status": 200,
+    "body": {
+      "publicId": "3f2a9c4e8b1d4f6a9e0c7b5d2a1f8e63",
+      "status": "completed",
+      "currentCategory": null,
+      "categoriesCompleted": 14,
+      "categoriesTotal": 14,
+      "elapsedMs": 6120,
+      "result": {
+        "url": "https://example.com/",
+        "scannedAt": "2026-11-20T10:15:00.000Z",
+        "duration": 6120,
+        "findings": [
+          {
+            "id": "missing-csp",
+            "title": "Missing Content-Security-Policy header",
+            "severity": "medium",
+            "category": "headers",
+            "description": "No Content-Security-Policy header was sent.",
+            "evidence": "content-security-policy: (absent)",
+            "riskImpact": "Injected scripts run with the page's privileges.",
+            "explanation": "A CSP limits where scripts may load from.",
+            "fixSteps": ["Send a Content-Security-Policy header."],
+            "codeExamples": [
+              {
+                "label": "nginx",
+                "language": "nginx",
+                "code": "add_header Content-Security-Policy \"default-src 'self'\";"
+              }
+            ],
+            "cwe": "CWE-693",
+            "confidence": 95,
+            "cvssScore": 5.3,
+            "remediation": { "status": "in_progress", "note": "ticket SEC-41" }
+          }
+        ],
+        "summary": {
+          "critical": 0,
+          "high": 0,
+          "medium": 1,
+          "low": 0,
+          "info": 0,
+          "total": 1
+        },
+        "responseHeaders": {
+          "server": "nginx",
+          "content-type": "text/html; charset=utf-8"
+        },
+        "scanHistoryId": 4512,
+        "scanPublicId": "3f2a9c4e8b1d4f6a9e0c7b5d2a1f8e63",
+        "tags": [
+          { "tag": "headers", "source": "auto" },
+          { "tag": "prod", "source": "user" }
+        ],
+        "checksRun": 312,
+        "checksErrored": 1,
+        "erroredChecks": ["cookies/samesite-parse"],
+        "dangerScore": 3,
+        "siteGrade": "B",
+        "safetyRating": "caution",
+        "engineConfidence": 92,
+        "page": {
+          "status": 200,
+          "contentType": "text/html",
+          "isHtml": true,
+          "bytes": 18234
+        },
+        "diffAgainst": {
+          "previousScanId": 4377,
+          "newIds": ["missing-csp"],
+          "fixedIds": ["hsts-missing"],
+          "previousScannedAt": "2026-11-13T09:02:11.000Z"
+        },
+        "sslGrade": "A",
+        "dnsRecords": {
+          "hostname": "example.com",
+          "resolvedAt": "2026-11-20T10:15:01.000Z",
+          "a": ["93.184.215.14"],
+          "aaaa": [],
+          "cname": [],
+          "mx": [{ "exchange": "mail.example.com", "priority": 10 }],
+          "ns": ["a.iana-servers.net"],
+          "txt": ["v=spf1 -all"],
+          "caa": [],
+          "soa": null
+        },
+        "subdomains": {
+          "domain": "example.com",
+          "subdomains": [{ "name": "www.example.com", "source": "crt.sh" }],
+          "discoveredAt": "2026-11-20T10:15:02.000Z"
+        },
+        "screenshot": {
+          "width": 1280,
+          "height": 800,
+          "capturedAt": "2026-11-20T10:15:05.000Z"
+        },
+        "portScan": {
+          "host": "example.com",
+          "scannedAt": "2026-11-20T10:15:03.000Z",
+          "portsScanned": 24,
+          "open": [{ "port": 443, "service": "https", "banner": null }],
+          "closed": [{ "port": 22 }]
+        },
+        "threatIntel": {
+          "checkedAt": "2026-11-20T10:15:02.000Z",
+          "sources": [{ "source": "urlhaus", "status": "clean" }]
+        },
+        "softwareInventory": {
+          "items": [
+            {
+              "name": "nginx",
+              "version": "1.25.3",
+              "category": "server",
+              "source": "header",
+              "cve_status": "clean"
+            }
+          ]
+        },
+        "incomplete": ["dns"],
+        "redirect": {
+          "requestedUrl": "https://example.com/account",
+          "finalUrl": "https://example.com/login",
+          "reason": "The page redirected to a login form."
+        }
+      }
+    }
+  },
+  "completedBlocked": {
+    "status": 200,
+    "body": {
+      "publicId": "9b8c7d6e5f4a3b2c1d0e9f8a7b6c5d4e",
+      "status": "completed",
+      "currentCategory": null,
+      "categoriesCompleted": 9,
+      "categoriesTotal": 9,
+      "elapsedMs": 2210,
+      "result": {
+        "url": "https://shop.example.net/",
+        "scannedAt": "2026-11-21T08:00:00.000Z",
+        "duration": 2210,
+        "findings": [],
+        "summary": {
+          "critical": 0,
+          "high": 0,
+          "medium": 0,
+          "low": 0,
+          "info": 0,
+          "total": 0
+        },
+        "responseHeaders": { "server": "cloudflare" },
+        "scanHistoryId": 4600,
+        "scanPublicId": "9b8c7d6e5f4a3b2c1d0e9f8a7b6c5d4e",
+        "tags": [],
+        "checksRun": 41,
+        "dangerScore": 1,
+        "siteGrade": "A+",
+        "safetyRating": "safe",
+        "engineConfidence": 40,
+        "incomplete": ["bot-challenge", "dns"],
+        "pageBlocked": { "status": 403, "server": "cloudflare" }
+      }
+    }
+  },
+  "completedUnreachable": {
+    "status": 200,
+    "body": {
+      "publicId": "aa11bb22cc33dd44ee55ff6677889900",
+      "status": "completed",
+      "currentCategory": null,
+      "categoriesCompleted": 6,
+      "categoriesTotal": 6,
+      "elapsedMs": 1302,
+      "result": {
+        "url": "https://old.example.org/",
+        "scannedAt": "2026-11-21T08:10:00.000Z",
+        "duration": 1302,
+        "findings": [],
+        "summary": {
+          "critical": 0,
+          "high": 0,
+          "medium": 0,
+          "low": 0,
+          "info": 0,
+          "total": 0
+        },
+        "scanHistoryId": 4601,
+        "scanPublicId": "aa11bb22cc33dd44ee55ff6677889900",
+        "tags": [],
+        "checksRun": 12,
+        "dangerScore": 1,
+        "siteGrade": "A+",
+        "safetyRating": "safe",
+        "engineConfidence": 35,
+        "incomplete": ["page-unreachable"],
+        "pageUnreachable": {
+          "code": "cross_host_redirect",
+          "message": "The site redirected to a different host, which the scanner does not follow.",
+          "redirectHost": "www.example.org"
+        }
+      }
+    }
+  },
+  "completedCrawl": {
+    "status": 200,
+    "body": {
+      "publicId": "0123456789abcdef0123456789abcdef",
+      "status": "completed",
+      "currentCategory": null,
+      "categoriesCompleted": 30,
+      "categoriesTotal": 30,
+      "elapsedMs": 48210,
+      "result": {
+        "url": "https://example.com/",
+        "scannedAt": "2026-11-22T12:00:00.000Z",
+        "duration": 48210,
+        "findings": [],
+        "summary": {
+          "critical": 0,
+          "high": 0,
+          "medium": 0,
+          "low": 0,
+          "info": 0,
+          "total": 0
+        },
+        "scanHistoryId": 4700,
+        "scanPublicId": "0123456789abcdef0123456789abcdef",
+        "tags": [],
+        "checksRun": 318,
+        "dangerScore": 1,
+        "siteGrade": "A+",
+        "safetyRating": "safe",
+        "engineConfidence": 88,
+        "authReport": { "status": "authenticated", "method": "form" },
+        "incomplete": ["crawl-time-limit"],
+        "erroredChecks": ["forms/autocomplete"],
+        "crawl": {
+          "pagesDiscovered": 12,
+          "pagesScanned": 9,
+          "pagesSkipped": 2,
+          "pagesUnreachable": [
+            {
+              "url": "https://example.com/old",
+              "reason": "The page did not answer in time."
+            }
+          ],
+          "pages": [
+            {
+              "url": "https://example.com/",
+              "scanHistoryId": 4701,
+              "findings": [],
+              "findings_count": 0,
+              "summary": {
+                "critical": 0,
+                "high": 0,
+                "medium": 0,
+                "low": 0,
+                "info": 0,
+                "total": 0
+              },
+              "duration": 5100
+            },
+            {
+              "url": "https://example.com/about",
+              "scanHistoryId": null,
+              "findings": [],
+              "findings_count": 0,
+              "summary": {
+                "critical": 0,
+                "high": 0,
+                "medium": 0,
+                "low": 0,
+                "info": 0,
+                "total": 0
+              },
+              "duration": 4300
+            }
+          ]
+        }
+      }
+    }
+  },
+  "failedTarget": {
+    "status": 200,
+    "body": {
+      "publicId": "3f2a9c4e8b1d4f6a9e0c7b5d2a1f8e63",
+      "status": "failed",
+      "currentCategory": null,
+      "categoriesCompleted": 1,
+      "categoriesTotal": 14,
+      "elapsedMs": 8000,
+      "error": "The site did not respond. Check the address and try again.",
+      "errorMessage": "The site did not respond. Check the address and try again.",
+      "failureKind": "target_unreachable"
+    }
+  },
+  "failedCancelled": {
+    "status": 200,
+    "body": {
+      "publicId": "3f2a9c4e8b1d4f6a9e0c7b5d2a1f8e63",
+      "status": "failed",
+      "currentCategory": null,
+      "categoriesCompleted": 3,
+      "categoriesTotal": 14,
+      "elapsedMs": 1900,
+      "error": "Cancelled",
+      "errorMessage": "Cancelled",
+      "failureKind": "cancelled"
+    }
+  },
+  "failedUnclassified": {
+    "status": 200,
+    "body": {
+      "publicId": "3f2a9c4e8b1d4f6a9e0c7b5d2a1f8e63",
+      "status": "failed",
+      "currentCategory": null,
+      "categoriesCompleted": 0,
+      "categoriesTotal": 14,
+      "elapsedMs": 0,
+      "error": "The scan failed.",
+      "errorMessage": "The scan failed."
+    }
+  }
+}

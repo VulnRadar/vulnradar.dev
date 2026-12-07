@@ -1,0 +1,68 @@
+{
+  "mixed": {
+    "status": 200,
+    "body": {
+      "submitted": 6,
+      "total": 5,
+      "queued": 2,
+      "failed": 3,
+      "skipped": 1,
+      "results": [
+        {
+          "url": "https://a.example.com/",
+          "success": true,
+          "scanId": 4800,
+          "publicId": "11111111111111111111111111111111",
+          "status": "queued"
+        },
+        {
+          "url": "https://b.example.com/",
+          "success": true,
+          "scanId": 4801,
+          "publicId": "22222222222222222222222222222222",
+          "status": "queued"
+        },
+        {
+          "url": "http://10.0.0.5/",
+          "success": false,
+          "error": "Private and internal addresses cannot be scanned."
+        },
+        {
+          "url": "https://restricted.example.org/",
+          "success": false,
+          "error": "This target cannot be scanned.",
+          "details": "This domain or IP address has been restricted from scanning for security, privacy, or compliance reasons. Access controls are enforced to protect sensitive infrastructure and user data."
+        },
+        {
+          "url": "https://c.example.com/",
+          "success": false,
+          "error": "Daily scan limit reached. Upgrade your plan or wait until midnight UTC for the limit to reset."
+        }
+      ]
+    }
+  },
+  "keyBudgetRanOut": {
+    "status": 200,
+    "body": {
+      "submitted": 2,
+      "total": 2,
+      "queued": 1,
+      "failed": 1,
+      "skipped": 0,
+      "results": [
+        {
+          "url": "https://a.example.com/",
+          "success": true,
+          "scanId": 4900,
+          "publicId": "33333333333333333333333333333333",
+          "status": "queued"
+        },
+        {
+          "url": "https://b.example.com/",
+          "success": false,
+          "error": "API key daily limit reached mid-batch."
+        }
+      ]
+    }
+  }
+}

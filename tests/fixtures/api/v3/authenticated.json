@@ -1,0 +1,58 @@
+{
+  "persisted": {
+    "status": 200,
+    "body": {
+      "scanHistoryId": 5001,
+      "scanPublicId": "abcdefabcdefabcdefabcdefabcdef01",
+      "persisted": true,
+      "url": "https://app.example.com/dashboard",
+      "scannedAt": "2026-11-23T14:00:00.000Z",
+      "duration": 22400,
+      "findings": [],
+      "summary": {
+        "critical": 0,
+        "high": 0,
+        "medium": 0,
+        "low": 0,
+        "info": 0,
+        "total": 0
+      },
+      "responseHeaders": { "server": "envoy" },
+      "authReport": {
+        "status": "lost",
+        "method": "form",
+        "reason": "The site signed the scanner out."
+      },
+      "dangerScore": 1,
+      "engineConfidence": 70,
+      "checksRun": 290,
+      "incomplete": ["authenticated-session"]
+    }
+  },
+  "notPersisted": {
+    "status": 200,
+    "body": {
+      "scanHistoryId": null,
+      "scanPublicId": null,
+      "persisted": false,
+      "persistError": "relation \"scan_history\" does not exist",
+      "url": "https://app.example.com/dashboard",
+      "scannedAt": "2026-11-23T14:05:00.000Z",
+      "duration": 18000,
+      "findings": [],
+      "summary": {
+        "critical": 0,
+        "high": 0,
+        "medium": 0,
+        "low": 0,
+        "info": 0,
+        "total": 0
+      },
+      "responseHeaders": {},
+      "authReport": { "status": "authenticated", "method": "header" },
+      "dangerScore": 1,
+      "engineConfidence": 99,
+      "checksRun": 300
+    }
+  }
+}
