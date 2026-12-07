@@ -171,7 +171,7 @@ Page title: Host Report
 
 This page exists at /host/[hostname]. Its source states no description in a form that could be quoted here, so say what it is called and where it lives, and do not describe what it does beyond that.
 
-### VulnRadar: Open-Source Website Security Scanner
+### VulnRadar: Open-Source Website Security Scanner (/landing)
 Route: /landing
 Access: public, no account needed
 Page title: VulnRadar: Open-Source Website Security Scanner

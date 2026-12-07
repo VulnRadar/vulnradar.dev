@@ -1459,13 +1459,13 @@ const CHANGELOG: Release[] = [
       {
         icon: CalendarClock,
         label: "API v3 Retirement Headers Prepared",
-        desc: "The headers that announce API v3's retirement (Deprecation, Sunset and a link to the migration guide) and the optional switch that makes an instance answer 410 after the Sunset date are built and tested, but stay off until the release date is set. Self-hosted instances are never cut off unless the operator opts in. v3 deprecation groundwork.",
+        desc: "v3 calls to public operations, and to the session-only routes the old docs listed, can now carry the headers that announce API v3's retirement (Deprecation, Sunset and a link to the successor). An instance that opts in can answer a retired v3 call with 410. All of it stays off until the release sets the dates, and the 410 is never forced on self-hosted instances. v3 deprecation groundwork.",
         category: "api",
       },
       {
         icon: Link2,
         label: "One Route Registry and Permanent URLs",
-        desc: "One list now records which API paths are public, which never move (OAuth callbacks, the Stripe webhook, unsubscribe links, health, avatars and badges) and which will be aliased when routes move under /api/internal and /api/v4. No URL changes yet.",
+        desc: "One list now records which API paths are public, which never move (OAuth callbacks, the Stripe webhook, unsubscribe links, health, avatars and badges) and which old /api/v3 addresses now point at routes under /api/internal and /api/v4. Every existing URL still answers.",
         category: "improved",
       },
       {
@@ -3471,7 +3471,7 @@ const CHANGELOG: Release[] = [
       {
         icon: Radar,
         label: "One User-Agent for the Page Fetch",
-        desc: "The page fetch of URL, crawl, bulk and demo scans now sends the same Mozilla/5.0 (compatible; VulnRadar/1.0) User-Agent, with the contact URL, as the checks that follow it, so fewer sites refuse the scan. A rule matching VulnRadar/1.0 covers every scan request except the optional AI verification probe, which still sends VulnRadar-AI/1.0 for now.",
+        desc: "The page fetch of URL, crawl, bulk and demo scans now sends the same Mozilla/5.0 (compatible; VulnRadar/1.0) User-Agent, with the contact URL, as the checks that follow it, so fewer sites refuse the scan. A rule matching VulnRadar/1.0 covers every scan request, the optional AI verification probe included.",
         category: "engine",
       },
       {
@@ -5001,6 +5001,141 @@ const CHANGELOG: Release[] = [
         label: "Scan result rows no longer overlap on a phone",
         desc: "On a scan result, the Page screenshot, DNS records and Open ports rows squeezed their title until it ran into the status beside it. The button now moves to its own line instead. In History, a phone shows the whole domain rather than cutting it off next to empty space.",
         category: "fixed",
+      },
+      {
+        icon: Sparkles,
+        label: "API v4 scan results say how the scan ended",
+        desc: "Every v4 scan result and finished status check now carries an outcome (complete, partial, blocked or unreachable) and, when it is not complete, a reason. A scan the site blocked with a bot challenge, or whose page could not be fetched, is never reported as complete, so a clean result there no longer reads as a clean site. A scan that has not finished has no outcome yet. v4 only.",
+        category: "api",
+      },
+      {
+        icon: Code,
+        label: "A closed scan resource in API v4",
+        desc: "A v4 scan has one id, the public one, and carries only the fields clients read. Internal row numbers, the names of checks that failed on the server and raw save errors are not sent. History rows use camelCase, an unlimited quota reads null, creates answer 202 with a Location header, and every error has the same shape with a code. v4 only: v3 answers are unchanged.",
+        category: "api",
+      },
+      {
+        icon: Network,
+        label: "API routes reorganised behind the same URLs",
+        desc: "The web app's own routes now live under /api/internal and the public API under /api/v4. Every /api/v3 URL keeps answering exactly as before through an internal rewrite, never a redirect, so request bodies, cookies and query strings arrive unchanged. /api/v4 stays switched off until the release.",
+        category: "api",
+      },
+      {
+        icon: FileText,
+        label: "v3 OpenAPI document frozen and marked deprecated",
+        desc: "/api/v3/openapi.json now serves the v3 description as it stood at 4.0.0, with every operation marked deprecated except finding types and health, which keep working at their v3 addresses. It points clients at the server that served it first. A v4 description is ready at /api/v4/openapi.json for when v4 is switched on.",
+        category: "api",
+      },
+      {
+        icon: Lock,
+        label:
+          "Two admin setup routes and two badge routes refuse signed-out requests earlier",
+        desc: "The Stripe product and webhook setup actions, and the badge list and badge site routes, now answer a signed-out request with a 401 before any handler runs. They had been let through only by over-broad public prefixes, and each handler already refused the request.",
+        category: "security",
+      },
+      {
+        icon: List,
+        label: "Bulk scan rows say why they were refused",
+        desc: "Each refused row of a bulk scan now carries a code beside its message: BLOCKED for a target that may not be scanned, TARGET_RATE_LIMIT for the per-site limit, which clears on its own, and DAILY_LIMIT or API_QUOTA_EXCEEDED for a spent quota. A client no longer has to match the sentence to know whether to retry. Additive; the message is unchanged.",
+        category: "api",
+      },
+      {
+        icon: ShieldCheck,
+        label: "A failed scan save no longer reports the database's error",
+        desc: "When an authenticated scan could not be saved, the answer said so with the database's own error message, which can name internal tables. It now says the scan could not be saved in a fixed sentence, and the details stay in the server log.",
+        category: "security",
+      },
+      {
+        icon: Bot,
+        label: "AI verification no longer judges findings against a block page",
+        desc: "When the verification request to your site is answered with a bot challenge, a 403 or another refusal, or an error, the affected findings are now left uncertain and no AI call is made, instead of being cleared by the headers on the block page. Nothing is written to Mark this result for those findings.",
+        category: "fixed",
+      },
+      {
+        icon: Bot,
+        label: "AI verification sees what the scan saw",
+        desc: "Verification now sends the same User-Agent as the page fetch, so one rule on the VulnRadar/1.0 token covers both. It also compares against the response headers the scan itself received, checks each crawled page against its own response, and gives DNS and email findings the actual DNS records for the name.",
+        category: "improved",
+      },
+      {
+        icon: Bot,
+        label: "AI verdict reasons are kept",
+        desc: "The AI's reason and the status of its probe are stored with the suggestion it writes to Mark this result, so a later reviewer can see why a finding was marked.",
+        category: "improved",
+      },
+      {
+        icon: Filter,
+        label: "Fewer false alarms from the code checks",
+        desc: "The innerHTML and setAttribute checks now report a write only when its value comes from the URL, storage or a message, or when it sits in the site's own script. Vendor libraries and a link rebuilt from its own address are left alone, and both checks are now low severity.",
+        category: "engine",
+      },
+      {
+        icon: Crosshair,
+        label: "Weak randomness check finds the real cases",
+        desc: "The check for Math.random, MD5 and SHA-1 used on secrets now looks 80 characters around the call. It catches a token built from Math.random and no longer fires on an unrelated word later on the same minified line.",
+        category: "engine",
+      },
+      {
+        icon: Target,
+        label: "window.open check reads each call",
+        desc: "A page-wide rel=noopener no longer hides an unsafe window.open. Each call is checked on its own, and blank windows, same-site targets, noopener features and a cleared opener are not reported. Severity is now low.",
+        category: "engine",
+      },
+      {
+        icon: Filter,
+        label: "Secure-flag check ignores non-session cookies",
+        desc: "The missing Secure flag check now looks only at session-like cookies and judges each document.cookie write on its own, so a locale or consent cookie is no longer reported.",
+        category: "fixed",
+      },
+      {
+        icon: ShieldQuestion,
+        label: "security.txt detection ignores single-page-app shells",
+        desc: "A site that answers every URL with its HTML app shell is no longer treated as having a security.txt file. It is now reported as missing, and no longer gets a bogus 'no Expires field' finding against HTML.",
+        category: "fixed",
+      },
+      {
+        icon: Gauge,
+        label:
+          "Calmer severities for robots.txt, web.config, CAA, TRACE and MX",
+        desc: "A robots.txt that only lists places is info, and low when it names backups, dumps, databases or secrets. A readable web.config is high only when it holds credentials or keys, and low when it only holds rewrite rules. A missing CAA record and an enabled TRACE method are low, and a missing MX record is info.",
+        category: "changed",
+      },
+      {
+        icon: Lock,
+        label:
+          "Plain-HTTP upgrade check follows the redirect chain and reads HSTS",
+        desc: "A site that sends http://example.com to http://www.example.com and then to https is no longer reported as not upgrading to HTTPS. When the HTTPS site sends HSTS for a year or more, the remaining finding drops from medium to low.",
+        category: "engine",
+      },
+      {
+        icon: Layers,
+        label: "Framing-rule contradiction is no longer rated high",
+        desc: "The check that compares X-Frame-Options with CSP frame-ancestors now reports a note (info) when frame-ancestors lists named https partner origins, and low severity when it uses a wildcard, bare scheme or http origin. It used to report high for deliberate partner allow-lists.",
+        category: "engine",
+      },
+      {
+        icon: Zap,
+        label: "Faster markup checks on large pages",
+        desc: "The checks that look at HTML tags now index a page once instead of re-reading the whole page for each check, which cuts that part of a scan of a 1 MB page by roughly eight times. Findings are unchanged.",
+        category: "performance",
+      },
+      {
+        icon: Search,
+        label: "Assistant knowledge search ranks the right page",
+        desc: "The assistant's search over the docs, features, changelog and legal pages now ranks a page that is about your question above pages that only mention it. A general question like how to self host no longer returns release notes first, and a heading with nothing under it no longer shows up as a result. On a fixed set of 30 questions the right page is in the first three results for 26 of 30 when asked in your own words, and for 30 of 30 when the assistant writes the keywords.",
+        category: "improved",
+      },
+      {
+        icon: Search,
+        label: "Assistant finds one-off facts in long docs sections",
+        desc: "The search index now keeps twice as many terms per section, so a fact stated once in a long section, such as hosting on a Pterodactyl panel, can be found by searching for it. The index is larger, about 580 KB instead of 370 KB.",
+        category: "fixed",
+      },
+      {
+        icon: BookOpen,
+        label: "Knowledge index refuses ambiguous headings",
+        desc: "The knowledge index that backs the assistant now fails to build when two sections would share one address, instead of silently renumbering one. Two routes with the same title (the home page and /landing) now get distinct headings in the generated features knowledge.",
+        category: "engine",
       },
     ],
   },

@@ -21,14 +21,14 @@ in this file and quote the title, description, and fix steps.
 - **Total checks:** 802
 - **Categories:** 18 (active-probes, api, client-side, code, configuration, content, cookies, dns, email, headers, host-validation, information-disclosure, reputation, secrets-extended, ssl, supply-chain, tls, vibe-code)
 - **By severity:**
-  - medium: 213
-  - low: 195
+  - medium: 209
+  - low: 199
   - high: 189
   - info: 105
   - critical: 100
 - **By type:**
-  - body-pattern: 463
-  - header: 154
+  - body-pattern: 466
+  - header: 151
   - combined: 60
   - network-probe: 40
   - header-missing: 38
@@ -3460,12 +3460,12 @@ if (!fn) throw new Error("Unknown op");
 const result = fn(a, b);
 ```
 
-### `innerhtml-xss-sink` [code / medium / body-pattern]
+### `innerhtml-xss-sink` [code / low / body-pattern]
 **innerHTML DOM XSS Sink**
 
-Multiple innerHTML assignments detected.
+innerHTML is assigned a value read from the URL, storage or a message, or two or more values in the page's own script.
 
-**Risk:** User input reaching innerHTML can execute arbitrary scripts.
+**Risk:** A value an attacker can shape through a link or a message that reaches innerHTML can execute arbitrary scripts.
 
 **Why it matters:** innerHTML parses and executes HTML, making it a common XSS vector.
 
@@ -3574,12 +3574,12 @@ import DOMPurify from "dompurify";
 element.insertAdjacentHTML("beforeend", DOMPurify.sanitize(userInput));
 ```
 
-### `unsafe-setattribute` [code / medium / body-pattern]
+### `unsafe-setattribute` [code / low / body-pattern]
 **Unsafe setAttribute Usage**
 
-setAttribute used with event handlers or URL attributes.
+setAttribute sets an event handler from a computed value, or sets href, src or action from a value read from the URL, storage or a message.
 
-**Risk:** Can create XSS by setting onclick, onload, href, src attributes.
+**Risk:** A javascript: URL or an event-handler string that an attacker can shape through a link runs script in the page.
 
 **Why it matters:** Event handler attributes execute JavaScript when triggered.
 
@@ -4025,12 +4025,12 @@ const userPrefs = Object.fromEntries(
 const merged = { ...defaultConfig, ...userPrefs };
 ```
 
-### `code-cookie-without-httponly` [code / medium / header]
-**document.cookie write missing HttpOnly**
+### `code-cookie-without-httponly` [code / low / body-pattern]
+**Session cookie written by JavaScript**
 
-document.cookie = 'sid=...'; sets a cookie without HttpOnly, allowing JS access.
+A script writes a session-like cookie with document.cookie. A cookie created from JavaScript can never be HttpOnly, so any script on the page can read it.
 
-**Risk:** Set HttpOnly; if the cookie must be readable by JS, prefer localStorage
+**Risk:** A cross-site scripting bug on this page can read the session value and send it away.
 
 **References:**
 - https://developer.mozilla.org/en-US/docs/Web/HTTP/Cookies#security
@@ -4038,7 +4038,7 @@ document.cookie = 'sid=...'; sets a cookie without HttpOnly, allowing JS access.
 - https://owasp.org/Top10/A05_2021-Security_Misconfiguration/
 
 **Fix:**
-- Set HttpOnly; if the cookie must be readable by JS, prefer localStorage
+- Issue the session cookie from the server with Set-Cookie and HttpOnly instead of writing it from a script.
 - **Always set HttpOnly on session cookies** (typescript):
 ```typescript
 res.setHeader("Set-Cookie",
@@ -4048,7 +4048,7 @@ res.setHeader("Set-Cookie",
 // Do NOT set HttpOnly=false on session, auth, or CSRF cookies
 ```
 
-### `code-cookie-write-no-samesite` [code / low / header]
+### `code-cookie-write-no-samesite` [code / low / body-pattern]
 **document.cookie write missing SameSite**
 
 Cookies without SameSite are sent on cross-site requests (CSRF).
@@ -4073,7 +4073,7 @@ res.setHeader("Set-Cookie", `theme=<value>; SameSite=Lax`);
 // Never SameSite=None without Secure flag (blocked by browsers)
 ```
 
-### `code-window-open-without-noopener` [code / medium / header]
+### `code-window-open-without-noopener` [code / low / body-pattern]
 **window.open() without noopener**
 
 window.open(url, '_blank') without 'noopener' lets the new tab navigate the source page.
@@ -5739,7 +5739,7 @@ await blob.uploadData(buffer, { blobHTTPHeaders: { blobContentType: mimeType } }
 ### `insecure-crypto` [code / high / body-pattern]
 **Weak cryptography protecting secrets and tokens**
 
-The code uses deprecated or broken cryptographic algorithms (MD5, SHA1, DES, RC4) that are no longer considered secure.
+MD5 or SHA-1 is applied to, or Math.random is used to make, a value whose name says it is a password, token, secret, nonce or salt.
 
 **Risk:** MD5 and SHA1 are broken for security purposes. Attackers can forge hashes via collision attacks. DES/RC4 ciphers have been cryptanalyzed and can be brute-forced. Using them for passwords, signatures, or encryption provides false security and actual exposure.
 

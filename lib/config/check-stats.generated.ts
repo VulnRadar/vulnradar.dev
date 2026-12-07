@@ -17,7 +17,7 @@ export const CHECK_CATEGORY_LAST_MODIFIED: Record<string, string> = {
   "active-probes": "2026-09-16",
   api: "2026-11-11",
   "client-side": "2026-11-11",
-  code: "2026-11-08",
+  code: "2026-12-07",
   configuration: "2026-11-11",
   content: "2026-12-06",
   cookies: "2026-12-06",

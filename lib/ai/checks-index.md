@@ -125,11 +125,11 @@ remediation documentation in the docs.
 - [high    ] `insecure-auth` [combined] - Insecure Authentication Mechanisms Detected
 - [high    ] `insecure-deserialization` [body-pattern] - Potential Insecure Deserialization
 - [medium  ] `eval-in-scripts` [body-pattern] - eval() Usage in Inline Scripts
-- [medium  ] `innerhtml-xss-sink` [body-pattern] - innerHTML DOM XSS Sink
+- [low     ] `innerhtml-xss-sink` [body-pattern] - innerHTML DOM XSS Sink
 - [medium  ] `outerhtml-xss-sink` [body-pattern] - outerHTML DOM XSS Sink
 - [medium  ] `document-write-sink` [body-pattern] - document.write DOM XSS Sink
 - [medium  ] `insertadjacenthtml-sink` [body-pattern] - insertAdjacentHTML DOM Sink
-- [medium  ] `unsafe-setattribute` [body-pattern] - Unsafe setAttribute Usage
+- [low     ] `unsafe-setattribute` [body-pattern] - Unsafe setAttribute Usage
 - [high    ] `path-traversal-indicators` [body-pattern] - Path Traversal Indicators
 - [high    ] `ssti-indicators` [body-pattern] - Template Injection Indicators
 - [medium  ] `command-injection-indicators` [body-pattern] - Command Injection Parameter Names
@@ -145,9 +145,9 @@ remediation documentation in the docs.
 - [high    ] `code-eval-setinterval-string` [header] - setInterval with string arg
 - [medium  ] `code-object-assign-from-user` [header] - Object.assign source from user input
 - [low     ] `code-spread-into-globals` [header] - Spread into globals
-- [medium  ] `code-cookie-without-httponly` [header] - document.cookie write missing HttpOnly
-- [low     ] `code-cookie-write-no-samesite` [header] - document.cookie write missing SameSite
-- [medium  ] `code-window-open-without-noopener` [header] - window.open() without noopener
+- [low     ] `code-cookie-without-httponly` [body-pattern] - Session cookie written by JavaScript
+- [low     ] `code-cookie-write-no-samesite` [body-pattern] - document.cookie write missing SameSite
+- [low     ] `code-window-open-without-noopener` [body-pattern] - window.open() without noopener
 - [high    ] `code-jquery-html` [header] - jQuery .html() with user input
 - [low     ] `code-jquery-global-event` [header] - jQuery global event handler
 - [medium  ] `code-local-storage-pii` [header] - localStorage storing PII
@@ -860,14 +860,14 @@ remediation documentation in the docs.
 - Total checks: **802**
 - Categories: **18** (active-probes, api, client-side, code, configuration, content, cookies, dns, email, headers, host-validation, information-disclosure, reputation, secrets-extended, ssl, supply-chain, tls, vibe-code)
 - By severity:
-  - medium: 213
-  - low: 195
+  - medium: 209
+  - low: 199
   - high: 189
   - info: 105
   - critical: 100
 - By type:
-  - body-pattern: 463
-  - header: 154
+  - body-pattern: 466
+  - header: 151
   - combined: 60
   - network-probe: 40
   - header-missing: 38
