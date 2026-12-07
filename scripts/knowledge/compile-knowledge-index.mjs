@@ -42,8 +42,9 @@ const ROOT = pathResolve(__dirname, "..", "..");
 const AI_DIR = join(ROOT, "lib", "ai");
 const OUTPUT = join(AI_DIR, "knowledge-index.json");
 
-/** Bumped when the tokenizer or the layout of the index changes. 2: light
- *  stemming in the shared tokenizer, heading boost 6, refs, hygiene rules. */
+/** Bumped when the tokenizer or the layout of the index changes. 2: heading
+ *  boost 6, 128 terms per section, refs, hygiene rules (no stemmer: see
+ *  lib/ai/knowledge-tokens.mjs). */
 export const INDEX_VERSION = 2;
 
 /**
