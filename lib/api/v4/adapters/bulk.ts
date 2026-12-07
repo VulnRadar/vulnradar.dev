@@ -10,10 +10,10 @@ import type { V4Adapter } from "../types";
 import { isRecord } from "./shape";
 
 /**
- * The code of a refused entry. A row that names one keeps it. A v3 row names
- * none, so the two quota refusals are read off the fixed sentences the route
- * writes for them, and anything else the route refuses per URL is a target
- * it may not scan.
+ * The code of a refused entry. A row that names one keeps it, and the route
+ * names one on every row it refuses. A row without one is read off the fixed
+ * sentences of the two quota refusals, and anything else is a target the
+ * route may not scan.
  */
 function rowCode(row: Record<string, unknown>): ErrorCode {
   if (isErrorCode(row.code)) return row.code;

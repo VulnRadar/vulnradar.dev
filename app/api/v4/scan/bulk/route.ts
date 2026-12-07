@@ -21,6 +21,7 @@ import {
   peekRateLimit as peekApiKeyRateLimit,
 } from "@/lib/api/api-keys";
 import { API_KEY_SCOPES } from "@/lib/api/api-key-scopes";
+import type { ErrorCode } from "@/lib/api/error-codes";
 import { versioned } from "@/lib/api/v4/wrap";
 import {
   releaseBulkWaiting,
@@ -75,7 +76,15 @@ type BulkResultEntry =
       publicId: string;
       status: "queued";
     }
-  | { url: string; success: false; error: string; details?: string };
+  | {
+      url: string;
+      success: false;
+      error: string;
+      // Added so a client can tell a retryable refusal from a permanent one
+      // without matching the sentence.
+      code: ErrorCode;
+      details?: string;
+    };
 
 /**
  * The 429 for a spent daily scan quota. rateLimitedResponse supplies the five
@@ -123,6 +132,7 @@ async function validateBulkTarget(
       url,
       success: false,
       error: safetyCheck.reason || "URL blocked for security reasons",
+      code: "BLOCKED",
     };
   }
 
@@ -142,6 +152,7 @@ async function validateBulkTarget(
       url,
       success: false,
       error: "This target cannot be scanned.",
+      code: "BLOCKED",
       details:
         "This domain or IP address has been restricted from scanning for security, privacy, or compliance reasons. Access controls are enforced to protect sensitive infrastructure and user data.",
     };
@@ -433,6 +444,7 @@ async function createBulkScan(request: NextRequest): Promise<NextResponse> {
           url: scanUrl,
           success: false,
           error: targetScanLimitMessage(targetLimit.rootDomain),
+          code: "TARGET_RATE_LIMIT",
         });
         continue;
       }
@@ -619,6 +631,10 @@ async function createBulkScan(request: NextRequest): Promise<NextResponse> {
           url: admissible[j].url,
           success: false,
           error: refusal,
+          code:
+            refusal === DAILY_LIMIT_MESSAGE
+              ? "DAILY_LIMIT"
+              : "API_QUOTA_EXCEEDED",
         });
       }
       break;
@@ -721,6 +737,7 @@ function buildResponseBody(
       url,
       success: false,
       error: DAILY_LIMIT_MESSAGE,
+      code: "DAILY_LIMIT",
     })),
   ];
   return {
