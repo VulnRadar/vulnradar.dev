@@ -46,7 +46,7 @@ export const scanStatusAdapter: V4Adapter = (body) => {
   if (result) {
     const scan = projectScan(result, id);
     out.result = scan;
-    out.outcome = scan.outcome;
+    if (scan.outcome) out.outcome = scan.outcome;
     if (scan.outcomeReason) out.outcomeReason = scan.outcomeReason;
   }
 

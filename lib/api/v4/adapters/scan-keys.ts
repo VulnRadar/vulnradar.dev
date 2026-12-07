@@ -140,6 +140,10 @@ export const SCAN_KEYS = {
     v4: "dropped",
     why: "No reader. failureKind says the scan timed out",
   },
+  status: {
+    v4: "dropped",
+    why: "The job status of a history row. It only decides whether the Scan has an outcome yet",
+  },
   persistError: {
     v4: "dropped",
     why: "The raw exception text of a failed save, which can name a table. persisted says it was not saved",

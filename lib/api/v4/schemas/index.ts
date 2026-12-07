@@ -240,7 +240,6 @@ const SCAN_REQUIRED = [
   "duration",
   "summary",
   "findings",
-  "outcome",
 ];
 
 export const ScanSchema: Schema = {
@@ -253,7 +252,7 @@ export const ScanSchema: Schema = {
 export const AuthenticatedScanSchema: Schema = {
   type: "object",
   additionalProperties: false,
-  required: [...SCAN_REQUIRED, "persisted"],
+  required: [...SCAN_REQUIRED, "outcome", "persisted"],
   properties: {
     ...SCAN_PROPERTIES,
     id: { ...NULLABLE_SCAN_ID, description: "Null when nothing was saved." },

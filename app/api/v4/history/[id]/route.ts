@@ -142,6 +142,9 @@ export const GET = versioned(
             teamId: scanTeamIds[0] ?? null,
             teamIds: scanTeamIds,
             tags,
+            // Added for v4, which must not call a scan that has not finished
+            // "complete". The column defaults to completed for older rows.
+            status: scan.status ?? "completed",
             ...meta,
           }),
         );
@@ -179,6 +182,7 @@ export const GET = versioned(
             teamId: scanTeamIds[0] ?? null,
             teamIds: scanTeamIds,
             tags,
+            status: scan.status ?? "completed",
             ...meta,
           }),
         );

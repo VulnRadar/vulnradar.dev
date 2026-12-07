@@ -112,7 +112,8 @@ export interface V4Scan {
   diffAgainst?: V4ScanDiff;
   authReport?: ScanAuthReport;
   crawl?: V4Crawl;
-  outcome: V4ScanOutcome;
+  /** Absent on a history scan that has not finished. */
+  outcome?: V4ScanOutcome;
   /** Why the outcome is not "complete". Absent when it is. */
   outcomeReason?: string;
 }

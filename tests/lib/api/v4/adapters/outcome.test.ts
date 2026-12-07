@@ -116,4 +116,17 @@ describe("outcome on the v4 scan resources", () => {
     expect(body.outcome).toBe("complete");
     expect(body).not.toHaveProperty("outcomeReason");
   });
+
+  it("has no outcome on a history detail that has not finished", () => {
+    for (const name of ["running", "timedOut"]) {
+      const c = v3Cases("history-detail")[name];
+      const body = getAdapter("history.get")(c.body, {
+        op: "history.get",
+        status: 200,
+        requestId: "r",
+      }).body as Record<string, unknown>;
+      expect(body, name).not.toHaveProperty("outcome");
+      expect(body, name).not.toHaveProperty("status");
+    }
+  });
 });

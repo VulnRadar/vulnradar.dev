@@ -50,6 +50,7 @@
       "teamId": 3,
       "teamIds": [3, 8],
       "tags": [{ "tag": "cookies", "source": "auto" }],
+      "status": "completed",
       "checksRun": 312,
       "dangerScore": 5,
       "siteGrade": "C",
@@ -94,6 +95,7 @@
       "teamId": 8,
       "teamIds": [8],
       "tags": [],
+      "status": "completed",
       "checksRun": 300,
       "dangerScore": 0,
       "siteGrade": "A+",
@@ -118,6 +120,7 @@
       "teamId": null,
       "teamIds": [],
       "tags": [],
+      "status": "running",
       "partialFindings": [
         { "severity": "low", "title": "Server version disclosed" }
       ]
@@ -140,6 +143,7 @@
       "teamId": null,
       "teamIds": [],
       "tags": [],
+      "status": "failed",
       "timedOutIn": "tls"
     }
   }

@@ -112,6 +112,11 @@ export function projectScan(source: JsonObject, id: unknown): V4Scan {
     const reshape = RESHAPE[key];
     scan[key] = reshape ? reshape(value) : value;
   }
+  // A pending, running or failed history row has an empty incomplete list,
+  // which would read as "complete": a clean result for a scan that never ran.
+  if (typeof source.status === "string" && source.status !== "completed") {
+    return scan as unknown as V4Scan;
+  }
   return { ...scan, ...scanOutcome(source) } as unknown as V4Scan;
 }
 
