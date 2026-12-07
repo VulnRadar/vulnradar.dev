@@ -1,0 +1,90 @@
+{
+  "_about": "Check and release questions for the deterministic tool-plan eval. plan is the tool call a competent model writes; mustInclude and mustNotInclude are checked against the serialised result; maxChars is the size budget for that result. Release cases assert on the published flag rather than a version number so they survive the next release being cut.",
+  "cases": [
+    {
+      "id": "check-explain",
+      "question": "What does hsts-missing mean?",
+      "plan": [{ "tool": "get_check", "args": { "id": "hsts-missing" } }],
+      "mustInclude": ["Strict-Transport-Security", "fixSteps"],
+      "maxChars": 3800
+    },
+    {
+      "id": "check-from-finding-id",
+      "question": "Explain the finding hsts-missing--1a2b3c4d from my scan.",
+      "plan": [
+        { "tool": "get_check", "args": { "id": "hsts-missing--1a2b3c4d" } }
+      ],
+      "mustInclude": ["Strict-Transport-Security"],
+      "mustNotInclude": ["\"found\":false"],
+      "maxChars": 3800
+    },
+    {
+      "id": "check-find-cookies",
+      "question": "Which checks cover cookies?",
+      "plan": [
+        { "tool": "find_checks", "args": { "query": "cookies", "limit": 10 } }
+      ],
+      "mustInclude": ["cookie-secure-missing", "cookie-httponly-missing"],
+      "maxChars": 2500
+    },
+    {
+      "id": "check-find-by-severity",
+      "question": "List the critical checks.",
+      "plan": [{ "tool": "find_checks", "args": { "severity": "critical" } }],
+      "mustInclude": ["\"severity\":\"critical\""],
+      "mustNotInclude": ["\"severity\":\"low\""],
+      "maxChars": 2500
+    },
+    {
+      "id": "check-find-by-category",
+      "question": "What does the email category check?",
+      "plan": [
+        { "tool": "find_checks", "args": { "category": "email", "limit": 15 } }
+      ],
+      "mustInclude": ["\"category\":\"email\""],
+      "mustNotInclude": ["\"category\":\"tls\""],
+      "maxChars": 3500
+    },
+    {
+      "id": "check-unknown",
+      "question": "What is the check csp-missin?",
+      "plan": [{ "tool": "get_check", "args": { "id": "csp-missin" } }],
+      "mustInclude": ["csp-missing"],
+      "maxChars": 1500
+    },
+    {
+      "id": "release-latest",
+      "question": "What is new in the latest release?",
+      "plan": [{ "tool": "get_release_notes", "args": {} }],
+      "mustInclude": ["\"published\":true", "instanceVersion"],
+      "mustNotInclude": ["\"published\":false"],
+      "maxChars": 4500
+    },
+    {
+      "id": "release-version",
+      "question": "What changed in 3.8.0?",
+      "plan": [{ "tool": "get_release_notes", "args": { "version": "3.8.0" } }],
+      "mustInclude": ["v3.8.0"],
+      "maxChars": 4500
+    },
+    {
+      "id": "release-long-continues",
+      "question": "Keep going with the 3.9.0 notes.",
+      "plan": [
+        {
+          "tool": "get_release_notes",
+          "args": { "version": "3.9.0", "part": "2" }
+        }
+      ],
+      "mustInclude": ["\"part\":2"],
+      "maxChars": 4500
+    },
+    {
+      "id": "release-unknown",
+      "question": "What changed in 0.0.1?",
+      "plan": [{ "tool": "get_release_notes", "args": { "version": "0.0.1" } }],
+      "mustInclude": ["knownVersions"],
+      "maxChars": 1500
+    }
+  ]
+}

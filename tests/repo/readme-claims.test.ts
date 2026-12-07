@@ -189,7 +189,7 @@ describe("the architecture page", () => {
     for (const file of [
       "lib/config/env.ts",
       "lib/config/registry.ts",
-      "lib/ai/chat/tools.ts",
+      "lib/ai/chat/knowledge-tools.ts",
     ]) {
       expect(read(file), file).toMatch(/from "zod"/);
     }
