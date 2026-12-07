@@ -7,7 +7,6 @@ import {
   __resetKnowledgeIndexForTests,
   __setKnowledgeIndexForTests,
   buildRetrievedContextBlock,
-  listKnowledgePages,
   readKnowledgeRef,
   retrieveKnowledge,
   type KnowledgeIndex,
@@ -268,36 +267,16 @@ describe("readKnowledgeRef", () => {
   it("does not match a heading that only starts with the same letters", () => {
     expect(readKnowledgeRef("docs/Self")).toBeNull();
   });
-});
 
-describe("listKnowledgePages", () => {
-  it("lists the docs pages in file order, with how many sections each has", () => {
-    const pages = listKnowledgePages("docs");
-    expect(pages.length).toBeGreaterThan(20);
-    const selfHosting = pages.find((p) => p.title === "Self-Hosting")!;
-    expect(selfHosting.ref).toBe("docs/Self-Hosting");
-    expect(selfHosting.sections).toBeGreaterThan(1);
-    expect(new Set(pages.map((p) => p.ref)).size).toBe(pages.length);
-    expect(pages[0].title).toBe("Introduction");
-  });
-
-  it("lists the legal policies and the changelog releases", () => {
-    expect(listKnowledgePages("legal").map((p) => p.title)).toContain(
-      "Privacy Policy",
+  it("reads every docs page by its title, the page ref read_knowledge is told to use", () => {
+    const docs = index.files.findIndex((f) => f.cmd === "docs");
+    const titles = new Set(
+      index.sections
+        .filter(([fileIdx]) => fileIdx === docs)
+        .map(([, , , heading]) => heading.split(" > ")[0]),
     );
-    expect(
-      listKnowledgePages("changelog").some((p) =>
-        p.title.startsWith("v3.9.0 - "),
-      ),
-    ).toBe(true);
-  });
-
-  it("lists nothing for a source that does not exist", () => {
-    expect(listKnowledgePages("nope")).toEqual([]);
-  });
-
-  it("gives a ref readKnowledgeRef accepts, for every docs page", () => {
-    for (const page of listKnowledgePages("docs"))
-      expect(readKnowledgeRef(page.ref), page.ref).not.toBeNull();
+    expect(titles.size).toBeGreaterThan(20);
+    for (const title of titles)
+      expect(readKnowledgeRef(`docs/${title}`), title).not.toBeNull();
   });
 });

@@ -146,7 +146,8 @@ function loadIndex(): KnowledgeIndex | null {
     cached = parsed.version === INDEX_VERSION ? parsed : null;
   } catch {
     // A corrupt index must degrade to "no retrieval", never to a 500 on the
-    // chat route. The slash commands still work.
+    // chat route. The tools that read checks, release notes and the reader's
+    // own data do not use it and keep working.
     cached = null;
   }
   return cached;
@@ -387,31 +388,6 @@ export function readKnowledgeRef(
     parts: parts.length,
     text: parts[wanted - 1].join("\n\n"),
   };
-}
-
-export interface KnowledgePage {
-  ref: string;
-  title: string;
-  sections: number;
-}
-
-/**
- * The top-level pages of one source, in file order: the docs pages, the legal
- * policies, the changelog releases. What a slash command's outline lists, read
- * from the index instead of from the markdown.
- */
-export function listKnowledgePages(source: string): KnowledgePage[] {
-  const index = loadIndex();
-  if (!index) return [];
-  const pages = new Map<string, KnowledgePage>();
-  for (const [fileIdx, , , heading] of index.sections) {
-    if (index.files[fileIdx].cmd !== source) continue;
-    const title = basePath(heading).split(" > ")[0];
-    const page = pages.get(title);
-    if (page) page.sections += 1;
-    else pages.set(title, { ref: `${source}/${title}`, title, sections: 1 });
-  }
-  return [...pages.values()];
 }
 
 /**
