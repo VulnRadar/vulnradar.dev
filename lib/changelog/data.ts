@@ -2738,7 +2738,7 @@ const CHANGELOG: Release[] = [
       {
         icon: Network,
         label: "API Version Discovery",
-        desc: "GET /api/version now includes an api block with the current version, the supported versions and any deprecation dates, so a client can tell what a server speaks. Additive; existing fields are unchanged. The shares list also adds limit and truncated, and the Shares page says when it is showing only part of your links.",
+        desc: "GET /api/version now includes an api block with the current version, the supported versions and any deprecation dates, so a client can tell what a server speaks. The api block is additive; what the older fields now show to anyone who is not staff is under Server Version No Longer Public. The shares list also adds limit and truncated, and the Shares page says when it is showing only part of your links.",
         category: "api",
       },
       {
@@ -3640,13 +3640,13 @@ const CHANGELOG: Release[] = [
       {
         icon: Package,
         label: "Software Inventory Fingerprint Engine",
-        desc: "The groundwork for detecting far more software from a scan is in place. Evidence from headers, cookies, meta tags, scripts and page markup is weighted and combined into a confidence score, and products can imply others, such as Laravel implying PHP. Nothing in the scan output changes yet.",
+        desc: "The groundwork for detecting far more software from a scan is in place. Evidence from headers, cookies, meta tags, scripts and page markup is weighted and combined into a confidence score, and products can imply others, such as Laravel implying PHP. Scans now build their software inventory with it, as Software Inventory Recognizes Panels and Frameworks describes.",
         category: "engine",
       },
       {
         icon: Package,
         label: "Version Trust Levels",
-        desc: "The new fingerprint engine gives each detected version a kind (exact, major only, partial or prerelease), so that once it is wired into scans only exact versions are sent to vulnerability databases. That keeps a major-only version such as Drupal 10 from being matched against every advisory for that major line. Nothing in the scan output changes yet.",
+        desc: "The new fingerprint engine gives each detected version a kind (exact, major only, partial or prerelease), and only exact versions are sent to vulnerability databases. That keeps a major-only version such as Drupal 10 from being matched against every advisory for that major line.",
         category: "engine",
       },
       {
@@ -3676,7 +3676,7 @@ const CHANGELOG: Release[] = [
       {
         icon: Layout,
         label: "Groundwork for Info Hints",
-        desc: "A small info button that can sit beside a heading and hold an explanation the reader can skip is now part of the interface kit, with a slot for one in admin panel headers. It opens on hover, tap, click or keyboard focus, closes on Escape, an outside press or a scroll, and gives screen readers the same text as the button's description. No page uses it yet.",
+        desc: "A small info button that can sit beside a heading and hold an explanation the reader can skip is now part of the interface kit, with a slot for one in admin panel headers. It opens on hover, tap, click or keyboard focus, closes on Escape, an outside press or a scroll, and gives screen readers the same text as the button's description. The profile tabs, Admin Settings and the shares, tags and assets rows now use it.",
         category: "improved",
       },
       {
@@ -5142,6 +5142,114 @@ const CHANGELOG: Release[] = [
         label: "Knowledge index refuses ambiguous headings",
         desc: "The knowledge index that backs the assistant now fails to build when two sections would share one address, instead of silently renumbering one. Two routes with the same title (the home page and /landing) now get distinct headings in the generated features knowledge.",
         category: "engine",
+      },
+      {
+        icon: Eye,
+        label: "Server Version No Longer Public",
+        desc: "The version check now shows this server's exact app and engine versions, and whether it is behind the latest release, only to signed-in staff. Everyone else gets the same fields without them: current is only the release line and engine is empty. Both fields stay for 4.0 and are planned for removal in 4.1.",
+        category: "security",
+      },
+      {
+        icon: Network,
+        label: "API and Client Versions Endpoint",
+        desc: "New public GET /api/health tells clients which API versions this server answers, which one is retiring and on what date, and which CLI, extension and Python SDK releases are current. It never reports the server's own versions, and it is rate limited per address.",
+        category: "api",
+      },
+      {
+        icon: Package,
+        label: "Software Inventory Recognizes Panels and Frameworks",
+        desc: "The software inventory now reads each response against the new fingerprint tables, so it lists Laravel, Livewire, Statamic, billing and hosting panels such as Paymenter, Pterodactyl, FOSSBilling, Blesta, DirectAdmin and cPanel, Moodle, Redmine, Rails and Phusion Passenger. Each row carries a confidence, a less certain one is marked likely, and the panel has labels for the new control panel, e-commerce and web app categories.",
+        category: "engine",
+      },
+      {
+        icon: Package,
+        label: "Fewer False CVE Matches From Software Versions",
+        desc: "Only a confident detection with an exact version is checked for known CVEs, so a major-only version such as Drupal 10 is listed but no longer matched against every advisory for that major version. A banner from a distro package such as Apache on Ubuntu has its CVE finding capped at medium.",
+        category: "fixed",
+      },
+      {
+        icon: FileText,
+        label: "Third-Party Notice for Fingerprint Rules",
+        desc: "The third-party notices now credit the webappanalyzer data set under GPL-3.0 and list each technology whose detection rules were adapted from it.",
+        category: "changed",
+      },
+      {
+        icon: FileText,
+        label: "Audit Log Writes Never Break the Action They Record",
+        desc: "If writing an audit row fails after the action has already happened, the action is still reported as done. Before this, accepting a staff invite or signing in with staff SSO could show an error even though it had worked. The failure is now counted and logged instead.",
+        category: "fixed",
+      },
+      {
+        icon: Users,
+        label: "Team Actions Are Filed as the Member's Own",
+        desc: "Renaming, deleting or transferring a team, managing its invites and members, and running an authenticated scan are now recorded as the account's own actions, not as staff actions. The Subscriptions filter in the audit log is now called Billing.",
+        category: "admin",
+      },
+      {
+        icon: ShieldCheck,
+        label: "Audit Details Are Cleaned Before They Are Stored",
+        desc: "Before anything reaches the audit log, the extra detail on each entry is checked: undeclared fields are dropped, and secrets, tokens, email addresses and full URLs are removed or shortened to the host.",
+        category: "security",
+      },
+      {
+        icon: Server,
+        label: "Warning When the Server Is Not Started Through server.mjs",
+        desc: "A self-hosted install started with next start instead of npm start now logs one warning at startup. In that setup a client can choose the IP address that rate limits and audit entries record. The warning says to start the app with npm start or node server.mjs.",
+        category: "selfhost",
+      },
+      {
+        icon: CreditCard,
+        label: "Payment Records Kept After Account Deletion",
+        desc: "Deleting an account no longer erases its payment history from the revenue figures. A record of each paid invoice and credit pack purchase is kept for accounting with no name, email or link to the account, your data export now lists it, and the privacy policy and account security docs say so.",
+        category: "changed",
+      },
+      {
+        icon: Database,
+        label: "Billing Ledger of Payments",
+        desc: "Billing now keeps its own append-only ledger of money events. Each paid invoice and credit pack purchase is recorded as Stripe reports it, and past paid invoices are copied in on startup. The tables for a daily revenue snapshot and each subscription's billed amount are in place too, but nothing writes or reads them yet.",
+        category: "admin",
+      },
+      {
+        icon: Layout,
+        label: "Admin Tabs Open Without Waiting on the User List",
+        desc: "The Revenue tab, the audit log and every other admin tab other than Users now render as soon as you are signed in, instead of waiting for the user list to load first. The user counters and badge list load only when you need them.",
+        category: "admin",
+      },
+      {
+        icon: AlertTriangle,
+        label: "Failed Loads No Longer Look Empty in the Admin",
+        desc: "Error Logs, Email Logs and the Audit Log now say the request failed and offer Try again, instead of showing their empty-list message. A failed refresh of the user list shows a notice and keeps the rows, rather than replacing the whole admin with an error page.",
+        category: "admin",
+      },
+      {
+        icon: Link2,
+        label: "Admin Links Switch Tabs Without a Reload",
+        desc: "Links to a user from the audit log, security alerts and support inbox open in place, and still open in a new tab with ctrl or cmd click.",
+        category: "improved",
+      },
+      {
+        icon: KeyRound,
+        label: "Expired Email Confirmation Asks for a New Code",
+        desc: "For accounts with no password, when the emailed confirmation for an admin action runs out, the dialog goes back to asking for a new code instead of staying on Confirmed.",
+        category: "fixed",
+      },
+      {
+        icon: Settings,
+        label: "Admin Settings Help Behind Hints",
+        desc: "Long explanations in Admin Settings now sit behind an info icon next to each setting's name instead of printing under every row. Short help, the incident switches on the Operations tab and every on/off switch still show on the page, and the Database Cleanup description moved into its header hint.",
+        category: "admin",
+      },
+      {
+        icon: Layout,
+        label: "Profile Settings Explanations Are Now Info Hints",
+        desc: "Longer explanations on the profile tabs (language, product tour, public scan defaults, posture digest, repo access, Discord, recurring scans, webhooks, legacy API keys) moved behind a small info button next to each heading, so they are reachable by touch and keyboard. The line that has to be read stays on screen.",
+        category: "improved",
+      },
+      {
+        icon: Tag,
+        label: "Row Explanations Readable on Touch and With a Screen Reader",
+        desc: "The Public pill on shared scans and the automatic tag chips now explain themselves in a tappable hint instead of a hover-only tooltip. Automatic tags are announced as automatic to screen readers, and private hosts on the assets list say that they open History.",
+        category: "accessibility",
       },
     ],
   },

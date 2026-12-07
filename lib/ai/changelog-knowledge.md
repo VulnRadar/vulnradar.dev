@@ -857,7 +857,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Zap] **[PERFORMANCE]** **Faster Public and Dashboard Reads**
   Public host reports, the host score trend, the dashboard and the health check do less database work per request. Health checks now share one database probe for up to two seconds.
 - [Network] **[API]** **API Version Discovery**
-  GET /api/version now includes an api block with the current version, the supported versions and any deprecation dates, so a client can tell what a server speaks. Additive; existing fields are unchanged. The shares list also adds limit and truncated, and the Shares page says when it is showing only part of your links.
+  GET /api/version now includes an api block with the current version, the supported versions and any deprecation dates, so a client can tell what a server speaks. The api block is additive; what the older fields now show to anyone who is not staff is under Server Version No Longer Public. The shares list also adds limit and truncated, and the Shares page says when it is showing only part of your links.
 - [ShieldQuestion] **[SELFHOST]** **One security.txt**
   A stale static security.txt was answering in place of the live one on the standard path. Self-hosted instances now publish their own security contact and their own address, with an expiry under one year.
 - [Users] **[ADMIN]** **Team Changes in the Audit Log**
@@ -1157,9 +1157,9 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Bot] **[IMPROVED]** **AI Verification Knows More False-Positive Patterns**
   The verifier now recognises first-party scripts flagged for missing integrity, plain target=_blank links, Laravel cookies mistaken for Rails, XSRF-TOKEN cookies, public-by-design tokens and bundler idioms, and it covers client-side, supply-chain, vibe-code, host-validation, reputation and active-probe findings.
 - [Package] **[ENGINE]** **Software Inventory Fingerprint Engine**
-  The groundwork for detecting far more software from a scan is in place. Evidence from headers, cookies, meta tags, scripts and page markup is weighted and combined into a confidence score, and products can imply others, such as Laravel implying PHP. Nothing in the scan output changes yet.
+  The groundwork for detecting far more software from a scan is in place. Evidence from headers, cookies, meta tags, scripts and page markup is weighted and combined into a confidence score, and products can imply others, such as Laravel implying PHP. Scans now build their software inventory with it, as Software Inventory Recognizes Panels and Frameworks describes.
 - [Package] **[ENGINE]** **Version Trust Levels**
-  The new fingerprint engine gives each detected version a kind (exact, major only, partial or prerelease), so that once it is wired into scans only exact versions are sent to vulnerability databases. That keeps a major-only version such as Drupal 10 from being matched against every advisory for that major line. Nothing in the scan output changes yet.
+  The new fingerprint engine gives each detected version a kind (exact, major only, partial or prerelease), and only exact versions are sent to vulnerability databases. That keeps a major-only version such as Drupal 10 from being matched against every advisory for that major line.
 - [Search] **[API]** **Async Probes in Finding Types**
   The finding types list now includes the checks that run live during a scan (email, DNS, certificate and exposed-file probes), each with the id prefix its findings start with. Entries that only document a finding reported under another id are marked as not emitted and name the ids a scan reports. Existing rows are unchanged, so this only adds rows, and the count now includes the live probes.
 - [BookOpen] **[ADDED]** **Fix Guide Links on Findings**
@@ -1169,7 +1169,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Gauge] **[CHANGED]** **Lower Severity for Missing MX and robots.txt Paths**
   A missing MX record and sensitive paths listed in robots.txt are now reported as low severity instead of medium, since neither exposes anything on its own. Their finding ids do not change.
 - [Layout] **[IMPROVED]** **Groundwork for Info Hints**
-  A small info button that can sit beside a heading and hold an explanation the reader can skip is now part of the interface kit, with a slot for one in admin panel headers. It opens on hover, tap, click or keyboard focus, closes on Escape, an outside press or a scroll, and gives screen readers the same text as the button's description. No page uses it yet.
+  A small info button that can sit beside a heading and hold an explanation the reader can skip is now part of the interface kit, with a slot for one in admin panel headers. It opens on hover, tap, click or keyboard focus, closes on Escape, an outside press or a scroll, and gives screen readers the same text as the button's description. The profile tabs, Admin Settings and the shares, tags and assets rows now use it.
 - [ShieldCheck] **[SECURITY]** **Every API Write Is Origin-Checked**
   State-changing requests to any API path are now refused unless they come from this site, not only those under the v3 prefix. An API key only waives that check on the public API, and it is stripped from requests to dashboard routes. A signed-out API call now gets a JSON 401 instead of a redirect to the login page; browser navigations still go to the login page. Error responses from this layer now include an error code and the request id.
 - [Search] **[API]** **Unknown API Paths Answer in JSON**
@@ -1656,6 +1656,42 @@ The largest release since 3.0, and a pass over the whole product rather than one
   The search index now keeps twice as many of each section's most frequent words, plus the words in it that few other sections use, so a fact stated once in a long section, such as hosting on a Pterodactyl panel, can be found by searching for it. The index grows to about 780 KB.
 - [BookOpen] **[ENGINE]** **Knowledge index refuses ambiguous headings**
   The knowledge index that backs the assistant now fails to build when two sections would share one address, instead of silently renumbering one. Two routes with the same title (the home page and /landing) now get distinct headings in the generated features knowledge.
+- [Eye] **[SECURITY]** **Server Version No Longer Public**
+  The version check now shows this server's exact app and engine versions, and whether it is behind the latest release, only to signed-in staff. Everyone else gets the same fields without them: current is only the release line and engine is empty. Both fields stay for 4.0 and are planned for removal in 4.1.
+- [Network] **[API]** **API and Client Versions Endpoint**
+  New public GET /api/health tells clients which API versions this server answers, which one is retiring and on what date, and which CLI, extension and Python SDK releases are current. It never reports the server's own versions, and it is rate limited per address.
+- [Package] **[ENGINE]** **Software Inventory Recognizes Panels and Frameworks**
+  The software inventory now reads each response against the new fingerprint tables, so it lists Laravel, Livewire, Statamic, billing and hosting panels such as Paymenter, Pterodactyl, FOSSBilling, Blesta, DirectAdmin and cPanel, Moodle, Redmine, Rails and Phusion Passenger. Each row carries a confidence, a less certain one is marked likely, and the panel has labels for the new control panel, e-commerce and web app categories.
+- [Package] **[FIXED]** **Fewer False CVE Matches From Software Versions**
+  Only a confident detection with an exact version is checked for known CVEs, so a major-only version such as Drupal 10 is listed but no longer matched against every advisory for that major version. A banner from a distro package such as Apache on Ubuntu has its CVE finding capped at medium.
+- [FileText] **[CHANGED]** **Third-Party Notice for Fingerprint Rules**
+  The third-party notices now credit the webappanalyzer data set under GPL-3.0 and list each technology whose detection rules were adapted from it.
+- [FileText] **[FIXED]** **Audit Log Writes Never Break the Action They Record**
+  If writing an audit row fails after the action has already happened, the action is still reported as done. Before this, accepting a staff invite or signing in with staff SSO could show an error even though it had worked. The failure is now counted and logged instead.
+- [Users] **[ADMIN]** **Team Actions Are Filed as the Member's Own**
+  Renaming, deleting or transferring a team, managing its invites and members, and running an authenticated scan are now recorded as the account's own actions, not as staff actions. The Subscriptions filter in the audit log is now called Billing.
+- [ShieldCheck] **[SECURITY]** **Audit Details Are Cleaned Before They Are Stored**
+  Before anything reaches the audit log, the extra detail on each entry is checked: undeclared fields are dropped, and secrets, tokens, email addresses and full URLs are removed or shortened to the host.
+- [Server] **[SELFHOST]** **Warning When the Server Is Not Started Through server.mjs**
+  A self-hosted install started with next start instead of npm start now logs one warning at startup. In that setup a client can choose the IP address that rate limits and audit entries record. The warning says to start the app with npm start or node server.mjs.
+- [CreditCard] **[CHANGED]** **Payment Records Kept After Account Deletion**
+  Deleting an account no longer erases its payment history from the revenue figures. A record of each paid invoice and credit pack purchase is kept for accounting with no name, email or link to the account, your data export now lists it, and the privacy policy and account security docs say so.
+- [Database] **[ADMIN]** **Billing Ledger of Payments**
+  Billing now keeps its own append-only ledger of money events. Each paid invoice and credit pack purchase is recorded as Stripe reports it, and past paid invoices are copied in on startup. The tables for a daily revenue snapshot and each subscription's billed amount are in place too, but nothing writes or reads them yet.
+- [Layout] **[ADMIN]** **Admin Tabs Open Without Waiting on the User List**
+  The Revenue tab, the audit log and every other admin tab other than Users now render as soon as you are signed in, instead of waiting for the user list to load first. The user counters and badge list load only when you need them.
+- [AlertTriangle] **[ADMIN]** **Failed Loads No Longer Look Empty in the Admin**
+  Error Logs, Email Logs and the Audit Log now say the request failed and offer Try again, instead of showing their empty-list message. A failed refresh of the user list shows a notice and keeps the rows, rather than replacing the whole admin with an error page.
+- [Link2] **[IMPROVED]** **Admin Links Switch Tabs Without a Reload**
+  Links to a user from the audit log, security alerts and support inbox open in place, and still open in a new tab with ctrl or cmd click.
+- [KeyRound] **[FIXED]** **Expired Email Confirmation Asks for a New Code**
+  For accounts with no password, when the emailed confirmation for an admin action runs out, the dialog goes back to asking for a new code instead of staying on Confirmed.
+- [Settings] **[ADMIN]** **Admin Settings Help Behind Hints**
+  Long explanations in Admin Settings now sit behind an info icon next to each setting's name instead of printing under every row. Short help, the incident switches on the Operations tab and every on/off switch still show on the page, and the Database Cleanup description moved into its header hint.
+- [Layout] **[IMPROVED]** **Profile Settings Explanations Are Now Info Hints**
+  Longer explanations on the profile tabs (language, product tour, public scan defaults, posture digest, repo access, Discord, recurring scans, webhooks, legacy API keys) moved behind a small info button next to each heading, so they are reachable by touch and keyboard. The line that has to be read stays on screen.
+- [Tag] **[ACCESSIBILITY]** **Row Explanations Readable on Touch and With a Screen Reader**
+  The Public pill on shared scans and the automatic tag chips now explain themselves in a tappable hint instead of a hover-only tooltip. Automatic tags are announced as automatic to screen readers, and private hosts on the assets list say that they open History.
 
 ---
 
@@ -3964,6 +4000,6 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 ## Quick reference
 
 - **Total releases:** 73
-- **Total changes documented:** 1674
+- **Total changes documented:** 1692
 - **Latest:** v4.0.0 (Unreleased) - The Things That Were Written Down Twice
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release

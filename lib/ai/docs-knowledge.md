@@ -709,6 +709,7 @@ Everything that hardens your VulnRadar account and controls what it keeps about 
 - Two independent defaults on the Privacy tab control how visible your scanning is. Both have per-scan and per-share overrides, so a default never traps you.
 - The danger zone at the bottom of the Privacy tab permanently deletes your account and everything attached: API keys, scan history, exports, and the rest. To confirm you type DELETE and re-enter your password (an account with no password, created through a provider, skips the password step). The purge runs as one transaction, and there is no recovery afterwards.
 - Every live Stripe subscription on the account is cancelled at once rather than at the end of its period, and if Stripe cannot confirm that, the account is kept and you are asked to try again in a minute; a super admin cannot delete their own account.
+- Payment records are the exception. A record of each payment outlives the account in anonymised form, kept for accounting: the amount, currency, dates, plan and the Stripe ids, with no name, no email and no link to the deleted account.
 - There is no grace period or undo once the purge runs. If you only want to step away, sign out everywhere and turn off email categories instead of deleting, then export your data first if you might want it later.
 
 ### Code examples
@@ -3237,10 +3238,11 @@ End a BrowserBase session early. Idempotent, so it is safe to call from window.o
   - `503`: BrowserBase is not configured on this server
 
 #### `GET /api/version (not under /api/v3)`: Version Check
-Compare installed version against the latest GitHub release. Unauthenticated. Cached upstream of GitHub for 1 hour. This is the one endpoint on this page that does NOT sit under the /api/v3 base URL: it is version-independent by design, so the full path is https://vulnradar.dev/api/version. Composing it against the base URL the way every other card on this page works would give you https://vulnradar.dev/api/v3/api/version, which 404s.
+Compare this server's version against the latest GitHub release. The exact versions and the comparison go to signed-in staff only; everyone else gets the same keys without them. To find out which API versions to call, use GET /api/health instead. Like /api/health it does NOT sit under the /api/v3 base URL: the full path is https://vulnradar.dev/api/version, and composing it against the base URL would give you https://vulnradar.dev/api/v3/api/version, which 404s.
 
 - **Response (200):**
 ```json
+// Signed-in staff
 {
   "current": "4.0.0",
   "engine": "3.5.0",
@@ -3249,14 +3251,50 @@ Compare installed version against the latest GitHub release. Unauthenticated. Ca
   "message": "You're running the latest version.",
   "release_url": "https://github.com/VulnRadar/vulnradar.dev/releases/tag/v4.0.0"
 }
+
+// Everyone else
+{
+  "current": "<value>",
+  "engine": null,
+  "latest": null,
+  "status": "unknown",
+  "message": "Sign in as staff to compare this server with the latest release.",
+  "release_url": "https://github.com/VulnRadar/vulnradar.dev/releases"
+}
 ```
 
 - **Notes:**
   - status: up-to-date | behind | ahead | unknown
-  - When status is unknown, latest is always null and release_url points at the releases index rather than a specific tag. There are exactly two unknown paths (the GitHub call returned a non-2xx, or it threw/timed out) and both hardcode latest: null, so an updater must not dereference latest without checking status first. This note used to say latest "may still be populated from cache", which was never true.
-  - current is the compiled APP_VERSION and is always present, on every path. It is never cache-derived.
-  - The 1 hour cache is on the upstream GitHub fetch, not on this response. A cache hit produces a normal up-to-date/behind/ahead status, never unknown.
+  - Why the split: an exact version, or a behind verdict, tells anyone which published advisories apply to this server. Staff also see both in the admin Updater.
+  - For everyone else, current is only the release line and engine is null. Both keys stay for 4.0.x because shipped clients read them; they are removed in 4.1.
+  - For staff, current is the compiled APP_VERSION on every path. When status is unknown (GitHub answered non-2xx, or the call threw or timed out) latest is null and release_url points at the releases index. The GitHub call is cached for an hour, and a cache hit gives a normal status, never unknown. The staff answer is sent with Cache-Control: private, no-store.
   - Always 200. The failure modes are reported in the body via status: unknown, not as an HTTP error.
+
+#### `GET /api/health (not under /api/v3)`: API and Client Versions
+Which API versions this server answers, which one is retiring and when, and which client releases are current. No sign-in. Ask it before you know which version to call: it sits outside every versioned base URL, at https://vulnradar.dev/api/health, and will not move.
+
+- **Response (200):**
+```json
+{
+  "status": "ok",
+  "api": {
+    "current": "v3",
+    "supported": <value>,
+    "deprecated": []
+  },
+  "clients": <value>
+}
+```
+
+- **Notes:**
+  - A client stays pinned to the API version it was built for and never switches on its own. It uses this answer to warn: a newer release is out (latest), its own release is below minimum, or its API version is listed under deprecated with the date it retires. Moving to a newer API version means installing a newer client.
+  - deprecated lists { "version", "sunset" } pairs and is empty until a retirement is scheduled. sunset is the same date the Sunset response header carries.
+  - status is ok, or degraded when the database did not answer. Nothing else about the server is reported: no app, engine, framework or dependency version, and no build or commit. This is not a readiness probe; point a load balancer at /api/v3/health.
+  - Cached for 60 seconds (Cache-Control: public, max-age=60). A degraded answer is sent with no-store.
+  - Limited to 60 requests per IP address every 60 seconds (an IPv6 address counts by its /64). Over that it answers 429 with Retry-After.
+
+- **Errors:**
+  - `429`: Too many requests from this address; wait Retry-After seconds
 
 #### `GET /finding-types`: Finding Types
 Returns the full catalogue of detection checks. Use this to display human-readable titles, categorize findings, or build SDKs that know every check ID ahead of time.
@@ -5169,7 +5207,7 @@ VulnRadar runs the same set of checks on every plan. Here is the set by category
 - Every check has a stable id, so a finding you triage today keeps the same id on the next scan and in the API response. The id in the second column is also the name you pass in the scanners list of a scan request to run only that category.
 - The counts are every check the engine runs. The page behind a category lists the checks that have a catalogue entry, which can be a few fewer. The detection files themselves are described under the scanner engine , and the full catalogue is served, without authentication, by the finding types endpoint for anyone building an SDK.
 - The port sweep is separate from the categories and opt-in, behind the single portScan option. It opens a bounded TCP connection to each of curated well-known ports, reads whatever greeting comes back, and reports which services answered and any version they gave away. It does not depend on the URL scheme: SSH is probed the same way whether you entered an https:// address or a bare host. It needs a verified domain and runs on Quick and Deep scans; the options are on Scanning a site .
-- Beyond the catalogue, every scan fingerprints the software the host runs: server, framework, CDN, analytics and client-side libraries. Any version it can read is matched against known CVEs through OSV.dev and the NVD, enriched with CISA KEV and FIRST.org EPSS. A vulnerable version raises one aggregated finding that lists its CVE ids.
+- Beyond the catalogue, every scan fingerprints the software the host runs: server, framework, CMS, control panel, CDN, analytics and client-side libraries. A confident detection with an exact version is matched against known CVEs through OSV.dev and the NVD, enriched with CISA KEV and FIRST.org EPSS. A version that names only a major or minor release is listed but not looked up. A vulnerable version raises one aggregated finding that lists its CVE ids.
 
 ## Glossary
 Route: /docs/glossary

@@ -417,7 +417,11 @@ revocation, then automatically deleted.
 - Data export requests: 60 days,
 then automatically deleted.
 - Billing and invoice history: kept for as long as
-your account exists and deleted when you delete your account.
+your account exists and deleted when you delete your account. A
+record of each payment is kept after that for accounting, in
+anonymised form: the amount, currency, dates, plan and the Stripe
+ids of the customer, subscription, invoice and payment, with no
+name, no email and no link to your account.
 - Security alerts: 180 days, then
 automatically deleted; deleting your account deletes them
 immediately.
