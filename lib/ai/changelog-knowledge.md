@@ -45,7 +45,11 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Bot] **[ADDED]** **The Assistant Can See How Much of Your Limit Is Left**
   If you ask the in-app assistant why a scan will not start, it can now check exactly how much of your daily scan limit you have used, using the same figure that actually decides whether your next scan is allowed. Before, it could see your limit but not your usage, so it had to guess. It can also now tell you which specific problems a scan found, rather than only how many were high, medium or low severity.
 - [Bot] **[IMPROVED]** **Vera Looks Things Up While It Answers**
-  The in-app assistant now has tools. It searches the documentation, the feature list, the check reference, the changelog and the legal pages itself, reads one check's fix steps by its id, and, for you only, opens your own scans, findings, plan and today's scan quota. Before, it only knew what a slash command or a keyword match had pasted in ahead of your question, so anything those missed was answered from memory, and a follow-up about a scan you had loaded earlier was answered from text that had already been trimmed away. While it looks something up, the chat shows what it is checking. Self-hosted models that cannot use tools still work: the assistant notices, answers without them, and attaches the best matching excerpts to each question instead.
+  The in-app assistant now has tools. It searches the documentation, the feature list, the changelog and the legal pages itself and opens the page that answers the question, finds the scanner checks for a topic and reads one check's fix steps, and, for you only, opens your own scans, findings, plan and today's scan quota. Before, it only knew what a slash command or a keyword match had pasted in ahead of your question, so anything those missed was answered from memory, and a follow-up about a scan you had loaded earlier was answered from text that had already been trimmed away. While it looks something up, the chat shows what it is checking. Self-hosted models that cannot use tools still work: the assistant notices, answers without them, and attaches the best matching excerpts to each question instead.
+- [Search] **[IMPROVED]** **Vera Finds Checks by Topic**
+  Vera can list the scanner checks for a topic, a category or a severity, so asking which checks cover cookies no longer needs an exact check id. It also takes the id a finding carries in your scan, such as hsts-missing followed by its code, and offers the closest real ids when one is wrong. Asked what is new, it reads the latest published release rather than one still in progress, and says when a version you name has not been published yet.
+- [Zap] **[PERFORMANCE]** **Vera's Docs Lookups Are Shorter**
+  A docs search now returns a short excerpt from each of the best matching pages, one result per page, plus the text of the best one, and Vera opens a page in parts when it needs the rest. A search used to return every matching section whole, often more than 7,000 characters, and every later step of the same answer paid for that text again. Long release notes come back in parts the same way.
 - [Sparkles] **[IMPROVED]** **Vera Answers Without Showing Its Working**
   Replies used to come with a "View reasoning" section holding the model's private working-out, and some models wrote it straight into the answer. The server now removes all of it before a reply leaves, so you only ever see the answer, and conversations saved before this change are shown the same way. Vera still thinks before answering where the model supports it; that thinking just stays private.
 - [MessageSquare] **[IMPROVED]** **Vera Asks When It Does Not Understand**
@@ -3962,6 +3966,6 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 ## Quick reference
 
 - **Total releases:** 73
-- **Total changes documented:** 1673
+- **Total changes documented:** 1675
 - **Latest:** v4.0.0 (Unreleased) - The Things That Were Written Down Twice
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release

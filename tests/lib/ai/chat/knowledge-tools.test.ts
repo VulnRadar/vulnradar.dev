@@ -145,6 +145,24 @@ describe("searchKnowledge", () => {
     expect(JSON.stringify(out).length).toBeLessThanOrEqual(5_500);
   });
 
+  it("returns one hit per page", () => {
+    const out = tools.searchKnowledge("self hosting docker compose", "docs");
+    if (!out.found) throw new Error("nothing matched");
+    const pages = out.hits.map((h) => h.ref.split(" > ")[0]);
+    expect(new Set(pages).size).toBe(pages.length);
+  });
+
+  it("returns the top hit's text when it is shorter than the smallest cut", () => {
+    const out = tools.searchKnowledge(
+      "rate limit response headers remaining",
+      "docs",
+    );
+    if (!out.found) throw new Error("nothing matched");
+    expect(out.hits[0].chars).toBeLessThan(400);
+    expect(out.top?.ref).toBe(out.hits[0].ref);
+    expect(out.top?.text).toHaveLength(out.hits[0].chars);
+  });
+
   it("keeps every result under the size budget for a spread of questions", () => {
     for (const q of [
       "what is new in version 3.9.0",
@@ -168,6 +186,37 @@ describe("searchKnowledge", () => {
   it("says nothing matched rather than returning noise", () => {
     const out = tools.searchKnowledge("zzqxv qqqzzx");
     expect(out.found).toBe(false);
+  });
+});
+
+describe("readKnowledge", () => {
+  it("opens a hit by the ref the search gave it", () => {
+    const search = tools.searchKnowledge(
+      "pterodactyl pelican node egg self-hosting",
+      "docs",
+    );
+    if (!search.found) throw new Error("nothing matched");
+    const out = tools.readKnowledge(search.hits[0].ref);
+    if (!out.found) throw new Error("not found");
+    expect(out.ref).toBe(search.hits[0].ref);
+    expect(out.text).toHaveLength(search.hits[0].chars);
+    expect(out.text).toContain("Pterodactyl");
+  });
+
+  it("pages through a whole page and says how to continue", () => {
+    const first = tools.readKnowledge("docs/Self-Hosting");
+    if (!first.found) throw new Error("not found");
+    expect(first.parts).toBeGreaterThan(1);
+    expect(first.more).toMatch(/part 2/);
+    const last = tools.readKnowledge("docs/Self-Hosting", first.parts);
+    if (!last.found) throw new Error("not found");
+    expect(last.part).toBe(first.parts);
+    expect(last).not.toHaveProperty("more");
+  });
+
+  it("says so for a ref or a part that does not exist", () => {
+    expect(tools.readKnowledge("docs/No Such Page").found).toBe(false);
+    expect(tools.readKnowledge("docs/Self-Hosting", 99).found).toBe(false);
   });
 });
 
@@ -284,7 +333,14 @@ describe("the knowledge tools as the model sees them", () => {
   });
 
   it("trims strings and coerces numbers a small model sent as text", () => {
-    const { get_release_notes, find_checks } = tools.buildKnowledgeTools();
+    const { get_release_notes, find_checks, read_knowledge } =
+      tools.buildKnowledgeTools();
+    expect(
+      (read_knowledge.inputSchema as import("zod").ZodType).parse({
+        ref: " docs/Self-Hosting ",
+        part: "3",
+      }),
+    ).toEqual({ ref: "docs/Self-Hosting", part: 3 });
     expect(
       (get_release_notes.inputSchema as import("zod").ZodType).parse({
         version: " 3.9.0 ",

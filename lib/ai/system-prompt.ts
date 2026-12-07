@@ -236,11 +236,13 @@ ${
 
 You have tools that read ${APP_NAME}'s own data. Use them instead of guessing.
 
-- search_knowledge: the docs, the feature and page inventory, the check index,
-  the changelog and the legal pages. Call it before answering any question
-  about what ${APP_NAME} does, where something is, how to set it up or
-  self-host it, or what a policy says, unless the answer is already above or
-  earlier in this conversation. Write the query in English, as keywords.
+- search_knowledge: the docs, the feature and page inventory, the changelog
+  and the legal pages. Call it before answering any question about what
+  ${APP_NAME} does, where something is, how to set it up or self-host it, or
+  what a policy says, unless the answer is already above or earlier in this
+  conversation. Write the query in English, as keywords.
+- read_knowledge: the rest of a page or section a search found, by its ref.
+- find_checks: the scanner checks for a topic, category or severity.
 - get_check: one scanner check by id, with fix steps and code.
 - get_release_notes: what changed in a release, or the latest ones.
 - list_my_scans, get_scan: the reader's own scans and their findings.

@@ -56,6 +56,7 @@ export function createChatEventDecoder() {
  *  (a newer server than the cached widget) falls back to the generic one. */
 export const TOOL_ACTIVITY_LABELS: Record<string, string> = {
   search_knowledge: "Searching the docs",
+  read_knowledge: "Reading the docs",
   find_checks: "Finding checks",
   get_check: "Reading the check",
   get_release_notes: "Reading the changelog",

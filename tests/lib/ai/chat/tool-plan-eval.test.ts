@@ -60,13 +60,15 @@ const FIXTURES: Record<string, () => void> = {};
 /**
  * The most JSON characters one call of a tool may return, so a lookup cannot
  * cost the next model step more than a reply's worth of tokens. A tool that is
- * not listed is not size-checked. search_knowledge is at the cap it enforces
- * today; the results will be a fraction of that once it returns hits with a
- * short excerpt and a ref, and this is the line to lower then.
+ * not listed is not size-checked. These are the caps the tools enforce:
+ * search_knowledge's whole result, a read_knowledge part of 6,000 characters
+ * plus the escaping JSON adds, and a release-notes part of 4,000 plus the
+ * version lists.
  */
 const SIZE_BUDGETS: Record<string, number> = {
-  search_knowledge: 15_000,
-  get_release_notes: 17_000,
+  search_knowledge: 5_500,
+  read_knowledge: 7_500,
+  get_release_notes: 6_000,
 };
 
 const DIR = join(process.cwd(), "tests", "fixtures", "ai-chat");

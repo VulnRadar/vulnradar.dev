@@ -11,10 +11,17 @@
             "query": "self-hosting docker compose install",
             "source": "docs"
           }
+        },
+        {
+          "tool": "read_knowledge",
+          "args": {
+            "ref": "docs/Setup Guide > Notes (part 1 of 2)"
+          }
         }
       ],
       "mustInclude": ["docker compose", "DATABASE_URL"],
-      "mustNotInclude": ["install.sh"]
+      "mustNotInclude": ["install.sh"],
+      "note": "search_knowledge returns hits with a snippet and only the top hit's text. Here the top hit is the update steps on the Self-Hosting page, and the configuration (DATABASE_URL) is in the Setup Guide hit, which the model opens by the ref the search gave it."
     },
     {
       "id": "selfhost-pterodactyl",
@@ -26,9 +33,16 @@
             "query": "pterodactyl pelican node egg self-hosting",
             "source": "docs"
           }
+        },
+        {
+          "tool": "read_knowledge",
+          "args": {
+            "ref": "docs/Self-Hosting > Callouts (part 1 of 3)"
+          }
         }
       ],
-      "mustInclude": ["Pterodactyl"]
+      "mustInclude": ["Pterodactyl"],
+      "note": "The top hit is the right section, but it is longer than the top text a search returns, and the Pterodactyl paragraph is past the cut. The model opens the top hit by its ref."
     },
     {
       "id": "backup-no-pgdump",
@@ -40,9 +54,16 @@
             "query": "backup database postgresql-client javascript dumper",
             "source": "docs"
           }
+        },
+        {
+          "tool": "read_knowledge",
+          "args": {
+            "ref": "docs/Self-Hosting > Callouts (part 1 of 3)"
+          }
         }
       ],
-      "mustInclude": ["postgresql-client", "db:backup"]
+      "mustInclude": ["postgresql-client", "db:backup"],
+      "note": "The same long callout section as selfhost-pterodactyl: the top hit is right, its text is cut before the backup paragraph, and the model opens it by its ref."
     },
     {
       "id": "first-admin",
@@ -161,12 +182,13 @@
         {
           "tool": "search_knowledge",
           "args": {
-            "query": "rate limit headers",
+            "query": "rate limit response headers remaining",
             "source": "docs"
           }
         }
       ],
-      "mustInclude": ["X-RateLimit"]
+      "mustInclude": ["X-RateLimit"],
+      "note": "'rate limit headers' ranks the Rate Limits page first, but by its outline of section names, which is the shortest fragment the headings match. The question asks how much is left, and the word a model writes for that, remaining, ranks the fragment with the headers first."
     },
     {
       "id": "two-factor",

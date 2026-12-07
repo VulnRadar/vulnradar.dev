@@ -292,8 +292,20 @@ const CHANGELOG: Release[] = [
       {
         icon: Bot,
         label: "Vera Looks Things Up While It Answers",
-        desc: "The in-app assistant now has tools. It searches the documentation, the feature list, the check reference, the changelog and the legal pages itself, reads one check's fix steps by its id, and, for you only, opens your own scans, findings, plan and today's scan quota. Before, it only knew what a slash command or a keyword match had pasted in ahead of your question, so anything those missed was answered from memory, and a follow-up about a scan you had loaded earlier was answered from text that had already been trimmed away. While it looks something up, the chat shows what it is checking. Self-hosted models that cannot use tools still work: the assistant notices, answers without them, and attaches the best matching excerpts to each question instead.",
+        desc: "The in-app assistant now has tools. It searches the documentation, the feature list, the changelog and the legal pages itself and opens the page that answers the question, finds the scanner checks for a topic and reads one check's fix steps, and, for you only, opens your own scans, findings, plan and today's scan quota. Before, it only knew what a slash command or a keyword match had pasted in ahead of your question, so anything those missed was answered from memory, and a follow-up about a scan you had loaded earlier was answered from text that had already been trimmed away. While it looks something up, the chat shows what it is checking. Self-hosted models that cannot use tools still work: the assistant notices, answers without them, and attaches the best matching excerpts to each question instead.",
         category: "improved",
+      },
+      {
+        icon: Search,
+        label: "Vera Finds Checks by Topic",
+        desc: "Vera can list the scanner checks for a topic, a category or a severity, so asking which checks cover cookies no longer needs an exact check id. It also takes the id a finding carries in your scan, such as hsts-missing followed by its code, and offers the closest real ids when one is wrong. Asked what is new, it reads the latest published release rather than one still in progress, and says when a version you name has not been published yet.",
+        category: "improved",
+      },
+      {
+        icon: Zap,
+        label: "Vera's Docs Lookups Are Shorter",
+        desc: "A docs search now returns a short excerpt from each of the best matching pages, one result per page, plus the text of the best one, and Vera opens a page in parts when it needs the rest. A search used to return every matching section whole, often more than 7,000 characters, and every later step of the same answer paid for that text again. Long release notes come back in parts the same way.",
+        category: "performance",
       },
       {
         icon: Sparkles,

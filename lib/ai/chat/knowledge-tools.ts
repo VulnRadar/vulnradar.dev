@@ -2,7 +2,10 @@ import { tool } from "ai";
 import { z } from "zod";
 
 import { readKnowledgeFile } from "@/lib/ai/knowledge-files";
-import { retrieveKnowledge } from "@/lib/ai/knowledge-retrieval";
+import {
+  readKnowledgeRef,
+  retrieveKnowledge,
+} from "@/lib/ai/knowledge-retrieval";
 import { getCheckDef } from "@/lib/scanner/registry";
 import { LEGACY_DEDUPE_GROUPS } from "@/lib/scanner/dedupe";
 import { pageCheckGroups } from "@/lib/scanner/checks/page-checks";
@@ -73,6 +76,9 @@ export function searchKnowledge(
     maxChars: SEARCH_RETRIEVE_CHARS,
     maxSections: Math.min(Math.max(limit, 1), SEARCH_MAX_HITS),
     sources: source ? [source] : SEARCH_SOURCES,
+    // One hit per page: a docs page is indexed as several fragments that all
+    // match the same question, and ungrouped they fill every slot.
+    groupByPage: true,
   });
   if (sections.length === 0) {
     return {
@@ -97,11 +103,11 @@ export function searchKnowledge(
   } = { found: true, hits };
   const topText = sections[0].text;
   let keep = Math.min(topText.length, SEARCH_TOP_TEXT_CHARS);
-  while (keep >= MIN_TOP_TEXT_CHARS) {
+  while (keep >= Math.min(MIN_TOP_TEXT_CHARS, topText.length)) {
     const text =
       keep < topText.length
         ? `${topText.slice(0, keep)}
-[cut: the page continues]`
+[cut: open this ref with read_knowledge for the rest]`
         : topText;
     const withTop = { ...result, top: { ref: hits[0].ref, text } };
     const over = JSON.stringify(withTop).length - SEARCH_TOTAL_CHARS;
@@ -140,6 +146,23 @@ function resolveCheckDef(id: string) {
     getCheckDef(extractCheckId(wanted)) ??
     getCheckDef(checkPageId(wanted) ?? "")
   );
+}
+
+export function readKnowledge(ref: string, part = 1) {
+  const read = readKnowledgeRef(ref.trim(), { part });
+  if (!read) {
+    return {
+      found: false as const,
+      note: "Nothing has that ref, or the page has fewer parts. Use a ref exactly as search_knowledge returned it, or search again.",
+    };
+  }
+  return {
+    found: true as const,
+    ...read,
+    ...(read.part < read.parts
+      ? { more: `Pass part ${read.part + 1} for the rest of this page.` }
+      : {}),
+  };
 }
 
 export function getCheck(id: string) {
@@ -286,6 +309,7 @@ export function getReleaseNotes(version?: string, part = 1) {
 
 export const KNOWLEDGE_TOOL_NAMES = [
   "search_knowledge",
+  "read_knowledge",
   "find_checks",
   "get_check",
   "get_release_notes",
@@ -310,6 +334,15 @@ export function buildKnowledgeTools() {
       }),
       execute: async ({ query, source, limit }) =>
         searchKnowledge(query, source, limit),
+    }),
+    read_knowledge: tool({
+      description:
+        "Open a page or section found by search_knowledge, using its ref exactly as given. A page ref such as docs/Self-Hosting returns the whole page in parts; pass part to continue.",
+      inputSchema: z.object({
+        ref: z.string().trim().min(1).max(200),
+        part: z.coerce.number().int().min(1).max(20).optional(),
+      }),
+      execute: async ({ ref, part }) => readKnowledge(ref, part),
     }),
     find_checks: tool({
       description:
