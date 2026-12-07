@@ -5,8 +5,8 @@ import { ChevronDown, Boxes } from "lucide-react";
 import type {
   SoftwareInventoryEntry,
   SoftwareInventorySummary,
-  SoftwareCategory,
 } from "@/lib/scanner/software-inventory";
+import type { SoftwareCategory } from "@/lib/scanner/inventory/types";
 import { cn } from "@/lib/ui/utils";
 import { SEVERITY_TONE } from "@/components/scanner/severity-badge";
 import { TechIcon } from "./tech-icon";
@@ -128,11 +128,33 @@ export function SoftwareInventoryPanel({
   );
 }
 
-function InventoryRow({ item }: { item: SoftwareInventoryEntry }) {
+/**
+ * Detections the engine scored from 60 up to, but not including, 90 are shown
+ * with a "likely" tag; 90 and above are shown plain. These are the engine's
+ * DISPLAY_FLOOR and CERTAIN_CONFIDENCE, copied rather than imported so the
+ * engine does not ride into the client bundle; the label test pins them equal.
+ * Entries from the legacy detector carry no confidence and are never "likely".
+ */
+export const LIKELY_MIN = 60;
+export const LIKELY_BELOW = 90;
+
+export function isLikely(confidence: number | undefined): boolean {
+  return (
+    confidence !== undefined &&
+    confidence >= LIKELY_MIN &&
+    confidence < LIKELY_BELOW
+  );
+}
+
+function InventoryRow({
+  item,
+}: {
+  item: SoftwareInventoryEntry & { confidence?: number };
+}) {
   const vulnerable = item.cveStatus === "vulnerable" && item.cve;
   const sourceLine = `${item.source}${
     vulnerable && item.cve!.cveIds.length > 0
-      ? ` · ${item.cve!.cveIds.slice(0, 6).join(", ")}${
+      ? `: ${item.cve!.cveIds.slice(0, 6).join(", ")}${
           item.cve!.count > item.cve!.cveIds.slice(0, 6).length ? ", ..." : ""
         } (${item.cve!.source})`
       : ""
@@ -159,8 +181,13 @@ function InventoryRow({ item }: { item: SoftwareInventoryEntry }) {
             </span>
           )}
           <span className="rounded-md border border-border bg-muted/60 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
-            {CATEGORY_LABEL[item.category]}
+            {CATEGORY_LABEL[item.category] ?? item.category}
           </span>
+          {isLikely(item.confidence) && (
+            <span className="text-[10px] font-medium text-muted-foreground">
+              likely
+            </span>
+          )}
           {vulnerable && (
             <span
               className={cn(
@@ -170,8 +197,7 @@ function InventoryRow({ item }: { item: SoftwareInventoryEntry }) {
                 SEVERITY_TONE[item.cve!.severity].text,
               )}
             >
-              {item.cve!.count} CVE{item.cve!.count === 1 ? "" : "s"}
-              {" · "}
+              {item.cve!.count} CVE{item.cve!.count === 1 ? "" : "s"},{" "}
               {SEVERITY_TONE[item.cve!.severity].label}
             </span>
           )}
@@ -197,7 +223,7 @@ function InventoryRow({ item }: { item: SoftwareInventoryEntry }) {
   );
 }
 
-const CATEGORY_LABEL: Record<SoftwareCategory, string> = {
+export const CATEGORY_LABEL: Record<SoftwareCategory, string> = {
   server: "server",
   language: "language",
   runtime: "runtime",
@@ -205,4 +231,7 @@ const CATEGORY_LABEL: Record<SoftwareCategory, string> = {
   cms: "CMS",
   cdn: "CDN",
   library: "library",
+  panel: "panel",
+  ecommerce: "e-commerce",
+  application: "web app",
 };

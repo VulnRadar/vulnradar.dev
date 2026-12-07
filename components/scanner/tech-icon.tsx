@@ -57,6 +57,21 @@ import {
   SiHotjar,
   SiIntercom,
   SiGoogle,
+  SiLivewire,
+  SiSymfony,
+  SiCodeigniter,
+  SiCakephp,
+  SiYii,
+  SiRubyonrails,
+  SiMoodle,
+  SiWoocommerce,
+  SiCpanel,
+  SiPlesk,
+  SiPterodactyl,
+  SiPhpmyadmin,
+  SiRedmine,
+  SiStatamic,
+  SiInertia,
 } from "react-icons/si";
 import { Boxes } from "lucide-react";
 import { cn } from "@/lib/ui/utils";
@@ -76,7 +91,7 @@ interface Brand {
   color?: string;
 }
 
-const BRANDS: Record<string, Brand> = {
+export const BRANDS: Record<string, Brand> = {
   // Hosting / CDN
   Cloudflare: { Icon: SiCloudflare, color: "#F38020" },
   "Cloudflare Web Analytics": { Icon: SiCloudflare, color: "#F38020" },
@@ -94,7 +109,6 @@ const BRANDS: Record<string, Brand> = {
   React: { Icon: SiReact, color: "#61DAFB" },
   "Vue.js": { Icon: SiVuedotjs, color: "#4FC08D" },
   Angular: { Icon: SiAngular, color: "#DD0031" },
-  Svelte: { Icon: SiSvelte, color: "#FF3E00" },
   SvelteKit: { Icon: SiSvelte, color: "#FF3E00" },
   Astro: { Icon: SiAstro, color: "#BC52EE" },
   Remix: { Icon: SiRemix },
@@ -129,6 +143,23 @@ const BRANDS: Record<string, Brand> = {
   "Apache Tomcat": { Icon: SiApachetomcat, color: "#F8DC75" },
   Caddy: { Icon: SiCaddy, color: "#1F88C0" },
   Gunicorn: { Icon: SiGunicorn, color: "#499848" },
+  "ASP.NET MVC": { Icon: SiDotnet, color: "#8A56E2" },
+  Symfony: { Icon: SiSymfony },
+  CodeIgniter: { Icon: SiCodeigniter, color: "#EF4223" },
+  CakePHP: { Icon: SiCakephp, color: "#D33C43" },
+  Yii: { Icon: SiYii, color: "#0073AA" },
+  "Ruby on Rails": { Icon: SiRubyonrails, color: "#D30001" },
+  Livewire: { Icon: SiLivewire, color: "#FB70A9" },
+  "Inertia.js": { Icon: SiInertia, color: "#9553E9" },
+  // Commerce / panels / hosted apps
+  WooCommerce: { Icon: SiWoocommerce, color: "#96588A" },
+  Moodle: { Icon: SiMoodle, color: "#F98012" },
+  Redmine: { Icon: SiRedmine, color: "#D13438" },
+  Statamic: { Icon: SiStatamic, color: "#FF269E" },
+  cPanel: { Icon: SiCpanel, color: "#FF6C2C" },
+  Plesk: { Icon: SiPlesk, color: "#52BBE6" },
+  Pterodactyl: { Icon: SiPterodactyl, color: "#4A90D9" },
+  phpMyAdmin: { Icon: SiPhpmyadmin, color: "#6C78AF" },
   // CMS / site generators
   WordPress: { Icon: SiWordpress, color: "#21759B" },
   Drupal: { Icon: SiDrupal, color: "#0678BE" },
