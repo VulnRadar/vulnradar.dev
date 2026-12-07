@@ -725,7 +725,9 @@ async function createAuthenticatedScan(
       // tail: no scan-complete email, no critical-findings alert, no webhook
       // delivery. A CI consumer keyed on that webhook saw silence, which
       // reads as "nothing to report" rather than "the scan was never saved".
-      persistError = err instanceof Error ? err.message : "could not be saved";
+      // A fixed sentence: the exception text can name a table or a column,
+      // and it is already in the log above.
+      persistError = "The scan could not be saved.";
     }
 
     // Host-level reputation cache for the browser extension's popup and the

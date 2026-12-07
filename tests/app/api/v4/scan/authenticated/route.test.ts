@@ -494,20 +494,22 @@ describe("POST /api/v3/scan/authenticated - what is persisted", () => {
     expect(json).not.toHaveProperty("persistError");
   });
 
-  it("says the scan was not saved, and why, when the INSERT failed", async () => {
+  it("says the scan was not saved, without the database's error, when the INSERT failed", async () => {
     const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     mockEstablishScanSession.mockResolvedValue({
       ok: true,
       session: { lost: false, reason: null },
     });
-    mockQuery.mockRejectedValueOnce(new Error("disk full"));
+    mockQuery.mockRejectedValueOnce(
+      new Error('relation "scan_history" does not exist'),
+    );
 
     const res = await POST(postRequest(HEADER_AUTH_BODY));
     const json = await res.json();
 
     expect(res.status).toBe(200);
     expect(json.persisted).toBe(false);
-    expect(json.persistError).toBe("disk full");
+    expect(json.persistError).toBe("The scan could not be saved.");
     expect(json.scanHistoryId).toBeNull();
     errSpy.mockRestore();
   });
