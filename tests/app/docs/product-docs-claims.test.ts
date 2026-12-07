@@ -168,7 +168,7 @@ describe("/docs/ai", () => {
 
   it("says answers follow the account language, as the chat route does", () => {
     expect(page).toContain("It answers in your account language.");
-    expect(read("app/api/v3/ai/chat/route.ts")).toContain(
+    expect(read("app/api/internal/ai/chat/route.ts")).toContain(
       "LOCALE_ENGLISH_NAMES",
     );
   });

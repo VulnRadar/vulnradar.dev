@@ -143,7 +143,7 @@ const { GET: listInvitations, DELETE: declineInvitation } =
 const { POST: acceptTeamInvite } =
   await import("@/app/api/internal/teams/accept-invite/route");
 const { POST: exportAccountData } =
-  await import("@/app/api/v3/data-request/route");
+  await import("@/app/api/internal/data-request/route");
 
 /** A row as it was stored before every writer lowercased the address. */
 async function createLegacyUser(

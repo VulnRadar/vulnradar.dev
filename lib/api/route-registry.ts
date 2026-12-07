@@ -353,21 +353,7 @@ export const DOCUMENTED_SESSION_ONLY: readonly string[] = [
  * "legacy-v3" kind goes with it.
  */
 export const LEGACY_V3_TAILS: readonly string[] = [
-  "/ai/chat",
-  "/ai/conversations",
-  "/ai/feedback",
-  "/ai/info",
-  "/assets",
   "/auth/me",
-  "/badge/scans",
-  "/badge/site",
-  "/browser/sessions",
-  "/browser/sessions/logs",
-  "/compare",
-  "/config/client",
-  "/contact",
-  "/dashboard",
-  "/data-request",
   "/demo-scan",
   "/finding-types",
   "/history",
@@ -380,11 +366,6 @@ export const LEGACY_V3_TAILS: readonly string[] = [
   "/history/:id/share",
   "/history/:id/share/publicly-listed",
   "/history/:id/summary",
-  "/host/:hostname",
-  "/host/:hostname/trend",
-  "/notifications",
-  "/notifications/active",
-  "/public-scans",
   "/scan",
   "/scan/authenticated",
   "/scan/bulk",
@@ -405,9 +386,6 @@ export const LEGACY_V3_TAILS: readonly string[] = [
   "/scan/tags",
   "/scan/verify",
   "/scan/verify-batch",
-  "/shared/:token",
-  "/shared/:token/screenshot",
-  "/shares",
 ];
 
 /**
@@ -427,16 +405,8 @@ export const LEGACY_PUBLIC_API: readonly string[] = [
   "/api/security-txt",
   "/api/v3/whoami-ip",
   "/api/v3/openapi.json",
-  "/api/v3/config/client",
-  "/api/v3/shared",
-  "/api/v3/public-scans",
   "/api/v3/demo-scan",
-  "/api/v3/contact",
-  "/api/v3/badge",
-  "/api/v3/avatar",
   "/api/v3/finding-types",
-  "/api/v3/ai/info",
-  "/api/v3/host",
 ];
 
 export function isLegacyPublicApi(pathname: string): boolean {

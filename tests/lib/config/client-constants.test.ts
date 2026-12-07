@@ -327,7 +327,7 @@ describe("API entries for routes that were spelled out at the call site", () => 
     [
       "NOTIFICATIONS_ACTIVE",
       API.NOTIFICATIONS_ACTIVE,
-      "/api/v3/notifications/active",
+      "/api/internal/notifications/active",
       ["GET"],
     ],
     [
@@ -336,7 +336,12 @@ describe("API entries for routes that were spelled out at the call site", () => 
       "/api/internal/checkout/verify-subscription",
       ["GET"],
     ],
-    ["CONFIG_CLIENT", API.CONFIG_CLIENT, "/api/v3/config/client", ["GET"]],
+    [
+      "CONFIG_CLIENT",
+      API.CONFIG_CLIENT,
+      "/api/internal/config/client",
+      ["GET"],
+    ],
     [
       "ACCOUNT_UNSUBSCRIBE",
       API.ACCOUNT_UNSUBSCRIBE,

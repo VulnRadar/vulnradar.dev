@@ -2,7 +2,7 @@ import { it, expect } from "vitest";
 import { randomBytes } from "node:crypto";
 import { NextRequest } from "next/server";
 import pool from "@/lib/database/db";
-import { GET } from "@/app/api/v3/shared/[token]/route";
+import { GET } from "@/app/api/internal/shared/[token]/route";
 import { describeIntegration, createUser } from "./_db";
 
 /**

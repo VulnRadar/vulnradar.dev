@@ -1,9 +1,9 @@
 import { describe, it, expect, vi, beforeAll, afterAll } from "vitest";
 import { NextRequest } from "next/server";
 import pool from "@/lib/database/db";
-import { GET as dashboardGET } from "@/app/api/v3/dashboard/route";
-import { GET as assetsGET } from "@/app/api/v3/assets/route";
-import { GET as badgeScansGET } from "@/app/api/v3/badge/scans/route";
+import { GET as dashboardGET } from "@/app/api/internal/dashboard/route";
+import { GET as assetsGET } from "@/app/api/internal/assets/route";
+import { GET as badgeScansGET } from "@/app/api/internal/badge/scans/route";
 import { GET as historyGET } from "@/app/api/v3/history/route";
 import {
   describeIntegration,

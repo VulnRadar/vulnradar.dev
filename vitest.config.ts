@@ -513,7 +513,7 @@ export default defineConfig({
           functions: 30,
           branches: 25,
         },
-        "app/api/v3/assets/route.ts": {
+        "app/api/internal/assets/route.ts": {
           // 97.87 / 98 / 100 / 68.75 actual. The uncovered branch is
           // the RETENTION_SETTING_KEYS[userPlan] ?? fallback-to-free arm for
           // an unrecognized plan string, which every test uses a valid plan

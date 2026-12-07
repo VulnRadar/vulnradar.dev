@@ -1050,7 +1050,7 @@ describe("middleware: the screenshot routes keep their own CSP", () => {
   it("is the policy both handlers declare", () => {
     for (const file of [
       "../app/api/v3/scan/screenshot/[id]/route.ts",
-      "../app/api/v3/shared/[token]/screenshot/route.ts",
+      "../app/api/internal/shared/[token]/screenshot/route.ts",
     ]) {
       expect(read(file)).toContain(`"Content-Security-Policy": "${SANDBOX}"`);
     }
@@ -1182,7 +1182,7 @@ describe("middleware: registry maintenance for anonymous pages", () => {
     expect(configClient).toHaveBeenCalledTimes(1);
     const url = new URL(String(configClient.mock.calls[0][0]));
     expect(url.origin).toBe("http://127.0.0.1:3000");
-    expect(url.pathname).toBe("/api/v3/config/client");
+    expect(url.pathname).toBe("/api/internal/config/client");
   });
 
   it("asks at most once per window and treats a failed answer as off", async () => {

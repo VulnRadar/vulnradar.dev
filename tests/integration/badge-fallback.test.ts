@@ -11,9 +11,10 @@ vi.mock("@/lib/api/request-utils", async (importOriginal) => ({
   getClientIp: async () => "203.0.113.41",
 }));
 
-const { GET: getShared } = await import("@/app/api/v3/shared/[token]/route");
+const { GET: getShared } =
+  await import("@/app/api/internal/shared/[token]/route");
 const { GET: getScreenshot } =
-  await import("@/app/api/v3/shared/[token]/screenshot/route");
+  await import("@/app/api/internal/shared/[token]/screenshot/route");
 const { GET: getBadge } = await import("@/app/api/v3/badge/[token]/route");
 const { getShareSummary } = await import("@/app/shared/[token]/share-summary");
 

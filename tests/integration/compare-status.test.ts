@@ -21,7 +21,7 @@ vi.mock("@/lib/auth", async (importOriginal) => ({
 }));
 vi.mock("server-only", () => ({}));
 
-const { GET } = await import("@/app/api/v3/compare/route");
+const { GET } = await import("@/app/api/internal/compare/route");
 
 /**
  * Which scans /compare will touch, judged by Postgres (bug-api-5, ux-flows-2,

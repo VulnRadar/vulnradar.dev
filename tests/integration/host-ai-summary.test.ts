@@ -10,7 +10,7 @@ vi.mock("@/lib/api/request-utils", async (importOriginal) => ({
   getClientIp: async () => "203.0.113.52",
 }));
 
-const { GET } = await import("@/app/api/v3/host/[hostname]/route");
+const { GET } = await import("@/app/api/internal/host/[hostname]/route");
 
 /**
  * Whose AI summary the public host report shows, judged by Postgres

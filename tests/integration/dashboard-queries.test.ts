@@ -20,7 +20,7 @@ vi.mock("@/lib/auth", async (importOriginal) => {
   return { ...actual, getSession: () => mockGetSession() };
 });
 
-const { GET } = await import("@/app/api/v3/dashboard/route");
+const { GET } = await import("@/app/api/internal/dashboard/route");
 
 interface SeedScan {
   scanType: string;

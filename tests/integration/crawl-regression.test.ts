@@ -21,7 +21,7 @@ vi.mock("@/lib/auth", async (importOriginal) => ({
 }));
 
 const { GET: getTrend } =
-  await import("@/app/api/v3/host/[hostname]/trend/route");
+  await import("@/app/api/internal/host/[hostname]/trend/route");
 
 /**
  * What a crawl leaves behind, judged by Postgres (bug-scan-1, bug-api-7).

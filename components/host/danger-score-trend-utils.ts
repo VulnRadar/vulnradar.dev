@@ -1,4 +1,4 @@
-import type { HostScoreTrendPoint } from "@/app/api/v3/host/[hostname]/trend/route";
+import type { HostScoreTrendPoint } from "@/app/api/internal/host/[hostname]/trend/route";
 
 /**
  * Pure helpers behind components/host/danger-score-trend.tsx, split into a

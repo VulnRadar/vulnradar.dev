@@ -16,7 +16,7 @@ import {
   tierColorForScore,
   toChartData,
 } from "@/components/host/danger-score-trend-utils";
-import type { HostScoreTrendPoint } from "@/app/api/v3/host/[hostname]/trend/route";
+import type { HostScoreTrendPoint } from "@/app/api/internal/host/[hostname]/trend/route";
 
 interface DangerScoreTrendProps {
   hostname: string;

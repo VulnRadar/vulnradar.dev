@@ -35,8 +35,8 @@ const DangerScoreTrend = dynamic(
 );
 import { API, APP_NAME, ROUTES } from "@/lib/config/client-constants";
 import type { ScanResult, Vulnerability } from "@/lib/scanner/types";
-import type { HostReportData } from "@/app/api/v3/host/[hostname]/route";
-import type { HostScoreTrendPoint } from "@/app/api/v3/host/[hostname]/trend/route";
+import type { HostReportData } from "@/app/api/internal/host/[hostname]/route";
+import type { HostScoreTrendPoint } from "@/app/api/internal/host/[hostname]/trend/route";
 import { CopyableHeading } from "@/components/shared/copyable-heading";
 import { LeadingIcon } from "@/components/shared/leading-icon";
 import { DomainTakedownLine } from "@/components/host/domain-takedown-line";

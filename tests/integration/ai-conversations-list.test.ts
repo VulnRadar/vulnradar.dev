@@ -24,7 +24,7 @@ vi.mock("@/lib/auth/authorization", async (importOriginal) => {
   };
 });
 
-const { GET } = await import("@/app/api/v3/ai/conversations/route");
+const { GET } = await import("@/app/api/internal/ai/conversations/route");
 
 const tag = unique("aichat").replace(/[^a-z0-9]/gi, "");
 const created: number[] = [];

@@ -2,12 +2,12 @@ import { describe, it, expect, vi, beforeAll, afterAll } from "vitest";
 import { NextRequest } from "next/server";
 import { randomBytes } from "node:crypto";
 import pool from "@/lib/database/db";
-import { GET as trendGET } from "@/app/api/v3/host/[hostname]/trend/route";
-import { GET as hostGET } from "@/app/api/v3/host/[hostname]/route";
-import { GET as assetsGET } from "@/app/api/v3/assets/route";
-import { GET as sharesGET } from "@/app/api/v3/shares/route";
-import { GET as dashboardGET } from "@/app/api/v3/dashboard/route";
-import { GET as publicScansGET } from "@/app/api/v3/public-scans/route";
+import { GET as trendGET } from "@/app/api/internal/host/[hostname]/trend/route";
+import { GET as hostGET } from "@/app/api/internal/host/[hostname]/route";
+import { GET as assetsGET } from "@/app/api/internal/assets/route";
+import { GET as sharesGET } from "@/app/api/internal/shares/route";
+import { GET as dashboardGET } from "@/app/api/internal/dashboard/route";
+import { GET as publicScansGET } from "@/app/api/internal/public-scans/route";
 import {
   describeIntegration,
   createUser,

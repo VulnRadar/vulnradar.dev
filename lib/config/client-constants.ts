@@ -349,12 +349,12 @@ export const API = {
     ),
   /** Every distinct host the caller has scanned, grouped from their own
    *  scan_history, most-recently-scanned first (app/assets/page.tsx). */
-  ASSETS: `/api/${API_VERSION}/assets`,
-  DASHBOARD: `/api/${API_VERSION}/dashboard`,
-  SHARES: `/api/${API_VERSION}/shares`,
-  SHARED: `/api/${API_VERSION}/shared`,
+  ASSETS: int("/assets"),
+  DASHBOARD: int("/dashboard"),
+  SHARES: int("/shares"),
+  SHARED: int("/shared"),
   /** Public, unauthenticated: paginated directory of publicly-listed shares (app/public-scans/page.tsx). */
-  PUBLIC_SCANS: `/api/${API_VERSION}/public-scans`,
+  PUBLIC_SCANS: int("/public-scans"),
   KEYS: int("/keys"),
   WEBHOOKS: int("/webhooks"),
   SCHEDULES: int("/schedules"),
@@ -374,11 +374,11 @@ export const API = {
   /** The caller's own pending team invitations: GET to list, DELETE to
    *  decline (accept stays TEAMS_ACCEPT_INVITE by inviteId). */
   TEAMS_INVITATIONS: int("/teams/invitations"),
-  NOTIFICATIONS: `/api/${API_VERSION}/notifications`,
+  NOTIFICATIONS: int("/notifications"),
   /** The banners, modals, toasts and bell entries live for the caller. The
    *  server reads the audience from the session, not from the query. */
-  NOTIFICATIONS_ACTIVE: `/api/${API_VERSION}/notifications/active`,
-  CONTACT: `/api/${API_VERSION}/contact`,
+  NOTIFICATIONS_ACTIVE: int("/notifications/active"),
+  CONTACT: int("/contact"),
   /** In-app support tickets: GET the caller's own tickets, POST to open one. */
   SUPPORT_TICKETS: int("/support-tickets"),
   /** One ticket + its thread: GET (owner or staff), POST a reply, PATCH status. */
@@ -409,14 +409,14 @@ export const API = {
    *  edit, so it is FROZEN. BADGE_SCANS and BADGE_SITE are session routes and
    *  follow API_VERSION. */
   BADGE: FROZEN.BADGE,
-  BADGE_SCANS: `/api/${API_VERSION}/badge/scans`,
+  BADGE_SCANS: int("/badge/scans"),
   /** Create/fetch (POST) or revoke (DELETE) the stable, auto-updating
    *  badge token for one of the caller's own scans' URL. */
-  BADGE_SITE: `/api/${API_VERSION}/badge/site`,
+  BADGE_SITE: int("/badge/site"),
   /** A user's uploaded avatar. Stored in users.avatar_url and cached for a
    *  year by browsers and CDNs, so it is FROZEN. */
   AVATAR: (userId: string | number) => FROZEN.AVATAR(segment(userId)),
-  DATA_REQUEST: `/api/${API_VERSION}/data-request`,
+  DATA_REQUEST: int("/data-request"),
   /** The link in every email we send. It is printed into mail that is already
    *  in inboxes, so it is FROZEN, never built from API_VERSION. */
   ACCOUNT_UNSUBSCRIBE: FROZEN.UNSUBSCRIBE,
@@ -460,15 +460,15 @@ export const API = {
   FINDING_TYPES: legacyV3("/finding-types"),
   /** Streamed assistant reply (POST { messages, sessionId, contexts?,
    *  scanId? }), visible text only. */
-  AI_CHAT: `/api/${API_VERSION}/ai/chat`,
-  AI_INFO: `/api/${API_VERSION}/ai/info`,
+  AI_CHAT: int("/ai/chat"),
+  AI_INFO: int("/ai/info"),
   /** The signed-in user's assistant conversations (GET list or ?id=, POST), and staff review. */
-  AI_CONVERSATIONS: `/api/${API_VERSION}/ai/conversations`,
+  AI_CONVERSATIONS: int("/ai/conversations"),
   /** A thumbs up or down on one assistant reply (POST { conversationId,
    *  messageIndex, rating: 1 | -1, comment? }). */
-  AI_FEEDBACK: `/api/${API_VERSION}/ai/feedback`,
+  AI_FEEDBACK: int("/ai/feedback"),
   ACCOUNT: int("/account/delete"),
-  COMPARE: `/api/${API_VERSION}/compare`,
+  COMPARE: int("/compare"),
   BILLING: int("/billing"),
   /** Mail the one-time code that unlocks the billing details (POST). */
   BILLING_VERIFY_SEND: int("/billing/verify/send"),
@@ -479,12 +479,12 @@ export const API = {
   CHECKOUT_VERIFY_SUBSCRIPTION: int("/checkout/verify-subscription"),
   SUBSCRIPTION_CANCEL: int("/billing/subscription/cancel"),
   SUBSCRIPTION_REACTIVATE: int("/billing/subscription/reactivate"),
-  BROWSER_SESSIONS: `/api/${API_VERSION}/browser/sessions`,
-  BROWSER_SESSION_LOGS: `/api/${API_VERSION}/browser/sessions/logs`,
+  BROWSER_SESSIONS: int("/browser/sessions"),
+  BROWSER_SESSION_LOGS: int("/browser/sessions/logs"),
   VERSION: FROZEN.VERSION,
   /** The admin-editable settings a browser may see (poll intervals, dismiss
    *  windows, feature flags), read once per page load (GET). */
-  CONFIG_CLIENT: `/api/${API_VERSION}/config/client`,
+  CONFIG_CLIENT: int("/config/client"),
   /** Public OpenAPI 3.1 description of the advertised API version (for API
    *  clients and the docs explorer). */
   OPENAPI: pub("/openapi.json"),
@@ -492,10 +492,10 @@ export const API = {
    *  generated clients. */
   OPENAPI_V3: FROZEN.OPENAPI_V3,
   /** Public, unauthenticated: the latest public scan of a host, if any (app/host/[hostname]/page.tsx). */
-  HOST: (hostname: string) => `/api/${API_VERSION}/host/${segment(hostname)}`,
+  HOST: (hostname: string) => int(`/host/${segment(hostname)}`),
   /** Up to the last 30 completed scans' risk scores for a host, oldest first (components/host/danger-score-trend.tsx). Public and unauthenticated by default, where only public scans count; `"mine"` is the signed-in owner's own scans of the host, private ones included. */
   HOST_TREND: (hostname: string, scope?: "mine") =>
-    `/api/${API_VERSION}/host/${segment(hostname)}/trend${scope ? `?scope=${scope}` : ""}`,
+    int(`/host/${segment(hostname)}/trend${scope ? `?scope=${scope}` : ""}`),
 } as const;
 
 // APPLICATION ROUTES
