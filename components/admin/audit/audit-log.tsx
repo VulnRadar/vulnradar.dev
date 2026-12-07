@@ -50,6 +50,8 @@ import {
   AdminMobileToc,
   AdminMobileTocTrigger,
   AdminPanelHeader,
+  AdminLink,
+  listViewState,
   type AdminTocItem,
 } from "@/components/admin/shared";
 import {
@@ -92,6 +94,8 @@ interface AuditLogProps {
    * could only end in a refusal.
    */
   canOpenUsers: boolean;
+  /** Why the log is empty when a failed request is the reason; null otherwise. */
+  loadError?: string | null;
   onNotify: (message: string, type: "success" | "error") => void;
 }
 
@@ -183,6 +187,7 @@ export function AuditLog({
   onFiltersChange,
   canExport,
   canOpenUsers,
+  loadError = null,
   onNotify,
 }: AuditLogProps) {
   const [expandedLog, setExpandedLog] = useState<number | null>(null);
@@ -266,6 +271,11 @@ export function AuditLog({
   ];
 
   const isInitialLoad = auditPaging && !auditLogs.length;
+  const view = listViewState({
+    loading: isInitialLoad,
+    error: loadError,
+    count: auditLogs.length,
+  });
 
   return (
     <div className="space-y-4">
@@ -446,13 +456,33 @@ export function AuditLog({
         id="audit-log-entries"
         className="border-border/50 bg-card/50 overflow-hidden"
       >
-        {isInitialLoad ? (
+        {view === "loading" ? (
           // auditPageSize, not a literal six: this panel's page size is a
           // control, so a fixed six was wrong for every setting but one.
           <SkeletonRegion label="Loading audit log">
             <DataTableSkeleton rows={auditPageSize} />
           </SkeletonRegion>
-        ) : auditLogs.length === 0 ? (
+        ) : view === "error" ? (
+          // A log that could not be read is not a log with nothing in it, and
+          // this is the one list where that difference matters most.
+          <EmptyState
+            icon={History}
+            tone="error"
+            title="Could not load the audit log"
+            description={loadError ?? undefined}
+            action={
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-8 gap-1.5"
+                onClick={() => fetchAudit(auditPage, auditPageSize)}
+              >
+                <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                Try again
+              </Button>
+            }
+          />
+        ) : view === "empty" ? (
           <EmptyState
             icon={History}
             title={
@@ -630,7 +660,7 @@ export function AuditLog({
                                       />
                                     </button>
                                     {log.target_user_id && canOpenUsers ? (
-                                      <a
+                                      <AdminLink
                                         href={`/admin?tab=users&user=${log.target_user_id}`}
                                         onClick={(e) => e.stopPropagation()}
                                         title={`Open ${log.target_email}`}
@@ -641,7 +671,7 @@ export function AuditLog({
                                       >
                                         {log.target_name ||
                                           log.target_email.split("@")[0]}
-                                      </a>
+                                      </AdminLink>
                                     ) : (
                                       <span className="text-sm text-muted-foreground truncate max-w-[120px]">
                                         {log.target_name ||

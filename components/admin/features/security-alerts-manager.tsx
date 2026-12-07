@@ -23,6 +23,7 @@ import {
   RowListSkeleton,
   AdminPanelHeader,
   StatusPill,
+  AdminLink,
 } from "@/components/admin/shared";
 import { cn } from "@/lib/ui/utils";
 import { API, ROUTES, SEVERITY_PRIORITY } from "@/lib/config/client-constants";
@@ -548,12 +549,12 @@ export function SecurityAlertsManager() {
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground mb-3">
                         {/* Who this is about, first: "Block user" below
                             blocks this account. */}
-                        <a
+                        <AdminLink
                           href={`${ROUTES.ADMIN}?tab=users&user=${alert.user_id}`}
                           className="min-w-0 max-w-full truncate font-medium text-foreground hover:underline rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                         >
                           {alertAccount(alert)}
-                        </a>
+                        </AdminLink>
                         {alert.ip_address && (
                           <div className="flex items-center gap-1">
                             <span className="text-muted-foreground">IP:</span>

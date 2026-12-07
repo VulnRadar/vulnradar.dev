@@ -21,6 +21,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { EmptyState } from "@/components/shared/empty-state";
 import { InlineAlert } from "@/components/shared/inline-alert";
 import { ListSearchInput } from "@/components/shared/list-filter-bar";
+import { AdminLink } from "@/components/admin/shared/admin-link";
 import { ContactSubmissionsView } from "@/components/admin/features/contact-submissions-view";
 import { useAuth } from "@/components/providers/auth-provider";
 import { cn } from "@/lib/ui/utils";
@@ -862,14 +863,14 @@ function TicketInbox() {
                         address. */}
                     <p className="mt-0.5 wrap-anywhere text-xs text-muted-foreground">
                       {(thread.ticket.ownerId ?? openTicket?.owner_id) ? (
-                        <a
+                        <AdminLink
                           href={`/admin?tab=users&user=${thread.ticket.ownerId ?? openTicket?.owner_id}`}
                           className="text-primary hover:underline"
                         >
                           {thread.ticket.ownerName ??
                             thread.ticket.ownerEmail ??
                             openTicket?.owner_email}
-                        </a>
+                        </AdminLink>
                       ) : (
                         thread.ticket.ownerEmail
                       )}{" "}

@@ -28,6 +28,7 @@ import {
   AdminPanelHeader,
   EmptyState,
   LogListSkeleton,
+  listViewState,
   StatusPill,
   Toast,
   blockRemoteContent,
@@ -235,6 +236,9 @@ function FailureReasons({
 export function EmailLogsManager() {
   const [logs, setLogs] = useState<EmailLogEntry[]>([]);
   const [loading, setLoading] = useState(true);
+  // Why the list is empty, when a failed request is the reason: an empty-list
+  // message over an outage tells an operator mail is not their problem.
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -265,6 +269,7 @@ export function EmailLogsManager() {
     ) => {
       if (isInitial) setLoading(true);
       else setRefreshing(true);
+      setLoadError(null);
       try {
         const params = new URLSearchParams({
           page: String(p),
@@ -280,10 +285,15 @@ export function EmailLogsManager() {
           setTotalPages(data.totalPages || 1);
           setTotal(data.total || 0);
         } else {
-          setToast({ message: "Failed to load email logs.", type: "error" });
+          // The rows go too: the old ones belong to a different query.
+          setLogs([]);
+          setTotal(0);
+          setLoadError("The email log request failed.");
         }
       } catch {
-        setToast({ message: "Failed to load email logs.", type: "error" });
+        setLogs([]);
+        setTotal(0);
+        setLoadError("The email log request failed.");
       }
       setLoading(false);
       setRefreshing(false);
@@ -398,6 +408,12 @@ export function EmailLogsManager() {
     }
   };
 
+  const view = listViewState({
+    loading,
+    error: loadError,
+    count: logs.length,
+  });
+
   return (
     <div className="space-y-6">
       <Card className="border-border/50 bg-card/50 overflow-hidden">
@@ -499,13 +515,33 @@ export function EmailLogsManager() {
         </AdminPanelHeader>
 
         <CardContent className="p-0">
-          {loading ? (
+          {view === "loading" ? (
             // Matches the divided list below rather than DataTableSkeleton's
             // table header and avatar column, neither of which this panel has.
             <SkeletonRegion label="Loading email logs">
               <LogListSkeleton rows={pageSize} />
             </SkeletonRegion>
-          ) : logs.length === 0 ? (
+          ) : view === "error" ? (
+            <EmptyState
+              icon={AlertTriangle}
+              tone="error"
+              title="Could not load the email log"
+              description={loadError ?? undefined}
+              action={
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-9 gap-2"
+                  onClick={() =>
+                    fetchLogs(page, search, status, pageSize, true)
+                  }
+                >
+                  <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                  Try again
+                </Button>
+              }
+            />
+          ) : view === "empty" ? (
             <EmptyState
               icon={Mail}
               title="No emails logged"

@@ -35,3 +35,24 @@ export function resolveAdminGate(input: {
   if (dataLoading) return "loading";
   return "ready";
 }
+
+/**
+ * Only the Users tab reads the users request's rows. Every other panel needs
+ * the caller's role, which `useAuth().me.role` already holds, and fetches its
+ * own data, so waiting on the users list in front of them was a waterfall.
+ * The request still fires on mount and still flips the page to the deny screen
+ * on a 403 or `2fa_required`.
+ */
+export function tabNeedsUserList(tab: string): boolean {
+  return tab === "users";
+}
+
+/**
+ * What a failed users request does to the page. Only the first load has
+ * nothing on screen to keep, so it alone takes over the page; a refetch after
+ * a write, a page change or a filter toasts and leaves the rows that are
+ * already there, because one transient 500 must not blank every tab.
+ */
+export function usersFailureView(isInitial: boolean): "page" | "toast" {
+  return isInitial ? "page" : "toast";
+}

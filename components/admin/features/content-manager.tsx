@@ -135,7 +135,7 @@ export function ContentManager() {
       if (reqId !== fetchReqRef.current) return;
       if (!res.ok || !data) {
         setLoadError(
-          res.status === 403
+          res.status === 403 || res.status === 401
             ? "Your role cannot view public content."
             : (data?.error ?? "Couldn't load this list."),
         );
