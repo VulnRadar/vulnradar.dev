@@ -5114,7 +5114,11 @@ export async function checkSecurityTxt(
   const readCandidate = async (
     settled: PromiseSettledResult<Response>,
   ): Promise<{ url: string; body: string } | null> => {
-    if (settled.status !== "fulfilled" || !settled.value.ok) return null;
+    if (settled.status !== "fulfilled") return null;
+    if (!settled.value.ok) {
+      void settled.value.body?.cancel().catch(() => {});
+      return null;
+    }
     const body = await safeReadBody(settled.value, 16384, 5000);
     const ct = settled.value.headers?.get?.("content-type") ?? "";
     if (/^\s*<(?:!doctype|html)\b/i.test(body)) return null;
