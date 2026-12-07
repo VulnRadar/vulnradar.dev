@@ -1,4 +1,4 @@
-import { it, expect, vi } from "vitest";
+import { it, expect, vi, afterAll } from "vitest";
 import { NextRequest } from "next/server";
 import pool from "@/lib/database/db";
 import { describeIntegration, createUser, unique } from "./_db";
@@ -24,13 +24,31 @@ const { GET } = await import("@/app/api/internal/host/[hostname]/route");
  * reference to the outer scan_history row.
  */
 describeIntegration("GET /api/v3/host/[hostname]: the AI summary", () => {
+  const createdUsers: number[] = [];
+  const createdHosts: string[] = [];
+
+  // Cascades to the scans and verified domains, which the domain re-verify
+  // suite would otherwise find in its due batch.
+  afterAll(async () => {
+    await pool.query("DELETE FROM host_reputation WHERE host = ANY($1)", [
+      createdHosts,
+    ]);
+    if (createdUsers.length) {
+      await pool.query("DELETE FROM users WHERE id = ANY($1::int[])", [
+        createdUsers,
+      ]);
+    }
+  });
+
   async function seed(opts: {
     verified: "none" | "host" | "parent" | "pending" | "someone-else";
   }): Promise<string> {
     const label = unique("sum").replace(/[^a-z0-9]/g, "");
     const parent = `${label}.example.test`;
     const host = `app.${parent}`;
+    createdHosts.push(host);
     const owner = await createUser();
+    createdUsers.push(owner.id);
     const { rows } = await pool.query<{ id: number }>(
       `INSERT INTO scan_history
          (user_id, url, status, started_at, scanned_at, scan_type, summary,
@@ -53,6 +71,7 @@ describeIntegration("GET /api/v3/host/[hostname]: the AI summary", () => {
     if (opts.verified !== "none") {
       const domainOwner =
         opts.verified === "someone-else" ? (await createUser()).id : owner.id;
+      createdUsers.push(domainOwner);
       await pool.query(
         `INSERT INTO domains (user_id, domain, status, verification_token)
          VALUES ($1, $2, $3, $4)`,
