@@ -206,7 +206,7 @@ const {
 const { signPendingToken } = await import("@/lib/auth/pending-2fa");
 const { STEP_UP_COOKIE, verifyReauthPassword } =
   await import("@/lib/auth/reauth");
-const { POST } = await import("@/app/api/v3/auth/2fa/verify/route");
+const { POST } = await import("@/app/api/internal/auth/2fa/verify/route");
 
 // What lib/auth/email-codes.ts stores: HMAC-SHA256 of "<salt>:<code>" under
 // the server key (enc-13), here API_KEY_ENCRYPTION_KEY since AUTH_SECRET is

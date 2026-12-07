@@ -115,7 +115,7 @@ vi.mock("@/lib/updater/apply", () => ({
   runUpdateJob: (...args: unknown[]) => mockRunUpdateJob(...args),
 }));
 
-const { POST } = await import("@/app/api/v3/admin/updater/apply/route");
+const { POST } = await import("@/app/api/internal/admin/updater/apply/route");
 const { hashPassword } = await import("@/lib/auth/password-hash");
 const { encryptApiKey } = await import("@/lib/auth/crypto");
 const { generateSecret, generateTOTP } = await import("@/lib/auth/totp");

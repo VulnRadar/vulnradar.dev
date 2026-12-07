@@ -46,7 +46,8 @@ vi.mock("@/lib/auth", () => ({
   getSession: async () => (auth.userId ? { userId: auth.userId } : null),
 }));
 
-const { GET: healthGet } = await import("@/app/api/v3/admin/health/route");
+const { GET: healthGet } =
+  await import("@/app/api/internal/admin/health/route");
 
 const realConsoleError = console.error;
 

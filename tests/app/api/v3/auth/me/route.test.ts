@@ -4,7 +4,7 @@ import {
   makeCookieStore,
   makeHeaderStore,
   defaultSessionRow,
-} from "../_test-harness";
+} from "../../../internal/auth/_test-harness";
 import { CONFIG_TERMS_UPDATED_AT } from "@/lib/config/config-values";
 
 /**

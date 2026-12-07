@@ -244,10 +244,10 @@ vi.mock("@/lib/rate-limiting/refund-attempt", () => ({
     mockRefundRateLimitAttempt(...args),
 }));
 
-const routeModule = await import("@/app/api/v3/admin/route");
+const routeModule = await import("@/app/api/internal/admin/route");
 const { GET, PATCH } = routeModule;
 const { POST: resetPasswordPOST } =
-  await import("@/app/api/v3/auth/reset-password/route");
+  await import("@/app/api/internal/auth/reset-password/route");
 const { hashPassword } = await import("@/lib/auth/password-hash");
 const { AUTH_SESSION_COOKIE_NAME } = await import("@/lib/config/constants");
 const { encryptApiKey } = await import("@/lib/auth/crypto");

@@ -53,7 +53,7 @@ vi.mock("@/lib/config/runtime-config", () => ({
   },
 }));
 
-const routeModule = await import("@/app/api/v3/admin/teams/route");
+const routeModule = await import("@/app/api/internal/admin/teams/route");
 const { GET, PATCH, DELETE } = routeModule;
 
 function withRole(role: string) {

@@ -26,7 +26,7 @@ vi.mock("@/lib/auth/staff-oidc", () => ({
     mockGetDiscoveryDocument(...args),
 }));
 
-const { GET } = await import("@/app/api/v3/auth/staff-oidc/route");
+const { GET } = await import("@/app/api/internal/auth/staff-oidc/route");
 
 function makeRequest() {
   return new NextRequest("https://vulnradar.dev/api/v3/auth/staff-oidc");

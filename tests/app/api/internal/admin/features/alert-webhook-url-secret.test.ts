@@ -45,7 +45,7 @@ vi.mock("@/lib/config/runtime-config", () => ({
   getSettings: (...args: unknown[]) => mockGetSettings(...args),
 }));
 
-const { POST } = await import("@/app/api/v3/admin/features/route");
+const { POST } = await import("@/app/api/internal/admin/features/route");
 
 const KEY = "ADMIN_ALERT_WEBHOOK_URL";
 const OLD_URL = "https://hooks.slack.test/services/T000/B000/oldtoken111";

@@ -45,7 +45,7 @@ vi.mock("next/headers", () => ({
 
 const { invalidateSettingsCache } = await import("@/lib/config/runtime-config");
 const { AUTH_SESSION_COOKIE_NAME } = await import("@/lib/config/constants");
-const { POST } = await import("@/app/api/v3/auth/accept-tos/route");
+const { POST } = await import("@/app/api/internal/auth/accept-tos/route");
 
 beforeEach(() => {
   mockQuery.mockClear();

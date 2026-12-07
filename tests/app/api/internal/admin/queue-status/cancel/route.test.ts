@@ -25,7 +25,8 @@ vi.mock("@/lib/api/request-utils", () => ({
   getClientIp: async () => "127.0.0.1",
 }));
 
-const { POST } = await import("@/app/api/v3/admin/queue-status/cancel/route");
+const { POST } =
+  await import("@/app/api/internal/admin/queue-status/cancel/route");
 const { isCancelled, clearCancel } = await import("@/lib/scanner/scan-jobs");
 
 function post(body: unknown, raw = false) {

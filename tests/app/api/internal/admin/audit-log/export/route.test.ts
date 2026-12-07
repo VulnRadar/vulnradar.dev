@@ -45,7 +45,7 @@ vi.mock("@/lib/config/runtime-config", () => ({
   ),
 }));
 
-const { GET } = await import("@/app/api/v3/admin/audit-log/export/route");
+const { GET } = await import("@/app/api/internal/admin/audit-log/export/route");
 
 function withAdmin(userId = 7, role = "admin") {
   mockGetSession.mockResolvedValue({ userId });

@@ -49,7 +49,7 @@ vi.mock("next/headers", () => ({
 const { invalidateSettingsCache } = await import("@/lib/config/runtime-config");
 const { AUTH_SESSION_COOKIE_NAME, DEVICE_TRUST_COOKIE_NAME } =
   await import("@/lib/config/constants");
-const { GET } = await import("@/app/api/v3/auth/trusted-devices/route");
+const { GET } = await import("@/app/api/internal/auth/trusted-devices/route");
 const { hashDeviceFingerprint } = await import("@/lib/auth/device-trust");
 
 beforeEach(() => {

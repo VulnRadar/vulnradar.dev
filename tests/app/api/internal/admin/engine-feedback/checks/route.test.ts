@@ -37,7 +37,8 @@ vi.mock("@/lib/scanner/registry", () => ({
   getCheckDef: (...args: unknown[]) => mockGetCheckDef(...args),
 }));
 
-const { GET } = await import("@/app/api/v3/admin/engine-feedback/checks/route");
+const { GET } =
+  await import("@/app/api/internal/admin/engine-feedback/checks/route");
 
 let nextReporter = 1;
 let nextHost = 1;

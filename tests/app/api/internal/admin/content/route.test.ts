@@ -37,7 +37,7 @@ vi.mock("@/lib/api/request-utils", () => ({
   getClientIp: vi.fn(async () => "127.0.0.1"),
 }));
 
-const { GET, POST } = await import("@/app/api/v3/admin/content/route");
+const { GET, POST } = await import("@/app/api/internal/admin/content/route");
 
 /**
  * totp_enabled: true so requirePermission's 2FA-enforcement check

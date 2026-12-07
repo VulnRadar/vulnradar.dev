@@ -26,8 +26,8 @@ vi.mock("@/lib/auth/authorization", async (importOriginal) => {
   };
 });
 
-const admin = await import("@/app/api/v3/admin/route");
-const teams = await import("@/app/api/v3/admin/teams/route");
+const admin = await import("@/app/api/internal/admin/route");
+const teams = await import("@/app/api/internal/admin/teams/route");
 
 describeIntegration("admin counters", () => {
   it("returns every stats counter as a number", async () => {

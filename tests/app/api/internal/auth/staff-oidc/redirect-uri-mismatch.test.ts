@@ -51,7 +51,7 @@ vi.mock("@/lib/auth/staff-oidc", () => ({
   }),
 }));
 
-const start = (await import("@/app/api/v3/auth/staff-oidc/route")).GET;
+const start = (await import("@/app/api/internal/auth/staff-oidc/route")).GET;
 const callback = (await import("@/app/api/v3/auth/staff-oidc/callback/route"))
   .GET;
 

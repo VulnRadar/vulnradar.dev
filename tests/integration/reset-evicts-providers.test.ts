@@ -48,7 +48,7 @@ const { issueResetLinkToken } = await import("@/lib/auth/password-reset-token");
 const { saveGithubConnection } =
   await import("@/lib/github/github-connections");
 const { POST: resetPassword } =
-  await import("@/app/api/v3/auth/reset-password/route");
+  await import("@/app/api/internal/auth/reset-password/route");
 const { linkWouldTakeCreatingSlot } =
   await import("@/lib/auth/creating-identity");
 

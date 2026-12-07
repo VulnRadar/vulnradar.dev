@@ -208,13 +208,13 @@ describe("every redirect URI is built from FROZEN", () => {
     const withFrozen = (file: string) =>
       redirectAssignments(read(file), file).filter((a) => a.ok).length;
     for (const file of [
-      "app/api/v3/auth/oauth/[provider]/route.ts",
+      "app/api/internal/auth/oauth/[provider]/route.ts",
       "app/api/v3/auth/oauth/[provider]/callback/route.ts",
-      "app/api/v3/auth/discord/route.ts",
+      "app/api/internal/auth/discord/route.ts",
       "app/api/v3/auth/discord/callback/route.ts",
-      "app/api/v3/auth/staff-oidc/route.ts",
+      "app/api/internal/auth/staff-oidc/route.ts",
       "app/api/v3/auth/staff-oidc/callback/route.ts",
-      `app/api/v3/account/${"git" + "hub"}/connect/route.ts`,
+      `app/api/internal/account/${"git" + "hub"}/connect/route.ts`,
     ]) {
       expect(withFrozen(file), file).toBeGreaterThan(0);
     }

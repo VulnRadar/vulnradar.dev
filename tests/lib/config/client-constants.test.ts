@@ -309,7 +309,7 @@ describe("API entries for routes that were spelled out at the call site", () => 
     [
       "AUTH.TWO_FA.EMAIL_SEND",
       API.AUTH.TWO_FA.EMAIL_SEND,
-      "/api/v3/auth/2fa/email-send",
+      "/api/internal/auth/2fa/email-send",
       ["POST"],
     ],
     [

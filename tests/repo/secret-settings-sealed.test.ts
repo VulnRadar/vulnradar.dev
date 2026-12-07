@@ -23,7 +23,7 @@ const ROOT = path.resolve(__dirname, "../..");
 
 /** The files allowed to write system_settings, and why. */
 const WRITERS: Record<string, string> = {
-  "app/api/v3/admin/features/route.ts":
+  "app/api/internal/admin/features/route.ts":
     "the set action, which seals a secret key",
   "lib/database/boot/backfills.ts":
     "sealSecretSettings and the staff two-factor default",
@@ -101,7 +101,7 @@ describe("secret system_settings stay sealed at rest", () => {
 
   it("seals in the set action after validation, and opens in the resolver", () => {
     const route = readFileSync(
-      path.join(ROOT, "app/api/v3/admin/features/route.ts"),
+      path.join(ROOT, "app/api/internal/admin/features/route.ts"),
       "utf8",
     );
     const validated = route.indexOf("validateSettingValue(key, value)");

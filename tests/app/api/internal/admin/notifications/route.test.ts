@@ -31,7 +31,8 @@ vi.mock("@/lib/api/request-utils", () => ({
   getClientIp: vi.fn(async () => "127.0.0.1"),
 }));
 
-const routeModule = await import("@/app/api/v3/admin/notifications/route");
+const routeModule =
+  await import("@/app/api/internal/admin/notifications/route");
 const { GET, POST } = routeModule;
 
 function postRequest(body: unknown): Request {

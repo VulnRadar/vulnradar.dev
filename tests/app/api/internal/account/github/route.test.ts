@@ -39,7 +39,7 @@ const mockConsoleError = vi
 
 const { encryptApiKey } = await import("@/lib/auth/crypto");
 const { GET, PATCH, DELETE } =
-  await import("@/app/api/v3/account/github/route");
+  await import("@/app/api/internal/account/github/route");
 
 function statusRequest(query = "") {
   return new Request(`http://localhost/api/v3/account/github${query}`);

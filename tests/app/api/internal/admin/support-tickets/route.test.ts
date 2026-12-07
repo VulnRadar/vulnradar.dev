@@ -18,7 +18,7 @@ vi.mock("@/lib/auth/authorization", () => ({
   requirePermission: () => mockRequirePermission(),
 }));
 
-const { GET } = await import("@/app/api/v3/admin/support-tickets/route");
+const { GET } = await import("@/app/api/internal/admin/support-tickets/route");
 const { encodeTicketCursor, ADMIN_TICKET_PAGE_SIZE } =
   await import("@/lib/support/admin-ticket-list");
 

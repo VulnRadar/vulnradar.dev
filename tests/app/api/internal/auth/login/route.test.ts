@@ -166,7 +166,7 @@ const {
   DEVICE_TRUST_COOKIE_NAME,
   AUTH_SESSION_COOKIE_NAME,
 } = await import("@/lib/config/constants");
-const { POST } = await import("@/app/api/v3/auth/login/route");
+const { POST } = await import("@/app/api/internal/auth/login/route");
 
 const REAL_PASSWORD = "Correct-Horse-Battery-92!";
 let realPasswordHash: string;

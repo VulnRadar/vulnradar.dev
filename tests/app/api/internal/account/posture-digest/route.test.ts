@@ -16,7 +16,8 @@ vi.mock("@/lib/auth", () => ({
   getSession: () => mockGetSession(),
 }));
 
-const { GET, PUT } = await import("@/app/api/v3/account/posture-digest/route");
+const { GET, PUT } =
+  await import("@/app/api/internal/account/posture-digest/route");
 
 beforeEach(() => {
   mockQuery.mockReset();

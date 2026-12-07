@@ -17,7 +17,7 @@ vi.mock("@/lib/auth", () => ({
   getSession: () => mockGetSession(),
 }));
 
-const routeModule = await import("@/app/api/v3/admin/teams/[id]/route");
+const routeModule = await import("@/app/api/internal/admin/teams/[id]/route");
 const { GET } = routeModule;
 
 function withRole(role: string) {

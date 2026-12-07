@@ -60,7 +60,8 @@ vi.mock("next/headers", () => ({
 
 const { invalidateSettingsCache } = await import("@/lib/config/runtime-config");
 const { AUTH_SESSION_COOKIE_NAME } = await import("@/lib/config/constants");
-const { GET, POST } = await import("@/app/api/v3/auth/oauth/[provider]/route");
+const { GET, POST } =
+  await import("@/app/api/internal/auth/oauth/[provider]/route");
 const { verifyOAuthState, OAUTH_NONCE_COOKIE } =
   await import("@/lib/auth/oauth-state");
 const { hashPassword } = await import("@/lib/auth/password-hash");

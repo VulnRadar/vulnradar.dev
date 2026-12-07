@@ -51,7 +51,8 @@ vi.mock("next/headers", () => ({
 
 const { invalidateSettingsCache } = await import("@/lib/config/runtime-config");
 const { AUTH_SESSION_COOKIE_NAME } = await import("@/lib/config/constants");
-const { DELETE } = await import("@/app/api/v3/auth/trusted-devices/[id]/route");
+const { DELETE } =
+  await import("@/app/api/internal/auth/trusted-devices/[id]/route");
 
 function params(id: string) {
   return { params: Promise.resolve({ id }) };

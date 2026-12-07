@@ -94,9 +94,10 @@ const { hashPassword } = await import("@/lib/auth/password-hash");
 const { hashAuthToken } = await import("@/lib/auth/token-hash");
 const { AUTH_SESSION_COOKIE_NAME } = await import("@/lib/config/constants");
 const { POST: verifyEmail } =
-  await import("@/app/api/v3/auth/verify-email/route");
-const { PATCH: updateProfile } = await import("@/app/api/v3/auth/update/route");
-const { POST: signup } = await import("@/app/api/v3/auth/signup/route");
+  await import("@/app/api/internal/auth/verify-email/route");
+const { PATCH: updateProfile } =
+  await import("@/app/api/internal/auth/update/route");
+const { POST: signup } = await import("@/app/api/internal/auth/signup/route");
 
 const PASSWORD = "Kestrel-Vellum-Orbit-73%";
 let passwordHash: string;

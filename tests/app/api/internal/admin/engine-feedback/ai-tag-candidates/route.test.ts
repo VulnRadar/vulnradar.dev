@@ -40,7 +40,7 @@ vi.mock("@/lib/api/request-utils", () => ({
 }));
 
 const { GET, POST } =
-  await import("@/app/api/v3/admin/engine-feedback/ai-tag-candidates/route");
+  await import("@/app/api/internal/admin/engine-feedback/ai-tag-candidates/route");
 
 function withAdmin(userId = 7, role = "admin") {
   mockGetSession.mockResolvedValue({ userId });

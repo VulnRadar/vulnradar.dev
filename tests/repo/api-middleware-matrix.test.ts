@@ -11,7 +11,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
-import { LEGACY_V3_TAILS } from "@/lib/api/route-registry";
+import {
+  LEGACY_V3_TAILS,
+  PERMALINKS,
+  resolveApiPath,
+} from "@/lib/api/route-registry";
 import { CONFIG_API_SUPPORTED_VERSIONS } from "@/lib/config/config-values";
 import { readPre40Routes } from "../_helpers/api-routes";
 
@@ -282,8 +286,8 @@ describe("S9: the credential-less API call is JSON 401, navigations keep the red
         expect(res.status, path).toBe(307);
         const location = new URL(res.headers.get("location") ?? "");
         expect(location.pathname).toBe("/login");
-        const decision =
-          path === "/api/v3/__probe" ? "/api/internal/__probe" : path;
+        const resolved = resolveApiPath(path, false, versions);
+        const decision = resolved.kind === "alias" ? resolved.to : path;
         expect(location.searchParams.get("redirect")).toBe(
           `${decision}?next=1`,
         );
@@ -512,10 +516,10 @@ describe("S2: Authorization reaches only v4, its aliases and legacy v3", () => {
 describe("S5, S6, S11: aliases are same-origin rewrites decided on their target", () => {
   const sample = (template: string) =>
     template.replace(/:(\w+)/g, (_, name: string) => `${name}-1`);
+  const permalinks = new Set(PERMALINKS.map((link) => link.template));
   const v3Rows = readPre40Routes().filter(
     (row) =>
-      row.template.startsWith("/api/v3/") &&
-      savedTails.includes(row.template.slice("/api/v3".length)),
+      row.template.startsWith("/api/v3/") && !permalinks.has(row.template),
   );
 
   it("covers every route that becomes an alias", () => {

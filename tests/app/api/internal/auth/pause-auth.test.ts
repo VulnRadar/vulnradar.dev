@@ -84,8 +84,9 @@ vi.mock("@/lib/email/email", async (importOriginal) => {
 
 const { hashPassword } = await import("@/lib/auth/password-hash");
 const { invalidateSettingsCache } = await import("@/lib/config/runtime-config");
-const { POST: loginPOST } = await import("@/app/api/v3/auth/login/route");
-const { POST: signupPOST } = await import("@/app/api/v3/auth/signup/route");
+const { POST: loginPOST } = await import("@/app/api/internal/auth/login/route");
+const { POST: signupPOST } =
+  await import("@/app/api/internal/auth/signup/route");
 
 const REAL_PASSWORD = "Correct-Horse-Battery-92!";
 let realPasswordHash: string;

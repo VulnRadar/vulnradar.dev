@@ -18,7 +18,7 @@ vi.mock("@/lib/auth", () => ({
 }));
 
 const { GET, DELETE } =
-  await import("@/app/api/v3/account/oauth/[provider]/route");
+  await import("@/app/api/internal/account/oauth/[provider]/route");
 
 function ctx(provider: string) {
   return { params: Promise.resolve({ provider }) };

@@ -20,7 +20,7 @@ vi.mock("@/lib/api/request-utils", () => ({
   getClientIp: vi.fn(async () => "127.0.0.1"),
 }));
 
-const { POST } = await import("@/app/api/v3/admin/activity/route");
+const { POST } = await import("@/app/api/internal/admin/activity/route");
 
 // requireStaff does its own SELECT role, totp_enabled FROM users WHERE id=$1.
 // totp_enabled: true so passesTwoFactorEnforcement short-circuits before

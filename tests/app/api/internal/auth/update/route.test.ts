@@ -204,7 +204,7 @@ const { hashPassword } = await import("@/lib/auth/password-hash");
 const { invalidateSettingsCache } = await import("@/lib/config/runtime-config");
 const { AUTH_SESSION_COOKIE_NAME } = await import("@/lib/config/constants");
 const { sessionCookieName } = await import("@/lib/auth/cookie-names");
-const { PATCH } = await import("@/app/api/v3/auth/update/route");
+const { PATCH } = await import("@/app/api/internal/auth/update/route");
 
 const CURRENT_PASSWORD = "Existing-Password-42!";
 let currentPasswordHash: string;

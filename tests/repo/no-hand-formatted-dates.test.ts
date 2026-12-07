@@ -24,7 +24,7 @@ const DATE_OPTION =
 
 const BASELINE: Record<string, number> = {
   "app/actions/stripe.ts": 1,
-  "app/api/v3/admin/route.ts": 1,
+  "app/api/internal/admin/route.ts": 1,
   "app/api/v3/ai/chat/route.ts": 1,
   "app/api/v3/badge/[token]/route.ts": 1,
   "app/api/v3/webhooks/stripe/route.ts": 1,

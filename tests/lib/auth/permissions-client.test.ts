@@ -346,7 +346,7 @@ describe("specialist staff roles: billing/security_analyst/content_manager/ops",
   });
 });
 
-describe("ADMIN_ACTIONS stays in sync with app/api/v3/admin/route.ts", () => {
+describe("ADMIN_ACTIONS stays in sync with app/api/internal/admin/route.ts", () => {
   const routeSource = readFileSync(join(REPO_ROOT, routeFile("admin")), "utf8");
   const caseIds = [
     ...new Set(

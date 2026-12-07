@@ -42,7 +42,7 @@ vi.mock("@/lib/database/cleanup", () => ({
   CleanupPassError: MockCleanupPassError,
 }));
 
-const { POST } = await import("@/app/api/v3/admin/cleanup/route");
+const { POST } = await import("@/app/api/internal/admin/cleanup/route");
 
 beforeEach(() => {
   mockRequireAdmin.mockReset();

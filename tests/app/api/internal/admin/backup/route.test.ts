@@ -50,7 +50,7 @@ vi.mock("node:fs/promises", () => ({
   stat: (...args: unknown[]) => mockStat(...args),
 }));
 
-const { GET, POST } = await import("@/app/api/v3/admin/backup/route");
+const { GET, POST } = await import("@/app/api/internal/admin/backup/route");
 const { __resetForTests } = await import("@/lib/backup/job-store");
 
 function withAdmin(userId = 7, role = "admin") {

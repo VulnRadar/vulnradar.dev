@@ -27,7 +27,8 @@ vi.mock("@/lib/config/runtime-config", () => ({
   getSetting: (...args: unknown[]) => mockGetSetting(...args),
 }));
 
-const { GET } = await import("@/app/api/v3/admin/engine-feedback/tags/route");
+const { GET } =
+  await import("@/app/api/internal/admin/engine-feedback/tags/route");
 
 function withAdmin(userId = 7, role = "admin") {
   mockGetSession.mockResolvedValue({ userId });

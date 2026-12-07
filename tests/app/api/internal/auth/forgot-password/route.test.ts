@@ -115,7 +115,7 @@ vi.mock("@/lib/email/email", async (importOriginal) => {
 });
 
 const { invalidateSettingsCache } = await import("@/lib/config/runtime-config");
-const { POST } = await import("@/app/api/v3/auth/forgot-password/route");
+const { POST } = await import("@/app/api/internal/auth/forgot-password/route");
 
 /** The per-address reset bucket: a digest of the address, never the address. */
 const emailKey = (email: string) =>

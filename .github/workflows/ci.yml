@@ -646,7 +646,7 @@ jobs:
           docker run --rm --entrypoint sh vulnradar:ci -c '
             set -eu
             set -f
-            route=.next/server/app/api/v3/auth/forgot-password
+            route=.next/server/app/api/internal/auth/forgot-password
             test -s "$route/route.js" || { echo "no route entry at $route/route.js"; exit 1; }
             holders=$(find "$route" .next/server/chunks -type f -name "*.js" -exec grep -l "a reset link has been generated" {} + || true)
             test -n "$holders" || { echo "no file holds the forgot-password handler"; exit 1; }

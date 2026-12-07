@@ -84,13 +84,13 @@ vi.mock("@/lib/billing/stripe", () => ({
 // The step-up an account with no password confirms with is a cookie the
 // mailed code leaves behind (lib/auth/reauth.ts), read through next/headers.
 const { makeCookieStore } =
-  await import("@/tests/app/api/v3/auth/_test-harness");
+  await import("@/tests/app/api/internal/auth/_test-harness");
 const { store: cookieStore, state: cookieState } = makeCookieStore();
 vi.mock("next/headers", () => ({
   cookies: vi.fn(async () => cookieStore),
 }));
 
-const { POST } = await import("@/app/api/v3/account/delete/route");
+const { POST } = await import("@/app/api/internal/account/delete/route");
 const { STEP_UP_COOKIE, signStepUpToken } = await import("@/lib/auth/reauth");
 const { hashSessionId } = await import("@/lib/auth/auth");
 const { AUTH_SESSION_COOKIE_NAME } = await import("@/lib/config/constants");

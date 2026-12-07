@@ -62,9 +62,9 @@ vi.mock("@/lib/email/email", async (importOriginal) => {
 const { issueResetLinkToken } = await import("@/lib/auth/password-reset-token");
 const { hashAuthToken } = await import("@/lib/auth/token-hash");
 const { POST: forgotPassword } =
-  await import("@/app/api/v3/auth/forgot-password/route");
+  await import("@/app/api/internal/auth/forgot-password/route");
 const { POST: resetPassword } =
-  await import("@/app/api/v3/auth/reset-password/route");
+  await import("@/app/api/internal/auth/reset-password/route");
 
 const NEW_PASSWORD = "Kestrel-Vellum-Orbit-73%";
 

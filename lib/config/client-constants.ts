@@ -27,6 +27,7 @@
 
 import {
   CONFIG_API_VERSION,
+  CONFIG_API_INTERNAL_PREFIX,
   CONFIG_AI_BOT_NAME,
   CONFIG_APP_NAME,
   CONFIG_APP_SLUG,
@@ -204,13 +205,24 @@ export const ROLE_BADGE_STYLES: Record<string, string> = {
 
 // API VERSION
 //
-// The path segment the route files under app/api live in today. It is not a
-// switch: the handlers are directories on disk, not a lookup keyed by this
-// string, so changing CONFIG_API_VERSION points the entries below at paths
-// nothing answers. OPENAPI, VERSION, BADGE, AVATAR and ACCOUNT_UNSUBSCRIBE are
-// spelled out or taken from FROZEN on purpose and never follow it.
+// The version of the public API this build advertises. The route files live
+// in three spaces (lib/api/route-registry.ts), and every entry of the map
+// below is built by the helper for its space, which tests/lib/config/
+// api-map-classes.test.ts checks against the registry:
+//
+//   pub()      a public operation at the advertised version, /api/v4 once
+//              v4 is live;
+//   int()      the web app's own routes under /api/internal, no contract;
+//   legacyV3() a public operation the dashboard still calls through its v3
+//              alias, until it adopts the v4 contract;
+//   FROZEN     URLs held outside this repository, which never move.
 
 export const API_VERSION = CONFIG_API_VERSION;
+
+const pub = (path: string) => `/api/${API_VERSION}${path}`;
+const int = (path: string) => `${CONFIG_API_INTERNAL_PREFIX}${path}`;
+// shortcut: the dashboard reads v3 response shapes from these until it is moved onto pub() family by family; delete this helper when the last entry moves.
+const legacyV3 = (path: string) => `/api/v3${path}`;
 
 // An id, a token or a hostname in a request path often comes from a URL the
 // visitor followed (/history?scan=, /host/[hostname], /staff-invite/[token]),
@@ -239,57 +251,54 @@ export type HistoryReportFormat =
 
 export const API = {
   AUTH: {
-    ME: `/api/${API_VERSION}/auth/me`,
-    LOGIN: `/api/${API_VERSION}/auth/login`,
-    SIGNUP: `/api/${API_VERSION}/auth/signup`,
-    LOGOUT: `/api/${API_VERSION}/auth/logout`,
-    UPDATE: `/api/${API_VERSION}/auth/update`,
-    FORGOT_PASSWORD: `/api/${API_VERSION}/auth/forgot-password`,
-    RESET_PASSWORD: `/api/${API_VERSION}/auth/reset-password`,
-    VERIFY_EMAIL: `/api/${API_VERSION}/auth/verify-email`,
-    RESEND_VERIFICATION: `/api/${API_VERSION}/auth/resend-verification`,
-    ACCEPT_TOS: `/api/${API_VERSION}/auth/accept-tos`,
-    ONBOARDING: `/api/${API_VERSION}/auth/onboarding`,
-    OAUTH_INFO: `/api/${API_VERSION}/auth/oauth/info`,
-    OAUTH_START: (provider: string) =>
-      `/api/${API_VERSION}/auth/oauth/${segment(provider)}`,
+    ME: legacyV3("/auth/me"),
+    LOGIN: int("/auth/login"),
+    SIGNUP: int("/auth/signup"),
+    LOGOUT: int("/auth/logout"),
+    UPDATE: int("/auth/update"),
+    FORGOT_PASSWORD: int("/auth/forgot-password"),
+    RESET_PASSWORD: int("/auth/reset-password"),
+    VERIFY_EMAIL: int("/auth/verify-email"),
+    RESEND_VERIFICATION: int("/auth/resend-verification"),
+    ACCEPT_TOS: int("/auth/accept-tos"),
+    ONBOARDING: int("/auth/onboarding"),
+    OAUTH_INFO: int("/auth/oauth/info"),
+    OAUTH_START: (provider: string) => int(`/auth/oauth/${segment(provider)}`),
     /** Start (or restart) the Discord sign-in/link flow. Discord is not a
      *  Google/GitHub-style OAUTH_START provider: it has its own route rather
      *  than living under /auth/oauth/. */
-    DISCORD_CONNECT: `/api/${API_VERSION}/auth/discord?action=connect`,
+    DISCORD_CONNECT: int("/auth/discord?action=connect"),
     /** One staff invite, addressed by its token: GET reads the invite back
      *  (role, inviter, expiry) so the page can render it, POST accepts it and
      *  creates the account. Token-authenticated, no session: the invitee does
      *  not have an account yet, which is why "/staff-invite" and this route
      *  are both in lib/config/public-paths.ts. */
     STAFF_INVITE: (token: string) =>
-      `/api/${API_VERSION}/auth/staff-invite/${segment(token)}`,
-    STAFF_OIDC_INFO: `/api/${API_VERSION}/auth/staff-oidc/info`,
-    STAFF_OIDC_START: `/api/${API_VERSION}/auth/staff-oidc`,
-    IMPERSONATION_STOP: `/api/${API_VERSION}/auth/impersonation-stop`,
+      int(`/auth/staff-invite/${segment(token)}`),
+    STAFF_OIDC_INFO: int("/auth/staff-oidc/info"),
+    STAFF_OIDC_START: int("/auth/staff-oidc"),
+    IMPERSONATION_STOP: int("/auth/impersonation-stop"),
     TWO_FA: {
-      SETUP: `/api/${API_VERSION}/auth/2fa/setup`,
-      VERIFY: `/api/${API_VERSION}/auth/2fa/verify`,
-      DISABLE: `/api/${API_VERSION}/auth/2fa/disable`,
-      EMAIL_SETUP: `/api/${API_VERSION}/auth/2fa/email-setup`,
+      SETUP: int("/auth/2fa/setup"),
+      VERIFY: int("/auth/2fa/verify"),
+      DISABLE: int("/auth/2fa/disable"),
+      EMAIL_SETUP: int("/auth/2fa/email-setup"),
       /** Mail a fresh sign-in code to an account whose second factor is
        *  email (the "Send a new code" button on the 2FA step of login). */
-      EMAIL_SEND: `/api/${API_VERSION}/auth/2fa/email-send`,
-      BACKUP_CODES: `/api/${API_VERSION}/auth/2fa/backup-codes`,
+      EMAIL_SEND: int("/auth/2fa/email-send"),
+      BACKUP_CODES: int("/auth/2fa/backup-codes"),
     },
-    SESSIONS: `/api/${API_VERSION}/auth/sessions`,
-    SESSION_REVOKE: (id: string) =>
-      `/api/${API_VERSION}/auth/sessions/${segment(id)}`,
+    SESSIONS: int("/auth/sessions"),
+    SESSION_REVOKE: (id: string) => int(`/auth/sessions/${segment(id)}`),
     /** Record the IPv4 the IPv4-only echo host observed onto the current
      *  session (POST { token }). See components/shared/ipv4-capture.tsx. */
-    SESSION_IPV4: `/api/${API_VERSION}/auth/sessions/ipv4`,
-    TRUSTED_DEVICES: `/api/${API_VERSION}/auth/trusted-devices`,
+    SESSION_IPV4: int("/auth/sessions/ipv4"),
+    TRUSTED_DEVICES: int("/auth/trusted-devices"),
     TRUSTED_DEVICE_REVOKE: (id: number | string) =>
-      `/api/${API_VERSION}/auth/trusted-devices/${segment(id)}`,
+      int(`/auth/trusted-devices/${segment(id)}`),
   },
-  SCAN: `/api/${API_VERSION}/scan`,
-  SCAN_STATUS: (id: string | number) =>
-    `/api/${API_VERSION}/scan/status/${segment(id)}`,
+  SCAN: legacyV3("/scan"),
+  SCAN_STATUS: (id: string | number) => legacyV3(`/scan/status/${segment(id)}`),
   /** Opt-in page screenshot bytes for one scan (owner/team/public gate). */
   SCAN_SCREENSHOT: (id: string | number) =>
     `/api/${API_VERSION}/scan/screenshot/${segment(id)}`,
@@ -306,19 +315,18 @@ export const API = {
   SCAN_REFRESH_SCREENSHOT: (id: string | number) =>
     `/api/${API_VERSION}/history/${segment(id)}/screenshot`,
   SCAN_TAGS: `/api/${API_VERSION}/scan/tags`,
-  SCAN_DISCOVER: `/api/${API_VERSION}/scan/discover`,
+  SCAN_DISCOVER: legacyV3("/scan/discover"),
   SCAN_DISCOVER_PROGRESS: (requestId: string) =>
-    `/api/${API_VERSION}/scan/discover/progress/${segment(requestId)}`,
-  SCAN_CRAWL: `/api/${API_VERSION}/scan/crawl`,
+    legacyV3(`/scan/discover/progress/${segment(requestId)}`),
+  SCAN_CRAWL: legacyV3("/scan/crawl"),
   /** Parse an uploaded API spec (OpenAPI/Swagger/Postman) into scan targets. */
   SCAN_IMPORT_SPEC: `/api/${API_VERSION}/scan/import-spec`,
-  SCAN_CRAWL_DISCOVER: `/api/${API_VERSION}/scan/crawl/discover`,
-  SCAN_AUTHENTICATED: `/api/${API_VERSION}/scan/authenticated`,
-  DEMO_SCAN: `/api/${API_VERSION}/demo-scan`,
-  HISTORY: `/api/${API_VERSION}/history`,
+  SCAN_CRAWL_DISCOVER: legacyV3("/scan/crawl/discover"),
+  SCAN_AUTHENTICATED: legacyV3("/scan/authenticated"),
+  DEMO_SCAN: legacyV3("/demo-scan"),
+  HISTORY: legacyV3("/history"),
   /** One scan in the caller's history, by public_id or legacy numeric id. */
-  HISTORY_ITEM: (id: string | number) =>
-    `/api/${API_VERSION}/history/${segment(id)}`,
+  HISTORY_ITEM: (id: string | number) => legacyV3(`/history/${segment(id)}`),
   // The per-scan sub-routes are entries of their own, never text appended to
   // HISTORY_ITEM: they do not share its prefix once the API moves.
   /** Create or re-time (POST) or revoke (DELETE) one scan's share link. */
@@ -330,13 +338,15 @@ export const API = {
     `/api/${API_VERSION}/history/${segment(id)}/share/publicly-listed`,
   /** Generate one scan's AI summary (POST; ?regenerate=true replaces it). */
   HISTORY_SUMMARY: (id: string | number) =>
-    `/api/${API_VERSION}/history/${segment(id)}/summary`,
+    legacyV3(`/history/${segment(id)}/summary`),
   /** Delete one scan from the caller's history (DELETE). */
   HISTORY_DELETE: (id: string | number) =>
     `/api/${API_VERSION}/history/${segment(id)}/delete`,
   /** Server-generated report for one scan. */
   HISTORY_REPORT: (id: number | string, format: HistoryReportFormat) =>
-    `/api/${API_VERSION}/history/${segment(id)}/report?format=${encodeURIComponent(format)}`,
+    legacyV3(
+      `/history/${segment(id)}/report?format=${encodeURIComponent(format)}`,
+    ),
   /** Every distinct host the caller has scanned, grouped from their own
    *  scan_history, most-recently-scanned first (app/assets/page.tsx). */
   ASSETS: `/api/${API_VERSION}/assets`,
@@ -380,24 +390,23 @@ export const API = {
   SUPPORT_TICKET_SHARES: (id: number | string) =>
     `/api/${API_VERSION}/support-tickets/${segment(id)}/shares`,
   /** Staff inbox listing every user's ticket (MANAGE_SUPPORT_TICKETS). */
-  ADMIN_SUPPORT_TICKETS: `/api/${API_VERSION}/admin/support-tickets`,
+  ADMIN_SUPPORT_TICKETS: int("/admin/support-tickets"),
   /** Scanner queue counts (GET, VIEW_SYSTEM_STATS; ?failures=1 adds the
    *  failed rows) and failing stuck scans (POST, admin). */
-  ADMIN_QUEUE_STATUS: `/api/${API_VERSION}/admin/queue-status`,
+  ADMIN_QUEUE_STATUS: int("/admin/queue-status"),
   /** Staff cancel of one running scan (POST { scanId }), recorded as
    *  failure_kind 'admin_cancelled' and audited as admin_cancel_scan. */
-  ADMIN_QUEUE_CANCEL: `/api/${API_VERSION}/admin/queue-status/cancel`,
+  ADMIN_QUEUE_CANCEL: int("/admin/queue-status/cancel"),
   /** One scan as staff see it (VIEW_ALL_SCANS): status, failure_kind, the
    *  raw error, timings and result_meta. Takes a public_id or a numeric id,
    *  and every read is audited as view_scan. */
-  ADMIN_SCAN: (id: string | number) =>
-    `/api/${API_VERSION}/admin/scans/${segment(id)}`,
+  ADMIN_SCAN: (id: string | number) => int(`/admin/scans/${segment(id)}`),
   /** Contact-form submissions, with whether the staff email went out. */
-  ADMIN_CONTACT_SUBMISSIONS: `/api/${API_VERSION}/admin/contact-submissions`,
+  ADMIN_CONTACT_SUBMISSIONS: int("/admin/contact-submissions"),
   /** Auto-tag rules promoted from AI tags: GET to list, DELETE to remove
    *  one (audited as demote_ai_tag). */
-  ADMIN_PROMOTED_TAGS: `/api/${API_VERSION}/admin/engine-feedback/promoted-tags`,
-  ADMIN: `/api/${API_VERSION}/admin`,
+  ADMIN_PROMOTED_TAGS: int("/admin/engine-feedback/promoted-tags"),
+  ADMIN: int("/admin"),
   /** The embed base: badge URLs are pasted into READMEs and sites we cannot
    *  edit, so it is FROZEN. BADGE_SCANS and BADGE_SITE are session routes and
    *  follow API_VERSION. */
@@ -413,27 +422,27 @@ export const API = {
   /** The link in every email we send. It is printed into mail that is already
    *  in inboxes, so it is FROZEN, never built from API_VERSION. */
   ACCOUNT_UNSUBSCRIBE: FROZEN.UNSUBSCRIBE,
-  ACCOUNT_NOTIFICATIONS: `/api/${API_VERSION}/account/notifications`,
-  ACCOUNT_PRIVACY: `/api/${API_VERSION}/account/privacy`,
-  ACCOUNT_LANGUAGE: `/api/${API_VERSION}/account/language`,
+  ACCOUNT_NOTIFICATIONS: int("/account/notifications"),
+  ACCOUNT_PRIVACY: int("/account/privacy"),
+  ACCOUNT_LANGUAGE: int("/account/language"),
   /** Account-level "list new shares in Public Scans by default" setting. */
-  ACCOUNT_SHARE_PRIVACY: `/api/${API_VERSION}/account/share-privacy`,
+  ACCOUNT_SHARE_PRIVACY: int("/account/share-privacy"),
   /** Account-level posture-digest email opt-in. */
-  ACCOUNT_POSTURE_DIGEST: `/api/${API_VERSION}/account/posture-digest`,
-  ACCOUNT_AI_CONFIG: `/api/${API_VERSION}/account/ai-config`,
+  ACCOUNT_POSTURE_DIGEST: int("/account/posture-digest"),
+  ACCOUNT_AI_CONFIG: int("/account/ai-config"),
   /** Disconnect a linked Google/GitHub sign-in identity (DELETE). */
   ACCOUNT_OAUTH_DISCONNECT: (provider: string) =>
-    `/api/${API_VERSION}/account/oauth/${segment(provider)}`,
-  ACCOUNT_GITHUB: `/api/${API_VERSION}/account/github`,
-  ACCOUNT_GITHUB_CONNECT: `/api/${API_VERSION}/account/github/connect`,
-  ACCOUNT_GITHUB_REPOS: `/api/${API_VERSION}/account/github/repos`,
+    int(`/account/oauth/${segment(provider)}`),
+  ACCOUNT_GITHUB: int("/account/github"),
+  ACCOUNT_GITHUB_CONNECT: int("/account/github/connect"),
+  ACCOUNT_GITHUB_REPOS: int("/account/github/repos"),
   /** The caller's Discord connection details (GET), or disconnect it (DELETE). */
-  ACCOUNT_DISCORD: `/api/${API_VERSION}/account/discord`,
+  ACCOUNT_DISCORD: int("/account/discord"),
   SCAN_GITHUB: `/api/${API_VERSION}/scan/github`,
   SCAN_GITHUB_HISTORY: `/api/${API_VERSION}/scan/github/history`,
   /** File a scan's findings as a GitHub issue (VulnRadar GitHub Scanner). */
   SCAN_GITHUB_ISSUE: `/api/${API_VERSION}/scan/github-issue`,
-  SCAN_VERIFY: `/api/${API_VERSION}/scan/verify`,
+  SCAN_VERIFY: legacyV3("/scan/verify"),
   /** Mark a single finding false_positive / confirmed / not_applicable
    *  (app/api/v3/scan/feedback/route.ts). GET reads back the caller's own
    *  verdicts; POST upserts one. */
@@ -450,7 +459,7 @@ export const API = {
   SCAN_REMEDIATION_BULK: `/api/${API_VERSION}/scan/remediation/bulk`,
   /** Public, unauthenticated: the whole check catalogue (id, type, title,
    *  category, severity, description) plus per-category counts. */
-  FINDING_TYPES: `/api/${API_VERSION}/finding-types`,
+  FINDING_TYPES: legacyV3("/finding-types"),
   /** Streamed assistant reply (POST { messages, sessionId, contexts?,
    *  scanId? }), visible text only. */
   AI_CHAT: `/api/${API_VERSION}/ai/chat`,
@@ -460,7 +469,7 @@ export const API = {
   /** A thumbs up or down on one assistant reply (POST { conversationId,
    *  messageIndex, rating: 1 | -1, comment? }). */
   AI_FEEDBACK: `/api/${API_VERSION}/ai/feedback`,
-  ACCOUNT: `/api/${API_VERSION}/account/delete`,
+  ACCOUNT: int("/account/delete"),
   COMPARE: `/api/${API_VERSION}/compare`,
   BILLING: `/api/${API_VERSION}/billing`,
   /** Mail the one-time code that unlocks the billing details (POST). */
@@ -474,13 +483,16 @@ export const API = {
   SUBSCRIPTION_REACTIVATE: `/api/${API_VERSION}/billing/subscription/reactivate`,
   BROWSER_SESSIONS: `/api/${API_VERSION}/browser/sessions`,
   BROWSER_SESSION_LOGS: `/api/${API_VERSION}/browser/sessions/logs`,
-  VERSION: "/api/version",
+  VERSION: FROZEN.VERSION,
   /** The admin-editable settings a browser may see (poll intervals, dismiss
    *  windows, feature flags), read once per page load (GET). */
   CONFIG_CLIENT: `/api/${API_VERSION}/config/client`,
-  /** Public OpenAPI 3.1 description of the v3 API (for API clients + the docs
-   *  explorer). */
-  OPENAPI: "/api/v3/openapi.json",
+  /** Public OpenAPI 3.1 description of the advertised API version (for API
+   *  clients and the docs explorer). */
+  OPENAPI: pub("/openapi.json"),
+  /** The v3 document, frozen at 4.0.0 and kept at its URL for bookmarks and
+   *  generated clients. */
+  OPENAPI_V3: FROZEN.OPENAPI_V3,
   /** Public, unauthenticated: the latest public scan of a host, if any (app/host/[hostname]/page.tsx). */
   HOST: (hostname: string) => `/api/${API_VERSION}/host/${segment(hostname)}`,
   /** Up to the last 30 completed scans' risk scores for a host, oldest first (components/host/danger-score-trend.tsx). Public and unauthenticated by default, where only public scans count; `"mine"` is the signed-in owner's own scans of the host, private ones included. */

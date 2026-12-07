@@ -9,7 +9,8 @@ import {
 } from "@/lib/config/constants";
 import * as constants from "@/lib/config/constants";
 import { PUBLIC_PATHS } from "@/lib/config/public-paths";
-import { isLegacyPublicApi } from "@/lib/api/route-registry";
+import { isLegacyPublicApi, resolveApiPath } from "@/lib/api/route-registry";
+import { CONFIG_API_SUPPORTED_VERSIONS } from "@/lib/config/config-values";
 
 /**
  * The four functions in lib/config/constants.ts, as opposed to its several
@@ -128,13 +129,38 @@ describe("exports with no importer stay deleted", () => {
   });
 });
 
+/**
+ * Whether the registry lets a path through with no credential, decided the
+ * way middleware decides it: an internal route on the exact anonymous list,
+ * an alias judged on its target, a v3 file that has not moved yet on the
+ * 3.9.1 prefixes in LEGACY_PUBLIC_API.
+ */
+function anonymousInRegistry(path: string): boolean {
+  const r = resolveApiPath(path, false, CONFIG_API_SUPPORTED_VERSIONS);
+  switch (r.kind) {
+    case "permalink":
+      return true;
+    case "internal":
+      return r.anonymous;
+    case "v4":
+      return r.route?.bearer === "none";
+    case "alias":
+      return r.target === "v4"
+        ? r.route?.bearer === "none"
+        : anonymousInRegistry(r.to);
+    case "legacy-v3":
+      return isLegacyPublicApi(path);
+    default:
+      return false;
+  }
+}
+
 // Which API routes need no session is the route registry's question now
-// (PUBLIC_PATHS holds pages only). While the v3 files have not moved, the
-// registry decides them with the 3.9.1 prefixes in LEGACY_PUBLIC_API, so this
-// asserts that the routes the web app calls signed out are still on it: a
-// missing one is answered with a 401 instead of the handler.
+// (PUBLIC_PATHS holds pages only), so this asserts that the routes the web app
+// calls signed out are anonymous there: a missing one is answered with a 401
+// instead of the handler.
 describe("the API map's public routes stay anonymous", () => {
-  it("are on the legacy public list", () => {
+  it("are anonymous in the route registry", () => {
     for (const route of [
       API.AUTH.LOGIN,
       API.AUTH.SIGNUP,
@@ -149,7 +175,7 @@ describe("the API map's public routes stay anonymous", () => {
       // English.
       API.ACCOUNT_LANGUAGE,
     ]) {
-      expect(isLegacyPublicApi(route), route).toBe(true);
+      expect(anonymousInRegistry(route), route).toBe(true);
       expect(PUBLIC_PATHS).not.toContain(route);
     }
   });

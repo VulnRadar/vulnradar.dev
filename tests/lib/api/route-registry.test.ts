@@ -18,6 +18,7 @@ import {
   type V4Route,
 } from "@/lib/api/route-registry";
 import { PUBLIC_PATHS } from "@/lib/config/public-paths";
+import { readRouteMoves } from "../../_helpers/api-routes";
 
 const ALL_SUPPORTED = ["v3", "v4"] as const;
 
@@ -40,7 +41,17 @@ describe("registry data", () => {
     expect(PERMALINKS).toHaveLength(12);
     expect(INTERNAL_ANONYMOUS).toHaveLength(25);
     expect(DOCUMENTED_SESSION_ONLY).toHaveLength(18);
-    expect(LEGACY_V3_TAILS).toHaveLength(158);
+    // Every non-permalink v3 file is either still legacy or has moved.
+    const moved = Object.entries(readRouteMoves().moves).filter(
+      ([from, to]) => from !== to && from.startsWith("app/api/v3/"),
+    );
+    expect(LEGACY_V3_TAILS.length + moved.length).toBe(158);
+    for (const [from] of moved) {
+      const tail = from
+        .slice("app/api/v3".length, -"/route.ts".length)
+        .replace(/\[(\w+)\]/g, ":$1");
+      expect(LEGACY_V3_TAILS, tail).not.toContain(tail);
+    }
   });
 
   it("carries no duplicate entries", () => {
@@ -605,10 +616,11 @@ describe("resolveApiPath: /api/v3 aliases once the files have moved", () => {
 
 describe("the legacy public list", () => {
   it("is the prefix test the 3.9.1 middleware applied", () => {
-    expect(isLegacyPublicApi("/api/v3/auth/login")).toBe(true);
-    expect(isLegacyPublicApi("/api/v3/host/example.com/trend")).toBe(true);
     // The prefix is over-broad on purpose; the exact internal list is not.
-    expect(isLegacyPublicApi("/api/v3/badge/scans")).toBe(true);
+    for (const entry of LEGACY_PUBLIC_API) {
+      expect(isLegacyPublicApi(entry), entry).toBe(true);
+      expect(isLegacyPublicApi(`${entry}/x`), entry).toBe(true);
+    }
     expect(isLegacyPublicApi("/api/v3/scan")).toBe(false);
     expect(isLegacyPublicApi("/api/v3/history")).toBe(false);
     expect(isLegacyPublicApi("/api/v3/auth/me")).toBe(false);

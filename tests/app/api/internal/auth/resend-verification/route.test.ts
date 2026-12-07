@@ -91,7 +91,8 @@ vi.mock("@/lib/email/email", async (importOriginal) => {
 });
 
 const { invalidateSettingsCache } = await import("@/lib/config/runtime-config");
-const { POST } = await import("@/app/api/v3/auth/resend-verification/route");
+const { POST } =
+  await import("@/app/api/internal/auth/resend-verification/route");
 
 function resendRequest(body: unknown) {
   return new NextRequest("http://localhost/api/v3/auth/resend-verification", {

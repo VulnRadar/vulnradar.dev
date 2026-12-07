@@ -130,7 +130,7 @@ describe("SMTP in the .env example", () => {
   });
 
   it("has a recovery row quoting the message login really sends", () => {
-    expect(read("app/api/v3/auth/login/route.ts")).toContain(
+    expect(read("app/api/internal/auth/login/route.ts")).toContain(
       "Please verify your email",
     );
     expect(page).toContain(

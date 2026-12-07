@@ -21,8 +21,8 @@ vi.mock("@/lib/auth/authorization", async (importOriginal) => ({
   requirePermission: vi.fn(async () => STAFF),
 }));
 
-const admin = await import("@/app/api/v3/admin/route");
-const teams = await import("@/app/api/v3/admin/teams/route");
+const admin = await import("@/app/api/internal/admin/route");
+const teams = await import("@/app/api/internal/admin/teams/route");
 
 /** Every COUNT(...) in a statement that is not immediately cast to int. */
 function uncastCounts(sql: string): string[] {

@@ -81,7 +81,7 @@ vi.mock("@/lib/email/email", async (importOriginal) => {
 const { hashPassword } = await import("@/lib/auth/password-hash");
 const { invalidateSettingsCache } = await import("@/lib/config/runtime-config");
 const { AUTH_SESSION_COOKIE_NAME } = await import("@/lib/config/constants");
-const { POST } = await import("@/app/api/v3/auth/2fa/disable/route");
+const { POST } = await import("@/app/api/internal/auth/2fa/disable/route");
 const { STEP_UP_COOKIE, signStepUpToken } = await import("@/lib/auth/reauth");
 const { hashSessionId } = await import("@/lib/auth/auth");
 

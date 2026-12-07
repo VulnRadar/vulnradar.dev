@@ -153,7 +153,7 @@ vi.mock("@/lib/config/runtime-config", () => ({
 }));
 
 const { GET, POST } =
-  await import("@/app/api/v3/auth/staff-invite/[token]/route");
+  await import("@/app/api/internal/auth/staff-invite/[token]/route");
 const { createHash } = await import("node:crypto");
 
 const STRONG_PASSWORD = "Qx7#Lm2Wdftz9";

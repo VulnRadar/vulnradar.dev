@@ -47,7 +47,7 @@ const { invalidateSettingsCache } = await import("@/lib/config/runtime-config");
 const { AUTH_SESSION_COOKIE_NAME } = await import("@/lib/config/constants");
 const { signIpv4Token } = await import("@/lib/auth/ipv4-echo-token");
 const { hashSessionId } = await import("@/lib/auth/auth");
-const { POST } = await import("@/app/api/v3/auth/sessions/ipv4/route");
+const { POST } = await import("@/app/api/internal/auth/sessions/ipv4/route");
 
 const URL = "http://localhost/api/v3/auth/sessions/ipv4";
 

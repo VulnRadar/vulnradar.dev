@@ -158,7 +158,7 @@ vi.stubGlobal("fetch", mockFetch);
 
 const { invalidateSettingsCache } = await import("@/lib/config/runtime-config");
 const { APP_NAME } = await import("@/lib/config/constants");
-const { POST } = await import("@/app/api/v3/auth/signup/route");
+const { POST } = await import("@/app/api/internal/auth/signup/route");
 
 const STRONG_PASSWORD = "Qx7#Lm2Wdftz9";
 
@@ -752,7 +752,7 @@ describe("POST /api/v3/auth/signup", () => {
       process.env.TURNSTILE_SECRET_KEY = "test-secret-key";
       vi.resetModules();
       const { POST: gatedPOST } =
-        await import("@/app/api/v3/auth/signup/route");
+        await import("@/app/api/internal/auth/signup/route");
 
       const res = await gatedPOST(
         postSignup({
@@ -771,7 +771,7 @@ describe("POST /api/v3/auth/signup", () => {
       vi.resetModules();
       turnstileSuccess = false;
       const { POST: gatedPOST } =
-        await import("@/app/api/v3/auth/signup/route");
+        await import("@/app/api/internal/auth/signup/route");
 
       const res = await gatedPOST(
         postSignup({
@@ -791,7 +791,7 @@ describe("POST /api/v3/auth/signup", () => {
       vi.resetModules();
       turnstileSuccess = true;
       const { POST: gatedPOST } =
-        await import("@/app/api/v3/auth/signup/route");
+        await import("@/app/api/internal/auth/signup/route");
 
       const res = await gatedPOST(
         postSignup({
@@ -813,7 +813,7 @@ describe("POST /api/v3/auth/signup", () => {
       process.env.TURNSTILE_SECRET_KEY = "test-secret-key";
       vi.resetModules();
       const { POST: gatedPOST } =
-        await import("@/app/api/v3/auth/signup/route");
+        await import("@/app/api/internal/auth/signup/route");
 
       await gatedPOST(
         postSignup({
@@ -839,7 +839,7 @@ describe("POST /api/v3/auth/signup", () => {
         turnstileFailure = failure;
         const logged = vi.spyOn(console, "error").mockImplementation(() => {});
         const { POST: gatedPOST } =
-          await import("@/app/api/v3/auth/signup/route");
+          await import("@/app/api/internal/auth/signup/route");
 
         const res = await gatedPOST(
           postSignup({

@@ -85,7 +85,7 @@ const { AUTH_2FA_PENDING_COOKIE, AUTH_SESSION_COOKIE_NAME } =
   await import("@/lib/config/constants");
 const { signPendingToken } = await import("@/lib/auth/pending-2fa");
 const { invalidateSettingsCache } = await import("@/lib/config/runtime-config");
-const { POST } = await import("@/app/api/v3/auth/2fa/email-send/route");
+const { POST } = await import("@/app/api/internal/auth/2fa/email-send/route");
 
 // email-send now derives the userId only from a signed pending cookie.
 process.env.API_KEY_ENCRYPTION_KEY = "c".repeat(64);

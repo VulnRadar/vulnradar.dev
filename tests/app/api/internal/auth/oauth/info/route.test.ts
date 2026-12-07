@@ -22,7 +22,7 @@ afterEach(() => {
 
 describe("GET /api/v3/auth/oauth/info", () => {
   it("reports every provider as false when nothing is configured", async () => {
-    const { GET } = await import("@/app/api/v3/auth/oauth/info/route");
+    const { GET } = await import("@/app/api/internal/auth/oauth/info/route");
     const res = await GET();
     const body = await res.json();
     expect(body).toEqual({ google: false, github: false, discord: false });
@@ -32,7 +32,7 @@ describe("GET /api/v3/auth/oauth/info", () => {
     process.env.GOOGLE_CLIENT_ID = "id";
     process.env.GOOGLE_CLIENT_SECRET = "secret";
     process.env.GITHUB_CLIENT_ID = "id-only"; // secret missing on purpose
-    const { GET } = await import("@/app/api/v3/auth/oauth/info/route");
+    const { GET } = await import("@/app/api/internal/auth/oauth/info/route");
     const res = await GET();
     const body = await res.json();
     expect(body).toEqual({ google: true, github: false, discord: false });
@@ -41,7 +41,7 @@ describe("GET /api/v3/auth/oauth/info", () => {
   it("never includes a client secret value in the response", async () => {
     process.env.GOOGLE_CLIENT_ID = "id";
     process.env.GOOGLE_CLIENT_SECRET = "super-secret-value";
-    const { GET } = await import("@/app/api/v3/auth/oauth/info/route");
+    const { GET } = await import("@/app/api/internal/auth/oauth/info/route");
     const res = await GET();
     const text = await res.text();
     expect(text).not.toContain("super-secret-value");

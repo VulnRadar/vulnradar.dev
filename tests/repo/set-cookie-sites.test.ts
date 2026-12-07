@@ -458,20 +458,20 @@ describe("every Set-Cookie site", () => {
       where("lib/auth/impersonation.ts", "impersonationReturnCookieName()"),
     ).toBe(true);
     expect(
-      where("app/api/v3/auth/update/route.ts", "sessionCookieName()"),
+      where("app/api/internal/auth/update/route.ts", "sessionCookieName()"),
     ).toBe(true);
     expect(
-      where("app/api/v3/auth/sessions/route.ts", "sessionCookieName()"),
+      where("app/api/internal/auth/sessions/route.ts", "sessionCookieName()"),
     ).toBe(true);
-    expect(where("app/api/v3/auth/2fa/verify/route.ts", "STEP_UP_COOKIE")).toBe(
-      true,
-    );
     expect(
-      where("app/api/v3/auth/login/route.ts", "AUTH_2FA_PENDING_COOKIE"),
+      where("app/api/internal/auth/2fa/verify/route.ts", "STEP_UP_COOKIE"),
     ).toBe(true);
-    expect(where("app/api/v3/account/language/route.ts", "LOCALE_COOKIE")).toBe(
-      true,
-    );
+    expect(
+      where("app/api/internal/auth/login/route.ts", "AUTH_2FA_PENDING_COOKIE"),
+    ).toBe(true);
+    expect(
+      where("app/api/internal/account/language/route.ts", "LOCALE_COOKIE"),
+    ).toBe(true);
     expect(allSites.length).toBeGreaterThanOrEqual(15);
   });
 });

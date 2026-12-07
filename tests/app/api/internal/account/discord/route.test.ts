@@ -60,7 +60,7 @@ const discordUtils = vi.hoisted(() => {
 vi.mock("@/lib/discord/discord-utils", () => discordUtils);
 
 const { GET, POST, PATCH, DELETE } =
-  await import("@/app/api/v3/account/discord/route");
+  await import("@/app/api/internal/account/discord/route");
 
 // Real DISCORD_BOT_TOKEN/DISCORD_GUILD_ID values (if this developer's own
 // .env.local has them) must never leak into the test process -- the live

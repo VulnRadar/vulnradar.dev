@@ -106,26 +106,41 @@ describe("the fixture against the registry", () => {
     }
   });
 
-  it("splits the 168 v3 files into 10 permalinks and the 158 legacy tails", () => {
+  const isMoved = (file: string) => {
+    const to = moves.moves[file];
+    return to !== undefined && to !== file;
+  };
+
+  it("splits the 168 v3 files into 10 permalinks and 158 that are either still legacy or moved", () => {
     const permalinks = v3.filter((r) => permalinkTemplates.has(r.template));
     const rest = v3.filter((r) => !permalinkTemplates.has(r.template));
     expect(permalinks).toHaveLength(10);
     expect(rest).toHaveLength(158);
-    expect(rest.map((r) => tailOf(r.template)).sort()).toEqual(
+    for (const link of permalinks) expect(isMoved(link.file)).toBe(false);
+    const stillLegacy = rest.filter((r) => !isMoved(r.file));
+    expect(stillLegacy.map((r) => tailOf(r.template)).sort()).toEqual(
       [...LEGACY_V3_TAILS].sort(),
     );
   });
 
   it("finds 18 existing routes behind the v4 rows (the 19th, openapi.json, is new) and 140 internal ones", () => {
-    const legacy = new Set<string>(LEGACY_V3_TAILS);
+    const rest = v3.filter((r) => !permalinkTemplates.has(r.template));
+    const tails = new Set(rest.map((r) => tailOf(r.template)));
     const existing = V4_ROUTES.filter((r) => r.template !== "/openapi.json");
     expect(existing).toHaveLength(18);
     for (const route of existing) {
-      expect(legacy.has(route.template), route.template).toBe(true);
+      expect(tails.has(route.template), route.template).toBe(true);
     }
     const v4Templates = new Set(existing.map((r) => r.template));
-    const internal = [...legacy].filter((tail) => !v4Templates.has(tail));
+    const internal = rest.filter((r) => !v4Templates.has(tailOf(r.template)));
     expect(internal).toHaveLength(140);
+    // A moved file lands in the space its class names, under its old tail.
+    for (const row of rest.filter((r) => isMoved(r.file))) {
+      const space = v4Templates.has(tailOf(row.template)) ? "v4" : "internal";
+      expect(moves.moves[row.file], row.file).toBe(
+        row.file.replace("app/api/v3/", `app/api/${space}/`),
+      );
+    }
   });
 
   it("gives each v4 row the methods its route file exported", () => {

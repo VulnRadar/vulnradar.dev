@@ -15,7 +15,7 @@ import {
 import {
   makeCookieStore,
   makeHeaderStore,
-} from "../app/api/v3/auth/_test-harness";
+} from "../app/api/internal/auth/_test-harness";
 
 /**
  * Every route that finds an account by address finds one saved with capitals,
@@ -129,13 +129,13 @@ const fakeFetch = vi.fn(async (input: RequestInfo | URL) => {
 const { signOAuthState, OAUTH_NONCE_COOKIE } =
   await import("@/lib/auth/oauth-state");
 const { POST: forgotPassword } =
-  await import("@/app/api/v3/auth/forgot-password/route");
+  await import("@/app/api/internal/auth/forgot-password/route");
 const { GET: oauthCallback } =
   await import("@/app/api/v3/auth/oauth/[provider]/callback/route");
 const { GET: staffOidcCallback } =
   await import("@/app/api/v3/auth/staff-oidc/callback/route");
 const { POST: acceptStaffInvite } =
-  await import("@/app/api/v3/auth/staff-invite/[token]/route");
+  await import("@/app/api/internal/auth/staff-invite/[token]/route");
 const { POST: sendTeamInvite } =
   await import("@/app/api/v3/teams/members/route");
 const { GET: listInvitations, DELETE: declineInvitation } =

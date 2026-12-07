@@ -171,7 +171,7 @@ const { AUTH_SESSION_COOKIE_NAME } = await import("@/lib/config/constants");
 const { STEP_UP_COOKIE, signStepUpToken } = await import("@/lib/auth/reauth");
 const { hashSessionId } = await import("@/lib/auth/auth");
 const { POST, DELETE } =
-  await import("@/app/api/v3/auth/2fa/email-setup/route");
+  await import("@/app/api/internal/auth/2fa/email-setup/route");
 
 const REAL_PASSWORD = "Mp5$Vqtnrlwz73";
 let realPasswordHash: string;

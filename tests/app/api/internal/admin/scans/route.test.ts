@@ -35,7 +35,7 @@ vi.mock("@/lib/api/request-utils", () => ({
   getClientIp: vi.fn(async () => "127.0.0.1"),
 }));
 
-const { GET } = await import("@/app/api/v3/admin/scans/[id]/route");
+const { GET } = await import("@/app/api/internal/admin/scans/[id]/route");
 
 /** requirePermission's own role lookup. totp_enabled short-circuits the 2FA gate. */
 function queueRole(role: string | null) {

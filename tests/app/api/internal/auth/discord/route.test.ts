@@ -62,7 +62,7 @@ const { invalidateSettingsCache } = await import("@/lib/config/runtime-config");
 const { AUTH_SESSION_COOKIE_NAME } = await import("@/lib/config/constants");
 const { verifyDiscordState, DISCORD_NONCE_COOKIE } =
   await import("@/lib/auth/discord-state");
-const { GET, POST } = await import("@/app/api/v3/auth/discord/route");
+const { GET, POST } = await import("@/app/api/internal/auth/discord/route");
 const { hashPassword } = await import("@/lib/auth/password-hash");
 const { STEP_UP_COOKIE, signStepUpToken } = await import("@/lib/auth/reauth");
 const { hashSessionId } = await import("@/lib/auth/auth");
@@ -372,7 +372,7 @@ describe("/api/v3/auth/discord", () => {
       delete process.env.DISCORD_CLIENT_ID;
       vi.resetModules();
       const { GET: unconfiguredGET } =
-        await import("@/app/api/v3/auth/discord/route");
+        await import("@/app/api/internal/auth/discord/route");
 
       const res = await unconfiguredGET(discordGet("login"));
       expect(res.status).toBe(500);

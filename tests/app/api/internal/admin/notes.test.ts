@@ -127,7 +127,7 @@ vi.mock("@/lib/email/email", () => ({
   twoFactorRecoveryCodeEmail: vi.fn(),
 }));
 
-const { PATCH } = await import("@/app/api/v3/admin/route");
+const { PATCH } = await import("@/app/api/internal/admin/route");
 
 // The cast: admin A is the caller, B is a peer admin, C an ordinary account,
 // S the super admin.

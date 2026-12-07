@@ -93,7 +93,8 @@ vi.mock("@/lib/api/request-utils", () => ({
 
 const { AUTH_SESSION_COOKIE_NAME } = await import("@/lib/config/constants");
 const { hashSessionId } = await import("@/lib/auth/auth");
-const { POST } = await import("@/app/api/v3/auth/impersonation-stop/route");
+const { POST } =
+  await import("@/app/api/internal/auth/impersonation-stop/route");
 
 // Cookies hold the raw bearer token; sessions.id holds its digest
 // (AUDIT-012#auth-07), so the fixture keys rows by the digest while the

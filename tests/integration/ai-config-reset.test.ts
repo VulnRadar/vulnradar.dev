@@ -19,7 +19,8 @@ vi.mock("@/lib/auth", async (importOriginal) => {
   return { ...actual, getSession: () => mockGetSession() };
 });
 
-const { DELETE, GET } = await import("@/app/api/v3/account/ai-config/route");
+const { DELETE, GET } =
+  await import("@/app/api/internal/account/ai-config/route");
 const { isAiDisabledForUser } = await import("@/lib/ai/user-ai-config");
 
 async function storedRow(userId: number) {

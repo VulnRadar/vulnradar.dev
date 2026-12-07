@@ -51,7 +51,7 @@ vi.mock("@/lib/tags/auto-tags", () => ({
 }));
 
 const { GET, DELETE } =
-  await import("@/app/api/v3/admin/engine-feedback/promoted-tags/route");
+  await import("@/app/api/internal/admin/engine-feedback/promoted-tags/route");
 
 function withAdmin(userId = 7, role = "admin") {
   mockGetSession.mockResolvedValue({ userId });

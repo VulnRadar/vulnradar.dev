@@ -39,7 +39,7 @@ vi.mock("@/lib/database/db", () => ({
 }));
 
 const { invalidateSettingsCache } = await import("@/lib/config/runtime-config");
-const { GET } = await import("@/app/api/v3/account/github/connect/route");
+const { GET } = await import("@/app/api/internal/account/github/connect/route");
 
 beforeEach(() => {
   mockGetSession.mockReset();

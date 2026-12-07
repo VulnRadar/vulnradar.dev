@@ -28,7 +28,7 @@ vi.mock("@/lib/auth", () => ({
 }));
 
 const { GET, PUT, DELETE } =
-  await import("@/app/api/v3/account/ai-config/route");
+  await import("@/app/api/internal/account/ai-config/route");
 const { encryptApiKey } = await import("@/lib/auth/crypto");
 const { ERROR_MESSAGES } = await import("@/lib/config/constants");
 

@@ -35,7 +35,7 @@ vi.mock("node:fs/promises", () => ({
   stat: vi.fn(),
 }));
 
-const { GET } = await import("@/app/api/v3/admin/health/route");
+const { GET } = await import("@/app/api/internal/admin/health/route");
 
 /** Dispatch on SQL text: the metric queries run in one Promise.all, so
  *  there is no fixed order to line mockResolvedValueOnce up against. An

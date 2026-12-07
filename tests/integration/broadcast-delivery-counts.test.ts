@@ -53,7 +53,7 @@ vi.mock("@/lib/email/email", async (importOriginal) => {
   };
 });
 
-const { POST } = await import("@/app/api/v3/admin/features/route");
+const { POST } = await import("@/app/api/internal/admin/features/route");
 
 function call(body: Record<string, unknown>) {
   return POST(

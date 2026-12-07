@@ -110,7 +110,7 @@ vi.mock("@/lib/email/email", async (importOriginal) => {
 });
 
 const { verifyPassword } = await import("@/lib/auth/password-hash");
-const { POST } = await import("@/app/api/v3/auth/reset-password/route");
+const { POST } = await import("@/app/api/internal/auth/reset-password/route");
 
 const STRONG_PASSWORD = "Nx8&Qvrmpz3Ldk";
 

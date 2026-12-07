@@ -37,17 +37,18 @@ vi.mock("@/lib/config/runtime-config", () => ({
   invalidateSettingsCache: vi.fn(),
 }));
 
-const blockedData = await import("@/app/api/v3/admin/blocked-data/route");
-const content = await import("@/app/api/v3/admin/content/route");
-const features = await import("@/app/api/v3/admin/features/route");
-const notifications = await import("@/app/api/v3/admin/notifications/route");
+const blockedData = await import("@/app/api/internal/admin/blocked-data/route");
+const content = await import("@/app/api/internal/admin/content/route");
+const features = await import("@/app/api/internal/admin/features/route");
+const notifications =
+  await import("@/app/api/internal/admin/notifications/route");
 const notification =
-  await import("@/app/api/v3/admin/notifications/[id]/route");
-const teams = await import("@/app/api/v3/admin/teams/route");
+  await import("@/app/api/internal/admin/notifications/[id]/route");
+const teams = await import("@/app/api/internal/admin/teams/route");
 const promotedTags =
-  await import("@/app/api/v3/admin/engine-feedback/promoted-tags/route");
+  await import("@/app/api/internal/admin/engine-feedback/promoted-tags/route");
 const queueCancel =
-  await import("@/app/api/v3/admin/queue-status/cancel/route");
+  await import("@/app/api/internal/admin/queue-status/cancel/route");
 
 function raw(method: string, body: string, path = "/api/v3/admin/x") {
   return new NextRequest(`http://localhost${path}`, {

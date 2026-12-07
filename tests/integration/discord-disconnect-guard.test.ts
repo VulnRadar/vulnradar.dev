@@ -26,9 +26,9 @@ vi.mock("@/lib/notifications/notifications", () => ({
 }));
 
 const { DELETE: disconnectDiscord } =
-  await import("@/app/api/v3/account/discord/route");
+  await import("@/app/api/internal/account/discord/route");
 const { DELETE: disconnectOauth } =
-  await import("@/app/api/v3/account/oauth/[provider]/route");
+  await import("@/app/api/internal/account/oauth/[provider]/route");
 
 const fetchMock = vi.fn(async () => new Response(null, { status: 200 }));
 

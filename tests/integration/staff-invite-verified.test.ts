@@ -11,7 +11,7 @@ vi.mock("@/lib/api/request-utils", async (importOriginal) => {
 });
 
 const { GET, POST } =
-  await import("@/app/api/v3/auth/staff-invite/[token]/route");
+  await import("@/app/api/internal/auth/staff-invite/[token]/route");
 
 /**
  * Staff invite acceptance against the real schema (sec-auth-2).

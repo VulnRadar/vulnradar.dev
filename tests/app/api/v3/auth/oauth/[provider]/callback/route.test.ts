@@ -4,7 +4,7 @@ import {
   makeCookieStore,
   makeHeaderStore,
   defaultSessionRow,
-} from "../../../_test-harness";
+} from "../../../../../internal/auth/_test-harness";
 
 /**
  * Route-level tests for GET /api/v3/auth/oauth/[provider]/callback -- the

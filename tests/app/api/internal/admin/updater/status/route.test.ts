@@ -39,7 +39,7 @@ vi.mock("@/lib/updater/job-store", () => ({
   getActiveJobId: () => null,
 }));
 
-const { GET } = await import("@/app/api/v3/admin/updater/status/route");
+const { GET } = await import("@/app/api/internal/admin/updater/status/route");
 const { resetCachedLatestRelease } =
   await import("@/lib/updater/release-summary");
 const { APP_VERSION } = await import("@/lib/config/constants");

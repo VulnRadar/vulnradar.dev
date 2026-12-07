@@ -22,7 +22,8 @@ const mockFetch = vi.fn();
 vi.stubGlobal("fetch", mockFetch);
 
 const { encryptApiKey } = await import("@/lib/auth/crypto");
-const { GET, PUT } = await import("@/app/api/v3/account/github/repos/route");
+const { GET, PUT } =
+  await import("@/app/api/internal/account/github/repos/route");
 
 function putRequest(body: unknown) {
   return new Request("http://localhost/api/v3/account/github/repos", {

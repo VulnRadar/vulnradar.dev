@@ -72,8 +72,8 @@ vi.mock("@/lib/config/runtime-config", () => ({
   getSettings: (...args: unknown[]) => mockGetSettings(...args),
 }));
 
-const { POST } = await import("@/app/api/v3/admin/features/route");
-const routeModule = await import("@/app/api/v3/admin/features/route");
+const { POST } = await import("@/app/api/internal/admin/features/route");
+const routeModule = await import("@/app/api/internal/admin/features/route");
 
 function postRequest(body: unknown): NextRequest {
   return new NextRequest("http://localhost/api/v3/admin/features", {

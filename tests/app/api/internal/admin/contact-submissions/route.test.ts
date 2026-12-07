@@ -17,7 +17,8 @@ vi.mock("@/lib/auth/authorization", () => ({
   requirePermission: (...args: unknown[]) => mockRequirePermission(...args),
 }));
 
-const { GET } = await import("@/app/api/v3/admin/contact-submissions/route");
+const { GET } =
+  await import("@/app/api/internal/admin/contact-submissions/route");
 const { CONTACT_PAGE_SIZE } = await import("@/lib/support/contact-submissions");
 
 function getRequest(query = "") {

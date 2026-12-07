@@ -10,7 +10,7 @@ vi.mock("@/lib/auth/staff-oidc", () => ({
   getStaffOidcConfig: (...args: unknown[]) => mockGetStaffOidcConfig(...args),
 }));
 
-const { GET } = await import("@/app/api/v3/auth/staff-oidc/info/route");
+const { GET } = await import("@/app/api/internal/auth/staff-oidc/info/route");
 
 describe("GET /api/v3/auth/staff-oidc/info", () => {
   it("returns configured: false when staff SSO isn't set up", async () => {

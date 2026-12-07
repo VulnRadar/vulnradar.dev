@@ -258,7 +258,7 @@ describe("the frozen 3.9.1 copies", () => {
     expect(rows).toHaveLength(170);
   });
 
-  it("are the lists the legacy rules still read, apart from two recorded changes", () => {
+  it("are the lists the legacy rules still read, apart from two recorded changes and the entries each batch of moves retired", () => {
     const api391: string[] = PUBLIC_PATHS_3_9_1.filter((p) =>
       p.startsWith("/api/"),
     );
@@ -270,7 +270,17 @@ describe("the frozen 3.9.1 copies", () => {
       0,
       "/api/v3/account/language",
     );
-    expect([...LEGACY_PUBLIC_API]).toEqual(expected);
+    // A batch of moves deletes the entries whose routes it moved; what is left
+    // keeps its 3.9.1 text and order.
+    const kept = expected.filter((p) => LEGACY_PUBLIC_API.includes(p));
+    expect([...LEGACY_PUBLIC_API]).toEqual(kept);
+    // An entry may go only once no legacy route is left under it.
+    for (const retired of expected.filter((p) => !kept.includes(p))) {
+      const stillLegacy = legacyTails.filter((tail) =>
+        `/api/v3${sample(tail)}`.startsWith(retired),
+      );
+      expect(stillLegacy, retired).toEqual([]);
+    }
   });
 
   it("keep their pages in PUBLIC_PATHS, which gained only the brand kit", () => {
@@ -279,8 +289,19 @@ describe("the frozen 3.9.1 copies", () => {
   });
 });
 
+/**
+ * On the tree as it is, a path whose file has moved is decided as an alias,
+ * so the after-Move differences apply to it already.
+ */
+function permittedNow(): Record<string, string> {
+  const moved = Object.entries(ANONYMOUS_AFTER_MOVE).filter(
+    ([path]) => !legacyTails.includes(path.slice("/api/v3".length)),
+  );
+  return { ...ANONYMOUS_NOW, ...Object.fromEntries(moved) };
+}
+
 describe.each([
-  ["on the tree as it is", () => {}, ANONYMOUS_NOW],
+  ["on the tree as it is", () => {}, permittedNow()],
   ["with the Move simulated", simulateMove, ANONYMOUS_AFTER_MOVE],
 ] as const)("against 3.9.1, %s", (_, setup, anonymousPermitted) => {
   it("lets the same routes through without a credential", () => {

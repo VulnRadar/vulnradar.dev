@@ -28,7 +28,8 @@ vi.mock("@/lib/api/request-utils", () => ({
   getClientIp: async () => "127.0.0.1",
 }));
 
-const { GET, POST } = await import("@/app/api/v3/admin/queue-status/route");
+const { GET, POST } =
+  await import("@/app/api/internal/admin/queue-status/route");
 
 /**
  * The route reads `?failures=1` off request.url, so it needs a real Request

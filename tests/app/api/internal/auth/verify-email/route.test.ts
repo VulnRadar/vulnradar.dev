@@ -127,7 +127,8 @@ afterAll(() => {
   vi.unstubAllEnvs();
 });
 
-const { POST, GET } = await import("@/app/api/v3/auth/verify-email/route");
+const { POST, GET } =
+  await import("@/app/api/internal/auth/verify-email/route");
 
 function verifyPostRequest(body: unknown) {
   return new NextRequest("http://localhost/api/v3/auth/verify-email", {

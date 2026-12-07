@@ -38,7 +38,7 @@ vi.mock("@/lib/admin/ai-usage-report", () => ({
   getAiUsageReport: (...args: unknown[]) => mockAiReport(...args),
 }));
 
-const { GET } = await import("@/app/api/v3/admin/billing-overview/route");
+const { GET } = await import("@/app/api/internal/admin/billing-overview/route");
 
 function withAdmin(userId = 7, role = "admin") {
   mockGetSession.mockResolvedValue({ userId });

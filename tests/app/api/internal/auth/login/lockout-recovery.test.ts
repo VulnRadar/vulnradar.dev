@@ -208,9 +208,9 @@ const { hashDeviceFingerprint } = await import("@/lib/auth/device-trust");
 const { hashAuthToken } = await import("@/lib/auth/token-hash");
 const { invalidateSettingsCache } = await import("@/lib/config/runtime-config");
 const { DEVICE_TRUST_COOKIE_NAME } = await import("@/lib/config/constants");
-const { POST: login } = await import("@/app/api/v3/auth/login/route");
+const { POST: login } = await import("@/app/api/internal/auth/login/route");
 const { POST: resetPassword } =
-  await import("@/app/api/v3/auth/reset-password/route");
+  await import("@/app/api/internal/auth/reset-password/route");
 
 const OWNER_EMAIL = "owner@example.com";
 const OWNER_PASSWORD = "Correct-Horse-Battery-92!";

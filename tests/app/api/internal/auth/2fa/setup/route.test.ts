@@ -109,7 +109,7 @@ const { hashPassword } = await import("@/lib/auth/password-hash");
 const { decryptApiKey } = await import("@/lib/auth/crypto");
 const { invalidateSettingsCache } = await import("@/lib/config/runtime-config");
 const { AUTH_SESSION_COOKIE_NAME } = await import("@/lib/config/constants");
-const { GET, POST } = await import("@/app/api/v3/auth/2fa/setup/route");
+const { GET, POST } = await import("@/app/api/internal/auth/2fa/setup/route");
 const { STEP_UP_COOKIE, signStepUpToken } = await import("@/lib/auth/reauth");
 const { hashSessionId } = await import("@/lib/auth/auth");
 

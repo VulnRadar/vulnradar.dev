@@ -3,7 +3,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { NextRequest } from "next/server";
 import pool from "@/lib/database/db";
 import { describeIntegration, createTeam, createUser } from "./_db";
-import { computeTotpCode } from "../app/api/v3/auth/_test-harness";
+import { computeTotpCode } from "../app/api/internal/auth/_test-harness";
 
 /**
  * Every single-use credential, raced against the real database (tests-5).
@@ -76,13 +76,13 @@ const { createSession } = await import("@/lib/auth");
 const { issueEmailCode } = await import("@/lib/auth/email-codes");
 const { AUTH_2FA_PENDING_COOKIE } = await import("@/lib/config/constants");
 const { POST: resetPassword } =
-  await import("@/app/api/v3/auth/reset-password/route");
+  await import("@/app/api/internal/auth/reset-password/route");
 const { POST: verifyEmail } =
-  await import("@/app/api/v3/auth/verify-email/route");
+  await import("@/app/api/internal/auth/verify-email/route");
 const { POST: verifyTwoFactor } =
-  await import("@/app/api/v3/auth/2fa/verify/route");
+  await import("@/app/api/internal/auth/2fa/verify/route");
 const { POST: acceptStaffInvite } =
-  await import("@/app/api/v3/auth/staff-invite/[token]/route");
+  await import("@/app/api/internal/auth/staff-invite/[token]/route");
 const { POST: acceptTeamInvite } =
   await import("@/app/api/v3/teams/accept-invite/route");
 

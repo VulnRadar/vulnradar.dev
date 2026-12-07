@@ -31,7 +31,7 @@ vi.mock("next/headers", () => ({
   cookies: async () => cookieStore,
 }));
 
-const { PUT } = await import("@/app/api/v3/account/language/route");
+const { PUT } = await import("@/app/api/internal/account/language/route");
 const { LOCALE_COOKIE } = await import("@/lib/i18n/config");
 const { NextRequest } = await import("next/server");
 

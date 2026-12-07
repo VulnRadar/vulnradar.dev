@@ -36,7 +36,8 @@ vi.mock("@/lib/api/request-utils", () => ({
   getClientIp: vi.fn(async () => "127.0.0.1"),
 }));
 
-const { GET, DELETE } = await import("@/app/api/v3/admin/email-logs/route");
+const { GET, DELETE } =
+  await import("@/app/api/internal/admin/email-logs/route");
 
 function withAdmin(userId = 7, role = "admin") {
   mockGetSession.mockResolvedValue({ userId });

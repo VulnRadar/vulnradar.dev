@@ -32,7 +32,7 @@ vi.mock("@/lib/api/request-utils", () => ({
   getClientIp: vi.fn(async () => "127.0.0.1"),
 }));
 
-const { POST } = await import("@/app/api/v3/admin/blocked-data/route");
+const { POST } = await import("@/app/api/internal/admin/blocked-data/route");
 
 function queueRole(role: string | null) {
   // totp_enabled: true so requireAdmin's 2FA-enforcement check

@@ -503,7 +503,7 @@ export default defineConfig({
           functions: 95,
           branches: 95,
         },
-        "app/api/v3/admin/updater/apply/route.ts": {
+        "app/api/internal/admin/updater/apply/route.ts": {
           // 42.85 / 44.18 / 33.33 / 28.57 actual. The suite covers the
           // re-auth gate only (stepUp for an account with no password, 403
           // for a missing or wrong one); the job start and the GET poll are
