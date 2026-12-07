@@ -315,10 +315,15 @@ describe("API entries for routes that were spelled out at the call site", () => 
     [
       "BILLING_VERIFY_SEND",
       API.BILLING_VERIFY_SEND,
-      "/api/v3/billing/verify/send",
+      "/api/internal/billing/verify/send",
       ["POST"],
     ],
-    ["BILLING_VERIFY", API.BILLING_VERIFY, "/api/v3/billing/verify", ["POST"]],
+    [
+      "BILLING_VERIFY",
+      API.BILLING_VERIFY,
+      "/api/internal/billing/verify",
+      ["POST"],
+    ],
     [
       "NOTIFICATIONS_ACTIVE",
       API.NOTIFICATIONS_ACTIVE,
@@ -328,7 +333,7 @@ describe("API entries for routes that were spelled out at the call site", () => 
     [
       "CHECKOUT_VERIFY_SUBSCRIPTION",
       API.CHECKOUT_VERIFY_SUBSCRIPTION,
-      "/api/v3/checkout/verify-subscription",
+      "/api/internal/checkout/verify-subscription",
       ["GET"],
     ],
     ["CONFIG_CLIENT", API.CONFIG_CLIENT, "/api/v3/config/client", ["GET"]],

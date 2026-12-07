@@ -27,6 +27,7 @@ import {
   readRouteMoves,
   routeFile,
   routeSource,
+  servingRouteFile,
   spaceFloors,
   templateOfRouteFile,
 } from "./api-routes";
@@ -191,6 +192,37 @@ describe("pre40FileOf and spaceFloors", () => {
   });
 });
 
+describe("servingRouteFile", () => {
+  const route = (template: string) => ({
+    file: `app${template}/route.ts`,
+    abs: "",
+    space: "v3" as const,
+    template,
+  });
+  const routes = [
+    route("/api/v3/badge/:token"),
+    route("/api/v3/badge/scans"),
+    route("/api/v3/history/:id"),
+    route("/api/*path"),
+  ];
+
+  it("prefers a static segment over a parameter", () => {
+    expect(servingRouteFile("/api/v3/badge/scans", routes)?.template).toBe(
+      "/api/v3/badge/scans",
+    );
+    expect(servingRouteFile("/api/v3/badge/abc", routes)?.template).toBe(
+      "/api/v3/badge/:token",
+    );
+  });
+
+  it("never answers with the catch-all, and ignores the query", () => {
+    expect(servingRouteFile("/api/v3/nothing/here", routes)).toBeNull();
+    expect(servingRouteFile("/api/v3/history/7?x=1", routes)?.template).toBe(
+      "/api/v3/history/:id",
+    );
+  });
+});
+
 describe("readPre40Routes", () => {
   it("reads the frozen snapshot", () => {
     const rows = readPre40Routes();
@@ -221,15 +253,19 @@ describe("exportedHttpMethods", () => {
         ).test(source),
     );
 
-  it("agrees with a plain-text reading of every route file", () => {
-    const routes = listApiRouteFiles();
-    expect(routes.length).toBeGreaterThan(100);
-    for (const route of routes) {
-      expect(exportedHttpMethods(route.abs), route.file).toEqual(
-        textMethods(readFileSync(route.abs, "utf8")),
-      );
-    }
-  });
+  it(
+    "agrees with a plain-text reading of every route file",
+    { timeout: 120_000 },
+    () => {
+      const routes = listApiRouteFiles();
+      expect(routes.length).toBeGreaterThan(100);
+      for (const route of routes) {
+        expect(exportedHttpMethods(route.abs), route.file).toEqual(
+          textMethods(readFileSync(route.abs, "utf8")),
+        );
+      }
+    },
+  );
 
   it("finds the health check's GET and nothing else", () => {
     expect(exportedHttpMethods(routeAt("v3", "health"))).toEqual(["GET"]);

@@ -151,6 +151,40 @@ export function spaceFloors(): Record<ApiSpace, number> {
   return floors;
 }
 
+/**
+ * The route file the App Router serves a concrete path from, or null. Static
+ * segments beat dynamic ones, as in Next. The `[...path]` catch-all is never
+ * an answer: it exports every method, so accepting it would let a missing
+ * alias row, a mistyped template or a file in the wrong directory pass.
+ */
+export function servingRouteFile(
+  path: string,
+  routes: readonly ApiRouteFile[] = listApiRouteFiles(),
+): ApiRouteFile | null {
+  const have = path.split("?")[0].split("/").slice(1);
+  let best: ApiRouteFile | null = null;
+  let bestScore = "";
+  for (const route of routes) {
+    if (route.template.includes("*")) continue;
+    const want = route.template.split("/").slice(1);
+    if (want.length !== have.length) continue;
+    if (
+      !want.every((segment, i) =>
+        segment.startsWith(":") ? have[i] !== "" : segment === have[i],
+      )
+    ) {
+      continue;
+    }
+    // "0" for a static segment sorts it above a dynamic "1", position by position.
+    const score = want.map((s) => (s.startsWith(":") ? "1" : "0")).join("");
+    if (best === null || score < bestScore) {
+      best = route;
+      bestScore = score;
+    }
+  }
+  return best;
+}
+
 /** The source text of {@link routeFile}. */
 export function routeSource(oldTail: string): string {
   const file = routeFile(oldTail);

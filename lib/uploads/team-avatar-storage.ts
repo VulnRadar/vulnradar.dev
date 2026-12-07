@@ -4,7 +4,7 @@
  * The team half of lib/uploads/avatar-storage.ts, and deliberately the same
  * mechanism rather than a second one: validated PNG/JPEG bytes (see
  * lib/uploads/avatar.ts) go into Postgres as BYTEA, one row per team, and are
- * served back through GET /api/v3/teams/avatar/[teamId]. Nothing touches the
+ * served back through GET /api/internal/teams/avatar/[teamId]. Nothing touches the
  * filesystem, so self-hosted Docker and serverless behave identically.
  *
  * One difference from the user table, and it is the reason there is no
@@ -17,6 +17,7 @@
  */
 
 import { Buffer } from "node:buffer";
+import { internalPath } from "@/lib/api/api-path";
 import pool from "@/lib/database/db";
 
 /**
@@ -33,7 +34,7 @@ export function teamAvatarUrl(
 ): string | null {
   if (!updatedAt) return null;
   const stamp = new Date(updatedAt).getTime();
-  return `/api/v3/teams/avatar/${teamId}?v=${Number.isNaN(stamp) ? 0 : stamp}`;
+  return `${internalPath(`/teams/avatar/${teamId}`)}?v=${Number.isNaN(stamp) ? 0 : stamp}`;
 }
 
 /**

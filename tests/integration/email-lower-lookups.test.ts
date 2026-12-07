@@ -137,11 +137,11 @@ const { GET: staffOidcCallback } =
 const { POST: acceptStaffInvite } =
   await import("@/app/api/internal/auth/staff-invite/[token]/route");
 const { POST: sendTeamInvite } =
-  await import("@/app/api/v3/teams/members/route");
+  await import("@/app/api/internal/teams/members/route");
 const { GET: listInvitations, DELETE: declineInvitation } =
-  await import("@/app/api/v3/teams/invitations/route");
+  await import("@/app/api/internal/teams/invitations/route");
 const { POST: acceptTeamInvite } =
-  await import("@/app/api/v3/teams/accept-invite/route");
+  await import("@/app/api/internal/teams/accept-invite/route");
 const { POST: exportAccountData } =
   await import("@/app/api/v3/data-request/route");
 

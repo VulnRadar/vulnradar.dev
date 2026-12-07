@@ -355,40 +355,38 @@ export const API = {
   SHARED: `/api/${API_VERSION}/shared`,
   /** Public, unauthenticated: paginated directory of publicly-listed shares (app/public-scans/page.tsx). */
   PUBLIC_SCANS: `/api/${API_VERSION}/public-scans`,
-  KEYS: `/api/${API_VERSION}/keys`,
-  WEBHOOKS: `/api/${API_VERSION}/webhooks`,
-  SCHEDULES: `/api/${API_VERSION}/schedules`,
-  DOMAINS: `/api/${API_VERSION}/domains`,
+  KEYS: int("/keys"),
+  WEBHOOKS: int("/webhooks"),
+  SCHEDULES: int("/schedules"),
+  DOMAINS: int("/domains"),
   /** Publicly reachable scans of a verified domain, from any account, and the
    *  owner's controls over them. See lib/domains/owner-control.ts. */
-  DOMAIN_SCANS: (id: number | string) =>
-    `/api/${API_VERSION}/domains/${segment(id)}/scans`,
+  DOMAIN_SCANS: (id: number | string) => int(`/domains/${segment(id)}/scans`),
   /** Whether a verified domain is blocked from being scanned at all. */
-  DOMAIN_BLOCK: (id: number | string) =>
-    `/api/${API_VERSION}/domains/${segment(id)}/block`,
-  TEAMS: `/api/${API_VERSION}/teams`,
-  TEAMS_MEMBERS: `/api/${API_VERSION}/teams/members`,
-  TEAMS_MEMBER_SCANS: `/api/${API_VERSION}/teams/member-scans`,
+  DOMAIN_BLOCK: (id: number | string) => int(`/domains/${segment(id)}/block`),
+  TEAMS: int("/teams"),
+  TEAMS_MEMBERS: int("/teams/members"),
+  TEAMS_MEMBER_SCANS: int("/teams/member-scans"),
   /** Everyone the caller shares a team with (for the remediation assignee
    *  picker). GET only. */
-  TEAMS_TEAMMATES: `/api/${API_VERSION}/teams/teammates`,
-  TEAMS_ACCEPT_INVITE: `/api/${API_VERSION}/teams/accept-invite`,
+  TEAMS_TEAMMATES: int("/teams/teammates"),
+  TEAMS_ACCEPT_INVITE: int("/teams/accept-invite"),
   /** The caller's own pending team invitations: GET to list, DELETE to
    *  decline (accept stays TEAMS_ACCEPT_INVITE by inviteId). */
-  TEAMS_INVITATIONS: `/api/${API_VERSION}/teams/invitations`,
+  TEAMS_INVITATIONS: int("/teams/invitations"),
   NOTIFICATIONS: `/api/${API_VERSION}/notifications`,
   /** The banners, modals, toasts and bell entries live for the caller. The
    *  server reads the audience from the session, not from the query. */
   NOTIFICATIONS_ACTIVE: `/api/${API_VERSION}/notifications/active`,
   CONTACT: `/api/${API_VERSION}/contact`,
   /** In-app support tickets: GET the caller's own tickets, POST to open one. */
-  SUPPORT_TICKETS: `/api/${API_VERSION}/support-tickets`,
+  SUPPORT_TICKETS: int("/support-tickets"),
   /** One ticket + its thread: GET (owner or staff), POST a reply, PATCH status. */
   SUPPORT_TICKET: (id: number | string) =>
-    `/api/${API_VERSION}/support-tickets/${segment(id)}`,
+    int(`/support-tickets/${segment(id)}`),
   /** Owner-only sharing of a ticket with specific teammates: GET/POST/DELETE. */
   SUPPORT_TICKET_SHARES: (id: number | string) =>
-    `/api/${API_VERSION}/support-tickets/${segment(id)}/shares`,
+    int(`/support-tickets/${segment(id)}/shares`),
   /** Staff inbox listing every user's ticket (MANAGE_SUPPORT_TICKETS). */
   ADMIN_SUPPORT_TICKETS: int("/admin/support-tickets"),
   /** Scanner queue counts (GET, VIEW_SYSTEM_STATS; ?failures=1 adds the
@@ -471,16 +469,16 @@ export const API = {
   AI_FEEDBACK: `/api/${API_VERSION}/ai/feedback`,
   ACCOUNT: int("/account/delete"),
   COMPARE: `/api/${API_VERSION}/compare`,
-  BILLING: `/api/${API_VERSION}/billing`,
+  BILLING: int("/billing"),
   /** Mail the one-time code that unlocks the billing details (POST). */
-  BILLING_VERIFY_SEND: `/api/${API_VERSION}/billing/verify/send`,
+  BILLING_VERIFY_SEND: int("/billing/verify/send"),
   /** Exchange that code for the billing details (POST { code }). */
-  BILLING_VERIFY: `/api/${API_VERSION}/billing/verify`,
+  BILLING_VERIFY: int("/billing/verify"),
   /** What the checkout success page polls until Stripe's webhook has moved the
    *  account onto the plan it just paid for (GET, optional ?session_id=). */
-  CHECKOUT_VERIFY_SUBSCRIPTION: `/api/${API_VERSION}/checkout/verify-subscription`,
-  SUBSCRIPTION_CANCEL: `/api/${API_VERSION}/billing/subscription/cancel`,
-  SUBSCRIPTION_REACTIVATE: `/api/${API_VERSION}/billing/subscription/reactivate`,
+  CHECKOUT_VERIFY_SUBSCRIPTION: int("/checkout/verify-subscription"),
+  SUBSCRIPTION_CANCEL: int("/billing/subscription/cancel"),
+  SUBSCRIPTION_REACTIVATE: int("/billing/subscription/reactivate"),
   BROWSER_SESSIONS: `/api/${API_VERSION}/browser/sessions`,
   BROWSER_SESSION_LOGS: `/api/${API_VERSION}/browser/sessions/logs`,
   VERSION: FROZEN.VERSION,

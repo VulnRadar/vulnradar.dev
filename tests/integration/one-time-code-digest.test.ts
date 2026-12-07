@@ -56,9 +56,9 @@ const { issueEmailCode } = await import("@/lib/auth/email-codes");
 const { hashOneTimeCode } = await import("@/lib/auth/one-time-code");
 const { createSession } = await import("@/lib/auth");
 const { POST: sendBillingCode } =
-  await import("@/app/api/v3/billing/verify/send/route");
+  await import("@/app/api/internal/billing/verify/send/route");
 const { POST: verifyBillingCode } =
-  await import("@/app/api/v3/billing/verify/route");
+  await import("@/app/api/internal/billing/verify/route");
 
 beforeEach(() => {
   cookieJar.clear();

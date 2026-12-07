@@ -143,7 +143,6 @@ const DEBT: Record<string, string> = {
   "lib/api/openapi-spec.ts": "the document's servers entry",
   "lib/config/registry.ts": "setting help text that names routes",
   "lib/database/schema/01-core.mjs": "SQL comments that name route files",
-  "lib/uploads/team-avatar-storage.ts": "stored team avatar paths",
   "scripts/_lib/_lib.app-enums.mjs": "report text naming route files",
   "scripts/_lib/_lib.check-cross-column.mjs": "report text naming route files",
   "scripts/_lib/_lib.encrypted-columns.mjs": "report text naming route files",

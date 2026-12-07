@@ -84,7 +84,7 @@ const { POST: verifyTwoFactor } =
 const { POST: acceptStaffInvite } =
   await import("@/app/api/internal/auth/staff-invite/[token]/route");
 const { POST: acceptTeamInvite } =
-  await import("@/app/api/v3/teams/accept-invite/route");
+  await import("@/app/api/internal/teams/accept-invite/route");
 
 const NEW_PASSWORD = "Kestrel-Vellum-Orbit-73%";
 

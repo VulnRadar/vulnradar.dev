@@ -58,8 +58,8 @@ const { getTeamResourceAccess } =
   await import("@/lib/auth/team-resource-access");
 const { findVerifiedDomainForHost } = await import("@/lib/domains/scope");
 const { DELETE: removeMember } =
-  await import("@/app/api/v3/teams/members/route");
-const { PATCH: patchTeam } = await import("@/app/api/v3/teams/route");
+  await import("@/app/api/internal/teams/members/route");
+const { PATCH: patchTeam } = await import("@/app/api/internal/teams/route");
 
 async function addMember(teamId: number, userId: number, role: string) {
   await pool.query(

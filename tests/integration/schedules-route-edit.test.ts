@@ -37,7 +37,7 @@ vi.mock("@/lib/notifications/notifications", () => ({
   sendNotificationEmail: async () => undefined,
 }));
 
-const { POST, PATCH } = await import("@/app/api/v3/schedules/route");
+const { POST, PATCH } = await import("@/app/api/internal/schedules/route");
 
 const created: number[] = [];
 

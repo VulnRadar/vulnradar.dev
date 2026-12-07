@@ -245,7 +245,7 @@ describe("/docs/teams", () => {
   // Keyed on the route rather than on the sentence alone, because the transfer
   // is built after this page was corrected and the two have to change together.
   it("says what the teams route really does about ownership transfer", () => {
-    const hasTransfer = read("app/api/v3/teams/route.ts").includes(
+    const hasTransfer = read("app/api/internal/teams/route.ts").includes(
       "newOwnerId",
     );
     if (hasTransfer) {

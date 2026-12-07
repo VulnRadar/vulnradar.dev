@@ -23,6 +23,8 @@
 /app/api/v3/billing/ @dbcaa @RejectModders
 /app/api/v3/webhooks/ @dbcaa @RejectModders
 /app/api/internal/auth/ @dbcaa @RejectModders
+/app/api/internal/billing/ @dbcaa @RejectModders
+/app/api/internal/webhooks/ @dbcaa @RejectModders
 /lib/api/route-registry.ts @dbcaa @RejectModders
 /middleware.ts      @dbcaa @RejectModders
 
