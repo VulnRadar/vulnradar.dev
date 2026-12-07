@@ -10,6 +10,8 @@ import {
 import { getSetting } from "@/lib/config/runtime-config";
 import { hasStaffPermission, type StaffPermission } from "./permissions-client";
 import type { AuditAction } from "@/lib/admin/audit-actions";
+import { recordAuditEvent } from "@/lib/audit/record";
+import { redactEmailsInDetails } from "@/lib/audit/redact";
 
 type AuthError = NextResponse | undefined;
 
@@ -167,51 +169,9 @@ export function isSuperAdminRole(role: string | null | undefined): boolean {
   return role === STAFF_ROLES.SUPER_ADMIN;
 }
 
-/**
- * audit-log: mask an email before it is persisted into
- * admin_audit_log.details or any other long-retention audit field.
- * The mask is lossy (a***@example.com) but preserves the domain for
- * audit purposes. Avoids storing full plaintext email in a TEXT
- * column with 365-day retention, which leaked old emails even after
- * the user deleted their account or changed their address.
- *
- * Callers should prefer passing user_id and looking up the current
- * email separately. Use this helper only when a human-readable
- * description needs to reference the user inline.
- */
-export function maskEmail(email: string | null | undefined): string {
-  if (!email || typeof email !== "string") return "[unknown]";
-  const at = email.indexOf("@");
-  if (at <= 0) return "[masked]";
-  const local = email.slice(0, at);
-  const domain = email.slice(at + 1);
-  const visibleLocal =
-    local.length <= 2
-      ? local
-      : local.slice(0, 1) +
-        "*".repeat(Math.max(1, local.length - 2)) +
-        local.slice(-1);
-  return `${visibleLocal}@${domain}`;
-}
-
-/**
- * audit-log: replace any email-like substring in `details` with
- * maskEmail(email). Catches the case where a caller builds a
- * details string via template literal like
- * `Granted admin to ${targetUser.email}` and forgot to mask.
- *
- * The regex matches the RFC-5322-lite pattern (local@domain.tld)
- * and is conservative — false positives are possible but in
- * audit-log context that's preferable to a real email leak.
- */
-const EMAIL_PATTERN =
-  /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)*\.[A-Za-z]{2,}\b/g;
-export function redactEmailsInDetails(
-  details: string | null | undefined,
-): string | null {
-  if (!details) return null;
-  return details.replace(EMAIL_PATTERN, (match) => maskEmail(match));
-}
+// The audit redaction helpers live with the writer now; tests and older
+// imports still reach them here.
+export { maskEmail, redactEmailsInDetails } from "@/lib/audit/redact";
 
 /**
  * Who is really driving this request.
@@ -264,14 +224,20 @@ async function resolveActingAdmin(
 }
 
 /**
- * R3/D1: Audit-log helper — replaces the ~5 local `logAction` copies
- * scattered across admin route files. Callers should use this for any
- * state-changing admin action so the admin_audit_log stays consistent.
+ * R3/D1: Audit-log helper, the call every staff action and every team action
+ * a person takes on their own team goes through. A thin layer over
+ * recordAuditEvent (lib/audit/record.ts): it re-attributes an impersonated
+ * session, then the registry decides the row's kind (a team action is filed as
+ * the user's, not as a staff one).
  *
  * `action` is an AuditAction, not a string: a name that is not registered in
  * lib/admin/audit-actions.ts does not compile, so it cannot reach the table
  * without a label and a filter category. A name built at runtime goes through
  * isAuditAction first.
+ *
+ * Never throws: the action it records has already happened, and a failed
+ * audit row must not turn that into an error response. The writer counts and
+ * logs the failure instead.
  */
 export async function logAuditAction(
   adminId: number,
@@ -281,20 +247,18 @@ export async function logAuditAction(
   ip?: string,
 ): Promise<void> {
   const actor = await resolveActingAdmin(adminId);
-  // audit-log: mask any emails embedded in the details string
-  // before persisting. The impersonation suffix is appended after the
-  // redaction pass because it carries an id, never an address.
+  // The writer masks emails in the details; the impersonation suffix is
+  // added after that pass because it carries an id, never an address.
   const redacted = redactEmailsInDetails(details);
-  await pool.query(
-    "INSERT INTO admin_audit_log (admin_id, target_user_id, action, details, ip_address) VALUES ($1, $2, $3, $4, $5)",
-    [
-      actor.adminId,
-      targetUserId,
-      action,
+  await recordAuditEvent({
+    event: action,
+    adminId: actor.adminId,
+    targetUserId,
+    details:
       redacted === null ? actor.suffix.trim() || null : redacted + actor.suffix,
-      ip || null,
-    ],
-  );
+    ip: ip || null,
+    impersonating: actor.suffix ? adminId : undefined,
+  });
 }
 
 // R3/D1: backward-compatible alias — admin route files already import

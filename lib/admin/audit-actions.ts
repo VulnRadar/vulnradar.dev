@@ -27,7 +27,7 @@ export const AUDIT_CATEGORIES = [
   { id: "staff", label: "Staff" },
   { id: "status", label: "Status" },
   { id: "badges", label: "Badges" },
-  { id: "subscriptions", label: "Subscriptions" },
+  { id: "subscriptions", label: "Billing" },
   { id: "notifications", label: "Notifications" },
   { id: "broadcasts", label: "Broadcasts" },
   { id: "system", label: "System" },
@@ -63,6 +63,13 @@ export interface AuditActionDef {
    */
   verb: string;
   icon: string;
+  /**
+   * Set on an action a person takes on their own things (a team, an
+   * authenticated scan) rather than a staff action. The row's actor_kind is
+   * `user`, and tests/repo/audit-emitters.test.ts lets a route outside the
+   * admin panel log it without a staff gate.
+   */
+  actor?: "user";
 }
 
 /** Actions code may write. Add one here before the logAction call that uses it. */
@@ -205,6 +212,7 @@ export const AUDIT_ACTIONS = {
   // account.
   "scan.authenticated": {
     category: "security",
+    actor: "user",
     tone: "neutral",
     label: "Authenticated Scan",
     verb: "ran an authenticated scan as",
@@ -663,6 +671,7 @@ export const AUDIT_ACTIONS = {
   // have an account) is the target.
   "team_invite.sent": {
     category: "data",
+    actor: "user",
     tone: "neutral",
     label: "Team Invite Sent",
     verb: "sent a team invite to",
@@ -674,6 +683,7 @@ export const AUDIT_ACTIONS = {
   // other account.
   "team_invite.cancelled": {
     category: "data",
+    actor: "user",
     tone: "muted",
     label: "Team Invite Cancelled",
     verb: "cancelled a team invite",
@@ -681,6 +691,7 @@ export const AUDIT_ACTIONS = {
   },
   "team_member.removed": {
     category: "data",
+    actor: "user",
     tone: "destructive",
     label: "Team Member Removed",
     verb: "removed team member",
@@ -688,6 +699,7 @@ export const AUDIT_ACTIONS = {
   },
   "team_member.left": {
     category: "data",
+    actor: "user",
     tone: "neutral",
     label: "Left Team",
     verb: "left a team",
@@ -695,6 +707,7 @@ export const AUDIT_ACTIONS = {
   },
   "team_member.role_changed": {
     category: "data",
+    actor: "user",
     tone: "primary",
     label: "Team Role Changed",
     verb: "changed the team role of",
@@ -702,6 +715,7 @@ export const AUDIT_ACTIONS = {
   },
   "team.renamed": {
     category: "data",
+    actor: "user",
     tone: "neutral",
     label: "Team Renamed by Member",
     verb: "renamed their team",
@@ -709,6 +723,7 @@ export const AUDIT_ACTIONS = {
   },
   "team.deleted": {
     category: "data",
+    actor: "user",
     tone: "destructive",
     label: "Team Deleted by Owner",
     verb: "deleted their team",
@@ -718,6 +733,7 @@ export const AUDIT_ACTIONS = {
   // neutral: who can delete a team, and whose plan pays for its seats, moved.
   "team.ownership_transferred": {
     category: "data",
+    actor: "user",
     tone: "warning",
     label: "Team Ownership Transferred",
     verb: "transferred team ownership to",

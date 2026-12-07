@@ -22,7 +22,8 @@
  * summary row stands in for them when their window ends.
  */
 import pool from "@/lib/database/db";
-import { redactEmailsInDetails } from "@/lib/auth/authorization";
+import { redactEmailsInDetails } from "@/lib/audit/redact";
+import { redactSecrets } from "@/lib/logging/redact-secrets";
 import {
   currentRequestId,
   currentScanId,
@@ -37,43 +38,9 @@ const MAX_DETAIL_LENGTH = 8000;
 // system_error_logs, readable by any admin-role staff member through
 // GET /api/v3/admin/error-logs. No call site today logs a raw secret
 // value directly, but this is retroactive to ~280 existing call sites and
-// every one written after this, so scrub the common shapes before they
-// ever reach that admin-facing table rather than trusting every future
-// console.error to be careful. Order matters: bearer/basic auth headers
-// before generic key patterns, so "Authorization: Bearer sk_live_..."
-// doesn't also get double-redacted by the sk_ pattern (harmless either
-// way, but the header pattern reads better as one redaction).
-const SECRET_PATTERNS: readonly RegExp[] = [
-  /\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]{8,}/gi,
-  // This app's own API keys (lib/api/api-keys.ts) and Stripe's (all of
-  // sk_/pk_/rk_ live+test, plus webhook signing secrets).
-  /\bvr_live_[A-Za-z0-9]{8,}/g,
-  /\b(sk|pk|rk)_(live|test)_[A-Za-z0-9]{8,}/g,
-  /\bwhsec_[A-Za-z0-9]{8,}/g,
-  // A JWT-shaped token (three base64url segments) -- broad, but a stack
-  // trace or error message containing three dot-joined base64url chunks
-  // is far more likely to be a token than prose.
-  /\b[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g,
-];
-
-// A Postgres/generic connection string's embedded password -- kept
-// separate from SECRET_PATTERNS above since this one replaces only the
-// password itself (group 2), preserving the scheme/user/host around it
-// (postgres://user:[redacted]@host) instead of blanking the whole match,
-// which is more useful for actually debugging a connection error.
-const CONNECTION_STRING_PASSWORD = /(:\/\/[^:/\s@]+:)([^@\s]+)(@)/g;
-
-function redactSecrets(text: string): string {
-  let out = text.replace(
-    CONNECTION_STRING_PASSWORD,
-    (_m, prefix: string, _password: string, at: string) =>
-      `${prefix}[redacted]${at}`,
-  );
-  for (const pattern of SECRET_PATTERNS) {
-    out = out.replace(pattern, "[redacted]");
-  }
-  return out;
-}
+// every one written after this, so the common shapes are scrubbed (see
+// lib/logging/redact-secrets.ts) before they ever reach that admin-facing
+// table rather than trusting every future console.error to be careful.
 
 // Flood guard 1: coalesce identical consecutive messages. A tight retry
 // loop (a dependency hammering a broken connection every tick, say) would

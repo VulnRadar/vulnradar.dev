@@ -74,11 +74,13 @@ const {
   getUserTeamRole,
 } = await import("@/lib/auth/authorization");
 const { TEAM_ROLES } = await import("@/lib/config/constants");
+const { _resetAuditWriterForTests } = await import("@/lib/audit/record");
 
 beforeEach(() => {
   mockQuery.mockClear();
   queries.length = 0;
   queryImpl = async () => ({ rows: [] });
+  _resetAuditWriterForTests();
   mockSession = null;
   mockEnforce2fa = false;
   useRealSettings = false;
@@ -374,6 +376,29 @@ describe("redactEmailsInDetails", () => {
 });
 
 describe("logAuditAction (and its logAction alias)", () => {
+  // The audit writer reads which columns exist before it writes; answer as a
+  // database with the event columns and the NOT NULL admin_id it has today.
+  const EVENT_COLUMNS = [
+    { column_name: "admin_id", is_nullable: "NO" },
+    { column_name: "actor_kind", is_nullable: "NO" },
+    { column_name: "metadata", is_nullable: "YES" },
+  ];
+  beforeEach(() => {
+    queryImpl = async (sql) =>
+      sql.includes("information_schema.columns")
+        ? { rows: EVENT_COLUMNS }
+        : { rows: [] };
+  });
+
+  // The first five parameters are the columns every version wrote, in the
+  // same order; the event columns follow them.
+  const tail = (
+    kind: string,
+    subsystem: string,
+    severity: string,
+    metadata: string | null = null,
+  ) => [kind, subsystem, severity, null, null, null, null, metadata];
+
   it("logAction is the same function as logAuditAction", () => {
     expect(logAction).toBe(logAuditAction);
   });
@@ -394,6 +419,7 @@ describe("logAuditAction (and its logAction alias)", () => {
       "make_admin",
       "Granted admin to j******e@example.com",
       null,
+      ...tail("staff", "roles", "info"),
     ]);
   });
 
@@ -408,6 +434,7 @@ describe("logAuditAction (and its logAction alias)", () => {
       "staff_oidc_login",
       null,
       "203.0.113.5",
+      ...tail("staff", "staff", "info"),
     ]);
   });
 
@@ -428,6 +455,7 @@ describe("logAuditAction (and its logAction alias)", () => {
       "delete_scans",
       "Deleted scan #9 [while impersonating user #42]",
       "10.0.0.1",
+      ...tail("staff", "data", "warning", '{"impersonating":42}'),
     ]);
   });
 
@@ -443,6 +471,7 @@ describe("logAuditAction (and its logAction alias)", () => {
       "export_data",
       "[while impersonating user #42]",
       null,
+      ...tail("staff", "data", "info", '{"impersonating":42}'),
     ]);
   });
 
@@ -459,6 +488,7 @@ describe("logAuditAction (and its logAction alias)", () => {
       "stop_impersonate",
       "Ended the session",
       null,
+      ...tail("staff", "staff", "info"),
     ]);
   });
 
@@ -474,6 +504,7 @@ describe("logAuditAction (and its logAction alias)", () => {
       "disable_user",
       "Disabled the account",
       null,
+      ...tail("staff", "status", "warning"),
     ]);
   });
 });

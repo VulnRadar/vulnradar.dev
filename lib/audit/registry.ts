@@ -1,0 +1,798 @@
+/**
+ * Every event the audit log can hold: the staff actions of
+ * lib/admin/audit-actions.ts (and the legacy names older rows carry) plus the
+ * platform events below, which record what the system and outside services
+ * changed. The registry is the only source of labels, severity, area, the
+ * metadata schema and the sentence; a row stores the event name and the
+ * structured facts, never wording it would need to keep in step.
+ *
+ * Client-safe (no server imports): the admin panel renders from it.
+ *
+ * Platform events record changes of state and decisions, never ticks: a
+ * healthy worker pass writes nothing. Each one starts with `pending` until
+ * the work that emits it lands; tests/repo/audit-emitters.test.ts holds the
+ * two in step.
+ */
+import {
+  AUDIT_ACTIONS,
+  KNOWN_AUDIT_ACTIONS,
+  type AuditAction,
+  type AuditActionDef,
+} from "@/lib/admin/audit-actions";
+import type {
+  AuditActorKind,
+  AuditEventDef,
+  AuditFieldSpec,
+  AuditSeverity,
+} from "./events";
+
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+
+const WORKERS = "the audit-emit-workers work";
+const BOOT = "the audit-emit-boot-backup-updater work";
+const BILLING = "the audit-emit-billing work";
+const AUTH = "the audit-emit-auth-security work";
+const PLATFORM = "the audit-emit-platform work";
+const RETENTION = "the audit-actor-less-retention work";
+
+const str = (max: number) => ({ type: "string", max }) as const;
+const host = { type: "string", max: 253, as: "host" } as const;
+const num = { type: "number" } as const;
+const bool = { type: "boolean" } as const;
+const strings = (max: number) => ({ type: "list", of: "string", max }) as const;
+const counts = { type: "counts" } as const;
+const version = str(32);
+const stripeEventId = str(64);
+
+const apiKeyFields = { keyPrefix: str(16), name: str(64), reason: str(100) };
+
+export const PLATFORM_AUDIT_EVENTS = {
+  "boot.started": {
+    subsystem: "boot",
+    actors: ["system"],
+    severity: "info",
+    label: "App Started",
+    sentence: "Started version {appVersion}",
+    fields: {
+      appVersion: version,
+      engineVersion: version,
+      schemaVersion: version,
+      previousVersion: version,
+      maintenanceEnv: bool,
+      pausedSwitches: strings(20),
+    },
+    archive: false,
+    pending: BOOT,
+  },
+  "boot.version_changed": {
+    subsystem: "boot",
+    actors: ["system"],
+    severity: "info",
+    label: "Version Changed",
+    sentence: "Upgraded from {from} to {to}",
+    fields: { from: version, to: version },
+    archive: false,
+    pending: BOOT,
+  },
+  "boot.schema_changed": {
+    subsystem: "boot",
+    actors: ["system"],
+    severity: "info",
+    label: "Schema Changed",
+    sentence: "Applied schema steps: {steps}",
+    fields: { steps: strings(20) },
+    archive: false,
+    pending: BOOT,
+  },
+  "boot.schema_step_failed": {
+    subsystem: "boot",
+    actors: ["system"],
+    severity: "warning",
+    label: "Schema Step Failed",
+    sentence: "Schema step {step} failed",
+    fields: { step: str(100), message: str(200) },
+    dedupe: { windowMs: HOUR, by: ["step"] },
+    archive: false,
+    pending: BOOT,
+  },
+  "boot.backfill_applied": {
+    subsystem: "boot",
+    actors: ["system"],
+    severity: "info",
+    label: "Backfill Applied",
+    sentence: "Backfill {name} updated {count} rows",
+    fields: { name: str(100), count: num },
+    dedupe: { windowMs: HOUR, by: ["name"] },
+    archive: false,
+    pending: BOOT,
+  },
+  "boot.super_admin_bootstrapped": {
+    subsystem: "boot",
+    actors: ["system"],
+    severity: "critical",
+    label: "Super Admin Bootstrapped",
+    sentence: "Made the first account the super admin",
+    archive: false,
+    pending: BOOT,
+  },
+  "boot.sequences_repaired": {
+    subsystem: "boot",
+    actors: ["system"],
+    severity: "info",
+    label: "Sequences Repaired",
+    sentence: "Repaired the id sequences of {tables}",
+    fields: { tables: strings(20) },
+    archive: false,
+    pending: BOOT,
+  },
+  "migrate.applied": {
+    subsystem: "boot",
+    actors: ["system"],
+    severity: "info",
+    label: "Migration Applied",
+    sentence: "Migrated the database from {from} to {to}",
+    fields: { from: version, to: version, durationMs: num },
+    archive: false,
+    pending: BOOT,
+  },
+
+  "worker.failing": {
+    subsystem: "workers",
+    actors: ["system"],
+    severity: "warning",
+    label: "Worker Failing",
+    sentence: "The {worker} worker is failing",
+    fields: { worker: str(64), consecutiveFailures: num, lastError: str(200) },
+    targetType: "worker",
+    archive: false,
+    pending: WORKERS,
+  },
+  "worker.recovered": {
+    subsystem: "workers",
+    actors: ["system"],
+    severity: "info",
+    label: "Worker Recovered",
+    sentence: "The {worker} worker recovered after {failedRuns} failed runs",
+    fields: { worker: str(64), failedRuns: num },
+    targetType: "worker",
+    archive: false,
+    pending: WORKERS,
+  },
+  // Info by default; the alert's own severity raises it.
+  "alert.raised": {
+    subsystem: "alerts",
+    actors: ["system"],
+    severity: "info",
+    label: "Alert Raised",
+    sentence: "Raised the {alertEvent} alert",
+    fields: {
+      alertEvent: str(64),
+      message: str(200),
+      delivered: bool,
+      reason: str(100),
+    },
+    targetType: "alert",
+    dedupe: { windowMs: 10 * MINUTE, by: ["alertEvent"] },
+    archive: false,
+    pending: WORKERS,
+  },
+  "schedule.deactivated": {
+    subsystem: "scans",
+    actors: ["system"],
+    severity: "warning",
+    label: "Schedule Turned Off",
+    sentence: "Turned off scheduled scan {scheduleId}: {reason}",
+    fields: { scheduleId: num, reason: str(100) },
+    targetType: "schedule",
+    dedupe: { windowMs: HOUR, by: ["scheduleId"] },
+    subjectVisible: true,
+    archive: false,
+    pending: WORKERS,
+  },
+  "schedule.run_failed": {
+    subsystem: "scans",
+    actors: ["system"],
+    severity: "info",
+    label: "Scheduled Run Failed",
+    sentence: "Scheduled scan {scheduleId} failed: {failureKind}",
+    fields: { scheduleId: num, failureKind: str(64), streak: num },
+    targetType: "schedule",
+    dedupe: { windowMs: HOUR, by: ["scheduleId"] },
+    subjectVisible: true,
+    archive: false,
+    pending: WORKERS,
+  },
+  "retention.pruned": {
+    subsystem: "retention",
+    actors: ["system"],
+    severity: "info",
+    label: "Expired Rows Removed",
+    sentence: "Removed expired rows",
+    fields: { counts, archivedAuditRows: num },
+    dedupe: { windowMs: HOUR, by: [] },
+    archive: false,
+    pending: RETENTION,
+  },
+  "browser.session_reclaimed": {
+    subsystem: "browser",
+    actors: ["system"],
+    severity: "info",
+    label: "Browser Sessions Reclaimed",
+    sentence: "Reclaimed {count} browser sessions",
+    fields: { count: num, seconds: num },
+    archive: false,
+    pending: RETENTION,
+  },
+
+  "domain.reverify_downgraded": {
+    subsystem: "domains",
+    actors: ["system"],
+    severity: "warning",
+    label: "Domain Verification Lapsed",
+    sentence: "Verification of {domain} lapsed: {reason}",
+    fields: { domainId: num, domain: host, reason: str(100) },
+    targetType: "domain",
+    dedupe: { windowMs: HOUR, by: ["domainId"] },
+    subjectVisible: true,
+    archive: false,
+    pending: WORKERS,
+  },
+  "domain.verified": {
+    subsystem: "domains",
+    actors: ["user"],
+    severity: "info",
+    label: "Domain Verified",
+    sentence: "Verified {domain}",
+    fields: { domainId: num, domain: host },
+    targetType: "domain",
+    subjectVisible: true,
+    archive: false,
+    pending: PLATFORM,
+  },
+  "domain.block_created": {
+    subsystem: "domains",
+    actors: ["user"],
+    severity: "info",
+    label: "Domain Blocked",
+    sentence: "Blocked scans of {domain}",
+    fields: { domain: host },
+    subjectVisible: true,
+    archive: false,
+    pending: PLATFORM,
+  },
+  "domain.block_lifted": {
+    subsystem: "domains",
+    actors: ["user"],
+    severity: "info",
+    label: "Domain Block Lifted",
+    sentence: "Lifted the scan block on {domain}",
+    fields: { domain: host },
+    subjectVisible: true,
+    archive: false,
+    pending: PLATFORM,
+  },
+  "domain.scans_unpublished": {
+    subsystem: "domains",
+    actors: ["user"],
+    severity: "warning",
+    label: "Domain Scans Unpublished",
+    sentence: "Unpublished {count} scans of {domain}",
+    fields: { domain: host, action: str(32), count: num },
+    archive: false,
+    pending: PLATFORM,
+  },
+
+  "backup.completed": {
+    subsystem: "backups",
+    actors: ["system"],
+    severity: "info",
+    label: "Backup Completed",
+    sentence: "Backup {jobId} completed",
+    fields: {
+      jobId: str(64),
+      trigger: str(32),
+      durationMs: num,
+      sizeBytes: num,
+    },
+    targetType: "job",
+    archive: false,
+    pending: BOOT,
+  },
+  "backup.failed": {
+    subsystem: "backups",
+    actors: ["system"],
+    severity: "critical",
+    label: "Backup Failed",
+    sentence: "Backup {jobId} failed",
+    fields: { jobId: str(64), trigger: str(32), error: str(200) },
+    targetType: "job",
+    archive: false,
+    pending: BOOT,
+  },
+  "backup.restored": {
+    subsystem: "backups",
+    actors: ["system"],
+    severity: "warning",
+    label: "Backup Restored",
+    sentence: "Restored the backup {file}",
+    fields: { file: str(200), rowsRestored: num },
+    archive: false,
+    pending: BOOT,
+  },
+  "updater.completed": {
+    subsystem: "updates",
+    actors: ["system"],
+    severity: "info",
+    label: "Update Completed",
+    sentence: "Updated from {from} to {to}",
+    fields: { jobId: str(64), from: version, to: version },
+    targetType: "job",
+    archive: false,
+    pending: BOOT,
+  },
+  "updater.failed": {
+    subsystem: "updates",
+    actors: ["system"],
+    severity: "critical",
+    label: "Update Failed",
+    sentence: "The update failed at {step}",
+    fields: { jobId: str(64), step: str(64), error: str(200) },
+    targetType: "job",
+    archive: false,
+    pending: BOOT,
+  },
+  "updater.signature_skipped": {
+    subsystem: "updates",
+    actors: ["system"],
+    severity: "warning",
+    label: "Signature Check Skipped",
+    sentence: "Installed {tag} without checking its signature: {reason}",
+    fields: { jobId: str(64), tag: str(64), reason: str(100) },
+    targetType: "job",
+    archive: false,
+    pending: BOOT,
+  },
+  "updater.release_available": {
+    subsystem: "updates",
+    actors: ["system"],
+    severity: "info",
+    label: "Release Available",
+    sentence: "Version {version} is available",
+    fields: { version },
+    dedupe: { windowMs: HOUR, by: ["version"] },
+    archive: false,
+    pending: BOOT,
+  },
+
+  "billing.subscription_started": {
+    subsystem: "subscriptions",
+    actors: ["integration"],
+    severity: "info",
+    label: "Subscription Started",
+    sentence: "Subscribed to {plan}",
+    fields: { plan: str(32), interval: str(16), stripeEventId },
+    targetType: "stripe_event",
+    dedupe: { windowMs: HOUR, by: ["stripeEventId"] },
+    subjectVisible: true,
+    archive: false,
+    pending: BILLING,
+  },
+  "billing.plan_changed": {
+    subsystem: "subscriptions",
+    actors: ["integration"],
+    severity: "info",
+    label: "Plan Changed",
+    sentence: "Changed plan from {from} to {to}",
+    fields: { from: str(32), to: str(32), stripeEventId },
+    targetType: "stripe_event",
+    dedupe: { windowMs: HOUR, by: ["stripeEventId"] },
+    subjectVisible: true,
+    archive: false,
+    pending: BILLING,
+  },
+  "billing.subscription_canceled": {
+    subsystem: "subscriptions",
+    actors: ["integration"],
+    severity: "info",
+    label: "Subscription Canceled",
+    sentence: "Canceled the {previousPlan} subscription",
+    fields: { previousPlan: str(32), stripeEventId },
+    targetType: "stripe_event",
+    dedupe: { windowMs: HOUR, by: ["stripeEventId"] },
+    subjectVisible: true,
+    archive: false,
+    pending: BILLING,
+  },
+  "billing.payment_failed": {
+    subsystem: "subscriptions",
+    actors: ["integration"],
+    severity: "warning",
+    label: "Payment Failed",
+    sentence: "A payment for {plan} failed",
+    fields: {
+      plan: str(32),
+      amountCents: num,
+      currency: str(8),
+      pastDue: bool,
+      stripeEventId,
+    },
+    targetType: "stripe_event",
+    dedupe: { windowMs: HOUR, by: ["stripeEventId"] },
+    subjectVisible: true,
+    archive: false,
+    pending: BILLING,
+  },
+  "billing.refunded": {
+    subsystem: "subscriptions",
+    actors: ["integration"],
+    severity: "warning",
+    label: "Payment Refunded",
+    sentence: "Refunded {amountCents} cents in {currency}",
+    fields: {
+      amountCents: num,
+      currency: str(8),
+      partial: bool,
+      credits: counts,
+      stripeEventId,
+    },
+    targetType: "stripe_event",
+    dedupe: { windowMs: HOUR, by: ["stripeEventId"] },
+    subjectVisible: true,
+    archive: false,
+    pending: BILLING,
+  },
+  "billing.dispute_opened": {
+    subsystem: "subscriptions",
+    actors: ["integration"],
+    severity: "critical",
+    label: "Dispute Opened",
+    sentence: "A payment was disputed: {reason}",
+    fields: {
+      reason: str(64),
+      amountCents: num,
+      currency: str(8),
+      stripeEventId,
+    },
+    targetType: "stripe_event",
+    dedupe: { windowMs: HOUR, by: ["stripeEventId"] },
+    archive: false,
+    pending: BILLING,
+  },
+  // The sender's address goes in the ip_address column, passed by the caller.
+  "billing.webhook_signature_invalid": {
+    subsystem: "subscriptions",
+    actors: ["integration"],
+    severity: "warning",
+    label: "Webhook Signature Invalid",
+    sentence: "Refused a Stripe webhook with a bad signature",
+    dedupe: { windowMs: 5 * MINUTE, by: [] },
+    archive: false,
+    pending: BILLING,
+  },
+  "billing.webhook_failed": {
+    subsystem: "subscriptions",
+    actors: ["integration"],
+    severity: "critical",
+    label: "Webhook Failed",
+    sentence: "Failed to handle the Stripe event {eventType}",
+    fields: { eventType: str(64), stripeEventId },
+    targetType: "stripe_event",
+    dedupe: { windowMs: HOUR, by: ["stripeEventId"] },
+    archive: false,
+    pending: BILLING,
+  },
+
+  "security.login_locked": {
+    subsystem: "security",
+    actors: ["system"],
+    severity: "warning",
+    label: "Sign-In Locked",
+    sentence: "Locked sign-in after repeated failures for {window}",
+    fields: { window: str(32) },
+    dedupe: { windowMs: HOUR, by: ["targetUserId"] },
+    subjectVisible: true,
+    archive: false,
+    pending: AUTH,
+  },
+  "security.two_factor_locked": {
+    subsystem: "security",
+    actors: ["system"],
+    severity: "warning",
+    label: "Two-Factor Locked",
+    sentence: "Locked {method} two-factor after repeated failures",
+    fields: { method: str(32) },
+    dedupe: { windowMs: HOUR, by: ["targetUserId"] },
+    subjectVisible: true,
+    archive: false,
+    pending: AUTH,
+  },
+  "security.reauth_failed": {
+    subsystem: "security",
+    actors: ["staff", "user"],
+    severity: "warning",
+    label: "Password Check Failed",
+    sentence: "Failed the password check for {gate}",
+    fields: { gate: str(64) },
+    dedupe: { windowMs: 5 * MINUTE, by: ["adminId"] },
+    archive: false,
+    pending: AUTH,
+  },
+  // The offending address goes in the ip_address column; metadata holds the
+  // bucket's class, never its key.
+  "security.rate_limit_burst": {
+    subsystem: "security",
+    actors: ["system"],
+    severity: "info",
+    label: "Rate Limit Burst",
+    sentence: "Blocked {blocked} requests in the {bucket} limit",
+    fields: { bucket: str(64), blocked: num, windowSeconds: num },
+    dedupe: { windowMs: 10 * MINUTE, by: ["bucket", "ip"] },
+    archive: false,
+    pending: AUTH,
+  },
+  "security.alert_raised": {
+    subsystem: "security",
+    actors: ["system"],
+    severity: "warning",
+    label: "Security Alert Raised",
+    sentence: "Raised a {alertType} security alert",
+    fields: { alertId: num, alertType: str(64) },
+    targetType: "alert",
+    subjectVisible: true,
+    archive: false,
+    pending: AUTH,
+  },
+
+  "api_key.created": {
+    subsystem: "api_keys",
+    actors: ["user"],
+    severity: "info",
+    label: "API Key Created",
+    sentence: "Created the API key {keyPrefix}",
+    fields: apiKeyFields,
+    targetType: "api_key",
+    subjectVisible: true,
+    archive: false,
+    pending: PLATFORM,
+  },
+  "api_key.revoked": {
+    subsystem: "api_keys",
+    actors: ["user"],
+    severity: "info",
+    label: "API Key Revoked",
+    sentence: "Revoked the API key {keyPrefix}",
+    fields: apiKeyFields,
+    targetType: "api_key",
+    subjectVisible: true,
+    archive: false,
+    pending: PLATFORM,
+  },
+  "api_key.rotated": {
+    subsystem: "api_keys",
+    actors: ["user"],
+    severity: "info",
+    label: "API Key Rotated",
+    sentence: "Rotated the API key {keyPrefix}",
+    fields: apiKeyFields,
+    targetType: "api_key",
+    subjectVisible: true,
+    archive: false,
+    pending: PLATFORM,
+  },
+  "api_key.binding_reset": {
+    subsystem: "api_keys",
+    actors: ["user"],
+    severity: "info",
+    label: "API Key Binding Reset",
+    sentence: "Reset the binding of the API key {keyPrefix}",
+    fields: apiKeyFields,
+    targetType: "api_key",
+    subjectVisible: true,
+    archive: false,
+    pending: PLATFORM,
+  },
+  "api_key.bulk_revoked": {
+    subsystem: "api_keys",
+    actors: ["system"],
+    severity: "warning",
+    label: "API Keys Revoked",
+    sentence: "Revoked {count} API keys: {reason}",
+    fields: { count: num, reason: str(100) },
+    subjectVisible: true,
+    archive: false,
+    pending: PLATFORM,
+  },
+  "config.incident_switch_changed": {
+    subsystem: "system",
+    actors: ["staff"],
+    severity: "warning",
+    label: "Incident Switch Changed",
+    sentence: "Changed {switch} from {from} to {to}",
+    fields: { switch: str(64), from: str(32), to: str(32) },
+    targetType: "setting",
+    archive: false,
+    pending: PLATFORM,
+  },
+  "ai.credentials_refused": {
+    subsystem: "ai",
+    actors: ["integration"],
+    severity: "critical",
+    label: "AI Credentials Refused",
+    sentence: "The AI provider refused the credentials for {feature}",
+    fields: { feature: str(32), status: num, host },
+    dedupe: { windowMs: 15 * MINUTE, by: ["feature"] },
+    archive: false,
+    pending: PLATFORM,
+  },
+  "ai.provider_failed": {
+    subsystem: "ai",
+    actors: ["integration"],
+    severity: "warning",
+    label: "AI Provider Failed",
+    sentence: "The AI provider failed for {feature}: {kind}",
+    fields: { feature: str(32), status: num, kind: str(32), host },
+    dedupe: { windowMs: 15 * MINUTE, by: ["feature", "kind"] },
+    archive: false,
+    pending: PLATFORM,
+  },
+  "email.relay_failing": {
+    subsystem: "email",
+    actors: ["system"],
+    severity: "warning",
+    label: "Email Relay Failing",
+    sentence: "Email delivery is failing",
+    fields: { template: str(64), smtpCode: num, errorCode: str(32) },
+    archive: false,
+    pending: PLATFORM,
+  },
+  "email.relay_recovered": {
+    subsystem: "email",
+    actors: ["system"],
+    severity: "info",
+    label: "Email Relay Recovered",
+    sentence: "Email delivery recovered after {failedSends} failed sends",
+    fields: { failedSends: num },
+    archive: false,
+    pending: PLATFORM,
+  },
+  "browser.session_started": {
+    subsystem: "browser",
+    actors: ["user"],
+    severity: "info",
+    label: "Browser Session Started",
+    sentence: "Started a browser session",
+    fields: { seconds: num, reason: str(64) },
+    archive: false,
+    pending: PLATFORM,
+  },
+  "browser.session_ended": {
+    subsystem: "browser",
+    actors: ["user"],
+    severity: "info",
+    label: "Browser Session Ended",
+    sentence: "Ended a browser session after {seconds} seconds",
+    fields: { seconds: num, reason: str(64) },
+    archive: false,
+    pending: PLATFORM,
+  },
+  // Warning when the account was staff: the call raises it.
+  "account.self_deleted": {
+    subsystem: "status",
+    actors: ["user"],
+    severity: "info",
+    label: "Account Self-Deleted",
+    sentence: "Deleted their own account",
+    fields: { wasStaff: bool },
+    archive: false,
+    pending: PLATFORM,
+  },
+  // Written by the writer itself (lib/audit/queue.ts) when it had to drop rows.
+  "audit.dropped": {
+    subsystem: "audit",
+    actors: ["system"],
+    severity: "warning",
+    label: "Audit Events Dropped",
+    sentence: "Dropped {count} audit events: {reason}",
+    fields: { count: num, reason: str(64) },
+    archive: false,
+  },
+} as const satisfies Record<string, AuditEventDef>;
+
+export type PlatformAuditEventName = keyof typeof PLATFORM_AUDIT_EVENTS;
+export type AuditEventName = AuditAction | PlatformAuditEventName;
+
+type FieldsOf<N> = N extends PlatformAuditEventName
+  ? (typeof PLATFORM_AUDIT_EVENTS)[N] extends {
+      fields: infer F extends Readonly<Record<string, AuditFieldSpec>>;
+    }
+    ? F
+    : Record<never, never>
+  : Record<never, never>;
+
+type FieldValue<F> = F extends { type: "string" }
+  ? string
+  : F extends { type: "number" }
+    ? number
+    : F extends { type: "boolean" }
+      ? boolean
+      : F extends { type: "list"; of: "number" }
+        ? number[]
+        : F extends { type: "list" }
+          ? string[]
+          : F extends { type: "counts" }
+            ? Record<string, number>
+            : never;
+
+/** The metadata an event may carry. A key it does not declare is a type error. */
+export type AuditMetadata<N extends AuditEventName> = {
+  [K in keyof FieldsOf<N>]?: FieldValue<FieldsOf<N>[K]>;
+};
+
+/** The actor kinds an event allows. */
+export type AuditActorOf<N extends AuditEventName> =
+  N extends PlatformAuditEventName
+    ? (typeof PLATFORM_AUDIT_EVENTS)[N]["actors"][number]
+    : N extends AuditAction
+      ? (typeof AUDIT_ACTIONS)[N] extends { actor: "user" }
+        ? "user"
+        : "staff"
+      : never;
+
+function staffEraDef(def: AuditActionDef): AuditEventDef {
+  return {
+    subsystem: def.category,
+    actors: [def.actor ?? "staff"],
+    severity:
+      def.tone === "destructive" || def.tone === "high" ? "warning" : "info",
+    label: def.label,
+    sentence: def.verb,
+    archive: true,
+  };
+}
+
+/**
+ * The definition of any name a row can carry: a staff action, a legacy name
+ * or a platform event. Null for a name nothing registered.
+ */
+export function getAuditEventDef(name: string): AuditEventDef | null {
+  if (Object.prototype.hasOwnProperty.call(PLATFORM_AUDIT_EVENTS, name)) {
+    return PLATFORM_AUDIT_EVENTS[name as PlatformAuditEventName];
+  }
+  if (Object.prototype.hasOwnProperty.call(KNOWN_AUDIT_ACTIONS, name)) {
+    return staffEraDef(KNOWN_AUDIT_ACTIONS[name]);
+  }
+  return null;
+}
+
+export function isPlatformAuditEvent(
+  name: string,
+): name is PlatformAuditEventName {
+  return Object.prototype.hasOwnProperty.call(PLATFORM_AUDIT_EVENTS, name);
+}
+
+const SEVERITY_RANK: Record<AuditSeverity, number> = {
+  info: 0,
+  warning: 1,
+  critical: 2,
+};
+
+/** The louder of the two: a call may raise an event's severity, never lower it. */
+export function raiseSeverity(
+  base: AuditSeverity,
+  requested: AuditSeverity | undefined,
+): AuditSeverity {
+  return requested && SEVERITY_RANK[requested] > SEVERITY_RANK[base]
+    ? requested
+    : base;
+}
+
+/** The kind a row is filed under: the caller's when the event allows it. */
+export function resolveActorKind(
+  def: AuditEventDef,
+  requested: AuditActorKind | undefined,
+): AuditActorKind {
+  return requested && def.actors.includes(requested)
+    ? requested
+    : def.actors[0];
+}
