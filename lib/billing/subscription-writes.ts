@@ -124,6 +124,16 @@ export interface SubscriptionWriteResult {
   userId: number | null;
 }
 
+/**
+ * `changed` is whether the plan, status, billing interval or subscription id
+ * differ from what the row held, which is the only thing a customer-facing
+ * notice should key on. A stamped renewal that moves only current_period_end
+ * still returns a userId.
+ */
+export interface SubscriptionUpdateResult extends SubscriptionWriteResult {
+  changed: boolean;
+}
+
 export async function applySubscriptionCreated(
   write: SubscriptionStateWrite,
   match: SubscriptionMatch,
@@ -175,14 +185,14 @@ export async function applySubscriptionCreated(
  * the same UPDATE and re-emitted the same log line.
  *
  * With a stamp, a renewal that moves only current_period_end also returns the
- * user id, so a non-null userId no longer means the plan or status changed. A
- * caller that tells the customer about a change (the plan-change email)
- * compares the plan and status it read beforehand instead, or every monthly
- * renewal sends one.
+ * user id, so a non-null userId does not mean the plan or status changed.
+ * `changed` does: it compares the row as it was just before this write, so a
+ * caller that tells the customer about a change (the plan-change email) keys
+ * on it, or every monthly renewal sends one.
  */
 export async function applySubscriptionUpdated(
   write: SubscriptionStateWrite,
-): Promise<SubscriptionWriteResult> {
+): Promise<SubscriptionUpdateResult> {
   const params: unknown[] = [
     write.plan,
     write.status,
@@ -194,22 +204,37 @@ export async function applySubscriptionUpdated(
   // A period rolling over changes only current_period_end, so the stamp is
   // part of the no-op filter: without it a renewal would never be recorded.
   const stamp = stampSql(write.stamp, params);
-  const result = await pool.query<{ id: number }>(
-    `UPDATE users SET
+  // RETURNING sees the new row, so the row as it was is read into `prev`
+  // first (locked, so the comparison is against what this UPDATE replaces).
+  const result = await pool.query<{ id: number; changed: boolean }>(
+    `WITH prev AS (
+        SELECT id AS prev_id, plan AS prev_plan,
+               subscription_status AS prev_status,
+               billing_interval AS prev_interval,
+               stripe_subscription_id AS prev_sub
+          FROM users WHERE stripe_customer_id = $3 FOR UPDATE
+      )
+      UPDATE users SET
         plan = $1,
         subscription_status = $2,
         billing_interval = $4,
         stripe_subscription_id = $5${stamp.set}
-      WHERE stripe_customer_id = $3
+      FROM prev
+      WHERE users.id = prev.prev_id
         AND ${subscriptionOwnershipSql("$5", "$6")}
         AND (plan IS DISTINCT FROM $1
           OR subscription_status IS DISTINCT FROM $2
           OR billing_interval IS DISTINCT FROM $4
           OR stripe_subscription_id IS DISTINCT FROM $5${stamp.changed})
-      RETURNING id`,
+      RETURNING users.id,
+        (prev_plan IS DISTINCT FROM $1
+          OR prev_status IS DISTINCT FROM $2
+          OR prev_interval IS DISTINCT FROM $4
+          OR prev_sub IS DISTINCT FROM $5) AS changed`,
     params,
   );
-  return { userId: result.rows[0]?.id ?? null };
+  const row = result.rows[0];
+  return { userId: row?.id ?? null, changed: row?.changed ?? false };
 }
 
 /**

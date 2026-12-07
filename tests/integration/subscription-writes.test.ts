@@ -381,6 +381,29 @@ describeIntegration("Stripe subscription writes", () => {
       current_period_end: new Date("2026-12-01T00:00:00Z"),
       cancel_at_period_end: true,
     });
+    // The plan, status, interval and subscription id are what the row already
+    // held, so a customer-facing notice must not treat this as a change.
+    expect(rolled.changed).toBe(false);
+
+    const upgraded = await applySubscriptionUpdated({
+      ...write,
+      plan: "pro_supporter",
+      stamp: {
+        amountCents: 900,
+        currentPeriodEnd: new Date("2026-12-01T00:00:00Z"),
+        cancelAtPeriodEnd: true,
+      },
+    });
+    expect(upgraded.userId).toBe(userId);
+    expect(upgraded.changed).toBe(true);
+    await applySubscriptionUpdated({
+      ...write,
+      stamp: {
+        amountCents: 400,
+        currentPeriodEnd: new Date("2026-12-01T00:00:00Z"),
+        cancelAtPeriodEnd: true,
+      },
+    });
 
     // A write without a stamp leaves the three columns alone.
     await applySubscriptionUpdated({ ...write, plan: "pro_supporter" });

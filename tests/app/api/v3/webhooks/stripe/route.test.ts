@@ -1275,6 +1275,58 @@ describe("POST /api/v3/webhooks/stripe: customer.subscription.updated", () => {
     // (the UPDATE matched nothing).
     expect(mockQuery).toHaveBeenCalledTimes(3);
   });
+
+  describe("the plan-change email", () => {
+    const previous = {
+      rows: [
+        {
+          id: 42,
+          email: "payer@example.com",
+          plan: "elite_supporter",
+          stripe_subscription_id: "sub_5",
+          subscription_status: "active",
+        },
+      ],
+    };
+
+    async function renewal(id: string, changed: boolean) {
+      withIdempotency(id);
+      mockQuery.mockResolvedValueOnce(previous);
+      mockQuery.mockResolvedValueOnce({
+        rowCount: 1,
+        rows: [{ id: 42, changed }],
+      });
+      mockQuery.mockResolvedValue(badgeRow);
+      return POST(
+        signedRequest(
+          JSON.stringify({
+            id,
+            type: "customer.subscription.updated",
+            data: {
+              object: {
+                id: "sub_5",
+                customer: "cus_5",
+                status: "active",
+                metadata: { productId: "elite_supporter_monthly" },
+              },
+            },
+          }),
+        ),
+      );
+    }
+
+    it("is not sent when the update only moved the billing period", async () => {
+      const res = await renewal("evt_sub_renewal", false);
+      expect(res.status).toBe(200);
+      expect(mockSendEmail).not.toHaveBeenCalled();
+    });
+
+    it("is sent when the plan or status really changed", async () => {
+      const res = await renewal("evt_sub_changed", true);
+      expect(res.status).toBe(200);
+      expect(mockSendEmail).toHaveBeenCalledTimes(1);
+    });
+  });
 });
 
 describe("POST /api/v3/webhooks/stripe: customer.subscription.updated reads the live subscription", () => {

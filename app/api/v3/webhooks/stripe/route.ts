@@ -943,8 +943,10 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
           // where the incomplete -> active first activation lands too, so a
           // brand-new subscriber gets an "upgraded from Free" email here.
           // Reuses previousRow (read before the UPDATE) for both the old plan
-          // and the address, so no second lookup is needed.
-          if (planToWrite !== "free" && previousRow?.email) {
+          // and the address, so no second lookup is needed. result.changed,
+          // not result.userId: a renewal that only moves the period returns
+          // a userId too, and must not send a "your plan changed" email.
+          if (result.changed && planToWrite !== "free" && previousRow?.email) {
             try {
               const kind = resolveSubscriptionChangeKind(
                 previousRow.plan,
