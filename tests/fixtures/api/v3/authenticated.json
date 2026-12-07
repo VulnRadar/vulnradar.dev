@@ -23,7 +23,7 @@
         "method": "form",
         "reason": "The site signed the scanner out."
       },
-      "dangerScore": 1,
+      "dangerScore": 0,
       "engineConfidence": 70,
       "checksRun": 290,
       "incomplete": ["authenticated-session"]
@@ -50,7 +50,7 @@
       },
       "responseHeaders": {},
       "authReport": { "status": "authenticated", "method": "header" },
-      "dangerScore": 1,
+      "dangerScore": 0,
       "engineConfidence": 99,
       "checksRun": 300
     }

@@ -180,7 +180,8 @@ const SCAN_PROPERTIES = {
   },
   checksRun: COUNT,
   checksErrored: COUNT,
-  dangerScore: { type: "number", minimum: 1, maximum: 10 },
+  // getDangerScore answers 0 for a scan with no findings.
+  dangerScore: { type: "number", minimum: 0, maximum: 10 },
   siteGrade: { type: "string", enum: ["A+", "A", "B", "C", "D", "F"] },
   engineConfidence: { type: "number", minimum: 0, maximum: 100 },
   sslGrade: { type: "string" },
