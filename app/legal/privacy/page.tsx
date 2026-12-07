@@ -459,7 +459,11 @@ export default async function PrivacyPage() {
             </>,
             <>
               <strong>Billing and invoice history:</strong> kept for as long as
-              your account exists and deleted when you delete your account.
+              your account exists and deleted when you delete your account. A
+              record of each payment is kept after that for accounting, in
+              anonymised form: the amount, currency, dates, plan and the Stripe
+              ids of the customer, subscription, invoice and payment, with no
+              name, no email and no link to your account.
             </>,
             <>
               <strong>Security alerts:</strong> {securityAlertDays} days, then

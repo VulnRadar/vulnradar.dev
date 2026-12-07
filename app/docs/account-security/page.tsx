@@ -423,6 +423,18 @@ export default function AccountSecurityDocsPage() {
               by design. Password hash, the 2FA seed, backup codes, and any
               encrypted provider or API tokens are never included in the export.
             </li>
+            <li>
+              <strong className="text-foreground">Payment records</strong> are
+              in it as your billing history. Once the account is deleted only an
+              anonymised copy of them is kept, as{" "}
+              <Link
+                href="#deletion"
+                className="text-primary underline-offset-2 hover:underline"
+              >
+                Delete your account
+              </Link>{" "}
+              explains.
+            </li>
           </ul>
           <CodeBlock
             language="text"
@@ -483,6 +495,12 @@ export default function AccountSecurityDocsPage() {
             Stripe cannot confirm that, the account is kept and you are asked to
             try again in a minute; a super admin cannot delete their own
             account.
+          </p>
+          <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
+            Payment records are the exception. A record of each payment outlives
+            the account in anonymised form, kept for accounting: the amount,
+            currency, dates, plan and the Stripe ids, with no name, no email and
+            no link to the deleted account.
           </p>
           <DocsCallout
             variant="warning"
