@@ -1,5 +1,5 @@
 {
-  "_note": "The twelve URLs other people hold (spec table 3.2): provider consoles, Stripe dashboards, mail already delivered, compose files, stored avatar rows, README badges. Every string here is typed by hand on purpose. Never generate it from FROZEN or PERMALINKS: the point is that a change to either one fails against this file. A path in `sample` is a real request path for that template, with the placeholder filled in. `methods` is what the dependant sends.",
+  "_note": "The thirteen URLs other people hold (spec table 3.2, plus /api/health from 4.0.0): provider consoles, Stripe dashboards, mail already delivered, compose files, stored avatar rows, README badges, installed clients. Every string here is typed by hand on purpose. Never generate it from FROZEN or PERMALINKS: the point is that a change to either one fails against this file. A path in `sample` is a real request path for that template, with the placeholder filled in. `methods` is what the dependant sends.",
   "permalinks": [
     {
       "key": "HEALTH",
@@ -71,6 +71,12 @@
       "key": "SECURITY_TXT",
       "template": "/api/security-txt",
       "sample": "/api/security-txt",
+      "methods": ["GET"]
+    },
+    {
+      "key": "API_HEALTH",
+      "template": "/api/health",
+      "sample": "/api/health",
       "methods": ["GET"]
     }
   ]

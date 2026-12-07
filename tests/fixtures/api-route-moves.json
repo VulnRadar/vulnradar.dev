@@ -161,6 +161,7 @@
   },
   "newRoutes": [
     "app/api/[...path]/route.ts",
+    "app/api/health/route.ts",
     "app/api/internal/auth/me/route.ts",
     "app/api/internal/history/resolve/route.ts",
     "app/api/v4/openapi.json/route.ts"

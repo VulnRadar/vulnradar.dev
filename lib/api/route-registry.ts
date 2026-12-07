@@ -178,9 +178,10 @@ export const V4_ROUTES: readonly V4Route[] = [
 ];
 
 /**
- * The 12 URLs that never move: each is registered or stored outside this
+ * The 13 URLs that never move: each is registered or stored outside this
  * codebase (OAuth consoles, Stripe, mail already sent, load balancers, nginx on
- * the IPv4-only host, image URLs in the database and on other people's pages).
+ * the IPv4-only host, image URLs in the database and on other people's pages,
+ * clients already installed).
  * Each stays a file at its own URL; none gets an alias row.
  */
 export const PERMALINKS: readonly Permalink[] = [
@@ -204,6 +205,9 @@ export const PERMALINKS: readonly Permalink[] = [
   { template: "/api/v3/openapi.json" },
   { template: "/api/version", csrfExempt: true, maintenance: true },
   { template: "/api/security-txt", csrfExempt: true, maintenance: true },
+  // New in 4.0.0 and fixed from the start: installed clients call it before
+  // they know which API version to use.
+  { template: "/api/health" },
 ];
 
 /**

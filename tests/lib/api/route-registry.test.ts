@@ -26,7 +26,7 @@ const sample = (template: string) =>
 describe("registry data", () => {
   it("has the counts the design fixes", () => {
     expect(V4_ROUTES).toHaveLength(19);
-    expect(PERMALINKS).toHaveLength(12);
+    expect(PERMALINKS).toHaveLength(13);
     expect(INTERNAL_ANONYMOUS).toHaveLength(25);
     expect(DOCUMENTED_SESSION_ONLY).toHaveLength(18);
     // Every non-permalink v3 file has moved, so no path is left to the

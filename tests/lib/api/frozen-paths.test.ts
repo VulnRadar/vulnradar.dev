@@ -33,6 +33,7 @@ describe("FROZEN", () => {
     expect(FROZEN.OPENAPI_V3).toBe("/api/v3/openapi.json");
     expect(FROZEN.VERSION).toBe("/api/version");
     expect(FROZEN.SECURITY_TXT).toBe("/api/security-txt");
+    expect(FROZEN.API_HEALTH).toBe("/api/health");
   });
 
   it("produces every PERMALINKS template, and every PERMALINKS template comes from it", () => {

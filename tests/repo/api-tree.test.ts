@@ -20,7 +20,7 @@ import { REPO_ROOT, listApiRouteFiles } from "../_helpers/api-routes";
  * - app/api/v3 holds the permalinks and nothing else, so adding a route there
  *   means adding a row to PERMALINKS in lib/api/route-registry.ts;
  * - every file under app/api/v4 is a V4_ROUTES row, and every row has a file;
- * - app/api has no directory besides the three spaces, the two unversioned
+ * - app/api has no directory besides the three spaces, the three unversioned
  *   permalinks and the catch-all.
  */
 
@@ -37,7 +37,15 @@ describe("app/api after the move", () => {
       .map((entry) => entry.name)
       .sort();
     expect(dirs).toEqual(
-      ["[...path]", "internal", "security-txt", "v3", "v4", "version"].sort(),
+      [
+        "[...path]",
+        "health",
+        "internal",
+        "security-txt",
+        "v3",
+        "v4",
+        "version",
+      ].sort(),
     );
   });
 
@@ -55,18 +63,23 @@ describe("app/api after the move", () => {
     expect(files).toHaveLength(19);
   });
 
-  it("serves the two unversioned permalinks and the catch-all from app/api itself", () => {
+  it("serves the three unversioned permalinks and the catch-all from app/api itself", () => {
     expect(templates("root").sort()).toEqual(
-      ["/api/*path", FROZEN.SECURITY_TXT, FROZEN.VERSION].sort(),
+      [
+        "/api/*path",
+        FROZEN.API_HEALTH,
+        FROZEN.SECURITY_TXT,
+        FROZEN.VERSION,
+      ].sort(),
     );
   });
 
-  it("counts 174 route files: 10 permalinks, 19 v4, 142 internal, 2 unversioned and the catch-all", () => {
+  it("counts 175 route files: 10 permalinks, 19 v4, 142 internal, 3 unversioned and the catch-all", () => {
     expect(inSpace("v3")).toHaveLength(10);
     expect(inSpace("v4")).toHaveLength(19);
     expect(inSpace("internal")).toHaveLength(142);
-    expect(inSpace("root")).toHaveLength(3);
-    expect(routes).toHaveLength(174);
+    expect(inSpace("root")).toHaveLength(4);
+    expect(routes).toHaveLength(175);
   });
 });
 

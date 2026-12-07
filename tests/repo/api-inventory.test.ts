@@ -95,8 +95,13 @@ describe("the fixture against the registry", () => {
   const permalinkTemplates = new Set(PERMALINKS.map((link) => link.template));
   const tailOf = (template: string) => template.slice("/api/v3".length);
 
-  it("has a route file for every permalink", () => {
-    const templates = new Set(rows.map((r) => r.template));
+  it("has a route file for every permalink, or lists it as new in 4.0.0", () => {
+    const templates = new Set([
+      ...rows.map((r) => r.template),
+      ...moves.newRoutes.map((file) =>
+        templateOfRouteFile(join(REPO_ROOT, ...file.split("/"))),
+      ),
+    ]);
     for (const template of permalinkTemplates) {
       expect(templates.has(template), template).toBe(true);
     }

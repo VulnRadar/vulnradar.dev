@@ -104,6 +104,8 @@ const ANONYMOUS: Record<string, Record<string, Reason>> = {
     DELETE: "not-found",
     OPTIONS: "not-found",
   },
+  // New in 4.0.0: API and client versions, the same body for every caller.
+  "app/api/health/route.ts": { GET: "health" },
   "app/api/security-txt/route.ts": { GET: "public-read" },
   "app/api/v3/account/unsubscribe/route.ts": {
     GET: "signed-token",

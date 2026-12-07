@@ -29,4 +29,5 @@ export const FROZEN = {
   OPENAPI_V3: "/api/v3/openapi.json",
   VERSION: "/api/version",
   SECURITY_TXT: "/api/security-txt",
+  API_HEALTH: "/api/health",
 } as const;

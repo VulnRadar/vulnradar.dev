@@ -1,6 +1,6 @@
 /**
- * The twelve URLs other people hold stay exactly where they are (spec 3.2,
- * 4.9, 12.3).
+ * The thirteen URLs other people hold stay exactly where they are (spec 3.2,
+ * 4.9, 12.3, and /api/health, new in 4.0.0).
  *
  * tests/fixtures/external-urls.json is typed by hand and never derived from
  * the code under test, so moving a route, renaming a FROZEN entry or editing
@@ -58,8 +58,8 @@ const sampleOf = (key: keyof typeof FROZEN): string => {
 const read = (file: string) => fs.readFileSync(path.join(ROOT, file), "utf8");
 
 describe("the fixture", () => {
-  it("lists twelve URLs, one per FROZEN entry and one per PERMALINKS row", () => {
-    expect(rows).toHaveLength(12);
+  it("lists thirteen URLs, one per FROZEN entry and one per PERMALINKS row", () => {
+    expect(rows).toHaveLength(13);
     expect(rows.map((r) => r.key).sort()).toEqual(Object.keys(FROZEN).sort());
     expect(rows.map((r) => r.template).sort()).toEqual(
       PERMALINKS.map((link) => link.template).sort(),
