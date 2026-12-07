@@ -95,6 +95,12 @@
     "app/api/v3/domains/[id]/scans/route.ts": "app/api/internal/domains/[id]/scans/route.ts",
     "app/api/v3/domains/[id]/verify/route.ts": "app/api/internal/domains/[id]/verify/route.ts",
     "app/api/v3/domains/route.ts": "app/api/internal/domains/route.ts",
+    "app/api/v3/history/[id]/delete/route.ts": "app/api/internal/history/[id]/delete/route.ts",
+    "app/api/v3/history/[id]/dns/route.ts": "app/api/internal/history/[id]/dns/route.ts",
+    "app/api/v3/history/[id]/ports/route.ts": "app/api/internal/history/[id]/ports/route.ts",
+    "app/api/v3/history/[id]/screenshot/route.ts": "app/api/internal/history/[id]/screenshot/route.ts",
+    "app/api/v3/history/[id]/share/publicly-listed/route.ts": "app/api/internal/history/[id]/share/publicly-listed/route.ts",
+    "app/api/v3/history/[id]/share/route.ts": "app/api/internal/history/[id]/share/route.ts",
     "app/api/v3/host/[hostname]/route.ts": "app/api/internal/host/[hostname]/route.ts",
     "app/api/v3/host/[hostname]/trend/route.ts": "app/api/internal/host/[hostname]/trend/route.ts",
     "app/api/v3/keys/[id]/reset-binding/route.ts": "app/api/internal/keys/[id]/reset-binding/route.ts",
@@ -104,6 +110,15 @@
     "app/api/v3/notifications/active/route.ts": "app/api/internal/notifications/active/route.ts",
     "app/api/v3/notifications/route.ts": "app/api/internal/notifications/route.ts",
     "app/api/v3/public-scans/route.ts": "app/api/internal/public-scans/route.ts",
+    "app/api/v3/scan/feedback/route.ts": "app/api/internal/scan/feedback/route.ts",
+    "app/api/v3/scan/github-issue/route.ts": "app/api/internal/scan/github-issue/route.ts",
+    "app/api/v3/scan/github/history/route.ts": "app/api/internal/scan/github/history/route.ts",
+    "app/api/v3/scan/github/route.ts": "app/api/internal/scan/github/route.ts",
+    "app/api/v3/scan/import-spec/route.ts": "app/api/internal/scan/import-spec/route.ts",
+    "app/api/v3/scan/remediation/bulk/route.ts": "app/api/internal/scan/remediation/bulk/route.ts",
+    "app/api/v3/scan/remediation/route.ts": "app/api/internal/scan/remediation/route.ts",
+    "app/api/v3/scan/screenshot/[id]/route.ts": "app/api/internal/scan/screenshot/[id]/route.ts",
+    "app/api/v3/scan/tags/route.ts": "app/api/internal/scan/tags/route.ts",
     "app/api/v3/schedules/route.ts": "app/api/internal/schedules/route.ts",
     "app/api/v3/shared/[token]/route.ts": "app/api/internal/shared/[token]/route.ts",
     "app/api/v3/shared/[token]/screenshot/route.ts": "app/api/internal/shared/[token]/screenshot/route.ts",
@@ -126,5 +141,8 @@
     "app/api/v3/webhooks/[id]/route.ts": "app/api/internal/webhooks/[id]/route.ts",
     "app/api/v3/webhooks/route.ts": "app/api/internal/webhooks/route.ts"
   },
-  "newRoutes": ["app/api/[...path]/route.ts"]
+  "newRoutes": [
+    "app/api/[...path]/route.ts",
+    "app/api/internal/history/resolve/route.ts"
+  ]
 }

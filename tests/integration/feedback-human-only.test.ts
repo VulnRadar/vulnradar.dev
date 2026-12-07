@@ -9,7 +9,7 @@ import {
 import { checkForNewCriticalOrHighFindings } from "@/lib/scanner/regression-alert";
 import { recomputeScanScore } from "@/lib/scanner/recompute-scan-score";
 import { buildDigestForUser } from "@/lib/notifications/posture-digest";
-import { POST } from "@/app/api/v3/scan/feedback/route";
+import { POST } from "@/app/api/internal/scan/feedback/route";
 import type { Vulnerability } from "@/lib/scanner/types";
 import { describeIntegration, createUser, unique } from "./_db";
 

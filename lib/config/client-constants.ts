@@ -301,26 +301,25 @@ export const API = {
   SCAN_STATUS: (id: string | number) => legacyV3(`/scan/status/${segment(id)}`),
   /** Opt-in page screenshot bytes for one scan (owner/team/public gate). */
   SCAN_SCREENSHOT: (id: string | number) =>
-    `/api/${API_VERSION}/scan/screenshot/${segment(id)}`,
+    int(`/scan/screenshot/${segment(id)}`),
   /** Owner-only: re-run just the DNS capture for one scan and update its
    *  result_meta, returning the fresh records (cheap, best-effort). */
-  SCAN_REFRESH_DNS: (id: string | number) =>
-    `/api/${API_VERSION}/history/${segment(id)}/dns`,
+  SCAN_REFRESH_DNS: (id: string | number) => int(`/history/${segment(id)}/dns`),
   /** Owner-only: re-run the curated port sweep for one scan (enforces the same
    *  verified-domain ownership gate the scan-time sweep uses). */
   SCAN_REFRESH_PORTS: (id: string | number) =>
-    `/api/${API_VERSION}/history/${segment(id)}/ports`,
+    int(`/history/${segment(id)}/ports`),
   /** Owner-only: re-capture the opt-in page screenshot for one scan (consumes
    *  the browser-minutes meter, same gate as the scan-time capture). */
   SCAN_REFRESH_SCREENSHOT: (id: string | number) =>
-    `/api/${API_VERSION}/history/${segment(id)}/screenshot`,
-  SCAN_TAGS: `/api/${API_VERSION}/scan/tags`,
+    int(`/history/${segment(id)}/screenshot`),
+  SCAN_TAGS: int("/scan/tags"),
   SCAN_DISCOVER: legacyV3("/scan/discover"),
   SCAN_DISCOVER_PROGRESS: (requestId: string) =>
     legacyV3(`/scan/discover/progress/${segment(requestId)}`),
   SCAN_CRAWL: legacyV3("/scan/crawl"),
   /** Parse an uploaded API spec (OpenAPI/Swagger/Postman) into scan targets. */
-  SCAN_IMPORT_SPEC: `/api/${API_VERSION}/scan/import-spec`,
+  SCAN_IMPORT_SPEC: int("/scan/import-spec"),
   SCAN_CRAWL_DISCOVER: legacyV3("/scan/crawl/discover"),
   SCAN_AUTHENTICATED: legacyV3("/scan/authenticated"),
   DEMO_SCAN: legacyV3("/demo-scan"),
@@ -330,18 +329,21 @@ export const API = {
   // The per-scan sub-routes are entries of their own, never text appended to
   // HISTORY_ITEM: they do not share its prefix once the API moves.
   /** Create or re-time (POST) or revoke (DELETE) one scan's share link. */
-  HISTORY_SHARE: (id: string | number) =>
-    `/api/${API_VERSION}/history/${segment(id)}/share`,
+  HISTORY_SHARE: (id: string | number) => int(`/history/${segment(id)}/share`),
   /** Toggle one share's Public Scans directory listing (PUT
    *  { publiclyListed }): the Shared page's row menu and the scan actions menu. */
   HISTORY_SHARE_PUBLICLY_LISTED: (id: string | number) =>
-    `/api/${API_VERSION}/history/${segment(id)}/share/publicly-listed`,
+    int(`/history/${segment(id)}/share/publicly-listed`),
   /** Generate one scan's AI summary (POST; ?regenerate=true replaces it). */
   HISTORY_SUMMARY: (id: string | number) =>
     legacyV3(`/history/${segment(id)}/summary`),
   /** Delete one scan from the caller's history (DELETE). */
   HISTORY_DELETE: (id: string | number) =>
-    `/api/${API_VERSION}/history/${segment(id)}/delete`,
+    int(`/history/${segment(id)}/delete`),
+  /** The public id of an old numeric scan id the caller owns or reads
+   *  through a team (GET ?id=), for a bookmark or ?scan= link that predates
+   *  the public ids. */
+  HISTORY_RESOLVE: int("/history/resolve"),
   /** Server-generated report for one scan. */
   HISTORY_REPORT: (id: number | string, format: HistoryReportFormat) =>
     legacyV3(
@@ -436,25 +438,25 @@ export const API = {
   ACCOUNT_GITHUB_REPOS: int("/account/github/repos"),
   /** The caller's Discord connection details (GET), or disconnect it (DELETE). */
   ACCOUNT_DISCORD: int("/account/discord"),
-  SCAN_GITHUB: `/api/${API_VERSION}/scan/github`,
-  SCAN_GITHUB_HISTORY: `/api/${API_VERSION}/scan/github/history`,
+  SCAN_GITHUB: int("/scan/github"),
+  SCAN_GITHUB_HISTORY: int("/scan/github/history"),
   /** File a scan's findings as a GitHub issue (VulnRadar GitHub Scanner). */
-  SCAN_GITHUB_ISSUE: `/api/${API_VERSION}/scan/github-issue`,
+  SCAN_GITHUB_ISSUE: int("/scan/github-issue"),
   SCAN_VERIFY: legacyV3("/scan/verify"),
   /** Mark a single finding false_positive / confirmed / not_applicable
    *  (app/api/v3/scan/feedback/route.ts). GET reads back the caller's own
    *  verdicts; POST upserts one. */
-  SCAN_FEEDBACK: `/api/${API_VERSION}/scan/feedback`,
+  SCAN_FEEDBACK: int("/scan/feedback"),
   /** The owner's per-finding remediation status (Open / In progress / Fixed
    *  / Accepted risk / Won't fix) with an optional note + free-text
    *  assignee, keyed on the stable finding_id so it persists across rescans
    *  (app/api/v3/scan/remediation/route.ts). GET reads the caller's own
    *  statuses for a target/finding; POST upserts one (status 'open' clears
    *  it); DELETE clears one. Distinct from SCAN_FEEDBACK's accuracy verdict. */
-  SCAN_REMEDIATION: `/api/${API_VERSION}/scan/remediation`,
+  SCAN_REMEDIATION: int("/scan/remediation"),
   /** Apply one remediation change (status + optional assignee/due) to many
    *  findings at once (the results-list bulk bar). POST only. */
-  SCAN_REMEDIATION_BULK: `/api/${API_VERSION}/scan/remediation/bulk`,
+  SCAN_REMEDIATION_BULK: int("/scan/remediation/bulk"),
   /** Public, unauthenticated: the whole check catalogue (id, type, title,
    *  category, severity, description) plus per-category counts. */
   FINDING_TYPES: legacyV3("/finding-types"),

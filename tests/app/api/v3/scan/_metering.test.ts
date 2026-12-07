@@ -225,7 +225,12 @@ describe("scan entry-point metering table", () => {
   it("lists every route under /scan in every space, so a new one cannot ship unclassified", () => {
     const listed = ENTRY_POINTS.map((e) => e.file)
       .filter((f) => f.startsWith("app/api/") && /\/scan(?:\/|$)/.test(f))
-      .filter((f) => pre40FileOf(f).startsWith("app/api/v3/scan/"))
+      // Keyed by where the file was before 4.0.0 (app/api/v3/scan/...), which
+      // is what names a scan route whichever space it moved to.
+      .filter((f) => {
+        const [, , space, family] = pre40FileOf(f).split("/");
+        return space === "v3" && family === "scan";
+      })
       .sort();
 
     expect(

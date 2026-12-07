@@ -1,7 +1,7 @@
 import { it, expect, vi, beforeEach, afterAll } from "vitest";
 import { NextRequest } from "next/server";
 import pool from "@/lib/database/db";
-import { POST as scanGithubPOST } from "@/app/api/v3/scan/github/route";
+import { POST as scanGithubPOST } from "@/app/api/internal/scan/github/route";
 import { GET as historyItemGET } from "@/app/api/v3/history/[id]/route";
 import {
   aiReviewNotice,

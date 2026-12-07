@@ -89,12 +89,12 @@ const crawlRoute = await import("@/app/api/v3/scan/crawl/route");
 const bulkRoute = await import("@/app/api/v3/scan/bulk/route");
 const authenticatedRoute =
   await import("@/app/api/v3/scan/authenticated/route");
-const githubRoute = await import("@/app/api/v3/scan/github/route");
+const githubRoute = await import("@/app/api/internal/scan/github/route");
 const demoRoute = await import("@/app/api/v3/demo-scan/route");
 const discoverRoute = await import("@/app/api/v3/scan/discover/route");
 const crawlDiscoverRoute =
   await import("@/app/api/v3/scan/crawl/discover/route");
-const portsRoute = await import("@/app/api/v3/history/[id]/ports/route");
+const portsRoute = await import("@/app/api/internal/history/[id]/ports/route");
 const { runDueSchedules } =
   await import("@/lib/scanner/scheduled-scans-worker");
 

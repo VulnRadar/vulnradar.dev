@@ -522,23 +522,53 @@ describe("API helpers keep the value inside its own path segment", () => {
  * onto HISTORY_ITEM would then point at a route that does not exist.
  */
 describe("per-scan history entries", () => {
+  // Share, listing and delete are the web app's own routes; the summary is
+  // a public operation the dashboard still reaches through its v3 alias.
   const ENTRIES: Array<
-    [name: string, build: (id: string) => string, sub: string, method: string]
+    [
+      name: string,
+      build: (id: string) => string,
+      sub: string,
+      method: string,
+      url: string,
+    ]
   > = [
-    ["HISTORY_SHARE", (id) => API.HISTORY_SHARE(id), "/share", "POST"],
+    [
+      "HISTORY_SHARE",
+      (id) => API.HISTORY_SHARE(id),
+      "/share",
+      "POST",
+      "/api/internal/history/7/share",
+    ],
     [
       "HISTORY_SHARE_PUBLICLY_LISTED",
       (id) => API.HISTORY_SHARE_PUBLICLY_LISTED(id),
       "/share/publicly-listed",
       "PUT",
+      "/api/internal/history/7/share/publicly-listed",
     ],
-    ["HISTORY_SUMMARY", (id) => API.HISTORY_SUMMARY(id), "/summary", "POST"],
-    ["HISTORY_DELETE", (id) => API.HISTORY_DELETE(id), "/delete", "DELETE"],
+    [
+      "HISTORY_SUMMARY",
+      (id) => API.HISTORY_SUMMARY(id),
+      "/summary",
+      "POST",
+      "/api/v3/history/7/summary",
+    ],
+    [
+      "HISTORY_DELETE",
+      (id) => API.HISTORY_DELETE(id),
+      "/delete",
+      "DELETE",
+      "/api/internal/history/7/delete",
+    ],
   ];
 
-  it.each(ENTRIES)("API.%s is the route the UI calls", (_n, build, sub) => {
-    expect(build("7")).toBe(`/api/v3/history/7${sub}`);
-  });
+  it.each(ENTRIES)(
+    "API.%s is the route the UI calls",
+    (_n, build, _sub, _method, url) => {
+      expect(build("7")).toBe(url);
+    },
+  );
 
   it.each(ENTRIES)(
     "API.%s names a route file that answers the method the UI sends",

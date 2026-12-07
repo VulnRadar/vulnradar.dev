@@ -1049,7 +1049,7 @@ describe("middleware: the screenshot routes keep their own CSP", () => {
 
   it("is the policy both handlers declare", () => {
     for (const file of [
-      "../app/api/v3/scan/screenshot/[id]/route.ts",
+      "../app/api/internal/scan/screenshot/[id]/route.ts",
       "../app/api/internal/shared/[token]/screenshot/route.ts",
     ]) {
       expect(read(file)).toContain(`"Content-Security-Policy": "${SANDBOX}"`);

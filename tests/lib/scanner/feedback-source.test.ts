@@ -41,7 +41,7 @@ describe("feedback source", () => {
   });
 
   it("is what a person's verdict writes, on insert and on the update that takes over an AI row", () => {
-    const route = read("app/api/v3/scan/feedback/route.ts");
+    const route = read("app/api/internal/scan/feedback/route.ts");
     expect(route).toContain("VALUES ($1, $2, $3, $4, $5, $6, 'human')");
     expect(route).toContain("source = 'human', created_at = NOW()");
   });

@@ -57,7 +57,7 @@ const HOMES: Record<string, string> = {
 /** Reads that predate this test, by file. Lower a count as reads move. */
 const DEBT: Record<string, number> = {
   "app/api/v3/openapi.json/route.ts": 1,
-  "app/api/v3/scan/github-issue/route.ts": 1,
+  "app/api/internal/scan/github-issue/route.ts": 1,
   "app/api/v3/whoami-ip/route.ts": 1,
   "lib/ai/system-prompt.ts": 1,
   "lib/ai/transport.ts": 1,

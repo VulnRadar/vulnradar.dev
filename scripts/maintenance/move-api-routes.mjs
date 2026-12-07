@@ -493,18 +493,25 @@ function movedDirs() {
 const V3_PATH = /app\/api\/v3\/([A-Za-z0-9_.\-[\]/]+)/g;
 
 /** Whether a path under app/api/v3 names something that has moved away. */
-export function namesMovedRoute(rest, moved) {
+export function namesMovedRoute(rest, moved, routeDirs = new Set()) {
   const dir = rest
     .replace(/\/+$/, "")
     .replace(/\/route(?:\.test)?\.(?:ts|tsx|js|mjs)$/, "")
     .replace(/\/route$/, "");
   if (moved.has(dir)) return true;
+  // A route that is still where it was is named correctly, whatever moved below it.
+  if (routeDirs.has(dir)) return false;
   // A directory above moved routes: a walker over it would quietly find less.
   return [...moved].some((m) => m.startsWith(`${dir}/`)) && !dir.includes(".");
 }
 
 export function findStaleReferences() {
   const moved = movedDirs();
+  const routeDirs = new Set(
+    JSON.parse(readFileSync(abs(PRE_40_FILE), "utf8"))
+      .filter((row) => row.file.startsWith("app/api/v3/"))
+      .map((row) => posix.dirname(row.file).slice("app/api/v3/".length)),
+  );
   const problems = [];
   const notes = [];
   for (const file of sourceFiles()) {
@@ -517,7 +524,7 @@ export function findStaleReferences() {
     const isCode = PATH_REWRITE_DIRS.some((dir) => file.startsWith(dir));
     for (const { line, text: value } of stringsOf(text, file)) {
       for (const match of value.matchAll(V3_PATH)) {
-        if (namesMovedRoute(match[1], moved)) {
+        if (namesMovedRoute(match[1], moved, routeDirs)) {
           (isCode ? problems : notes).push(`${file}:${line}  ${match[0]}`);
         }
       }

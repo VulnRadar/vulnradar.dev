@@ -84,7 +84,8 @@ const { recomputeScanScore } =
 const { aggregateCheckAccuracy, assessCheckAccuracy } =
   await import("@/lib/scanner/check-accuracy");
 const { scoreFindings } = await import("@/lib/scanner/score-findings");
-const { POST: postFeedback } = await import("@/app/api/v3/scan/feedback/route");
+const { POST: postFeedback } =
+  await import("@/app/api/internal/scan/feedback/route");
 const { GET: hostReport } =
   await import("@/app/api/internal/host/[hostname]/route");
 const { remapLegacyFindingIds } =

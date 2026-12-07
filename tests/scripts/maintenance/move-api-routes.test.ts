@@ -139,6 +139,13 @@ describe("the --verify reader", () => {
     expect(namesMovedRoute("auth", moved)).toBe(true);
   });
 
+  it("leaves a route that has not moved alone, even with moved routes below it", () => {
+    const routeDirs = new Set(["scan", "scan/crawl", "scan/tags"]);
+    const partly = new Set(["scan/tags"]);
+    expect(namesMovedRoute("scan/route.ts", partly, routeDirs)).toBe(false);
+    expect(namesMovedRoute("scan/tags/route.ts", partly, routeDirs)).toBe(true);
+  });
+
   it("leaves a permalink, and an unmoved route beside moved ones, alone", () => {
     expect(
       namesMovedRoute("auth/oauth/[provider]/callback/route.ts", moved),

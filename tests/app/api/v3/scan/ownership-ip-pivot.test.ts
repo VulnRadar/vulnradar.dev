@@ -132,7 +132,7 @@ vi.mock("@/lib/scanner/access-rules", () => ({
 const fetchMock = vi.fn();
 vi.stubGlobal("fetch", fetchMock);
 
-const { POST } = await import("@/app/api/v3/history/[id]/ports/route");
+const { POST } = await import("@/app/api/internal/history/[id]/ports/route");
 const { scanPorts } = await import("@/lib/scanner/port-scan");
 
 /** The database as user 1 sees it: attacker.example, verified, theirs. */
