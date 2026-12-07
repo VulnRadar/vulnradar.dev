@@ -227,6 +227,7 @@ export async function POST(_request: NextRequest) {
       webhooksData,
       userBadgesData,
       billingHistoryData,
+      billingEventsData,
       discordConnectionData,
       deviceTrustData,
       notificationPrefsData,
@@ -380,6 +381,18 @@ export async function POST(_request: NextRequest) {
         FROM billing_history WHERE user_id = $1 ORDER BY created_at DESC
       `,
           [session.userId],
+        ),
+
+      // The payment ledger. These rows outlive the account in anonymised form,
+      // so the person sees exactly what will be kept; detail and the other
+      // Stripe ids stay out because they describe our accounting, not them.
+      () =>
+        pool.query(
+          `
+        SELECT id, occurred_at, kind, amount_cents, currency, plan, stripe_invoice_id
+        FROM billing_events WHERE user_id = $1 ORDER BY occurred_at DESC LIMIT $2
+      `,
+          [session.userId, EXPORT_MAX_ROWS],
         ),
 
       // Discord Connection (excluding tokens for security)
@@ -949,6 +962,7 @@ export async function POST(_request: NextRequest) {
 
       // Billing & Subscription
       billingHistory: billingHistoryData.rows,
+      billingLedger: billingEventsData.rows,
       giftedSubscriptions: giftedSubscriptionsData.rows,
 
       // Teams
