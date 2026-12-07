@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { Loader2, RotateCcw, X } from "lucide-react";
 import { StatusPill } from "@/components/admin/shared";
+import { InfoHint } from "@/components/shared/info-hint";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -28,6 +29,7 @@ import {
   looksLikeUrl,
   isListSetting,
   isMultilineSetting,
+  settingHelpPlacement,
   type FieldValue,
 } from "./settings-registry-utils";
 
@@ -375,6 +377,8 @@ export function SettingField({
     );
   }
 
+  const hinted = settingHelpPlacement(def) === "hint";
+
   return (
     <SettingRowShell
       pending={isPending}
@@ -383,6 +387,11 @@ export function SettingField({
           <label htmlFor={id} className="text-sm font-medium text-foreground">
             {def.label}
           </label>
+          {hinted && (
+            <InfoHint label={`About ${def.label}`} size="lg">
+              {def.help}
+            </InfoHint>
+          )}
           <SettingStatePill
             pending={isPending}
             overridden={isOverridden}
@@ -392,9 +401,11 @@ export function SettingField({
       }
       description={
         <>
-          <p className="mt-1 max-w-prose text-xs leading-relaxed text-muted-foreground">
-            {def.help}
-          </p>
+          {!hinted && (
+            <p className="mt-1 max-w-prose text-xs leading-relaxed text-muted-foreground">
+              {def.help}
+            </p>
+          )}
           {formatHint && (
             <p className="mt-1 text-xs text-[hsl(var(--warning))]">
               {formatHint}

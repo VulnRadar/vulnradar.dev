@@ -28,6 +28,7 @@ import {
 } from "@/components/shared/save-confirmation-modal";
 import { ListSearchInput } from "@/components/shared/list-filter-bar";
 import { InlineAlert } from "@/components/shared/inline-alert";
+import { InfoHint } from "@/components/shared/info-hint";
 import { downloadBlob } from "@/lib/ui/download";
 import { API, APP_SLUG } from "@/lib/config/client-constants";
 import {
@@ -903,14 +904,16 @@ export function SystemSettingsManager() {
           tone="crit"
           title="Database Cleanup"
           subtitle="Removes expired tokens, old sessions, and stale data. Runs automatically every 5 minutes."
-        />
-        <CardContent className="p-4 sm:p-5">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-            <p className="flex-1 text-sm text-muted-foreground">
+          hint={
+            <InfoHint label="About database cleanup" size="lg">
               Cleans up expired reset tokens, email codes, sessions, revoked API
               keys, old scan history (per plan retention), audit logs older than
               365 days, and other stale database rows.
-            </p>
+            </InfoHint>
+          }
+        />
+        <CardContent className="p-4 sm:p-5">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
             {/* Solid destructive: this deletes scan history and audit rows
                 across every account on the instance and cannot be undone. */}
             <Button

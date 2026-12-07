@@ -203,6 +203,26 @@ export function settingMatchesQuery(key: SettingKey, query: string): boolean {
 // Layout blocks: plan matrix, rate-limit pairs, single fields
 // ---------------------------------------------------------------------
 
+/** Help up to this long prints under the label; longer help sits behind an InfoHint. */
+export const SETTING_HELP_INLINE_MAX = 110;
+export type HelpPlacement = "inline" | "hint";
+
+/**
+ * Where a row's help goes. Operations holds the incident switches, whose help
+ * an operator reads mid-incident, and a switch's help says what turning it off
+ * does (the same consequence `isDestructiveToggle` confirms), so both stay
+ * printed at any length. Everything else describes what a number or string
+ * means, and a reader who skips it can still set the value.
+ */
+export function settingHelpPlacement(def: {
+  group: string;
+  type: string;
+  help: string;
+}): HelpPlacement {
+  if (def.group === "Operations" || def.type === "bool") return "inline";
+  return def.help.length <= SETTING_HELP_INLINE_MAX ? "inline" : "hint";
+}
+
 /** Registry key token for each plan, in the order plans are sold. */
 export const PLAN_KEY_TOKENS = [
   "FREE",
