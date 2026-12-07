@@ -53,6 +53,11 @@ const SEARCH_TOP_TEXT_CHARS = 3_500;
 const SEARCH_TOTAL_CHARS = 5_500;
 const MIN_TOP_TEXT_CHARS = 400;
 const RELEASE_PART_CHARS = 4_000;
+/** The highest part either reader accepts. It only bounds the input: the
+ *  4.0.0 release runs to about 80 parts of release notes and the
+ *  Configuration page to over 20, and a lower cap made their ends
+ *  unreachable. */
+const MAX_PART = 200;
 
 /** Heading lines and blank lines carry no information a snippet needs. */
 function snippetOf(text: string): string {
@@ -340,7 +345,7 @@ export function buildKnowledgeTools() {
         "Open a page or section found by search_knowledge, using its ref exactly as given. A page ref such as docs/Self-Hosting returns the whole page in parts; pass part to continue.",
       inputSchema: z.object({
         ref: z.string().trim().min(1).max(200),
-        part: z.coerce.number().int().min(1).max(20).optional(),
+        part: z.coerce.number().int().min(1).max(MAX_PART).optional(),
       }),
       execute: async ({ ref, part }) => readKnowledge(ref, part),
     }),
@@ -368,7 +373,7 @@ export function buildKnowledgeTools() {
         "Release notes from the changelog. With no version: the latest published release. With a version such as 4.0.0 or 3.9: that release; pass part to continue a long one. Says when a release is not published yet.",
       inputSchema: z.object({
         version: z.string().trim().max(20).optional(),
-        part: z.coerce.number().int().min(1).max(60).optional(),
+        part: z.coerce.number().int().min(1).max(MAX_PART).optional(),
       }),
       execute: async ({ version, part }) => getReleaseNotes(version, part),
     }),

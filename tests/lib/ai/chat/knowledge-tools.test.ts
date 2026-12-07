@@ -332,6 +332,27 @@ describe("the knowledge tools as the model sees them", () => {
     expect(schema.safeParse({ query: "x", source: "docs" }).success).toBe(true);
   });
 
+  it("accepts the last part of the longest release and the longest docs page", () => {
+    const { read_knowledge, get_release_notes } = tools.buildKnowledgeTools();
+    const release = tools.getReleaseNotes("4.0.0");
+    const page = tools.readKnowledge("docs/Configuration");
+    if (!release.found || !page.found) throw new Error("not found");
+    expect(release.parts).toBeGreaterThan(60);
+    expect(page.parts).toBeGreaterThan(20);
+    expect(
+      (get_release_notes.inputSchema as import("zod").ZodType).safeParse({
+        version: "4.0.0",
+        part: release.parts,
+      }).success,
+    ).toBe(true);
+    expect(
+      (read_knowledge.inputSchema as import("zod").ZodType).safeParse({
+        ref: "docs/Configuration",
+        part: page.parts,
+      }).success,
+    ).toBe(true);
+  });
+
   it("trims strings and coerces numbers a small model sent as text", () => {
     const { get_release_notes, find_checks, read_knowledge } =
       tools.buildKnowledgeTools();
