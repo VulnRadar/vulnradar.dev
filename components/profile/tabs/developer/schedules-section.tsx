@@ -6,6 +6,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import { InfoHint } from "@/components/shared/info-hint";
 import { InlineAlert } from "@/components/shared/inline-alert";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -573,13 +574,26 @@ export function SchedulesSection({
   return (
     <section className="flex flex-col gap-4">
       <div className="min-w-0">
-        <h2 className="text-base font-semibold tracking-tight text-foreground">
-          Recurring scans
-        </h2>
+        <div className="flex items-center gap-2">
+          <h2 className="text-base font-semibold tracking-tight text-foreground">
+            Recurring scans
+          </h2>
+          <InfoHint label="About recurring scans">
+            <span className="block">
+              Scheduled scans run automatically at the configured frequency.
+              Results are saved to your scan history and any active webhooks
+              will be notified.
+            </span>
+            {teams.assignable.length > 0 && (
+              <span className="mt-2 block">
+                Share one with a team and every co-member can see it and pause
+                it.
+              </span>
+            )}
+          </InfoHint>
+        </div>
         <p className="text-sm text-muted-foreground mt-0.5">
           Re-scan a URL on a schedule and get told when something regresses.
-          {teams.assignable.length > 0 &&
-            " Share one with a team and every co-member can see it and pause it."}
         </p>
       </div>
       <Card className="border-border/50 bg-card/50">
@@ -873,14 +887,6 @@ export function SchedulesSection({
               })}
             </div>
           )}
-
-          <div className="rounded-lg bg-muted/50 border border-border p-3">
-            <p className="text-xs text-muted-foreground leading-relaxed">
-              Scheduled scans run automatically at the configured frequency.
-              Results are saved to your scan history and any active webhooks
-              will be notified.
-            </p>
-          </div>
         </CardContent>
       </Card>
 

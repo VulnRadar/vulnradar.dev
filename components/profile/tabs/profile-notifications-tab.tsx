@@ -36,6 +36,7 @@ import {
   type NotificationColumn,
 } from "@/lib/notifications/columns";
 import { useClientConfig } from "@/lib/hooks/use-client-config";
+import { InfoHint } from "@/components/shared/info-hint";
 
 // Which columns the server refuses to turn off (ALWAYS_ON_COLUMNS), and what an
 // account that never chose gets (DEFAULT_PREFERENCES), come from
@@ -387,9 +388,13 @@ export function ProfileNotificationsTab({
                       <p className="text-sm font-medium text-foreground">
                         {PREFERENCE_COPY.email_posture_digest.label}
                       </p>
+                      <InfoHint label="About the posture digest">
+                        New critical and high findings, and whether your open
+                        count is going up or down.
+                      </InfoHint>
                     </div>
                     <p className="text-xs text-muted-foreground mt-1">
-                      {PREFERENCE_COPY.email_posture_digest.description}{" "}
+                      A periodic summary across every site you have scanned.{" "}
                       {digestEmailEnabled === null
                         ? "We could not check whether you are subscribed to it, so no switch is shown. Reload the page to check again."
                         : "Off by default."}

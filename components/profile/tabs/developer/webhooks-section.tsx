@@ -32,6 +32,7 @@ import {
   useCopyFeedback,
   CopiedAnnouncement,
 } from "@/components/shared/copy-feedback";
+import { InfoHint } from "@/components/shared/info-hint";
 import { InlineAlert } from "@/components/shared/inline-alert";
 import { EditDialog } from "@/components/shared/edit-dialog";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -270,15 +271,25 @@ export function WebhooksSection({
   return (
     <section className="flex flex-col gap-4">
       <div className="min-w-0">
-        <h2 className="text-base font-semibold tracking-tight text-foreground">
-          Where results get posted
-        </h2>
+        <div className="flex items-center gap-2">
+          <h2 className="text-base font-semibold tracking-tight text-foreground">
+            Where results get posted
+          </h2>
+          <InfoHint label="About webhooks">
+            <span className="block">
+              Every delivery is signed so you can verify it actually came from
+              us.
+            </span>
+            {teams.assignable.length > 0 && (
+              <span className="mt-2 block">
+                Hand one to a team and it fires on their scans too.
+              </span>
+            )}
+          </InfoHint>
+        </div>
         <p className="text-sm text-muted-foreground mt-0.5">
           Send finished scans to Discord, Slack, or any endpoint that accepts
-          JSON. Every delivery is signed so you can verify it actually came from
-          us.
-          {teams.assignable.length > 0 &&
-            " Hand one to a team and it fires on their scans too."}
+          JSON.
         </p>
       </div>
 

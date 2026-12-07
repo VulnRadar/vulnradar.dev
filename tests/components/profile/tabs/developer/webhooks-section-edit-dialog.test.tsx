@@ -38,6 +38,12 @@ vi.mock("react", async (importOriginal) => {
   };
 });
 
+// The hint keeps its own useState, and it renders after the section's, so
+// without this stub "the section's last useState" below would be the hint's.
+vi.mock("@/components/shared/info-hint", () => ({
+  InfoHint: () => null,
+}));
+
 vi.mock("@/components/ui/dialog", () => {
   const Pass = ({ children }: { children?: ReactNode }) => <>{children}</>;
   return {

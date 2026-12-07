@@ -242,7 +242,6 @@ const HAND_ROLLED: string[] = ["components/scanner/scan-summary.tsx"];
 const HOVER_ONLY_TITLE: string[] = [
   "components/assets/asset-row.tsx::Latest scan is private -- view",
   "components/history/scan-tags.tsx::Detected automatically from th",
-  "components/profile/tabs/developer/api-keys-section.tsx::Created before scopes existed,",
   "components/profile/tabs/developer/webhooks-section.tsx::The full address is visible to",
   "components/shares/shares-row.tsx::Listed in the public /public-s",
 ];

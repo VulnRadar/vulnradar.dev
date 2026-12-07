@@ -35,6 +35,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { InfoHint } from "@/components/shared/info-hint";
 import { InlineAlert } from "@/components/shared/inline-alert";
 import { EmailStepUp, stepUpCanSave } from "@/components/shared/email-step-up";
 import { useClientConfig } from "@/lib/hooks/use-client-config";
@@ -542,6 +543,13 @@ function GithubRepoAccessSection({
           aria-hidden="true"
         />
         <h3 className="text-sm font-semibold text-foreground">Repo scanning</h3>
+        {!connected && (
+          <InfoHint label="About repo access" size="lg">
+            Works on any repo, not just web apps: bots, games, CLIs, libraries.
+            Finds hardcoded secrets, SQL and command injection, and other
+            code-level issues an AI review can catch.
+          </InfoHint>
+        )}
         {connected && (
           <Badge
             variant="secondary"
@@ -586,9 +594,7 @@ function GithubRepoAccessSection({
       ) : (
         <div className="space-y-2.5">
           <p className="text-xs text-muted-foreground leading-relaxed">
-            Works on any repo, not just web apps: bots, games, CLIs, libraries.
-            Finds hardcoded secrets, SQL/command injection, and other code-level
-            issues an AI review can catch. This is separate from signing in
+            Needs access to your repo source. This is separate from signing in
             above. GitHub only grants read and write access together for private
             repos. Scans only read; the one write is an issue you ask it to
             file.
@@ -943,13 +949,17 @@ export function ProfileSocialTab({
                 {/* Not connected: left-aligned layout, no icon grid */}
                 <div className="space-y-3">
                   <div>
-                    <h3 className="text-sm font-semibold text-foreground">
-                      Link your Discord account
-                    </h3>
+                    <div className="flex items-center gap-2">
+                      <h3 className="text-sm font-semibold text-foreground">
+                        Link your Discord account
+                      </h3>
+                      <InfoHint label="About linking Discord">
+                        If you join our server you get verified automatically.
+                        Your Discord avatar can replace your profile picture.
+                      </InfoHint>
+                    </div>
                     <p className="text-sm text-muted-foreground mt-1 leading-relaxed">
-                      Sign in with Discord instead of typing a password. If you
-                      join our server you get verified automatically. Your
-                      Discord avatar can replace your profile picture.
+                      Sign in with Discord instead of typing a password.
                     </p>
                   </div>
                   <Button

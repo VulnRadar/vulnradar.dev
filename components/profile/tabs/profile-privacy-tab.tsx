@@ -12,6 +12,7 @@ import { formatDate } from "@/lib/ui/format-date";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { EmailStepUp, stepUpCanSave } from "@/components/shared/email-step-up";
 import { useClientConfig } from "@/lib/hooks/use-client-config";
+import { InfoHint } from "@/components/shared/info-hint";
 import { InlineAlert } from "@/components/shared/inline-alert";
 import { networkFailure, serverFailure } from "@/lib/ui/failure-copy";
 import { pluralize } from "@/lib/ui/plural";
@@ -440,15 +441,24 @@ export function ProfilePrivacyTab({
         <div className="rounded-xl border border-border/50 bg-card/50 divide-y divide-border/50">
           <div className="flex items-center justify-between gap-4 p-4 sm:p-5">
             <div className="min-w-0">
-              <p className="text-sm font-medium text-foreground">
-                Scans are public by default
-              </p>
+              <div className="flex items-center gap-2">
+                <p className="text-sm font-medium text-foreground">
+                  Scans are public by default
+                </p>
+                {scansPrivateByDefault !== null && (
+                  <InfoHint label="About public scans by default">
+                    {scansPrivateByDefault
+                      ? 'You can still make a single scan public from that scan\'s menu, or by checking "public" before you run it.'
+                      : "Turn this off to keep new scans private unless you say otherwise per scan."}
+                  </InfoHint>
+                )}
+              </div>
               <p className="text-xs text-muted-foreground mt-1 leading-relaxed max-w-md">
                 {scansPrivateByDefault === null
                   ? "We could not load this setting, so it is not shown. Guessing it either way would tell you the opposite of what your account actually does with a new scan. Reload the page to try again."
                   : scansPrivateByDefault
-                    ? 'New scans skip the public page at /host/<hostname>. You can still make a single scan public from that scan\'s menu, or by checking "public" before you run it.'
-                    : "New scans you start publish to the public page at /host/<hostname> as soon as they finish, and anyone can read their findings there without signing in. Turn this off to keep new scans private unless you say otherwise per scan."}
+                    ? "New scans skip the public page at /host/<hostname>."
+                    : "New scans you start publish to the public page at /host/<hostname> as soon as they finish, and anyone can read their findings there without signing in."}
               </p>
               <p className="text-xs text-muted-foreground mt-1 leading-relaxed max-w-md">
                 Scans from the browser extension and scheduled scans stay
@@ -474,15 +484,24 @@ export function ProfilePrivacyTab({
           </div>
           <div className="flex items-center justify-between gap-4 p-4 sm:p-5">
             <div className="min-w-0">
-              <p className="text-sm font-medium text-foreground">
-                List new shares in the Public Scans directory
-              </p>
+              <div className="flex items-center gap-2">
+                <p className="text-sm font-medium text-foreground">
+                  List new shares in the Public Scans directory
+                </p>
+                {sharePubliclyListedByDefault !== null && (
+                  <InfoHint label="About listing new shares">
+                    {sharePubliclyListedByDefault
+                      ? 'Unlist any single share from the "Shared" page without changing this default.'
+                      : "The link itself still works for anyone you send it to."}
+                  </InfoHint>
+                )}
+              </div>
               <p className="text-xs text-muted-foreground mt-1 leading-relaxed max-w-md">
                 {sharePubliclyListedByDefault === null
                   ? "We could not load this setting, so it is not shown. Guessing it either way would tell you the opposite of what your account actually does with a new share link. Reload the page to try again."
                   : sharePubliclyListedByDefault
-                    ? 'A new share link is listed at /public-scans, which anyone can browse, as soon as you create it. Unlist any single share from the "Shared" page without changing this default.'
-                    : 'New share links stay off the public directory until you list them one at a time from the "Shared" page. The link itself still works for anyone you send it to.'}
+                    ? "A new share link is listed at /public-scans, which anyone can browse, as soon as you create it."
+                    : 'New share links stay off the public directory until you list them one at a time from the "Shared" page.'}
               </p>
             </div>
             {sharePubliclyListedByDefault === null ? (

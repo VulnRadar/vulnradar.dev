@@ -96,6 +96,19 @@ describe("the Language section", () => {
     expect(html).not.toContain(language("en").appliesEverywhere);
   });
 
+  it("names the Language hint in German", () => {
+    const html = render("de");
+    const common = CATALOG.de.common as Record<string, string>;
+    const name = common.aboutLabel.replace("{topic}", language("de").hintTopic);
+    expect(name).toBe("Über die Kontosprache");
+    expect(html).toContain(`aria-label="${name}"`);
+    expect(html).not.toContain('aria-label="About the account language"');
+  });
+
+  it("names the Language hint in English for an English reader", () => {
+    expect(render("en")).toContain('aria-label="About the account language"');
+  });
+
   it("keeps the English heading for an English reader", () => {
     expect(render("en")).toMatch(/<h2[^>]*>Language<\/h2>/);
   });

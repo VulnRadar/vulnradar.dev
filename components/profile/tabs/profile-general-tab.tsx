@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useRef } from "react";
+import { InfoHint } from "@/components/shared/info-hint";
 import { LanguageSelect } from "@/components/shared/language-select";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -379,6 +380,7 @@ export function ProfileGeneralTab({
 }: ProfileGeneralTabProps) {
   const router = useRouter();
   const t = useTranslations("language");
+  const tCommon = useTranslations("common");
   const { confirm, confirmDialog } = useConfirm();
   const [editingDetails, setEditingDetails] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
@@ -653,21 +655,21 @@ export function ProfileGeneralTab({
       {/* Language */}
       <section>
         <div className="mb-4">
-          <h2 className="text-base font-semibold tracking-tight text-foreground">
-            {t("label")}
-          </h2>
+          <div className="flex items-center gap-2">
+            <h2 className="text-base font-semibold tracking-tight text-foreground">
+              {t("label")}
+            </h2>
+            <InfoHint label={tCommon("aboutLabel", { topic: t("hintTopic") })}>
+              {t("appliesEverywhere")}
+            </InfoHint>
+          </div>
           <p className="text-sm text-muted-foreground mt-0.5">
             {t("description")}
           </p>
         </div>
         <Card className="rounded-xl border-border bg-card">
           <CardContent className="pt-6 flex flex-col gap-4">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-sm text-muted-foreground">
-                {t("appliesEverywhere")}
-              </p>
-              <LanguageSelect className="shrink-0" />
-            </div>
+            <LanguageSelect className="shrink-0" />
             {/* Translation is a thing readers are better at than we are, and
                 the files are in the open repo, so the ask belongs where
                 somebody has just noticed the problem. */}
@@ -701,23 +703,25 @@ export function ProfileGeneralTab({
       {/* Product tour */}
       <section>
         <div className="mb-4">
-          <h2 className="text-base font-semibold tracking-tight text-foreground">
-            Product tour
-          </h2>
+          <div className="flex items-center gap-2">
+            <h2 className="text-base font-semibold tracking-tight text-foreground">
+              Product tour
+            </h2>
+            {/* No step count. This said "the eight-step tour" long after the
+                tour stopped being eight slides of prose, which is what a
+                number typed into copy about something that grows does. */}
+            <InfoHint label="About the product tour">
+              Restarts the walkthrough from the beginning on your dashboard. It
+              highlights real controls and waits for you, and you can end it
+              from any step.
+            </InfoHint>
+          </div>
           <p className="text-sm text-muted-foreground mt-0.5">
             The guided walkthrough new accounts see on their first visit
           </p>
         </div>
         <Card className="rounded-xl border-border bg-card">
-          <CardContent className="pt-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            {/* No step count. This said "the eight-step tour" long after the
-                tour stopped being eight slides of prose, which is what a
-                number typed into copy about something that grows does. */}
-            <p className="text-sm text-muted-foreground">
-              Restarts the walkthrough from the beginning on your dashboard. It
-              highlights real controls and waits for you, and you can end it
-              from any step.
-            </p>
+          <CardContent className="pt-6">
             <Button
               variant="outline"
               size="sm"

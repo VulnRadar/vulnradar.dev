@@ -1,3 +1,4 @@
 {
-  "retry": "Tentar de novo"
+  "retry": "Tentar de novo",
+  "aboutLabel": "Sobre {topic}"
 }

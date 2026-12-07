@@ -33,6 +33,7 @@ import type { ApiKey } from "@/components/profile/types";
 import type { ConfirmAction } from "./types";
 import { LeadingIcon } from "@/components/shared/leading-icon";
 import { CopiedAnnouncement } from "@/components/shared/copy-feedback";
+import { InfoHint } from "@/components/shared/info-hint";
 import { InlineAlert } from "@/components/shared/inline-alert";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -247,11 +248,13 @@ function ScopePills({ scopes }: { scopes: string[] | null | undefined }) {
   return (
     <div className="flex flex-wrap gap-1">
       {isLegacy ? (
-        <span
-          className="rounded-full border border-border bg-muted/50 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground"
-          title="Created before scopes existed, keeps its original full access."
-        >
-          All scopes (legacy key)
+        <span className="inline-flex items-center gap-1">
+          <span className="rounded-full border border-border bg-muted/50 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+            All scopes (legacy key)
+          </span>
+          <InfoHint label="About legacy keys" size="sm">
+            Created before scopes existed, keeps its original full access.
+          </InfoHint>
         </span>
       ) : (
         resolved.map((scope) => (
