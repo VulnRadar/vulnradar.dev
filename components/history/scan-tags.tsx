@@ -8,6 +8,7 @@ import { CONFIG_MAX_TAG_LENGTH } from "@/lib/config/config-values";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { EditDialog } from "@/components/shared/edit-dialog";
+import { InfoHint } from "@/components/shared/info-hint";
 import type { ScanTag, TagMutationResult } from "./history-types";
 
 /**
@@ -121,6 +122,7 @@ export function ScanTags({
   const [adding, setAdding] = useState(false);
   const [removeError, setRemoveError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const hasAutoTag = tags.some((t) => t.source === "auto");
 
   async function removeTag(tag: string) {
     if (pending) return;
@@ -143,10 +145,11 @@ export function ScanTags({
         t.source === "auto" ? (
           <span
             key={`auto-${t.tag}`}
-            title="Detected automatically from this scan's findings"
             className="inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded-md bg-muted text-foreground/80 border border-border/60"
           >
             <Sparkles className="h-2.5 w-2.5 text-primary" aria-hidden />
+            {/* The sparkle is the only sighted cue that a tag is automatic. */}
+            <span className="sr-only">Automatic tag: </span>
             {t.tag}
             {/* after:-inset-2 widens the hit area without growing the box.
                 The visible control is a 10px X with no padding, so the
@@ -188,6 +191,19 @@ export function ScanTags({
             )}
           </span>
         ),
+      )}
+
+      {hasAutoTag && (
+        <InfoHint
+          label="About automatic tags"
+          size="sm"
+          className="relative z-10 -my-1"
+        >
+          Tags with a sparkle were added automatically from this scan&apos;s
+          findings.
+          {!readOnly &&
+            " Dismiss one with its X if it is wrong for this scan, and the rule that added it gets flagged."}
+        </InfoHint>
       )}
 
       {!readOnly && (

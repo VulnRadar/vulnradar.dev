@@ -23,6 +23,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/ui/utils";
+import { InfoHint } from "@/components/shared/info-hint";
 import {
   CopiedAnnouncement,
   useCopyFeedback,
@@ -68,18 +69,28 @@ export function SharesRow({
           <p className="truncate font-mono text-sm font-medium text-foreground">
             {share.url}
           </p>
-          <p className="flex items-center gap-1.5 truncate font-mono text-xs text-muted-foreground">
+          {/* A div, not a p with truncate: the hint is a button, and a
+              clipped box would cut its focus ring. Nothing in it is long. */}
+          <div className="flex items-center gap-1.5 font-mono text-xs text-muted-foreground">
             <span className="sm:hidden">{share.token.slice(0, 14)}...</span>
             {share.publiclyListed && (
-              <span
-                className="inline-flex items-center gap-1 font-sans normal-case text-[10px] text-primary"
-                title="Listed in the public /public-scans directory"
-              >
-                <Globe aria-hidden className="h-2.5 w-2.5" />
-                Public
-              </span>
+              <>
+                <span className="inline-flex items-center gap-1 font-sans normal-case text-[10px] text-primary">
+                  <Globe aria-hidden className="h-2.5 w-2.5" />
+                  Public
+                </span>
+                <InfoHint
+                  label="About public listing"
+                  size="sm"
+                  className="-my-1"
+                >
+                  Listed in the public scans directory, so anyone can find this
+                  report without the link. Unlist it from the row menu to take
+                  it out.
+                </InfoHint>
+              </>
             )}
-          </p>
+          </div>
         </div>
       </div>
 

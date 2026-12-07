@@ -65,12 +65,12 @@ export function AssetRowItem({
             {asset.scanCount} {asset.scanCount === 1 ? "scan" : "scans"}
           </span>
           {!asset.isPublic && (
-            <span
-              className="inline-flex items-center gap-0.5"
-              title="Latest scan is private -- view it from History instead of this host's public page."
-            >
+            <span className="inline-flex items-center gap-0.5">
               <Lock aria-hidden className="h-2.5 w-2.5" />
-              private
+              {/* The row is one link, so this cannot be a hint button. On My
+                  scans the link goes to History, because a private scan has
+                  no public host page to open. */}
+              {owned ? "private, opens History" : "private"}
             </span>
           )}
           {owned && asset.isPublic && (
