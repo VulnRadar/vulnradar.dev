@@ -65,6 +65,7 @@ import {
   reversedCreditKinds,
   type CreditKind,
 } from "@/lib/billing/credit-reversal-ledger";
+import { recordBillingEvent } from "@/lib/billing/billing-ledger";
 import pool from "@/lib/database/db";
 import Stripe from "stripe";
 import { sendAdminAlert } from "@/lib/admin/alert-webhook";
@@ -1074,12 +1075,14 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
           }
 
           // Try to record in billing history (optional - don't fail if table doesn't exist)
+          let historyRows: { user_id: number }[] | null = null;
           try {
-            await pool.query(
+            const history = await pool.query<{ user_id: number }>(
               `INSERT INTO billing_history 
                 (user_id, stripe_invoice_id, stripe_payment_intent_id, amount_cents, currency, status, description, invoice_pdf_url)
               SELECT id, $1, $2, $3, $4, $5, $6, $7
-              FROM users WHERE stripe_customer_id = $8`,
+              FROM users WHERE stripe_customer_id = $8
+              RETURNING user_id`,
               [
                 invoice.id,
                 invoicePaymentIntentId(invoice),
@@ -1092,6 +1095,7 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
                 customerId,
               ],
             );
+            historyRows = history.rows ?? [];
           } catch (historyErr) {
             // 42P01 = undefined_table (self-hosted install on a schema
             // predating this table) -- expected, not worth alarming on.
@@ -1116,6 +1120,25 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
               );
             }
           }
+
+          // The ledger copy is what outlives the account, so a payment made
+          // after the last boot's backfill is not lost when the account is
+          // deleted. No account for the customer means nobody was receipted.
+          await recordBillingEvent({
+            stripeEventId: event.id,
+            occurredAt: new Date(event.created * 1000),
+            kind:
+              historyRows && historyRows.length === 0
+                ? "unmatched_payment"
+                : "payment_succeeded",
+            userId: historyRows?.[0]?.user_id ?? null,
+            stripeCustomerId: customerId,
+            stripeSubscriptionId: paidSubscriptionId,
+            stripeInvoiceId: invoice.id,
+            stripePaymentIntentId: invoicePaymentIntentId(invoice),
+            amountCents: invoice.amount_paid,
+            currency: invoice.currency,
+          });
 
           console.log(`[Stripe] Payment succeeded for customer ${customerId}`);
 
@@ -1306,6 +1329,20 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
             );
             break;
           }
+          await recordBillingEvent({
+            stripeEventId: event.id,
+            occurredAt: new Date(event.created * 1000),
+            kind: "credit_purchase",
+            userId: purchase.userId,
+            stripeCustomerId:
+              typeof paymentIntent.customer === "string"
+                ? paymentIntent.customer
+                : (paymentIntent.customer?.id ?? null),
+            stripePaymentIntentId: paymentIntent.id,
+            amountCents: paymentIntent.amount_received,
+            currency: paymentIntent.currency,
+            detail: { credit: purchase.kind },
+          });
         }
 
         // Every PaymentIntent Stripe has ever created fires this event,

@@ -39,6 +39,13 @@ vi.mock("@/lib/database/db", () => ({
   },
 }));
 
+// The ledger writes its own row and never throws (tests/lib/billing/billing-ledger.test.ts);
+// here it is only checked for what the route hands it.
+const mockRecordBillingEvent = vi.fn(async (_event: unknown) => true);
+vi.mock("@/lib/billing/billing-ledger", () => ({
+  recordBillingEvent: (event: unknown) => mockRecordBillingEvent(event),
+}));
+
 // The route reads the plan through lib/billing/stripe-catalog, which carries
 // Next's `server-only` marker. Under plain Node that package throws on load.
 vi.mock("server-only", () => ({}));
@@ -222,6 +229,7 @@ function resourceMissing(message: string) {
 
 beforeEach(() => {
   mockQuery.mockReset();
+  mockRecordBillingEvent.mockClear();
   liveSubscriptions.clear();
   mockSubRetrieve.mockReset();
   mockSubRetrieve.mockImplementation(async (id: string) => {
@@ -608,6 +616,14 @@ describe("POST /api/v3/webhooks/stripe: payment_intent.succeeded (AI credit purc
     const [creditSql, creditParams] = creditCalls[0];
     expect(creditSql).toContain("ai_credit_balance = ai_credit_balance +");
     expect(creditParams).toEqual(["pi_1", 42, 1_000_000]);
+    expect(mockRecordBillingEvent.mock.calls[0][0]).toMatchObject({
+      stripeEventId: "evt_pi_1",
+      kind: "credit_purchase",
+      userId: 42,
+      stripePaymentIntentId: "pi_1",
+      amountCents: 1000,
+      detail: { credit: "ai" },
+    });
   });
 
   it("does not double-credit when the ai_credit_purchases guard already has this payment intent recorded (e.g. confirmAiCreditPurchase already applied it)", async () => {
@@ -1550,7 +1566,7 @@ describe("POST /api/v3/webhooks/stripe: invoice events", () => {
   it("invoice.payment_succeeded marks the subscription active and records billing history", async () => {
     withIdempotency("evt_invoice_1");
     mockQuery.mockResolvedValueOnce({ rows: [] }); // UPDATE subscription_status
-    mockQuery.mockResolvedValueOnce({ rows: [] }); // INSERT billing_history
+    mockQuery.mockResolvedValueOnce({ rows: [{ user_id: 7 }] }); // INSERT billing_history
     mockQuery.mockResolvedValueOnce({ rows: [] }); // recipient lookup (best-effort receipt email)
 
     const res = await POST(
@@ -1611,6 +1627,50 @@ describe("POST /api/v3/webhooks/stripe: invoice events", () => {
       "https://stripe.example/invoice.pdf",
       "cus_2",
     ]);
+    // The anonymised copy that outlives the account, with no name or email.
+    expect(mockRecordBillingEvent).toHaveBeenCalledTimes(1);
+    expect(mockRecordBillingEvent.mock.calls[0][0]).toEqual({
+      stripeEventId: "evt_invoice_1",
+      occurredAt: expect.any(Date),
+      kind: "payment_succeeded",
+      userId: 7,
+      stripeCustomerId: "cus_2",
+      stripeSubscriptionId: "sub_2",
+      stripeInvoiceId: "in_1",
+      stripePaymentIntentId: "pi_1",
+      amountCents: 500,
+      currency: "usd",
+    });
+  });
+
+  it("invoice.payment_succeeded for a customer with no account records an unmatched payment", async () => {
+    withIdempotency("evt_invoice_unmatched");
+    mockQuery.mockResolvedValueOnce({ rows: [] }); // INSERT billing_history: no user row
+    mockQuery.mockResolvedValueOnce({ rows: [] }); // recipient lookup
+
+    const res = await POST(
+      signedRequest(
+        JSON.stringify({
+          id: "evt_invoice_unmatched",
+          type: "invoice.payment_succeeded",
+          data: {
+            object: {
+              id: "in_orphan",
+              customer: "cus_gone",
+              amount_paid: 900,
+              currency: "usd",
+            },
+          },
+        }),
+      ),
+    );
+    expect(res.status).toBe(200);
+    expect(mockRecordBillingEvent.mock.calls[0][0]).toMatchObject({
+      kind: "unmatched_payment",
+      userId: null,
+      stripeInvoiceId: "in_orphan",
+      amountCents: 900,
+    });
   });
 
   it("invoice.payment_succeeded still returns 200 when billing_history's table is missing (42P01), and logs it as expected via console.log, not console.error", async () => {
