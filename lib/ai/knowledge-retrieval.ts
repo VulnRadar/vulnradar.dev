@@ -92,6 +92,11 @@ export const READ_PART_CHARS = 6_000;
  * they win by volume ("how do I self host" used to put two release notes
  * ahead of the Self-Hosting page). A prior corrects for that after scoring,
  * and is lifted when the question is plainly about that source.
+ *
+ * Only when more than one source is searched. A search restricted to one
+ * source has nothing to rebalance, and since MIN_SCORE is applied after the
+ * prior, a prior there only raised the cutoff: a changelog-only search for
+ * "webhooks" returned 2 releases instead of 6.
  */
 const RELEASE_INTENT =
   /\b(?:releases?|released|versions?|changelog|changed?|new|latest|added|when|v?\d+\.\d+(?:\.\d+)?)\b/i;
@@ -261,12 +266,16 @@ export function retrieveKnowledge(
     }
   }
 
+  const weighSources = options.sources?.length !== 1;
   const ranked = [...scores.entries()]
     .map(
       ([idx, score]) =>
         [
           idx,
-          score * sourcePrior(index.files[index.sections[idx][0]].cmd, query),
+          weighSources
+            ? score *
+              sourcePrior(index.files[index.sections[idx][0]].cmd, query)
+            : score,
         ] as const,
     )
     .filter(

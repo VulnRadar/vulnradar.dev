@@ -133,15 +133,37 @@ describe("source priors", () => {
       ).toBe(true);
   });
 
-  it("weighs the changelog down by the same factor with and without a release word", () => {
-    const withWord = retrieveKnowledge("webhook retries changelog", {
+  it("leaves a search of the changelog alone, so the prior cannot raise its cutoff", () => {
+    const wide = { maxChars: 1_000_000, maxSections: 50 };
+    const show = (hits: { ref: string; score: number }[]) =>
+      hits.map((h) => [h.ref, h.score]);
+    for (const q of ["webhooks", "rate limits", "webhook signature"]) {
+      const alone = retrieveKnowledge(q, { ...wide, sources: ["changelog"] });
+      // "when" is a stopword, so it adds nothing to a score, but it reads as
+      // a release question: beside another source the changelog keeps its
+      // unweighted score. A changelog-only search must return exactly that.
+      const unweighted = retrieveKnowledge(`${q} when`, {
+        ...wide,
+        sources: ["changelog", "legal"],
+      }).filter((h) => h.cmd === "changelog");
+      expect(alone.length, q).toBeGreaterThan(2);
+      expect(show(alone), q).toEqual(show(unweighted));
+    }
+  });
+
+  it("still weighs the changelog down when it is searched beside another source", () => {
+    const both = retrieveKnowledge("webhooks", {
+      sources: ["changelog", "docs"],
+      maxChars: 1_000_000,
+      maxSections: 50,
+    }).filter((h) => h.cmd === "changelog");
+    const alone = retrieveKnowledge("webhooks", {
       sources: ["changelog"],
-    })[0];
-    const without = retrieveKnowledge("webhook retries", {
-      sources: ["changelog"],
-    })[0];
-    expect(withWord).toBeDefined();
-    if (without) expect(without.score).toBeLessThan(withWord.score);
+      maxChars: 1_000_000,
+      maxSections: 50,
+    });
+    expect(both.length).toBeLessThan(alone.length);
+    expect(both[0].score).toBeCloseTo(alone[0].score * 0.35);
   });
 });
 
