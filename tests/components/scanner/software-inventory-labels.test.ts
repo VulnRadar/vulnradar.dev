@@ -36,22 +36,10 @@ const TABLES: readonly Fingerprint[] = [
   ...SERVER_FINGERPRINTS,
 ];
 
-// The legacy detector in software-inventory.ts still names some products
-// (Vercel Analytics, Hugo, ...) that the tables do not carry yet. Every quoted
-// string in it is a candidate; a BRANDS key must still be one of them.
-const legacy = new Set(
-  [
-    ...readFileSync("lib/scanner/software-inventory.ts", "utf8").matchAll(
-      /"([^"\n]+)"/g,
-    ),
-  ].map((m) => m[1]),
-);
-
 const canonical = new Set<string>([
   ...TABLES.map((f) => f.name),
   ...TABLES.flatMap((f) => (f.implies ?? []).map((i) => i.name)),
   ...LIBRARY_FINGERPRINTS.map((l) => l.name),
-  ...legacy,
 ]);
 
 describe("software inventory panel labels", () => {

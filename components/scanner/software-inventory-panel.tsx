@@ -133,7 +133,7 @@ export function SoftwareInventoryPanel({
  * with a "likely" tag; 90 and above are shown plain. These are the engine's
  * DISPLAY_FLOOR and CERTAIN_CONFIDENCE, copied rather than imported so the
  * engine does not ride into the client bundle; the label test pins them equal.
- * Entries from the legacy detector carry no confidence and are never "likely".
+ * Stored rows from before the engine carry no confidence and are never "likely".
  */
 export const LIKELY_MIN = 60;
 export const LIKELY_BELOW = 90;
