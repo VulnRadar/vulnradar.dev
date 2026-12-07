@@ -37,6 +37,7 @@ import { computeCvssBaseScore, type CvssMetrics } from "../cvss";
 import { generateId } from "../_helpers";
 import { queryOsv, type OsvVuln } from "../osv-lookup";
 import { readBoundedBody } from "../read-bounded-body";
+import { evidenceSource } from "./source-label";
 import { isPrivateHostname } from "../safe-fetch";
 import type { Category, Severity, Vulnerability } from "../types";
 import { SCANNER_UA_PRODUCT } from "../user-agent";
@@ -468,9 +469,9 @@ const CATEGORY_LABEL: Record<SoftwareCategory, string> = {
   application: "web application",
 };
 
-/** The strongest evidence label, which says where the version was read from. */
+/** Where the version was read from, in the panel's wording. */
 function detectedVia(entry: InventoryEntry): string {
-  return entry.evidence[0] ?? "page markup";
+  return evidenceSource(entry.evidence);
 }
 
 function buildSoftwareFinding(

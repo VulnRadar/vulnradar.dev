@@ -11,6 +11,7 @@ export {
 } from "./correlate";
 export { CATEGORY_PRIORITY, CERTAIN_CONFIDENCE } from "./engine";
 export { normalizeVersion } from "./version";
+export { evidenceSource } from "./source-label";
 export type { Detection, SoftwareCategory, VersionKind } from "./types";
 
 /** The software one response shows, read against every fingerprint table. Never throws. */

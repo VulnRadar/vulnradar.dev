@@ -21,6 +21,7 @@ import {
   CERTAIN_CONFIDENCE,
   correlateDetections,
   detectSoftware,
+  evidenceSource,
   normalizeVersion,
   __resetCorrelationCacheForTests,
   type CveStatus,
@@ -91,32 +92,8 @@ export interface SoftwareInventoryResult {
 
 // ── Detections as inventory items ───────────────────────────────────────────
 
-/** Headers whose usual spelling is not plain title case. */
-const HEADER_SPELLING: Readonly<Record<string, string>> = {
-  "x-aspnet-version": "X-AspNet-Version",
-  "x-aspnetmvc-version": "X-AspNetMvc-Version",
-  "x-wp-total": "X-WP-Total",
-};
-
-function headerTitle(name: string): string {
-  if (HEADER_SPELLING[name]) return HEADER_SPELLING[name];
-  return name
-    .split("-")
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join("-");
-}
-
-/** The strongest evidence label in the wording stored rows already use. */
-function sourceOf(evidence: readonly string[]): string {
-  const top = evidence[0] ?? "";
-  if (top.startsWith("header ")) return `${headerTitle(top.slice(7))} header`;
-  if (top.startsWith("cookie ")) return "Set-Cookie";
-  if (top.startsWith("meta ") || top.startsWith("implied by ")) return top;
-  return "page markup";
-}
-
 function toItem(detection: Detection): SoftwareItem {
-  return { ...detection, source: sourceOf(detection.evidence) };
+  return { ...detection, source: evidenceSource(detection.evidence) };
 }
 
 /**
@@ -223,7 +200,7 @@ export async function correlateSoftwareCves(
   const entries: SoftwareInventoryEntry[] = result.inventory.items.map(
     (entry) => ({
       ...entry,
-      source: sourceByName.get(entry.name) ?? sourceOf(entry.evidence),
+      source: sourceByName.get(entry.name) ?? evidenceSource(entry.evidence),
     }),
   );
   return { ...result, inventory: { ...result.inventory, items: entries } };

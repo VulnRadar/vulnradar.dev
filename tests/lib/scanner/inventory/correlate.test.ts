@@ -189,6 +189,9 @@ describe("NVD", () => {
     expect(finding.category).toBe("supply-chain");
     expect(finding.cveIds).toContain("CVE-2021-23017");
     expect(finding.evidence).toContain("6 known CVE(s)");
+    // The finding names the source the way the inventory panel does, not the engine's raw label.
+    expect(finding.description).toContain("detected via Server header.");
+    expect(finding.evidence).not.toContain("header server");
     const entry = result!.inventory.items[0];
     expect(entry.cveStatus).toBe("vulnerable");
     expect(entry.cve).toMatchObject({ count: 6, source: "NVD" });
