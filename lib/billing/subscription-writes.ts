@@ -8,6 +8,7 @@ import {
   staffPlanFloorCase,
   STAFF_PLAN_FLOOR_ROLES,
 } from "@/lib/billing/staff-plan";
+import type { SubscriptionBillingStamp } from "@/lib/billing/subscription-amount";
 
 /**
  * Every write the Stripe webhook makes to a users row's subscription state,
@@ -72,6 +73,40 @@ export interface SubscriptionStateWrite {
   plan: string;
   status: string;
   billingInterval: string | null;
+  /**
+   * subscription_amount_cents, current_period_end and cancel_at_period_end,
+   * from subscriptionBillingStamp. Written exactly as given, nulls included,
+   * under the same guard as the plan. Omitted, the three columns are left as
+   * they are.
+   */
+  stamp?: SubscriptionBillingStamp;
+}
+
+/**
+ * The SET items and IS DISTINCT FROM tests for a stamp, numbered from
+ * `params.length + 1` and pushed onto `params`. Empty when there is no stamp.
+ */
+function stampSql(
+  stamp: SubscriptionBillingStamp | undefined,
+  params: unknown[],
+): { set: string; changed: string } {
+  if (!stamp) return { set: "", changed: "" };
+  const at = params.length;
+  params.push(
+    stamp.amountCents,
+    stamp.currentPeriodEnd,
+    stamp.cancelAtPeriodEnd,
+  );
+  return {
+    set: `,
+        subscription_amount_cents = $${at + 1}::integer,
+        current_period_end = $${at + 2}::timestamptz,
+        cancel_at_period_end = $${at + 3}::boolean`,
+    changed: `
+          OR subscription_amount_cents IS DISTINCT FROM $${at + 1}::integer
+          OR current_period_end IS DISTINCT FROM $${at + 2}::timestamptz
+          OR cancel_at_period_end IS DISTINCT FROM $${at + 3}::boolean`,
+  };
 }
 
 /**
@@ -111,6 +146,7 @@ export async function applySubscriptionCreated(
   } else {
     matchClause = "stripe_customer_id = $4";
   }
+  const stamp = stampSql(write.stamp, params);
 
   const result = await pool.query<{ id: number }>(
     `UPDATE users SET
@@ -118,7 +154,7 @@ export async function applySubscriptionCreated(
         stripe_subscription_id = $2,
         subscription_status = $3,
         stripe_customer_id = $4,
-        billing_interval = $5
+        billing_interval = $5${stamp.set}
       WHERE ${matchClause}
         AND ${subscriptionCreateGuardSql("$2", "$6")}
       RETURNING id`,
@@ -141,27 +177,31 @@ export async function applySubscriptionCreated(
 export async function applySubscriptionUpdated(
   write: SubscriptionStateWrite,
 ): Promise<SubscriptionWriteResult> {
+  const params: unknown[] = [
+    write.plan,
+    write.status,
+    write.customerId,
+    write.billingInterval,
+    write.subscriptionId,
+    LIVE_SUBSCRIPTION_STATUSES,
+  ];
+  // A period rolling over changes only current_period_end, so the stamp is
+  // part of the no-op filter: without it a renewal would never be recorded.
+  const stamp = stampSql(write.stamp, params);
   const result = await pool.query<{ id: number }>(
     `UPDATE users SET
         plan = $1,
         subscription_status = $2,
         billing_interval = $4,
-        stripe_subscription_id = $5
+        stripe_subscription_id = $5${stamp.set}
       WHERE stripe_customer_id = $3
         AND ${subscriptionOwnershipSql("$5", "$6")}
         AND (plan IS DISTINCT FROM $1
           OR subscription_status IS DISTINCT FROM $2
           OR billing_interval IS DISTINCT FROM $4
-          OR stripe_subscription_id IS DISTINCT FROM $5)
+          OR stripe_subscription_id IS DISTINCT FROM $5${stamp.changed})
       RETURNING id`,
-    [
-      write.plan,
-      write.status,
-      write.customerId,
-      write.billingInterval,
-      write.subscriptionId,
-      LIVE_SUBSCRIPTION_STATUSES,
-    ],
+    params,
   );
   return { userId: result.rows[0]?.id ?? null };
 }
@@ -181,7 +221,10 @@ export async function applySubscriptionDeleted(params: {
         plan = ${staffPlanFloorCase("$3")},
         subscription_status = 'canceled',
         stripe_subscription_id = NULL,
-        billing_interval = NULL
+        billing_interval = NULL,
+        subscription_amount_cents = NULL,
+        current_period_end = NULL,
+        cancel_at_period_end = false
       WHERE stripe_customer_id = $1
         AND ${subscriptionOwnershipSql("$2", "$4")}
       RETURNING id`,

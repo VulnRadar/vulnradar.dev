@@ -238,6 +238,11 @@ import {
   PUBLIC_HOST_SQL,
   URL_ORIGIN_PATH_SQL,
 } from "../../../lib/database/schema/sql-fragments.mjs";
+import {
+  BILLING_EVENTS_BACKFILL_SQL,
+  BILLING_EVENTS_SQL,
+  MRR_SNAPSHOTS_SQL,
+} from "../../../lib/database/schema/05-billing-ledger.mjs";
 
 export const from = "2.0.0";
 export const to = "3.0.0";
@@ -951,7 +956,11 @@ export const upgrade = {
     "last_used_api_version and last_used_client on api_keys, the audit " +
     "event columns (actor_kind, subsystem, severity, actor_label, " +
     "target_type, target_ref, request_id, metadata) and their indexes on " +
-    "admin_audit_log, and the ai_chat_events and ai_message_feedback tables.",
+    "admin_audit_log, and the ai_chat_events and ai_message_feedback tables. " +
+    "The billing ledger: billing_events (one row per Stripe money event, " +
+    "kept anonymised after account deletion), mrr_snapshots, " +
+    "subscription_amount_cents on users, and the billing_events backfill " +
+    "from billing_history.",
 
   addTables: [
     { name: "ai_conversations", sql: V3_NEW_TABLES.ai_conversations },
@@ -999,6 +1008,10 @@ export const upgrade = {
     // reference ai_conversations, created at the top of this list.
     { name: "ai_chat_events", sql: AI_CHAT_EVENTS_SQL },
     { name: "ai_message_feedback", sql: AI_MESSAGE_FEEDBACK_SQL },
+    // The billing ledger, built from the boot schema's own DDL
+    // (lib/database/schema/05-billing-ledger.mjs).
+    { name: "billing_events", sql: BILLING_EVENTS_SQL },
+    { name: "mrr_snapshots", sql: MRR_SNAPSHOTS_SQL },
   ],
 
   addColumns: [
@@ -1431,6 +1444,11 @@ export const upgrade = {
       definition: "JSONB NOT NULL DEFAULT '[]'",
     },
     { table: "users", column: "billing_interval", definition: "VARCHAR(10)" },
+    {
+      table: "users",
+      column: "subscription_amount_cents",
+      definition: "INTEGER",
+    },
     {
       table: "users",
       column: "github_credit_balance",
@@ -2302,6 +2320,12 @@ export const upgrade = {
         "Backfill scan_history_teams from scan_history.team_id (idempotent, ON CONFLICT DO NOTHING)",
       destructive: false,
     },
+    {
+      sql: BILLING_EVENTS_BACKFILL_SQL,
+      label:
+        "Backfill billing_events from the paid invoices in billing_history (idempotent, ON CONFLICT DO NOTHING)",
+      destructive: false,
+    },
     // scan_history.public_id (added above): belt-and-suspenders backfill for
     // any row a prior partial run could have left NULL (the volatile DEFAULT
     // on ADD COLUMN already fills every row created before/after it), then the
@@ -2572,7 +2596,10 @@ export const downgrade = {
     "AI call again until re-promoted. Also DELETES every AI chat event " +
     "and every thumbs up or down on an AI reply (ai_chat_events, " +
     "ai_message_feedback), every scan's failure_kind, and the API version " +
-    "and client each key was last used with. Also DELETES what kind of " +
+    "and client each key was last used with. Also DELETES the billing " +
+    "ledger (billing_events, mrr_snapshots, users.subscription_amount_cents), " +
+    "including the anonymised payment records of deleted accounts, which " +
+    "nothing else holds. Also DELETES what kind of " +
     "actor wrote each audit row, its severity, non-user target, request " +
     "id and structured detail (the rows themselves survive). Also DELETES a pending email " +
     "change, each schedule's last outcome and stored scan settings, each " +
@@ -2607,6 +2634,8 @@ export const downgrade = {
     "ai_message_feedback",
     "ai_chat_events",
     "ai_conversations",
+    "billing_events",
+    "mrr_snapshots",
     // AUDIT-009 migration-01: missing from this file. host_reputation's
     // findings/response_headers/result_meta/authenticated/scanned_url
     // columns and user_ai_configs' ai_disabled column are NOT listed
@@ -2723,6 +2752,7 @@ export const downgrade = {
     { table: "email_verification_tokens", column: "email" },
     { table: "api_keys", column: "last_used_api_version" },
     { table: "api_keys", column: "last_used_client" },
+    { table: "users", column: "subscription_amount_cents" },
     { table: "admin_audit_log", column: "actor_kind" },
     { table: "admin_audit_log", column: "subsystem" },
     { table: "admin_audit_log", column: "severity" },

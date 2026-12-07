@@ -54,4 +54,8 @@ export const REQUIRED_TABLES = [
   // boot step is onError "warn", which is exactly the failure this list is
   // here to surface.
   "contact_submissions",
+  // The billing ledger. The Stripe webhook's ledger writes are best effort,
+  // so without the table every payment, failed renewal and refund is
+  // dropped with nothing but a log line, and the revenue page reads empty.
+  "billing_events",
 ] as const;

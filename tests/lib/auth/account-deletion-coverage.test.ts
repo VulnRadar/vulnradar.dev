@@ -78,6 +78,10 @@ const ANONYMISED_ON_PURPOSE = new Map<string, string>([
     "the alert belongs to its subject, whose own rows are deleted; the resolver is staff",
   ],
   [
+    "billing_events.user_id",
+    "the payment ledger, kept for accounting (owner decision D5, and said so in the privacy policy). The table never holds a name, an email, card details or a raw Stripe payload, and `detail` carries only decline codes, dispute dates and discount counts, so with the person nulled a row is amount, currency, dates, plan and the Stripe object ids",
+  ],
+  [
     "sessions.impersonated_by",
     "the impersonated session cascades with its own user; this column names the staff member",
   ],
