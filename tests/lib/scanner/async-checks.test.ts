@@ -2290,6 +2290,31 @@ describe("checkRobotsTxt", () => {
       expect(findings).toHaveLength(1);
     });
 
+    it("rates a path that only names a place as info", async () => {
+      const findings = await robots(
+        "User-agent: *\nDisallow: /admin-portal-2024/\nDisallow: /staging\n",
+      );
+      expect(findings).toHaveLength(1);
+      expect(findings[0].severity).toBe("info");
+    });
+
+    it.each(["/.env", "/.git/", "/backup", "/db/dump.sql", "/private/"])(
+      "rates %s as low, because the line names data and not just a door",
+      async (path) => {
+        const findings = await robots(`User-agent: *\nDisallow: ${path}\n`);
+        expect(findings).toHaveLength(1);
+        expect(findings[0].severity).toBe("low");
+      },
+    );
+
+    it("takes the higher tier when a place and a data path are listed together", async () => {
+      const findings = await robots(
+        "User-agent: *\nDisallow: /staging\nDisallow: /.env\n",
+      );
+      expect(findings).toHaveLength(1);
+      expect(findings[0].severity).toBe("low");
+    });
+
     it("lists only the revealing lines when stock and revealing paths are mixed", async () => {
       const findings = await robots(
         "User-agent: *\nDisallow: /admin\nDisallow: /cart\nDisallow: /backup-2024/\n",
@@ -2421,6 +2446,79 @@ describe("checkSecurityTxt", () => {
     const findings = await checkSecurityTxt("https://example.com");
     expect(findings).toHaveLength(1);
     expect(findings[0].title).toMatch(/no expires/i);
+  });
+
+  describe("a 200 that is not a security.txt", () => {
+    const SPA_SHELL =
+      '<!doctype html><html><head><title>App</title></head><body><div id="root"></div></body></html>';
+
+    function serve(body: string, contentType: string | null) {
+      vi.mocked(fetch as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(
+        {
+          ok: true,
+          status: 200,
+          url: "https://example.com/.well-known/security.txt",
+          get body() {
+            return streamOf(body);
+          },
+          headers: {
+            get: (name: string) =>
+              name.toLowerCase() === "content-type" ? contentType : null,
+          },
+        },
+      );
+    }
+
+    it("counts an SPA shell as missing, and draws no Expires finding against markup", async () => {
+      serve(SPA_SHELL, "text/html; charset=utf-8");
+      const findings = await checkSecurityTxt("https://example.com");
+      expect(findings).toHaveLength(1);
+      expect(findings[0].title).toBe("Missing security.txt");
+    });
+
+    it("counts an HTML shell as missing even when it is served as text/plain", async () => {
+      serve(SPA_SHELL, "text/plain");
+      const findings = await checkSecurityTxt("https://example.com");
+      expect(findings.map((f) => f.title)).toEqual(["Missing security.txt"]);
+    });
+
+    it("accepts a text/plain file that has no Contact line", async () => {
+      serve("Expires: 2099-12-31T23:59:59z", "text/plain; charset=utf-8");
+      expect(await checkSecurityTxt("https://example.com")).toEqual([]);
+    });
+
+    it("accepts a file with a Contact line whatever content type it was served as", async () => {
+      serve(
+        "Contact: mailto:security@example.com\nExpires: 2099-12-31T23:59:59z",
+        "application/octet-stream",
+      );
+      expect(await checkSecurityTxt("https://example.com")).toEqual([]);
+    });
+
+    it("counts plain prose with no Contact line and no text/plain as missing", async () => {
+      serve("Nothing to see here", "application/octet-stream");
+      const findings = await checkSecurityTxt("https://example.com");
+      expect(findings.map((f) => f.title)).toEqual(["Missing security.txt"]);
+    });
+
+    it("falls back to /security.txt when the .well-known path is a shell", async () => {
+      vi.mocked(
+        fetch as unknown as ReturnType<typeof vi.fn>,
+      ).mockImplementation(async (input: unknown) => {
+        const url =
+          typeof input === "string" ? input : (input as URL).toString();
+        return url.endsWith("/.well-known/security.txt")
+          ? new Response(SPA_SHELL, {
+              status: 200,
+              headers: { "content-type": "text/html" },
+            })
+          : new Response(
+              "Contact: mailto:security@example.com\nExpires: 2099-12-31T23:59:59z",
+              { status: 200, headers: { "content-type": "text/plain" } },
+            );
+      });
+      expect(await checkSecurityTxt("https://example.com")).toEqual([]);
+    });
   });
 
   it("finds security.txt when the apex redirects to www and only www serves it (walmart.com case)", async () => {
@@ -2777,6 +2875,56 @@ describe("checkLiveFetch: service exposure probes", () => {
       expect(await titles()).toContain("IIS web.config File Exposed");
     });
 
+    const severityOf = async () =>
+      (await checkLiveFetch("https://example.com", "host")).find(
+        (f) => f.title === "IIS web.config File Exposed",
+      )?.severity;
+
+    it("rates one that holds a connection string as high", async () => {
+      answer("/web.config", 200, real, "application/xml");
+      expect(await severityOf()).toBe("high");
+    });
+
+    it("rates one that holds a machine key or a password as high", async () => {
+      answer(
+        "/web.config",
+        200,
+        '<configuration><system.web><machineKey validationKey="x" /></system.web></configuration>',
+        "application/xml",
+      );
+      expect(await severityOf()).toBe("high");
+    });
+
+    it("rates one with a populated appSettings block as high", async () => {
+      answer(
+        "/web.config",
+        200,
+        '<configuration><appSettings><add key="ApiKey" value="x" /></appSettings></configuration>',
+        "application/xml",
+      );
+      expect(await severityOf()).toBe("high");
+    });
+
+    it("rates one that holds only rewrite rules as low", async () => {
+      answer(
+        "/web.config",
+        200,
+        '<?xml version="1.0"?><configuration><system.webServer><rewrite><rules><rule name="spa"><action type="Rewrite" url="/index.html" /></rule></rules></rewrite></system.webServer></configuration>',
+        "application/xml",
+      );
+      expect(await severityOf()).toBe("low");
+    });
+
+    it("rates one with an empty appSettings element as low", async () => {
+      answer(
+        "/web.config",
+        200,
+        "<configuration><appSettings></appSettings></configuration>",
+        "application/xml",
+      );
+      expect(await severityOf()).toBe("low");
+    });
+
     it("reports one served without an XML declaration or a content type that says XML", async () => {
       answer(
         "/web.config",
@@ -2978,7 +3126,7 @@ describe("checkActiveCORS", () => {
 });
 
 describe("checkActiveHttpMethods", () => {
-  it("reports confirmed TRACE at medium severity when the TRACE request echoes the request", async () => {
+  it("reports confirmed TRACE at low severity when the TRACE request echoes the request", async () => {
     vi.mocked(fetch as unknown as ReturnType<typeof vi.fn>).mockImplementation(
       async (_input: unknown, init?: RequestInit) => {
         if (init?.method === "TRACE") {
@@ -3002,7 +3150,7 @@ describe("checkActiveHttpMethods", () => {
     const findings = await checkActiveHttpMethods("https://example.com");
     expect(findings).toHaveLength(1);
     expect(findings[0].title).toBe("HTTP TRACE Method Enabled");
-    expect(findings[0].severity).toBe("medium");
+    expect(findings[0].severity).toBe("low");
   });
 
   it("reports advertised-but-unconfirmed TRACE at low severity when the TRACE request fails", async () => {

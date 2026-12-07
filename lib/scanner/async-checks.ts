@@ -14,7 +14,12 @@
 import * as dns from "dns/promises";
 import * as crypto from "crypto";
 import { createConnection } from "net";
-import type { Vulnerability, Category, ScanProgressHook } from "./types";
+import type {
+  Vulnerability,
+  Category,
+  Severity,
+  ScanProgressHook,
+} from "./types";
 import {
   ASYNC_CHECKS as A,
   asyncCheckVariant,
@@ -3394,9 +3399,18 @@ async function checkExposedFiles(
     return /^<configuration[\s>]/i.test(body.slice(at, at + 15));
   };
 
+  // A credential, a key, or at least one setting inside <appSettings>. The
+  // bare element name is not enough: most files carry an empty one.
+  const webConfigHoldsSecrets = (body: string): boolean =>
+    /connectionString|password|machineKey|<appSettings\b[^>]*>\s*<add\b/i.test(
+      body,
+    );
+
   interface FileProbe {
     path: string;
     verify: (status: number, body: string, ct: string) => string | null;
+    /** Per-hit severity for a probe whose exposure depends on what the file holds. */
+    severityFor?: (body: string) => Severity;
     def: AsyncCheckDef;
     description: string;
     riskImpact: string;
@@ -3860,12 +3874,11 @@ async function checkExposedFiles(
       path: "/web.config",
       verify: (status, body, ct) => {
         if (status !== 200 || !looksLikeWebConfig(body, ct)) return null;
-        const hasSecrets =
-          body.includes("connectionString") ||
-          body.includes("password") ||
-          body.includes("appSettings");
-        return `IIS web.config exposed${hasSecrets ? " containing connection strings or application settings" : ""}. Server configuration and potentially credentials are readable.`;
+        return `IIS web.config exposed${webConfigHoldsSecrets(body) ? " containing connection strings or application settings" : ""}. Server configuration and potentially credentials are readable.`;
       },
+      // Rewrite rules and MIME maps are readable but hand an attacker
+      // nothing to log in with; connection strings and keys are.
+      severityFor: (body) => (webConfigHoldsSecrets(body) ? "high" : "low"),
       def: A.iisWebConfigFileExposed,
       description:
         "The IIS web.config file is publicly accessible. This file may contain database connection strings, application settings, authentication configuration, and other sensitive server directives.",
@@ -4150,7 +4163,9 @@ async function checkExposedFiles(
     if (!evidence) return null;
     return makeVuln(
       origin,
-      probe.def,
+      probe.severityFor
+        ? asyncCheckVariant(probe.def, { severity: probe.severityFor(body) })
+        : probe.def,
       probe.description,
       `Fetched ${probeUrl}: HTTP ${res.status}\n${evidence}`,
       probe.riskImpact,
@@ -4894,15 +4909,38 @@ const REVEALING_ROBOTS_WORDS = new Set([
 const REVEALING_ROBOTS_EXTENSION =
   /\.(?:sql|bak|old|orig|zip|tar|tgz|gz|7z|rar|log|ini|conf|env|pem|key|sqlite|db)$/;
 
+// The subset of the above that names data rather than a place: a dotfile, a
+// backup, a dump, a database, a secret. Only these lift the finding from
+// info to low, because a Disallow line for /staging or /admin-portal tells an
+// attacker where a door is, while one for /backup or /.env says what is
+// behind it.
+const SENSITIVE_ROBOTS_WORDS = new Set([
+  "backup",
+  "backups",
+  "bak",
+  "dump",
+  "dumps",
+  "database",
+  "db",
+  "private",
+  "secret",
+  "secrets",
+]);
+const SENSITIVE_ROBOTS_EXTENSION =
+  /\.(?:sql|bak|old|orig|zip|tar|tgz|gz|7z|rar|env|pem|key|sqlite|db)$/;
+
 /**
  * Disallow lines in a robots.txt that name something an attacker would not
  * already try: a dotfile, a backup or database path, a file with an archive
  * or secret extension, or a more specific variant of a stock admin path.
- * One entry per distinct path, in file order, as the line was written.
+ * One entry per distinct path, in file order, as the line was written, with
+ * whether the path names data (see SENSITIVE_ROBOTS_WORDS).
  */
-function revealingRobotsLines(body: string): string[] {
+function revealingRobotsLines(
+  body: string,
+): { line: string; sensitive: boolean }[] {
   const seen = new Set<string>();
-  const lines: string[] = [];
+  const lines: { line: string; sensitive: boolean }[] = [];
   for (const raw of body.split(/\r?\n/)) {
     const m = /^\s*disallow\s*:\s*([^#]*)/i.exec(raw);
     if (!m) continue;
@@ -4921,7 +4959,15 @@ function revealingRobotsLines(body: string): string[] {
       STOCK_ROBOTS_STEMS.some((stem) => segments[0].startsWith(stem));
     if (!revealing || seen.has(path)) continue;
     seen.add(path);
-    lines.push(`Disallow: ${value}`);
+    lines.push({
+      line: `Disallow: ${value}`,
+      sensitive:
+        segments.some(
+          (s) =>
+            REVEALING_ROBOTS_DOTFILE.test(s) ||
+            s.split(/[^a-z0-9]+/).some((w) => SENSITIVE_ROBOTS_WORDS.has(w)),
+        ) || SENSITIVE_ROBOTS_EXTENSION.test(segments[segments.length - 1]),
+    });
   }
   return lines;
 }
@@ -4980,9 +5026,18 @@ export async function checkRobotsTxt(origin: string): Promise<Vulnerability[]> {
       findings.push(
         makeVuln(
           origin,
-          A.sensitivePathsExposedInRobotsTxt,
+          found.some((f) => f.sensitive)
+            ? asyncCheckVariant(A.sensitivePathsExposedInRobotsTxt, {
+                severity: "low",
+              })
+            : A.sensitivePathsExposedInRobotsTxt,
           "The robots.txt file reveals sensitive directory paths that attackers can use for reconnaissance.",
-          `Fetched ${origin}/robots.txt, found ${found.length} sensitive path(s):\n${found.slice(0, 8).join("\n")}${found.length > 8 ? `\n...and ${found.length - 8} more` : ""}`,
+          `Fetched ${origin}/robots.txt, found ${found.length} sensitive path(s):\n${found
+            .slice(0, 8)
+            .map((f) => f.line)
+            .join(
+              "\n",
+            )}${found.length > 8 ? `\n...and ${found.length - 8} more` : ""}`,
           "Attackers use robots.txt as a roadmap to find admin panels, configuration files, and other sensitive resources.",
           "robots.txt is publicly readable by design. Security should not depend on hiding URLs.",
           [
@@ -5052,17 +5107,34 @@ export async function checkSecurityTxt(
     ),
   ]);
 
-  const found =
-    (wellKnown.status === "fulfilled" && wellKnown.value.ok) ||
-    (root.status === "fulfilled" && root.value.ok);
+  // A 200 is not a security.txt: an SPA answers every path with its HTML
+  // shell, which used to suppress the missing finding and then draw a
+  // "no Expires field" one against markup. Only text/plain or a Contact line
+  // counts, and never a body that opens as an HTML document.
+  const readCandidate = async (
+    settled: PromiseSettledResult<Response>,
+  ): Promise<{ url: string; body: string } | null> => {
+    if (settled.status !== "fulfilled" || !settled.value.ok) return null;
+    const body = await safeReadBody(settled.value, 16384, 5000);
+    const ct = settled.value.headers?.get?.("content-type") ?? "";
+    if (/^\s*<(?:!doctype|html)\b/i.test(body)) return null;
+    const isFile =
+      /^[ \t]*Contact[ \t]*:/im.test(body) || /^\s*text\/plain/i.test(ct);
+    return isFile ? { url: settled.value.url, body } : null;
+  };
+  const [wellKnownFile, rootFile] = await Promise.all([
+    readCandidate(wellKnown),
+    readCandidate(root),
+  ]);
+  const hit = wellKnownFile ?? rootFile;
 
-  if (!found) {
+  if (!hit) {
     return [
       makeVuln(
         origin,
         A.missingSecurityTxt,
         "No security.txt file was found at /.well-known/security.txt or /security.txt.",
-        `Both ${wellKnownUrl} and ${rootUrl} returned non-200 status.`,
+        `Neither ${wellKnownUrl} nor ${rootUrl} returned a security.txt: each was a non-200 status or a response that is not a plain-text file with a Contact line.`,
         "Security researchers who find vulnerabilities may not know how to responsibly report them.",
         "security.txt (RFC 9116) is a standard for responsible disclosure contact information.",
         [
@@ -5080,28 +5152,11 @@ export async function checkSecurityTxt(
     ];
   }
 
-  // The file is there. Reading it costs nothing extra: the response is
-  // already in hand, and the old code went straight from res.ok to `return []`
-  // without ever looking at what it had fetched. RFC 9116 makes Expires a
-  // REQUIRED field precisely so a file cannot rot unnoticed, and it tells
-  // researchers not to rely on an expired one, so a stale Expires turns the
-  // disclosure channel off without anything reporting that it did.
-  const hit =
-    wellKnown.status === "fulfilled" && wellKnown.value.ok
-      ? wellKnown.value
-      : root.status === "fulfilled" && root.value.ok
-        ? root.value
-        : null;
-  // Only one of the two bodies is ever read; the other is released rather
-  // than left holding its connection until it is garbage collected.
-  for (const settled of [wellKnown, root]) {
-    if (settled.status === "fulfilled" && settled.value !== hit) {
-      void settled.value.body?.cancel().catch(() => {});
-    }
-  }
-  if (!hit) return [];
-
-  const body = await safeReadBody(hit, 16384, 5000);
+  // The file is there. RFC 9116 makes Expires a REQUIRED field precisely so a
+  // file cannot rot unnoticed, and it tells researchers not to rely on an
+  // expired one, so a stale Expires turns the disclosure channel off without
+  // anything reporting that it did.
+  const { body } = hit;
 
   // Anchored at the start of a line: every RFC 9116 comment begins with #, so
   // "# Expires: see our policy page" is prose about the field, not the field.

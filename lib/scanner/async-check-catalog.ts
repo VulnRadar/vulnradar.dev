@@ -167,7 +167,7 @@ export const ASYNC_CHECKS = {
     "configuration",
   ),
   dnssecNotEnabled: def("DNSSEC Not Enabled", "info", "configuration"),
-  caaRecordMissing: def("CAA Record Missing", "medium", "configuration"),
+  caaRecordMissing: def("CAA Record Missing", "low", "configuration"),
   caaRecordRestrictsWildcardCertificatesOnly: def(
     "CAA Record Restricts Wildcard Certificates Only",
     "low",
@@ -211,7 +211,7 @@ export const ASYNC_CHECKS = {
     "low",
     "email",
   ),
-  mxRecordMissing: def("MX Record Missing", "low", "configuration"),
+  mxRecordMissing: def("MX Record Missing", "info", "configuration"),
   noBackupMxServer: def("No Backup MX Server", "low", "dns"),
   mailServerHostDoesNotExist: def(
     "Mail Server Host Does Not Exist",
@@ -309,7 +309,7 @@ export const ASYNC_CHECKS = {
   ),
   httpTraceMethodEnabled: def(
     "HTTP TRACE Method Enabled",
-    "medium",
+    "low",
     "configuration",
   ),
   httpTraceAdvertisedInAllowHeader: def(
@@ -336,7 +336,7 @@ export const ASYNC_CHECKS = {
   // robots.txt / security.txt
   sensitivePathsExposedInRobotsTxt: def(
     "Sensitive Paths Exposed in robots.txt",
-    "low",
+    "info",
     "information-disclosure",
   ),
   missingSecurityTxt: def("Missing security.txt", "info", "configuration"),
@@ -437,7 +437,7 @@ export const ASYNC_CHECKS = {
   ),
   iisWebConfigFileExposed: def(
     "IIS web.config File Exposed",
-    "high",
+    "low",
     "information-disclosure",
   ),
   debugLogFilePubliclyAccessible: def(
