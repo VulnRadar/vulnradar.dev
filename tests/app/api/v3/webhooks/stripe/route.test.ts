@@ -1618,7 +1618,9 @@ describe("POST /api/v3/webhooks/stripe: invoice events", () => {
   it("invoice.payment_succeeded marks the subscription active and records billing history", async () => {
     withIdempotency("evt_invoice_1");
     mockQuery.mockResolvedValueOnce({ rows: [] }); // UPDATE subscription_status
-    mockQuery.mockResolvedValueOnce({ rows: [{ user_id: 7 }] }); // INSERT billing_history
+    mockQuery.mockResolvedValueOnce({
+      rows: [{ user_id: 7, plan: "pro_supporter" }],
+    }); // INSERT billing_history, returning the account's plan
     mockQuery.mockResolvedValueOnce({ rows: [] }); // recipient lookup (best-effort receipt email)
 
     const res = await POST(
@@ -1669,6 +1671,7 @@ describe("POST /api/v3/webhooks/stripe: invoice events", () => {
     expect(updateParams).toEqual(["cus_2", "sub_2", LIVE_STATUSES]);
     const [historySql, historyParams] = mockQuery.mock.calls[2];
     expect(historySql).toContain("billing_history");
+    expect(historySql).toMatch(/RETURNING user_id,\s+\(SELECT plan FROM users/);
     expect(historyParams).toEqual([
       "in_1",
       "pi_1",
@@ -1686,6 +1689,7 @@ describe("POST /api/v3/webhooks/stripe: invoice events", () => {
       occurredAt: expect.any(Date),
       kind: "payment_succeeded",
       userId: 7,
+      plan: "pro_supporter",
       stripeCustomerId: "cus_2",
       stripeSubscriptionId: "sub_2",
       stripeInvoiceId: "in_1",

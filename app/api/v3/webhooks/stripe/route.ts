@@ -1077,14 +1077,19 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
           }
 
           // Try to record in billing history (optional - don't fail if table doesn't exist)
-          let historyRows: { user_id: number }[] | null = null;
+          let historyRows: { user_id: number; plan: string | null }[] | null =
+            null;
           try {
-            const history = await pool.query<{ user_id: number }>(
+            const history = await pool.query<{
+              user_id: number;
+              plan: string | null;
+            }>(
               `INSERT INTO billing_history 
                 (user_id, stripe_invoice_id, stripe_payment_intent_id, amount_cents, currency, status, description, invoice_pdf_url)
               SELECT id, $1, $2, $3, $4, $5, $6, $7
               FROM users WHERE stripe_customer_id = $8
-              RETURNING user_id`,
+              RETURNING user_id,
+                (SELECT plan FROM users WHERE id = billing_history.user_id) AS plan`,
               [
                 invoice.id,
                 invoicePaymentIntentId(invoice),
@@ -1136,6 +1141,7 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
             userId: historyRows?.[0]?.user_id ?? null,
             stripeCustomerId: customerId,
             stripeSubscriptionId: paidSubscriptionId,
+            plan: historyRows?.[0]?.plan ?? null,
             stripeInvoiceId: invoice.id,
             stripePaymentIntentId: invoicePaymentIntentId(invoice),
             amountCents: invoice.amount_paid,

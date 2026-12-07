@@ -185,6 +185,7 @@ describeIntegration("billing ledger", () => {
         stripe_event_id: `backfill:${backfilled}`,
         amount_cents: 500,
         kind: "payment_succeeded",
+        plan: "core_supporter",
       }),
     ]);
     expect(await ledgerRows({ invoiceId: alreadyLive })).toHaveLength(1);
