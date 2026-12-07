@@ -1,10 +1,16 @@
 import pool from "@/lib/database/db";
 import { decryptApiKey } from "@/lib/auth/crypto";
 import type { Vulnerability } from "@/lib/scanner/types";
-import { safeFetch } from "@/lib/scanner/safe-fetch";
-import { safeReadBody } from "@/lib/scanner/read-bounded-body";
-import { getSetCookies } from "@/lib/scanner/_helpers";
 import { VERIFY_SYSTEM_PROMPT } from "./verify-context";
+import {
+  buildPassContext,
+  isUsableProbe,
+  scannerSawFromRow,
+  type FindingContext,
+  type ProbeData,
+  type ProbeStatus,
+  type ScannerSaw,
+} from "./verify-probe";
 import { resolveAiBaseUrl, resolveAiDefaultModel } from "@/lib/ai/provider";
 import { postChatCompletion, type AiEndpoint } from "@/lib/ai/transport";
 import { resolveAiCallTimeoutMs } from "@/lib/ai/reasoning";
@@ -28,6 +34,8 @@ interface VerifyResult {
   verdict: AiVerdict;
   confidence: number;
   reason: string;
+  /** What the probe this verdict was judged against returned. */
+  probeStatus?: ProbeStatus;
 }
 
 // The endpoint type lives with the transport that sends to it. It stays
@@ -36,18 +44,9 @@ interface VerifyResult {
 // all import the resolvers and the type together), so that DB lookup and
 // env-var resolution is not duplicated by each of them.
 export type { AiEndpoint };
-
-export interface ProbeData {
-  status_code: number;
-  final_url: string;
-  // Almost every header is a single value, but Set-Cookie is not: a site
-  // that sets several cookies in one response emits multiple Set-Cookie
-  // headers, so that key alone can be an array here. See probeTarget below
-  // for why this can't just be flattened back to a string.
-  response_headers: Record<string, string | string[]>;
-  body_snippet: string;
-  error?: string;
-}
+// ProbeData moved to verify-probe.ts with the probe; the eval cases and the
+// prompt builder still name it from here.
+export type { ProbeData };
 
 interface VerifySettings {
   maxTokens: number;
@@ -193,125 +192,6 @@ export async function resolveEndpointFor(
 }
 
 /**
- * The longest prefix of `text` that is at most `maxBytes` UTF-8 bytes once
- * JSON-encoded, which is the form the prompt carries it in.
- *
- * The byte cap on the read bounds the body as it arrived, not as it is sent.
- * A control character is one byte on the wire and six once escaped, and a
- * byte that does not decode comes back as a three-byte replacement character,
- * so a page made of either sent several times the snippet the reservation
- * counted. Cutting the encoded form keeps a hostile page inside the
- * reservation instead of refusing its verification outright.
- */
-function fitEscapedBytes(text: string, maxBytes: number): string {
-  const escapedBytes = (s: string) => maxInputTokens(JSON.stringify(s)) - 2;
-  if (escapedBytes(text) <= maxBytes) return text;
-  let used = 0;
-  let end = 0;
-  for (const ch of text) {
-    used += escapedBytes(ch);
-    if (used > maxBytes) break;
-    end += ch.length;
-  }
-  return text.slice(0, end);
-}
-
-async function probeTarget(
-  targetUrl: string,
-  probeTimeoutMs: number,
-  probeBodySnippetChars: number,
-): Promise<ProbeData> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), probeTimeoutMs);
-
-  const ensuredUrl = /^https?:\/\//i.test(targetUrl)
-    ? targetUrl
-    : `https://${targetUrl}`;
-
-  try {
-    // ensuredUrl is attacker-influenced: verify-batch/route.ts passes the raw
-    // request-body `url` straight through with no upstream validation, and
-    // even the scan_history-sourced `url` in verify/route.ts could have been
-    // re-pointed at an internal host via DNS rebinding since the original
-    // scan ran. safeFetch (lib/scanner/safe-fetch.ts) is the shared SSRF
-    // guard: it rejects private/internal hosts, re-resolves DNS, and
-    // re-validates every redirect hop rather than blindly following them.
-    const res = await safeFetch(ensuredUrl, {
-      signal: controller.signal,
-      headers: {
-        "User-Agent": `${APP_NAME}-AI/1.0 (security verification probe)`,
-        Accept: "text/html,application/xhtml+xml,application/json,*/*",
-      },
-    });
-
-    // Headers.forEach() calls back once per raw Set-Cookie header (it does
-    // NOT comma-join them the way Headers.get("set-cookie") does), but
-    // collecting into a plain Record<string, string> keyed by lowercased
-    // header name silently overwrote every earlier Set-Cookie entry with
-    // the last one — a real scan's response_headers.set-cookie here would
-    // only ever show the final cookie the target set, discarding the rest.
-    // That's exactly what produced verification runs that only "saw" one
-    // cookie on a response that set several: the AI wasn't wrong about what
-    // was in response_headers, response_headers itself was already missing
-    // the other cookies before the prompt was ever built. Capture Set-Cookie
-    // separately via getSetCookie() (array, one entry per header) instead of
-    // letting it fall through the same single-string path as every other
-    // header.
-    const responseHeaders: Record<string, string | string[]> = {};
-    res.headers.forEach((v: string, k: string) => {
-      const key = k.toLowerCase();
-      if (key === "set-cookie") return;
-      responseHeaders[key] = v;
-    });
-    const setCookies = getSetCookies(res.headers);
-    if (setCookies.length > 0) responseHeaders["set-cookie"] = setCookies;
-
-    let bodySnippet = "";
-    try {
-      // Raised from 8192: this is what the AI verifier is asked to
-      // cross-check body-content findings (mixed-content, inline styles,
-      // third-party scripts, autocomplete attributes, etc.) against. 8KB
-      // rarely reaches past a real page's <head>, so the verifier was
-      // routinely unable to see the very markup it was asked to confirm and
-      // fell back on trusting the scanner's own claim (see verify-context.ts
-      // for why that fallback is deliberate policy, not a bug on its own).
-      // A larger, still-bounded snippet gives it a real shot at confirming
-      // body-content findings directly instead of defaulting to "plausible."
-      //
-      // Read with the cap, not res.text() and a slice: the target chooses
-      // the body, and on verify-batch the caller chooses the target, so an
-      // endless or decompression-bomb response was buffered whole before a
-      // character of it was dropped. The cap is in bytes, so the snippet is
-      // never longer than the slice this replaced kept, and on a page written
-      // in a multi-byte script it is shorter.
-      bodySnippet = fitEscapedBytes(
-        await safeReadBody(res, probeBodySnippetChars, probeTimeoutMs),
-        probeBodySnippetChars,
-      );
-    } catch {
-      /* ignore body read failures */
-    }
-
-    return {
-      status_code: res.status,
-      final_url: res.url,
-      response_headers: responseHeaders,
-      body_snippet: bodySnippet,
-    };
-  } catch (err) {
-    return {
-      status_code: 0,
-      final_url: ensuredUrl,
-      response_headers: {},
-      body_snippet: "",
-      error: err instanceof Error ? err.message : "probe failed",
-    };
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-/**
  * Parses a verdict object out of the model's raw text. Tries a strict parse
  * first, then falls back to extracting the first `{...}` substring — a model
  * that prefixes its JSON with a stray sentence (despite the "return only
@@ -386,6 +266,7 @@ export function parseVerifyResponseText(
 export function buildVerifyPrompt(
   finding: Vulnerability,
   probe: ProbeData,
+  extra: Pick<FindingContext, "scannerSaw" | "dnsContext"> = {},
 ): string {
   const liveProbe = probe.error
     ? { error: probe.error }
@@ -412,6 +293,13 @@ export function buildVerifyPrompt(
     ...(finding.evidenceExcerpts && finding.evidenceExcerpts.length > 0
       ? { evidence_excerpts: finding.evidenceExcerpts }
       : {}),
+    // What the scan itself received, so the model can tell a site that
+    // answers the scanner and the probe differently from a finding that is
+    // wrong.
+    ...(extra.scannerSaw
+      ? { scanner_response_headers: extra.scannerSaw.response_headers }
+      : {}),
+    ...(extra.dnsContext ? { dns_context: extra.dnsContext } : {}),
     live_probe: liveProbe,
   };
 
@@ -475,8 +363,9 @@ export function admittedCallCeiling(
   finding: Vulnerability,
   settings: Pick<VerifySettings, "maxTokens">,
   probe: ProbeData,
+  extra?: Pick<FindingContext, "scannerSaw" | "dnsContext">,
 ): number {
-  const prompt = buildVerifyPrompt(finding, probe);
+  const prompt = buildVerifyPrompt(finding, probe, extra);
   return (
     CALL_FRAMING_TOKENS +
     maxInputTokens(VERIFY_SYSTEM_PROMPT) +
@@ -582,7 +471,7 @@ async function callVerify(
   url: string,
   finding: Vulnerability,
   endpoint: AiEndpoint,
-  probe: ProbeData,
+  context: FindingContext,
   settings: VerifySettings,
 ): Promise<CallVerifyResult> {
   const controller = new AbortController();
@@ -597,7 +486,7 @@ async function callVerify(
     settings.reasoningTimeoutMultiplier,
   );
   const timer = setTimeout(() => controller.abort(), callTimeoutMs);
-  const prompt = buildVerifyPrompt(finding, probe);
+  const prompt = buildVerifyPrompt(finding, context.probe, context);
 
   try {
     // Reasoning on every API shape, not only Anthropic's. Without it every
@@ -634,8 +523,9 @@ async function callVerify(
       return { result: null, tokensUsed: 0 };
     }
 
+    const parsed = parseVerifyResponseText(finding.id, res.text);
     return {
-      result: parseVerifyResponseText(finding.id, res.text),
+      result: parsed && { ...parsed, probeStatus: "ok" },
       tokensUsed: res.tokensUsed,
       ...(res.tokensUsed > 0 ? {} : { costUnknown: true }),
     };
@@ -664,6 +554,29 @@ async function callVerify(
  * verdict for the feedback rows, which are keyed by it.
  */
 type PositionedVerdicts = Map<number, VerifyResult>;
+
+/** What a finding's call is given besides the finding (see buildPassContext). */
+type ContextFor = (finding: Vulnerability) => FindingContext;
+
+/**
+ * The verdict for a finding whose probe was a refusal, a challenge or an
+ * error. The probe's headers are the gate's, not the site's, so there is
+ * nothing to judge the finding against: it is left uncertain without a model
+ * call, which costs no tokens and, because "uncertain" has no feedback
+ * mapping, writes nothing to "Mark this result".
+ */
+function unusableProbeVerdict(
+  finding: Vulnerability,
+  probe: ProbeData,
+): VerifyResult {
+  return {
+    id: finding.id,
+    verdict: "uncertain",
+    confidence: 60,
+    reason: `${probe.error ?? "The verification probe was not the site's page"}. Nothing was sent to the AI for this finding.`,
+    probeStatus: probe.probe_status ?? "error",
+  };
+}
 
 /**
  * Verifies findings in fixed-size concurrent chunks instead of firing every
@@ -696,12 +609,18 @@ function admitWithinBudget(
   findings: Vulnerability[],
   remaining: number,
   settings: VerifySettings,
-  probe: ProbeData,
+  contextFor: ContextFor,
 ): { finding: Vulnerability; ceiling: number }[] {
   const admitted: { finding: Vulnerability; ceiling: number }[] = [];
   let room = remaining;
   for (const finding of findings) {
-    const ceiling = admittedCallCeiling(finding, settings, probe);
+    const context = contextFor(finding);
+    const ceiling = admittedCallCeiling(
+      finding,
+      settings,
+      context.probe,
+      context,
+    );
     if (ceiling > room) break;
     admitted.push({ finding, ceiling });
     room -= ceiling;
@@ -713,7 +632,7 @@ async function verifyInChunks(
   url: string,
   findings: Vulnerability[],
   endpoint: AiEndpoint,
-  probe: ProbeData,
+  contextFor: ContextFor,
   deadline: number,
   settings: VerifySettings,
   budget: number | null,
@@ -736,9 +655,20 @@ async function verifyInChunks(
   // builder cannot read, see isAskableFinding) is left out before any chunk
   // is formed, so it takes no slot and no admission, and applyVerdicts hands
   // it back as it was sent.
-  const askable = findings.flatMap((finding, position) =>
+  const allAskable = findings.flatMap((finding, position) =>
     isAskableFinding(finding) ? [{ finding, position }] : [],
   );
+  // A finding whose probe was not the site's page is answered here, before
+  // admission, so it takes no budget and no chunk slot.
+  const askable = allAskable.filter(({ finding, position }) => {
+    const { probe } = contextFor(finding);
+    if (isUsableProbe(probe)) return true;
+    verdicts.set(position, unusableProbeVerdict(finding, probe));
+    return false;
+  });
+  // The loop below persists after each chunk; a pass with nothing left to ask
+  // would otherwise never write these.
+  if (verdicts.size > 0) await onChunkDone?.(verdicts);
   while (next < askable.length) {
     if (Date.now() >= deadline) break;
 
@@ -753,7 +683,7 @@ async function verifyInChunks(
         group.map((g) => g.finding),
         budget - held,
         settings,
-        probe,
+        contextFor,
       );
       if (admitted.length === 0) {
         budgetExhausted = true;
@@ -765,7 +695,9 @@ async function verifyInChunks(
     next += group.length;
 
     const settled = await Promise.allSettled(
-      group.map((g) => callVerify(url, g.finding, endpoint, probe, settings)),
+      group.map((g) =>
+        callVerify(url, g.finding, endpoint, contextFor(g.finding), settings),
+      ),
     );
 
     for (const [i, r] of settled.entries()) {
@@ -796,13 +728,13 @@ async function verifyInChunks(
     // number those checks imply.
     if (rateLimited) {
       console.error(
-        `[AI-VERIFY] ${logValue(endpoint.baseUrl)} rate-limited the pass for ${logValue(url)}; stopped after ${verdicts.size} of ${logValue(askable.length)} verdicts.`,
+        `[AI-VERIFY] ${logValue(endpoint.baseUrl)} rate-limited the pass for ${logValue(url)}; stopped after ${verdicts.size} of ${logValue(allAskable.length)} verdicts.`,
       );
       break;
     }
     if (fatalStatus) {
       console.error(
-        `[AI-VERIFY] ${logValue(endpoint.baseUrl)} returned ${fatalStatus} for model ${logValue(endpoint.model)} verifying ${logValue(url)}; stopped after ${verdicts.size} of ${logValue(askable.length)} verdicts. Check the AI key and model.`,
+        `[AI-VERIFY] ${logValue(endpoint.baseUrl)} returned ${fatalStatus} for model ${logValue(endpoint.model)} verifying ${logValue(url)}; stopped after ${verdicts.size} of ${logValue(allAskable.length)} verdicts. Check the AI key and model.`,
       );
       break;
     }
@@ -892,17 +824,16 @@ export async function verifyFindingsBatchWithOutcome(
     }
 
     const settings = await resolveVerifySettings();
-    const probe = await probeTarget(
-      url,
-      settings.probeTimeoutMs,
-      settings.probeBodySnippetChars,
-    );
+    const contextFor = await buildPassContext(url, askableFindings(findings), {
+      probeTimeoutMs: settings.probeTimeoutMs,
+      probeBodySnippetChars: settings.probeBodySnippetChars,
+    });
     const deadline = Date.now() + settings.totalTimeoutMs;
     const pass = await verifyInChunks(
       url,
       findings,
       endpoint,
-      probe,
+      contextFor,
       deadline,
       settings,
       reservation?.budget ?? null,
@@ -955,11 +886,17 @@ async function syncFeedbackFromAiVerdicts(
 
   const findingIds: string[] = [];
   const feedbackVerdicts: string[] = [];
+  const reasons: string[] = [];
+  const probeStatuses: string[] = [];
   for (const v of verdicts.values()) {
     const feedbackVerdict = AI_VERDICT_TO_FEEDBACK[v.verdict];
     if (!feedbackVerdict) continue;
     findingIds.push(v.id);
     feedbackVerdicts.push(feedbackVerdict);
+    // The model's text can carry a NUL, which a TEXT column refuses for the
+    // whole statement.
+    reasons.push(v.reason.replaceAll("\u0000", ""));
+    probeStatuses.push(v.probeStatus ?? "ok");
   }
   if (findingIds.length === 0) return;
 
@@ -969,12 +906,22 @@ async function syncFeedbackFromAiVerdicts(
   const insert = (historyId: number | null) =>
     pool.query(
       `INSERT INTO scan_finding_feedback
-         (user_id, scan_history_id, finding_id, finding_url, verdict, notes, source)
+         (user_id, scan_history_id, finding_id, finding_url, verdict, notes, source,
+          ai_reason, ai_probe_status)
        SELECT $1, $2, f.finding_id, $3, f.verdict,
-              '${AI_FEEDBACK_NOTE}', 'ai'
-         FROM UNNEST($4::text[], $5::text[]) AS f(finding_id, verdict)
+              '${AI_FEEDBACK_NOTE}', 'ai', f.reason, f.probe_status
+         FROM UNNEST($4::text[], $5::text[], $6::text[], $7::text[])
+              AS f(finding_id, verdict, reason, probe_status)
        ON CONFLICT (user_id, finding_id, finding_url) DO NOTHING`,
-      [userId, historyId, url, findingIds, feedbackVerdicts],
+      [
+        userId,
+        historyId,
+        url,
+        findingIds,
+        feedbackVerdicts,
+        reasons,
+        probeStatuses,
+      ],
     );
 
   try {
@@ -1089,6 +1036,30 @@ function passOutcome(
 }
 
 /**
+ * What the stored scan itself received on its entry page, for the prompt to
+ * set beside the probe. Best-effort: a scan row that cannot be read leaves the
+ * pass exactly as it was, judging against the probe alone.
+ */
+async function readScannerSaw(
+  scanHistoryId: number,
+): Promise<ScannerSaw | undefined> {
+  try {
+    const result = await pool.query(
+      "SELECT response_headers, result_meta FROM scan_history WHERE id = $1",
+      [scanHistoryId],
+    );
+    const row = result?.rows?.[0];
+    return row ? scannerSawFromRow(row) : undefined;
+  } catch (err) {
+    console.error(
+      "[AI-VERIFY] Could not read the scan's own response (non-fatal):",
+      err instanceof Error ? err.message : err,
+    );
+    return undefined;
+  }
+}
+
+/**
  * Verifies a stored scan's findings and writes the verdicts back onto it.
  * `reservation` is the route's reserveAiTokens gate, as for
  * verifyFindingsBatchWithOutcome: the pass is held to its budget and settles
@@ -1119,11 +1090,11 @@ export async function runAiVerification(
     if (isUnreadableAiKey(endpoint)) return unreadableKeyOutcome(attempted);
 
     const settings = await resolveVerifySettings();
-    const probe = await probeTarget(
-      url,
-      settings.probeTimeoutMs,
-      settings.probeBodySnippetChars,
-    );
+    const contextFor = await buildPassContext(url, askableFindings(findings), {
+      probeTimeoutMs: settings.probeTimeoutMs,
+      probeBodySnippetChars: settings.probeBodySnippetChars,
+      scannerSaw: await readScannerSaw(scanHistoryId),
+    });
     const deadline = Date.now() + settings.totalTimeoutMs;
 
     // Verdicts are written to scan_history after every chunk, not just once
@@ -1134,7 +1105,7 @@ export async function runAiVerification(
       url,
       findings,
       endpoint,
-      probe,
+      contextFor,
       deadline,
       settings,
       reservation?.budget ?? null,

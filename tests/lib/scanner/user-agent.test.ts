@@ -78,6 +78,9 @@ describe("the variants built around it", () => {
 // the thing it guards is what a future author types.
 describe("no scanner module sets a User-Agent without the product token", () => {
   const root = path.resolve(__dirname, "../../../lib/scanner");
+  // The AI verification probe is a request to the scanned site too, so it
+  // answers to the same rule: one firewall rule on the token has to cover it.
+  const aiRoot = path.resolve(__dirname, "../../../lib/ai");
 
   function sourceFiles(dir: string): string[] {
     return readdirSync(dir).flatMap((entry) => {
@@ -105,9 +108,9 @@ describe("no scanner module sets a User-Agent without the product token", () => 
     expect(withHeader.length).toBeGreaterThanOrEqual(10);
   });
 
-  it("holds for every User-Agent header under lib/scanner", () => {
+  it("holds for every User-Agent header under lib/scanner and lib/ai", () => {
     const offenders: string[] = [];
-    for (const file of sourceFiles(root)) {
+    for (const file of [...sourceFiles(root), ...sourceFiles(aiRoot)]) {
       const src = readFileSync(file, "utf8");
       for (const match of src.matchAll(/["']User-Agent["']\s*:\s*([^,\n]+)/g)) {
         // The value runs to the next comma or the end of the line. When the
@@ -115,10 +118,17 @@ describe("no scanner module sets a User-Agent without the product token", () => 
         // with it, which is not part of the value.
         const value = match[1].trim().replace(/\s*\}+$/, "");
         if (!ACCEPTED.some((pattern) => pattern.test(value))) {
-          offenders.push(`${path.relative(root, file)}: ${value}`);
+          offenders.push(
+            `${path.relative(path.dirname(root), file)}: ${value}`,
+          );
         }
       }
     }
     expect(offenders).toEqual([]);
+  });
+
+  it("sees the verification probe's header, and it is the page fetch's own string", () => {
+    const probe = readFileSync(path.join(aiRoot, "verify-probe.ts"), "utf8");
+    expect(probe).toMatch(/["']User-Agent["']\s*:\s*SCANNER_UA\s*,/);
   });
 });

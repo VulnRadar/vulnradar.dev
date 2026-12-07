@@ -803,15 +803,21 @@ describe("runAiVerification: incremental persistence", () => {
 
     await runAiVerification("https://example.com", findings, 42, null, null);
 
-    expect(mockQuery).toHaveBeenCalledTimes(2);
-    for (const call of mockQuery.mock.calls) {
+    // The one read is the scan's own response, taken before the pass.
+    const writes = mockQuery.mock.calls.filter(([sql]) =>
+      String(sql).startsWith("UPDATE scan_history"),
+    );
+    expect(mockQuery).toHaveBeenCalledTimes(3);
+    expect(String(mockQuery.mock.calls[0][0])).toContain(
+      "SELECT response_headers, result_meta FROM scan_history",
+    );
+    expect(writes).toHaveLength(2);
+    for (const call of writes) {
       expect(call[0]).toContain("UPDATE scan_history SET findings");
       expect(call[1][1]).toBe(42);
     }
     // The final write carries every finding's verdict, not just the last chunk's.
-    const lastWriteFindings = JSON.parse(
-      mockQuery.mock.calls[1][1][0] as string,
-    );
+    const lastWriteFindings = JSON.parse(writes[1][1][0] as string);
     expect(
       lastWriteFindings.every(
         (f: { aiVerdict?: string }) => f.aiVerdict === "confirmed",
@@ -914,8 +920,10 @@ describe("runAiVerification: syncs 'Mark this result' feedback from the AI verdi
     // Marked as the verifier's own row, which is what keeps it from hiding
     // the finding (lib/scanner/feedback-source.ts). Without it the row took
     // the column's 'human' default and a guess became a verdict.
-    expect(sql).toContain("verdict, notes, source)");
-    expect(sql).toMatch(/'ai'\s+FROM UNNEST/);
+    expect(sql).toMatch(
+      /verdict, notes, source,\s+ai_reason, ai_probe_status\)/,
+    );
+    expect(sql).toMatch(/'ai', f\.reason, f\.probe_status\s+FROM UNNEST/);
     // One statement per chunk, findings passed as arrays, so a chunk of ten
     // is one round trip rather than ten.
     expect(params).toEqual([
@@ -924,6 +932,8 @@ describe("runAiVerification: syncs 'Mark this result' feedback from the AI verdi
       "https://example.com",
       ["f1"],
       ["confirmed"],
+      ["real issue for x"],
+      ["ok"],
     ]);
   });
 
@@ -962,6 +972,8 @@ describe("runAiVerification: syncs 'Mark this result' feedback from the AI verdi
       "https://example.com",
       ["f1"],
       ["false_positive"],
+      ["header is present"],
+      ["ok"],
     ]);
   });
 
