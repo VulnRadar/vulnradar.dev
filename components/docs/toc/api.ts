@@ -45,6 +45,7 @@ export const toc: TocItem[] = [
   },
   { id: "delete-browser-sessions", label: "End Browser Session", level: 2 },
   { id: "get-version", label: "Version Check", level: 2 },
+  { id: "get-health", label: "API and Client Versions", level: 2 },
   { id: "get-finding-types", label: "Finding Types", level: 2 },
   { id: "get-keys", label: "List API Keys", level: 2 },
   { id: "post-keys", label: "Create API Key", level: 2 },
