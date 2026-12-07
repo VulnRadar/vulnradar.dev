@@ -9,6 +9,7 @@ import {
   APP_NAME,
   APP_REPO,
   APP_VERSION,
+  API_CURRENT_VERSION,
   ENGINE_VERSION,
   SCANNING,
 } from "@/lib/config/constants";
@@ -35,6 +36,9 @@ import {
   type Endpoint,
 } from "@/components/docs";
 import { DocsUiPath } from "@/components/docs/docs-ui-path";
+import { CONFIG_API_SUPPORTED_VERSIONS } from "@/lib/config/config-values";
+import { HEALTH_MAX_AGE_SECONDS, HEALTH_RATE_LIMIT } from "@/lib/api/health";
+import CLIENT_VERSIONS from "@/lib/api/client-versions.json";
 
 const endpoints: Endpoint[] = [
   {
@@ -1122,23 +1126,64 @@ format=json       -> application/json            vulnradar-example.com.json`,
     method: "GET",
     path: "/api/version (not under /api/v3)",
     title: "Version Check",
-    description: `Compare installed version against the latest GitHub release. Unauthenticated. Cached upstream of GitHub for 1 hour. This is the one endpoint on this page that does NOT sit under the /api/v3 base URL: it is version-independent by design, so the full path is ${APP_URL}/api/version. Composing it against the base URL the way every other card on this page works would give you ${APP_URL}/api/v3/api/version, which 404s.`,
-    responseExample: `{
+    description: `Compare this server's version against the latest GitHub release. The exact versions and the comparison go to signed-in staff only; everyone else gets the same keys without them. To find out which API versions to call, use GET /api/health instead. Like /api/health it does NOT sit under the /api/v3 base URL: the full path is ${APP_URL}/api/version, and composing it against the base URL would give you ${APP_URL}/api/v3/api/version, which 404s.`,
+    responseExample: `// Signed-in staff
+{
   "current": "${APP_VERSION}",
   "engine": "${ENGINE_VERSION}",
   "latest": "${APP_VERSION}",
   "status": "up-to-date",
   "message": "You're running the latest version.",
   "release_url": "https://github.com/${APP_REPO}/releases/tag/v${APP_VERSION}"
+}
+
+// Everyone else
+{
+  "current": "${APP_VERSION.split(".")[0]}",
+  "engine": null,
+  "latest": null,
+  "status": "unknown",
+  "message": "Sign in as staff to compare this server with the latest release.",
+  "release_url": "https://github.com/${APP_REPO}/releases"
 }`,
     notes: [
       "status: up-to-date | behind | ahead | unknown",
-      'When status is unknown, latest is always null and release_url points at the releases index rather than a specific tag. There are exactly two unknown paths (the GitHub call returned a non-2xx, or it threw/timed out) and both hardcode latest: null, so an updater must not dereference latest without checking status first. This note used to say latest "may still be populated from cache", which was never true.',
-      "current is the compiled APP_VERSION and is always present, on every path. It is never cache-derived.",
-      "The 1 hour cache is on the upstream GitHub fetch, not on this response. A cache hit produces a normal up-to-date/behind/ahead status, never unknown.",
+      "Why the split: an exact version, or a behind verdict, tells anyone which published advisories apply to this server. Staff also see both in the admin Updater.",
+      "For everyone else, current is only the release line and engine is null. Both keys stay for 4.0.x because shipped clients read them; they are removed in 4.1.",
+      "For staff, current is the compiled APP_VERSION on every path. When status is unknown (GitHub answered non-2xx, or the call threw or timed out) latest is null and release_url points at the releases index. The GitHub call is cached for an hour, and a cache hit gives a normal status, never unknown. The staff answer is sent with Cache-Control: private, no-store.",
       "Always 200. The failure modes are reported in the body via status: unknown, not as an HTTP error.",
     ],
     errors: [],
+  },
+  {
+    id: "get-health",
+    method: "GET",
+    path: "/api/health (not under /api/v3)",
+    title: "API and Client Versions",
+    description: `Which API versions this server answers, which one is retiring and when, and which client releases are current. No sign-in. Ask it before you know which version to call: it sits outside every versioned base URL, at ${APP_URL}/api/health, and will not move.`,
+    responseExample: `{
+  "status": "ok",
+  "api": {
+    "current": "${API_CURRENT_VERSION}",
+    "supported": ${JSON.stringify(CONFIG_API_SUPPORTED_VERSIONS)},
+    "deprecated": []
+  },
+  "clients": ${JSON.stringify(CLIENT_VERSIONS, null, 2).replace(/\n/g, "\n  ")}
+}`,
+    notes: [
+      "A client stays pinned to the API version it was built for and never switches on its own. It uses this answer to warn: a newer release is out (latest), its own release is below minimum, or its API version is listed under deprecated with the date it retires. Moving to a newer API version means installing a newer client.",
+      'deprecated lists { "version", "sunset" } pairs and is empty until a retirement is scheduled. sunset is the same date the Sunset response header carries.',
+      "status is ok, or degraded when the database did not answer. Nothing else about the server is reported: no app, engine, framework or dependency version, and no build or commit. This is not a readiness probe; point a load balancer at /api/v3/health.",
+      `Cached for ${HEALTH_MAX_AGE_SECONDS} seconds (Cache-Control: public, max-age=${HEALTH_MAX_AGE_SECONDS}). A degraded answer is sent with no-store.`,
+      `Limited to ${HEALTH_RATE_LIMIT.maxAttempts} requests per IP address every ${HEALTH_RATE_LIMIT.windowSeconds} seconds (an IPv6 address counts by its /64). Over that it answers 429 with Retry-After.`,
+    ],
+    errors: [
+      {
+        code: 429,
+        description:
+          "Too many requests from this address; wait Retry-After seconds",
+      },
+    ],
   },
   {
     id: "get-finding-types",

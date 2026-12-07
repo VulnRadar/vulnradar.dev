@@ -139,10 +139,14 @@ describe("buildOpenApiSpec", () => {
   });
 
   it("documents in the spec every v3 endpoint the docs page has a card for", () => {
-    // /api/version is deliberately outside the /api/v3 base URL (it has to be
-    // version-independent), so it cannot be a path in a spec whose server is
-    // /api/v3. It is the only legitimate exemption.
-    const EXEMPT = new Set(["/api/version (not under /api/v3)"]);
+    // /api/version and /api/health are deliberately outside the /api/v3 base
+    // URL (a client calls them before it knows which version to use), so
+    // neither can be a path in a spec whose server is /api/v3. They are the
+    // only legitimate exemptions.
+    const EXEMPT = new Set([
+      "/api/version (not under /api/v3)",
+      "/api/health (not under /api/v3)",
+    ]);
     const missing: string[] = [];
 
     for (const { method, path } of docsEndpoints()) {
