@@ -6,7 +6,6 @@ import {
   MAX_SECTION_BYTES,
   enforceSizeLimit,
   splitSections,
-  uniquePath,
 } from "../../../scripts/knowledge/compile-knowledge-index.mjs";
 
 const ROOT = path.resolve(__dirname, "../../..");
@@ -27,18 +26,6 @@ describe("splitSections", () => {
       "Title",
       "Page",
       "Page > Real",
-    ]);
-  });
-});
-
-describe("uniquePath", () => {
-  it("numbers the second and later use of a path", () => {
-    const seen = new Set<string>();
-    expect(["A", "B", "A", "A"].map((p) => uniquePath(p, seen))).toEqual([
-      "A",
-      "B",
-      "A (2)",
-      "A (3)",
     ]);
   });
 });

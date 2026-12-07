@@ -15,9 +15,17 @@
 // chunks, by byte range, never the whole file.
 //
 // Output: lib/ai/knowledge-index.json
+//   version   INDEX_VERSION: the loader rejects any other, so an index built
+//             under an older tokenizer or scoring layout is never half-read
 //   files     [{ file, cmd, label }]           the sources, in priority order
 //   sections  [[fileIdx, byteOffset, byteLen, headingPath, termCount]]
 //   postings  { term: [[sectionIdx, termFreq], ...] }
+//
+// A section's address is its ref, "<cmd>/<headingPath>" ("docs/Self-Hosting >
+// Notes"). It is not stored: it is the two fields the tuple already holds, and
+// a stored copy could only ever disagree with them. buildIndex refuses to
+// produce an index in which two sections share one, because a ref that names
+// two places is not an address.
 //
 // Run: `node scripts/knowledge/compile-knowledge-index.mjs`
 // Auto-run: hooked as prebuild + predev in package.json, and it must run LAST:
@@ -34,6 +42,10 @@ const ROOT = pathResolve(__dirname, "..", "..");
 const AI_DIR = join(ROOT, "lib", "ai");
 const OUTPUT = join(AI_DIR, "knowledge-index.json");
 
+/** Bumped when the tokenizer or the layout of the index changes. 2: light
+ *  stemming in the shared tokenizer, heading boost 6, refs, hygiene rules. */
+export const INDEX_VERSION = 2;
+
 /**
  * The indexed corpus, and the slash command that loads each file whole.
  *
@@ -48,7 +60,7 @@ const OUTPUT = join(AI_DIR, "knowledge-index.json");
  * multiply the index size for chunks that only ever win when the user already
  * knew the id.
  */
-const SOURCES = [
+export const SOURCES = [
   {
     file: "features-knowledge.md",
     cmd: "features",
@@ -71,10 +83,34 @@ const SOURCES = [
  */
 export const MAX_SECTION_BYTES = 5000;
 
-/** Terms kept per section. Enough to cover a section's real vocabulary,
- *  capped so the index stays a file the server parses once rather than a
- *  second megabyte of knowledge. */
-const MAX_TERMS_PER_SECTION = 64;
+/**
+ * Extra occurrences a heading's own words get, on top of their count in the
+ * body. At 3 a section named "Self-Hosting" still lost to changelog entries
+ * that mention self-hosting in passing; 6 puts the page that is ABOUT a thing
+ * ahead of the pages that mention it (hit@3 on the retrieval cases in
+ * tests/fixtures/ai-chat/retrieval-cases.json).
+ */
+export const HEADING_BOOST = 6;
+
+/**
+ * A section smaller than this is a heading with nothing under it: the
+ * compilers emit "## Rate Limits" and then straight into "### Sections". On
+ * its own it is a 39-byte hit that says only its own name, and it outscores
+ * the real content because its whole vocabulary is the heading.
+ */
+export const MIN_SECTION_BYTES = 40;
+
+/**
+ * Terms kept per section, most frequent first. Enough to cover a section's
+ * real vocabulary, capped so the index stays a file the server parses once
+ * rather than a second megabyte of knowledge.
+ *
+ * It was 64 until a long self-hosting section that names Pterodactyl exactly
+ * once stopped being findable by it: in a 5,000 byte section a word said once
+ * is far below the 64th term. 128 finds it, at 580 KB instead of 370 KB; 256
+ * adds another 290 KB and no more recall on the retrieval cases.
+ */
+export const MAX_TERMS_PER_SECTION = 128;
 
 /**
  * Split markdown into { path, start, end } chunks, one per heading.
@@ -133,7 +169,8 @@ export function splitSections(content) {
     if (heading) {
       close(offset);
       const declared = heading[1].length;
-      if (rootLevel === null) rootLevel = declared;
+      const isRoot = rootLevel === null;
+      if (isRoot) rootLevel = declared;
       const level = declared <= rootLevel ? rootLevel + 1 : declared;
       stack.length = Math.min(stack.length, level - 1);
       stack[level - 1] = heading[2].replace(/[`_*]/g, "").trim();
@@ -145,6 +182,8 @@ export function splitSections(content) {
       current = {
         path: path || stack.filter(Boolean).join(" > "),
         start: offset,
+        // The file's one document title, with the preamble under it.
+        root: isRoot,
       };
     }
     offset += lineBytes;
@@ -210,58 +249,100 @@ export function enforceSizeLimit(section, buffer) {
     : parts;
 }
 
+/** Debug and bookkeeping tables a compiler may leave in a file for humans. */
+const DEBUG_HEADING = /\bfor debugging\b|^extraction summary\b/i;
+
 /**
- * A heading path no other section of the same file has. Two sections can share
- * one (a page and its hero heading, or a heading repeated under different
- * parents), and a path that names two places is not an address. The second and
- * later ones get " (2)", " (3)".
+ * The sections worth indexing, with their ranges corrected.
+ *
+ * Dropped: the document title with its preamble (every file opens with a
+ * paragraph about itself, and it would answer "how does the assistant read
+ * the docs" with that paragraph), and debug tables. Folded: a section under
+ * MIN_SECTION_BYTES is a heading with no body. Its range is handed to the
+ * section right behind it when that one is its child, so the page keeps its
+ * heading line in front of its first real content, and it is dropped
+ * otherwise. Returns copies; the input is not touched.
  */
-export function uniquePath(path, seen) {
-  let candidate = path;
-  for (let n = 2; seen.has(candidate); n++) candidate = `${path} (${n})`;
-  seen.add(candidate);
-  return candidate;
+export function indexableSections(sections) {
+  const kept = sections
+    .filter(
+      (s) => !s.root && !s.path.split(" > ").some((p) => DEBUG_HEADING.test(p)),
+    )
+    .map((s) => ({ ...s }));
+  const out = [];
+  for (let i = 0; i < kept.length; i++) {
+    const s = kept[i];
+    if (s.end - s.start >= MIN_SECTION_BYTES) {
+      out.push(s);
+      continue;
+    }
+    const next = kept[i + 1];
+    if (next && next.start === s.end && next.path.startsWith(`${s.path} > `))
+      next.start = s.start;
+  }
+  return out;
 }
 
-function build() {
+/**
+ * Throws if two sections of the whole index share a ref. Collisions are the
+ * compiler's to fix by emitting distinct headings: renumbering them here
+ * ("(2)") made an address depend on file order, so a page appearing above
+ * another one silently renamed it.
+ */
+export function assertUniqueRefs(refs) {
+  const seen = new Set();
+  const duplicated = new Set();
+  for (const ref of refs) (seen.has(ref) ? duplicated : seen).add(ref);
+  if (duplicated.size > 0)
+    throw new Error(
+      `${duplicated.size} duplicate section ref(s), each of which would address two places: ${[
+        ...duplicated,
+      ]
+        .slice(0, 10)
+        .map((r) => JSON.stringify(r))
+        .join(
+          ", ",
+        )}. Make the compiler that writes the file emit distinct headings.`,
+    );
+}
+
+/**
+ * Build the whole index in memory from the compiled files. Pure: it reads the
+ * sources and returns the object; build() is the part that writes it.
+ */
+export function buildIndex({ aiDir = AI_DIR, sources = SOURCES } = {}) {
   const files = [];
   const sections = [];
+  const refs = [];
   const postings = new Map();
   let totalTerms = 0;
 
-  for (const source of SOURCES) {
-    const path = join(AI_DIR, source.file);
-    if (!existsSync(path)) {
-      console.error(
-        `[compile-knowledge-index] missing ${relative(ROOT, path)}. Every entry in SOURCES must exist; run the other knowledge compilers first.`,
+  for (const source of sources) {
+    const path = join(aiDir, source.file);
+    if (!existsSync(path))
+      throw new Error(
+        `missing ${source.file}. Every entry in SOURCES must exist; run the other knowledge compilers first.`,
       );
-      process.exit(1);
-    }
     const buffer = readFileSync(path);
-    const content = buffer.toString("utf8");
-    const raw = splitSections(content);
-    if (raw.length === 0) {
-      console.error(
-        `[compile-knowledge-index] ${source.file} produced 0 sections. It has no markdown headings, which means the compiler that writes it changed shape.`,
+    const raw = splitSections(buffer.toString("utf8"));
+    if (raw.length === 0)
+      throw new Error(
+        `${source.file} produced 0 sections. It has no markdown headings, which means the compiler that writes it changed shape.`,
       );
-      process.exit(1);
-    }
 
     const fileIdx = files.length;
     files.push({ file: source.file, cmd: source.cmd, label: source.label });
 
-    const pathsSeen = new Set();
-    for (const section of raw) {
+    for (const section of indexableSections(raw)) {
       for (const part of enforceSizeLimit(section, buffer)) {
-        part.path = uniquePath(part.path, pathsSeen);
         const text = buffer.toString("utf8", part.start, part.end);
         const tf = termFrequencies(text);
-        // The heading path counts a second time. It is the most compressed
-        // statement of what the section is about, and without the boost a
-        // section named "Repos" loses to one that merely mentions repos a
-        // dozen times in passing.
+        // The heading path counts again, HEADING_BOOST times. It is the most
+        // compressed statement of what the section is about, and without the
+        // boost a section named "Repos" loses to one that merely mentions
+        // repos a dozen times in passing.
         for (const term of tokenize(part.path))
-          tf.set(term, (tf.get(term) ?? 0) + 3);
+          tf.set(term, (tf.get(term) ?? 0) + HEADING_BOOST);
         if (tf.size === 0) continue;
 
         const kept = [...tf.entries()]
@@ -277,6 +358,7 @@ function build() {
           part.path,
           termCount,
         ]);
+        refs.push(`${source.cmd}/${part.path}`);
         totalTerms += termCount;
 
         for (const [term, n] of kept) {
@@ -288,12 +370,9 @@ function build() {
     }
   }
 
-  if (sections.length === 0) {
-    console.error(
-      "[compile-knowledge-index] indexed 0 sections across every source file.",
-    );
-    process.exit(1);
-  }
+  if (sections.length === 0)
+    throw new Error("indexed 0 sections across every source file.");
+  assertUniqueRefs(refs);
 
   // No build date in here. This is one long JSON line, so a date could not be
   // excluded by the CI drift gate's --ignore-matching-lines the way a line of
@@ -306,8 +385,8 @@ function build() {
   // the failure the ignore rule was there to prevent. The compilers no longer
   // stamp a date at all, so the index really is what this comment always
   // claimed: a pure function of the files it indexes.
-  const index = {
-    version: 1,
+  return {
+    version: INDEX_VERSION,
     // BM25's length normalisation needs the mean document length; storing it
     // here keeps the retriever from having to sum 1000+ sections on boot.
     avgTermCount: totalTerms / sections.length,
@@ -319,10 +398,19 @@ function build() {
       [...postings.entries()].sort((a, b) => a[0].localeCompare(b[0])),
     ),
   };
+}
 
+function build() {
+  let index;
+  try {
+    index = buildIndex();
+  } catch (error) {
+    console.error(`[compile-knowledge-index] ${error.message}`);
+    process.exit(1);
+  }
   writeFileSync(OUTPUT, JSON.stringify(index), "utf8");
   console.log(
-    `[compile-knowledge-index] wrote ${relative(ROOT, OUTPUT)} (${files.length} files, ${sections.length} sections, ${postings.size} terms)`,
+    `[compile-knowledge-index] wrote ${relative(ROOT, OUTPUT)} (${index.files.length} files, ${index.sections.length} sections, ${Object.keys(index.postings).length} terms)`,
   );
 }
 
