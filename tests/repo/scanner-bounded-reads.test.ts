@@ -61,10 +61,6 @@ const ALLOWED: Record<string, Allowance> = {
     count: 1,
     why: THIRD_PARTY_API,
   },
-  "lib/scanner/software-inventory.ts#correlateViaNvd": {
-    count: 1,
-    why: THIRD_PARTY_API,
-  },
   "lib/scanner/auth/login.ts#readCappedBody": {
     count: 1,
     why: NULL_BODY_FALLBACK,
