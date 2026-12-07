@@ -240,10 +240,10 @@
     "type": "body-pattern",
     "title": "innerHTML DOM XSS Sink",
     "category": "code",
-    "severity": "medium",
-    "description": "Multiple innerHTML assignments detected.",
+    "severity": "low",
+    "description": "innerHTML is assigned a value read from the URL, storage or a message, or two or more values in the page's own script.",
     "evidence": "innerHTML assignments found.",
-    "riskImpact": "User input reaching innerHTML can execute arbitrary scripts.",
+    "riskImpact": "A value an attacker can shape through a link or a message that reaches innerHTML can execute arbitrary scripts.",
     "explanation": "innerHTML parses and executes HTML, making it a common XSS vector.",
     "fixSteps": [
       "Use textContent for text, or sanitize HTML before assignment."
@@ -356,10 +356,10 @@
     "type": "body-pattern",
     "title": "Unsafe setAttribute Usage",
     "category": "code",
-    "severity": "medium",
-    "description": "setAttribute used with event handlers or URL attributes.",
+    "severity": "low",
+    "description": "setAttribute sets an event handler from a computed value, or sets href, src or action from a value read from the URL, storage or a message.",
     "evidence": "setAttribute with sensitive attributes.",
-    "riskImpact": "Can create XSS by setting onclick, onload, href, src attributes.",
+    "riskImpact": "A javascript: URL or an event-handler string that an attacker can shape through a link runs script in the page.",
     "explanation": "Event handler attributes execute JavaScript when triggered.",
     "fixSteps": [
       "Use property assignment or sanitize values before setAttribute."
@@ -781,16 +781,16 @@
   },
   {
     "id": "code-cookie-without-httponly",
-    "type": "header",
-    "title": "document.cookie write missing HttpOnly",
+    "type": "body-pattern",
+    "title": "Session cookie written by JavaScript",
     "category": "code",
-    "severity": "medium",
-    "description": "document.cookie = 'sid=...'; sets a cookie without HttpOnly, allowing JS access.",
+    "severity": "low",
+    "description": "A script writes a session-like cookie with document.cookie. A cookie created from JavaScript can never be HttpOnly, so any script on the page can read it.",
     "evidence": "Source-code pattern matched for `code-cookie-write-without-httponly`.",
-    "riskImpact": "Set HttpOnly; if the cookie must be readable by JS, prefer localStorage",
-    "explanation": "document.cookie = 'sid=...'; sets a cookie without HttpOnly, allowing JS access.",
+    "riskImpact": "A cross-site scripting bug on this page can read the session value and send it away.",
+    "explanation": "A script writes a session-like cookie with document.cookie. A cookie created from JavaScript can never be HttpOnly, so any script on the page can read it.",
     "fixSteps": [
-      "Set HttpOnly; if the cookie must be readable by JS, prefer localStorage"
+      "Issue the session cookie from the server with Set-Cookie and HttpOnly instead of writing it from a script."
     ],
     "codeExamples": [
       {
@@ -810,7 +810,7 @@
   },
   {
     "id": "code-cookie-write-no-samesite",
-    "type": "header",
+    "type": "body-pattern",
     "title": "document.cookie write missing SameSite",
     "category": "code",
     "severity": "low",
@@ -837,10 +837,10 @@
   },
   {
     "id": "code-window-open-without-noopener",
-    "type": "header",
+    "type": "body-pattern",
     "title": "window.open() without noopener",
     "category": "code",
-    "severity": "medium",
+    "severity": "low",
     "description": "window.open(url, '_blank') without 'noopener' lets the new tab navigate the source page.",
     "evidence": "Source-code pattern matched for `code-window-open-without-noopener`.",
     "riskImpact": "Use window.open(url, '_blank', 'noopener,noreferrer')",
@@ -2478,8 +2478,8 @@
     "title": "Weak cryptography protecting secrets and tokens",
     "category": "code",
     "severity": "high",
-    "description": "The code uses deprecated or broken cryptographic algorithms (MD5, SHA1, DES, RC4) that are no longer considered secure.",
-    "evidence": "Weak cryptographic algorithm (MD5, SHA1, DES, or RC4) detected in JavaScript at {{url}}.",
+    "description": "MD5 or SHA-1 is applied to, or Math.random is used to make, a value whose name says it is a password, token, secret, nonce or salt.",
+    "evidence": "A predictable random value or a broken hash is used for a secret at {{url}}.",
     "riskImpact": "MD5 and SHA1 are broken for security purposes. Attackers can forge hashes via collision attacks. DES/RC4 ciphers have been cryptanalyzed and can be brute-forced. Using them for passwords, signatures, or encryption provides false security and actual exposure.",
     "explanation": "Deprecated algorithms like MD5 and SHA1 are vulnerable to collision attacks. Use SHA-256 or higher for hashing, AES-256-GCM for encryption, and bcrypt/argon2 for password hashing.",
     "fixSteps": [
