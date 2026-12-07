@@ -321,6 +321,15 @@ describe("checkHttpUpgradeToHttps", () => {
     it("keeps medium when the https request fails", async () => {
       expect((await serving200())[0].severity).toBe("medium");
     });
+
+    it("names the scanner in the User-Agent of the https request", async () => {
+      withHsts("max-age=31536000");
+      await serving200();
+      expect(safeFetchMock).toHaveBeenCalledTimes(1);
+      const [url, init] = safeFetchMock.mock.calls[0];
+      expect(url).toBe("https://example.com/");
+      expect(new Headers(init?.headers).get("user-agent")).toBe(SCANNER_UA);
+    });
   });
 
   it("names the scanner in the User-Agent of the :80 request", async () => {

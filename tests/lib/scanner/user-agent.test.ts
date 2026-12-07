@@ -127,6 +127,61 @@ describe("no scanner module sets a User-Agent without the product token", () => 
     expect(offenders).toEqual([]);
   });
 
+  // safeFetch adds no User-Agent of its own, so a call that passes none
+  // reaches the target unnamed, and a site that refuses unidentified clients
+  // answers it differently. The header check above cannot see that: there is
+  // no header to read. A call whose options are built away from the call
+  // names where, and why that is still the scanner's string.
+  const HEADERS_BUILT_ELSEWHERE: Record<string, string> = {
+    "scanner/active-probes/command-injection.ts: probeUrl, init, [hostname]":
+      "init is buildProbeRequest's, which sets USER_AGENT",
+    "scanner/active-probes/sqli-error-based.ts: probeUrl, init, [hostname]":
+      "init is buildProbeRequest's, which sets USER_AGENT",
+    "scanner/active-probes/ssti.ts: probeUrl, init, [hostname]":
+      "init is buildProbeRequest's, which sets USER_AGENT",
+    "scanner/active-probes/xss-canary.ts: probeUrl, init, [hostname]":
+      "init is buildProbeRequest's, which sets USER_AGENT",
+    'scanner/auth/browser-login.ts: form.action, { method: form.method, headers, body: form.method === "POST" ? body.toString() : undefined, signal: AbortSignal.timeout(timings.navTimeoutMs), }, [hostnameOf(origin)], session':
+      "headers is built just above the call with SCANNER_UA_AUTHENTICATED",
+    "scanner/crawl-discovery.ts: url, init, [entryHostname], session":
+      "pinnedFetch builds init with CRAWLER_UA",
+    "scanner/crawl-discovery.ts: url, init, [entryHostname]":
+      "pinnedFetch builds init with CRAWLER_UA",
+  };
+
+  /** The text between a call's parentheses, from the "(" at `open`. */
+  function argumentsAt(src: string, open: number): string {
+    let depth = 0;
+    for (let i = open; i < src.length; i++) {
+      if (src[i] === "(") depth++;
+      else if (src[i] === ")" && --depth === 0) return src.slice(open + 1, i);
+    }
+    return src.slice(open + 1);
+  }
+
+  it("holds for every safeFetch call under lib/scanner and lib/ai: each one passes a User-Agent", () => {
+    const offenders: string[] = [];
+    let calls = 0;
+    for (const file of [...sourceFiles(root), ...sourceFiles(aiRoot)]) {
+      const src = readFileSync(file, "utf8");
+      for (const match of src.matchAll(/(?<!function )\bsafeFetch\(/g)) {
+        calls++;
+        const args = argumentsAt(src, match.index + match[0].length - 1)
+          .replace(/\s+/g, " ")
+          .trim()
+          .replace(/,$/, "");
+        if (
+          /["']User-Agent["']\s*:|\bSCANNER_UA\b|FETCH_OPTS\.headers/.test(args)
+        )
+          continue;
+        const key = `${path.relative(path.dirname(root), file).split(path.sep).join("/")}: ${args}`;
+        if (!(key in HEADERS_BUILT_ELSEWHERE)) offenders.push(key);
+      }
+    }
+    expect(calls).toBeGreaterThanOrEqual(20);
+    expect(offenders).toEqual([]);
+  });
+
   it("sees the verification probe's header, and it is the page fetch's own string", () => {
     const probe = readFileSync(path.join(aiRoot, "verify-probe.ts"), "utf8");
     expect(probe).toMatch(/["']User-Agent["']\s*:\s*SCANNER_UA\s*,/);

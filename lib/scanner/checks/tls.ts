@@ -134,6 +134,7 @@ function requestPlainHop(
 async function httpsPinsHostForAYear(hostname: string): Promise<boolean> {
   try {
     const res = await safeFetch(`https://${hostname}/`, {
+      headers: { "User-Agent": SCANNER_UA },
       signal: AbortSignal.timeout(5000),
     });
     void res.body?.cancel().catch(() => {});
