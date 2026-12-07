@@ -173,6 +173,12 @@ export async function applySubscriptionCreated(
  * Stripe fires this event on ANY change to the subscription object, including
  * ones that touch nothing we store, and without it every one of those re-ran
  * the same UPDATE and re-emitted the same log line.
+ *
+ * With a stamp, a renewal that moves only current_period_end also returns the
+ * user id, so a non-null userId no longer means the plan or status changed. A
+ * caller that tells the customer about a change (the plan-change email)
+ * compares the plan and status it read beforehand instead, or every monthly
+ * renewal sends one.
  */
 export async function applySubscriptionUpdated(
   write: SubscriptionStateWrite,
