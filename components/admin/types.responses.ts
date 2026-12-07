@@ -131,6 +131,12 @@ export interface AdminActionResponse {
    * wants, so the confirmation can switch to it (lib/auth/staff-step-up.ts).
    */
   secondFactor?: unknown;
+  /**
+   * On a 403 for an account with no password: the mailed first-factor step-up
+   * is missing or has run out (lib/auth/reauth.ts), so the confirmation has to
+   * ask for a new code.
+   */
+  stepUp?: boolean;
 }
 
 export interface TeamRenameResponse {

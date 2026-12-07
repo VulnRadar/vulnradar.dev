@@ -24,7 +24,12 @@ import { cn } from "@/lib/ui/utils";
 export const NATIVE_SELECT_CLASS =
   "h-9 rounded-md border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60";
 
-export type SaveResult = { ok: boolean; error?: string };
+export type SaveResult = {
+  ok: boolean;
+  error?: string;
+  /** The mailed step-up ran out (lib/auth/reauth.ts); see AdminReauthDialog. */
+  stepUp?: boolean;
+};
 
 /** What saveAccountChanges in the panel accepts: only the fields that moved. */
 export interface AccountChanges {

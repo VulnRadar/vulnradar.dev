@@ -138,6 +138,7 @@ interface UserDetailPanelProps {
     error?: string;
     change?: { field: string; oldValue: string; newValue: string };
     secondFactor?: unknown;
+    stepUp?: boolean;
   }>;
   callerRole: string;
   /** The signed-in staff member's own id; null until the session has loaded. */
@@ -481,7 +482,12 @@ export function UserDetailPanel({
     notifyUser: boolean,
     password?: string,
     totpCode?: string,
-  ): Promise<{ ok: boolean; error?: string; secondFactor?: unknown }> => {
+  ): Promise<{
+    ok: boolean;
+    error?: string;
+    secondFactor?: unknown;
+    stepUp?: boolean;
+  }> => {
     if (!pendingSupportAction) return { ok: true };
     const result = await onAction(u.id, pendingSupportAction.action, {
       ...pendingSupportAction.extraPayload,
@@ -562,7 +568,11 @@ export function UserDetailPanel({
     for (const [action, extra] of steps) {
       const result = await onAction(u.id, action, extra, quiet);
       if (!result.ok) {
-        outcome = { ok: false, error: result.error };
+        outcome = {
+          ok: false,
+          error: result.error,
+          ...(result.stepUp ? { stepUp: true } : {}),
+        };
         break;
       }
       written = true;

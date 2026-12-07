@@ -266,6 +266,7 @@ export function UpdaterManager() {
         ok: false,
         error: data.error || "Failed to start update.",
         secondFactor: data.secondFactor,
+        stepUp: data.stepUp === true,
       };
     } catch {
       return { ok: false, error: "Failed to start update." };

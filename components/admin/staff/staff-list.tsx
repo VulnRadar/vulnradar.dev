@@ -370,7 +370,7 @@ export function StaffList({
 
   async function handleSendInvite(
     currentAdminPassword: string | undefined,
-  ): Promise<{ ok: boolean; error?: string }> {
+  ): Promise<{ ok: boolean; error?: string; stepUp?: boolean }> {
     setInviteError("");
     setInviteSuccess("");
     setInviting(true);
@@ -384,7 +384,11 @@ export function StaffList({
       });
       const data = await res.json();
       if (!res.ok) {
-        return { ok: false, error: data.error || "Failed to send invite." };
+        return {
+          ok: false,
+          error: data.error || "Failed to send invite.",
+          ...(data.stepUp === true ? { stepUp: true } : {}),
+        };
       }
       setInviteSuccess(`Invite sent to ${inviteEmail.trim()}.`);
       setInviteEmail("");
