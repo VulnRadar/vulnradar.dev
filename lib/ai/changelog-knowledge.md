@@ -438,8 +438,8 @@ The largest release since 3.0, and a pass over the whole product rather than one
   Errors from the new API carry a stable code from a closed list, the request id, and a Retry-After header on every 429 and 503. This release adds the list and the shared error shape; API v4 itself is not switched on yet. v3 errors sent through the shared API helpers keep every field they had and only gain the code and, where one is known, the request id.
 - [CalendarClock] **[API]** **API v3 Retirement Headers Prepared**
   v3 calls to public operations, and to the session-only routes the old docs listed, can now carry the headers that announce API v3's retirement (Deprecation, Sunset and a link to the successor). An instance that opts in can answer a retired v3 call with 410. All of it stays off until the release sets the dates, and the 410 is never forced on self-hosted instances. v3 deprecation groundwork.
-- [Link2] **[IMPROVED]** **One Route Registry and Permanent URLs**
-  One list now records which API paths are public, which never move (OAuth callbacks, the Stripe webhook, unsubscribe links, health, avatars and badges) and which old /api/v3 addresses now point at routes under /api/internal and /api/v4. Every existing URL still answers.
+- [Link2] **[API]** **One Route Registry and Permanent URLs**
+  The web app's own routes now live under /api/internal and the public API under /api/v4, and one list records which API paths are public, which never move (OAuth callbacks, the Stripe webhook, unsubscribe links, health, avatars and badges) and which old /api/v3 addresses point at the new routes. Every /api/v3 URL still answers, through an internal rewrite rather than a redirect, so request bodies, cookies and query strings arrive unchanged. /api/v4 stays switched off until the release.
 - [KeyRound] **[FIXED]** **API Keys Accept Any Capitalisation of the Bearer Scheme**
   An Authorization header written as bearer, BEARER or with more than one space after the scheme now works on every endpoint that takes an API key. The HTTP standard says the scheme is case-insensitive, but the API used to treat a lowercase one as if no key had been sent and answer 401 for a valid key. All endpoints, and the request filter in front of them, now read the header through one shared parser, so a lowercase scheme is no longer refused as cross-site or redirected to the sign-in page either.
 - [ShieldCheck] **[SECURITY]** **API Paths Ending in an Image Extension Get Every Request Check**
@@ -1618,8 +1618,6 @@ The largest release since 3.0, and a pass over the whole product rather than one
   Every v4 scan result and finished status check now carries an outcome (complete, partial, blocked or unreachable) and, when it is not complete, a reason. A scan the site blocked with a bot challenge, or whose page could not be fetched, is never reported as complete, so a clean result there no longer reads as a clean site. A scan that has not finished has no outcome yet. v4 only.
 - [Code] **[API]** **A closed scan resource in API v4**
   A v4 scan has one id, the public one, and carries only the fields clients read. Internal row numbers, the names of checks that failed on the server and raw save errors are not sent. History rows use camelCase, an unlimited quota reads null, creates answer 202 with a Location header, and every error has the same shape with a code. v4 only: v3 answers are unchanged.
-- [Network] **[API]** **API routes reorganised behind the same URLs**
-  The web app's own routes now live under /api/internal and the public API under /api/v4. Every /api/v3 URL keeps answering exactly as before through an internal rewrite, never a redirect, so request bodies, cookies and query strings arrive unchanged. /api/v4 stays switched off until the release.
 - [FileText] **[API]** **v3 OpenAPI document frozen and marked deprecated**
   /api/v3/openapi.json now serves the v3 description as it stood at 4.0.0, with every operation marked deprecated except finding types and health, which keep working at their v3 addresses. It points clients at the server that served it first. A v4 description is ready at /api/v4/openapi.json for when v4 is switched on.
 - [Lock] **[SECURITY]** **Two admin setup routes and two badge routes refuse signed-out requests earlier**
@@ -1635,7 +1633,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Bot] **[IMPROVED]** **AI verdict reasons are kept**
   The AI's reason and the status of its probe are stored with the suggestion it writes to Mark this result, so a later reviewer can see why a finding was marked.
 - [Filter] **[ENGINE]** **Fewer false alarms from the code checks**
-  The innerHTML and setAttribute checks now report a write only when its value comes from the URL, storage or a message, or when it sits in the site's own script. Vendor libraries and a link rebuilt from its own address are left alone, and both checks are now low severity.
+  The innerHTML and setAttribute checks now report a write only when its value comes from the URL, storage or a message, or when it sits in the site's own script. Vendor libraries and a link rebuilt from its own address are left alone, and both checks are now low severity. The check for a script that writes a session cookie with document.cookie is renamed Session cookie written by JavaScript and drops from medium to low, because the risk it describes needs a cross-site scripting bug on the page first.
 - [Crosshair] **[ENGINE]** **Weak randomness check finds the real cases**
   The check for Math.random, MD5 and SHA-1 used on secrets now looks 80 characters around the call. It catches a token built from Math.random and no longer fires on an unrelated word later on the same minified line.
 - [Target] **[ENGINE]** **window.open check reads each call**
@@ -1653,9 +1651,9 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Zap] **[PERFORMANCE]** **Faster markup checks on large pages**
   The checks that look at HTML tags now index a page once instead of re-reading the whole page for each check, which cuts that part of a scan of a 1 MB page by roughly eight times. Findings are unchanged.
 - [Search] **[IMPROVED]** **Assistant knowledge search ranks the right page**
-  The assistant's search over the docs, features, changelog and legal pages now ranks a page that is about your question above pages that only mention it. A general question like how to self host no longer returns release notes first, and a heading with nothing under it no longer shows up as a result. On a fixed set of 30 questions the right page is in the first three results for 26 of 30 when asked in your own words, and for 30 of 30 when the assistant writes the keywords.
+  The assistant's search over the docs, features, changelog and legal pages now ranks a page that is about your question above pages that only mention it. A general question like how to self host no longer returns release notes first, and a heading with nothing under it no longer shows up as a result. On a fixed set of 30 questions the right page is in the first three results for 27 of 30 when asked in your own words, and for 30 of 30 when the assistant writes the keywords.
 - [Search] **[FIXED]** **Assistant finds one-off facts in long docs sections**
-  The search index now keeps twice as many terms per section, so a fact stated once in a long section, such as hosting on a Pterodactyl panel, can be found by searching for it. The index is larger, about 580 KB instead of 370 KB.
+  The search index now keeps twice as many of each section's most frequent words, plus the words in it that few other sections use, so a fact stated once in a long section, such as hosting on a Pterodactyl panel, can be found by searching for it. The index grows to about 780 KB.
 - [BookOpen] **[ENGINE]** **Knowledge index refuses ambiguous headings**
   The knowledge index that backs the assistant now fails to build when two sections would share one address, instead of silently renumbering one. Two routes with the same title (the home page and /landing) now get distinct headings in the generated features knowledge.
 
@@ -3966,6 +3964,6 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 ## Quick reference
 
 - **Total releases:** 73
-- **Total changes documented:** 1675
+- **Total changes documented:** 1674
 - **Latest:** v4.0.0 (Unreleased) - The Things That Were Written Down Twice
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release

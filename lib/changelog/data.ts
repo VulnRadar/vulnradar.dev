@@ -1477,8 +1477,8 @@ const CHANGELOG: Release[] = [
       {
         icon: Link2,
         label: "One Route Registry and Permanent URLs",
-        desc: "One list now records which API paths are public, which never move (OAuth callbacks, the Stripe webhook, unsubscribe links, health, avatars and badges) and which old /api/v3 addresses now point at routes under /api/internal and /api/v4. Every existing URL still answers.",
-        category: "improved",
+        desc: "The web app's own routes now live under /api/internal and the public API under /api/v4, and one list records which API paths are public, which never move (OAuth callbacks, the Stripe webhook, unsubscribe links, health, avatars and badges) and which old /api/v3 addresses point at the new routes. Every /api/v3 URL still answers, through an internal rewrite rather than a redirect, so request bodies, cookies and query strings arrive unchanged. /api/v4 stays switched off until the release.",
+        category: "api",
       },
       {
         icon: KeyRound,
@@ -5027,12 +5027,6 @@ const CHANGELOG: Release[] = [
         category: "api",
       },
       {
-        icon: Network,
-        label: "API routes reorganised behind the same URLs",
-        desc: "The web app's own routes now live under /api/internal and the public API under /api/v4. Every /api/v3 URL keeps answering exactly as before through an internal rewrite, never a redirect, so request bodies, cookies and query strings arrive unchanged. /api/v4 stays switched off until the release.",
-        category: "api",
-      },
-      {
         icon: FileText,
         label: "v3 OpenAPI document frozen and marked deprecated",
         desc: "/api/v3/openapi.json now serves the v3 description as it stood at 4.0.0, with every operation marked deprecated except finding types and health, which keep working at their v3 addresses. It points clients at the server that served it first. A v4 description is ready at /api/v4/openapi.json for when v4 is switched on.",
@@ -5078,7 +5072,7 @@ const CHANGELOG: Release[] = [
       {
         icon: Filter,
         label: "Fewer false alarms from the code checks",
-        desc: "The innerHTML and setAttribute checks now report a write only when its value comes from the URL, storage or a message, or when it sits in the site's own script. Vendor libraries and a link rebuilt from its own address are left alone, and both checks are now low severity.",
+        desc: "The innerHTML and setAttribute checks now report a write only when its value comes from the URL, storage or a message, or when it sits in the site's own script. Vendor libraries and a link rebuilt from its own address are left alone, and both checks are now low severity. The check for a script that writes a session cookie with document.cookie is renamed Session cookie written by JavaScript and drops from medium to low, because the risk it describes needs a cross-site scripting bug on the page first.",
         category: "engine",
       },
       {
@@ -5134,13 +5128,13 @@ const CHANGELOG: Release[] = [
       {
         icon: Search,
         label: "Assistant knowledge search ranks the right page",
-        desc: "The assistant's search over the docs, features, changelog and legal pages now ranks a page that is about your question above pages that only mention it. A general question like how to self host no longer returns release notes first, and a heading with nothing under it no longer shows up as a result. On a fixed set of 30 questions the right page is in the first three results for 26 of 30 when asked in your own words, and for 30 of 30 when the assistant writes the keywords.",
+        desc: "The assistant's search over the docs, features, changelog and legal pages now ranks a page that is about your question above pages that only mention it. A general question like how to self host no longer returns release notes first, and a heading with nothing under it no longer shows up as a result. On a fixed set of 30 questions the right page is in the first three results for 27 of 30 when asked in your own words, and for 30 of 30 when the assistant writes the keywords.",
         category: "improved",
       },
       {
         icon: Search,
         label: "Assistant finds one-off facts in long docs sections",
-        desc: "The search index now keeps twice as many terms per section, so a fact stated once in a long section, such as hosting on a Pterodactyl panel, can be found by searching for it. The index is larger, about 580 KB instead of 370 KB.",
+        desc: "The search index now keeps twice as many of each section's most frequent words, plus the words in it that few other sections use, so a fact stated once in a long section, such as hosting on a Pterodactyl panel, can be found by searching for it. The index grows to about 780 KB.",
         category: "fixed",
       },
       {
