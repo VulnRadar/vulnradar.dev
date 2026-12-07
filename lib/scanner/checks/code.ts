@@ -24,7 +24,12 @@ import { isSessionLikeName } from "../cookie-names";
 import { openTags, hasTagWith } from "./_tag-scan";
 import { plainSlashView } from "./_plain-slashes";
 import { leadingHost } from "./_url-hosts";
-import { UNTRUSTED_SOURCE, isLiteralArgument, looksBundled } from "./_sinks";
+import {
+  UNTRUSTED_SOURCE,
+  endOfStringLiteral,
+  isLiteralArgument,
+  looksBundled,
+} from "./_sinks";
 import {
   discordWebhookPattern,
   isDiscordHost,
@@ -79,17 +84,6 @@ function sessionLikeCookieWrites(
   return writes;
 }
 
-/** Offset of the closing quote of the string opening at `i`, or `limit - 1`. */
-function endOfQuoted(src: string, i: number, limit: number): number {
-  const quote = src[i];
-  for (let j = i + 1; j < limit; j++) {
-    if (src[j] === "\\") j++;
-    else if (src[j] === quote) return j;
-    else if (quote !== "`" && src[j] === "\n") return j;
-  }
-  return limit - 1;
-}
-
 /**
  * The arguments of the call whose `(` is at `openParen`, split on the commas
  * that sit at depth zero and outside strings, and the offset just past the
@@ -108,7 +102,10 @@ function callArguments(
   for (let i = start; i < limit; i++) {
     const c = src[i];
     if (c === '"' || c === "'" || c === "`") {
-      i = endOfQuoted(src, i, limit);
+      // A quote that does not close (one in a comment or a regex, or a
+      // string the cap cuts) is read as code rather than swallowing the rest.
+      const after = endOfStringLiteral(src, i, { interpolated: true, limit });
+      if (after !== -1) i = after - 1;
     } else if (c === "(" || c === "[" || c === "{") {
       depth++;
     } else if (c === ")" || c === "]" || c === "}") {
@@ -128,8 +125,12 @@ function callArguments(
 
 /** The contents of `expr` when it is one complete constant string, else null. */
 function constantString(expr: string): string | null {
-  const m = /^\s*(["'`])((?:\\.|(?!\1)[^\\\n])*)\1\s*$/.exec(expr);
-  return m && !(m[1] === "`" && m[2].includes("${")) ? m[2] : null;
+  const start = expr.search(/\S/);
+  if (start === -1) return null;
+  const end = endOfStringLiteral(expr, start);
+  return end !== -1 && expr.slice(end).trim() === ""
+    ? expr.slice(start + 1, end - 1)
+    : null;
 }
 
 /** The right-hand sides `name` is assigned in `script`, one statement each. */

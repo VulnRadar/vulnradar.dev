@@ -633,6 +633,12 @@ const fixtures: DetectorFixtures = {
       expect: "skip",
     },
     {
+      description:
+        "a features string written as a template over two lines is read",
+      body: "<script>window.open('https://other.example/x', '_blank', `width=600,\nheight=400`);</script>",
+      expect: "fire",
+    },
+    {
       description: "a features string held in a variable cannot be read",
       body: "<script>window.open('https://other.example/x', '_blank', FEATURES);</script>",
       expect: "skip",
