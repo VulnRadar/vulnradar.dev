@@ -25,7 +25,7 @@ import { tokenize } from "@/lib/ai/knowledge-tokens.mjs";
  * the index recorded, which is what keeps the ~1 MB corpus off the heap.
  */
 
-interface KnowledgeIndex {
+export interface KnowledgeIndex {
   version: number;
   avgTermCount: number;
   files: { file: string; cmd: string; label: string }[];
@@ -42,6 +42,15 @@ export interface RetrievedSection {
   heading: string;
   text: string;
   score: number;
+  /** This section's address, "<cmd>/<heading>", which readKnowledgeRef reads
+   *  back. It is made of the file's own headings, so it survives a rebuild. */
+  ref: string;
+  /** The page it belongs to, as a ref prefix ("docs/Self-Hosting"): the unit a
+   *  grouped search returns one hit for. */
+  page: string;
+  /** Grouped searches only: refs of other matching fragments of the same page
+   *  that were folded into this hit, best first. */
+  more?: string[];
 }
 
 /** Standard BM25 constants. k1 controls term-frequency saturation, b how
@@ -60,11 +69,63 @@ const B = 0.75;
  */
 const MIN_SCORE = 1.5;
 
-/** Defaults for one message's retrieval. ~24k characters is roughly 6k tokens:
- *  large enough for several full sections, small enough to sit alongside the
- *  system prompt and a conversation on every single request. */
+/** Defaults for one retrieval. ~24k characters is roughly 6k tokens: large
+ *  enough for several full sections. */
 export const DEFAULT_MAX_CHARS = 24_000;
 export const DEFAULT_MAX_SECTIONS = 8;
+
+/**
+ * What the inline fallback (a model that cannot call tools gets excerpts
+ * pasted in front of its question on every request) may spend. Half of the
+ * default: it returns one hit per page now, so the same answer needs fewer
+ * characters, and the rest of the room is the system prompt and the history.
+ */
+export const FALLBACK_MAX_CHARS = 12_000;
+
+/** What reading a page back returns per call. A section is never cut to fit,
+ *  so one part can run over when a single section is larger on its own. */
+export const READ_PART_CHARS = 6_000;
+
+/**
+ * Sources are not equally likely to be what a question is about. The 217
+ * changelog sections are 64% of the indexed bytes, so on a generic question
+ * they win by volume ("how do I self host" used to put two release notes
+ * ahead of the Self-Hosting page). A prior corrects for that after scoring,
+ * and is lifted when the question is plainly about that source.
+ */
+const RELEASE_INTENT =
+  /\b(?:releases?|released|versions?|changelog|changed?|new|latest|added|when|v?\d+\.\d+(?:\.\d+)?)\b/i;
+const CHECK_INTENT = /\b(?:checks?|findings?|severity)\b|\b[a-z]+-[a-z]+\b/i;
+
+function sourcePrior(cmd: string, query: string): number {
+  if (cmd === "changelog") return RELEASE_INTENT.test(query) ? 1 : 0.35;
+  if (cmd === "checks") return CHECK_INTENT.test(query) ? 1 : 0.5;
+  if (cmd === "features") return 1.15;
+  return 1;
+}
+
+/** Sources whose file is one big page: what a question is about there is a
+ *  section of it, so a page is a heading and the one below it. */
+const TWO_LEVEL_PAGES: ReadonlySet<string> = new Set([
+  "features",
+  "legal",
+  "checks",
+]);
+
+const PART_SUFFIX = / \(part \d+ of \d+\)$/;
+
+/** A heading path without the "(part 2 of 3)" a size-split section carries. */
+const basePath = (heading: string) => heading.replace(PART_SUFFIX, "");
+
+function pageOf(cmd: string, heading: string): string {
+  const depth = TWO_LEVEL_PAGES.has(cmd) ? 2 : 1;
+  return `${cmd}/${basePath(heading).split(" > ").slice(0, depth).join(" > ")}`;
+}
+
+/** Must equal INDEX_VERSION in scripts/knowledge/compile-knowledge-index.mjs.
+ *  An index of any other version is treated as absent rather than read with a
+ *  tokenizer it was not built with. */
+const INDEX_VERSION = 2;
 
 let cached: KnowledgeIndex | null | undefined;
 
@@ -77,7 +138,7 @@ function loadIndex(): KnowledgeIndex | null {
   }
   try {
     const parsed = JSON.parse(readFileSync(path, "utf8")) as KnowledgeIndex;
-    cached = parsed.version === 1 ? parsed : null;
+    cached = parsed.version === INDEX_VERSION ? parsed : null;
   } catch {
     // A corrupt index must degrade to "no retrieval", never to a 500 on the
     // chat route. The slash commands still work.
@@ -89,6 +150,11 @@ function loadIndex(): KnowledgeIndex | null {
 /** Test-only: clears the parsed index between cases. */
 export function __resetKnowledgeIndexForTests(): void {
   cached = undefined;
+}
+
+/** Test-only: serve an index built in memory instead of the committed file. */
+export function __setKnowledgeIndexForTests(index: KnowledgeIndex): void {
+  cached = index;
 }
 
 /**
@@ -136,6 +202,13 @@ export interface RetrieveOptions {
    *  the number the query has). One common word such as "fix" otherwise
    *  pulls in whichever eight sections use it most. */
   minMatchedTerms?: number;
+  /** One hit per page. Off by default, so that a caller that still reads the
+   *  text of every fragment gets it. A docs page is indexed as a
+   *  handful of fragments (Sections, Callouts, Notes, Code examples) that all
+   *  score for the same question; ungrouped they fill the result and push
+   *  every other page out. The best fragment is the hit and the rest are
+   *  named in `more`. */
+  groupByPage?: boolean;
 }
 
 export function retrieveKnowledge(
@@ -189,6 +262,13 @@ export function retrieveKnowledge(
   }
 
   const ranked = [...scores.entries()]
+    .map(
+      ([idx, score]) =>
+        [
+          idx,
+          score * sourcePrior(index.files[index.sections[idx][0]].cmd, query),
+        ] as const,
+    )
     .filter(
       ([idx, score]) =>
         score >= MIN_SCORE && (matched.get(idx) ?? 0) >= minMatched,
@@ -199,27 +279,130 @@ export function retrieveKnowledge(
     // every request rather than by Map iteration accident.
     .sort((a, b) => b[1] - a[1] || a[0] - b[0]);
 
+  const grouped = options.groupByPage === true;
   const out: RetrievedSection[] = [];
+  const byPage = new Map<string, RetrievedSection>();
   let used = 0;
   for (const [sectionIdx, score] of ranked) {
-    if (out.length >= maxSections) break;
     const [fileIdx, offset, length, heading] = index.sections[sectionIdx];
+    const source = index.files[fileIdx];
+    const page = pageOf(source.cmd, heading);
+    const ref = `${source.cmd}/${heading}`;
+    const earlier = grouped ? byPage.get(page) : undefined;
+    if (earlier) {
+      (earlier.more ??= []).push(ref);
+      continue;
+    }
+    if (out.length >= maxSections) {
+      // Only a grouped search keeps walking, to name the fragments that fold
+      // into hits it already has.
+      if (grouped) continue;
+      break;
+    }
     // Byte length is an upper bound on character length, so this can only ever
     // be conservative, never let the budget be exceeded.
     if (used + length > maxChars) continue;
-    const source = index.files[fileIdx];
     const text = readSection(source.file, offset, length).trim();
     if (!text) continue;
     used += text.length;
-    out.push({
+    const hit: RetrievedSection = {
       cmd: source.cmd,
       label: source.label,
       heading,
       text,
       score,
-    });
+      ref,
+      page,
+    };
+    out.push(hit);
+    byPage.set(page, hit);
   }
   return out;
+}
+
+export interface KnowledgeRead {
+  ref: string;
+  /** 1-based. */
+  part: number;
+  parts: number;
+  text: string;
+}
+
+/**
+ * Read a section, or a whole page, back by its ref.
+ *
+ * A ref names a heading path. Everything at that path or below it is read, in
+ * file order, so "docs/Self-Hosting" is the whole page and "docs/Self-Hosting >
+ * Notes" is one section; a size-split section ("Notes (part 2 of 3)") is read
+ * by its full name, or all of its parts together by the name without the
+ * suffix. The text is cut into parts of at most READ_PART_CHARS at section
+ * boundaries, never inside one. Returns null for a ref nothing matches, and
+ * for a part that does not exist.
+ */
+export function readKnowledgeRef(
+  ref: string,
+  options: { part?: number } = {},
+): KnowledgeRead | null {
+  const index = loadIndex();
+  const wanted = options.part ?? 1;
+  const slash = ref.indexOf("/");
+  if (!index || slash < 1 || !Number.isInteger(wanted) || wanted < 1)
+    return null;
+  const cmd = ref.slice(0, slash);
+  const path = ref.slice(slash + 1).trim();
+  if (!path) return null;
+
+  const parts: string[][] = [[]];
+  let size = 0;
+  for (const [fileIdx, offset, length, heading] of index.sections) {
+    const source = index.files[fileIdx];
+    if (source.cmd !== cmd) continue;
+    const bare = basePath(heading);
+    const inside = (candidate: string) =>
+      candidate === path || candidate.startsWith(`${path} > `);
+    if (!inside(heading) && !inside(bare)) continue;
+    const text = readSection(source.file, offset, length).trim();
+    if (!text) continue;
+    const current = parts[parts.length - 1];
+    if (current.length > 0 && size + text.length > READ_PART_CHARS) {
+      parts.push([]);
+      size = 0;
+    }
+    parts[parts.length - 1].push(text);
+    size += text.length + 2;
+  }
+  if (parts[0].length === 0 || wanted > parts.length) return null;
+  return {
+    ref: `${cmd}/${path}`,
+    part: wanted,
+    parts: parts.length,
+    text: parts[wanted - 1].join("\n\n"),
+  };
+}
+
+export interface KnowledgePage {
+  ref: string;
+  title: string;
+  sections: number;
+}
+
+/**
+ * The top-level pages of one source, in file order: the docs pages, the legal
+ * policies, the changelog releases. What a slash command's outline lists, read
+ * from the index instead of from the markdown.
+ */
+export function listKnowledgePages(source: string): KnowledgePage[] {
+  const index = loadIndex();
+  if (!index) return [];
+  const pages = new Map<string, KnowledgePage>();
+  for (const [fileIdx, , , heading] of index.sections) {
+    if (index.files[fileIdx].cmd !== source) continue;
+    const title = basePath(heading).split(" > ")[0];
+    const page = pages.get(title);
+    if (page) page.sections += 1;
+    else pages.set(title, { ref: `${source}/${title}`, title, sections: 1 });
+  }
+  return [...pages.values()];
 }
 
 /**
@@ -236,7 +419,11 @@ export function buildRetrievedContextBlock(
   query: string,
   options: RetrieveOptions = {},
 ): string | null {
-  const sections = retrieveKnowledge(query, options);
+  const sections = retrieveKnowledge(query, {
+    maxChars: FALLBACK_MAX_CHARS,
+    groupByPage: true,
+    ...options,
+  });
   if (sections.length === 0) return null;
 
   const commands = [...new Set(sections.map((s) => s.cmd))];
