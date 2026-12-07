@@ -26,11 +26,14 @@ import { requireStaff } from "@/lib/auth/authorization";
  * their install, any number of whom can arrive at once, so it caches for an
  * hour rather than spending a GitHub rate-limit slot per request.
  *
- * The exact app and engine versions, and the up-to-date or behind verdict
- * built from them, go to signed-in staff only. Anyone else could use them to
- * pick the advisories that apply to this server, and the update check staff
- * need lives in the admin Updater, which reads its own route. Clients that
- * want to know which API versions to call use GET /api/health instead.
+ * The engine version and the up-to-date or behind verdict go to signed-in
+ * staff only, as does the exact `current` this route answers with. Anyone
+ * else could use the verdict to see which published advisories this server
+ * has not picked up, and the update check staff need lives in the admin
+ * Updater, which reads its own route. This route is not what keeps the release
+ * number private: it is printed in every page footer and by GET /api/v3/health.
+ * Clients that want to know which API versions to call use GET /api/health
+ * instead.
  */
 const VERSION_CHECK_CACHE_SECONDS = 3600;
 const VERSION_CHECK_TIMEOUT_MS = 5000;

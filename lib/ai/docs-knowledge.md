@@ -132,7 +132,7 @@ Install and configure VulnRadar locally or in production. Three deployment paths
 - Flags accepted by the CLI: --dry-run, --yes (non-interactive, accept every default) and --help. It also goes non-interactive on its own whenever stdin is not a terminal, which is what makes docker compose run --rm app npm run db:migrate work in a pipeline. The target version is selected interactively; downgrades require typing yes-delete-data.
 - To create a new database (e.g. for testing an upgrade on a copy of production), use db:create:
 - VulnRadar compares its installed version against the latest GitHub release once per hour.
-- Unauthenticated. Cached for 1 hour upstream of GitHub.
+- Signed-in staff get this answer, cached for 1 hour upstream of GitHub. Anyone else gets the same keys with current set to the release line, engine and latest null and status unknown, so a script cannot use it to tell whether you are behind. Staff see the same comparison in the admin Updater.
 
 ### Code examples
 ```bash

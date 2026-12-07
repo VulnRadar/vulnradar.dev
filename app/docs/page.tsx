@@ -9,6 +9,7 @@ import {
   TOTAL_CHECKS_LABEL,
   API_CURRENT_VERSION,
   ROUTES,
+  RELEASES_URL,
 } from "@/lib/config/constants";
 import {
   CHECK_CATEGORY_LAST_MODIFIED,
@@ -374,12 +375,12 @@ export default function DocsPage() {
             <dd className="text-foreground">{API_CURRENT_VERSION}</dd>
           </div>
           <a
-            href={`${APP_URL}/api/version`}
+            href={RELEASES_URL}
             target="_blank"
             rel="noopener noreferrer"
             className="rounded-sm font-sans text-primary underline-offset-2 hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
           >
-            Check for a newer release
+            Latest release
           </a>
         </dl>
       </DocsSection>

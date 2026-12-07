@@ -1,0 +1,41 @@
+import { describe, it, expect } from "vitest";
+import { readFileSync } from "node:fs";
+
+const read = (p: string) => readFileSync(p, "utf8");
+
+/**
+ * /api/version answers signed-in staff in full and everyone else with
+ * status "unknown". Three texts still described the old open answer.
+ */
+describe("what anonymous callers get from /api/version", () => {
+  it("/docs/setup does not call the check unauthenticated", () => {
+    const source = read("app/docs/setup/page.tsx");
+    const card = source.slice(source.indexOf('id="version"'));
+    expect(card.slice(0, card.indexOf("Status values"))).not.toMatch(
+      /Unauthenticated/,
+    );
+    expect(card).toMatch(/Signed-in staff get this answer/);
+  });
+
+  it("the /docs footer link does not send visitors to a staff-only answer", () => {
+    const source = read("app/docs/page.tsx");
+    expect(source).not.toContain("/api/version");
+    expect(source).toContain("href={RELEASES_URL}");
+  });
+
+  it("Vera is not told the version check needs no auth", () => {
+    const line = read("lib/ai/system-prompt.ts")
+      .split("\n")
+      .find((l) => l.includes("/api/version  "));
+    expect(line).toBeDefined();
+    expect(line).not.toMatch(/no auth/);
+  });
+
+  it("the changelog does not claim the release number is hidden", () => {
+    const source = read("lib/changelog/data.ts");
+    const entry = source.slice(
+      source.indexOf(`label: "Server Version No Longer Public"`),
+    );
+    expect(entry.slice(0, 900)).toMatch(/page footers and the health probe/);
+  });
+});

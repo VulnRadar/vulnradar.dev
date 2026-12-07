@@ -432,7 +432,7 @@ POST   /keys/[id]/revoke        Invalidate immediately
 POST   /browser/sessions        Start BrowserBase live browser session (${Math.round(BROWSERBASE_MAX_TTL_SECONDS / 60)}-min max)
 GET    /browser/sessions?id=    Read session status
 DELETE /browser/sessions?id=    End session early
-GET    /api/version             Version check vs latest GitHub release (no auth)
+GET    /api/version             Version check vs latest GitHub release (staff get the full answer; everyone else gets status unknown)
 GET    /api/v3/finding-types    Full catalogue of all check IDs and titles (no auth)
 
 Rate limit headers on every response: X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Used, X-RateLimit-Reset

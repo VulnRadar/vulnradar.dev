@@ -5146,7 +5146,7 @@ const CHANGELOG: Release[] = [
       {
         icon: Eye,
         label: "Server Version No Longer Public",
-        desc: "The version check now shows this server's exact app and engine versions, and whether it is behind the latest release, only to signed-in staff. Everyone else gets the same fields without them: current is only the release line and engine is empty. Both fields stay for 4.0 and are planned for removal in 4.1.",
+        desc: "The version check now shows the engine version, the exact app version and whether this server is behind the latest release only to signed-in staff. Everyone else gets the same fields without them: current is only the release line and engine is empty. Both fields stay for 4.0 and are planned for removal in 4.1. The release number itself is not hidden: page footers and the health probe still print it, as they did before.",
         category: "security",
       },
       {

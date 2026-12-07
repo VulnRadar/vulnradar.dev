@@ -8,8 +8,12 @@
 // decision.
 //
 // Nothing about the server's own build is here: no app, engine, framework or
-// dependency version, no commit. Those only help someone pick the advisories
-// that apply to this server. Signed-in staff read them from GET /api/version.
+// dependency version, no commit. The engine version and the up-to-date verdict
+// only help someone pick the advisories that apply to this server, and
+// signed-in staff read them from GET /api/version. The release number itself
+// is not hidden anywhere else (page footers print it, and so does
+// GET /api/v3/health), so this answer leaving it out is about not growing the
+// list, not about secrecy.
 
 import {
   CONFIG_API_CURRENT_VERSION,

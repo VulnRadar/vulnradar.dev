@@ -1657,7 +1657,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [BookOpen] **[ENGINE]** **Knowledge index refuses ambiguous headings**
   The knowledge index that backs the assistant now fails to build when two sections would share one address, instead of silently renumbering one. Two routes with the same title (the home page and /landing) now get distinct headings in the generated features knowledge.
 - [Eye] **[SECURITY]** **Server Version No Longer Public**
-  The version check now shows this server's exact app and engine versions, and whether it is behind the latest release, only to signed-in staff. Everyone else gets the same fields without them: current is only the release line and engine is empty. Both fields stay for 4.0 and are planned for removal in 4.1.
+  The version check now shows the engine version, the exact app version and whether this server is behind the latest release only to signed-in staff. Everyone else gets the same fields without them: current is only the release line and engine is empty. Both fields stay for 4.0 and are planned for removal in 4.1. The release number itself is not hidden: page footers and the health probe still print it, as they did before.
 - [Network] **[API]** **API and Client Versions Endpoint**
   New public GET /api/health tells clients which API versions this server answers, which one is retiring and on what date, and which CLI, extension and Python SDK releases are current. It never reports the server's own versions, and it is rate limited per address.
 - [Package] **[ENGINE]** **Software Inventory Recognizes Panels and Frameworks**

@@ -797,7 +797,13 @@ npm run db:create`}
           <h3 className="text-base font-semibold mb-4">Programmatic check</h3>
           <CodeBlock code={`curl ${APP_URL}/api/version`} language="bash" />
           <p className="text-xs text-muted-foreground mt-2">
-            Unauthenticated. Cached for 1 hour upstream of GitHub.
+            Signed-in staff get this answer, cached for 1 hour upstream of
+            GitHub. Anyone else gets the same keys with{" "}
+            <InlineCode>current</InlineCode> set to the release line,{" "}
+            <InlineCode>engine</InlineCode> and <InlineCode>latest</InlineCode>{" "}
+            null and <InlineCode>status</InlineCode> unknown, so a script cannot
+            use it to tell whether you are behind. Staff see the same comparison
+            in the admin Updater.
           </p>
           <CodeBlock
             code={`{
