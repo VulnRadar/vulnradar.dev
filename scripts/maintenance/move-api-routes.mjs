@@ -370,6 +370,9 @@ function run(batch, dryRun) {
   const dirs = dirMoves(routes);
   const edits = [];
   for (const file of before) {
+    if (VERIFY_SKIP.some((skip) => file === skip || file.startsWith(skip))) {
+      continue;
+    }
     const newFile = moves.get(file) ?? file;
     const text = readFileSync(abs(file), "utf8");
     const specifiers = rewriteSpecifiers(
@@ -423,9 +426,12 @@ function run(batch, dryRun) {
 
 // --- verify ------------------------------------------------------------------
 
+/** The tools and their tests spell old paths on purpose, as do the spike's fixtures. */
 const VERIFY_SKIP = [
   "scripts/maintenance/move-api-routes.mjs",
   "scripts/maintenance/rewrite-api-comments.mjs",
+  "tests/scripts/maintenance/move-api-routes.test.ts",
+  "tests/scripts/maintenance/rewrite-api-comments.test.ts",
   "tests/spike/",
   "scripts/spike/",
 ];
