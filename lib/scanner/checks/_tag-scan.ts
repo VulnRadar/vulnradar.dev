@@ -69,41 +69,40 @@ interface OpenTag {
   end: number;
 }
 
-/**
- * Every opening tag in `body` whose element name satisfies `accept`, in one
- * forward pass. This is the linear core the rest of the file is built on.
- *
- * The `<` cursor and the `>` cursor both only move forward and neither ever
- * revisits a character. The `>` cursor in particular is kept ACROSS
- * iterations: a run of `<` with a single far-away `>` would otherwise rescan
- * the whole gap from every one of them, which is the quadratic this file
- * exists to avoid.
- *
- * Matching rules are deliberately identical to the patterns this replaces, so
- * routing a detector through it cannot change what that detector sees:
- *
- * - The element name is read as `\w+` immediately after the `<`, which is
- *   exactly what `<code\b` accepts: `<code-foo>` is a `code` tag (the `\b`
- *   sits between `e` and `-`) and `<codex>` is not. A `</close>`, a
- *   `<!-- comment -->` and a `<!doctype>` all read as an empty name.
- * - The opening tag ends at the first `>` after the name, which is what
- *   `[^>]*>` means.
- * - `maxAttrChars` reproduces the old `{0,2000}` bound. Pass `Infinity` for
- *   the callers whose pattern was the unbounded `[^>]*`.
- */
-function scanOpenTags(
-  body: string,
-  accept: (name: string) => boolean,
-  maxAttrChars: number,
-): OpenTag[] {
-  const out: OpenTag[] = [];
-  let i = 0;
-  let gt = -1;
+/** A `<` followed by an element name, before its `>` has been looked for. */
+interface TagStart {
+  start: number;
+  nameEnd: number;
+}
 
+interface TagIndex {
+  /** Lower-cased element name to its `<` positions, in document order. */
+  byName: Map<string, TagStart[]>;
+  /** Every start whose name begins with a letter, in document order. */
+  letterLed: TagStart[];
+}
+
+/**
+ * The index of the last body asked about, keyed on the string itself.
+ *
+ * One page is swept by some 90 `tagsWith`/`openTags`/`tagElements` call sites
+ * across the detectors, and each used to walk every `<` in the body again to
+ * find its own few tags. The detectors run one after another over the same
+ * string, so a single entry is all the reuse there is to be had, and it keeps
+ * at most one body (the 1 MB scan limit) alive.
+ */
+let cache: { body: string; index: TagIndex } | null = null;
+
+/** One pass over `body`, noting where each element name starts. Nothing here
+ *  looks for a `>`: that depends on what the caller accepts, so it is left to
+ *  {@link scanOpenTags}. */
+function buildIndex(body: string): TagIndex {
+  const byName = new Map<string, TagStart[]>();
+  const letterLed: TagStart[] = [];
+  let i = 0;
   while (i < body.length) {
     const lt = body.indexOf("<", i);
     if (lt === -1) break;
-
     let nameEnd = lt + 1;
     while (
       nameEnd < body.length &&
@@ -112,26 +111,81 @@ function scanOpenTags(
     ) {
       nameEnd++;
     }
-    if (!accept(body.slice(lt + 1, nameEnd))) {
-      // Costs one character and never a `>` search, so a document that is
-      // nothing but `<` never pays for a scan it cannot use.
-      i = lt + 1;
-      continue;
+    // `</x>`, `<!--` and `<!doctype>` read as an empty name, which no caller
+    // asks for, so they are not indexed at all.
+    if (nameEnd > lt + 1) {
+      const entry = { start: lt, nameEnd };
+      const key = body.slice(lt + 1, nameEnd).toLowerCase();
+      const list = byName.get(key);
+      if (list) list.push(entry);
+      else byName.set(key, [entry]);
+      // A name has to start with a letter, which is what `<[a-z]` required.
+      const first = body.charCodeAt(lt + 1) | 32;
+      if (first >= 97 && first <= 122) letterLed.push(entry);
     }
+    i = lt + 1;
+  }
+  return { byName, letterLed };
+}
 
+function indexOf(body: string): TagIndex {
+  if (cache?.body !== body) cache = { body, index: buildIndex(body) };
+  return cache.index;
+}
+
+/**
+ * Every opening tag in `body` whose element name is in `names` (lower-cased),
+ * or whose name starts with a letter when `names` is null, in one forward
+ * pass over the candidates. This is the linear core the rest of the file is
+ * built on.
+ *
+ * The `>` cursor only moves forward and no character is ever examined twice.
+ * It is kept ACROSS candidates: a run of `<` with a single far-away `>` would
+ * otherwise rescan the whole gap from every one of them, which is the
+ * quadratic this file exists to avoid.
+ *
+ * Matching rules are deliberately identical to the patterns this replaces, so
+ * routing a detector through it cannot change what that detector sees:
+ *
+ * - The element name is read as `\w+` immediately after the `<`, which is
+ *   exactly what `<code\b` accepts: `<code-foo>` is a `code` tag (the `\b`
+ *   sits between `e` and `-`) and `<codex>` is not.
+ * - The opening tag ends at the first `>` after the name, which is what
+ *   `[^>]*>` means, and the next tag is looked for after that `>`.
+ * - `maxAttrChars` reproduces the old `{0,2000}` bound. Pass `Infinity` for
+ *   the callers whose pattern was the unbounded `[^>]*`.
+ */
+function scanOpenTags(
+  body: string,
+  names: readonly string[] | null,
+  maxAttrChars: number,
+): OpenTag[] {
+  const index = indexOf(body);
+  let starts: TagStart[];
+  if (names === null) starts = index.letterLed;
+  else if (names.length === 1) starts = index.byName.get(names[0]) ?? [];
+  else {
+    starts = [...new Set(names)]
+      .flatMap((n) => index.byName.get(n) ?? [])
+      .sort((a, b) => a.start - b.start);
+  }
+
+  const out: OpenTag[] = [];
+  let i = 0;
+  let gt = -1;
+  for (const { start, nameEnd } of starts) {
+    if (start < i) continue;
     if (gt < nameEnd) {
       gt = body.indexOf(">", nameEnd);
       if (gt === -1) break;
     }
     if (gt - nameEnd > maxAttrChars) {
-      i = lt + 1;
+      i = start + 1;
       continue;
     }
-
-    out.push({ start: lt, nameEnd, end: gt + 1 });
+    out.push({ start, nameEnd, end: gt + 1 });
     i = gt + 1;
   }
-
   return out;
 }
 
@@ -145,12 +199,9 @@ export function openTags(
   maxAttrChars: number = MAX_ATTR_CHARS,
 ): string[] {
   if (!body) return [];
-  const wanted = tag.toLowerCase();
-  return scanOpenTags(
-    body,
-    (name) => name.toLowerCase() === wanted,
-    maxAttrChars,
-  ).map((t) => body.slice(t.start, t.end));
+  return scanOpenTags(body, [tag.toLowerCase()], maxAttrChars).map((t) =>
+    body.slice(t.start, t.end),
+  );
 }
 
 /**
@@ -163,10 +214,9 @@ export function openTagsAt(
   maxAttrChars: number = MAX_ATTR_CHARS,
 ): { index: number; tag: string }[] {
   if (!body) return [];
-  const wanted = new Set(tags.map((t) => t.toLowerCase()));
   return scanOpenTags(
     body,
-    (name) => wanted.has(name.toLowerCase()),
+    tags.map((t) => t.toLowerCase()),
     maxAttrChars,
   ).map((t) => ({ index: t.start, tag: body.slice(t.start, t.end) }));
 }
@@ -182,12 +232,9 @@ export function openTagsAt(
  */
 export function anyOpenTags(body: string): string[] {
   if (!body) return [];
-  return scanOpenTags(
-    body,
-    // A name has to start with a letter, which is what `<[a-z]` required.
-    (name) => /^[a-z]/i.test(name),
-    MAX_ATTR_CHARS,
-  ).map((t) => body.slice(t.start, t.end));
+  return scanOpenTags(body, null, MAX_ATTR_CHARS).map((t) =>
+    body.slice(t.start, t.end),
+  );
 }
 
 /**
@@ -254,7 +301,7 @@ function tagRegions(
   maxAttrChars: number,
 ): TagRegion[] {
   if (!body) return [];
-  const names = new Set(tags.map((t) => t.toLowerCase()));
+  const names = tags.map((t) => t.toLowerCase());
   const close = new RegExp(`</(?:${tags.join("|")})\\s*>`, "gi");
   const out: TagRegion[] = [];
 
@@ -262,11 +309,7 @@ function tagRegions(
   // already swallowed must not start a region of their own. Skipping them
   // keeps every cursor monotonic and the whole thing one pass.
   let consumedTo = 0;
-  for (const open of scanOpenTags(
-    body,
-    (name) => names.has(name.toLowerCase()),
-    maxAttrChars,
-  )) {
+  for (const open of scanOpenTags(body, names, maxAttrChars)) {
     if (open.start < consumedTo) continue;
     close.lastIndex = open.end;
     const c = close.exec(body);
