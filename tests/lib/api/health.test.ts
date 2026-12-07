@@ -85,7 +85,11 @@ describe("healthBody", () => {
   });
 
   it("never carries a version of the server's own build", () => {
-    const text = JSON.stringify(healthBody(true));
+    // clients is pinned to client-versions.json above, and a client release
+    // may share a number with the app (an SDK 4.0.0 beside app 4.0.0).
+    const { clients, ...server } = healthBody(true);
+    expect(clients).toEqual(CLIENT_VERSIONS);
+    const text = JSON.stringify(server);
     const pkg = JSON.parse(
       readFileSync(join(process.cwd(), "package.json"), "utf8"),
     ) as { version: string };
@@ -99,6 +103,8 @@ describe("healthBody", () => {
     ]) {
       expect(text).not.toContain(`"${version}"`);
     }
-    expect(text).not.toMatch(/commit|build|next|engine|node/i);
+    expect(JSON.stringify(healthBody(true))).not.toMatch(
+      /commit|build|next|engine|node/i,
+    );
   });
 });

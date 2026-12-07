@@ -87,7 +87,9 @@ describe("GET /api/health", () => {
   });
 
   it("never names the server's own versions", async () => {
-    const text = await (await GET()).text();
+    // Without clients: a client release may share a number with the app.
+    const { clients: _clients, ...server } = await (await GET()).json();
+    const text = JSON.stringify(server);
 
     expect(text).not.toContain(APP_VERSION);
     expect(text).not.toContain(ENGINE_VERSION);
