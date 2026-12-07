@@ -72,9 +72,9 @@ export type AuditTargetType = (typeof AUDIT_TARGET_TYPES)[number];
 
 /**
  * One metadata field. Metadata is a closed schema: a key an event does not
- * declare never reaches the table (lib/audit/redact.ts). `as: "host"` keeps
- * only the host of a URL, which every string field does to a URL anyway; it
- * marks the fields that are expected to hold one.
+ * declare never reaches the table (lib/audit/redact.ts). Every string field
+ * cuts a URL down to its host; `as: "host"` also cuts a scheme-less
+ * `host/path?query` down to the host.
  */
 export type AuditFieldSpec =
   | { readonly type: "string"; readonly max: number; readonly as?: "host" }

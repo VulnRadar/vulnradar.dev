@@ -126,8 +126,11 @@ function cleanValue(
   flags: Flags,
 ): unknown {
   switch (spec.type) {
-    case "string":
-      return cleanString(value, spec.max, flags);
+    case "string": {
+      const text = cleanString(value, spec.max, flags);
+      // A host field handed a URL without its scheme still keeps the host only.
+      return spec.as === "host" && text ? text.split(/[/?#\s]/)[0] : text;
+    }
     case "number":
       return cleanNumber(value);
     case "boolean":

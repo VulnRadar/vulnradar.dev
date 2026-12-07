@@ -64,6 +64,12 @@ describe("sanitiseAuditMetadata: secrets in values", () => {
     expect(out.target).toBe("shop.example.com");
     expect(serialised(out)).not.toMatch(/reset|token=|abc123|admin\?/);
   });
+
+  it("keeps only the host of a host field given no scheme", () => {
+    expect(
+      clean({ target: "shop.example.com/reset?token=abc123" }).target,
+    ).toBe("shop.example.com");
+  });
 });
 
 describe("sanitiseAuditMetadata: keys", () => {
