@@ -1159,7 +1159,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Package] **[ENGINE]** **Software Inventory Fingerprint Engine**
   The groundwork for detecting far more software from a scan is in place. Evidence from headers, cookies, meta tags, scripts and page markup is weighted and combined into a confidence score, and products can imply others, such as Laravel implying PHP. Scans now build their software inventory with it, as Software Inventory Recognizes Panels and Frameworks describes.
 - [Package] **[ENGINE]** **Version Trust Levels**
-  The new fingerprint engine gives each detected version a kind (exact, major only, partial or prerelease), and only exact versions are sent to vulnerability databases. That keeps a major-only version such as Drupal 10 from being matched against every advisory for that major line.
+  The new fingerprint engine gives each detected version a kind: exact, major only, partial or prerelease. What each kind is used for is under Fewer False CVE Matches From Software Versions.
 - [Search] **[API]** **Async Probes in Finding Types**
   The finding types list now includes the checks that run live during a scan (email, DNS, certificate and exposed-file probes), each with the id prefix its findings start with. Entries that only document a finding reported under another id are marked as not emitted and name the ids a scan reports. Existing rows are unchanged, so this only adds rows, and the count now includes the live probes.
 - [BookOpen] **[ADDED]** **Fix Guide Links on Findings**

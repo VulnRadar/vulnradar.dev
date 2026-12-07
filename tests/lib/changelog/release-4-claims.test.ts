@@ -116,3 +116,14 @@ describe("4.0.0 wave 3b entries", () => {
     );
   });
 });
+
+describe("4.0.0 exact-version CVE lookup", () => {
+  it("is stated by one entry, not two", () => {
+    const entries = (release?.changes ?? []).filter((c) =>
+      /Drupal 10/.test(c.desc),
+    );
+    expect(entries.map((c) => c.label)).toEqual([
+      "Fewer False CVE Matches From Software Versions",
+    ]);
+  });
+});

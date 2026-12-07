@@ -3646,7 +3646,7 @@ const CHANGELOG: Release[] = [
       {
         icon: Package,
         label: "Version Trust Levels",
-        desc: "The new fingerprint engine gives each detected version a kind (exact, major only, partial or prerelease), and only exact versions are sent to vulnerability databases. That keeps a major-only version such as Drupal 10 from being matched against every advisory for that major line.",
+        desc: "The new fingerprint engine gives each detected version a kind: exact, major only, partial or prerelease. What each kind is used for is under Fewer False CVE Matches From Software Versions.",
         category: "engine",
       },
       {
