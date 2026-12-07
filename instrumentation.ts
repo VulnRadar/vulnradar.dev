@@ -117,9 +117,33 @@ export async function register() {
       );
     }
 
-    const { proxyTrustWarning } = await import("./lib/server/http-front.mjs");
+    const { proxyTrustWarning, HTTP_SERVER_SLOT } =
+      await import("./lib/server/http-front.mjs");
     const proxyWarning = proxyTrustWarning(process.env);
     if (proxyWarning) console.error(`[${APP_NAME}] ${proxyWarning}`);
+    // server.mjs is what replaces a forged X-Forwarded-For before Next sees
+    // the request, and getClientIp trusts the right-most hop because of it.
+    // A panel or service file that runs `next start` itself skips it, and
+    // nothing else would tell that operator a client can pick its own IP for
+    // the per-IP limits and the audit rows. getClientIp keeps reading the
+    // header there: refusing it would put every client in one rate-limit
+    // bucket, which is worse. Production only (`next dev` is not exposed, and
+    // `next build` never serves), and once per process across hot reloads.
+    const NO_FRONT_WARNED = Symbol.for(
+      "vulnradar.instrumentation.noFrontWarned",
+    );
+    const slots = globalThis as Record<symbol, unknown>;
+    if (
+      process.env.NODE_ENV === "production" &&
+      process.env.NEXT_PHASE !== "phase-production-build" &&
+      !slots[HTTP_SERVER_SLOT] &&
+      !slots[NO_FRONT_WARNED]
+    ) {
+      slots[NO_FRONT_WARNED] = true;
+      console.error(
+        `[${APP_NAME}] This server was started without server.mjs (for example with \`next start\`), so nothing replaces a forged X-Forwarded-For header and a client can choose the IP that rate limits and audit rows record. Start it with \`npm start\` or \`node server.mjs\`.`,
+      );
+    }
     if (databaseTlsWarning)
       console.error(`[${APP_NAME}] ${databaseTlsWarning}`);
 
@@ -201,12 +225,21 @@ export async function register() {
           await import("./lib/database/boot/graceful-shutdown");
         const { staleScanGraceSeconds } =
           await import("./lib/scanner/scan-jobs");
+        const { flushAuditEvents } = await import("./lib/audit/record");
         const shutdown = createGracefulShutdown({
           appName: APP_NAME,
           stopWorkers: () => stopBackgroundWorkers(APP_NAME),
           countInFlightScans: async () =>
             countRecentInFlightScans(pool, await staleScanGraceSeconds()),
-          pool,
+          // Queued audit rows are written while the pool is still open. The
+          // two seconds come out of the pool's own budget, so a database that
+          // does not answer cannot hold the exit.
+          pool: {
+            end: async () => {
+              await flushAuditEvents(2000);
+              await pool.end();
+            },
+          },
         });
         process.on("SIGTERM", () => void shutdown());
         process.on("SIGINT", () => void shutdown());
