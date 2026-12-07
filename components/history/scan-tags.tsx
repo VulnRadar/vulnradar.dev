@@ -95,6 +95,12 @@ interface ScanTagsProps {
    * SQL), this just keeps the UI from offering a control that can't work.
    */
   readOnly?: boolean;
+  /**
+   * Whether the row carries the "About automatic tags" hint. Off where the
+   * row sits inside a link (public scans list): a button in an anchor is
+   * nested interactive content, and a tap on it would navigate.
+   */
+  showHint?: boolean;
   className?: string;
 }
 
@@ -117,6 +123,7 @@ export function ScanTags({
   onRemove,
   revealOnHover = true,
   readOnly = false,
+  showHint = true,
   className,
 }: ScanTagsProps) {
   const [adding, setAdding] = useState(false);
@@ -193,7 +200,7 @@ export function ScanTags({
         ),
       )}
 
-      {hasAutoTag && (
+      {hasAutoTag && showHint && (
         <InfoHint
           label="About automatic tags"
           size="sm"

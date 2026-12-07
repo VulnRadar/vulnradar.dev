@@ -43,6 +43,7 @@ export function PublicScanRow({ scan }: { scan: PublicScan }) {
             onAdd={() => {}}
             onRemove={() => {}}
             readOnly
+            showHint={false}
             revealOnHover={false}
             className="mt-1"
           />

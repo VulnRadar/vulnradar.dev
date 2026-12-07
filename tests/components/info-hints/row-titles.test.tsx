@@ -49,7 +49,7 @@ describe("RT-01 shares row", () => {
 
 type Tag = { tag: string; source: "auto" | "user" };
 
-function renderTags(tags: Tag[], readOnly = false) {
+function renderTags(tags: Tag[], readOnly = false, showHint = true) {
   return renderToStaticMarkup(
     <ScanTags
       scanId={1}
@@ -57,6 +57,7 @@ function renderTags(tags: Tag[], readOnly = false) {
       onAdd={vi.fn()}
       onRemove={vi.fn()}
       readOnly={readOnly}
+      showHint={showHint}
     />,
   );
 }
@@ -83,6 +84,16 @@ describe("RT-02 tag row", () => {
     const html = renderTags([{ tag: "staging", source: "user" }]);
     expect(html).not.toContain("About automatic tags");
     expect(html).not.toContain("Automatic tag: ");
+  });
+
+  it("drops the hint button where the row sits inside a link", () => {
+    const html = renderTags(
+      [{ tag: "wordpress", source: "auto" }],
+      true,
+      false,
+    );
+    expect(html).not.toContain("<button");
+    expect(html).toContain("Automatic tag: ");
   });
 
   it("only offers dismissing to someone who can dismiss", () => {
