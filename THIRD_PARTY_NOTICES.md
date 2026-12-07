@@ -20,3 +20,37 @@ https://github.com/VulnRadar/vulnradar-extension.
 The wordmark is the nine letters of "VulnRadar" set once in this typeface and
 converted to vector paths. No font file, modified or not, is part of this
 repository or of anything it ships.
+
+## webappanalyzer (software fingerprint rules)
+
+- Used in: the software inventory's fingerprint tables,
+  `lib/scanner/inventory/fingerprints/`
+- Source: https://github.com/enthec/webappanalyzer
+- License: GNU General Public License v3.0, the same license as VulnRadar
+- Copyright: the webappanalyzer contributors, continuing the Wappalyzer
+  technology data
+
+A few detection patterns were taken from this data set, one technology at a
+time, never as a bulk import. Each was modified: rewritten as a VulnRadar
+fingerprint rule with our own weight, and rewritten where needed so it runs in
+linear time on untrusted pages, which the fingerprint tests check for every
+pattern. Every such rule carries
+`source: { upstream: "webappanalyzer", technology }` in the table, and
+`tests/lib/scanner/inventory/third-party-notices.test.ts` keeps the list below
+equal to those rules.
+
+### Technologies taken
+
+- CakePHP
+- CodeIgniter
+- cPanel
+- Laravel
+- Livewire
+- Paymenter
+- PHP
+- phpMyAdmin
+- Plesk
+- PrestaShop
+- Pterodactyl Panel
+- WooCommerce
+- WordPress
