@@ -113,10 +113,12 @@ export default function ChecksDocsPage() {
       <DocsSection id="software-inventory" title="The software inventory">
         <p>
           Beyond the catalogue, every scan fingerprints the software the host
-          runs: server, framework, CDN, analytics and client-side libraries. Any
-          version it can read is matched against known CVEs through OSV.dev and
-          the NVD, enriched with CISA KEV and FIRST.org EPSS. A vulnerable
-          version raises one aggregated finding that lists its CVE ids.
+          runs: server, framework, CMS, control panel, CDN, analytics and
+          client-side libraries. A confident detection with an exact version is
+          matched against known CVEs through OSV.dev and the NVD, enriched with
+          CISA KEV and FIRST.org EPSS. A version that names only a major or
+          minor release is listed but not looked up. A vulnerable version raises
+          one aggregated finding that lists its CVE ids.
         </p>
       </DocsSection>
     </div>
