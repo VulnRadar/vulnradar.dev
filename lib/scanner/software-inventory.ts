@@ -91,7 +91,15 @@ export interface SoftwareInventoryResult {
 
 // ── Detections as inventory items ───────────────────────────────────────────
 
+/** Headers whose usual spelling is not plain title case. */
+const HEADER_SPELLING: Readonly<Record<string, string>> = {
+  "x-aspnet-version": "X-AspNet-Version",
+  "x-aspnetmvc-version": "X-AspNetMvc-Version",
+  "x-wp-total": "X-WP-Total",
+};
+
 function headerTitle(name: string): string {
+  if (HEADER_SPELLING[name]) return HEADER_SPELLING[name];
   return name
     .split("-")
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1))

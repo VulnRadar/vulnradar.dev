@@ -140,6 +140,15 @@ describe("fingerprintSoftware", () => {
     });
   });
 
+  it("names a header the way stored rows already spell it", () => {
+    const h = new Headers({ "X-AspNet-Version": "4.0.30319" });
+    const items = fingerprintSoftware(h, "", "https://example.com");
+    expect(items.find((i) => i.name === "ASP.NET")).toMatchObject({
+      version: "4.0.30319",
+      source: "X-AspNet-Version header",
+    });
+  });
+
   it("lists a recognized but versionless X-Powered-By product (no version)", () => {
     const h = new Headers({ "X-Powered-By": "Express" });
     const items = fingerprintSoftware(h, "", "https://example.com");
