@@ -178,7 +178,7 @@ describe("docs pages read their numbers from the code", () => {
    * promised.
    */
   it("names exactly the report formats the route accepts", () => {
-    const routeSource = source("app/api/v3/history/[id]/report/route.ts");
+    const routeSource = source("app/api/v4/history/[id]/report/route.ts");
     const formatsBlock = routeSource.match(/const FORMATS = \[([^\]]*)\]/);
     expect(formatsBlock).not.toBeNull();
     const formats = [...formatsBlock![1].matchAll(/"([a-z]+)"/g)].map(

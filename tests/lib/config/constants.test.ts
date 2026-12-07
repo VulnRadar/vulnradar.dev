@@ -9,7 +9,7 @@ import {
 } from "@/lib/config/constants";
 import * as constants from "@/lib/config/constants";
 import { PUBLIC_PATHS } from "@/lib/config/public-paths";
-import { isLegacyPublicApi, resolveApiPath } from "@/lib/api/route-registry";
+import { resolveApiPath } from "@/lib/api/route-registry";
 import { CONFIG_API_SUPPORTED_VERSIONS } from "@/lib/config/config-values";
 
 /**
@@ -131,9 +131,9 @@ describe("exports with no importer stay deleted", () => {
 
 /**
  * Whether the registry lets a path through with no credential, decided the
- * way middleware decides it: an internal route on the exact anonymous list,
- * an alias judged on its target, a v3 file that has not moved yet on the
- * 3.9.1 prefixes in LEGACY_PUBLIC_API.
+ * way middleware decides it: a permalink, an internal route on the exact
+ * anonymous list, a v4 operation that takes no credential, and an alias
+ * judged on its target.
  */
 function anonymousInRegistry(path: string): boolean {
   const r = resolveApiPath(path, false, CONFIG_API_SUPPORTED_VERSIONS);
@@ -148,8 +148,6 @@ function anonymousInRegistry(path: string): boolean {
       return r.target === "v4"
         ? r.route?.bearer === "none"
         : anonymousInRegistry(r.to);
-    case "legacy-v3":
-      return isLegacyPublicApi(path);
     default:
       return false;
   }

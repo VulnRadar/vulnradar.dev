@@ -20,7 +20,7 @@ import { NextRequest } from "next/server";
 import ts from "typescript";
 
 import { FROZEN } from "@/lib/api/frozen-paths";
-import { PERMALINKS, LEGACY_V3_TAILS } from "@/lib/api/route-registry";
+import { PERMALINKS } from "@/lib/api/route-registry";
 import { CONFIG_API_SUPPORTED_VERSIONS } from "@/lib/config/config-values";
 import { API } from "@/lib/config/client-constants";
 
@@ -279,8 +279,6 @@ describe("the middleware lets every permalink through untouched", () => {
   const APP = "https://vulnradar.dev";
   const versions = CONFIG_API_SUPPORTED_VERSIONS as string[];
   const savedVersions = [...versions];
-  const tails = LEGACY_V3_TAILS as string[];
-  const savedTails = [...tails];
 
   beforeEach(() => {
     vi.stubEnv("DISABLE_CSP", "");
@@ -295,20 +293,18 @@ describe("the middleware lets every permalink through untouched", () => {
 
   afterEach(() => {
     versions.splice(0, versions.length, ...savedVersions);
-    tails.splice(0, tails.length, ...savedTails);
     vi.unstubAllEnvs();
     vi.unstubAllGlobals();
   });
 
-  // Run in both worlds: today's, and the one the Move ends in, where v4 is on
-  // and no v3 route is left but these.
+  // Run with v4 dark, as it ships until the release, and with v4 on; either
+  // way no v3 route file is left but these.
   it.each([
-    ["before the Move", false],
-    ["after the Move", true],
+    ["with v4 dark", false],
+    ["with v4 on", true],
   ])("%s", async (_name, moved) => {
     if (moved) {
       if (!versions.includes("v4")) versions.push("v4");
-      tails.length = 0;
     }
     const { middleware } = await import("@/middleware");
     for (const row of rows) {

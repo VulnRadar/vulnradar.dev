@@ -107,7 +107,7 @@ describe("verification", () => {
   });
 
   it("polls the route that exists and states the finished status", () => {
-    expect(existsSync("app/api/v3/scan/status/[id]/route.ts")).toBe(true);
+    expect(existsSync("app/api/v4/scan/status/[id]/route.ts")).toBe(true);
     expect(verification).toContain(
       'curl "http://localhost:3000/api/v3/scan/status/SCAN_ID"',
     );

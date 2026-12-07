@@ -43,12 +43,21 @@ export function resolveApiPath(pathname) {
 }
 
 /**
- * Copied from spec 4.2 (S11), not imported: lib/api/rewrite.ts does not exist
- * yet. If the real function changes, change this one with it, because this is
- * the construction the spike proves.
+ * A copy of aliasRewrite in lib/api/rewrite.ts, not an import: the fixture is
+ * a separate app the spike builds on its own. If the real function changes,
+ * change this one with it, because this is the construction the spike proves;
+ * tests/repo/api-tree.test.ts compares the two bodies.
  */
 export function aliasRewrite(request, canonicalPath, init) {
+  if (!canonicalPath.startsWith("/api/")) {
+    throw new Error(
+      `aliasRewrite only rewrites to /api paths: ${canonicalPath}`,
+    );
+  }
   const destination = request.nextUrl.clone();
   destination.pathname = canonicalPath;
+  if (destination.origin !== request.nextUrl.origin) {
+    throw new Error("aliasRewrite destination left the request origin");
+  }
   return NextResponse.rewrite(destination, init);
 }

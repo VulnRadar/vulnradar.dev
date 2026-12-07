@@ -10,9 +10,9 @@ import {
 import { API_KEY_SCOPES } from "@/lib/api/api-key-scopes";
 import { versioned } from "@/lib/api/v4/wrap";
 import type { OpName } from "@/lib/api/v4/types";
-import { GET as reputationGET } from "@/app/api/v3/scan/reputation/route";
-import { GET as meGET } from "@/app/api/v3/auth/me/route";
-import { GET as statusGET } from "@/app/api/v3/scan/status/[id]/route";
+import { GET as reputationGET } from "@/app/api/v4/scan/reputation/route";
+import { GET as meGET } from "@/app/api/v4/auth/me/route";
+import { GET as statusGET } from "@/app/api/v4/scan/status/[id]/route";
 import { describeIntegration, createUser } from "./_db";
 
 // There is no request scope in a test to read the caller's address from.

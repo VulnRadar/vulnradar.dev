@@ -5,6 +5,8 @@ import {
 } from "@/lib/config/constants";
 import { CONFIG_SUBDOMAIN_CACHE_TTL_HOURS } from "@/lib/config/config-values";
 import { HOST_COOKIE_PREFIX } from "@/lib/auth/cookie-names";
+import { FROZEN } from "@/lib/api/frozen-paths";
+import { PREFIX, matchV4 } from "@/lib/api/route-registry";
 import { FAILURE_KINDS } from "@/lib/scanner/failure-kinds";
 
 /**
@@ -18,8 +20,58 @@ import { FAILURE_KINDS } from "@/lib/scanner/failure-kinds";
  * calls, not every internal endpoint. Keep it in step with app/docs/api when
  * an endpoint's shape changes. `baseUrl` is whatever origin this build was
  * compiled with; see the note on `servers` for why it is not the first entry.
+ *
+ * `version` "v4" is the interim v4 document /api/v4/openapi.json serves
+ * until the v4 schemas land: the same operations, cut down to the routes
+ * that live under /api/v4, plus /health, which keeps its permanent v3 URL
+ * through a path-level server.
  */
-export function buildOpenApiSpec(baseUrl: string): Record<string, unknown> {
+export function buildOpenApiSpec(
+  baseUrl: string,
+  version: "v3" | "v4" = "v3",
+): Record<string, unknown> {
+  const document = buildV3Document(baseUrl);
+  return version === "v4" ? interimV4Document(document, baseUrl) : document;
+}
+
+function interimV4Document(
+  document: Record<string, unknown>,
+  baseUrl: string,
+): Record<string, unknown> {
+  const paths = document.paths as Record<string, Record<string, unknown>>;
+  const v4Paths: Record<string, Record<string, unknown>> = {};
+  for (const [path, item] of Object.entries(paths)) {
+    if (path === "/health") {
+      v4Paths[path] = {
+        ...item,
+        servers: [
+          {
+            url: FROZEN.HEALTH.slice(0, -"/health".length),
+            description: "Permanent URL, not versioned",
+          },
+        ],
+      };
+    } else if (matchV4(path.replace(/\{(\w+)\}/g, ":$1"))) {
+      v4Paths[path] = item;
+    }
+  }
+  return {
+    ...document,
+    servers: [
+      {
+        url: PREFIX.V4,
+        description: "This deployment, relative to where this spec is served",
+      },
+      {
+        url: `${baseUrl}${PREFIX.V4}`,
+        description: "The absolute origin this build was compiled with",
+      },
+    ],
+    paths: v4Paths,
+  };
+}
+
+function buildV3Document(baseUrl: string): Record<string, unknown> {
   return {
     openapi: "3.1.0",
     info: {

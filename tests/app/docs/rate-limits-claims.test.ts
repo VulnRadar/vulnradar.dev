@@ -145,7 +145,7 @@ describe("daily counters", () => {
   });
 
   it("polling scan status spends neither counter", () => {
-    const status = read("app/api/v3/scan/status/[id]/route.ts");
+    const status = read("app/api/v4/scan/status/[id]/route.ts");
     expect(status).not.toMatch(/checkRateLimit\(/);
     expect(status).not.toMatch(/recordUsage\(/);
     const row = BUDGET_ROWS.find((r) => r.call.includes("scan/status"));
@@ -155,10 +155,10 @@ describe("daily counters", () => {
 
   it("every call the table says spends a key request does take the key's budget", () => {
     const spends = [
-      "app/api/v3/scan/route.ts",
-      "app/api/v3/scan/crawl/route.ts",
-      "app/api/v3/scan/authenticated/route.ts",
-      "app/api/v3/scan/bulk/route.ts",
+      "app/api/v4/scan/route.ts",
+      "app/api/v4/scan/crawl/route.ts",
+      "app/api/v4/scan/authenticated/route.ts",
+      "app/api/v4/scan/bulk/route.ts",
       "lib/history/caller.ts",
     ];
     for (const file of spends) {
@@ -167,10 +167,10 @@ describe("daily counters", () => {
       );
     }
     for (const file of [
-      "app/api/v3/scan/verify/route.ts",
-      "app/api/v3/scan/discover/route.ts",
-      "app/api/v3/scan/reputation/route.ts",
-      "app/api/v3/history/[id]/summary/route.ts",
+      "app/api/v4/scan/verify/route.ts",
+      "app/api/v4/scan/discover/route.ts",
+      "app/api/v4/scan/reputation/route.ts",
+      "app/api/v4/history/[id]/summary/route.ts",
     ]) {
       expect(read(file), file).not.toMatch(/from "@\/lib\/api\/api-keys"/);
     }
@@ -252,7 +252,7 @@ describe("429 samples are what the server sends", () => {
     expect(doc.headers).toEqual({
       "Retry-After": res.headers.get("Retry-After"),
     });
-    expect(read("app/api/v3/scan/route.ts")).toContain(real.error);
+    expect(read("app/api/v4/scan/route.ts")).toContain(real.error);
   });
 
   it("bulk limit", async () => {
@@ -262,7 +262,7 @@ describe("429 samples are what the server sends", () => {
       { statusCode: "BULK_RATE_LIMIT", code: "BULK_RATE_LIMIT" },
     );
     expect(sample("bulk").body).toEqual(await res.json());
-    expect(read("app/api/v3/scan/bulk/route.ts")).toContain(
+    expect(read("app/api/v4/scan/bulk/route.ts")).toContain(
       "Bulk scan rate limit reached. Try again in ${Math.ceil(burst.retryAfterSeconds / 60)} minute(s).",
     );
   });

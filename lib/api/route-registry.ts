@@ -69,7 +69,6 @@ export type Resolved =
       route?: V4Route;
       documentedSessionOnly: boolean;
     }
-  | { kind: "legacy-v3"; path: string }
   | { kind: "unsupported-version"; version: string }
   | { kind: "other-api"; path: string };
 
@@ -344,60 +343,6 @@ export const DOCUMENTED_SESSION_ONLY: readonly string[] = [
   "/webhooks/:id/rotate-secret",
 ];
 
-/**
- * Migration ratchet. Every /api/v3 route file that is not a permalink, as it
- * was before the move. A path in this list is decided by the 3.9.1 rules
- * (LEGACY_PUBLIC_API, a Bearer pass-through, the Bearer CSRF waiver) because
- * its file has not moved yet and a rewrite would 404. Each batch of moves
- * deletes its tails here; the list is empty when the last batch lands, and the
- * "legacy-v3" kind goes with it.
- */
-export const LEGACY_V3_TAILS: readonly string[] = [
-  "/auth/me",
-  "/demo-scan",
-  "/finding-types",
-  "/history",
-  "/history/:id",
-  "/history/:id/report",
-  "/history/:id/summary",
-  "/scan",
-  "/scan/authenticated",
-  "/scan/bulk",
-  "/scan/crawl",
-  "/scan/crawl/discover",
-  "/scan/discover",
-  "/scan/discover/progress/:requestId",
-  "/scan/reputation",
-  "/scan/status/:id",
-  "/scan/verify",
-  "/scan/verify-batch",
-];
-
-/**
- * The API entries PUBLIC_PATHS carried in 3.9.1, for the paths still decided
- * by the old rules. This is the only copy: lib/config/public-paths.ts holds
- * pages and nothing else. tests/repo/public-surface-diff.test.ts compares it
- * with a frozen copy of the 3.9.1 list, which differs in two recorded entries
- * (landing-contact is deleted, account/language was made public after 3.9.1).
- * Each is a prefix: isLegacyPublicApi() is the `startsWith` the middleware
- * applied to the whole list, including the over-broad ones ("/api/v3/badge"
- * also covers badge/scans) that the exact INTERNAL_ANONYMOUS list
- * deliberately does not carry forward.
- */
-export const LEGACY_PUBLIC_API: readonly string[] = [
-  "/api/v3/health",
-  "/api/version",
-  "/api/security-txt",
-  "/api/v3/whoami-ip",
-  "/api/v3/openapi.json",
-  "/api/v3/demo-scan",
-  "/api/v3/finding-types",
-];
-
-export function isLegacyPublicApi(pathname: string): boolean {
-  return LEGACY_PUBLIC_API.some((entry) => pathname.startsWith(entry));
-}
-
 /** The one tail served by two handlers, split on whether a Bearer header came. */
 const BEARER_SPLIT_TAIL = "/auth/me";
 
@@ -500,7 +445,8 @@ function matchPermalink(path: string): Permalink | null {
  *      row's `except` segments, so /api/v3/badge/scans is not the badge token
  *   3. /api/v4: unsupported while "v4" is not in `supportedVersions`
  *   4. /api/internal
- *   5. /api/v3: legacy while the file has not moved, otherwise an alias
+ *   5. /api/v3: an alias, to /api/v4 for a public operation (auth/me only
+ *      with a Bearer) and to /api/internal for everything else
  *   6. any other /api/v<digits>: unsupported
  *   7. anything else under /api
  *
@@ -542,8 +488,6 @@ export function resolveApiPath(
   }
 
   if (head === "v3") {
-    if (matchesAny(LEGACY_V3_TAILS, tail)) return { kind: "legacy-v3", path };
-
     const route = matchV4(tail);
     if (route && (tail !== BEARER_SPLIT_TAIL || bearer)) {
       return {

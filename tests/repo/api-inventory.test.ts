@@ -4,11 +4,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import {
-  LEGACY_V3_TAILS,
-  PERMALINKS,
-  V4_ROUTES,
-} from "@/lib/api/route-registry";
+import { PERMALINKS, V4_ROUTES } from "@/lib/api/route-registry";
 import {
   REPO_ROOT,
   listApiRouteFiles,
@@ -111,16 +107,13 @@ describe("the fixture against the registry", () => {
     return to !== undefined && to !== file;
   };
 
-  it("splits the 168 v3 files into 10 permalinks and 158 that are either still legacy or moved", () => {
+  it("splits the 168 v3 files into 10 permalinks that stayed and 158 that moved", () => {
     const permalinks = v3.filter((r) => permalinkTemplates.has(r.template));
     const rest = v3.filter((r) => !permalinkTemplates.has(r.template));
     expect(permalinks).toHaveLength(10);
     expect(rest).toHaveLength(158);
     for (const link of permalinks) expect(isMoved(link.file)).toBe(false);
-    const stillLegacy = rest.filter((r) => !isMoved(r.file));
-    expect(stillLegacy.map((r) => tailOf(r.template)).sort()).toEqual(
-      [...LEGACY_V3_TAILS].sort(),
-    );
+    expect(rest.filter((r) => !isMoved(r.file)).map((r) => r.file)).toEqual([]);
   });
 
   it("finds 18 existing routes behind the v4 rows (the 19th, openapi.json, is new) and 140 internal ones", () => {

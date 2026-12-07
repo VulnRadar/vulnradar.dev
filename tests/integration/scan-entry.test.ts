@@ -73,7 +73,7 @@ vi.mock("@/lib/rate-limiting/daily-limits", async (importOriginal) => {
   };
 });
 
-const { POST: createScan } = await import("@/app/api/v3/scan/route");
+const { POST: createScan } = await import("@/app/api/v4/scan/route");
 const { POST: setRemediation } =
   await import("@/app/api/internal/scan/remediation/route");
 

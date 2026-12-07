@@ -151,9 +151,9 @@ describe("active probes and port scans only reach an owned domain", () => {
     // the parser stopped seeing calls, and the checks below prove nothing.
     expect(calls.length).toBeGreaterThanOrEqual(6);
     const files = new Set(calls.map((c) => c.file));
-    expect(files).toContain("app/api/v3/scan/route.ts");
-    expect(files).toContain("app/api/v3/scan/crawl/route.ts");
-    expect(files).toContain("app/api/v3/scan/authenticated/route.ts");
+    expect(files).toContain("app/api/v4/scan/route.ts");
+    expect(files).toContain("app/api/v4/scan/crawl/route.ts");
+    expect(files).toContain("app/api/v4/scan/authenticated/route.ts");
   });
 
   for (const call of calls) {
@@ -170,7 +170,7 @@ describe("active probes and port scans only reach an owned domain", () => {
         `${call.file} passes a caller-chosen value into ${call.entry} ` +
           `(scanners: ${call.scanners ?? "unset"}, portScan: ${call.portScan ?? "unset"}) ` +
           `without checking the requester owns the domain. Gate it the way ` +
-          `app/api/v3/scan/route.ts does, or pass null.`,
+          `app/api/v4/scan/route.ts does, or pass null.`,
       ).toBe(true);
       if (forwardsScanners) {
         expect(

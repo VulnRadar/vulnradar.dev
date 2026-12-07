@@ -5,7 +5,6 @@ import { describe, expect, it } from "vitest";
 
 import {
   INTERNAL_ANONYMOUS,
-  LEGACY_V3_TAILS,
   PERMALINKS,
   V4_ROUTES,
   matchTemplate,
@@ -89,21 +88,12 @@ describe("S12: static beats dynamic, derived from the pre-4.0 inventory", () => 
     },
   );
 
-  it("never resolves a static sibling as the permalink, before or after the files move", () => {
-    const tails = LEGACY_V3_TAILS as string[];
-    const saved = [...tails];
-    try {
-      for (const migrated of [false, true]) {
-        if (migrated) tails.length = 0;
-        for (const link of paramPermalinks) {
-          for (const sibling of siblingsOf(link)) {
-            const resolved = resolveApiPath(sample(sibling.template), false);
-            expect(resolved.kind, sibling.template).not.toBe("permalink");
-          }
-        }
+  it("never resolves a static sibling as the permalink", () => {
+    for (const link of paramPermalinks) {
+      for (const sibling of siblingsOf(link)) {
+        const resolved = resolveApiPath(sample(sibling.template), false);
+        expect(resolved.kind, sibling.template).not.toBe("permalink");
       }
-    } finally {
-      tails.splice(0, tails.length, ...saved);
     }
   });
 

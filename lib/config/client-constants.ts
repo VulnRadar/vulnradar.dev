@@ -251,7 +251,7 @@ export type HistoryReportFormat =
 
 export const API = {
   AUTH: {
-    ME: legacyV3("/auth/me"),
+    ME: int("/auth/me"),
     LOGIN: int("/auth/login"),
     SIGNUP: int("/auth/signup"),
     LOGOUT: int("/auth/logout"),
