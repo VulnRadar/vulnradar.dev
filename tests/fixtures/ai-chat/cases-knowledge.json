@@ -1,0 +1,255 @@
+{
+  "_about": "Tool-plan cases for the knowledge tools, run by tests/lib/ai/chat/tool-plan-eval.test.ts. Each case is a question, the tool calls a competent model writes for it (plan), and strings that must or must not appear, case-insensitively, in the JSON the calls return. It proves the tools can answer the question, not that a model will call them. requires names a tool that does not exist yet (the case is skipped until it does); fixture names an entry in the test's FIXTURES.",
+  "cases": [
+    {
+      "id": "selfhost-docker",
+      "question": "How do I self-host VulnRadar with Docker?",
+      "plan": [
+        {
+          "tool": "search_knowledge",
+          "args": {
+            "query": "self-hosting docker compose install",
+            "source": "docs"
+          }
+        }
+      ],
+      "mustInclude": ["docker compose", "DATABASE_URL"],
+      "mustNotInclude": ["install.sh"]
+    },
+    {
+      "id": "selfhost-pterodactyl",
+      "question": "I run a Pterodactyl panel. Can I host it there?",
+      "plan": [
+        {
+          "tool": "search_knowledge",
+          "args": {
+            "query": "pterodactyl pelican node egg self-hosting",
+            "source": "docs"
+          }
+        }
+      ],
+      "mustInclude": ["Pterodactyl"]
+    },
+    {
+      "id": "backup-no-pgdump",
+      "question": "Do I have to install postgresql-client to get backups?",
+      "plan": [
+        {
+          "tool": "search_knowledge",
+          "args": {
+            "query": "backup database postgresql-client javascript dumper",
+            "source": "docs"
+          }
+        }
+      ],
+      "mustInclude": ["postgresql-client", "db:backup"]
+    },
+    {
+      "id": "first-admin",
+      "question": "How do I get an admin account on my own instance?",
+      "plan": [
+        {
+          "tool": "search_knowledge",
+          "args": {
+            "query": "first admin user super_admin",
+            "source": "docs"
+          }
+        }
+      ],
+      "mustInclude": ["super_admin"]
+    },
+    {
+      "id": "github-repos",
+      "question": "Can VulnRadar scan a GitHub repository?",
+      "plan": [
+        {
+          "tool": "search_knowledge",
+          "args": {
+            "query": "github repos scan"
+          }
+        }
+      ],
+      "mustInclude": ["/repos"],
+      "note": "The research draft searched 'github repository scanning'. The features entry says 'repositories' and the index does not stem, so that query ranks the docs fragments first and the /repos entry falls outside the six results. The product's own word, repos, finds it."
+    },
+    {
+      "id": "webhooks-slack",
+      "question": "How do I get alerts in Slack?",
+      "plan": [
+        {
+          "tool": "search_knowledge",
+          "args": {
+            "query": "webhook slack discord",
+            "source": "docs"
+          }
+        }
+      ],
+      "mustInclude": ["webhook"]
+    },
+    {
+      "id": "scheduled-scans",
+      "question": "Can I schedule scans?",
+      "plan": [
+        {
+          "tool": "search_knowledge",
+          "args": {
+            "query": "scheduled scans"
+          }
+        }
+      ],
+      "mustInclude": ["scheduled"]
+    },
+    {
+      "id": "extension",
+      "question": "Is there a browser extension?",
+      "plan": [
+        {
+          "tool": "search_knowledge",
+          "args": {
+            "query": "browser extension"
+          }
+        }
+      ],
+      "mustInclude": ["extension"]
+    },
+    {
+      "id": "cli",
+      "question": "Is there a command line tool?",
+      "plan": [
+        {
+          "tool": "search_knowledge",
+          "args": {
+            "query": "cli command line",
+            "source": "docs"
+          }
+        }
+      ],
+      "mustInclude": ["cli"]
+    },
+    {
+      "id": "ci-gate",
+      "question": "How do I fail my CI build when there are high findings?",
+      "plan": [
+        {
+          "tool": "search_knowledge",
+          "args": {
+            "query": "github action ci gate max-high",
+            "source": "docs"
+          }
+        }
+      ],
+      "mustInclude": ["scan-gate"]
+    },
+    {
+      "id": "api-auth",
+      "question": "How do I authenticate to the API?",
+      "plan": [
+        {
+          "tool": "search_knowledge",
+          "args": {
+            "query": "api authentication bearer key",
+            "source": "docs"
+          }
+        }
+      ],
+      "mustInclude": ["Bearer"]
+    },
+    {
+      "id": "rate-limit-headers",
+      "question": "Which headers tell me how much API quota I have left?",
+      "plan": [
+        {
+          "tool": "search_knowledge",
+          "args": {
+            "query": "rate limit headers",
+            "source": "docs"
+          }
+        }
+      ],
+      "mustInclude": ["X-RateLimit"]
+    },
+    {
+      "id": "two-factor",
+      "question": "How do I turn on two-factor authentication?",
+      "plan": [
+        {
+          "tool": "search_knowledge",
+          "args": {
+            "query": "two-factor authentication 2fa",
+            "source": "docs"
+          }
+        }
+      ],
+      "mustInclude": ["two-factor"]
+    },
+    {
+      "id": "legal-retention",
+      "question": "How long do you keep my scan history?",
+      "plan": [
+        {
+          "tool": "search_knowledge",
+          "args": {
+            "query": "data retention scan history",
+            "source": "legal"
+          }
+        }
+      ],
+      "mustInclude": ["retention"]
+    },
+    {
+      "id": "legal-impersonation",
+      "question": "Can staff sign in as me?",
+      "plan": [
+        {
+          "tool": "search_knowledge",
+          "args": {
+            "query": "staff impersonation support access",
+            "source": "legal"
+          }
+        }
+      ],
+      "mustInclude": ["impersonation"]
+    },
+    {
+      "id": "refund",
+      "question": "How do I get a refund?",
+      "plan": [
+        {
+          "tool": "search_knowledge",
+          "args": {
+            "query": "refund billing"
+          }
+        }
+      ],
+      "mustInclude": ["refund"]
+    },
+    {
+      "id": "badge",
+      "question": "How do I put a security badge in my README?",
+      "plan": [
+        {
+          "tool": "search_knowledge",
+          "args": {
+            "query": "status badge readme",
+            "source": "features"
+          }
+        }
+      ],
+      "mustInclude": ["/badge"]
+    },
+    {
+      "id": "attack-surface",
+      "question": "What is the attack surface page?",
+      "plan": [
+        {
+          "tool": "search_knowledge",
+          "args": {
+            "query": "attack surface",
+            "source": "features"
+          }
+        }
+      ],
+      "mustInclude": ["/attack-surface"]
+    }
+  ]
+}
