@@ -1,4 +1,5 @@
-import { describe } from "vitest";
+import { describe, expect, it } from "vitest";
+import { buildPageContext } from "@/lib/scanner/page-context";
 import { cspChecks } from "@/lib/scanner/checks/page-checks/csp";
 import { runPageCheckTests, type PageCheckFixtures } from "./_test-harness";
 
@@ -340,4 +341,48 @@ const fixtures: PageCheckFixtures = {
 
 describe("page-checks/csp", () => {
   runPageCheckTests(cspChecks, fixtures);
+});
+
+describe("page-clickjacking-xfo-csp-contradiction severity", () => {
+  const check = cspChecks.find(
+    (c) => c.id === "page-clickjacking-xfo-csp-contradiction",
+  )!;
+  const severityFor = (xfo: string, csp: string) => {
+    const ctx = buildPageContext(
+      "https://example.com/",
+      new Headers({
+        "x-frame-options": xfo,
+        "content-security-policy": csp,
+      }),
+      "",
+    );
+    const hit = check.run(ctx);
+    return (Array.isArray(hit) ? hit[0] : hit)?.severity;
+  };
+
+  it("is info for SAMEORIGIN plus named https partner origins", () => {
+    expect(
+      severityFor(
+        "SAMEORIGIN",
+        "frame-ancestors 'self' https://a.example.net https://b.example.org:8443",
+      ),
+    ).toBe("info");
+  });
+
+  it("is low for DENY plus a wildcard", () => {
+    expect(severityFor("DENY", "frame-ancestors *")).toBe("low");
+  });
+
+  it("is low when any source is a wildcard host, bare scheme or http origin", () => {
+    expect(
+      severityFor("SAMEORIGIN", "frame-ancestors https://a.example.net *"),
+    ).toBe("low");
+    expect(
+      severityFor("SAMEORIGIN", "frame-ancestors https://*.example.net"),
+    ).toBe("low");
+    expect(severityFor("SAMEORIGIN", "frame-ancestors https:")).toBe("low");
+    expect(
+      severityFor("SAMEORIGIN", "frame-ancestors http://a.example.net"),
+    ).toBe("low");
+  });
 });
