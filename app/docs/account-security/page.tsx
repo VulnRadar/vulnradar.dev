@@ -425,8 +425,10 @@ export default function AccountSecurityDocsPage() {
             </li>
             <li>
               <strong className="text-foreground">Payment records</strong> are
-              in it as your billing history. Once the account is deleted only an
-              anonymised copy of them is kept, as{" "}
+              in it twice: <InlineCode>billingHistory</InlineCode> is your
+              receipts and <InlineCode>billingLedger</InlineCode> is the
+              accounting copy that outlives the account. Once the account is
+              deleted only that anonymised copy is kept, as{" "}
               <Link
                 href="#deletion"
                 className="text-primary underline-offset-2 hover:underline"

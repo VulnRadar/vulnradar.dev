@@ -17,7 +17,8 @@ import type { PoolClient } from "pg";
  * Caller owns the transaction (BEGIN/COMMIT/ROLLBACK) and any
  * caller-specific steps before/after: cancelling the Stripe subscription
  * (cancelSubscriptionsBeforeDeletion, before the transaction, because this
- * removes the only link to the customer), capturing the user's email for a
+ * removes the link from the account to the Stripe customer; billing_events
+ * keeps the customer id on purpose, owner decision D5), capturing the user's email for a
  * notification, re-verifying a password, destroying the caller's own
  * session, writing an audit log entry, deleting on-disk avatar files
  * (not part of this SQL transaction -- filesystem writes don't roll

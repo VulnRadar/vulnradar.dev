@@ -39,3 +39,14 @@ describe("what anonymous callers get from /api/version", () => {
     expect(entry.slice(0, 900)).toMatch(/page footers and the health probe/);
   });
 });
+
+describe("what the data export holds of payments", () => {
+  it("/docs/account-security names both keys the export has", () => {
+    const docs = read("app/docs/account-security/page.tsx");
+    const route = read("app/api/internal/data-request/route.ts");
+    for (const key of ["billingHistory", "billingLedger"]) {
+      expect(route, `export has ${key}`).toContain(`${key}:`);
+      expect(docs, `docs name ${key}`).toContain(key);
+    }
+  });
+});
