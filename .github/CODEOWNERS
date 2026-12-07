@@ -20,7 +20,6 @@
 # The registry and middleware decide which of them need a credential, and
 # INTERNAL_ANONYMOUS in the registry is reviewed here.
 /app/api/v3/auth/   @dbcaa @RejectModders
-/app/api/v3/billing/ @dbcaa @RejectModders
 /app/api/v3/webhooks/ @dbcaa @RejectModders
 /app/api/internal/auth/ @dbcaa @RejectModders
 /app/api/internal/billing/ @dbcaa @RejectModders
