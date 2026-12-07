@@ -31,6 +31,13 @@ jobs:
           # tag against every other release tag in the repository.
           fetch-depth: 0
 
+      # No release ships with a high or critical advisory, development
+      # dependencies included. This reads the lockfile the image installs
+      # from at the tagged commit, so an advisory published after the last CI
+      # run still stops the release.
+      - name: Refuse to publish with a high or critical advisory
+        run: npm audit --package-lock-only --audit-level=high
+
       # No QEMU step. It was here to emulate linux/arm64 back when this job
       # built both platforms at once, and it outlived that: the build below is
       # `platforms: linux/amd64` on an amd64 runner, which is native, and
