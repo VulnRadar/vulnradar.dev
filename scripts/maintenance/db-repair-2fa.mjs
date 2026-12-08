@@ -35,8 +35,8 @@
  * Every real-run change is also logged to admin_audit_log with
  * action = "reset_2fa" (the same action string the admin UI's manual
  * "Reset 2FA" button uses -- see app/api/v3/admin/route.ts), so it shows
- * up in the existing admin audit log UI. admin_audit_log.admin_id is
- * NOT NULL with a FK to users(id): there is no "system" user, and no
+ * up in the existing admin audit log UI. admin_audit_log.admin_id has
+ * a FK to users(id): there is no "system" user, and no
  * authenticated request/session to pull an admin id from in a
  * standalone script, so the operator must supply a real user id via
  * --admin-id to attribute the action to. This is attribution for the
@@ -190,7 +190,7 @@ export async function runRepair(
   );
   if (adminCheck.rows.length === 0) {
     throw new Error(
-      `--admin-id=${adminId} does not match any row in the users table (admin_audit_log.admin_id has a NOT NULL foreign key to users(id)).`,
+      `--admin-id=${adminId} does not match any row in the users table (admin_audit_log.admin_id has a foreign key to users(id)).`,
     );
   }
 
