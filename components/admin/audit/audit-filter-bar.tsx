@@ -609,10 +609,7 @@ export function AuditFilterBar({
       )}
 
       <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
-        <SheetContent
-          side="bottom"
-          className="max-h-[92dvh] max-sm:rounded-t-xl"
-        >
+        <SheetContent side="bottom" className="max-sm:rounded-t-xl">
           <FilterSheetBody
             initial={filters}
             onApply={(next) => commit({ ...next, q: searchInput })}
