@@ -20,6 +20,7 @@ import {
 } from "@/lib/admin/worker-registry";
 import { isEngineFailure, type FailureKind } from "@/lib/scanner/failure-kinds";
 import { databaseTlsStatus } from "@/lib/database/pg-ssl.mjs";
+import { readPaymentsHealth } from "@/lib/admin/revenue/read-model";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -132,6 +133,8 @@ export const GET = withErrorHandling(async () => {
   const wantsInvites =
     can(STAFF_PERMISSIONS.VIEW_AUDIT_LOG) &&
     getRoleLevel(session.role) >= STAFF_ROLE_HIERARCHY.admin;
+  // The billing role's only row, and what puts a dot on the Revenue nav item.
+  const wantsPayments = can(STAFF_PERMISSIONS.VIEW_BILLING_OVERVIEW);
 
   const [
     queue,
@@ -143,6 +146,7 @@ export const GET = withErrorHandling(async () => {
     securityAlerts,
     tickets,
     invites,
+    payments,
   ] = await Promise.all([
     wantsQueue
       ? safe("scan queue", async () => {
@@ -393,6 +397,9 @@ export const GET = withErrorHandling(async () => {
           };
         })
       : Promise.resolve(undefined),
+    wantsPayments
+      ? safe("payments", () => readPaymentsHealth())
+      : Promise.resolve(undefined),
   ]);
 
   return NextResponse.json({
@@ -407,6 +414,7 @@ export const GET = withErrorHandling(async () => {
     ...(wantsMaintenance ? { securityAlerts } : {}),
     ...(wantsTickets ? { supportTickets: tickets } : {}),
     ...(wantsInvites ? { staffInvites: invites } : {}),
+    ...(wantsPayments ? { payments } : {}),
     generatedAt: new Date().toISOString(),
   });
 });

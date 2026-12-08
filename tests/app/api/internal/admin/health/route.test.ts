@@ -47,7 +47,7 @@ function respondByTable(overrides: Record<string, unknown> = {}) {
       ? Promise.reject(value)
       : Promise.resolve(value);
   };
-  mockQuery.mockImplementation((sql: string) => {
+  const byTable = (sql: string) => {
     if (sql.includes("system_error_logs")) {
       return answer("errorLogs", { rows: [{ n: 2 }] });
     }
@@ -75,7 +75,9 @@ function respondByTable(overrides: Record<string, unknown> = {}) {
       });
     }
     return Promise.resolve({ rows: [] });
-  });
+  };
+  mockQuery.mockImplementation(byTable);
+  return byTable;
 }
 
 function signInAs(role: string, userId = 7) {
@@ -119,6 +121,7 @@ describe("GET /api/v3/admin/health", () => {
         "errorLogs",
         "generatedAt",
         "overdueSchedules",
+        "payments",
         "scanQueue",
         "securityAlerts",
         "staffInvites",
@@ -589,5 +592,122 @@ describe("GET /api/v3/admin/health: database TLS", () => {
     const json = await (await GET()).json();
 
     expect(json).not.toHaveProperty("databaseTls");
+  });
+});
+
+describe("GET /api/internal/admin/health: payments", () => {
+  /** The three ledger reads behind the row, told apart by SQL text. */
+  function respondWithLedger(ledger: {
+    dunning?: unknown;
+    disputes?: unknown;
+    unmatched?: unknown;
+  }) {
+    const tables = respondByTable();
+    mockQuery.mockImplementation((sql: string) => {
+      const pick = (value: unknown) =>
+        value instanceof Error
+          ? Promise.reject(value)
+          : Promise.resolve(value ?? { rows: [] });
+      if (sql.includes("subscription_status = 'past_due'")) {
+        return pick(ledger.dunning);
+      }
+      if (sql.includes("'dispute_opened'")) return pick(ledger.disputes);
+      if (sql.includes("'unmatched_payment'")) return pick(ledger.unmatched);
+      return tables(sql);
+    });
+  }
+
+  it("gives the billing role the payments row and nothing it cannot open", async () => {
+    signInAs("billing");
+    respondWithLedger({});
+
+    const json = await (await GET()).json();
+
+    expect(Object.keys(json).sort()).toEqual(["generatedAt", "payments"]);
+    expect(json.payments).toEqual({
+      pastDue: 0,
+      pastLimit: 0,
+      openDisputes: 0,
+      disputesDueSoon: 0,
+      unmatched30d: 0,
+    });
+  });
+
+  it.each(["support", "moderator", "ops"])(
+    "withholds the payments row from %s and never reads the ledger",
+    async (role) => {
+      signInAs(role);
+      respondWithLedger({});
+
+      const json = await (await GET()).json();
+
+      expect(json).not.toHaveProperty("payments");
+      expect(
+        mockQuery.mock.calls.some((c) =>
+          String(c[0]).includes("billing_events"),
+        ),
+      ).toBe(false);
+    },
+  );
+
+  it("counts past-due accounts, the ones past the limit and disputes due soon", async () => {
+    signInAs("billing");
+    const nowSeconds = Math.floor(Date.now() / 1000);
+    const dunningRow = (userId: number, attempts: number | null) => ({
+      user_id: userId,
+      email: `u${userId}@example.test`,
+      name: null,
+      plan: "pro_supporter",
+      stripe_customer_id: null,
+      stripe_invoice_id: null,
+      attempt_count: attempts,
+      next_attempt_at: null,
+      amount_cents: 1000,
+      currency: "usd",
+      first_failed_at: null,
+      last_failed_at: null,
+    });
+    const disputeRow = (charge: string, dueInDays: number) => ({
+      user_id: 1,
+      email: null,
+      stripe_charge_id: charge,
+      amount_cents: 500,
+      currency: "usd",
+      reason: "fraudulent",
+      occurred_at: new Date(),
+      due_by: String(nowSeconds + dueInDays * 24 * 60 * 60),
+    });
+    respondWithLedger({
+      dunning: {
+        rows: [dunningRow(1, 1), dunningRow(2, 2), dunningRow(3, null)],
+      },
+      disputes: { rows: [disputeRow("ch_1", 1), disputeRow("ch_2", 10)] },
+    });
+
+    const json = await (await GET()).json();
+
+    expect(json.payments).toEqual({
+      pastDue: 3,
+      pastLimit: 1,
+      openDisputes: 2,
+      disputesDueSoon: 1,
+      unmatched30d: 0,
+    });
+  });
+
+  it("returns null for the payments row when the ledger cannot be read", async () => {
+    signInAs("admin");
+    respondWithLedger({ disputes: new Error("relation does not exist") });
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+
+    const res = await GET();
+    const json = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(json.payments).toBeNull();
+    expect(json.supportTickets).toEqual({ awaitingStaff: 1, open: 4 });
+    consoleError.mockRestore();
   });
 });

@@ -18,6 +18,7 @@
 // logic that never gets a test.
 
 import { formatRelativeTime } from "@/components/admin/utils";
+import { pluralize } from "@/lib/ui/plural";
 import {
   STALE_PENDING_MS,
   STALE_RUNNING_MS,
@@ -144,6 +145,17 @@ export interface HealthMetrics {
   securityAlerts?: { unresolved: number; unresolvedSevere: number } | null;
   supportTickets?: { awaitingStaff: number; open: number } | null;
   staffInvites?: { pending: number; expired: number } | null;
+  /** PaymentsHealth from lib/admin/revenue/read-model.ts. */
+  payments?: {
+    pastDue: number;
+    /** Still past due after the attempt that should have cancelled it. */
+    pastLimit: number;
+    openDisputes: number;
+    /** Open disputes whose response deadline is within three days. */
+    disputesDueSoon: number;
+    /** Payments in the last 30 days whose Stripe customer no account holds. */
+    unmatched30d: number;
+  } | null;
   generatedAt: string;
 }
 
@@ -548,6 +560,61 @@ function staffInvitesRow(
   };
 }
 
+/**
+ * Crit for what has a deadline or means money went astray: an account the
+ * two-strike rule should already have cancelled, a dispute due within three
+ * days, a payment that matched no account. Warn for ordinary dunning and an
+ * open dispute with time left.
+ */
+function paymentsRow(m: NonNullable<HealthMetrics["payments"]>): HealthRow {
+  const base = {
+    key: "payments",
+    label: "Payments",
+    value: `${m.pastDue} past due`,
+    tab: "billing-overview",
+  };
+  if (m.pastLimit > 0) {
+    return {
+      ...base,
+      state: "crit",
+      detail: `${pluralize(m.pastLimit, "account")} still past due after the second failed attempt. The automatic cancel did not happen.`,
+    };
+  }
+  if (m.disputesDueSoon > 0) {
+    return {
+      ...base,
+      state: "crit",
+      detail: `Response due within three days on ${pluralize(m.disputesDueSoon, "dispute")}.`,
+    };
+  }
+  if (m.unmatched30d > 0) {
+    return {
+      ...base,
+      state: "crit",
+      detail: `${pluralize(m.unmatched30d, "payment")} in the last 30 days matched no account.`,
+    };
+  }
+  if (m.pastDue > 0) {
+    return {
+      ...base,
+      state: "warn",
+      detail: `${pluralize(m.pastDue, "account")} past due. A second failed attempt cancels the plan.`,
+    };
+  }
+  if (m.openDisputes > 0) {
+    return {
+      ...base,
+      state: "warn",
+      detail: `${pluralize(m.openDisputes, "dispute")} open, none due within three days.`,
+    };
+  }
+  return {
+    ...base,
+    state: "ok",
+    detail: "No failed renewals, open disputes or unmatched payments.",
+  };
+}
+
 function unknownRow(key: string, label: string, tab: string): HealthRow {
   return {
     key,
@@ -645,6 +712,13 @@ export function buildHealthRows(
           : staffInvitesRow(metrics.staffInvites),
       );
     }
+    if (metrics.payments !== undefined) {
+      rows.push(
+        metrics.payments === null
+          ? unknownRow("payments", "Payments", "billing-overview")
+          : paymentsRow(metrics.payments),
+      );
+    }
   }
   if (extra?.updateAvailable) {
     rows.push({
@@ -682,6 +756,7 @@ export const HEALTH_CHECK_KEYS = [
   "securityAlerts",
   "supportTickets",
   "staffInvites",
+  "payments",
 ] as const;
 
 /**
