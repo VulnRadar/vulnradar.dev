@@ -30,7 +30,9 @@ describe("the v3 to v4 migration table", () => {
     for (const change of V3_TO_V4) {
       for (const field of ["v3", "v4", "why", "clientImpact"] as const) {
         expect(change[field].trim(), `${change.id}.${field}`).not.toBe("");
-        expect(change[field], `${change.id}.${field}`).not.toMatch(/[\u2013\u2014\u00b7]/);
+        expect(change[field], `${change.id}.${field}`).not.toMatch(
+          /[\u2013\u2014\u00b7]/,
+        );
       }
     }
   });
