@@ -88,23 +88,18 @@ export function scanRowState(scan: {
   errorMessage?: string | null;
   findingsCount?: number;
   incomplete?: boolean;
-  // shortcut: the dashboard's Recent scans widget still hands over the
-  // internal route's snake_case row; drop these two when it maps rows to the
-  // v4 spelling at its boundary.
-  error_message?: string | null;
-  findings_count?: number;
 }): ScanRowState {
   const status = scan.status ?? "completed";
   // A scan somebody stopped is not a scan that broke, and neither is a clean
   // result. "Cancelled" is what the row says, in its own words.
   if (status === "failed") {
-    const reason = scan.errorMessage ?? scan.error_message;
+    const reason = scan.errorMessage;
     return reason?.trim().toLowerCase() === "cancelled"
       ? "cancelled"
       : "unfinished";
   }
   if (status === "pending" || status === "running") return "running";
-  const found = scan.findingsCount ?? scan.findings_count;
+  const found = scan.findingsCount;
   if (found === 0) return scan.incomplete ? "partial" : "clean";
   return "findings";
 }

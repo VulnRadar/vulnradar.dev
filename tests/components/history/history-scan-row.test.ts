@@ -154,22 +154,4 @@ describe("scanRowState", () => {
       "findings",
     );
   });
-
-  // The dashboard's Recent scans widget still reads the internal route's
-  // snake_case row. The helper takes both until that widget maps its rows.
-  it("reads the dashboard's snake_case row too", () => {
-    expect(scanRowState({ status: "completed", findings_count: 0 })).toBe(
-      "clean",
-    );
-    expect(scanRowState({ status: "completed", findings_count: 3 })).toBe(
-      "findings",
-    );
-    expect(
-      scanRowState({
-        status: "failed",
-        findings_count: 0,
-        error_message: "Cancelled",
-      }),
-    ).toBe("cancelled");
-  });
 });

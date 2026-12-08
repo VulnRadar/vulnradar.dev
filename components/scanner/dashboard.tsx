@@ -105,8 +105,8 @@ function fmtDay(day: string, locale: string) {
 function rowStateOf(scan: DashboardData["recentScans"][number]): ScanRowState {
   return scanRowState({
     status: scan.status,
-    error_message: scan.error_message,
-    findings_count: scan.findings_count,
+    errorMessage: scan.error_message,
+    findingsCount: scan.findings_count,
     incomplete: scan.incomplete,
   });
 }
