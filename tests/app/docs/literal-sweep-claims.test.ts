@@ -15,8 +15,11 @@ const ROOT = path.resolve(__dirname, "../../..");
 const read = (rel: string) => readFileSync(path.join(ROOT, rel), "utf8");
 const flat = (rel: string) => read(rel).replace(/\s+/g, " ");
 
+/**
+ * Webhooks was the sixth. Its endpoints section is gone altogether now (the
+ * management sentence lives in the overview), so it is checked on its own below.
+ */
 const SIX_GUIDES = [
-  ["webhooks", "endpoints"],
   ["teams", "endpoints"],
   ["scheduled-scans", "api"],
   ["triage", "remediation-api"],
@@ -40,6 +43,15 @@ describe("session-only endpoint tables (owner decision D6)", () => {
       const section = source.slice(at, source.indexOf("</Docs", at));
       expect(section).toContain("<InternalOnlyNote");
     });
+  });
+
+  it("has no endpoints section on /docs/webhooks, and still says to manage it in the app", () => {
+    const source = read("app/docs/webhooks/page.tsx");
+    expect(source).not.toContain('id="endpoints"');
+    expect(source).not.toContain("<EndpointCard");
+    expect(flat("app/docs/webhooks/page.tsx")).toContain(
+      "there is no public API for it yet",
+    );
   });
 
   it("says the one sentence and links the internal section of the API reference", () => {

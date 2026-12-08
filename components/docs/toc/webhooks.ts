@@ -4,10 +4,9 @@ import type { TocItem } from "../docs-types";
 export const toc: TocItem[] = [
   { id: "overview", label: "Overview" },
   { id: "receive-and-verify", label: "Receive and verify a delivery" },
-  { id: "supported-platforms", label: "Supported Platforms" },
-  { id: "endpoints", label: "API Endpoints" },
   { id: "events", label: "Events" },
   { id: "payloads", label: "Webhook Payloads" },
   { id: "security", label: "Security" },
-  { id: "examples", label: "Integration Examples" },
+  { id: "examples", label: "Try a delivery with webhook.site" },
+  { id: "next", label: "Next" },
 ];

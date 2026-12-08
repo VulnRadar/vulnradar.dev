@@ -76,7 +76,9 @@ describe("/docs/webhooks", () => {
   });
 
   it("names the real controls", () => {
-    expect(PAGE).toContain("Profile > Developer > Webhooks > Add");
+    // The label chain is rendered from lib/docs/ui-paths.ts, not typed here.
+    expect(PAGE).toContain('<DocsUiPath to="profile.developer.webhooks" />');
+    expect(PAGE).not.toMatch(/Profile\s*(&gt;|>)\s*Developer/);
     expect(PROSE).toContain("Send test webhook");
     expect(PROSE).toContain("paper-plane");
     expect(PROSE).not.toMatch(/Click <strong[^>]*>Test<\/strong>/);
@@ -115,5 +117,73 @@ describe("/docs/webhooks", () => {
 
   it("writes no em or en dash in the new copy", () => {
     expect(PAGE).not.toMatch(/[–—]/);
+  });
+});
+
+describe("/docs/webhooks after the reorder", () => {
+  const ids = [...PAGE.matchAll(/<DocsSection\s+id="([a-z-]+)"/g)].map(
+    (m) => m[1],
+  );
+
+  it("reads overview, receiver, events, payloads, security, example, next", () => {
+    expect(ids).toEqual([
+      "overview",
+      "receive-and-verify",
+      "events",
+      "payloads",
+      "security",
+      "examples",
+      "next",
+    ]);
+  });
+
+  it("keeps the two sections that left out of the page and the table of contents", async () => {
+    const { toc } = await import("@/components/docs/toc/webhooks");
+    for (const id of ["supported-platforms", "endpoints"]) {
+      expect(PAGE).not.toContain(`id="${id}"`);
+      expect(toc.map((item) => item.id)).not.toContain(id);
+    }
+    expect(toc.map((item) => item.id)).toEqual(ids);
+  });
+
+  it("puts the management sentence in a two sentence overview, with the UI path", () => {
+    const overview = PAGE.slice(
+      PAGE.indexOf('id="overview"'),
+      PAGE.indexOf('id="receive-and-verify"'),
+    );
+    expect(overview).toContain("Managed in the app at");
+    expect(overview).toContain(
+      '<DocsUiPath to="profile.developer.webhooks" />',
+    );
+    expect(overview).toContain('href="/docs/alerts"');
+    const sentences = overview
+      .replace(/<[^>]+>/g, " ")
+      .replace(/\{[^}]*\}/g, " ")
+      .split(/\.\s/)
+      .filter((part) => part.trim().length > 40);
+    expect(sentences.length).toBeLessThanOrEqual(2);
+  });
+
+  it("leaves the Discord and Slack setup to the alerts guide", () => {
+    expect(PROSE).not.toContain("Server Settings");
+    expect(PROSE).not.toContain("Creating a Discord webhook");
+    expect(PROSE).not.toContain("Supported Platforms");
+  });
+
+  it("sends the two retired anchors to a section that exists", async () => {
+    const { MOVED_ANCHORS, resolveMovedAnchor } =
+      await import("@/lib/docs/moved-anchors");
+    expect(resolveMovedAnchor("/docs/webhooks", "#supported-platforms")).toBe(
+      "/docs/alerts#discord",
+    );
+    expect(resolveMovedAnchor("/docs/webhooks", "#endpoints")).toBe(
+      "/docs/webhooks#overview",
+    );
+    expect(MOVED_ANCHORS["/docs/webhooks"]).toBeDefined();
+    const alerts = fs.readFileSync(
+      path.resolve(__dirname, "../../../app/docs/alerts/page.tsx"),
+      "utf8",
+    );
+    expect(alerts).toContain('id="discord"');
   });
 });

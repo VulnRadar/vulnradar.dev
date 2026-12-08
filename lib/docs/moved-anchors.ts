@@ -33,6 +33,13 @@ export const MOVED_ANCHORS: Record<string, Record<string, string>> = {
   "/docs/teams": {
     overview: "/docs/teams#creating",
   },
+  // Adding a Discord or Slack webhook is an alert setup, so it went to the
+  // alerts guide. The management section listed session-only endpoints and is
+  // now one sentence in the overview.
+  "/docs/webhooks": {
+    "supported-platforms": "/docs/alerts#discord",
+    endpoints: "/docs/webhooks#overview",
+  },
 };
 
 /** Where this path and location hash should forward to, if anywhere. */

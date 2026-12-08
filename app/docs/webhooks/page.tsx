@@ -1,24 +1,26 @@
 import Link from "next/link";
 import { Card } from "@/components/ui/card";
-import { InternalOnlyNote } from "../internal-only-note";
-import { APP_NAME, ROUTES } from "@/lib/config/constants";
+import { APP_NAME } from "@/lib/config/constants";
 import { PLANS } from "@/lib/billing/catalog";
 import {
   DELIVERY_TIMEOUT_MS,
   RETRY_DELAY_MS,
-  TEST_SEND_TARGET_LIMIT,
-  TEST_SEND_USER_LIMIT,
 } from "@/lib/webhooks/delivery-contract";
 import { FAILURE_PAUSE_THRESHOLD } from "@/lib/webhooks/events";
-import type { TocItem } from "@/components/docs/docs-types";
 import { DocsTocSpy } from "../docs-toc-spy";
 import {
   DocsHero,
+  DocsNextSteps,
+  DocsRelated,
   DocsSection,
   CodeBlock,
   DocsTable,
+  DocsUiPath,
   InlineCode,
 } from "@/components/docs";
+
+const LINK =
+  "text-primary underline underline-offset-2 hover:decoration-primary decoration-primary/40";
 
 /**
  * The per-plan webhook cap, read off the catalog instead of typed out. It was
@@ -35,9 +37,6 @@ const WEBHOOK_CAPS = PLANS.map(
 
 const DELIVERY_DEADLINE_SECONDS = DELIVERY_TIMEOUT_MS / 1000;
 const RETRY_DELAY_SECONDS = RETRY_DELAY_MS / 1000;
-
-/** Where a webhook is added, spelled the way the app labels each step. */
-const ADD_WEBHOOK_PATH = "Profile > Developer > Webhooks > Add";
 
 const NODE_VERIFY = `import crypto from "node:crypto";
 import express from "express";
@@ -81,74 +80,38 @@ def receive():
     handle_delivery(request.get_json())
     return "", 204`;
 
-const tocItems: TocItem[] = [
-  { id: "overview", label: "Overview" },
-  { id: "receive-and-verify", label: "Receive and verify a delivery" },
-  { id: "supported-platforms", label: "Supported Platforms" },
-  { id: "endpoints", label: "API Endpoints" },
-  { id: "events", label: "Events" },
-  { id: "payloads", label: "Webhook Payloads" },
-  { id: "security", label: "Security" },
-  { id: "examples", label: "Integration Examples" },
-];
-
 export default function WebhooksPage() {
   return (
     <div className="space-y-12 sm:space-y-16">
-      <DocsTocSpy items={tocItems} />
+      <DocsTocSpy />
       <DocsHero
         id="top"
-        badge="Integrations"
         title="Webhooks"
-        description={`Receive real-time notifications when scans complete. ${APP_NAME} auto-detects the platform type from the URL and formats the payload accordingly.`}
-        stats={[
-          { value: "1-∞", label: "Max per user, by plan" },
-          { value: "3", label: "Platform types" },
-          { value: "HTTPS", label: "Required" },
-        ]}
+        description={`Each finished scan can be posted to your own endpoint as signed JSON. This page is for the code that receives it; to send alerts to Discord or Slack, see Alerts.`}
+      />
+
+      <DocsRelated
+        app={<DocsUiPath to="profile.developer.webhooks" />}
+        api={
+          <>
+            Receiving is documented below. Adding a webhook is done in the app:
+            there is no public API for it yet.
+          </>
+        }
       />
 
       <DocsSection id="overview" title="Overview">
-        <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
-          Webhooks fire after every successful scan triggered by a session or an
-          API key. Most scans run as background jobs, so delivery happens when
-          the job actually finishes rather than when the request that started it
-          returned; an authenticated scan and a GitHub repo scan run inline, and
-          fire as they finish. Each delivery is signed (see Security below) and
-          re-checks the destination URL against the SSRF rules again at delivery
-          time, not just when you registered it. A delivery that fails with a
-          network error, a timeout, a 408, a 429 or a 5xx gets one retry a few
-          seconds later; any other answer is final. The first failed event of a
-          streak emails you, if you have the notification enabled, and after{" "}
-          {FAILURE_PAUSE_THRESHOLD} failed events in a row the webhook pauses
-          itself, or at once when the endpoint answers 410 Gone. A successful
-          delivery resets the streak. The per-user cap is set by your plan, not
-          a flat number:{" "}
-          <strong className="text-foreground">{WEBHOOK_CAPS}</strong>. Free
-          accounts do get a webhook: the step up you pay for is 1 to 5 at Pro
-          Supporter.
-        </p>
-        <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
-          Every kind of scan fires them: a single-URL scan, a crawl (what{" "}
-          <InlineCode>--crawl</InlineCode> runs in the CLI and the GitHub
-          Action), a bulk run, an authenticated scan, and a GitHub repo scan.
-          Only one of those used to, so if you registered a webhook and never
-          saw a delivery from a crawl or an authenticated scan, that is why.
-        </p>
-        <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
-          Failed, cancelled and timed-out scans never fire a webhook. The events
-          below describe a scan that finished and was saved.
-        </p>
-        <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
-          A webhook can also be assigned to a team. It then fires on any scan
-          shared with that team, for as long as the person who created it is
-          still a member; once they leave, it goes back to firing on their own
-          scans only. Teammates whose role manages scans (owner, admin,
-          operator, member) can see the full address, pause, rename, test and
-          delete it. A manager or viewer sees the name and the host only,
-          because the URL of a Discord or Slack webhook is the credential for
-          posting there. Only the creator can change the address, the type or
-          the team, or rotate the signing secret.
+        <p>
+          A webhook is an HTTPS address that gets one signed POST when a scan
+          finishes, and a second when it finds a new critical or high finding.
+          Managed in the app at <DocsUiPath to="profile.developer.webhooks" />,
+          where you create, test, pause, edit and delete one, rotate its secret
+          and read its delivery history, and where the same rows carry the team
+          picker; the Discord and Slack steps are on{" "}
+          <Link href="/docs/alerts" className={LINK}>
+            Alerts
+          </Link>
+          .
         </p>
       </DocsSection>
 
@@ -243,80 +206,6 @@ export default function WebhooksPage() {
         />
       </DocsSection>
 
-      <DocsSection id="supported-platforms" title="Supported Platforms">
-        <p className="text-sm text-muted-foreground">
-          {APP_NAME} detects the platform by matching the URL pattern. Override
-          with the <InlineCode>type</InlineCode> body field if needed.
-        </p>
-
-        {/* Three platforms with three parallel attributes each is a table,
-          not three cards. As cards the reader had to scan across all three
-          to line up the URL patterns, which is the exact comparison this
-          section exists to answer. */}
-        <DocsTable
-          caption="Webhook platforms, the URL pattern each is detected by, and the payload shape it receives"
-          columns={[
-            { key: "platform", header: "Platform" },
-            { key: "pattern", header: "URL pattern" },
-            { key: "payload", header: "Payload shape" },
-          ]}
-          data={[
-            {
-              platform: "Discord",
-              pattern:
-                "/api/webhooks/* or /api/v<n>/webhooks/* on discord.com, discordapp.com, or a subdomain of either such as ptb. or canary.",
-              payload:
-                "Rich embeds with colour-coded severity. A Discord URL ending in /slack gets the Slack payload and one ending in /github the generic one, even on a webhook saved earlier as Discord.",
-            },
-            {
-              platform: "Slack",
-              pattern: "hooks.slack.com/*",
-              payload:
-                "Block Kit with section fields, plus a top-level text line that shows in the notification preview",
-            },
-            {
-              platform: "Generic",
-              pattern: "Any other HTTPS endpoint",
-              payload: "Plain JSON { event, data }",
-            },
-          ]}
-        />
-        <p className="max-w-[68ch] text-sm text-muted-foreground">
-          Generic is the row most integrations end up on: anything that is not
-          Discord or Slack gets the plain{" "}
-          <InlineCode>{`{ event, data }`}</InlineCode> body, which is the one
-          documented in{" "}
-          <a
-            href="#payloads"
-            className="text-primary underline-offset-2 hover:underline"
-          >
-            Webhook Payloads
-          </a>{" "}
-          below.
-        </p>
-      </DocsSection>
-
-      <DocsSection id="endpoints" title="API Endpoints">
-        <InternalOnlyNote />
-        <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
-          Create, test, pause, edit and delete a webhook, rotate its secret and
-          read its delivery history on the{" "}
-          <Link
-            href={`${ROUTES.PROFILE}?tab=developer&dtab=webhooks`}
-            className="text-primary underline-offset-2 hover:underline"
-          >
-            Webhooks page
-          </Link>
-          . The same rows carry the team picker, so handing a webhook to a team
-          is one control there. Test sends are limited to{" "}
-          {TEST_SEND_USER_LIMIT.maxAttempts} per account in{" "}
-          {TEST_SEND_USER_LIMIT.windowSeconds / 60} minutes and{" "}
-          {TEST_SEND_TARGET_LIMIT.maxAttempts} per destination domain in{" "}
-          {TEST_SEND_TARGET_LIMIT.windowSeconds / 60} minutes; Discord and Slack
-          count per webhook, since every webhook there shares one domain.
-        </p>
-      </DocsSection>
-
       <DocsSection id="events" title="Events">
         <DocsTable
           caption="Webhook events, when each fires, and what its payload carries"
@@ -346,6 +235,15 @@ export default function WebhooksPage() {
             },
           ]}
         />
+        <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
+          Every kind of scan fires them: a single-URL scan, a crawl (what{" "}
+          <InlineCode>--crawl</InlineCode> runs in the CLI and the GitHub
+          Action), a bulk run, an authenticated scan, and a GitHub repo scan.
+          Failed, cancelled and timed-out scans never fire a webhook. The events
+          above describe a scan that finished and was saved. A webhook assigned
+          to a team fires on any scan shared with that team, for as long as the
+          person who created it is still a member.
+        </p>
         <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
           A generic endpoint receives this for <InlineCode>test</InlineCode>.
           Discord and Slack get a short message in their own format.
@@ -382,6 +280,19 @@ export default function WebhooksPage() {
       </DocsSection>
 
       <DocsSection id="payloads" title="Webhook Payloads">
+        <p className="max-w-[68ch] text-sm text-muted-foreground">
+          The shape follows the address. Discord addresses (discord.com or
+          discordapp.com, and their subdomains) get embeds, except one ending in{" "}
+          <InlineCode>/slack</InlineCode>, which gets the Slack payload, or{" "}
+          <InlineCode>/github</InlineCode>, which gets the generic one.{" "}
+          <InlineCode>hooks.slack.com</InlineCode> gets Block Kit. Any other
+          HTTPS address gets the generic body, which is the one to write a
+          receiver against. Adding an address is on{" "}
+          <Link href="/docs/alerts" className={LINK}>
+            Alerts
+          </Link>
+          .
+        </p>
         <p className="text-sm text-muted-foreground">
           Each platform receives a tailored payload. The{" "}
           <InlineCode>summary</InlineCode> object is the same in all three:
@@ -625,6 +536,15 @@ export default function WebhooksPage() {
             idempotency into your consumer regardless.
           </li>
           <li>
+            <strong className="text-foreground">Who sees the address.</strong>{" "}
+            Teammates whose role manages scans (owner, admin, operator, member)
+            can see the full address, pause, rename, test and delete a team
+            webhook. A manager or viewer sees the name and the host only,
+            because the URL of a Discord or Slack webhook is the credential for
+            posting there. Only the creator can change the address, the type or
+            the team, or rotate the signing secret.
+          </li>
+          <li>
             <strong className="text-foreground">Per-user cap, by plan:</strong>{" "}
             {WEBHOOK_CAPS}. Delete or upgrade to add more.
           </li>
@@ -639,50 +559,49 @@ export default function WebhooksPage() {
         </ul>
       </DocsSection>
 
-      <DocsSection id="examples" title="Integration Examples">
+      <DocsSection id="examples" title="Try a delivery with webhook.site">
         <Card className="p-6 border-border/40">
-          <h3 className="text-base font-semibold mb-4">
-            Creating a Discord webhook
-          </h3>
-          <ol className="list-decimal pl-6 space-y-2 text-sm text-muted-foreground">
-            <li>
-              In Discord: Server Settings → Integrations → Webhooks → New
-              Webhook. Copy the URL.
-            </li>
-            <li>
-              Log in to {APP_NAME} and open{" "}
-              <strong className="text-foreground">{ADD_WEBHOOK_PATH}</strong>.
-            </li>
-            <li>Paste the URL and an optional label. Type is auto-detected.</li>
-            <li>
-              Press the paper-plane{" "}
-              <strong className="text-foreground">Send test webhook</strong>{" "}
-              button on its row. A test payload posts to Discord; you should see
-              a colored embed within a few seconds.
-            </li>
-          </ol>
-        </Card>
-
-        <Card className="p-6 border-border/40">
-          <h3 className="text-base font-semibold mb-4">
-            Local development: receive on <InlineCode>webhook.site</InlineCode>
-          </h3>
           <ol className="list-decimal pl-6 space-y-2 text-sm text-muted-foreground">
             <li>
               Open <InlineCode>https://webhook.site</InlineCode> and copy the
               URL.
             </li>
             <li>
-              Paste it as a webhook in {APP_NAME}, at{" "}
-              <strong className="text-foreground">{ADD_WEBHOOK_PATH}</strong>.
-              It is detected as <InlineCode>generic</InlineCode>.
+              Add it as a webhook in {APP_NAME}, at{" "}
+              <DocsUiPath to="profile.developer.webhooks" />. It is detected as{" "}
+              <InlineCode>generic</InlineCode>.
             </li>
             <li>
-              Run any scan. The full JSON payload appears at the top of your
+              Press the paper-plane Send test webhook button on its row, or run
+              any scan. The full JSON payload appears at the top of your{" "}
               <InlineCode>webhook.site</InlineCode> page.
             </li>
           </ol>
         </Card>
+      </DocsSection>
+
+      <DocsSection id="next" title="Next">
+        <DocsNextSteps
+          steps={[
+            {
+              href: "/docs/alerts",
+              label: "Alerts: email, Discord, Slack",
+              reason:
+                "Add a webhook for a channel your team reads, in four clicks.",
+            },
+            {
+              href: "/docs/api/quickstart",
+              label: "API quickstart",
+              reason: "Poll a scan from your own code instead.",
+            },
+            {
+              href: "/docs/sdk",
+              label: "Building an SDK",
+              reason:
+                "The checklist for a library that also verifies deliveries.",
+            },
+          ]}
+        />
       </DocsSection>
     </div>
   );
