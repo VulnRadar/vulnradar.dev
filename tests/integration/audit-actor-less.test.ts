@@ -181,6 +181,20 @@ describeIntegration("admin_audit_log rows with no acting account", () => {
     await pool.query("DELETE FROM users WHERE id = $1", [member.id]);
   });
 
+  it("erases what the deleted account did as a user, as the cascade always did", async () => {
+    const person = await createUser();
+    const marker = unique("own-user-rows");
+    await pool.query(
+      `INSERT INTO admin_audit_log (admin_id, target_user_id, action, actor_kind, details, ip_address)
+       VALUES ($1, $1, 'scan.authenticated', 'user', $2, '203.0.113.7')`,
+      [person.id, marker],
+    );
+
+    await deleteAccount(person.id);
+
+    expect(await rowsMarked(marker)).toEqual([]);
+  });
+
   it("keeps the rows through the foreign key alone, for a path that bypasses the deletion code", async () => {
     const staff = await createUser({ role: "admin" });
     const member = await createUser();

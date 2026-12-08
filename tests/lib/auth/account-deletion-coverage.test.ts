@@ -43,7 +43,7 @@ const ANONYMISED_ON_PURPOSE = new Map<string, string>([
   ],
   [
     "admin_audit_log.admin_id",
-    "detached on purpose: the staff member's rows are the record of what was done to other people's accounts, so the deletion path relabels them \"Former staff member\" (no address, no id, owner decision D4) and nulls admin_id, which the boot schema also makes ON DELETE SET NULL",
+    "detached on purpose: the staff member's rows are the record of what was done to other people's accounts, so the deletion path relabels them \"Former staff member\" (no address, no id, owner decision D4) and nulls admin_id, which the boot schema also makes ON DELETE SET NULL; the account's own user-kind rows are deleted, as the old cascade did",
   ],
   [
     "admin_user_notes.admin_id",

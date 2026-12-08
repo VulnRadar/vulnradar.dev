@@ -117,6 +117,13 @@ describe("deleteUserAccountData", () => {
     expect(new Set([label, savepoint, detach, release]).size).toBe(4);
     // The label is the whole attribution: no address, no id.
     expect(sqls[label]).not.toMatch(/email|@|\$2/);
+    // The account's own user-kind rows go before the detach, as the cascade
+    // always took them: only staff rows are kept.
+    const ownRows = sqls.indexOf(
+      "DELETE FROM admin_audit_log WHERE admin_id = $1 AND actor_kind = 'user'",
+    );
+    expect(ownRows).toBeGreaterThanOrEqual(0);
+    expect(ownRows).toBeLessThan(detach);
   });
 
   it("still deletes the account when admin_id is still NOT NULL on this database", async () => {

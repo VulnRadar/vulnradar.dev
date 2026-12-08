@@ -276,6 +276,15 @@ export async function deleteUserAccountData(
   // is still NOT NULL, the UPDATE fails with 23502, the savepoint takes it
   // back, and the old cascade removes the rows as it always did, so the
   // erasure itself never fails because of the audit table.
+  //
+  // What the account did as a user (a team invite, an authenticated scan, a
+  // key change) is its own data, not a record of staff power, and the cascade
+  // always erased it. Under SET NULL it would outlive the account with its IP
+  // address and nobody's name, so it goes here as it went before.
+  await client.query(
+    "DELETE FROM admin_audit_log WHERE admin_id = $1 AND actor_kind = 'user'",
+    [userId],
+  );
   await client.query(
     "UPDATE admin_audit_log SET actor_label = 'Former staff member' WHERE admin_id = $1 AND actor_kind = 'staff'",
     [userId],
