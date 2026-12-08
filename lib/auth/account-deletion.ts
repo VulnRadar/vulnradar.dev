@@ -268,6 +268,30 @@ export async function deleteUserAccountData(
     ]);
   }
 
+  // The audit rows this account wrote as staff stay: they are the record of
+  // what was done to other people's accounts. They name "Former staff member"
+  // and nothing else (owner decision D4: no address, no id), and admin_id goes
+  // NULL, which ON DELETE SET NULL also does. The explicit detach is the belt
+  // for a database where that relaxation has not applied yet: there the column
+  // is still NOT NULL, the UPDATE fails with 23502, the savepoint takes it
+  // back, and the old cascade removes the rows as it always did, so the
+  // erasure itself never fails because of the audit table.
+  await client.query(
+    "UPDATE admin_audit_log SET actor_label = 'Former staff member' WHERE admin_id = $1 AND actor_kind = 'staff'",
+    [userId],
+  );
+  await client.query("SAVEPOINT audit_detach");
+  try {
+    await client.query(
+      "UPDATE admin_audit_log SET admin_id = NULL WHERE admin_id = $1",
+      [userId],
+    );
+    await client.query("RELEASE SAVEPOINT audit_detach");
+  } catch (err) {
+    await client.query("ROLLBACK TO SAVEPOINT audit_detach");
+    if ((err as { code?: string }).code !== "23502") throw err;
+  }
+
   // Finally, the user row itself. Every FK above either points at a row
   // already deleted, or has already been nulled/SET-NULL-on-delete.
   await client.query("DELETE FROM users WHERE id = $1", [userId]);

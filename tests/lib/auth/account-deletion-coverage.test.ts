@@ -28,7 +28,7 @@ const EXTRA_DDL = [
 ];
 
 const USER_LINKED_COLUMN =
-  /^(user_id|owner_id|author_user_id|dismissed_by_user_id|shared_with_user_id|shared_by_user_id|target_user_id|created_by|resolved_by|impersonated_by|updated_by|sent_by|email)$/;
+  /^(user_id|owner_id|author_user_id|dismissed_by_user_id|shared_with_user_id|shared_by_user_id|target_user_id|admin_id|created_by|resolved_by|impersonated_by|updated_by|sent_by|email)$/;
 
 /**
  * Columns where leaving the row behind with a null person is the intended
@@ -40,6 +40,14 @@ const ANONYMISED_ON_PURPOSE = new Map<string, string>([
   [
     "admin_audit_log.target_user_id",
     "the platform's record of what staff did; de-identified in place by the deletion path rather than erased, so an admin action still has a trail",
+  ],
+  [
+    "admin_audit_log.admin_id",
+    "detached on purpose: the staff member's rows are the record of what was done to other people's accounts, so the deletion path relabels them \"Former staff member\" (no address, no id, owner decision D4) and nulls admin_id, which the boot schema also makes ON DELETE SET NULL",
+  ],
+  [
+    "admin_user_notes.admin_id",
+    "a note about another account outlives the staff member who wrote it (bug-db-1); the FK is SET NULL and the note carries nothing about its author once the id is gone",
   ],
   [
     "admin_notifications.created_by",
