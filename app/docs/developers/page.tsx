@@ -225,6 +225,16 @@ export default function DevelopersPage() {
           </Link>{" "}
           pages. The rest of this page is the integration manual.
         </p>
+        <p className="mt-4 text-sm text-muted-foreground">
+          Writing a client library? See{" "}
+          <Link
+            href="/docs/sdk"
+            className="text-primary underline-offset-2 hover:underline"
+          >
+            Building an SDK
+          </Link>
+          .
+        </p>
       </DocsSection>
 
       <DocsSection id="finding-types" title="Finding Types API">
