@@ -22,9 +22,9 @@ function scan(id: string, over: Partial<ScanRecord> = {}): ScanRecord {
     id,
     url: `https://${id}.example.com`,
     summary: {},
-    findings_count: 0,
+    findingsCount: 0,
     duration: 1,
-    scanned_at: new Date().toISOString(),
+    scannedAt: new Date().toISOString(),
     status: "completed",
     ...over,
   };
@@ -86,7 +86,7 @@ describe("polling for scans that are still running", () => {
     fetchMock
       .mockResolvedValueOnce(body([scan("s1", { status: "running" })]))
       .mockResolvedValueOnce(
-        body([scan("s1", { status: "completed", findings_count: 4 })]),
+        body([scan("s1", { status: "completed", findingsCount: 4 })]),
       );
     const { result } = mount();
 
@@ -102,7 +102,7 @@ describe("polling for scans that are still running", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(result.current.scans[0]).toMatchObject({
       status: "completed",
-      findings_count: 4,
+      findingsCount: 4,
     });
     expect(result.current.listError).toBeNull();
 

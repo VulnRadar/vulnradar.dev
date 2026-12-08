@@ -34,7 +34,7 @@ export function FileRepoIssueDialog({
   defaultRepo,
 }: {
   onOpenChange: (open: boolean) => void;
-  scanId: number;
+  scanId: string;
   defaultRepo: string;
 }) {
   const [repo, setRepo] = useState(defaultRepo);
@@ -53,7 +53,7 @@ export function FileRepoIssueDialog({
     setError(null);
     try {
       const data = await apiPost<{ url: string }>(API.SCAN_GITHUB_ISSUE, {
-        scanId: String(scanId),
+        scanId,
         repo: target,
       });
       setCreated(data.url);

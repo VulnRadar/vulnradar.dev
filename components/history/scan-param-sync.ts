@@ -74,6 +74,13 @@ export interface ScanParamTracker {
    * the Retry button), and with null when the detail is torn down.
    */
   claim(scanId: string | null): void;
+  /**
+   * The open scan is the same one under a new id: an old numeric ?scan= the
+   * page has just swapped for its public id. Both values move, so the URL
+   * write that follows is seen as a repeat and neither reloads the report nor
+   * counts as switching scans (which would drop ?finding= from the link).
+   */
+  adopt(scanId: string): void;
 }
 
 /**
@@ -99,6 +106,10 @@ export function createScanParamTracker(): ScanParamTracker {
       return transition;
     },
     claim(scanId) {
+      loadedScanId = scanId;
+    },
+    adopt(scanId) {
+      prevScanId = scanId;
       loadedScanId = scanId;
     },
   };

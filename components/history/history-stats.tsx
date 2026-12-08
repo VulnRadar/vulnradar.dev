@@ -15,14 +15,11 @@ interface HistoryStatsProps {
 export function HistoryStats({ scans, capped }: HistoryStatsProps) {
   const totalScans = scans.length;
   // Same rule the rows use (scanRowState): a pending, abandoned or failed scan
-  // has findings_count 0 because it never produced a result, so counting it as
+  // has findingsCount 0 because it never produced a result, so counting it as
   // "came back clean" told the account it was safer than it had been told.
   const cleanScans = scans.filter((s) => scanRowState(s) === "clean").length;
   const issueScans = scans.filter((s) => scanRowState(s) === "findings").length;
-  const totalIssues = scans.reduce(
-    (acc, s) => acc + (s.findings_count || 0),
-    0,
-  );
+  const totalIssues = scans.reduce((acc, s) => acc + (s.findingsCount || 0), 0);
   const hosts = new Set(scans.map((s) => getDomain(s.url))).size;
 
   if (totalScans === 0) return null;

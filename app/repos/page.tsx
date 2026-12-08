@@ -253,6 +253,7 @@ export default function ReposPage() {
             repo: repoFullName,
             lastScan: {
               id: outcome.scanHistoryId ?? -1,
+              public_id: null,
               summary: scanResult.summary,
               findingsCount: scanResult.summary.total,
               duration: scanResult.duration,

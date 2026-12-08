@@ -30,9 +30,9 @@ function scan(overrides: Partial<ScanRecord> = {}): ScanRecord {
     id: "abc",
     url: "https://example.com/",
     summary: { critical: 0, high: 0, medium: 0, low: 0, info: 0, total: 0 },
-    findings_count: 0,
+    findingsCount: 0,
     duration: 100,
-    scanned_at: daysAgo(1),
+    scannedAt: daysAgo(1),
     ...overrides,
   };
 }
@@ -119,10 +119,10 @@ describe("filterHistory", () => {
     // like, so they all matched before.
     const rows = [
       scan({ id: "done" }),
-      scan({ id: "info-only", findings_count: 3, summary: { info: 3 } }),
+      scan({ id: "info-only", findingsCount: 3, summary: { info: 3 } }),
       scan({ id: "running", status: "running" }),
-      scan({ id: "failed", status: "failed", error_message: "x" }),
-      scan({ id: "cancelled", status: "failed", error_message: "Cancelled" }),
+      scan({ id: "failed", status: "failed", errorMessage: "x" }),
+      scan({ id: "cancelled", status: "failed", errorMessage: "Cancelled" }),
       scan({ id: "partial", incomplete: true }),
     ];
     expect(
@@ -132,8 +132,8 @@ describe("filterHistory", () => {
 
   it("applies the date window", () => {
     const rows = [
-      scan({ id: "recent", scanned_at: daysAgo(2) }),
-      scan({ id: "old", scanned_at: daysAgo(20) }),
+      scan({ id: "recent", scannedAt: daysAgo(2) }),
+      scan({ id: "old", scannedAt: daysAgo(20) }),
     ];
     expect(
       filterHistory(rows, query({ date: "7d" }), NOW).map((s) => s.id),
@@ -146,7 +146,7 @@ describe("filterHistory", () => {
   });
 
   it("keeps a row whose timestamp cannot be parsed rather than hiding it", () => {
-    const rows = [scan({ id: "broken", scanned_at: "not-a-date" })];
+    const rows = [scan({ id: "broken", scannedAt: "not-a-date" })];
     expect(
       filterHistory(rows, query({ date: "7d" }), NOW).map((s) => s.id),
     ).toEqual(["broken"]);
@@ -154,9 +154,9 @@ describe("filterHistory", () => {
 
   it("sorts newest first by default and oldest first on request", () => {
     const rows = [
-      scan({ id: "mid", scanned_at: daysAgo(5) }),
-      scan({ id: "new", scanned_at: daysAgo(1) }),
-      scan({ id: "old", scanned_at: daysAgo(9) }),
+      scan({ id: "mid", scannedAt: daysAgo(5) }),
+      scan({ id: "new", scannedAt: daysAgo(1) }),
+      scan({ id: "old", scannedAt: daysAgo(9) }),
     ];
     expect(filterHistory(rows, query(), NOW).map((s) => s.id)).toEqual([
       "new",
@@ -174,13 +174,13 @@ describe("filterHistory", () => {
         id: "low",
         url: "https://z.test/",
         summary: { low: 30 },
-        findings_count: 30,
+        findingsCount: 30,
       }),
       scan({
         id: "crit",
         url: "https://a.test/",
         summary: { critical: 1 },
-        findings_count: 1,
+        findingsCount: 1,
       }),
     ];
     expect(
@@ -196,8 +196,8 @@ describe("filterHistory", () => {
 
   it("does not mutate the array it was given", () => {
     const rows = [
-      scan({ id: "old", scanned_at: daysAgo(9) }),
-      scan({ id: "new", scanned_at: daysAgo(1) }),
+      scan({ id: "old", scannedAt: daysAgo(9) }),
+      scan({ id: "new", scannedAt: daysAgo(1) }),
     ];
     filterHistory(rows, query({ sort: "newest" }), NOW);
     expect(rows.map((s) => s.id)).toEqual(["old", "new"]);

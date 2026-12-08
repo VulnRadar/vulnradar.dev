@@ -66,7 +66,7 @@ export interface HistoryPage {
 }
 
 /**
- * One GET /api/v3/history body. Older responses (a cached deploy mid-rollout)
+ * One GET /history body (v4: camelCase rows). Older responses (a cached deploy mid-rollout)
  * carry no `matched`, so it falls back to the account total rather than to 0,
  * which would render "showing N of 0" over a full list.
  */
@@ -92,11 +92,11 @@ export const IN_FLIGHT_GIVE_UP_MS = 30 * 60_000;
 
 /** A scan the server is still working on: its row is not a result yet. */
 export function isInFlight(
-  scan: Pick<ScanRecord, "status" | "scanned_at">,
+  scan: Pick<ScanRecord, "status" | "scannedAt">,
   now: number = Date.now(),
 ): boolean {
   if (scan.status !== "pending" && scan.status !== "running") return false;
-  const at = new Date(scan.scanned_at).getTime();
+  const at = new Date(scan.scannedAt).getTime();
   return Number.isNaN(at) || now - at < IN_FLIGHT_GIVE_UP_MS;
 }
 

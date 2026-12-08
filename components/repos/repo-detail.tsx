@@ -21,7 +21,9 @@ import { ScanSummary } from "@/components/scanner/scan-summary";
 import { ResultsList } from "@/components/scanner/results-list";
 import { IssueDetail } from "@/components/scanner/issue-detail";
 import type { ScanResult, Vulnerability } from "@/lib/scanner/types";
-import { mapHistoryDetailResponse } from "@/lib/scanner/history-detail";
+import type { V4Scan } from "@/lib/api/v4/public-types";
+import { parseHistoryDetail } from "@/lib/history/detail";
+import { isLegacyScanId, resolveScanAccess } from "@/lib/history/scan-access";
 import { formatDateTime } from "@/lib/ui/format-date";
 import type { GithubRepo, GithubScanOutcome } from "./types";
 import { GithubIcon } from "./github-icon";
@@ -67,10 +69,24 @@ function LoadFailure({
 
 interface RepoScanRow {
   id: number;
+  /** Null for a scan saved a moment ago on this page, until the list reloads. */
+  public_id: string | null;
   summary: ScanResult["summary"];
   findingsCount: number;
   duration: number;
   scannedAt: string;
+  /** The AI review coverage the scan stored, as the route names it. */
+  aiReview?: Record<string, unknown>;
+  /** Parsed from aiReview, or set from the response of a scan run here. */
+  notice?: AiReviewNotice | null;
+}
+
+/**
+ * The id a timeline row opens by: the public id v4 takes, or the numeric one
+ * for a scan saved a moment ago, which loadScanDetail turns into one.
+ */
+function scanKey(row: RepoScanRow): string {
+  return row.public_id ?? String(row.id);
 }
 
 interface RepoDetailProps {
@@ -86,7 +102,7 @@ interface RepoDetailProps {
 
 /**
  * Per-repo scan history: a timeline of past scans of this one repo,
- * separate from the main URL-scan History page (GET /api/v3/scan/github/
+ * separate from the main URL-scan History page (GET /api/internal/scan/github/
  * history?repo=... only ever returns scan_type = 'github' rows, see that
  * route's comment). Replaces the old Developer-tab behavior of an
  * expandable row showing only the LAST scan's result -- this shows every
@@ -104,7 +120,7 @@ export function RepoDetail({
   const [loadingScans, setLoadingScans] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
-  const [selectedScanId, setSelectedScanId] = useState<number | null>(null);
+  const [selectedScanId, setSelectedScanId] = useState<string | null>(null);
   const [scanDetail, setScanDetail] = useState<ScanResult | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [selectedIssue, setSelectedIssue] = useState<Vulnerability | null>(
@@ -116,7 +132,7 @@ export function RepoDetail({
   // timeline takes it from what the route stored with the row, so a partly
   // AI-reviewed scan reads the same either way and never as a complete review.
   const [scanNotice, setScanNotice] = useState<{
-    scanId: number;
+    scanId: string;
     notice: AiReviewNotice;
   } | null>(null);
 
@@ -138,7 +154,12 @@ export function RepoDetail({
         );
         return;
       }
-      setScans(data.scans);
+      setScans(
+        (data.scans as RepoScanRow[]).map((row) => ({
+          ...row,
+          notice: historyAiReviewNotice(row.aiReview ?? {}),
+        })),
+      );
     } catch {
       setLoadError(
         "Could not reach the server to load this repo's scan history.",
@@ -166,23 +187,36 @@ export function RepoDetail({
 
   useEffect(() => detailRequest.cancel, [detailRequest]);
 
-  const loadScanDetail = async (id: number) => {
+  const loadScanDetail = async (id: string) => {
     setSelectedScanId(id);
     setSelectedIssue(null);
     setDetailLoading(true);
     setScanNotice(null);
     const { signal, isCurrent } = detailRequest.begin();
     try {
-      const res = await fetch(API.HISTORY_ITEM(id), { signal });
+      // v4 stores the AI review coverage nowhere a Scan carries it, so the
+      // notice comes from the timeline row, which the route fills from the
+      // scan's own record.
+      const notice = scans?.find((row) => scanKey(row) === id)?.notice ?? null;
+      let publicId = id;
+      if (isLegacyScanId(id)) {
+        const access = await resolveScanAccess(id, signal);
+        if (!isCurrent()) return;
+        if (access.kind !== "ok") {
+          setScanDetail(null);
+          return;
+        }
+        publicId = access.id;
+      }
+      const res = await fetch(API.HISTORY_ITEM(publicId), { signal });
       if (!isCurrent()) return;
       if (!res.ok) {
         setScanDetail(null);
         return;
       }
-      const data = await res.json();
+      const data = (await res.json()) as V4Scan;
       if (!isCurrent()) return;
-      setScanDetail(mapHistoryDetailResponse(data));
-      const notice = historyAiReviewNotice(data);
+      setScanDetail(parseHistoryDetail(data).result);
       setScanNotice(notice ? { scanId: id, notice } : null);
     } catch {
       if (isCurrent()) setScanDetail(null);
@@ -213,25 +247,26 @@ export function RepoDetail({
     // also skipped the jump). The detail still shows below regardless.
     const scanHistoryId = outcome.scanHistoryId;
     const notice = aiReviewNotice(outcome);
+    const freshId = scanHistoryId != null ? String(scanHistoryId) : null;
     setScanNotice(
-      scanHistoryId != null && notice
-        ? { scanId: scanHistoryId, notice }
-        : null,
+      freshId !== null && notice ? { scanId: freshId, notice } : null,
     );
-    if (scanHistoryId != null) {
+    if (scanHistoryId != null && freshId !== null) {
       setScans((prev) => [
         {
           id: scanHistoryId,
+          public_id: null,
           summary: outcome.result.summary,
           findingsCount: outcome.result.summary.total,
           duration: outcome.result.duration,
           scannedAt: outcome.result.scannedAt,
+          notice,
         },
         ...(prev ?? []),
       ]);
       // Jump straight to the fresh result instead of making the user find it
       // in the timeline they just watched grow.
-      setSelectedScanId(scanHistoryId);
+      setSelectedScanId(freshId);
     } else {
       // Unsaved scan: clear any prior selection so an old timeline row isn't
       // left highlighted while this fresh (un-openable) result renders.
@@ -462,7 +497,7 @@ export function RepoDetail({
             <button
               key={scan.id}
               type="button"
-              onClick={() => loadScanDetail(scan.id)}
+              onClick={() => loadScanDetail(scanKey(scan))}
               className="flex items-center gap-3 w-full px-4 py-3 text-left hover:bg-muted/30 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
             >
               <ShieldAlert

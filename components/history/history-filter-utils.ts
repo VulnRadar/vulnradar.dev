@@ -189,7 +189,7 @@ function matchesDate(
   now: number,
 ): boolean {
   if (date === "any") return true;
-  const at = new Date(scan.scanned_at).getTime();
+  const at = new Date(scan.scannedAt).getTime();
   // An unparseable timestamp is kept rather than silently dropped: hiding a
   // row because its date could not be read is the failure mode that makes a
   // user think a scan was deleted.
@@ -221,14 +221,14 @@ export function filterHistory(
     case "oldest":
       sorted.sort(
         (a, b) =>
-          new Date(a.scanned_at).getTime() - new Date(b.scanned_at).getTime(),
+          new Date(a.scannedAt).getTime() - new Date(b.scannedAt).getTime(),
       );
       break;
     case "severity":
       sorted.sort((a, b) => severityRank(b) - severityRank(a));
       break;
     case "findings":
-      sorted.sort((a, b) => (b.findings_count ?? 0) - (a.findings_count ?? 0));
+      sorted.sort((a, b) => (b.findingsCount ?? 0) - (a.findingsCount ?? 0));
       break;
     case "host":
       sorted.sort((a, b) =>
@@ -240,7 +240,7 @@ export function filterHistory(
     default:
       sorted.sort(
         (a, b) =>
-          new Date(b.scanned_at).getTime() - new Date(a.scanned_at).getTime(),
+          new Date(b.scannedAt).getTime() - new Date(a.scannedAt).getTime(),
       );
   }
   return sorted;

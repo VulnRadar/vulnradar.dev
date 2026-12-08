@@ -37,6 +37,12 @@ import {
   SHARE_QUERY_DEFAULTS,
 } from "@/components/shares";
 
+// The list route sends the scan's public id beside its numeric one, and the
+// history routes take either. The page addresses them by the public id, so the
+// numeric one is only the row key. Share (components/shares) predates the field.
+const scanKey = (share: Share): string | number =>
+  (share as Share & { public_id?: string | null }).public_id ?? share.id;
+
 export default function SharesPage() {
   const { toast } = useToast();
   const [shares, setShares] = useState<Share[]>([]);
@@ -173,11 +179,14 @@ export default function SharesPage() {
     setTogglingPubliclyListed(share.id);
     const next = !share.publiclyListed;
     try {
-      const res = await fetch(API.HISTORY_SHARE_PUBLICLY_LISTED(share.id), {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ publiclyListed: next }),
-      });
+      const res = await fetch(
+        API.HISTORY_SHARE_PUBLICLY_LISTED(scanKey(share)),
+        {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ publiclyListed: next }),
+        },
+      );
       if (res.ok) {
         setShares((prev) =>
           prev.map((s) =>
@@ -221,7 +230,7 @@ export default function SharesPage() {
   async function changeShareExpiry(share: Share, days: number | null) {
     setUpdatingExpiry(true);
     try {
-      const res = await fetch(API.HISTORY_SHARE(share.id), {
+      const res = await fetch(API.HISTORY_SHARE(scanKey(share)), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ expiresInDays: days }),
@@ -257,15 +266,15 @@ export default function SharesPage() {
     }
   }
 
-  async function revokeShare(scanId: number) {
+  async function revokeShare(share: Share) {
     setConfirmRevoke(null);
-    setRevoking(scanId);
+    setRevoking(share.id);
     try {
-      const res = await fetch(API.HISTORY_SHARE(scanId), {
+      const res = await fetch(API.HISTORY_SHARE(scanKey(share)), {
         method: "DELETE",
       });
       if (res.ok) {
-        const updated = shares.filter((s) => s.id !== scanId);
+        const updated = shares.filter((s) => s.id !== share.id);
         setShares(updated);
         // Page clamp is a side effect, so it runs OUTSIDE the state updater --
         // updaters must be pure (React can call them twice under StrictMode,
@@ -462,7 +471,7 @@ export default function SharesPage() {
         confirmLabel="Revoke"
         onCancel={() => setConfirmRevoke(null)}
         onConfirm={async () => {
-          if (confirmRevoke) await revokeShare(confirmRevoke.id);
+          if (confirmRevoke) await revokeShare(confirmRevoke);
         }}
       />
 

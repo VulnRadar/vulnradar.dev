@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import React from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import "../../_helpers/dom";
+import { API } from "@/lib/config/client-constants";
 
 vi.mock("@/components/shared/app-page-shell", () => ({
   AppPageShell: ({ children }: { children: React.ReactNode }) => (
@@ -124,5 +125,71 @@ describe("/compare", () => {
     render(<ComparePage />);
 
     expect(await screen.findByText("Nothing to compare yet")).toBeTruthy();
+  });
+});
+
+describe("/compare with old numeric ids", () => {
+  const HEX_A = "a".repeat(32);
+  const HEX_B = "b".repeat(32);
+
+  /** The resolver's answers by raw id; anything else is a stranger's scan. */
+  function serveWithResolver(known: Record<string, string>) {
+    fetchMock.mockImplementation(async (input: string) => {
+      if (input.includes("hosts=1")) return json(200, { hosts: [] });
+      if (input.startsWith(API.HISTORY_RESOLVE)) {
+        const raw = new URL(input, "http://localhost").searchParams.get("id");
+        const id = raw ? known[raw] : undefined;
+        return id
+          ? json(200, { id, owned: true })
+          : json(404, { error: "Scan not found" });
+      }
+      return json(200, DIFF);
+    });
+  }
+
+  const diffCalls = () =>
+    fetchMock.mock.calls
+      .map(([url]) => String(url))
+      .filter((url) => url.startsWith(API.COMPARE) && !url.includes("hosts=1"));
+
+  it("resolves both ids, rewrites the URL to the public ids and diffs them once", async () => {
+    serveWithResolver({ "456": HEX_A, "789": HEX_B });
+    window.history.replaceState(null, "", "/compare?a=456&b=789");
+
+    render(<ComparePage />);
+
+    expect(await screen.findByText("Unchanged")).toBeTruthy();
+    expect(diffCalls()).toEqual([
+      expect.stringContaining(`a=${HEX_A}&b=${HEX_B}`),
+    ]);
+    expect(window.location.search).toBe(`?a=${HEX_A}&b=${HEX_B}`);
+  });
+
+  it("resolves a lone numeric ?b= and leaves a public ?a= as it is", async () => {
+    serveWithResolver({ "789": HEX_B });
+    window.history.replaceState(null, "", `/compare?a=${HEX_A}&b=789`);
+
+    render(<ComparePage />);
+
+    expect(await screen.findByText("Unchanged")).toBeTruthy();
+    const asked = fetchMock.mock.calls
+      .map(([url]) => String(url))
+      .filter((url) => url.startsWith(API.HISTORY_RESOLVE));
+    expect(asked).toHaveLength(1);
+    expect(asked[0]).toContain("id=789");
+    expect(diffCalls()).toEqual([
+      expect.stringContaining(`a=${HEX_A}&b=${HEX_B}`),
+    ]);
+  });
+
+  it("stops at the not-found message for a scan that is not the caller's, and compares nothing", async () => {
+    serveWithResolver({ "456": HEX_A });
+    window.history.replaceState(null, "", "/compare?a=456&b=789");
+
+    render(<ComparePage />);
+
+    expect(await screen.findByText(/no longer exists/)).toBeTruthy();
+    expect(diffCalls()).toHaveLength(0);
+    expect(window.location.search).toBe("?a=456&b=789");
   });
 });

@@ -34,6 +34,7 @@ import {
   type DiffResult,
 } from "@/components/compare";
 import { isComparable } from "@/lib/history/compare-eligibility";
+import { isLegacyScanId, resolveScanAccess } from "@/lib/history/scan-access";
 import {
   resolveCompareRegion,
   resolveCompareUrlChange,
@@ -144,6 +145,45 @@ export default function ComparePage() {
     setLoading(false);
   }, []);
 
+  // An old /compare?a=456&b=789 link names scans by their numeric ids. Each
+  // all-digit side goes through the resolver, the address bar is rewritten to
+  // the public ids, and the comparison runs on those. A side the resolver
+  // refuses (gone, or somebody else's: the server answers both the same) ends
+  // here with the same message a deleted scan gets, and the URL is left alone.
+  const openLegacyPair = useCallback(
+    async (a: string | null, b: string) => {
+      const ticket = ++requestRef.current;
+      lastRunRef.current = { a, b };
+      setLoading(true);
+      setDiffResult(null);
+      setCompareError(null);
+      const settle = (id: string | null) =>
+        id !== null && isLegacyScanId(id) ? resolveScanAccess(id) : null;
+      const [resolvedA, resolvedB] = await Promise.all([settle(a), settle(b)]);
+      if (ticket !== requestRef.current) return;
+      const refused = [resolvedA, resolvedB].find(
+        (side) => side !== null && side.kind !== "ok",
+      );
+      if (refused) {
+        setCompareError(
+          refused.kind === "notFound"
+            ? "One of those scans no longer exists."
+            : "That comparison could not be run. Try again in a moment.",
+        );
+        setLoading(false);
+        return;
+      }
+      const nextA = resolvedA?.kind === "ok" ? resolvedA.id : a;
+      const nextB = resolvedB?.kind === "ok" ? resolvedB.id : b;
+      // Named before the write: the write re-enters syncFromUrl, which must
+      // see this pair as the one already requested rather than run it again.
+      lastRunRef.current = { a: nextA, b: nextB };
+      setQueryParams({ a: nextA, b: nextB }, { replace: true });
+      runCompare(nextA, nextB);
+    },
+    [runCompare],
+  );
+
   const handleCompare = useCallback(() => {
     if (!selectedA || !selectedB) return;
     runCompare(selectedA, selectedB);
@@ -176,7 +216,12 @@ export default function ComparePage() {
       setSelectedA(a);
       setSelectedB(b);
       if (change.run) {
-        runCompare(change.run.a, change.run.b);
+        const { a: runA, b: runB } = change.run;
+        if (isLegacyScanId(runB) || (runA !== null && isLegacyScanId(runA))) {
+          openLegacyPair(runA, runB);
+        } else {
+          runCompare(runA, runB);
+        }
         return;
       }
       if (change.clearResult) {
@@ -203,7 +248,7 @@ export default function ComparePage() {
       window.removeEventListener(LOCATION_CHANGE_EVENT, syncFromUrl);
       window.removeEventListener("popstate", syncFromUrl);
     };
-  }, [runCompare]);
+  }, [runCompare, openLegacyPair]);
 
   // Releases the gate above once BOTH feeders have settled, in either order.
   // Settled, not succeeded: a refused comparison clears `loading` too, and a

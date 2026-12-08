@@ -13,11 +13,13 @@ export interface GithubRepo {
   description: string | null;
 }
 
-/** One row of GET /api/v3/scan/github/history's grouped (no ?repo=) shape. */
+/** One row of GET /api/internal/scan/github/history's grouped (no ?repo=) shape. */
 export interface RepoScanSummary {
   repo: string;
   lastScan: {
     id: number;
+    /** The id v4 calls the scan by. Null for a scan saved a moment ago on this page. */
+    public_id: string | null;
     summary: ScanResult["summary"];
     findingsCount: number;
     duration: number;

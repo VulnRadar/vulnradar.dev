@@ -31,7 +31,7 @@ export interface ScanRecord {
   url: string;
   status?: ScanRecordStatus | string;
   /** Why a failed scan failed. "Cancelled" when somebody stopped it. */
-  error_message?: string | null;
+  errorMessage?: string | null;
   summary: {
     critical?: number;
     high?: number;
@@ -40,9 +40,9 @@ export interface ScanRecord {
     info?: number;
     total?: number;
   };
-  findings_count: number;
+  findingsCount: number;
   duration: number;
-  scanned_at: string;
+  scannedAt: string;
   source?: string;
   tags?: ScanTag[];
   /**
@@ -57,7 +57,7 @@ export interface ScanRecord {
 /**
  * What a history row is actually reporting.
  *
- * The row used to derive this from `findings_count === 0` alone, and a
+ * The row used to derive this from `findingsCount === 0` alone, and a
  * scan_history row is inserted as 'pending' with summary '{}', findings_count
  * 0 and duration 0 BEFORE any work starts. So a scan that failed, or that the
  * user navigated away from, rendered with a green shield and the word "Clean":
@@ -85,20 +85,27 @@ export type ScanRowState =
 
 export function scanRowState(scan: {
   status?: string;
-  error_message?: string | null;
-  findings_count: number;
+  errorMessage?: string | null;
+  findingsCount?: number;
   incomplete?: boolean;
+  // shortcut: the dashboard's Recent scans widget still hands over the
+  // internal route's snake_case row; drop these two when it maps rows to the
+  // v4 spelling at its boundary.
+  error_message?: string | null;
+  findings_count?: number;
 }): ScanRowState {
   const status = scan.status ?? "completed";
   // A scan somebody stopped is not a scan that broke, and neither is a clean
   // result. "Cancelled" is what the row says, in its own words.
   if (status === "failed") {
-    return scan.error_message?.trim().toLowerCase() === "cancelled"
+    const reason = scan.errorMessage ?? scan.error_message;
+    return reason?.trim().toLowerCase() === "cancelled"
       ? "cancelled"
       : "unfinished";
   }
   if (status === "pending" || status === "running") return "running";
-  if (scan.findings_count === 0) return scan.incomplete ? "partial" : "clean";
+  const found = scan.findingsCount ?? scan.findings_count;
+  if (found === 0) return scan.incomplete ? "partial" : "clean";
   return "findings";
 }
 

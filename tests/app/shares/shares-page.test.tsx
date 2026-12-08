@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import React from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import "../../_helpers/dom";
+import { API } from "@/lib/config/client-constants";
 
 vi.mock("@/components/shared/app-page-shell", () => ({
   AppPageShell: ({ children }: { children: React.ReactNode }) => (
@@ -28,6 +29,7 @@ function json(status: number, body: unknown): Response {
 function makeShare(id: number, publiclyListed = false) {
   return {
     id,
+    public_id: String(id).padStart(32, "f"),
     url: `https://site-${id}.example.com`,
     scannedAt: "2026-01-15T00:00:00.000Z",
     token: `${"a".repeat(60)}${String(id).padStart(4, "0")}`,
@@ -52,8 +54,10 @@ afterEach(() => {
 describe("the shared-reports modal", () => {
   it("shows the switch On after a list toggle succeeds, and a second toggle sends false", async () => {
     const puts: unknown[] = [];
-    fetchMock.mockImplementation(async (_url: string, init?: RequestInit) => {
+    const putUrls: string[] = [];
+    fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
       if (init?.method === "PUT") {
+        putUrls.push(url);
         puts.push(JSON.parse(String(init.body)));
         return json(200, {});
       }
@@ -86,6 +90,10 @@ describe("the shared-reports modal", () => {
       "visible to anyone on the public Public Scans directory",
     );
     expect(puts).toEqual([{ publiclyListed: true }]);
+    // Addressed by the public id the row carries, not the numeric row id.
+    expect(putUrls).toEqual([
+      API.HISTORY_SHARE_PUBLICLY_LISTED("f".repeat(31) + "1"),
+    ]);
 
     fireEvent.click(
       screen.getByRole("switch", { name: "List in Public Scans" }),

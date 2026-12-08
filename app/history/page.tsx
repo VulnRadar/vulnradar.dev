@@ -32,7 +32,9 @@ import {
 import { useAuth } from "@/components/providers/auth-provider";
 import type { ScanResult, Vulnerability } from "@/lib/scanner/types";
 import type { FindingRemediation } from "@/lib/scanner/remediation";
-import { mapHistoryDetailResponse } from "@/lib/scanner/history-detail";
+import type { V4Scan } from "@/lib/api/v4/public-types";
+import { parseHistoryDetail } from "@/lib/history/detail";
+import { isLegacyScanId, resolveScanAccess } from "@/lib/history/scan-access";
 import {
   historyItemPath,
   parseScanId,
@@ -71,8 +73,6 @@ import {
   scanScopedParamsReset,
   type ScanParamTracker,
 } from "@/components/history/scan-param-sync";
-import { hasUnreadPages } from "@/components/scanner/crawl-pages-utils";
-
 import type { CrawlInfo } from "@/components/scanner/crawl-pages-info";
 import { InlineAlert } from "@/components/shared/inline-alert";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -118,6 +118,11 @@ const SubdomainDiscovery = dynamic(
   },
 );
 
+const SCAN_NOT_FOUND =
+  "This scan could not be found. It may have been deleted, or fallen outside your retention window.";
+const SCAN_LOAD_FAILED =
+  "This scan could not be loaded. The server returned an error.";
+
 export default function HistoryPage() {
   const router = useRouter();
   const { me, isLoading: authLoading } = useAuth();
@@ -156,18 +161,19 @@ export default function HistoryPage() {
   // the account-deletion guard on the profile Privacy tab.
   const [clearConfirmText, setClearConfirmText] = useState("");
   // Detail state. selectedScanId is the opaque public_id used for routing and
-  // the history/scan routes; scanNumericId is the internal numeric id the
-  // out-of-band feedback route still needs (see IssueDetail below). Typed
-  // ScanId so no request path can be built from an unchecked ?scan=.
+  // every per-scan route; it is a legacy numeric id only until the resolver has
+  // answered for an old ?scan= link. Typed ScanId so no request path can be
+  // built from an unchecked ?scan=.
   const [selectedScanId, setSelectedScanId] = useState<ScanId | null>(null);
-  const [scanNumericId, setScanNumericId] = useState<number | null>(null);
   const [scanDetail, setScanDetail] = useState<ScanResult | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState<string | null>(null);
   const [selectedIssue, setSelectedIssue] = useState<Vulnerability | null>(
     null,
   );
-  const [scanOwnerId, setScanOwnerId] = useState<number | null>(null);
+  // Whether the caller owns the open scan. v4's Scan names no owner, so this
+  // comes from the resolver, which also tells an owner from a team reader.
+  const [scanOwned, setScanOwned] = useState(false);
   const [scanNotes, setScanNotes] = useState("");
   const [scanIsPublic, setScanIsPublic] = useState(true);
   const [scanDetailTags, setScanDetailTags] = useState<ScanTag[]>([]);
@@ -239,10 +245,10 @@ export default function HistoryPage() {
   scanParamRef.current ??= createScanParamTracker();
   const scanParam = scanParamRef.current;
   const loadScanDetail = useCallback(
-    async (scanId: ScanId) => {
+    async (requested: ScanId) => {
       const reqId = ++scanDetailReqRef.current;
       const isStale = () => reqId !== scanDetailReqRef.current;
-      scanParam.claim(scanId);
+      scanParam.claim(requested);
       setDetailLoading(true);
       setCrawlInfo(null);
       // Clear the previous scan's data up front, otherwise a failed switch from
@@ -250,7 +256,31 @@ export default function HistoryPage() {
       setScanDetail(null);
       setDetailError(null);
       try {
-        const res = await fetch(historyItemPath(scanId));
+        // v4 takes only the public id. An old all-digit ?scan= is turned into
+        // one first, and the address bar follows, so a bookmark opens once
+        // through the resolver and is a public-id link from then on.
+        let id: ScanId = requested;
+        let access = isLegacyScanId(requested)
+          ? await resolveScanAccess(requested)
+          : null;
+        if (isStale()) return;
+        if (access) {
+          if (access.kind !== "ok") {
+            setDetailError(
+              access.kind === "notFound" ? SCAN_NOT_FOUND : SCAN_LOAD_FAILED,
+            );
+            return;
+          }
+          id = access.id as ScanId;
+          scanParam.adopt(id);
+          setSelectedScanId(id);
+          updateUrlWithScan(id, true);
+        }
+        const [res, resolved] = await Promise.all([
+          fetch(historyItemPath(id)),
+          access ?? resolveScanAccess(id),
+        ]);
+        access = resolved;
         if (isStale()) return;
         if (!res.ok) {
           // Keep selectedScanId set. Nulling it here bounced the user straight
@@ -259,29 +289,18 @@ export default function HistoryPage() {
           // on every failure path: a dead deep link, a deleted scan and a 500
           // all looked like the click had simply been ignored.
           setDetailError(
-            res.status === 404
-              ? "This scan could not be found. It may have been deleted, or fallen outside your retention window."
-              : "This scan could not be loaded. The server returned an error.",
+            res.status === 404 ? SCAN_NOT_FOUND : SCAN_LOAD_FAILED,
           );
           return;
         }
-        const data = await res.json();
+        const detail = parseHistoryDetail((await res.json()) as V4Scan);
         if (isStale()) return;
-        setScanDetail(mapHistoryDetailResponse(data));
-        // Internal numeric id for the feedback route (keyed on the numeric PK).
-        setScanNumericId(typeof data.id === "number" ? data.id : null);
-        // Also a crawl that read no page at all, when it can say which
-        // pages it could not read and why.
-        if (
-          data.crawl &&
-          (data.crawl.pages?.length > 0 || hasUnreadPages(data.crawl))
-        ) {
-          setCrawlInfo(data.crawl);
-        }
-        setScanOwnerId(data.userId || null);
-        setScanNotes(data.notes || "");
-        setScanIsPublic(data.isPublic !== false);
-        setScanDetailTags(Array.isArray(data.tags) ? data.tags : []);
+        setScanDetail(detail.result);
+        setCrawlInfo(detail.crawl);
+        setScanOwned(access.kind === "ok" && access.owned);
+        setScanNotes(detail.notes);
+        setScanIsPublic(detail.isPublic);
+        setScanDetailTags(detail.tags);
       } catch {
         if (!isStale()) {
           setDetailError("Couldn't reach the server to load this scan.");
@@ -290,7 +309,7 @@ export default function HistoryPage() {
         if (!isStale()) setDetailLoading(false);
       }
     },
-    [scanParam],
+    [scanParam, updateUrlWithScan],
   );
 
   // Runs on mount and then on every URL change, including LOCATION_CHANGE_EVENT,
@@ -483,7 +502,7 @@ export default function HistoryPage() {
     updateUrlWithScan(null);
   };
 
-  // POST /api/v3/scan queues a background job and returns immediately, so the
+  // POST /scan queues a background job and answers 202 straight away, so the
   // refetch that used to follow it fired milliseconds after the job started
   // and could never contain the finished scan: the list came back identical
   // and nothing said a scan had begun, been refused, or been rate-limited.
@@ -627,8 +646,7 @@ export default function HistoryPage() {
     try {
       const res = await fetch(historyItemPath(selectedScanId));
       if (!res.ok) return;
-      const data = await res.json();
-      const mapped = mapHistoryDetailResponse(data);
+      const mapped = parseHistoryDetail((await res.json()) as V4Scan).result;
       setScanDetail((prev) =>
         prev
           ? {
@@ -766,8 +784,7 @@ export default function HistoryPage() {
                     The API re-checks ownership regardless, so this only gates
                     the UI. */}
               {(() => {
-                const isOwner =
-                  currentUserId != null && scanOwnerId === currentUserId;
+                const isOwner = currentUserId != null && scanOwned;
                 return (
                   <>
                     {selectedIssue ? (
@@ -775,7 +792,7 @@ export default function HistoryPage() {
                         issue={selectedIssue}
                         onBack={() => setSelectedIssue(null)}
                         findingUrl={isOwner ? scanDetail.url : undefined}
-                        scanHistoryId={scanNumericId}
+                        scanHistoryId={selectedScanId}
                         onVerdictChanged={handleVerdictChanged}
                         onRemediationChanged={handleRemediationChanged}
                       />
@@ -808,7 +825,7 @@ export default function HistoryPage() {
                           crawlInfo={crawlInfo}
                           compareScanId={selectedScanId}
                           screenshotSrc={
-                            scanDetail.screenshot && scanNumericId
+                            scanDetail.screenshot
                               ? API.SCAN_SCREENSHOT(selectedScanId)
                               : undefined
                           }

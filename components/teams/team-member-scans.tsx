@@ -27,6 +27,12 @@ interface TeamMemberScansProps {
   onPageSizeChange: (s: number) => void;
 }
 
+// The member-scans route sends the public id beside the numeric one; MemberScan
+// (components/teams) predates the field. /history opens either, but the public
+// one is what it keeps in the address bar, so links carry it when they can.
+const scanParam = (scan: MemberScan): string | number =>
+  (scan as MemberScan & { public_id?: string | null }).public_id ?? scan.id;
+
 export function TeamMemberScans({
   member,
   scans,
@@ -120,11 +126,10 @@ export function TeamMemberScans({
                   {/* /history selects a scan from ?scan=, never from the
                         hash: the old `#${scan.id}` link dropped the user on
                         the unfiltered history list with no indication of what
-                        had happened. The numeric primary key is fine here,
-                        because lib/history/resolve-scan.ts matches an
-                        all-digits param against the legacy id as well as the
-                        opaque public_id. */}
-                  <Link href={`/history?scan=${scan.id}`}>
+                        had happened. The public id, not the sequential
+                        primary key: it is what /history keeps in the address
+                        bar, so the link needs no resolving first. */}
+                  <Link href={`/history?scan=${scanParam(scan)}`}>
                     View
                     <ExternalLink className="h-3 w-3" />
                   </Link>

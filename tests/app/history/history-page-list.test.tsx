@@ -53,9 +53,9 @@ function scan(id: string, over: Record<string, unknown> = {}) {
     id,
     url: `https://${id}.example.com`,
     summary: {},
-    findings_count: 0,
+    findingsCount: 0,
     duration: 1,
-    scanned_at: new Date().toISOString(),
+    scannedAt: new Date().toISOString(),
     status: "completed",
     tags: [],
     ...over,
@@ -134,7 +134,7 @@ describe("a scan that is still running", () => {
           : list([
               scan("s1", {
                 status: "completed",
-                findings_count: 2,
+                findingsCount: 2,
                 summary: { high: 2 },
               }),
             ]),

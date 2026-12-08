@@ -17,9 +17,9 @@ function scan(id: string, over: Partial<ScanRecord> = {}): ScanRecord {
     id,
     url: `https://${id}.example.com`,
     summary: {},
-    findings_count: 0,
+    findingsCount: 0,
     duration: 0,
-    scanned_at: new Date(NOW - 60_000).toISOString(),
+    scannedAt: new Date(NOW - 60_000).toISOString(),
     status: "completed",
     ...over,
   };
@@ -108,7 +108,7 @@ describe("hasInFlightScan", () => {
   it("gives up on a row that has been pending longer than any scan can run", () => {
     const stuck = scan("a", {
       status: "pending",
-      scanned_at: new Date(NOW - IN_FLIGHT_GIVE_UP_MS - 1).toISOString(),
+      scannedAt: new Date(NOW - IN_FLIGHT_GIVE_UP_MS - 1).toISOString(),
     });
     expect(hasInFlightScan([stuck], NOW)).toBe(false);
   });
@@ -116,7 +116,7 @@ describe("hasInFlightScan", () => {
   it("keeps waiting on a row whose timestamp cannot be read", () => {
     expect(
       hasInFlightScan(
-        [scan("a", { status: "running", scanned_at: "not a date" })],
+        [scan("a", { status: "running", scannedAt: "not a date" })],
         NOW,
       ),
     ).toBe(true);
@@ -127,10 +127,10 @@ describe("mergeRefreshedRows", () => {
   it("replaces a known row with the fresh copy and keeps rows loaded further back", () => {
     const merged = mergeRefreshedRows(
       [scan("new", { status: "running" }), scan("old1"), scan("old2")],
-      [scan("new", { status: "completed", findings_count: 3 }), scan("old1")],
+      [scan("new", { status: "completed", findingsCount: 3 }), scan("old1")],
     );
     expect(merged.map((r) => r.id)).toEqual(["new", "old1", "old2"]);
-    expect(merged[0]).toMatchObject({ status: "completed", findings_count: 3 });
+    expect(merged[0]).toMatchObject({ status: "completed", findingsCount: 3 });
   });
 
   it("puts a row the list has not seen on the front", () => {

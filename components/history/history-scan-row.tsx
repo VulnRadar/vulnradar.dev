@@ -63,7 +63,7 @@ export function HistoryScanRow({
     : "";
 
   // A scan_history row exists as 'pending' with zero findings and zero
-  // duration before any work starts, so "findings_count === 0" answered
+  // duration before any work starts, so "findingsCount === 0" answered
   // "clean?" for a scan that had not run, had been abandoned, or had failed
   // outright. On a security scanner those must never look the same, so the
   // state comes from sh.status first (see scanRowState).
@@ -117,7 +117,7 @@ export function HistoryScanRow({
   // muted micro-text identical on a scan from ten minutes ago and one from
   // last March. A scan inside the last day gets full-strength text: the
   // difference in weight is the signal, and the exact time stays in the title.
-  const recent = isRecentScan(scan.scanned_at);
+  const recent = isRecentScan(scan.scannedAt);
 
   // The other half is severity, and in a list of fifty rows a 2px rail plus a
   // small coloured pill was not enough to make "this one has a critical" jump
@@ -274,7 +274,7 @@ export function HistoryScanRow({
             {!critical && !high && !medium && !low && !info && (
               <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
                 <AlertTriangle className="h-3 w-3" />
-                {scan.findings_count}
+                {scan.findingsCount}
               </span>
             )}
           </div>
@@ -288,9 +288,9 @@ export function HistoryScanRow({
             "text-xs tabular-nums",
             recent ? "font-medium text-foreground" : "text-muted-foreground",
           )}
-          title={formatDate(scan.scanned_at)}
+          title={formatDate(scan.scannedAt)}
         >
-          {formatRelativeTime(scan.scanned_at)}
+          {formatRelativeTime(scan.scannedAt)}
         </span>
       </div>
 
@@ -353,9 +353,9 @@ export function HistoryScanRow({
             "tabular-nums",
             recent && "font-medium text-foreground",
           )}
-          title={formatDate(scan.scanned_at)}
+          title={formatDate(scan.scannedAt)}
         >
-          {formatRelativeTime(scan.scanned_at)}
+          {formatRelativeTime(scan.scannedAt)}
         </span>
         {inconclusive ? (
           <span className="flex items-center gap-1 font-medium text-[hsl(var(--warning))]">
@@ -373,7 +373,7 @@ export function HistoryScanRow({
           </span>
         ) : (
           <span className={cn("font-medium", tone.text)}>
-            {scan.findings_count} {plural(scan.findings_count, "finding")}
+            {scan.findingsCount} {plural(scan.findingsCount, "finding")}
             {worstCount > 0 && `, ${worstCount} ${worst}`}
           </span>
         )}

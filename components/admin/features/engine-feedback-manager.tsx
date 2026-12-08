@@ -51,7 +51,12 @@ import {
 } from "@/components/shared/page-actions-menu";
 import { SeverityBadge, toSeverity } from "@/components/scanner/severity-badge";
 import { ModalShell } from "@/components/ui/modal-shell";
-import { API, APP_SLUG, SEVERITY_LABELS } from "@/lib/config/client-constants";
+import {
+  API,
+  APP_SLUG,
+  ROUTES,
+  SEVERITY_LABELS,
+} from "@/lib/config/client-constants";
 import { downloadBlob, escapeCsv } from "@/lib/ui/download";
 import { cn } from "@/lib/ui/utils";
 import { formatDay } from "@/components/admin/utils";
@@ -1437,7 +1442,7 @@ export function EngineFeedbackManager() {
                               {c.examples.map((ex) => (
                                 <a
                                   key={ex.scanId}
-                                  href={API.HISTORY_ITEM(ex.scanId)}
+                                  href={ROUTES.ADMIN_SCAN(ex.scanId)}
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   className="text-xs text-primary hover:underline inline-flex items-center gap-1 w-fit"
@@ -1488,7 +1493,7 @@ export function EngineFeedbackManager() {
                       {c.examples.map((ex) => (
                         <a
                           key={ex.scanId}
-                          href={API.HISTORY_ITEM(ex.scanId)}
+                          href={ROUTES.ADMIN_SCAN(ex.scanId)}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="text-xs text-primary hover:underline inline-flex items-center gap-1"

@@ -30,6 +30,7 @@ const REPO = {
   updatedAt: "2026-11-01T00:00:00Z",
   description: null,
 };
+const PUBLIC_ID = "b".repeat(32);
 const SUMMARY = { critical: 0, high: 1, medium: 0, low: 0, info: 0, total: 1 };
 
 function respond(status: number, body: unknown) {
@@ -46,6 +47,7 @@ const fetchMock = vi.fn(async (url: string) => {
       scans: [
         {
           id: 11,
+          public_id: PUBLIC_ID,
           summary: SUMMARY,
           findingsCount: 1,
           duration: 900,
@@ -54,7 +56,7 @@ const fetchMock = vi.fn(async (url: string) => {
       ],
     });
   }
-  if (url === API.HISTORY_ITEM(11)) {
+  if (url === API.HISTORY_ITEM(PUBLIC_ID)) {
     return respond(200, {
       url: REPO.fullName,
       scannedAt: "2026-11-30T10:00:00Z",
@@ -134,7 +136,7 @@ describe("repo page: File as GitHub issue (D27)", () => {
     ) as unknown as [string, RequestInit];
     expect(call[1].method).toBe("POST");
     expect(JSON.parse(String(call[1].body))).toEqual({
-      scanId: "11",
+      scanId: PUBLIC_ID,
       repo: REPO.fullName,
     });
     expect(

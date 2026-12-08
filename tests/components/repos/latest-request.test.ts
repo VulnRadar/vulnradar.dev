@@ -163,9 +163,15 @@ describe("repo detail uses it", () => {
     const fn = body("const loadScanDetail = async");
     expect(fn).toContain("detailRequest.begin()");
     expect(fn).toMatch(
-      /await fetch\(API\.HISTORY_ITEM\(id\), \{ signal \}\);\s*if \(!isCurrent\(\)\) return;/,
+      /await fetch\(API\.HISTORY_ITEM\(publicId\), \{ signal \}\);\s*if \(!isCurrent\(\)\) return;/,
     );
-    expect(fn).toMatch(/await res\.json\(\);\s*if \(!isCurrent\(\)\) return;/);
+    // The resolver for a numeric id is guarded the same way.
+    expect(fn).toMatch(
+      /await resolveScanAccess\(id, signal\);\s*if \(!isCurrent\(\)\) return;/,
+    );
+    expect(fn).toMatch(
+      /\(await res\.json\(\)\) as V4Scan;\s*if \(!isCurrent\(\)\) return;/,
+    );
     expect(fn).toMatch(
       /catch \{\s*if \(isCurrent\(\)\) setScanDetail\(null\);/,
     );
