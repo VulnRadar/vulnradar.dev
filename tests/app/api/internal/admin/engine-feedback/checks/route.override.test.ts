@@ -125,6 +125,14 @@ describe("PUT /engine-feedback/checks (set an override)", () => {
     expect(mockLogAction).not.toHaveBeenCalled();
   });
 
+  it("refuses ops staff, who can triage feedback but not hide a check for everyone", async () => {
+    withRole("ops");
+    const res = await put(valid);
+    expect(res.status).toBe(403);
+    expect(writes()).toHaveLength(0);
+    expect(mockLogAction).not.toHaveBeenCalled();
+  });
+
   it("refuses a request with no session", async () => {
     mockGetSession.mockResolvedValue(null);
     const res = await put(valid);
@@ -243,6 +251,14 @@ describe("DELETE /engine-feedback/checks (clear an override)", () => {
     expect(writes()).toHaveLength(0);
   });
 
+  it("refuses ops staff and clears nothing", async () => {
+    withRole("ops");
+    const res = await del({ checkId: REGISTERED });
+    expect(res.status).toBe(403);
+    expect(writes()).toHaveLength(0);
+    expect(mockLogAction).not.toHaveBeenCalled();
+  });
+
   it("answers 400 without a check id", async () => {
     withRole("admin");
     const res = await del({});
@@ -346,6 +362,17 @@ describe("GET /engine-feedback/checks (overrides in force)", () => {
     expect(quiet.override.setBy).toBeNull();
     // Only unexpired rows are asked for.
     expect(String(mockQuery.mock.calls[1][0])).toContain("expires_at > now()");
+  });
+
+  it("tells the panel whether the caller may change an override", async () => {
+    mockAggregate.mockResolvedValue(new Map());
+    withRole("ops");
+    mockQuery.mockResolvedValueOnce({ rows: [] });
+    expect((await (await GET()).json()).canOverride).toBe(false);
+
+    withRole("admin");
+    mockQuery.mockResolvedValueOnce({ rows: [] });
+    expect((await (await GET()).json()).canOverride).toBe(true);
   });
 
   it("gives a check with no override a null override", async () => {

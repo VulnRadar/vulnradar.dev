@@ -119,11 +119,14 @@ export function CheckOverrideControls({
   checkId,
   title,
   override,
+  canEdit,
   onChanged,
 }: {
   checkId: string;
   title: string;
   override: CheckOverride | null;
+  /** Only an admin may set or clear one; for other staff this is read-only. */
+  canEdit: boolean;
   /** Called once the server has taken the change; the parent re-reads. */
   onChanged: (message: string) => void;
 }) {
@@ -210,37 +213,39 @@ export function CheckOverrideControls({
           and nothing sets one automatically.
         </p>
       )}
-      <div className="mt-3 flex flex-wrap items-center gap-2">
-        <Button
-          size="sm"
-          variant="outline"
-          className="h-8 gap-1.5"
-          onClick={() => askToSet("suppress")}
-        >
-          <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
-          {override ? "Replace with hide" : "Hide check"}
-        </Button>
-        <Button
-          size="sm"
-          variant="outline"
-          className="h-8 gap-1.5"
-          onClick={() => askToSet("info")}
-        >
-          <Info className="h-3.5 w-3.5" aria-hidden="true" />
-          {override ? "Replace with info" : "Show as info"}
-        </Button>
-        {override && (
+      {canEdit && (
+        <div className="mt-3 flex flex-wrap items-center gap-2">
           <Button
             size="sm"
-            variant="ghost"
+            variant="outline"
             className="h-8 gap-1.5"
-            onClick={askToClear}
+            onClick={() => askToSet("suppress")}
           >
-            <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
-            Clear override
+            <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
+            {override ? "Replace with hide" : "Hide check"}
           </Button>
-        )}
-      </div>
+          <Button
+            size="sm"
+            variant="outline"
+            className="h-8 gap-1.5"
+            onClick={() => askToSet("info")}
+          >
+            <Info className="h-3.5 w-3.5" aria-hidden="true" />
+            {override ? "Replace with info" : "Show as info"}
+          </Button>
+          {override && (
+            <Button
+              size="sm"
+              variant="ghost"
+              className="h-8 gap-1.5"
+              onClick={askToClear}
+            >
+              <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
+              Clear override
+            </Button>
+          )}
+        </div>
+      )}
       {confirmDialog}
     </div>
   );

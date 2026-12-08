@@ -5,7 +5,10 @@ import { logAction, requirePermission } from "@/lib/auth/authorization";
 import { refuseWhileImpersonating } from "@/lib/auth/impersonation-guard";
 import { readJsonObject, withErrorHandling } from "@/lib/api/api-utils";
 import { logError } from "@/lib/logging/log";
-import { STAFF_PERMISSIONS } from "@/lib/auth/permissions-client";
+import {
+  hasStaffPermission,
+  STAFF_PERMISSIONS,
+} from "@/lib/auth/permissions-client";
 import { getCheckDef } from "@/lib/scanner/registry";
 import { getAsyncCheckDef } from "@/lib/scanner/async-check-catalog";
 import { getSetting } from "@/lib/config/runtime-config";
@@ -185,7 +188,15 @@ export const GET = withErrorHandling(async () => {
         b.total - a.total,
     );
 
-    return NextResponse.json({ checks, thresholdPercent, minSampleSize });
+    return NextResponse.json({
+      checks,
+      thresholdPercent,
+      minSampleSize,
+      canOverride: hasStaffPermission(
+        admin.role,
+        STAFF_PERMISSIONS.MANAGE_CHECK_OVERRIDES,
+      ),
+    });
   } catch (error) {
     logError("admin", "failed to aggregate check feedback", error, {
       adminId: admin.id,
@@ -213,7 +224,7 @@ function isRegisteredCheck(checkId: string): boolean {
  */
 export const PUT = withErrorHandling(async (request: Request) => {
   const admin = await requirePermission(
-    STAFF_PERMISSIONS.MANAGE_ENGINE_FEEDBACK,
+    STAFF_PERMISSIONS.MANAGE_CHECK_OVERRIDES,
   );
   if (!admin) {
     return NextResponse.json(
@@ -320,7 +331,7 @@ export const PUT = withErrorHandling(async (request: Request) => {
  */
 export const DELETE = withErrorHandling(async (request: Request) => {
   const admin = await requirePermission(
-    STAFF_PERMISSIONS.MANAGE_ENGINE_FEEDBACK,
+    STAFF_PERMISSIONS.MANAGE_CHECK_OVERRIDES,
   );
   if (!admin) {
     return NextResponse.json(

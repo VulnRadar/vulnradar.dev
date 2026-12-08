@@ -252,6 +252,7 @@ export function EngineFeedbackManager() {
   const [maxCandidates, setMaxCandidates] = useState<number | null>(null);
   const [thresholdPercent, setThresholdPercent] = useState<number | null>(null);
   const [minSampleSize, setMinSampleSize] = useState<number | null>(null);
+  const [canOverride, setCanOverride] = useState(false);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
@@ -297,6 +298,7 @@ export function EngineFeedbackManager() {
         setChecks(data.checks || []);
         setThresholdPercent(data.thresholdPercent ?? null);
         setMinSampleSize(data.minSampleSize ?? null);
+        setCanOverride(data.canOverride === true);
         // Counts moved, so any expanded detail is now stale.
         setVerdicts({});
       }
@@ -1067,6 +1069,7 @@ export function EngineFeedbackManager() {
                                     checkId={c.checkId}
                                     title={c.title}
                                     override={c.override}
+                                    canEdit={canOverride}
                                     onChanged={onOverrideChanged}
                                   />
                                   <VerdictDetail
@@ -1178,6 +1181,7 @@ export function EngineFeedbackManager() {
                           checkId={c.checkId}
                           title={c.title}
                           override={c.override}
+                          canEdit={canOverride}
                           onChanged={onOverrideChanged}
                         />
                         <VerdictDetail

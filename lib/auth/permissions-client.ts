@@ -121,6 +121,11 @@ export const STAFF_PERMISSIONS = {
   // permission rather than reusing VIEW_ALL_SCANS -- it's the one thing the
   // OPS role needs that no existing permission covers.
   MANAGE_ENGINE_FEEDBACK: "manage_engine_feedback",
+  // Hiding a check, or showing it as info, changes what every user of the
+  // instance sees for up to 90 days. Kept apart from MANAGE_ENGINE_FEEDBACK so
+  // the OPS role, which triages feedback, cannot do it: ADMIN and SUPER_ADMIN
+  // get it through Object.values, nobody else is granted it.
+  MANAGE_CHECK_OVERRIDES: "manage_check_overrides",
 
   // User data management (webhooks/schedules/notes/avatar are each their own
   // resource, distinct from scans/badges above -- reusing an unrelated

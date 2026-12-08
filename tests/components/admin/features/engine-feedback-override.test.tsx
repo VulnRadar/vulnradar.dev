@@ -33,6 +33,7 @@ const ACTIVE = {
 
 function renderControls(
   override: Parameters<typeof CheckOverrideControls>[0]["override"] = null,
+  canEdit = true,
 ) {
   const onChanged = vi.fn();
   render(
@@ -40,6 +41,7 @@ function renderControls(
       checkId="cors-wildcard"
       title="CORS Wildcard"
       override={override}
+      canEdit={canEdit}
       onChanged={onChanged}
     />,
   );
@@ -178,6 +180,13 @@ describe("CheckOverrideControls", () => {
     const [, init] = fetchMock.mock.calls[0];
     expect(init.method).toBe("DELETE");
     expect(JSON.parse(init.body)).toEqual({ checkId: "cors-wildcard" });
+  });
+
+  it("shows the override but offers no button to change it without the permission", () => {
+    renderControls(ACTIVE, false);
+
+    expect(screen.getByText("Fires on every CDN-fronted site.")).toBeTruthy();
+    expect(screen.queryByRole("button")).toBeNull();
   });
 
   it("offers no clear button when there is no override", () => {
