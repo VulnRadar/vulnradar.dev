@@ -45,6 +45,12 @@ describe("/docs/quickstart", () => {
     );
   });
 
+  it("tells a 429 on the demo page apart from the account's daily reset", () => {
+    expect(flat).toContain("CONFIG_DEMO_WINDOW_HOURS} hours per connection");
+    expect(flat).toContain("which reset at 00:00 UTC");
+    expect(flat).toContain("the message says when to try again");
+  });
+
   it("offers the two ways in as server-rendered tabs", () => {
     expect(flat).toContain('label: "In the app"');
     expect(flat).toContain('label: "With the API"');

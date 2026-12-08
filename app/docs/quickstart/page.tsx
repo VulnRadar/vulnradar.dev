@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { APP_URL, DEMO_SCAN_LIMIT, ROUTES } from "@/lib/config/constants";
+import { CONFIG_DEMO_WINDOW_HOURS } from "@/lib/config/config-values";
 import { apiPath } from "@/lib/api/api-path";
 import { PLANS } from "@/lib/billing/catalog";
 import { DocsPublicByDefault } from "@/components/docs/docs-public-by-default";
@@ -174,8 +175,10 @@ const PROBLEM_ROWS = [
     symptom: "You get a 429, or the daily limit message",
     fix: (
       <>
-        You have used the day&apos;s scans, which reset at 00:00 UTC. A scan
-        that started and then failed still counts, and{" "}
+        On an account, you have used the day&apos;s scans, which reset at 00:00
+        UTC. On the demo page the limit is {DEMO_SCAN_LIMIT} scans per{" "}
+        {CONFIG_DEMO_WINDOW_HOURS} hours per connection, and the message says
+        when to try again. A scan that started and then failed still counts, and{" "}
         <Link href="/docs/troubleshooting#quota" className={LINK}>
           Does a failed scan cost quota
         </Link>{" "}

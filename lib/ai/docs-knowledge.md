@@ -65,7 +65,7 @@ By the end you will have a finished scan and its top finding open in front of yo
 | What you see | What to do |
 |---|---|
 | It is refused before it starts, or ends as failed straight away | The target is private, local or blocked. Scan a public hostname. The reasons are under Targets we refuse to scan . |
-| You get a 429, or the daily limit message | You have used the day's scans, which reset at 00:00 UTC. A scan that started and then failed still counts, and Does a failed scan cost quota says which outcomes are charged. |
+| You get a 429, or the daily limit message | On an account, you have used the day's scans, which reset at 00:00 UTC. On the demo page the limit is 5 scans per 12 hours per connection, and the message says when to try again. A scan that started and then failed still counts, and Does a failed scan cost quota says which outcomes are charged. |
 | The scan finishes with no findings, or says some checks did not run | A clean result is not always a clean site. See A scan with no findings and Partial results . |
 
 ### Notes
