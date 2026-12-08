@@ -18,9 +18,9 @@ import { createUser, describeIntegration, unique } from "./_db";
  * answering a string, a foreign key refusing a gone account, a savepoint
  * keeping a caller's transaction alive. Those are asked here.
  *
- * admin_id is still NOT NULL with its cascade (the relaxation ships after the
- * admin panel can show a row with no account), so the system and integration
- * cases relax it for their block and put back what they found.
+ * The boot schema makes admin_id nullable, but the writer still has to skip
+ * actor-less rows on a database that step has not reached, so the system and
+ * integration cases work on either and put back what they found.
  */
 interface AuditRowOut {
   admin_id: number | null;

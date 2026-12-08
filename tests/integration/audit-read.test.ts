@@ -16,9 +16,8 @@ import { describeIntegration, createUser, unique } from "./_db";
  * rows, whether the bounded count really stops, and whether the tiles count
  * only their own kind are all answers Postgres gives, not a mock.
  *
- * admin_id is still NOT NULL until the actor-less work lands, so the system
- * and integration rows here carry an account id as a stand-in; what the
- * filters read is actor_kind.
+ * The system and integration rows here carry an account id as a stand-in,
+ * though admin_id may be NULL now; what the filters read is actor_kind.
  */
 
 interface Seed {
