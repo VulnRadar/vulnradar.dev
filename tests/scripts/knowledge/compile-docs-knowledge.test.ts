@@ -4,6 +4,7 @@ import path from "node:path";
 
 import { DOCS_PAGES } from "@/components/docs/docs-nav";
 import { SETTINGS_REGISTRY } from "@/lib/config/registry";
+import { UI_PATHS } from "@/lib/docs/ui-paths";
 import {
   compileDocs,
   extractFromPage,
@@ -56,6 +57,13 @@ describe("the real docs pages compile cleanly", () => {
     const outsideFences = compiled.markdown.replace(/^```[\s\S]*?^```/gm, "");
     expect(outsideFences).not.toMatch(/^# (?!VulnRadar Public Docs)/m);
     expect(compiled.markdown).not.toContain("Extraction summary");
+  });
+
+  it("labels every DocsUiPath key, quoted in the source or not", () => {
+    const labels = uiPathLabels(ROOT);
+    for (const [key, path] of Object.entries(UI_PATHS)) {
+      expect(labels.get(key), key).toBe(path.segments.join(" > "));
+    }
   });
 
   it("resolves the constants the pages are written in terms of", () => {

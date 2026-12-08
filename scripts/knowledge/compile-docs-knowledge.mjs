@@ -147,7 +147,7 @@ export function readDocsNav(root, resolver = createResolver(root)) {
 export function uiPathLabels(root) {
   const src = readFileSync(join(root, "lib", "docs", "ui-paths.ts"), "utf8");
   return new Map(
-    [...src.matchAll(/"([\w.]+)":\s*\{\s*segments:\s*\[([^\]]*)\]/g)].map(
+    [...src.matchAll(/"?([\w.]+)"?:\s*\{\s*segments:\s*\[([^\]]*)\]/g)].map(
       ([, key, segments]) => [
         key,
         [...segments.matchAll(/"([^"]+)"/g)]
