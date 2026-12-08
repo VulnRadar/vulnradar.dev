@@ -1782,6 +1782,32 @@ The largest release since 3.0, and a pass over the whole product rather than one
   The README, contributor guide, scripts guide, self-hardening checklist and .env.example now describe the v4 API, the internal routes and the permanent v3 addresses. The checklist says to write firewall and rate-limit rules against /api/* rather than a version prefix, and lists the security controls added in 4.0.0.
 - [Container] **[SELFHOST]** **PORT Comment Matches How the Server Starts**
   The environment template now says npm start runs server.mjs, which reads PORT from the process environment before .env is loaded, so a PORT set only in .env is read too late.
+- [Gauge] **[ADMIN]** **API Version Report for Admins**
+  A new Admin > API Versions page lists every live API key with the API version and client it last called with, its owner and when it was last used. Keys still calling v3 come first, and the page can filter to keys whose last call was v3 or that sent no client name.
+- [Mail] **[API]** **API v3 Sunset Notice**
+  Admins can email API key owners about the retirement of API v3: a notice on release day to owners of keys used in the last 90 days, then three reminders to owners whose keys still call v3. Each stage goes out only when an admin confirms it, and the same stage cannot go out twice in a week, even when two admins send it at once. It respects the API key activity email preference and is recorded in the audit log. This supports the v3 deprecation.
+- [AlertTriangle] **[FIXED]** **Demo Limit Message States the Real Free-Plan Cap**
+  When the anonymous demo runs out of scans, the message now names how many scans a day a free account gets instead of promising unlimited scans, and leaves that line out on deployments with billing off.
+- [CircleSlash] **[IMPROVED]** **Demo Errors Say What Actually Happened**
+  The demo page now tells a spent limit, a mistyped address and an unreachable scanner apart. Each gets its own heading and button, and the old Run scan again button is now Back to the form, Edit the address or Try again as fits.
+- [Zap] **[PERFORMANCE]** **Lighter Check Pages**
+  Check pages no longer load the whole documentation toolkit just to show a code sample, and the checks index, check, category and comparison pages no longer read request headers to render.
+- [Layout] **[IMPROVED]** **Cards, Headings and Notices Share One Set of Rules**
+  Cards are now the same panel shape and tone everywhere, pricing, landing and host report headings use the three documented sizes, and the offline and terms notices use the shared alert box.
+- [ShieldCheck] **[FIXED]** **Security Page Uses One Response Time**
+  The security page now reads its acknowledgement window from the same value as the contact form and the confirmation email, and its links are underlined with a proper tap target.
+- [Wrench] **[ACCESSIBILITY]** **Maintenance Page and 500 Page Polish**
+  The maintenance page no longer separates its links with a middle dot, and the Copy button on the error page announces to screen readers that the error ID was copied.
+- [BookOpen] **[ADDED]** **Run Your First Scan**
+  A new quickstart takes you from a URL to your top finding in the browser or with the API, shows the real create and poll responses, and links the three likeliest ways a first scan goes wrong.
+- [Bell] **[ADDED]** **Alerts Guide**
+  A new guide covers sending scan alerts to Discord and Slack in four steps, to your own endpoint, and by email. It says which events each destination starts with, and the Discord and Slack steps no longer sit inside the webhooks reference.
+- [BookOpen] **[IMPROVED]** **Scanning Guide: Bulk, robots.txt and What the Scanner Sends**
+  The scanning guide now owns bulk scanning and the robots.txt rule, and says what the scanner sends and refuses, including private addresses, redirects, domain blocks and active probes on unverified domains. It also says that a signed-in scan is private unless you make that one scan public.
+- [BookOpen] **[IMPROVED]** **Guides Rewritten: Triage, Teams, Scheduled Scans, Sharing**
+  These four guides now start with the steps and the real button names, with a limits table each. They fix wrong statements about compare matching, scheduled runs being private by default, skipped runs sending an email, and add a transfer ownership section to Teams. Compare moved from Sharing to Triage.
+- [BookOpen] **[FIXED]** **Docs Steps Name Every Screen in the Assistant's Answers**
+  The support assistant's copy of the guides left a blank where a step named the Scanner, Teams, Repos, Compare, Shared, Badge or History page, so an answer could read "Signed in, it is ." Those steps now name the page.
 
 ---
 
@@ -4090,6 +4116,6 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 ## Quick reference
 
 - **Total releases:** 73
-- **Total changes documented:** 1737
+- **Total changes documented:** 1750
 - **Latest:** v4.0.0 (Unreleased) - The Things That Were Written Down Twice
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release

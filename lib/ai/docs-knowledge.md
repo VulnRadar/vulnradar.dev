@@ -46,6 +46,62 @@ Disallow: /checks
 Disallow: /generated/
 ```
 
+## Run your first scan
+Route: /docs/quickstart
+
+By the end you will have a finished scan and its top finding open in front of you. Do it in the browser, or with the API if you want to script it.
+
+### Sections
+- **Before you start** (`#before`)
+- **Steps** (`#steps`)
+- **Check it worked** (`#check`)
+- **If it did not work** (`#problems`)
+- **What you are looking at** (`#what-you-see`)
+- **Next** (`#next`)
+
+### Tables
+**Table: The three likeliest first-scan failures, and where each is explained**
+
+| What you see | What to do |
+|---|---|
+| It is refused before it starts, or ends as failed straight away | The target is private, local or blocked. Scan a public hostname. The reasons are under Targets we refuse to scan . |
+| You get a 429, or the daily limit message | You have used the day's scans, which reset at 00:00 UTC. A scan that started and then failed still counts, and Does a failed scan cost quota says which outcomes are charged. |
+| The scan finishes with no findings, or says some checks did not run | A clean result is not always a clean site. See A scan with no findings and Partial results . |
+
+### Notes
+- Signed in, it is Scanner. Without an account, open the demo page : it runs the same engine, 5 scans per connection. You should see a box labelled Domain, URL, or IPv4 address.
+- A bare domain such as example.com is enough. Leave the mode on Quick, which scans the one page you entered with every check family switched on. Press Scan (Scan it on the demo page). The form says Scanning <host> while it runs.
+- A Quick scan typically finishes in under a minute. The result replaces the form and opens with the verdict, the danger score and the grade, and the findings underneath, grouped by severity with the worst first.
+- Open the first one in the list. It shows its severity, the evidence the scanner saw on your site, why it matters, and fix steps with a snippet you can copy.
+- Open Profile > Developer > API Keys, name the key after where it will live, and press Create key. The key is shown once, so copy it now. Each plan holds a set number of active keys: on Free. A wrong or revoked key answers 401, which API Errors lists.
+- POST the target to with the key as a Bearer token. A bare hostname works. The answer is a 202 that comes straight back with a 32 character id and the status pending, and the scan carries on in the background.
+- GET with the same key every 2 to 5 seconds. Polling costs nothing from your daily scans or the key's request budget. Stop when status is completed or failed.
+- A completed response carries result. Each entry in result.findings has a stable id, a severity, the evidence that triggered it, and fix steps. The same check against the same URL always gives the same id.
+- In the app, the result page shows a verdict, a danger score from 0 to 10 and a letter grade, with a findings list under them. Through the API, the status response reads completed and result.findings holds one entry per problem. An empty list means the checks that ran found nothing, not that every check ran.
+- Each finding has a severity , from critical down to info, set by the check that found it. The whole scan gets a verdict : safe, caution or unsafe. The danger score puts a number on how far into that verdict the scan sits.
+
+### Code examples
+```text
+{
+  "id": "9f2c1a7e4b8d4c3a8e1f5a6b7c8d9e0f",
+  "status": "completed",
+  "result": {
+    "url": "https://example.com",
+    "summary": { "critical": 0, "high": 0, "medium": 1, "low": 0, "info": 0, "total": 1 },
+    "findings": [
+      {
+        "id": "hsts-missing--9f2c1a",
+        "title": "Missing HTTP Strict Transport Security (HSTS)",
+        "severity": "medium",
+        "category": "headers",
+        "evidence": "Header 'Strict-Transport-Security' is not present in the response.",
+        "fixSteps": ["..."]
+      }
+    ]
+  }
+}
+```
+
 ## Setup Guide
 Route: /docs/setup
 
@@ -236,12 +292,19 @@ What the scan form does before you press Scan and what comes back after. The for
 
 ### Sections
 - **Quick, Deep and Bulk** (`#modes`)
+- **Bulk scanning** (`#bulk`)
 - **Options on the scan form** (`#options`)
 - **What the result panels show** (`#panels`)
 - **Scanning behind a login** (`#authentication`)
 - **Importing targets from an API spec** (`#spec-import`)
+- **Keeping pages out of a scan** (`#robots`)
+- **What the scanner sends and refuses** (`#sends-and-refuses`)
+- **Next** (`#next`)
 
 ### Callouts
+> **INFO: Bulk plus scheduled**
+> The two compose: bulk-scan a list once to find out which of your sites need attention, then put a schedule on the handful that matter. A schedule per site is far cheaper on quota than re-submitting a large batch every day.
+
 > **INFO: The Bulk limit still applies**
 > Imported URLs land in the same list as ones you typed, so your plan's URLs per bulk scan is the real ceiling on how many run. Trim the list if an import takes you over it.
 
@@ -262,6 +325,16 @@ What the scan form does before you press Scan and what comes back after. The for
 | Header / token | One request header, such as Authorization, sent with every request. | Not required |
 | Cookie | One or more session cookies you copied from a signed-in browser. | Not required |
 
+**Table: What the scanner refuses to scan, why, and what to do about it**
+
+| Refused | Why | What to do |
+|---|---|---|
+| Private, loopback and link-local addresses, cloud metadata, localhost, and names under .local, .internal or .lan | Without this, anyone could use the service to probe its own infrastructure and your network. It is not configurable on the hosted service. | Scan a public hostname, or self-host inside the network. |
+| A public name whose DNS answer is a private address | The name is checked after it resolves, not only as typed. The connection then goes to the address that was checked, so a second lookup that answers differently (DNS rebinding) cannot redirect it. | Fix the record, or scan the public name. |
+| A redirect onto an internal address | Every redirect hop is checked again, so a public URL cannot send the scanner somewhere it would have refused to go directly. | Scan the page the redirect lands on, if it is public. |
+| A domain that staff or its verified owner blocked | The owner of a domain has a say over who scans it, and staff can block hosts outright. | Owners lift their own block on the domain's page, see site-owner controls . A staff block goes through a support ticket. |
+| Active probes and the port sweep on a domain you have not verified | Both send traffic a site owner may not want. They are refused outright with a 403, not quietly turned into a passive scan. | Verify the domain on the Attack Surface page first, or scan without them. |
+
 **Table: Each result panel, what it shows, and where its data comes from**
 
 | Panel | What it shows | Where it comes from |
@@ -278,108 +351,163 @@ What the scan form does before you press Scan and what comes back after. The for
 
 ### Notes
 - The numbers for each limit are on Plans and Billing . Every URL in a Deep or Bulk scan uses the same engine as a Quick scan. If a scan fails or comes back empty, start with Troubleshooting Scans ; once you have findings, Triage & Remediation is what happens next.
+- A schedule repeats one URL over time. A bulk scan is the other axis: many URLs, once. On the Bulk tab, paste a list with one full URL per line, or POST with an array. Either way you get a scan id per URL back immediately and the batch drains in the background, so you can close the tab and read the results from your history later.
+- The cap per batch is a plan limit, listed alongside the others on Plans and Billing . Going over it is refused outright rather than silently truncated, so you always know which URLs were accepted. How often you may submit a batch is capped separately, per account, on Rate Limits .
+- The two compose: bulk-scan a list once to find out which of your sites need attention, then put a schedule on the handful that matter. A schedule per site is far cheaper on quota than re-submitting a large batch every day.
 - The findings list is the report. The panels around it are the evidence about the host, and a panel with nothing to show does not appear.
-- Open Sign in first on the scan form to scan a page as a logged-in user. Login details are used for that one scan and never stored: the form clears them the moment you submit. The result can include what only a logged-in user sees, so adding a login turns on Keep this scan private whatever your account default is. Turn it off yourself only if you mean to publish the result.
+- Open Sign in first on the scan form to scan a page as a logged-in user. Login details are used for that one scan and never stored: the form clears them the moment you submit. The result can include what only a logged-in user sees, so a signed-in scan is private unless you make that one scan public: the account default does not apply. The form turns on Keep this scan private when you add a login, and you turn it off yourself only if you mean to publish the result. Through the API, the signed-in scan route stays private unless the request sends isPublic: true.
 - A signed-in Quick scan does not take a screenshot or sweep ports, because the authenticated scan path has neither.
 - On the Bulk tab, Import spec reads an OpenAPI 3, Swagger 2 or Postman collection and adds the URLs it declares to your list. They are merged in, so you can import more than one spec or add URLs by hand, and you still press Scan yourself.
 - Imported URLs land in the same list as ones you typed, so your plan's URLs per bulk scan is the real ceiling on how many run. Trim the list if an import takes you over it.
+- When VulnRadar crawls a site for a multi-page scan, its crawler identifies itself as VulnRadar and reads /robots.txt before discovering pages. To keep specific paths out of a VulnRadar scan, add a group that names VulnRadar with Disallow rules:
+- Only a group that names VulnRadar specifically is honored. A blanket User-agent: * rule does not fence the scanner out, so a site's general bot policy never quietly narrows a security scan you asked for. Rules are matched as standard robots.txt path prefixes.
+- This affects page discovery only. Search engines follow their own * rules, so anything you disallow for VulnRadar stays fully indexable for them. And a URL you enter directly is always scanned, robots.txt or not: the rule shapes what the crawler wanders into, not what you deliberately point it at.
+- Anyone pointing a scanner at a site, yours or someone else's, should be able to tell what it will do. This is the short version; the failure messages themselves are on Troubleshooting Scans .
+- A target refused before the scan starts comes back at once and costs no daily quota. Your own robots.txt does not refuse a scan: a URL you enter directly is always scanned, as above .
+
+### Code examples
+```text
+User-agent: VulnRadar
+Disallow: /checks
+Disallow: /generated/
+```
 
 ## Scheduled Scans
 Route: /docs/scheduled-scans
 
-Point a URL at a schedule and VulnRadar re-scans it on its own: hourly, every 6 hours, daily, weekly, or monthly. Each run goes through the same engine a manual scan uses, lands in your history, and fires your webhooks and alerts, so a regression shows up without anyone remembering to check.
+Point a URL at a schedule and it is rescanned on its own: hourly, every 6 hours, daily, weekly or monthly. Each run lands in your history and fires your alerts, so a regression shows up without anyone remembering to check.
 
 ### Sections
-- **Overview** (`#overview`)
-- **Creating a schedule** (`#create`)
+- **Create a schedule** (`#create`)
 - **Frequencies and plan limits** (`#frequencies`)
 - **Time of day and timezones** (`#timezone`)
 - **Where results go** (`#delivery`)
-- **Pausing, teams, and auto-disable** (`#control`)
+- **Pausing, teams, auto-disable** (`#control`)
+- **Limits and gotchas** (`#limits`)
 - **The schedules API** (`#api`)
 - **How runs are triggered** (`#worker`)
-- **Bulk scanning** (`#bulk`)
+- **Next** (`#next`)
 
 ### Callouts
-> **INFO: This runs in a long-lived deployment**
-> The worker is an in-process poller, the same pattern as the periodic database cleanup job. It only runs in a persistent Node or Docker deployment. A serverless target has no process to poll, so schedules will sit due and never fire there. The feature can also be turned off entirely per deployment with FEATURE_SCHEDULED_SCANS, in which case POST /schedules returns 403.
-
 > **WARNING: Schedules share your quota**
-> Every scheduled run spends one scan from your daily allowance (resets 00:00 UTC) and needs a free concurrent-scan slot. If you are over quota or all slots are busy, that run is skipped and the schedule tries again at its next slot; nothing is emailed. Rule of thumb: runs per day = sum over schedules of (24 hourly, 4 for 6hourly, 1 daily); keep it under your plan's scans per day, with headroom for manual scans.
-
-> **INFO: Self-hosted with billing off**
-> When BILLING_ENABLED is false, every plan gate here is lifted: no count cap and every frequency unlocked, the same way each other plan-gated feature behaves on a self-hosted deployment. Staff accounts are treated as Pro Supporter, not unlimited.
+> Every scheduled run spends one scan from your daily allowance (resets 00:00 UTC) and needs a free concurrent-scan slot. A schedule set to Crawl the site spends one scan per page the crawl scans, instead of one. Rule of thumb: runs per day = sum over schedules of (24 hourly, 4 for every 6 hours, 1 daily); keep it under your plan's scans per day, with headroom for manual scans. If you are over quota, that run is skipped and the schedule tries again at its next slot. If all your slots are busy, the run is retried a few times, 2 minutes apart, before it counts as skipped. The reason shows on the schedule's row as Not running, and the first skip in a row is emailed to you.
 
 > **INFO: Runs land near the slot, not on the second**
-> Each schedule gets a small, deterministic per-schedule jitter added to its next run: up to 25% of the interval, capped at 59 minutes, and capped at 15 minutes for hourly. That is what keeps a wave of same-cadence schedules from all firing in the same tick. Combined with the polling interval, expect a run close to its slot rather than to the exact minute.
+> Each schedule gets a small, fixed per-schedule offset added to its next run: up to 25% of the interval, capped at 59 minutes, and capped at 15 minutes for hourly. That is what keeps a wave of same-cadence schedules from all firing in the same tick. Combined with the polling interval, expect a run close to its slot rather than to the exact minute.
 
 > **INFO: A one-off failure never disables a schedule**
-> A run that throws for a transient reason (a database hiccup, the scan engine erroring) is logged and rescheduled at the normal cadence. Only a failed safety check disables a schedule.
+> A run that fails for a transient reason (a database hiccup, the scan engine erroring) is recorded as Last run failed and the schedule carries on at its normal cadence. Only a failed safety check disables it.
 
-> **INFO: Poll interval, claim limit, and concurrency are tunable**
-> The poll interval, the number of rows claimed per tick, and the batch concurrency are all admin settings, so an operator can dial the worker up or down for their deployment without a code change.
-
-> **INFO: Bulk plus scheduled**
-> The two compose: bulk-scan a list once to find out which of your sites need attention, then put a schedule on the handful that matter. A schedule per site is far cheaper on quota than re-submitting a large batch every day.
+> **INFO: Self-hosted with billing off**
+> When BILLING_ENABLED is false, every plan gate here is lifted: no count cap and every cadence unlocked, the same way each other plan-gated feature behaves on a self-hosted deployment. Staff accounts are treated as Pro Supporter, not unlimited.
 
 ### Tables
-**Table: Schedule frequency, the stored value, and the minimum plan it needs**
+**Table: Schedule frequency and the minimum plan it needs**
 
-| Frequency | Stored value | Minimum plan | Notes |
-|---|---|---|---|
-| Hourly | hourly | Elite Supporter | Fires at the top of every hour, so the preferred hour has no effect. The heaviest option, reserved for the top tier. |
-| Every 6 hours | 6hourly | Pro Supporter | Four runs a day, anchored to your preferred hour plus the interval. |
-| Daily | daily | Any plan that can schedule | Once a day at your preferred hour. |
-| Weekly | weekly | Any plan that can schedule | Once a week on your preferred day and hour. This is the fallback for a missing or unrecognised frequency. |
-| Monthly | monthly | Any plan that can schedule | Once a month on your preferred day (1-28) and hour. |
+| Frequency | Minimum plan | Notes |
+|---|---|---|
+| Hourly | Elite Supporter | Fires at the top of every hour, so the time of day has no effect. The heaviest option. |
+| Every 6 hours | Pro Supporter | Four runs a day, anchored to your time of day plus the interval. |
+| Daily | Any plan that can schedule | Once a day at your time of day. |
+| Weekly | Any plan that can schedule | Once a week on your day and time. |
+| Monthly | Any plan that can schedule | Once a month on your day (1 to 28) and time. Every month has a 28th, so February never needs a guess. |
 
-**Table: Default number of schedules each plan may keep active**
+**Table: Scheduled scan limits, their values and what happens when you reach one**
 
-| Plan | Schedules |
-|---|---|
-| Free | 3 |
-| Core Supporter | 5 |
-| Pro Supporter | 10 |
-| Elite Supporter | unlimited |
+| Limit | Value | What happens |
+|---|---|---|
+| Schedules you can keep | 3 on Free, 5 on Core Supporter, 10 on Pro Supporter, Unlimited on Elite Supporter | Adding another is refused. 0 would mean your plan cannot schedule at all, and an admin can retune these numbers. |
+| Cadences | Hourly and every 6 hours need a higher plan | The lock and an Upgrade link show in the add form. A run on a plan that dropped below it is deferred, not deleted. |
+| Daily scans | Shared with your manual scans | A run over your quota is skipped, and the first skip in a row is emailed. |
+| Day of month | 1 to 28 | A later day is not offered. |
 
 ### Notes
-- A scheduled scan is a stored URL plus a cadence. A background worker wakes up on a short interval, finds the schedules that are due, and runs each one through the exact same scan path a manual scan takes. The result is a normal entry in your scan history, tagged with a scheduled source, so everything that reads a scan (the history view, reports, the diff against the previous run) works on it unchanged.
-- The point is regression detection you do not have to remember. Set a production URL to re-scan daily and you get told when a new critical or high finding appears, when a header you fixed comes back, or when the target starts failing safety checks, all without opening the app. Manage schedules in the app under /profile in the Developer tab.
-- The worker is an in-process poller, the same pattern as the periodic database cleanup job. It only runs in a persistent Node or Docker deployment. A serverless target has no process to poll, so schedules will sit due and never fire there. The feature can also be turned off entirely per deployment with FEATURE_SCHEDULED_SCANS, in which case POST /schedules returns 403.
-- In the app, open /profile, go to the Developer tab, and pick Scheduled Scans. Paste a URL, choose a frequency, and set the time of day (and day of week or month, when the frequency needs one). The pickers are in your local time; the browser converts them to UTC once before sending.
-- Prefer the API? The same create call is one POST, documented under The schedules API below. It is session-authenticated, so it runs with your logged-in session cookie, not a Bearer key.
-- Five cadences. The two sub-daily ones are gated by plan tier, because an hourly schedule is up to 24 times the scan volume of a daily one. The other three carry no extra frequency gate beyond being able to schedule at all.
-- Every scheduled run spends one scan from your daily allowance (resets 00:00 UTC) and needs a free concurrent-scan slot. If you are over quota or all slots are busy, that run is skipped and the schedule tries again at its next slot; nothing is emailed. Rule of thumb: runs per day = sum over schedules of (24 hourly, 4 for 6hourly, 1 daily); keep it under your plan's scans per day, with headroom for manual scans.
-- Separate from the frequency gate, each plan caps how many schedules you can have at once. The count is enforced on create against the schedules you personally own. These are the shipped defaults; an admin can retune them live, where -1 means unlimited and 0 disables scheduling on that plan.
-- When BILLING_ENABLED is false, every plan gate here is lifted: no count cap and every frequency unlocked, the same way each other plan-gated feature behaves on a self-hosted deployment. Staff accounts are treated as Pro Supporter, not unlimited.
-- The frequency gate is re-checked at run time, not just at creation. If your plan drops below what a sub-daily schedule needs, the worker defers that run and reschedules it at its normal cadence instead of deleting or disabling it. Re-upgrade and the next occurrence simply runs again.
-- Schedules are stored entirely in UTC. The row carries a preferred_hour_utc (0-23), a preferred_day_of_week (0-6, Sunday is 0, used only for weekly), and a preferred_day_of_month (1-28, used only for monthly). The app never asks you to think in UTC: the time-of-day pickers hold your local selection and the browser converts to UTC exactly once, at submit.
-- Each schedule gets a small, deterministic per-schedule jitter added to its next run: up to 25% of the interval, capped at 59 minutes, and capped at 15 minutes for hourly. That is what keeps a wave of same-cadence schedules from all firing in the same tick. Combined with the polling interval, expect a run close to its slot rather than to the exact minute.
-- A scheduled run is a normal scan. It writes a scan_history row, so it shows up in your history, in reports, and in the diff against the previous scan of that URL. It has no per-run privacy toggle, so its public-or-private visibility follows your account's default scan-privacy setting, the same fallback a manual scan uses when its request omits the flag.
-- Every schedule has an active flag. Pause one from the row's pause button in the app, or with PATCH /schedules sending { id, active: false }. A paused schedule is skipped by the worker until you resume it; nothing else about it changes, and flipping it back on is one call.
-- The worker re-runs the SSRF safe-target check before every scan, not just at creation. If a target that was public when you created the schedule later resolves to a private or blocked address (DNS rebinding, an infra change), the worker sets the schedule to active = false and emails you why. That is deliberate: unlike a transient network blip, this condition describes the target itself and will not clear on its own. Point the URL back at a public host and re-enable it with PATCH.
-- A run that throws for a transient reason (a database hiccup, the scan engine erroring) is logged and rescheduled at the normal cadence. Only a failed safety check disables a schedule.
-- A schedule can be assigned to a team so a co-member can manage it and the team's webhooks fire for its runs. Assign or clear the team with the teamId field on PATCH (pass null to unshare). Only the owner can change the team, but pausing and resuming is open to any team member whose role grants scan management. GET /schedules returns your own schedules plus every schedule on a team you belong to. Each row on the Scheduled Scans page carries the same picker, so you do not have to send the PATCH yourself.
-- Nothing in the create call runs a scan. A background worker does, on a poll, and it is built to stay safe under a backlog or a crash rather than to fire on the exact second.
-- The poll interval, the number of rows claimed per tick, and the batch concurrency are all admin settings, so an operator can dial the worker up or down for their deployment without a code change.
-- A schedule repeats one URL over time. A bulk scan is the other axis: many URLs, once. Paste a list into the scan form, or POST with an array. Either way you get a scan id per URL back immediately and the batch drains in the background, so you can close the tab and read the results from your history later.
-- The cap per batch is a plan limit, listed alongside the others on the Plans and Billing page. Going over it is refused outright rather than silently truncated, so you always know which URLs were accepted. How often you may submit a batch is capped separately, per account, on the Rate Limits page.
-- The two compose: bulk-scan a list once to find out which of your sites need attention, then put a schedule on the handful that matter. A schedule per site is far cheaper on quota than re-submitting a large batch every day.
+- Go to Profile > Developer > Scheduled Scans. The list of recurring scans is under the add form, and a new account starts with none.
+- Choose a cadence in the box beside the URL. The ones your plan does not include show a lock and an Upgrade link. For weekly and monthly pick the day, and for everything but hourly the time of day. The pickers are in your local time; the browser converts it to UTC once before saving.
+- Who can see the results starts at Private, only you and your team. How much of the site is Start page only or Crawl the site. You can also capture a screenshot, scan common ports (that needs a verified domain) and narrow the scanners.
+- The URL is checked first, the same way a live scan checks it: a private, loopback or cloud-metadata address is refused. The new row shows the next run and, later, the last one.
+- To change a schedule afterwards, press the pencil on its row. Pause and resume are the pause button, and delete asks before it removes anything. A team picker sits on each row, for handing the schedule to a team.
+- Five cadences. The two sub-daily ones are gated by plan, because an hourly schedule is up to 24 times the scan volume of a daily one.
+- Every scheduled run spends one scan from your daily allowance (resets 00:00 UTC) and needs a free concurrent-scan slot. A schedule set to Crawl the site spends one scan per page the crawl scans, instead of one. Rule of thumb: runs per day = sum over schedules of (24 hourly, 4 for every 6 hours, 1 daily); keep it under your plan's scans per day, with headroom for manual scans.
+- If you are over quota, that run is skipped and the schedule tries again at its next slot. If all your slots are busy, the run is retried a few times, 2 minutes apart, before it counts as skipped. The reason shows on the schedule's row as Not running, and the first skip in a row is emailed to you.
+- The frequency gate is re-checked at run time, not just at creation. If your plan drops below what a sub-daily schedule needs, that run is deferred and the schedule moves to its normal cadence instead of being deleted or disabled. Re-upgrade and the next occurrence simply runs again.
+- Schedules are stored in UTC, and the app never asks you to think in it: the pickers hold your local selection and convert once, at save.
+- Each schedule gets a small, fixed per-schedule offset added to its next run: up to 25% of the interval, capped at 59 minutes, and capped at 15 minutes for hourly. That is what keeps a wave of same-cadence schedules from all firing in the same tick. Combined with the polling interval, expect a run close to its slot rather than to the exact minute.
+- A scheduled run is a normal scan. It shows up in your history, in reports, and in the diff against the previous scan of that URL. Nobody is watching a run, so it is private unless you set Who can see the results to Public on that schedule. Your account default does not apply, and making a schedule public asks you to confirm first.
+- Press the pause button on a row to skip it until you resume it. Nothing else about the schedule changes, and flipping it back on is one press.
+- The safe-target check runs before every scan, not just when you add the schedule. If a target that was public later resolves to a private or blocked address (an infrastructure change, DNS rebinding), the schedule is switched off and you are emailed why. That is deliberate: unlike a transient network blip, this describes the target itself and will not clear on its own. Point the URL back at a public host and resume it.
+- A run that fails for a transient reason (a database hiccup, the scan engine erroring) is recorded as Last run failed and the schedule carries on at its normal cadence. Only a failed safety check disables it.
+- A schedule can be given to a team so a co-member can manage it and the team's webhooks fire for its runs. Each row on the Scheduled Scans page carries the same picker the webhooks have: pick a team, or none to stop sharing. Only the owner can change the team, but pausing and resuming is open to any team member whose role grants scan management. The list shows your own schedules plus every schedule on a team you belong to.
+- When BILLING_ENABLED is false, every plan gate here is lifted: no count cap and every cadence unlocked, the same way each other plan-gated feature behaves on a self-hosted deployment. Staff accounts are treated as Pro Supporter, not unlimited.
+- Adding a schedule does not run a scan. A background worker does, on a poll, and it is built to stay safe under a backlog or a crash rather than to fire on the exact second.
+- The poll interval, how many are claimed per tick and the batch concurrency are admin settings, so an operator can dial the worker up or down without a code change. Bulk scanning, the other way to scan many URLs, is on Scanning a Site .
+
+## Alerts: email, Discord, Slack
+Route: /docs/alerts
+
+Get told when a scan finishes or a new critical or high finding turns up, in the channel your team already reads. Discord and Slack take four clicks each.
+
+### Sections
+- **Send scan alerts to Discord** (`#discord`)
+- **Send them to Slack** (`#slack`)
+- **Send them to your own endpoint** (`#generic`)
+- **Email alerts** (`#email`)
+- **Limits and gotchas** (`#limits`)
+- **Next** (`#next`)
+
+### Callouts
+> **INFO: Failed scans send nothing**
+> A scan that failed, was cancelled or timed out never fires a webhook, so silence is not proof the site is fine. A scan that finished with some checks missing does fire one.
+
+### Tables
+**Table: The scan emails, when each one is sent and whether it starts on**
+
+| Category | When you get it | Starts |
+|---|---|---|
+| Scan finished | Every scan, as soon as it has a result. | On |
+| Critical findings | A finished scan found something rated critical. If that scan also sends the new critical or high findings alert, you only get the alert. Scheduled runs send this only for a new finding. | On |
+| New critical or high findings | A critical or high finding on a target that did not have it on the last scan, including the first scan of a target. | On |
+| Scheduled scans | Results from the scans you set to run on a schedule. | On |
+| Posture digest | A periodic summary across every site you have scanned: new critical and high findings, and whether your open count is going up or down. | Off until you turn it on |
+
+**Table: Alert limits, their values and what happens when you reach one**
+
+| Limit | Value | What happens |
+|---|---|---|
+| Webhooks per account | 1 on Free, 1 on Core Supporter, 5 on Pro Supporter, Unlimited on Elite Supporter | Adding another is refused until you delete one or move to a plan with more. |
+| Answer deadline | 10 seconds | A timeout, a 408, a 429 or a 5xx is tried once more after 5 seconds. Any other answer is final. |
+| Failed events in a row | 5 | The webhook pauses itself, or at once if the endpoint answers 410 Gone. The first failure of a streak emails you, and a good delivery resets the count. Resume it from its row. |
+| Test sends | 10 per 10 minutes per account, 30 per 60 minutes per destination | The test is refused for a while. Discord and Slack count per webhook, since every webhook there shares one domain. |
+| Who can see the address | Teams | A webhook can be handed to a team. Members who manage scans see the full address. Others see its host only, because the address is what lets someone post to your channel. |
+
+### Notes
+- The add form asks what to send, with two boxes: Every completed scan, and Only new critical or high findings. Discord and Slack start with only the second, so a schedule that runs every hour does not post twenty-four times a day. Tick the first box as well to hear about every scan.
+- Press the paper plane, Send test webhook, on its row. A short test message lands in the channel within a few seconds. If nothing arrives, open Recent deliveries on the same row to see what the destination answered.
+- In Discord, open the channel's settings, then Integrations, Webhooks, New Webhook, and press Copy Webhook URL. It starts with https://discord.com/api/webhooks/. Treat it like a password: anyone with it can post to that channel.
+- Open Profile > Developer > Webhooks. Give it a name, such as Discord Alerts, paste the address into the URL field and press Add. The service is recognised from the address. Your plan sets how many you can add: .
+- The message is an embed coloured by the scan's verdict, with the severity counts and the time it took. A new webhook also shows a signing secret once. Discord does not check it, so you can press Done and carry on.
+- In Slack, create an app for your workspace, turn on Incoming Webhooks, choose Add New Webhook to Workspace, pick the channel, and copy the address. It starts with https://hooks.slack.com/.
+- Open Profile > Developer > Webhooks, name it, paste the address and press Add.
+- Slack gets a Block Kit message with the severity counts, plus a plain text line that shows in the notification preview.
+- Any other HTTPS address gets plain JSON, signed so you can check it came from here. A generic endpoint starts with both events, because it is a program rather than a channel people read. How to verify a delivery, what each header means and the payload for each event are on Webhooks .
+- A scan that failed, was cancelled or timed out never fires a webhook, so silence is not proof the site is fine. A scan that finished with some checks missing does fire one.
+- Email is separate from webhooks and is switched per category under Profile > Notifications, in the Scans section. The two to know are Critical findings, for a scan that found something critical, and New critical or high findings, which compares against the last scan of the same target. If a scan sends both, you get the second one only.
+- A scheduled run does not send the ordinary scan finished email, so an hourly schedule does not fill your inbox; it sends Scheduled scans instead, and the new critical or high alert when a run finds one. The posture digest and the rest of the account emails are on Account Security , and the schedule side is under Where results go .
 
 ## Triage & Remediation
 Route: /docs/triage
 
-A scan tells you what is wrong. This is what happens next: you triage each finding. Remediation tracking gives every finding a status, an assignee, and a due date that carry over to the next rescan of the same target.
+A scan tells you what is wrong. This is what happens next: give each finding a status, an assignee and a due date, and see what changed between two scans. Your decisions carry over to the next rescan of the same target.
 
 ### Sections
 - **Overview** (`#overview`)
-- **Remediation tracking** (`#remediation`)
+- **Track a finding to fixed** (`#remediation`)
 - **False positives** (`#false-positives`)
+- **Comparing two scans** (`#compare`)
+- **Limits and gotchas** (`#limits`)
+- **Next** (`#next`)
 
 ### Callouts
-> **INFO: The freshest value wins**
-> The control seeds from the status the server attached to the finding, then re-confirms against the API on open, so a change made in another tab or session shows up rather than being silently overwritten.
-
 > **WARNING: Remediation is a personal checklist, not a team task board**
 > Status, notes and assignees are visible only to you, and whoever you name as assignee is not notified. To hand a finding to someone, share the scan with the team and put their name in the scan's note, or use a support ticket or a webhook.
 
@@ -395,85 +523,98 @@ A scan tells you what is wrong. This is what happens next: you triage each findi
 | Confirmed | Stays | Unchanged | Still counted | Counts for the check |
 | Not applicable | Stays | Unchanged | Still counted | Counts in the check's total |
 
-**Table: Remediation statuses, from lib/scanner/remediation.ts**
+**Table: The four groups a compare produces**
 
-| Stored value | Control label | In the list |
+| Group | What it means |
+|---|---|
+| New | In the newer scan but not the older one: findings that appeared. |
+| Fixed | In the older scan but not the newer one: findings that were fixed or are gone. |
+| Severity changed | In both scans, at a different severity. Shown only when there is one. |
+| Unchanged | In both scans at the same severity: findings that have been there the whole time. |
+
+**Table: Triage limits and what happens when you reach one**
+
+| Limit | Value | What happens |
 |---|---|---|
-| open | Open | No badge. Open is the implicit default, so no row is stored: setting a finding back to Open deletes any row it had. |
-| in_progress | In progress | Brand-coloured badge. Counts as active work, so the row keeps full opacity in the list. |
-| fixed | Fixed | Success-coloured badge. The row dims slightly so still-open findings stand out. |
-| accepted_risk | Accepted risk | Muted badge (shown as Accepted). Dims in the list like Fixed. |
-| wont_fix | Won't fix | Muted badge. Dims in the list like Fixed. |
+| Findings per bulk update | 200 | Select fewer. A bigger selection is refused. |
+| Note | 2000 characters | A longer note is not saved. |
+| Assignee | 120 characters | A longer name is not saved. |
+| Who sees your tracking | Only you | Teammates, share links and host pages never show a status, note or assignee, and an assignee is not notified. |
+| Scans a compare can use | Finished scans of your own | A running, failed or someone else's scan is not found. |
+
+**Table: The five remediation statuses and how each shows in the list**
+
+| Control label | In the list |
+|---|---|
+| Open | No badge. Open is the default, so setting a finding back to Open clears everything you saved on it. |
+| In progress | Brand-coloured badge. Counts as active work, so the row keeps full opacity in the list. |
+| Fixed | Success-coloured badge. The row dims slightly so still-open findings stand out. |
+| Accepted risk | Muted badge (shown as Accepted). Dims in the list like Fixed. |
+| Won't fix | Muted badge. Dims in the list like Fixed. |
 
 ### Notes
 - After a scan, the useful question is what you decided about each finding, and whether that decision is still there on the next scan. That is remediation tracking. It is private to you: it is per-user and never appears on a shared or public view of a scan.
 - Remediation tracking is separate from the accuracy feedback on a finding (confirmed, false positive, not applicable). That feedback tunes the global detection confidence model; remediation records what you have done about the finding and nothing else. The two controls sit next to each other on an open finding but never touch the same data. What each verdict changes is under False positives .
 - Asking us for help is on Getting help .
-- Open any finding on your own scan and you get a Your remediation tracking control: a status, and once the status leaves Open, a note, an assignee, and a due date. It is stored per finding, per user, and it is remembered the next time you scan the same target.
-- Five states, in the order they appear in the control. Open is the default and is never stored as a row; the other four persist.
+- Any finding on a scan you ran has a Your remediation tracking control. A shared or public view does not show it.
+- Start at In progress when you begin work, and move it to Fixed when the change is live. The row in the list takes the badge.
+- Press Add details for a note, an assignee and a due date. All three are optional.
+- Scan the same target again. A finding you marked Fixed still reads Fixed. If it is back in the list, the fix did not hold.
+- Five states, in the order they appear in the control. Open is the default; the other four are saved.
 - Once a finding is anything other than Open, the control offers Add details, or Edit details once something is saved. It opens a dialog with three optional fields:
-- The control seeds from the status the server attached to the finding, then re-confirms against the API on open, so a change made in another tab or session shows up rather than being silently overwritten.
-- This is the part that makes tracking worth doing. A remediation row is keyed on the finding, not on the scan that surfaced it. The finding id is deterministic: the same check firing against the same URL always produces the same id, which is the same identity the compare, diff, and regression-alert features already rely on.
-- So a finding you marked fixed on Monday still reads fixed when you rescan the same host on Friday, even though that is a brand new scan row. The status is attached only on the owner's own result-load paths (scan status and history); the public /shared/[token] and /host/[hostname] views never read it, so your private tracking never leaks onto a link you share. If the underlying table has not been migrated yet, the read fails soft to an empty map and the result page still loads.
-- Setting one finding at a time is fine for a couple of them, but a fresh scan can surface dozens. The findings list on your own scan has an opt-in Select mode: the list stays clean (no checkboxes) until you turn it on, and only then do row checkboxes and a sticky bulk bar appear. The bar holds the count, Set status and Cancel. Set status opens a dialog: pick a status, optionally an assignee and a due date, and apply it to everything you selected, up to 200 findings per request.
+- This is the part that makes tracking worth doing. What you saved is attached to the finding, not to the scan that surfaced it. A finding id is <check id>--<hash>, for example hsts-missing--9f2c1a: the same check firing against the same URL always gives the same id, which is the identity that compare and the regression alerts already use.
+- So a finding you marked fixed on Monday still reads fixed when you rescan the same host on Friday, even though that is a new scan. Shared links and host pages never show it, so your private tracking cannot leak onto a link you hand out.
+- Setting one finding at a time is fine for a couple of them, but a fresh scan can surface dozens. The findings list on your own scan has an opt-in Select mode: the list stays clean (no checkboxes) until you turn it on, and only then do row checkboxes and a sticky bulk bar appear. The bar holds the count, Set status and Cancel. Set status opens a dialog: pick a status, optionally an assignee and a due date, and apply it to everything you selected, up to 200 findings at a time.
 - Status is always applied. Assignee and due date are applied only when you actually set them in the dialog, so a bulk "mark fixed" does not wipe assignees or dates you set on individual findings. The per-finding note is never touched by a bulk action. Setting the bulk status to Open clears each selected row, exactly like the single-finding control.
 - An open finding on your own scan offers three verdicts about whether the scanner got it right. Read what the check actually looks for first: every check has a page in the check catalogue .
 - Accepted risk and Won't fix are different in kind: they are remediation statuses, and they say the finding is real and you have decided not to act on it. The finding stays in your views, your exports and your score, the check's accuracy figure is not touched, and it only becomes a SARIF suppression if you ask for one with applyTriage=true. Use false positive when the scanner was wrong, not when the fix is not worth doing.
 - Only a verdict you give yourself does any of this. When AI verification doubts a finding, the buttons stay unpressed with a line saying what it suggested, and the finding stays visible, still counts in the score and still fails the CI gate until you mark it.
 - The verdict buttons call POST /scan/feedback, which takes a signed-in session only, with no API key equivalent.
-
-### Code examples
-```text
-finding_id = <checkId>--<fnvHash(scannedUrl)>
-
-// Deterministic: the same check against the same URL always
-// yields the same id, so a remediation row is keyed on the
-// finding, not on the scan_history row that surfaced it.
-remediation key = (user_id, finding_id, finding_url)
-```
-
-```json
-// POST <value>
-{
-  "items": [
-    { "findingId": "hsts-missing--9f2c1a", "findingUrl": "https://example.com" },
-    { "findingId": "csp-missing--9f2c1a",  "findingUrl": "https://example.com" }
-  ],
-  "status": "in_progress",
-  "assignee": "alex"
-}
-```
+- Go to Compare. It lists the hosts you have at least two finished scans of, since a diff needs a before and an after.
+- With exactly two scans it runs the diff at once. With more, you pick the pair, and the older one becomes the base. A scan that is still running or failed is not offered.
+- The summary at the top counts what moved between the two runs; the findings underneath are grouped the same way.
+- Findings are matched by their id, not by their title, so two findings that share a title on different pages of a crawl are not merged. Both scans have to be yours: a scan on another account is not found. The choice lives in the address (?a=&b=), so a comparison is a link you can keep or send to a teammate who can see both scans.
 
 ## Teams
 Route: /docs/teams
 
-A team lets several VulnRadar accounts share scan reports and the resources attached to them. One account owns the team, everyone else joins by invitation, and a per-member team role decides what each person can do.
+A team lets several accounts share scan reports and the things attached to them. One account owns the team, everyone else joins by invitation, and a role decides what each person can do.
 
 ### Sections
-- **Overview** (`#overview`)
-- **Creating a Team** (`#creating`)
-- **Plan Limits** (`#plan-limits`)
-- **Roles and Permissions** (`#roles`)
+- **Set up a team** (`#creating`)
+- **Plan limits** (`#plan-limits`)
+- **Roles and permissions** (`#roles`)
 - **Invitations** (`#invitations`)
-- **Sharing Scans** (`#sharing`)
-- **Webhooks and Domains** (`#team-resources`)
+- **Transfer ownership** (`#transfer`)
+- **Share scans with a team** (`#sharing`)
+- **Webhooks and domains** (`#team-resources`)
+- **Limits and gotchas** (`#limits`)
 - **API Endpoints** (`#endpoints`)
+- **Next** (`#next`)
 
 ### Callouts
 > **INFO: Team roles are not staff roles**
 > A member's team role (owner, admin, manager, operator, member, viewer) is completely separate from their account-level staff role ( user, support, moderator, admin, super_admin, and the specialist tiers) that governs the /admin panel. The members list surfaces a person's staff role as a badge, but it grants no team capability: being a site admin does not make you a team admin, and vice versa.
 
 ### Tables
+**Table: Team limits and what happens when you reach one**
+
+| Limit | Value | What happens |
+|---|---|---|
+| Seats | Members plus pending invites | An invite that would go over the owner's cap is refused. Withdraw one or wait for it to expire. |
+| Invite lifetime | 7 days | An expired invite cannot be accepted. Send a new one. |
+| The owner | Exactly one | They cannot leave or be removed. Transfer ownership first. |
+| Roles you can hand out | Subsets of your own | Roles above your own are not offered. |
+| The feature switch | FEATURE_TEAMS | An operator can turn teams off. Creating a team is then refused. |
+
 **Table: Team ownership and seat limits per plan**
 
-| Plan | Teams owned | Seats per team |
-|---|---|---|
-| Free | 0 | 0 |
-| Core Supporter | 0 | 0 |
-| Pro Supporter | 1 | 3 |
-| Elite Supporter | 3 | 10 |
+| Limit | Free | Core Supporter | Pro Supporter | Elite Supporter |
+|---|---|---|---|---|
+| Teams you can own | Not included | Not included | 1 | 3 |
+| Seats per team | Not included | Not included | 3 | 10 |
 
-**Table: Team role capability matrix, from TEAM_ROLE_PERMISSIONS in lib/config/client-constants.ts**
+**Table: Team role capability matrix**
 
 | Role | Rename team | Manage members | Run/edit team scans | View reports | Delete team |
 |---|---|---|---|---|---|
@@ -485,90 +626,76 @@ A team lets several VulnRadar accounts share scan reports and the resources atta
 | viewer | No | No | No | Yes | No |
 
 ### Notes
-- A team is a group of accounts that can see each other's scans once those scans are shared into the team. Exactly one account is the owner (set at creation, never handed out by invite), and every other member joins through an emailed or in-app invitation. Membership attaches to an account, not an email address alone, so accepting an invite requires being signed in as the account the invite was sent to.
-- The whole feature is gated behind the FEATURE_TEAMS flag. When it is off, the create endpoint returns 403 and no team routes do anything useful.
-- POST with a name (2 to MAX_TEAM_NAME_LENGTH, 255 by default). The creator is inserted as the sole owner in the same transaction, and a URL slug is generated from the name plus a short timestamp suffix.
-- Two independent caps apply, and both are read from the owner's plan, not the plan of whoever is doing the inviting: how many teams an account may own, and how many seats a team may hold. A seat is one member plus one pending, unexpired invite, so outstanding invites count against the cap until they are accepted, declined, or expire.
-- There are 6 team roles. They are built from four underlying capabilities: manage_team (rename the team), manage_members (invite, remove, change roles), manage_scans (create and edit team-scoped scans), and view_reports (read shared reports), plus the owner-only delete_team. Every role holds view_reports.
+- Go to Teams. Teams need a plan that includes them, which the limits further down list. On a plan without teams the create step is refused with the plan limit.
+- In Create a team, fill in Team name. Invite people (optional) takes an email and a role per row, with Add another for more. You can always invite more later, and each invite is sent on its own, so the team is still made if one address fails. Press Create team.
+- On the team's page press Invite, enter an email address and pick a role, then press Send invite. You cannot give anyone a role above your own, and the table under Roles and permissions says what each role can do. The default is Viewer.
+- The invite appears under Pending invites with its expiry. After you send it, a copy-once link is shown too, which is the only way to deliver it on a self-hosted instance with no email set up. Invites expire after 7 days.
+- The pencil beside the team's name renames it, for anyone whose role can manage the team. Delete team and Transfer ownership are in the Team actions menu, for the owner only.
+- Two independent caps apply, and both are read from the owner's plan, not the plan of whoever is doing the inviting: how many teams an account may own, and how many seats a team may hold. A seat is one member plus one pending, unexpired invite, so outstanding invites count against the cap until they are accepted, declined, or expire. The rest of each plan is on Plans and Billing .
+- There are 6 team roles, built from four capabilities: rename the team, manage members (invite, remove, change roles), manage scans (create and edit team scans), and view reports, plus the owner-only delete team. Every role can view reports.
 - Manager and operator are deliberate opposites: a manager handles people and settings but does not run scans, while an operator runs scans and adjusts settings but does not handle onboarding. That is why the roles are not a single ladder.
-- Because the roles are a partial order rather than a strict ranking, a caller may only invite, promote, demote, or remove someone at a role whose permission set is a subset of the caller's own (the canAssignTeamRole check). Without it, a manager (who has manage_members but not manage_scans) could promote someone to admin and hand out a capability the manager itself lacks, or evict a higher-privileged admin. The owner holds every permission, so the owner can act on any role; the owner's own role can never be changed or removed through the member routes.
-- POST with { teamId, email, role } sends an invite. role defaults to viewer and may be any role except owner. The caller needs manage_members, the role ceiling applies, and the request is rate-limited per user to stop invite spam from a compromised account.
-- Both accept paths go through POST and both require a signed-in session:
-- Either way, the accept enforces that the signed-in account's email matches the invite's email (a 403 otherwise, so a guessed inviteId is useless), that the invite has not expired (400), and that you are not already a member (400). List your own pending invites with GET , and decline one with DELETE (scoped to your own email).
-- A scan is personal by default: it belongs to no team and only its owner can see it, even between teammates. To share it, the owner sends PATCH with teamIds, an array that REPLACES the scan's current set, so one scan can be shared with several teams at once. The older teamId is still accepted and means the same as a one-element array, or a zero-element one when it is null. Only the scan's own owner may change that set, and only to teams where they hold manage_scans.
-- Once a scan is shared with a team, access to it through that team follows one shared rule ( getTeamResourceAccess):
-- GET ?teamId=&userId= returns a member's scans assigned to that team only (most recent 50), never their personal scans. Both the requester and the target must be members of the team. GET returns everyone you share any team with, deduped across your teams.
-- The assignee field on a finding suggests your teammates' names as a convenience. It is a private label: remediation status, notes and assignees are visible only to you, and teammates are not notified.
-- A teammate reading a shared report can look up any finding on its own page in the check catalogue , which has the explanation and the fix steps.
-- Scans are not the only thing a team shares. Webhooks and verified domains can each carry a team_id too, and they use the same getTeamResourceAccess rule: a team-scoped webhook or domain is visible to every co-member and writable by those with manage_scans. The list endpoints for both ( GET and GET ) union your own rows with any row whose team you belong to, so shared and personal resources come back together. A teammate with read-only access sees a team-scoped webhook's host, never its full URL.
-
-### Code examples
-```json
-// POST <value>
-{ "name": "Platform Security" }
-
-// 200
-{
-  "team": {
-    "id": 42,
-    "name": "Platform Security",
-    "slug": "platform-security-lq9f3k",
-    "role": "owner",
-    "member_count": 1,
-    "created_at": "2026-08-24T15:30:00.000Z"
-  }
-}
-```
+- Because the roles are a partial order rather than a strict ranking, you may only invite, promote, demote, or remove someone at a role whose permissions are a subset of your own. Without that, a manager (who can manage members but not scans) could promote someone to admin and hand out a capability the manager itself lacks, or evict a higher-privileged admin. The owner holds every permission, so the owner can act on any role; the owner's own role can never be changed or removed through the member controls.
+- Both ways in need a signed-in session:
+- Either way, the signed-in account's email has to match the invite's email, so a guessed invite is useless. An expired invite is refused, and so is joining a team you are already on.
+- On the team's page, open Team actions and choose Transfer ownership. Only the owner sees it.
+- The list is everyone else on the team, so the person has to have joined first. Their plan has to allow owning another team and cover the team's members and pending invites.
+- Press Transfer ownership. You stay on as an admin, both of you get an email, and only the new owner can transfer it back or delete the team.
+- The owner cannot leave a team until they hand it over. The same goes for deleting your account: one that owns a team with other people in it is held back until you transfer ownership or delete the team first. The deletion steps are on Account Security .
+- On one of your own scans, open its actions menu and choose Share with a team.
+- Pick as many teams as you like. Only teams where your role can manage scans are listed. Just me stops sharing with every team.
+- Everyone on a team you ticked can open the scan from their own history. A scan is personal by default: it belongs to no team and only its owner sees it, even between teammates.
+- Once a scan is shared, what a teammate can do with it follows one rule:
+- The assignee field on a finding suggests your teammates' names as a convenience. It is a private label: remediation status, notes and assignees are visible only to you, and teammates are not notified. See Triage & Remediation . A teammate reading a shared report can look up any finding on its own page in the check catalogue , which has the explanation and the fix steps.
+- Scans are not the only thing a team shares. Webhooks, scheduled scans and verified domains can each be given to a team from the picker on their row, and they follow the same rule: a team-scoped one is visible to every co-member and changeable by those who can manage scans. The lists union your own with any whose team you belong to, so shared and personal ones come back together. A teammate with read-only access sees a team-scoped webhook's host, never its full address. Webhooks are on Webhooks and Alerts , and the assets and verified domains are under Assets and attack surface .
 
 ## Sharing & Public Pages
 Route: /docs/sharing
 
-A completed scan does not have to stay in your history. Hand someone a read-only link, list it in a public directory, publish a stable per-host report, drop a live badge in a README, or diff two runs to show what changed. Every surface reads the same stored scan, and every one has an explicit privacy boundary drawn in code.
+A completed scan does not have to stay in your history. Hand someone a read-only link, list it in a public directory, publish a stable per-host report, or drop a live badge in a README. Each one has its own switch.
 
 ### Sections
 - **Who can see what** (`#who-can-see`)
-- **Overview** (`#overview`)
-- **Sharing a scan** (`#share-links`)
+- **Share one scan with a link** (`#share-links`)
 - **The Public Scans directory** (`#public-scans`)
-- **What a viewer can see** (`#redaction`)
 - **Per-host reports** (`#host-reports`)
 - **Assets and attack surface** (`#assets`)
 - **Verified domains and site-owner controls** (`#domain-owner-controls`)
 - **Security badges** (`#badges`)
-- **Comparing two scans** (`#compare`)
+- **Limits and gotchas** (`#limits`)
+- **Next** (`#next`)
 
 ### Callouts
-> **INFO: Directory rate limit**
-> The directory API is unauthenticated, so there is no session or key to throttle against. It is limited per IP to 60 requests a minute; over that returns a 429 with a Retry-After header.
-
 > **WARNING: Redaction only happens for a foreign badge scan**
-> There is exactly one path where VulnRadar redacts. A live security badge set to global scope can resolve to a public scan someone else ran. That person never consented to being named just because a stranger's badge picked up their scan, so for a foreign scan the viewer shows only the aggregate findings: the note is blanked, the identity becomes "Community scan" with no avatar and a plain user role, and profile badges are skipped. A per-scan share link you create for your own scan redacts nothing.
+> There is exactly one path where VulnRadar redacts. A live security badge set to update from anyone's scan can show a public scan someone else ran. That person never consented to being named because a stranger's badge picked up their scan, so for a foreign scan the viewer shows only the aggregate findings: the note is blanked, the identity becomes "Community scan" with no avatar and a plain user role, and profile badges are skipped. A share link you create for your own scan redacts nothing.
+
+> **INFO: Directory rate limit**
+> The directory is open to anyone, so there is no session or key to throttle against. It is limited per IP to 60 requests every 1 minute; over that returns a 429 with a Retry-After header.
 
 > **INFO: It never reflects a private scan**
-> Every writer of the reputation cache skips a non-public scan, and flipping a scan from public to private deletes its cached row outright. An authenticated scan lands here only when its own request asks for that, which on the scan form means you switched Keep this scan private off after adding a login. A host nobody has publicly scanned comes back as known: false, and a bare IP is rejected as an invalid hostname.
+> A private scan never feeds the host page, and flipping a scan from public to private removes what it published. A scan with a login attached lands here only when its own request asks for that, which on the scan form means you switched Keep this scan private off after adding a login. A host nobody has publicly scanned shows as unknown, and a bare IP address is not a valid host page.
 
 > **WARNING: A staff block cannot be lifted here**
-> If staff blocked the domain, Manage shows the block with no way to lift it, and DELETE /domains/{id}/block answers 409. Proving you own a domain is not an answer to why staff stopped it being scanned, so open a support ticket if you think it is a mistake.
+> If staff blocked the domain, Manage shows the block with no way to lift it, and trying to lift it anyway answers 409. Proving you own a domain is not an answer to why staff stopped it being scanned, so open a support ticket if you think it is a mistake.
 
-> **INFO: Global scope keeps other people private**
-> When a global badge resolves to a scan you did not run, only the findings summary is shown. That scan's notes, the tags its owner typed and the identity of whoever ran it stay private; only the tags generated from its findings are shown. The public gate ( is_public = true, and not authenticated) means a private or logged-in scan can never be pulled in this way.
+> **INFO: Updating from anyone's scan keeps other people private**
+> When the badge resolves to a scan you did not run, only the findings summary is shown. That scan's notes, the tags its owner typed and the identity of whoever ran it stay private; only the tags generated from its findings are shown. Because the scan has to be public and not signed-in, a private or logged-in scan can never be pulled in this way.
 
 ### Tables
-**Table: The three public surfaces of a scan, who can reach each one, and what controls it**
+**Table: The three public surfaces of a scan, who can reach each one, what they see, and what controls it**
 
-| Surface | Who can reach it | What controls it |
-|---|---|---|
-| Share link | Anyone who has the URL, no account needed. It is also listed in the directory below unless you turn that off. | Created from the scan's menu and revoked there or on the Shared reports page. |
-| Public Scans directory | Anyone, browsable. On by default for a new share link. | Profile > Privacy > List new shares in the Public Scans directory, or the listing toggle on one link. |
-| Host page, /host/<hostname> | Anyone, no account. On by default. | Profile > Privacy > Scans are public by default, or Keep this scan private on the scan form. |
+| Surface | Who can reach it | What they see | What controls it |
+|---|---|---|---|
+| Share link | Anyone who has the URL, no account needed. It is also listed in the directory below unless you turn that off. | The whole report on your own scan: findings, severity summary, response headers, tags, any note you attached, and who ran it. Never your remediation tracking. | Created from the scan's menu, revoked there or on the Shared reports page. |
+| Public Scans directory | Anyone, browsable. On by default for a new share link. | The same report as the link it points to. | Profile > Privacy, List new shares in the Public Scans directory, or the listing switch on one link. |
+| Host page, /host/<hostname> | Anyone, no account. On by default. | The host's latest public scan: score, findings, headers and the rest of the result panels. Never a private scan. | Profile > Privacy, Scans are public by default, or Keep this scan private on the scan form. A scan with a login attached stays private until you switch Keep this scan private off for it. |
 
 **Table: The conditions a scan must meet to appear in the Public Scans directory**
 
 | Condition | What it means |
 |---|---|
-| share_token IS NOT NULL | The scan has an active share link. Revoke the link and it drops out of the directory too. |
-| share_publicly_listed = true | The per-share listing flag is on. This is separate from is_public and the host page. |
-| not expired | share_expires_at is null or still in the future, the same live check the viewer uses. |
+| It has a live share link | Revoke the link and the scan drops out of the directory too. |
+| List in Public Scans is on | The listing switch is per link, and separate from the host page. |
+| The link has not expired | The same live check the viewer uses. |
 
 **Table: What each site-owner control does and what it leaves alone**
 
@@ -576,58 +703,54 @@ A completed scan does not have to stay in your history. Hand someone a read-only
 |---|---|---|
 | Unpublish | For one scan or all of them: clears the public flag and removes the snapshot it produced from /host/<hostname>. | The report stays in its owner's private history. A live share link keeps working, and it is the share link that puts a scan in the Public Scans directory, so revoke that too. |
 | Revoke share links | Every /shared/<token> link for the scan stops working for everyone holding it, and the scan drops off the Public Scans directory. | The scan is not deleted and can be shared again later. This does not change what the host page shows. |
-| Block scanning | Refuses every new scan of the domain and of any host beneath it, from every account, including yours. | Existing results are untouched, so unpublish those separately. Allow scanning on the same page lifts it, or DELETE /domains/{id}/block. |
+| Block scanning | Refuses every new scan of the domain and of any host beneath it, from every account, including yours. | Existing results are untouched, so unpublish those separately. Allow scanning on the same page lifts it. |
 
 **Table: Badge scope options and which scan each one resolves to**
 
-| Scope | Resolves to |
+| Switch | Resolves to |
 |---|---|
-| user | The default. Only your own completed scans of that URL that are public and were not run behind a login. The badge follows your newest such scan, so a later private or logged-in rescan never shows through it. |
-| global | The newest completed scan of that URL by anyone, but only if that scan is public and was not run behind a login. Lets the badge stay current when other people scan the URL too. |
+| Off (the default) | Only your own completed scans of that URL that are public and were not run behind a login. The badge follows your newest such scan, so a later private or logged-in rescan never shows through it. |
+| On | The newest completed scan of that URL by anyone, but only if that scan is public and was not run behind a login. Lets the badge stay current when other people scan the URL too. |
 
-**Table: The three buckets a compare produces**
+**Table: Sharing limits and what happens when you reach one**
 
-| Bucket | What it means |
-|---|---|
-| added | Present in the newer scan but not the older one: findings that appeared. |
-| removed | Present in the older scan but not the newer one: findings that were fixed or are gone. |
-| unchanged | Present in both: findings that have persisted across the two runs. |
+| Limit | Value | What happens |
+|---|---|---|
+| Link expiry | 7 days, 30 days, 90 days, Never | After it the link answers like a revoked one. |
+| Who can publish | The person who ran the scan | A teammate can revoke and edit notes, but cannot create, list or publish. |
+| Directory requests | 60 per 1 minute per IP | 429 with a Retry-After header. |
+| Hosts in the public browse | 500 | The list stops there. It is a browse, not an export. |
+| Badge image cache | 1 hour | A fresh scan can take that long to show through a CDN. |
 
 ### Notes
-- VulnRadar stores each scan once. The public-facing surfaces are different views over that one row, each gated by its own flag on the scan_history record. Two flags do most of the work, and they are deliberately independent of each other:
-- Everything below is one of those views. Creating and revoking share links, listing them, and building badges are all session-only actions, the same as webhooks: a logged-in user, never a Bearer API key. The read-only viewer pages, the directory, and the host report need no account at all.
-- "Share this scan" issues a 64-character token and returns a link to /shared/<token>. Anyone with the link reads the full report without logging in. The token is stored as a SHA-256 hash (share_token_hash, added in migration 3.1.0), so the plaintext is never compared directly in the database.
-- A link can expire after 7, 30, or 90 days, or never (the default). Any other value is a 400. An expired link is excluded from the viewer lookup entirely, exactly like a revoked one, so its findings never reach a response for even one request. Revoking a link (DELETE on the share route, or the Revoke action on the Shared reports page) sets share_token back to null, and the link stops working immediately for everyone who already has it.
-- Re-sharing a scan that still has a live token returns the same token, so a link you already handed out stays valid. Only once a token has actually lapsed does the next share replace it with a fresh one.
-- Only the person who ran a scan can publish it: create its share link, list it in the directory or make it public. A teammate with write access on the scan gets a 403 and nothing is written, though they can still revoke the link and edit notes. Anyone without write access, including a team admin reaching for a teammate's private personal scan, gets a generic 404, so the endpoint never confirms a scan exists to someone who cannot manage it. A scan that has not completed cannot be shared (409), and an older link to one no longer resolves.
-- The Shared reports page lists every one of your links that still works (expired ones are filtered out the same way the viewer excludes them). Each row can open the share modal, toggle its public listing, or revoke it.
-- The Public Scans directory is an unauthenticated, paginated, most-recent-first list of scans someone chose to make discoverable. Each entry links straight to its read-only report. A row appears only when all three conditions hold on the underlying scan.
-- When a genuinely new share link is created, its listing flag is resolved once. An explicit choice on the request wins; otherwise it falls back to the scan owner's account default ( share_publicly_listed_by_default, whose own column default is true ). The fallback is scoped to the scan owner, not whoever clicked Share, because it is the owner's identity and scans that end up listed. If that lookup fails, the share fails closed to not listed: a database hiccup should never be the reason a scan lands in a public directory its owner never opted into.
-- So in practice, sharing a scan lists it by default unless you or your account settings say otherwise.
-- After creation, the listing status only changes through the explicit per-share toggle in the Shared reports row menu. That toggle requires an active share link (a scan with no link returns 400) and, like sharing itself, only the scan's owner can flip it.
-- The directory API is unauthenticated, so there is no session or key to throttle against. It is limited per IP to 60 requests a minute; over that returns a 429 with a Retry-After header.
-- Sharing a scan already exposes its findings, so a read-only viewer of your own link sees the whole report: findings, the severity summary, response headers, tags, any note you attached, and who ran it (name, avatar, staff role, and profile badges). That is the same detail you see on your own dashboard, minus the private per-finding remediation state, which stays with the owner.
-- There is exactly one path where VulnRadar redacts. A live security badge set to global scope can resolve to a public scan someone else ran. That person never consented to being named just because a stranger's badge picked up their scan, so for a foreign scan the viewer shows only the aggregate findings: the note is blanked, the identity becomes "Community scan" with no avatar and a plain user role, and profile badges are skipped. A per-scan share link you create for your own scan redacts nothing.
-- The viewer page also carries a subdomain-discovery panel in read-only mode. It only ever shows an already-cached snapshot: an anonymous visitor has no session or key to kick off a new discovery job, and it is not their scan to spend rate-limit budget on.
-- /host/<hostname> is a public, crawlable report for a host, in the spirit of securityheaders.com or SSL Labs. It reads the host_reputation cache and shows a host's most recent public scan: the danger score, severity counts, findings, response headers, SSL grade, DNS, ports, software inventory, auto-tags, and an AI summary if the owner generated one.
-- Every writer of the reputation cache skips a non-public scan, and flipping a scan from public to private deletes its cached row outright. An authenticated scan lands here only when its own request asks for that, which on the scan form means you switched Keep this scan private off after adding a login. A host nobody has publicly scanned comes back as known: false, and a bare IP is rejected as an invalid hostname.
-- The report also charts the host's risk score over time. The reputation cache only keeps the single latest scan, so the trend reads scan_history directly under the same privacy scope: is_public = true and a completed status. It matches the host with a boundary-aware pattern, so example.com and www.example.com both count while evil.example.com does not, and plots up to the 30 most recent scans oldest to newest.
-- Two logged-in views sit next to History and Public Scans and roll per-scan data up to the host and portfolio level.
+- There is exactly one path where VulnRadar redacts. A live security badge set to update from anyone's scan can show a public scan someone else ran. That person never consented to being named because a stranger's badge picked up their scan, so for a foreign scan the viewer shows only the aggregate findings: the note is blanked, the identity becomes "Community scan" with no avatar and a plain user role, and profile badges are skipped. A share link you create for your own scan redacts nothing.
+- Only the person who ran a scan can publish it. The scan has to be finished: one that has not completed cannot be shared.
+- List in Public Scans starts on, from your account setting. Turn it off and only someone with this exact link can open the report. Leave it on and the scan is also browsable in the directory below.
+- Link expires offers . A link made without choosing never expires. Press Copy and send it. Anyone with it reads the report without logging in.
+- Open Shared and use Revoke in the row menu. The link stops working at once for everyone who has it, and the scan leaves the directory with it.
+- An expired link behaves exactly like a revoked one: its findings never reach a response. Sharing again a scan that still has a live link gives you the same link, so one you already handed out stays valid. Only once a link has lapsed does the next share replace it with a fresh one.
+- A teammate with write access on a scan can still revoke its link and edit its notes, but cannot create the link, list it or make the scan public: that stays with the person who ran it. Anyone without write access, including a team admin looking for a teammate's private personal scan, gets a plain not found, so nothing confirms the scan exists.
+- Shared lists every one of your links that still works. Each row can open the share modal, turn its public listing on or off, or revoke it.
+- The Public Scans directory is a most-recent-first list of scans someone chose to make discoverable, open to anyone without an account. Each entry links straight to its read-only report. A scan appears only when all three of these hold.
+- When a new link is made, List in Public Scans starts at your account setting, List new shares in the Public Scans directory, which is on unless you turned it off. If the setting cannot be read, the link is made unlisted: a database hiccup should never be the reason a scan lands in a public directory its owner never opted into. So in practice, sharing a scan lists it by default unless you say otherwise.
+- After that, the listing only changes through the switch on that link, in the share modal or the row menu on the Shared reports page. It needs a live link, and only the person who ran the scan can flip it.
+- The directory is open to anyone, so there is no session or key to throttle against. It is limited per IP to 60 requests every 1 minute; over that returns a 429 with a Retry-After header.
+- /host/<hostname> is a public, crawlable report for a host, in the spirit of securityheaders.com or SSL Labs. It shows a host's most recent public scan: the danger score, severity counts, findings, response headers, SSL grade, DNS, ports, software inventory, auto-tags, and an AI summary if the owner generated one. What the score and grade mean is on How a scan is scored , and the exports of a report are on Reports & Compliance .
+- A private scan never feeds the host page, and flipping a scan from public to private removes what it published. A scan with a login attached lands here only when its own request asks for that, which on the scan form means you switched Keep this scan private off after adding a login. A host nobody has publicly scanned shows as unknown, and a bare IP address is not a valid host page.
+- The report also charts the host's danger score over time, from up to its 30 most recent public, completed scans, oldest to newest. It matches the host with its www. form, so example.com and www.example.com both count while evil.example.com does not.
+- Two signed-in views sit next to History and Public Scans and roll per-scan data up to the host and portfolio level.
 - The Assets page groups your scans by host, most-recently-scanned first, with each host's latest safety verdict and scan count. A scope toggle switches what you are looking at:
-- The Attack surface page is your verified-domain portfolio, and it is where you add and verify a domain. Verifying a domain proves you own it: a verified apex covers every subdomain beneath it and unlocks active probing, authenticated scans, and subdomain discovery across those assets. The verification backend already existed inside the profile Developer tab; this surfaces it as a first-class, portfolio-level view of the assets you own and monitor.
+- The Attack surface page is your verified-domain portfolio, and it is where you add and verify a domain. Verifying a domain proves you own it: a verified apex covers every subdomain beneath it and unlocks active probing, authenticated scans, and subdomain discovery across those assets.
 - Anyone can point VulnRadar at your site and leave the result public, so owning the domain comes with a say over those reports. Ownership is proved with DNS: add the domain on the Attack surface page, publish the TXT record it shows you (for example.com, at ), and verify. A verified apex covers every subdomain beneath it.
 - Open Manage on the verified domain. It lists every scan of that domain a stranger could already read, whoever ran it: scans marked public and scans with a share link. A private scan someone else ran is not listed, and the list does not say who ran anything except to flag your own.
-- If staff blocked the domain, Manage shows the block with no way to lift it, and DELETE /domains/{id}/block answers 409. Proving you own a domain is not an answer to why staff stopped it being scanned, so open a support ticket if you think it is a mistake.
-- A badge is an SVG image that reads "Secured by VulnRadar" alongside the site's latest grade (A+ through F) and scan date, linking through to the full read-only report. The safe/caution/unsafe verdict is still there, as the colour of the right-hand half: green, yellow, red. The grade leads because every comparable free tool grades a site on that scale, and "caution" on a README is something an owner removes rather than keeps. The key property: a badge is tied to a URL, not to one frozen scan. Every time you scan that URL again, the same embedded image updates on its own.
-- Paste the snippet once and leave it.
-- Pick a scan on the Badge page and it issues an auto-updating token for that URL. The token is idempotent per URL, so asking twice returns the same one and your embed code never has to change. Copy one of the three snippets:
-- The image lives at /api/v3/badge/<token> and the click-through goes to /shared/<token> . The image is cached for an hour, so a fresh scan may take up to that long to show through a CDN.
-- A badge's scope decides which scan it reflects, and you can toggle it any time without regenerating the token.
-- When a global badge resolves to a scan you did not run, only the findings summary is shown. That scan's notes, the tags its owner typed and the identity of whoever ran it stay private; only the tags generated from its findings are shown. The public gate ( is_public = true, and not authenticated) means a private or logged-in scan can never be pulled in this way.
-- Revoking a badge stops its token from resolving without touching the underlying scan history, and an expired or revoked token renders a neutral "Link Expired" image instead of a verdict.
-- The Compare page diffs two scans of the same host so you can see what actually moved between runs: which findings appeared, which you closed, and which have been sitting there the whole time.
-- Pass two scan ids as a and b. Both are required, and both must belong to you: a scan id on another account resolves to 404, so there is no way to diff scans you do not own. The two are ordered oldest first, and their findings are matched by title into three buckets:
-- The UI only offers hosts with two or more scans on record, since a diff needs a before and an after. With exactly two, it runs the diff immediately; with more, you pick the pair and the older one becomes the base. The selection lives in the URL ( ?a=&b=), so a comparison is a link you can share with a teammate.
+- If staff blocked the domain, Manage shows the block with no way to lift it, and trying to lift it anyway answers 409. Proving you own a domain is not an answer to why staff stopped it being scanned, so open a support ticket if you think it is a mistake.
+- A badge is an SVG image that reads "Secured by VulnRadar" alongside the site's latest grade (A+ through F) and scan date, linking through to the full read-only report. The verdict is the colour of the right-hand half: green, yellow, red. A badge is tied to a URL, not to one frozen scan: every time you scan that URL again, the same embedded image updates on its own. Paste the snippet once and leave it.
+- Open Badge and choose a scan of the URL. It issues an auto-updating token for that URL. Asking twice returns the same one, so your embed code never has to change.
+- HTML, Markdown and Image URL each have a Copy button. Paste it into the README or page.
+- The image lives at /api/v3/badge/<token> and the click-through goes to /shared/<token>. The image is cached for an hour, so a fresh scan may take up to that long to show through a CDN.
+- The switch Update from anyone's scan decides which scan a badge reflects, and you can flip it any time without regenerating the token.
+- When the badge resolves to a scan you did not run, only the findings summary is shown. That scan's notes, the tags its owner typed and the identity of whoever ran it stay private; only the tags generated from its findings are shown. Because the scan has to be public and not signed-in, a private or logged-in scan can never be pulled in this way.
+- Turning a badge off stops its token from resolving without touching the scan itself, and an expired or revoked token renders a neutral "Link Expired" image instead of a verdict.
 
 ### Code examples
 ```html
@@ -1709,6 +1832,7 @@ The operator's side of VulnRadar: who can reach the admin panel, what each tab i
 | Hosts & Shares | Trust & Safety | The public side of what users scan. Hosts lists every host cached at /host/[hostname], and you can purge one to pull it from the directory. Shares lists every scan that has had a share link: unlist it from the directory, or revoke the link for everyone holding it. |
 | Broadcast | Messaging | Compose and send email to verified accounts: everyone, a plan, all paid users or one address. Saving stores a draft, sending is immediate, and a resend retries the recipients that failed and reaches anyone who joined the audience since. |
 | Notifications | Messaging | Site notifications: the banners, modals, toasts and bell notifications users see, with start and end dates. Create and manage them here, and watch for ones about to lapse. |
+| API Versions | Messaging | Every live API key with the API version and client it last called with, owner and last use, keys still on v3 first. Below it, the v3 sunset notice: four stages, each emailed to the key owners in its audience only when an admin sends it. |
 | Revenue | Billing | Monthly recurring revenue at the amount Stripe bills, what needs attention (failed renewals, open disputes, payments that matched no account), recent payments, upcoming renewals, plan mix and AI spend. Everything comes from what the Stripe webhook already recorded, so there are no live Stripe calls behind the page. |
 | Settings | Configuration | Every runtime setting from the registry, grouped by tab, with Customized and Default badges, reset and export. The incident switches live under Operations, and the manual database cleanup is in the same tab. |
 | Engine Feedback | Configuration | False-positive rate per check, from the feedback users submit on findings, with the worst checks flagged. Also how often each auto-tag rule is dismissed as wrong, the tags the AI suggested that no rule matched, and the rules you promoted from them. |
