@@ -5,8 +5,8 @@
  * is a link someone can send. Never `user=`: the admin page reads that as
  * "open this account's detail panel". A preset stores `range`, not an absolute
  * `from`, so a bookmark does not rot; only a custom range carries dates.
- * `targetUserId` is the name the account page's history link already uses, so
- * it is both read and written.
+ * `targetUserId` (rows on an account) is still read and written, because older
+ * links from the account page used it before `userId` (actor or target).
  */
 import {
   AUDIT_SEVERITIES,
