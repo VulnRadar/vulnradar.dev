@@ -1808,6 +1808,16 @@ The largest release since 3.0, and a pass over the whole product rather than one
   These four guides now start with the steps and the real button names, with a limits table each. They correct the old claims about how compare matches scans, about scheduled runs following your account default (they are private unless the schedule is set to public) and about which skipped runs send an email, and add a transfer ownership section to Teams. Compare moved from Sharing to Triage.
 - [BookOpen] **[FIXED]** **Docs Steps Name Every Screen in the Assistant's Answers**
   The support assistant's copy of the guides left a blank where a step named the Scanner, Teams, Repos, Compare, Shared, Badge or History page, so an answer could read "Signed in, it is ." Those steps now name the page.
+- [Flag] **[ADMIN]** **Hide or Downgrade a Noisy Check From the Admin Panel**
+  Admins can now hide a scanner check, or show its findings as info, for everyone on the instance until a date they choose. Each override needs a reason and ends within 90 days, and nothing sets one automatically. Every change asks for confirmation and is written to the audit log.
+- [ScanSearch] **[ENGINE]** **Check Overrides Apply on the Next Scan**
+  A hidden check's findings are left out of new scans, and an info override lowers them to info severity. Scans already stored keep what they found. When an override expires, the check goes back to normal.
+- [BookOpen] **[ADDED]** **New Developer Guides: API Quickstart, Fail a Build on Findings, Building an SDK**
+  Three new documentation pages take you from an API key to a working script, a failing CI build on new critical findings, and a client library. The CI guide covers GitHub Actions, GitLab and any other CI, with SARIF upload, exit codes and the incomplete-scan options. These pages describe the v4 API.
+- [Webhook] **[CHANGED]** **Webhooks Documentation Starts With the Receiver**
+  The webhooks page now opens with how to receive and verify a delivery. Discord and Slack setup lives in the Alerts guide, and the old section links still forward to it.
+- [Code] **[CHANGED]** **CLI Page Points to the New CI Guide**
+  The CLI page's CI section is now a short pointer to the Fail a build on findings guide, which holds the workflow examples.
 
 ---
 
@@ -4116,6 +4126,6 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 ## Quick reference
 
 - **Total releases:** 73
-- **Total changes documented:** 1750
+- **Total changes documented:** 1755
 - **Latest:** v4.0.0 (Unreleased) - The Things That Were Written Down Twice
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release

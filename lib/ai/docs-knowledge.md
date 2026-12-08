@@ -1835,7 +1835,7 @@ The operator's side of VulnRadar: who can reach the admin panel, what each tab i
 | API Versions | Messaging | Every live API key with the API version and client it last called with, owner and last use, keys still on v3 first. Below it, the v3 sunset notice: four stages, each emailed to the key owners in its audience only when an admin sends it. Admin only. |
 | Revenue | Billing | Monthly recurring revenue at the amount Stripe bills, what needs attention (failed renewals, open disputes, payments that matched no account), recent payments, upcoming renewals, plan mix and AI spend. Everything comes from what the Stripe webhook already recorded, so there are no live Stripe calls behind the page. |
 | Settings | Configuration | Every runtime setting from the registry, grouped by tab, with Customized and Default badges, reset and export. The incident switches live under Operations, and the manual database cleanup is in the same tab. |
-| Engine Feedback | Configuration | False-positive rate per check, from the feedback users submit on findings, with the worst checks flagged. Also how often each auto-tag rule is dismissed as wrong, the tags the AI suggested that no rule matched, and the rules you promoted from them. |
+| Engine Feedback | Configuration | False-positive rate per check, from the feedback users submit on findings, with the worst checks flagged. Also how often each auto-tag rule is dismissed as wrong, the tags the AI suggested that no rule matched, and the rules you promoted from them. An admin can hide a check or show it as info for everyone until a date, with a reason; nothing does this automatically. |
 
 ### Notes
 - The very first account created on a fresh instance becomes the super admin. That role cannot be granted through the panel afterwards, which is what stops an escalation path existing at all: there is exactly one way to become super admin, and it is being first. The one safety net is on boot: if no account holds the role at all, the server promotes the lowest-id account that is verified and not disabled, and records it in the audit log. That is how a first account demoted by mistake comes back, and it means a restart, not a screen, is what restores the role.
@@ -2438,6 +2438,264 @@ resolve(key) = database value  ??  environment override  ??  shipped default
 - `CLEANUP_KEV_CACHE_RETENTION_DAYS` (runtime tier; int; default 7; min 1; max 365): KEV cache row retention (days). How long dead CISA KEV cache rows accumulate before this housekeeping delete runs. Distinct from the KEV cache freshness window in the AI/Scanning settings above.
 - `UPDATER_NPM_CI_TIMEOUT_MS` (runtime tier; int; default 600000; min 30000; max 3600000): Updater npm ci timeout (ms). How long the self-updater waits for `npm ci` to finish before aborting the update. Raise this on a slow-disk or slow-network self-hosted box.
 - `UPDATER_ASSET_DOWNLOAD_TIMEOUT_MS` (runtime tier; int; default 120000; min 10000; max 1800000): Updater asset download timeout (ms). How long the self-updater waits when downloading the release tarball, checksums, and cosign bundle from GitHub before aborting.
+
+## API quickstart
+Route: /docs/api/quickstart
+
+By the end you will have started a scan from your own code, waited for it, and printed its findings. It takes one API key and one script.
+
+### Sections
+- **Before you start** (`#before`)
+- **Steps** (`#steps`)
+- **Check it worked** (`#check`)
+- **If it did not work** (`#problems`)
+- **Before you ship this** (`#before-you-ship`)
+- **Next** (`#next`)
+
+### Callouts
+> **INFO: A scan is two calls**
+> Creating a scan does not return findings: it returns an id, and the findings arrive on the status call. A script that reads summary off the create response is reading a field that is not there yet.
+
+### Tables
+**Table: The three likeliest first-call failures and what to do about each**
+
+| What you see | What to do |
+|---|---|
+| 401, code INVALID_API_KEY | The key is mistyped, revoked, or used from an address it is not bound to. Create a new key at Profile > Developer > API Keys and check the header reads Authorization: Bearer <key> with no quotes in the value. A missing header is a 401 with the code UNAUTHENTICATED instead. |
+| 429, with a Retry-After header | A limit is used up. Wait the number of seconds in Retry-After and send the request again. The code says which limit it was, and Rate Limits has the numbers. A spent daily allowance resets at 00:00 UTC, so a loop that retries every few seconds only adds noise. |
+| 404, code SCAN_NOT_FOUND | No scan with that id belongs to the key's account. Use the id from the create response unchanged: it is 32 hex characters, and a malformed one is a 400 with INVALID_ID. A scan another account started is a 404 too, on purpose. |
+
+**Table: Habits to have before a script like this runs unattended**
+
+| Do this | Why |
+|---|---|
+| Keep the key out of the repo | Read it from an environment variable or a secrets store, never a literal. If one leaks, rotate it at Profile > Developer > API Keys: the old secret stops working at once and the key keeps its name and scopes. |
+| Read X-RateLimit-Remaining, not the 429 | Slowing down while some are left costs nothing. Finding the limit by hitting it costs the request and a Retry-After wait. The header is on scan responses made with a key, so a call made with a session cookie has nothing to read. |
+| Check the target before you send it | The server refuses localhost and private addresses. A check on your side turns that round trip into a local error. |
+| Retry 500 and 503, wait out 429 | Back off on a growing delay for a 500. A 429 or a 503 carries a Retry-After: wait exactly that, because backing off faster does not help. |
+| Cache and join by the check id | A finding id is <checkId>--<hash>. Join on the part before --, which is stable across scans and releases, and look it up in the catalogue from Building an SDK . The whole id is stable for one check on one URL. |
+| Poll the scan, use webhooks for alerts | Polling the status costs nothing, every 2 to 5 seconds, until the scan timeout. Use a webhook to be told a scan finished. Webhooks do not fire for failed, cancelled or timed-out scans, so a missing delivery is not proof the site is fine. |
+
+### Notes
+- Open Profile > Developer > API Keys, name the key after where it will live, and press Create key. It is shown once, so copy it now. Each plan holds a set number of active keys: on Free. Check: the new key is listed under its name.
+- POST the target to with the key as a Bearer token. A bare hostname works. The answer is a 202 that comes straight back, with the scan carrying on in the background. Check: the response holds a 32 character id and the status pending. The Location header is the URL to poll.
+- GET with the same key every 2 to 5 seconds, until status is completed or failed. Polling costs nothing from your daily scans or the key's request budget. This is the whole flow in one script, with a deadline and a pause on a 429. Swap in your key and run it. Check: it prints one line per finding.
+- The curl script needs bash and jq. The Python one uses plain requests: the vulnradar package on PyPI is not a working client yet.
+- A completed status carries result. Each entry in result.findings has an id, a severity, the evidence the scanner saw, and fix steps.
+- A finished scan answers the status call with completed and the findings under result. An empty list means the checks that ran found nothing, and the outcome field says whether they all ran. A scan that could not run is not an error response: it is a 200 whose status is failed, with the reason in errorMessage.
+- Every error has the same body shape, and the codes are a closed list: API Errors . Branch on the code, not on the message.
+- Creating a scan does not return findings: it returns an id, and the findings arrive on the status call. A script that reads summary off the create response is reading a field that is not there yet.
+
+### Code examples
+```text
+{
+  "id": "9f2c1a7e4b8d4c3a8e1f5a6b7c8d9e0f",
+  "status": "completed",
+  "outcome": "complete",
+  "result": {
+    "id": "9f2c1a7e4b8d4c3a8e1f5a6b7c8d9e0f",
+    "url": "https://example.com",
+    "summary": { "critical": 0, "high": 0, "medium": 1, "low": 0, "info": 0, "total": 1 },
+    "findings": [
+      {
+        "id": "hsts-missing--9f2c1a",
+        "title": "Missing HTTP Strict Transport Security (HSTS)",
+        "severity": "medium",
+        "category": "headers",
+        "evidence": "Header 'Strict-Transport-Security' is not present in the response.",
+        "fixSteps": ["..."]
+      }
+    ]
+  }
+}
+```
+
+```text
+HTTP/1.1 401 Unauthorized
+WWW-Authenticate: Bearer realm="VulnRadar"
+
+{
+  "error": "Invalid API key.",
+  "code": "INVALID_API_KEY",
+  "requestId": "7f3c9a1e2b4d"
+}
+```
+
+## Fail a build on findings
+Route: /docs/ci
+
+Scan a staging URL from your pipeline and fail the build when it has more critical or high findings than you allow. GitHub has an Action, GitLab a job to copy in, and anything else runs the CLI.
+
+### Sections
+- **Before you start** (`#before`)
+- **Pick your CI** (`#choose`)
+- **GitHub Actions** (`#github`)
+- **GitLab CI** (`#gitlab`)
+- **Any other CI** (`#anything-else`)
+- **Upload findings to code scanning** (`#sarif`)
+- **Limits and gotchas** (`#limits`)
+- **Next** (`#next`)
+
+### Callouts
+> **WARNING: Pin the ref, do not use @main**
+> This is a composite action: its steps run inside your job, with your job's full secret set and GITHUB_TOKEN in the environment. Pinning to @main means every push to the default branch of the VulnRadar repository runs in your pipeline at once, unreviewed by you. Pin the release tag as shown, or a full 40 character commit sha, which is stronger because a tag can be moved:
+>
+> ```yaml
+> git ls-remote https://github.com/VulnRadar/vulnradar.dev "refs/tags/v4.0.0^{}"
+> # then:
+> - uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@<that 40-character sha> # v4.0.0
+> ```
+
+> **WARNING: This runs in your job, with your secrets**
+> Whichever way you include it, the job runs in your pipeline with every CI/CD variable that job can see, your key among them. Read the version you pin before you trust it, and move the pin on purpose when you upgrade. The copy served from VulnRadar itself always follows the latest release, which is the reverse of a pin.
+
+> **INFO: Filter by check with the ruleId prefix**
+> A result's ruleId is the finding id: the check id, two dashes and a short hash. To act on one check across every URL, match the prefix, for example hsts-missing--. The format, the severity mapping and the other places to send the file are on Reports & Compliance .
+
+### Tables
+**Table: Which way to run the gate on each kind of CI**
+
+| Where it runs | What to use | Good to know |
+|---|---|---|
+| GitHub Actions | The scan gate Action, pinned to this release. Set it up | No install, and it writes the SARIF file for you. |
+| GitLab CI | A job copied into your .gitlab-ci.yml, or the template at a pinned address. Set it up | A plain shell job on an Alpine image. Read it before you run it. |
+| Anything else | The CLI with npx, or the shell loop from the template. Set it up | Jenkins, CircleCI, a Makefile or your laptop: if it can run Node or sh, it works. |
+
+**Table: The inputs of the scan gate Action, their defaults and what each does**
+
+| Input | Default | What it does |
+|---|---|---|
+| url | required | The URL to scan. |
+| api-key | required | Your API key, from a repository secret. |
+| api-base-url | this site's API | Where the gate sends its calls. Self-hosting? Set it to your own instance's API base, written the way the default is. |
+| crawl | false | Crawl several pages instead of one URL, up to your plan's crawl page limit. |
+| max-critical | 0 | Fail when criticals are more than this. |
+| max-high | 0 | Fail when highs are more than this. |
+| max-medium | -1 | Fail when mediums are more than this. -1 turns the check off. |
+| include-suppressed | false | Count findings you marked a false positive. Off matches the dashboard and the reports. |
+| fail-on-incomplete | blocking | blocking, any or never. See Limits and gotchas. |
+| timeout-seconds | follows the scan | Give up waiting after this long. Empty means 300 seconds, or 900 with crawl. |
+| poll-interval-seconds | 5 | Seconds between status checks. |
+| sarif-file | vulnradar.sarif | Where to write the SARIF report. Empty skips the download. |
+
+**Table: The outputs of the scan gate Action**
+
+| Output | Value |
+|---|---|
+| scan-id | The scan's id, for a link or a later API call. |
+| critical, high, medium, low, total | The finding counts the gate judged. |
+| sarif-file | The path of the SARIF file, empty when it was skipped or failed. |
+| incomplete | Comma separated areas the scan did not check, such as bot-challenge or dns. Empty when it checked everything. |
+
+**Table: The variables of the GitLab template, their defaults and what each does**
+
+| Variable | Default | What it does |
+|---|---|---|
+| VULNRADAR_TOKEN | required | Your API key, as a masked CI/CD variable. |
+| VR_URL | required | The URL to scan. |
+| VR_API_BASE | this site's API | Self-hosting? Your own instance's API base. |
+| VR_CRAWL | false | true crawls several pages. |
+| VR_MAX_CRITICAL | 0 | Fail when criticals are more than this. |
+| VR_MAX_HIGH | 0 | Fail when highs are more than this. |
+| VR_MAX_MEDIUM | -1 | Fail when mediums are more than this. A negative number turns it off. |
+| VR_INCLUDE_SUPPRESSED | false | true counts findings you marked a false positive. |
+| VR_FAIL_ON_INCOMPLETE | never | blocking, any or never. See Limits and gotchas. |
+| VR_TIMEOUT | follows the scan | Seconds to wait. Empty means 300, or 900 with VR_CRAWL. |
+| VR_POLL_INTERVAL | 5 | Seconds between status checks. |
+
+**Table: Exit codes shared by the Action, the template and the CLI**
+
+| Exit code | Meaning | What to do |
+|---|---|---|
+| 0 | Every count is at or under its limit. | Nothing. The build goes on. |
+| 1 | The scan ran and a limit was exceeded. | Fix the findings, or raise the limit on purpose. Running it again does not help. |
+| 2 | The scan could not run: a missing or wrong key, a network or API error, a failed scan, or a timeout. | Check the key and the URL. This is the only code worth retrying. |
+| 3 | The scan ran but never read the site: a bot challenge, or the page could not be fetched. | Allow the scanner through, or fix the address. Running it again will not help. |
+
+**Table: Limits of a scan in CI and what happens at each**
+
+| Limit | Value | What happens |
+|---|---|---|
+| fail-on-incomplete | blocking, any, never | blocking exits 3 when a bot challenge or an unreachable page meant the site was never read, because a scan that saw nothing proves nothing. any also exits 3 when any other area was skipped, such as DNS or TLS. never only reports what was skipped. The Action and the CLI start on blocking. The GitLab template starts on never for this release, so including it does not make a passing pipeline start failing: set VR_FAIL_ON_INCOMPLETE to blocking to opt in. |
+| Suppressed findings | Left out | Findings you marked a false positive are not counted, as on the dashboard, and the gate prints how many it left out. Accepted-risk and won't-fix findings are always counted. Set include-suppressed (the CLI flag is --include-suppressed) to count them too. |
+| What was not checked | Always printed | Every gate prints the areas it could not check, on stderr in the CLI and the template and as the incomplete output of the Action. Zero findings next to a list there means unknown, not clean. |
+| How long it waits | 300 seconds, 900 with a crawl | The gate gives up with exit 2 and leaves the scan running, so it still lands in your history. |
+| Scans per day | Your plan's daily scans | Each run is one scan from the same allowance as the app. A pipeline that runs on every push can spend a day's scans before lunch, so scan on merge to main or on a schedule. A spent allowance is a 429 and the gate exits 2. |
+
+### Notes
+- The Action starts the scan, waits for it, counts the findings and fails the job when a count is over its limit. Add it as a step and pass the key from your secrets:
+- This is a composite action: its steps run inside your job, with your job's full secret set and GITHUB_TOKEN in the environment. Pinning to @main means every push to the default branch of the VulnRadar repository runs in your pipeline at once, unreviewed by you. Pin the release tag as shown, or a full 40 character commit sha, which is stronger because a tag can be moved:
+- Add VULNRADAR_TOKEN as a masked CI/CD variable, then use the job from the template. There are two ways in, and neither follows a moving file:
+- Open the template at this release , copy the vulnradar_scan job into your own .gitlab-ci.yml, and read it. It is a shell script that runs on an Alpine image, and a copy changes only when you change it.
+- Or include the file at this release's tag and set the URL. The address names a version, so the file under it does not change.
+- Whichever way you include it, the job runs in your pipeline with every CI/CD variable that job can see, your key among them. Read the version you pin before you trust it, and move the pin on purpose when you upgrade. The copy served from VulnRadar itself always follows the latest release, which is the reverse of a pin.
+- The job exits the way the CLI does. To let a failure of the tooling through while findings still block, allow exit 2 on the job:
+- The CLI is one command with no install, so it runs wherever Node 22.12 or newer does. Pin its version: npx downloads and runs the package with your key in its environment, so name the release you reviewed.
+- No Node on the runner? The job in the GitLab template is plain sh with curl and jq, and the loop in it works in any CI. Every flag and the JSON output are on the CLI page .
+- The Action writes a SARIF file as well as judging the counts, and names it in its sarif-file output. Hand that to GitHub's upload step and the findings show on the Security tab. The job needs the security-events: write permission for the upload only.
+- With the CLI, ask for the report instead. It is downloaded before the limits are judged, so the run that fails the build still leaves the file for the step after it:
+- A result's ruleId is the finding id: the check id, two dashes and a short hash. To act on one check across every URL, match the prefix, for example hsts-missing--. The format, the severity mapping and the other places to send the file are on Reports & Compliance .
+- The CLI adds 130 and 143 for an interrupted run, and cancels the scan it started. A script that retries on failure should retry on 2 only.
+
+### Code examples
+```yaml
+jobs:
+  vulnradar:
+    runs-on: ubuntu-latest
+    # A scan finishes in minutes; this stops a stuck one holding a runner.
+    timeout-minutes: 15
+    # The gate reads nothing from the repository and writes nothing to it.
+    permissions:
+      contents: read
+    steps:
+      - uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@v4.0.0 # pinned to this release
+        with:
+          url: https://staging.example.com
+          api-key: <value>}
+          max-critical: 0
+          max-high: 0
+```
+
+```yaml
+include:
+  - remote: "https://raw.githubusercontent.com/VulnRadar/vulnradar.dev/v4.0.0/public/gitlab/vulnradar-scan.gitlab-ci.yml"
+
+vulnradar_scan:
+  variables:
+    VR_URL: "https://staging.example.com"
+    VR_MAX_CRITICAL: "0"
+    VR_MAX_HIGH: "0"
+```
+
+```yaml
+vulnradar_scan:
+  allow_failure:
+    exit_codes: [2]
+```
+
+```yaml
+jobs:
+  vulnradar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      security-events: write # only for the upload step
+    steps:
+      - name: Scan with VulnRadar
+        id: vulnradar
+        uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@v4.0.0 # pinned to this release
+        with:
+          url: https://staging.example.com
+          api-key: <value>}
+
+      - name: Upload to code scanning
+        # always(), so the findings still arrive when the gate fails the job.
+        if: <value>}
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: <value>}
+```
 
 ## API Reference
 Route: /docs/api
@@ -4291,7 +4549,7 @@ Run a VulnRadar scan from a terminal or a CI job and fail the build when finding
 - **Incomplete scans** (`#incomplete`)
 - **JSON output** (`#json`)
 - **Rate limits and stopping** (`#limits`)
-- **CI example** (`#ci`)
+- **In CI** (`#ci`)
 
 ### Callouts
 > **INFO: It is the scan API underneath**
@@ -4355,9 +4613,7 @@ Run a VulnRadar scan from a terminal or a CI job and fail the build when finding
 - To work with the findings, write the document to a file and keep the exit code, which a pipe into jq would lose. The filter drops findings you marked a false positive, which stay in the array with suppressed: true:
 - A 429 when starting a scan is one of three things, and the CLI treats them differently. When another scan is already running on the account (CONCURRENT_SCAN_LIMIT) it waits for the slot: the Retry-After the server sends, or 5, 10, then 20 seconds, for at most 120 seconds in total, and that wait does not come out of --timeout. A spent daily quota is not retried, because the wait is hours; it exits 2 and says so. Any other rate limit is retried after its Retry-After, up to three times, if that fits in what is left of the timeout.
 - If the run is interrupted with SIGINT or SIGTERM, the CLI asks the server to cancel the scan it started, waiting at most three seconds, and exits 130 or 143. Without that, a cancelled pipeline's scan would keep holding your only scan slot and the re-run would be refused until it finished. When --timeout runs out the scan is left running by default, because it will finish and appear in your history; --cancel-on-timeout cancels it instead.
-- Once the CLI is on the runner (see Install), a GitHub Actions step fails the build on any new critical or high:
-- A report is downloaded before the thresholds are judged, so the run that fails the build still leaves the file behind for the step that uploads it:
-- Want a gate with nothing to install? The API docs cover a GitHub Action, a GitLab template, and a plain curl script that hit the same API.
+- The exit codes above are all a pipeline needs: run npx vulnradar scan with the limits you want and the step fails when they are crossed. The GitHub Action, the GitLab job, SARIF upload and the pinned install are on Fail a build on findings .
 
 ### Code examples
 ```bash
@@ -4414,17 +4670,16 @@ exit $status
 ## Webhooks
 Route: /docs/webhooks
 
-Receive real-time notifications when scans complete. VulnRadar auto-detects the platform type from the URL and formats the payload accordingly.
+Each finished scan can be posted to your own endpoint as signed JSON. This page is for the code that receives it; to send alerts to Discord or Slack, see Alerts.
 
 ### Sections
 - **Overview** (`#overview`)
 - **Receive and verify a delivery** (`#receive-and-verify`)
-- **Supported Platforms** (`#supported-platforms`)
-- **API Endpoints** (`#endpoints`)
 - **Events** (`#events`)
 - **Webhook Payloads** (`#payloads`)
 - **Security** (`#security`)
-- **Integration Examples** (`#examples`)
+- **Try a delivery with webhook.site** (`#examples`)
+- **Next** (`#next`)
 
 ### Tables
 **Table: Headers sent with every webhook delivery**
@@ -4448,14 +4703,6 @@ Receive real-time notifications when scans complete. VulnRadar auto-detects the 
 | scan.regressed | The same top-level keys, and data with the target, scan_id, scanned_at and the new and outstanding findings |
 | test | id, event, created_at, api_version, message, webhook_name, timestamp |
 
-**Table: Webhook platforms, the URL pattern each is detected by, and the payload shape it receives**
-
-| Platform | URL pattern | Payload shape |
-|---|---|---|
-| Discord | /api/webhooks/* or /api/v<n>/webhooks/* on discord.com, discordapp.com, or a subdomain of either such as ptb. or canary. | Rich embeds with colour-coded severity. A Discord URL ending in /slack gets the Slack payload and one ending in /github the generic one, even on a webhook saved earlier as Discord. |
-| Slack | hooks.slack.com/* | Block Kit with section fields, plus a top-level text line that shows in the notification preview |
-| Generic | Any other HTTPS endpoint | Plain JSON { event, data } |
-
 **Table: Webhook events, when each fires, and what its payload carries**
 
 | Event | Fires when | Payload carries |
@@ -4469,24 +4716,17 @@ Receive real-time notifications when scans complete. VulnRadar auto-detects the 
 - Slack
 - Generic: scan.completed
 - Generic: scan.regressed
-- Creating a Discord webhook
-- Local development: receive on webhook.site
 
 ### Notes
-- Webhooks fire after every successful scan triggered by a session or an API key. Most scans run as background jobs, so delivery happens when the job actually finishes rather than when the request that started it returned; an authenticated scan and a GitHub repo scan run inline, and fire as they finish. Each delivery is signed (see Security below) and re-checks the destination URL against the SSRF rules again at delivery time, not just when you registered it.
-- A delivery that fails with a network error, a timeout, a 408, a 429 or a 5xx gets one retry a few seconds later; any other answer is final. The first failed event of a streak emails you, if you have the notification enabled, and after 5 failed events in a row the webhook pauses itself, or at once when the endpoint answers 410 Gone. A successful delivery resets the streak. The per-user cap is set by your plan, not a flat number: . Free accounts do get a webhook: the step up you pay for is 1 to 5 at Pro Supporter.
-- Every kind of scan fires them: a single-URL scan, a crawl (what --crawl runs in the CLI and the GitHub Action), a bulk run, an authenticated scan, and a GitHub repo scan. Only one of those used to, so if you registered a webhook and never saw a delivery from a crawl or an authenticated scan, that is why.
-- Failed, cancelled and timed-out scans never fire a webhook. The events below describe a scan that finished and was saved.
-- A webhook can also be assigned to a team. It then fires on any scan shared with that team, for as long as the person who created it is still a member; once they leave, it goes back to firing on their own scans only. Teammates whose role manages scans (owner, admin, operator, member) can see the full address, pause, rename, test and delete it. A manager or viewer sees the name and the host only, because the URL of a Discord or Slack webhook is the credential for posting there. Only the creator can change the address, the type or the team, or rotate the signing secret.
+- A webhook is an HTTPS address that gets one signed POST when a scan finishes, and a second when it finds a new critical or high finding. Managed in the app at Profile > Developer > Webhooks, where you create, test, pause, edit and delete one, rotate its secret and read its delivery history, and where the same rows carry the team picker; the Discord and Slack steps are on Alerts .
 - Each delivery is one POST with these headers. Check the signature before you trust the body, and answer with a 2xx within 10 seconds. A timeout, a network error, a 408, a 429 or a 5xx gets one retry after 5 seconds, and then the delivery is given up on. Any other answer, a 400, 401, 403, 404 or 410, is given up on at once.
 - No timestamp is signed in the first signature header, so a captured delivery still verifies later. Check that scanned_at is recent, or verify the V2 header when present and compare its t with your clock, which also covers the timestamp itself.
 - A retry can reach you after you already handled the first attempt, if your answer was lost on the way back. Treat the event together with data.scan_id as the idempotency key, or the X-VulnRadar-Delivery value, and ignore a repeat.
-- VulnRadar detects the platform by matching the URL pattern. Override with the type body field if needed.
-- Generic is the row most integrations end up on: anything that is not Discord or Slack gets the plain { event, data } body, which is the one documented in Webhook Payloads below.
-- Create, test, pause, edit and delete a webhook, rotate its secret and read its delivery history on the Webhooks page . The same rows carry the team picker, so handing a webhook to a team is one control there. Test sends are limited to 10 per account in 10 minutes and 30 per destination domain in 60 minutes; Discord and Slack count per webhook, since every webhook there shares one domain.
+- Every kind of scan fires them: a single-URL scan, a crawl (what --crawl runs in the CLI and the GitHub Action), a bulk run, an authenticated scan, and a GitHub repo scan. Failed, cancelled and timed-out scans never fire a webhook. The events above describe a scan that finished and was saved. A webhook assigned to a team fires on any scan shared with that team, for as long as the person who created it is still a member.
 - A generic endpoint receives this for test. Discord and Slack get a short message in their own format.
 - Both go to the same registered webhooks, and scan.regressed is sent after that scan's scan.completed, never instead of it. It is the same diff the critical-findings email is built from: a finding you have marked a false positive, accepted the risk of, or decided not to fix does not count as new, so a persistent finding on an hourly schedule does not re-alert every run.
 - It exists because scan.completed carries counts and not findings, so routing an alert to a person meant a second API call to work out what actually changed. scan.regressed carries the findings inline, which is what makes a Slack or Discord alert diff-driven rather than count-driven.
+- The shape follows the address. Discord addresses (discord.com or discordapp.com, and their subdomains) get embeds, except one ending in /slack, which gets the Slack payload, or /github, which gets the generic one. hooks.slack.com gets Block Kit. Any other HTTPS address gets the generic body, which is the one to write a receiver against. Adding an address is on Alerts .
 - Each platform receives a tailored payload. The summary object is the same in all three: critical, high, medium, low, info, total.
 - What identifies the target depends on what was scanned. A web scan sends url (and normalizedUrl, the same value, kept for consumers written against the older payload). A GitHub repo scan has no URL, so it sends repository and no url key at all rather than a URL-shaped string that is not one. Branch on whichever key is present.
 - Embed color follows the scan's safety verdict, the same safe/caution/unsafe tier the badge and the host page use, not a raw severity count: 0x22c55e (green, safe), 0xeab308 (yellow, caution), 0xef4444 (red, unsafe). A count-based rule cannot tell an exploitable high from a hardening one like a missing HSTS header, so it used to paint scans red that the scorer calls safe.
@@ -4665,6 +4905,70 @@ def receive():
     ]
   }
 }
+```
+
+## Building an SDK
+Route: /docs/sdk
+
+Write a client library for the VulnRadar API in the language your team uses. This page has the parts a client has to get right: the catalogue of checks, the finding id, errors and polling.
+
+### Sections
+- **Overview** (`#overview`)
+- **Finding types** (`#finding-types`)
+- **Finding ids** (`#finding-ids`)
+- **Building an SDK** (`#building-sdks`)
+- **SDK checklist** (`#sdk-checklist`)
+- **The Python package** (`#python`)
+- **Next** (`#next`)
+
+### Callouts
+> **INFO: The PyPI package is not a working client**
+> The vulnradar package on PyPI targets the retired v2 API and does not work against v3 or v4. Use plain requests until it is rebuilt, as in the API quickstart . The source is at github.com/VulnRadar/Python-SDK .
+
+### Tables
+**Table: The fields of one row of the finding types response**
+
+| Field | Type | Meaning |
+|---|---|---|
+| id | string | The check id, such as hsts-missing. A finding's id is this plus two dashes and a hash. |
+| type | string | How it is detected, such as header, content or combined. |
+| title | string | A title to show a person. |
+| category | string | One of 18 categories: headers, ssl, tls, content, cookies, configuration, information-disclosure, dns, email, api, code, secrets-extended, vibe-code, client-side, supply-chain, host-validation, reputation, active-probes. |
+| severity | string | critical, high, medium, low or info. |
+| description | string | One sentence on what the check looks for. |
+| emitted | false, when present | A write-up entry that no scan reports under its own id. emittedAs lists the ids a scan reports for it. |
+| idPrefix | string, when present | Live probes only: every finding of this check has an id that starts with this and two dashes. |
+
+**Table: The calls an SDK is built around**
+
+| Call | What it does |
+|---|---|
+| POST /api/v4/scan | Start a scan. Answers 202 with an id. |
+| GET /api/v4/scan/status/{id} | Poll a scan. The finished result is on the completed status. Costs no quota. |
+| POST /api/v4/scan/bulk | Queue 5/10/25/100 URLs by plan in one request, then poll each id. |
+| POST /api/v4/scan/crawl | Crawl and scan up to 25/50/100/250 pages by plan. |
+| GET /api/v4/history | List scans, newest first, paged with limit and offset. Read maxLimit and truncated off the response. |
+| GET /api/v4/history/{id} | One scan with its findings and response headers. |
+| GET /api/v4/finding-types | The catalogue of checks. No key needed. |
+
+### Notes
+- An SDK is a thin client over : it signs requests, waits for scans and turns errors into something typed. Endpoints, request bodies and responses are in the API reference , and the limits are on Rate Limits . Writing a script rather than a library? The API quickstart is shorter.
+- The catalogue lists every check, so an SDK can show a human title, group by category or know each id before a scan runs. It needs no key.
+- count is the number of rows and categories the rows in each category. The rows come from the scanner's registry; see Architecture for where a check is defined.
+- A finding in a scan has an id of the form <checkId>--<hash>. The hash follows the scanned URL, so the same check on the same URL gives the same id on every scan, and the same check on another URL gives another one.
+- A scan is two calls, and a client library should hide that. Start it, then poll the status every 2 to 5 seconds until it is completed or failed. A failed scan is a 200 whose status says so, with the reason in errorMessage.
+- Every request carries the key as Authorization: Bearer vr_live_.... A failed call answers with { error, code, requestId }. Raise a typed error from the code, never from the message, and map a code you do not know to the generic one for its status. The statuses in use are , and the codes are listed on API Errors . On a 429 or 503, wait the Retry-After.
+- The vulnradar package on PyPI targets the retired v2 API and does not work against v3 or v4. Use plain requests until it is rebuilt, as in the API quickstart . The source is at github.com/VulnRadar/Python-SDK .
+- Built one in another language? Open an issue on GitHub with a link and it can be listed here. It needs a GPL-3.0 compatible license, typed models, and tests that run against a live instance.
+
+### Code examples
+```bash
+curl https://vulnradar.dev<value>
+```
+
+```text
+hsts-missing--9f2c1a
+└── check id ──┘  └ hash ┘
 ```
 
 ## Rate Limits
@@ -5128,6 +5432,7 @@ Build SDKs, integrations, and tools for VulnRadar: the finding types API, SDK co
 ### Notes
 - This page covers two audiences:
 - Endpoints, request/response shapes, and rate-limit semantics live on the API Reference and Rate Limits pages. The rest of this page is the integration manual.
+- Writing a client library? See Building an SDK .
 - The Finding Types endpoint returns the full catalogue of detection checks. Use it to display human-readable titles, categorize findings, or build SDKs that know every check ID ahead of time.
 - Backed by lib/scanner/checks-data/*.json, one file per category, for the 802 legacy checks. Adding one of those means editing the JSON for its category and the matching detector in lib/scanner/checks/. The other 55 checks live on a newer PageCheck architecture under lib/scanner/checks/page-checks/ with metadata declared inline; see Architecture .
 - When building an SDK for VulnRadar, follow these guidelines.

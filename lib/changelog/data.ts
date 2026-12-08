@@ -5601,6 +5601,37 @@ const CHANGELOG: Release[] = [
         desc: 'The support assistant\'s copy of the guides left a blank where a step named the Scanner, Teams, Repos, Compare, Shared, Badge or History page, so an answer could read "Signed in, it is ." Those steps now name the page.',
         category: "fixed",
       },
+      {
+        icon: Flag,
+        label: "Hide or Downgrade a Noisy Check From the Admin Panel",
+        desc: "Admins can now hide a scanner check, or show its findings as info, for everyone on the instance until a date they choose. Each override needs a reason and ends within 90 days, and nothing sets one automatically. Every change asks for confirmation and is written to the audit log.",
+        category: "admin",
+      },
+      {
+        icon: ScanSearch,
+        label: "Check Overrides Apply on the Next Scan",
+        desc: "A hidden check's findings are left out of new scans, and an info override lowers them to info severity. Scans already stored keep what they found. When an override expires, the check goes back to normal.",
+        category: "engine",
+      },
+      {
+        icon: BookOpen,
+        label:
+          "New Developer Guides: API Quickstart, Fail a Build on Findings, Building an SDK",
+        desc: "Three new documentation pages take you from an API key to a working script, a failing CI build on new critical findings, and a client library. The CI guide covers GitHub Actions, GitLab and any other CI, with SARIF upload, exit codes and the incomplete-scan options. These pages describe the v4 API.",
+        category: "added",
+      },
+      {
+        icon: Webhook,
+        label: "Webhooks Documentation Starts With the Receiver",
+        desc: "The webhooks page now opens with how to receive and verify a delivery. Discord and Slack setup lives in the Alerts guide, and the old section links still forward to it.",
+        category: "changed",
+      },
+      {
+        icon: Code,
+        label: "CLI Page Points to the New CI Guide",
+        desc: "The CLI page's CI section is now a short pointer to the Fail a build on findings guide, which holds the workflow examples.",
+        category: "changed",
+      },
     ],
   },
   {
