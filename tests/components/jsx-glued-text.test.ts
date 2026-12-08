@@ -54,7 +54,14 @@ describe("no prose glued to an interpolation", () => {
     const lines = readFileSync(file, "utf8").split("\n");
     const hits: string[] = [];
 
+    // A template literal keeps its line breaks, so a `${x}` ending a line
+    // inside one (a code sample's source) is not JSX text.
+    let inTemplate = false;
     for (let i = 0; i < lines.length - 1; i++) {
+      const before = inTemplate;
+      const ticks = lines[i].match(/(?<!\\)`/g)?.length ?? 0;
+      inTemplate = before !== (ticks % 2 === 1);
+      if (before || inTemplate) continue;
       const a = lines[i].trim();
       const b = lines[i + 1].trim();
       if (!a || !b) continue;
