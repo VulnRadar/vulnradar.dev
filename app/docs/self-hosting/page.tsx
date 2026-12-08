@@ -12,6 +12,10 @@ import {
 } from "@/lib/config/config-values";
 import { internalPath } from "@/lib/api/api-path";
 import { FROZEN } from "@/lib/api/frozen-paths";
+import {
+  BreadcrumbStructuredData,
+  TechArticleStructuredData,
+} from "@/components/seo/structured-data";
 import { DocsTocSpy } from "../docs-toc-spy";
 import {
   DocsHero,
@@ -300,6 +304,21 @@ function TroubleshootingTable() {
 export default function SelfHostingPage() {
   return (
     <div className="space-y-12 sm:space-y-16">
+      {/* Here, not in app/docs/self-hosting/layout.tsx, which also wraps the
+          production and upgrades pages. A JSON-LD block is data, not script,
+          so it needs no CSP nonce. */}
+      <BreadcrumbStructuredData
+        items={[
+          { name: "Home", path: "/" },
+          { name: "Docs", path: "/docs" },
+          { name: "Self-Hosting Guide", path: "/docs/self-hosting" },
+        ]}
+      />
+      <TechArticleStructuredData
+        title="Self-Hosting Guide"
+        description={`Run your own ${APP_NAME} instance under GPL-3.0. Covers the prebuilt image or your own build, environment configuration, the first start and the first admin.`}
+        path="/docs/self-hosting"
+      />
       <DocsTocSpy />
       <DocsHero
         id="top"
