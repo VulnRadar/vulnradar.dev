@@ -1351,7 +1351,7 @@ const CHANGELOG: Release[] = [
       {
         icon: Trash2,
         label: "Checks That Could Never Report Anything Are Gone",
-        desc: "Fifty checks had already been switched off in earlier releases for good reasons: duplicates, tests for things browsers no longer use, or a key meant to be public. Three more were listed but never built. All still counted toward our advertised total number of checks and had their own page in our checks catalogue, despite reporting nothing. They are now removed, and the advertised total stops counting them: with the new checks added elsewhere in this release, it stands at 855+, the number a scan actually runs. A further 111 pieces of detection code that could never run at all were also deleted, and this is now tested automatically so it cannot happen again.",
+        desc: "Fifty checks had already been switched off in earlier releases for good reasons: duplicates, tests for things browsers no longer use, or a key meant to be public. Three more were listed but never built. All still counted toward our advertised total number of checks and had their own page in our checks catalogue, despite reporting nothing. They are now removed, and the advertised total stops counting them: with the new checks added elsewhere in this release, it stands at 845+, the number a scan actually runs. A further 111 pieces of detection code that could never run at all were also deleted, and this is now tested automatically so it cannot happen again.",
         category: "removed",
       },
       {
@@ -2822,7 +2822,7 @@ const CHANGELOG: Release[] = [
       {
         icon: Package,
         label: "SRI Findings Know Whose File It Is",
-        desc: "The page and third-party Subresource Integrity checks now compare a resource with the page. A site's own assets, its own subdomains and vendors that change their files on purpose (Tag Manager, Maps, reCAPTCHA, Google Fonts) are no longer reported by them. A third-party stylesheet with no integrity attribute is now one finding instead of two.",
+        desc: "The page Subresource Integrity checks now compare a resource with the page. A site's own assets, its own subdomains and vendors that change their files on purpose (Tag Manager, Maps, reCAPTCHA, Google Fonts) are no longer reported by them. A third-party stylesheet with no integrity attribute is now one finding instead of two.",
         category: "engine",
       },
       {
@@ -3441,7 +3441,7 @@ const CHANGELOG: Release[] = [
       {
         icon: Key,
         label: "Identity Check Reports the Key and Its Quota",
-        desc: "GET /auth/me with an API key now also says which key was used, with its name and scopes, and where you stand on today's scans and the key's request budget. Figures can lag by up to 30 seconds. It is limited to 60 checks a minute per key and answers 429 with Retry-After past that. Reputation answers add the scan's public id, POST /scan/verify accepts scanId, POST /scan/discover accepts progressToken, and every rate-limited answer on these routes carries Retry-After. All additive on v3.",
+        desc: "GET /auth/me with an API key now also says which key was used, with its name and scopes, and, when the figures can be read, where you stand on today's scans and the key's request budget. Figures can lag by up to 30 seconds. It is limited to 60 checks a minute per key and answers 429 with Retry-After past that. Reputation answers add the scan's public id, POST /scan/verify accepts scanId, POST /scan/discover accepts progressToken, and every rate-limited answer on these routes carries Retry-After. All additive on v3.",
         category: "api",
       },
       {
@@ -3550,12 +3550,6 @@ const CHANGELOG: Release[] = [
         icon: Code,
         label: "JavaScript Cookie Write Checks Read the Cookie Name",
         desc: "The document.cookie checks now look at the name being written instead of any word in the value, so a variable called token no longer counts. They ignore Set-Cookie headers, which the per-cookie checks already cover, and only flag session-like cookies.",
-        category: "engine",
-      },
-      {
-        icon: Package,
-        label: "Legacy SRI Checks Stop Flagging Your Own Files",
-        desc: "The legacy missing-integrity checks for scripts and stylesheets now ignore assets served from your own site (including www, subdomains and written-out default ports) and mutable vendor scripts, and name the exact URLs that lack a hash.",
         category: "engine",
       },
       {
@@ -5327,7 +5321,7 @@ const CHANGELOG: Release[] = [
       {
         icon: RefreshCw,
         label: "Audit Log Failure and Account History",
-        desc: "A failed audit load shows an error with a retry instead of an empty log. Account history on a user now lists system, billing and account events as well as staff actions, and links to the audit log filtered to actions on that account.",
+        desc: "A failed audit load shows an error with a retry instead of an empty log. Account history on a user now lists system, billing and account events as well as staff actions, and links to the audit log filtered to everything involving that account.",
         category: "admin",
       },
       {
@@ -5661,6 +5655,181 @@ const CHANGELOG: Release[] = [
         label:
           "Guides Rewritten: Reports, GitHub, AI, Extension, Account and Billing",
         desc: "These six guides now open with the steps in the app and show plan limits and credit names straight from the product so they cannot go stale. The account page is now called Account and sign-in and starts with verifying your email, changing your password and resetting a forgotten one, and its account deletion section warns that a team you own with other members must be transferred or deleted first.",
+        category: "improved",
+      },
+      {
+        icon: Code,
+        label: "Dashboard Calls the v4 API",
+        desc: "The dashboard's scan, status, crawl, discover, verify, demo scan, history and finding-type calls now use the v4 paths, so they keep working after the v3 Sunset. Internal per-id paths for keys, webhooks, domains, teams, notifications, ticket translation and shared reports are built in one place that encodes the id.",
+        category: "api",
+      },
+      {
+        icon: ScanSearch,
+        label: "Dashboard Scans Run on API v4",
+        desc: "The dashboard now starts, follows, cancels and verifies scans through API v4 and reads its errors by code. A scan that fails to start, a daily limit, a blocked target and a failed login each get their own screen. This is a v4-only change to the dashboard's own requests.",
+        category: "changed",
+      },
+      {
+        icon: RefreshCw,
+        label: "New and Fixed Pills on Scan Results",
+        desc: "The New and Fixed counts since your previous scan had stopped appearing on scans served by API v4. They show again.",
+        category: "fixed",
+      },
+      {
+        icon: Bug,
+        label: "GitHub Issues and Finding Feedback From the Dashboard",
+        desc: "Filing a GitHub issue and marking a finding as a false positive from a scan you just ran now use the scan's public id, so both work from the results page instead of being refused. The same applies to a false positive marked from History.",
+        category: "fixed",
+      },
+      {
+        icon: Lock,
+        label: "Session Expiry Message",
+        desc: "A request that fails because your session ended now says 'Your session expired. Sign in again.' instead of the bare word Unauthorized.",
+        category: "improved",
+      },
+      {
+        icon: Link2,
+        label: "History Opens Scans Through the v4 API",
+        desc: "The History page, compare, repo timelines and share lists now read the v4 scan format and address scans by their public id. Old bookmarks such as /history?scan=456 and /compare?a=456&b=789 still open: the numeric id is looked up for the signed-in owner or team member, and the address bar changes to the public id. Someone else's scan shows the same not-found message as a deleted one. This is a v4-only change to how the web app calls the API; v3 is unchanged.",
+        category: "changed",
+      },
+      {
+        icon: Share2,
+        label: "Share Links No Longer Expose the Numeric Scan Id",
+        desc: "The data behind a shared report used to include the scan's sequential database id. It now carries only the opaque public id, so a share link cannot be used to guess neighbouring scan numbers.",
+        category: "security",
+      },
+      {
+        icon: Users,
+        label:
+          "Team Members See Read-Only History for Scans They Can Only Read",
+        desc: "Opening a teammate's scan from the team page no longer shows owner-only controls such as rename, delete and rescan, because ownership is now checked when the scan opens.",
+        category: "fixed",
+      },
+      {
+        icon: Tag,
+        label: "Admin Tag Candidate Links Open the Scan Inspector",
+        desc: "The example scans listed under AI tag candidates in the admin engine feedback panel now open the staff scan inspector instead of a raw API response.",
+        category: "admin",
+      },
+      {
+        icon: FileText,
+        label: "API v4 OpenAPI Document",
+        desc: "/api/v4/openapi.json now describes the v4 contract itself: string scan ids, camelCase bodies, 202 on scan creation, the error envelope with its codes, rate-limit and Retry-After headers, and every operation's key scope. It is versioned by the contract revision, 4.0.0, and lists the two health URLs that stay outside /api/v4. v4 only; the v3 document is frozen and unchanged.",
+        category: "api",
+      },
+      {
+        icon: Key,
+        label: "Identity Check Survives a Slow Quota Read",
+        desc: "GET /auth/me with an API key now answers with the account and the key, leaving out the quota, when the quota figures cannot be read, instead of failing with a server error. The browser extension and the CLI run this check first, so a working key no longer looks broken. Applies to v3 and v4.",
+        category: "fixed",
+      },
+      {
+        icon: KeyRound,
+        label: "A Failed Login Is Reported as AUTH_FAILED",
+        desc: "An authenticated scan or an authenticated crawl whose login fails now names the AUTH_FAILED code, as crawl discovery already did, instead of the generic INVALID_REQUEST in v4. v3 answers gain the same statusCode field and are otherwise unchanged.",
+        category: "api",
+      },
+      {
+        icon: GitMerge,
+        label: "Scan Gate Action Reads API v4",
+        desc: "The GitHub Action now defaults to the v4 API and understands both v4 and v3 replies, so a self-hosted server on either version works. It tells the server which release is calling and warns in the log when the API version it calls is deprecated.",
+        category: "api",
+      },
+      {
+        icon: GitMerge,
+        label: "GitLab Template Tolerates v4",
+        desc: "The GitLab CI template reads both v4 and v3 scan replies, identifies itself to the server and logs a line when the API version is deprecated. Its default base stays on v3 for now, since each instance serves the template that matches its own version.",
+        category: "api",
+      },
+      {
+        icon: FileSearch,
+        label: "SARIF Report Matches the Gate",
+        desc: "When the Action counts findings you marked as false positives, the SARIF report it downloads now includes them too, so the Security tab no longer shows fewer findings than the gate judged.",
+        category: "fixed",
+      },
+      {
+        icon: BookOpen,
+        label: "CLI Page Matches CLI 0.3.0",
+        desc: "The CLI documentation shows a v4 scan id in its example, names the right scan endpoint and explains how to point the CLI at a self-hosted server older than 4.0.",
+        category: "cli",
+      },
+      {
+        icon: Trash2,
+        label: "Duplicate Checks Retired Into the Ones That Cover Them",
+        desc: "Ten older checks that restated findings other checks already report no longer run, and each one's page now redirects to the check that covers it: code-clickjack-x-frame-options to clickjack-missing, mixed-content to page-mixed-content-active, image-protocol-relative to page-mixed-content-passive, cors-reflected-origin-no-vary to vary-origin-missing-cors, target-blank-no-noopener to page-anchor-target-blank-no-noopener, open-redirect to page-open-redirect-param-shape, sri-missing, third-party-script-no-sri and supply-chain-sri-external-script to page-script-missing-sri, and sri-stylesheet-missing to page-stylesheet-missing-sri. Old scans that carry these ids still show their stored text.",
+        category: "removed",
+      },
+      {
+        icon: Package,
+        label: "One Subresource Integrity Finding for Scripts",
+        desc: "A script loaded from a library CDN at an exact version without an integrity hash is now reported at medium, any other third-party script at low, and the finding names the script URLs (three, then a count of the rest). Stylesheets have their own finding, so one gap is one finding.",
+        category: "changed",
+      },
+      {
+        icon: ShieldAlert,
+        label: "Passive Mixed Content No Longer Reported as High",
+        desc: "Images and media loaded over HTTP on an HTTPS page are no longer rated high by the old regex check. The page checks read real tags, so a URL that only appears inside a script string or a protocol-relative image on an HTTPS page does not count.",
+        category: "fixed",
+      },
+      {
+        icon: Gauge,
+        label: "Login Rate Limit Hint Demoted",
+        desc: "The check that looks for a login handler in a page's own script with no rate limiting mentioned is now low severity, reads only the site's own script (not vendor bundles or prose), and defers to the response-based rate limiting finding when both appear.",
+        category: "engine",
+      },
+      {
+        icon: ShieldCheck,
+        label: "Safety Rating No Longer Depends on Finding Titles",
+        desc: "The safe, caution and unsafe rating and the danger score now classify each finding by its check, not by matching words in its title. Three high-severity findings about JavaScript libraries with known vulnerabilities used to rate Safe with a danger score of 0 because the title happened to contain the words Outdated JavaScript. They now rate Unsafe, and a critical document.write injection no longer hides behind its title either. A check that is not classified counts by its severity in the danger score as it already did in the rating, so some existing ratings and danger scores will change.",
+        category: "engine",
+      },
+      {
+        icon: Package,
+        label: "More Client-Side Libraries Checked for Known Vulnerabilities",
+        desc: "The scanner now recognises AngularJS, CKEditor 4, Select2, DataTables, Swiper, Chart.js, Highcharts, the Socket.IO client, Video.js and Quill from their script URLs, so an outdated copy of any of them is looked up against published advisories. Add-on packages, wrappers and other major versions with similar names are not mistaken for them.",
+        category: "engine",
+      },
+      {
+        icon: Package,
+        label: "Wrapper Packages No Longer Read as React, Vue or GSAP",
+        desc: "A script such as swiper-react or a Vue-named add-on is no longer reported as React or Vue at the add-on's version number.",
+        category: "fixed",
+      },
+      {
+        icon: Filter,
+        label: "Audit Log Filters and Shareable Views",
+        desc: "The audit log can be filtered by who acted, area, severity, event, person, request id, IP and date range, with removable filter chips. The filters live in the address bar, so a filtered view can be shared as a link. On a phone there is one search field and a Filters button that opens a sheet with an Apply button.",
+        category: "admin",
+      },
+      {
+        icon: FileDown,
+        label: "Audit Log Export Follows the Filters",
+        desc: "The Export menu offers CSV and JSON of the rows matching the current filters, with the row count, and a separate choice for the whole log.",
+        category: "improved",
+      },
+      {
+        icon: CreditCard,
+        label: "Plan Edits on Paying Accounts Are Refused",
+        desc: "Staff can no longer change the plan of an account that Stripe is billing. The admin panel disables the plan picker for these accounts and explains why. The internal admin API answers with a conflict that points to changing the plan in Stripe, cancelling first, or gifting a plan instead. Accounts with no live subscription can still be edited as before.",
+        category: "admin",
+      },
+      {
+        icon: Users,
+        label: "Billing Filter and Status Chips in Users",
+        desc: "The Users list can be filtered by billing state: paying through Stripe, past due, leaving at the end of the period, or on a paid plan that nothing is billing. Past-due and leaving accounts get a small chip next to their plan.",
+        category: "admin",
+      },
+      {
+        icon: CreditCard,
+        label: "Billing Card on Each Account",
+        desc: "Staff who can see the Revenue page now get a Billing card on each account. It shows the subscription status, the amount billed per interval, the renewal or end date, a link to the customer in Stripe, any failed renewal under the two-strike rule, and the last five payments.",
+        category: "admin",
+      },
+      {
+        icon: Bot,
+        label: "Check Knowledge Removed From the Chat Index",
+        desc: "The assistant now looks checks up through its check search and lookup tools instead of a roughly 1 MB generated markdown copy, so the knowledge index is smaller. Asking for a check by its full id now finds it even when the id is very long, where the search used to fall back to a list sorted by severity.",
         category: "improved",
       },
     ],

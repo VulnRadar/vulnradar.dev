@@ -29,7 +29,7 @@ Paste a URL, get a ranked list of what is wrong with it and how to fix each one.
 
 ### Notes
 - Add "portScan": true for the port sweep. It needs a verified domain: a request that sets it for a domain you have not verified is refused with a 403. Full request and response shapes are on the API reference .
-- 855+ detections live in lib/scanner/checks-data/, one JSON file per category, each paired with a detector module in lib/scanner/checks/. Every check has a stable id, so a finding you triage today keeps the same id on the next scan and in the API response.
+- 845+ detections live in lib/scanner/checks-data/, one JSON file per category, each paired with a detector module in lib/scanner/checks/. Every check has a stable id, so a finding you triage today keeps the same id on the next scan and in the API response.
 - The 18 categories are . Pass scanners on a scan request to run a subset.
 - The port sweep is separate and opt-in behind the single portScan boolean. It opens a bounded TCP socket against each of curated well-known ports, reads whatever greeting comes back, and reports reachability and version disclosure per service. It does not depend on the URL scheme: SSH on port 22 is probed the same way whether you asked for an https:// target or not.
 - Beyond the check catalogue, every scan also fingerprints the software the host runs (server, framework, CDN, analytics, and client-side libraries) and correlates any version it can read against known CVEs through OSV.dev and the NVD, enriched with CISA KEV and FIRST.org EPSS. A vulnerable version raises one aggregated finding that lists its CVE IDs.
@@ -2203,8 +2203,8 @@ resolve(key) = database value  ??  environment override  ??  shipped default
 ### Settings: General
 - `APP_NAME` (build tier; string; default "VulnRadar"; min 1; max 64): Application name. Shown in page titles, emails, and the TOTP issuer.
 - `APP_SLUG` (build tier; string; default "vulnradar"; min 1; max 64): Application slug. Lowercase identifier used in generated filenames and machine-readable output.
-- `APP_DESCRIPTION` (build tier; string; default "Open-source web vulnerability scanner. Paste a URL, get 855+ deterministic checks back with the response evidence, a stable finding ID, and the config line that fixes it."; min 1; max 500): Application description. Default meta description for pages that do not set their own.
-- `TOTAL_CHECKS_LABEL` (build tier; string; default "855+"; min 1; max 32): Total checks label. Marketing count of scanner checks, for example "750+". The shipped label is regenerated from the real check count on every build, so it cannot drift.
+- `APP_DESCRIPTION` (build tier; string; default "Open-source web vulnerability scanner. Paste a URL, get 845+ deterministic checks back with the response evidence, a stable finding ID, and the config line that fixes it."; min 1; max 500): Application description. Default meta description for pages that do not set their own.
+- `TOTAL_CHECKS_LABEL` (build tier; string; default "845+"; min 1; max 32): Total checks label. Marketing count of scanner checks, for example "750+". The shipped label is regenerated from the real check count on every build, so it cannot drift.
 - `APP_URL` (build tier; url; default "https://vulnradar.dev"; super admin only): Public application URL. Origin used for canonical URLs, social cards, and email links. A value saved here is read live by the GitHub, Google and Discord sign-in and connect redirects and by staff SSO, and by nothing else. Only the super admin can save it, as an https origin with no path, query or credentials (http only for localhost or 127.0.0.1). The links in password-reset, verification and signup emails, staff and team invites, and every unsubscribe link never use the saved value: they read APP_URL, then NEXT_PUBLIC_APP_URL, from the server's environment at runtime. Everything else reads NEXT_PUBLIC_APP_URL as it was at build time (or the compiled CONFIG_APP_URL), so set that env var and rebuild to change it.
 - `APP_REPO` (build tier; string; default "VulnRadar/vulnradar.dev"; min 3; max 128): Source repository. GitHub "owner/name" used for the releases feed and the version check.
 - `DISCORD_INVITE_URL` (build tier; url; default "https://discord.gg/Y7R6hdGbNe"; env NEXT_PUBLIC_DISCORD_INVITE_URL): Discord invite URL. Community link shown in the footer and support pages.
@@ -3748,7 +3748,7 @@ Returns the full catalogue of detection checks. Use this to display human-readab
 ```json
 {
   "success": true,
-  "count": 856,
+  "count": 846,
   "categories": {
     "content": 155,
     "headers": 145,
@@ -3792,7 +3792,7 @@ Returns the full catalogue of detection checks. Use this to display human-readab
 
 - **Notes:**
   - Unauthenticated.
-  - Backed by lib/scanner/checks-data/*.json (802 legacy checks) plus lib/scanner/checks/page-checks/ (55 checks on the newer PageCheck architecture, described in Architecture): 855+ entries across 18 categories at the time of writing. Read count from the response rather than hardcoding it.
+  - Backed by lib/scanner/checks-data/*.json (798 legacy checks) plus lib/scanner/checks/page-checks/ (55 checks on the newer PageCheck architecture, described in Architecture): 845+ entries across 18 categories at the time of writing. Read count from the response rather than hardcoding it.
   - Each legacy category has its own JSON file and a matching detector module under lib/scanner/checks/. The newer page-content checks declare their own metadata inline instead of a JSON file.
   - type values come from the per-category JSON schema: header, combined, content, and so on.
 
@@ -4647,7 +4647,7 @@ Run a VulnRadar scan from a terminal or a CI job and fail the build when finding
 
 ### Callouts
 > **INFO: It is the scan API underneath**
-> Every flag maps to the same POST /api/v3/scan the rest of these docs cover, so anything the CLI does you can also do with a raw request. Authentication is the same Bearer API key.
+> Every flag maps to the same POST the rest of these docs cover, so anything the CLI does you can also do with a raw request. Authentication is the same Bearer API key.
 
 ### Tables
 **Table: CLI table 1**
@@ -4695,7 +4695,8 @@ Run a VulnRadar scan from a terminal or a CI job and fail the build when finding
 - It needs Node 22.12 or newer (its package.json declares engines.node >=22.12.0, the first Node 22 release where the JSON import it reads its own version with is stable), and has no dependencies of its own.
 - Only needed to work on the CLI itself, or to run a change that is not released yet:
 - Or run the entrypoint directly with node vulnradar.mjs scan <url>, no install at all.
-- Pass your key with --api-key or the VULNRADAR_TOKEN environment variable. Create the key under Profile > Developer > API Keys. Prefer the variable in CI so the key never lands in shell history or logs. --api-base has the same env form, VULNRADAR_API_BASE, so a self-hosted CI does not repeat the flag on every invocation. An explicit flag beats the variable in both cases.
+- Pass your key with --api-key or the VULNRADAR_TOKEN environment variable. Create the key under Profile > Developer > API Keys. Prefer the variable in CI so the key never lands in shell history or logs. --api-base has the same env form, VULNRADAR_API_BASE, so a self-hosted CI does not repeat the flag on every invocation. An explicit flag beats the variable in both cases. A self-hosted server older than 4.0 serves the API under /api/v3: pass that as --api-base and the CLI reads its replies too.
+- When a server says the API version you are calling is deprecated, the CLI prints one notice on stderr and carries on.
 - A site with two high findings and a limit of zero. The scan prints one line each time it moves on, then the counts. The reason it failed goes to stderr, and the exit code is what a pipeline reads:
 - A script that tests for any non-zero exit is unaffected by how many codes there are. One that retries when VulnRadar was briefly unreachable should retry on 2 only: 1 is a finding and 3 is a site that blocks the scanner, and neither gets better by running again.
 - A report that cannot be fetched or written fails the run with 2, but never hides a failed gate: that still exits 1. An incomplete scan ( 3) outranks a failed report.
@@ -4731,7 +4732,7 @@ vulnradar scan <url> [options]
 
 ```text
 $ VULNRADAR_TOKEN=vr_live_... npx vulnradar scan https://example.com --max-high 0
-Started scan 4821 for https://example.com
+Started scan 3f9a1c07b2d84e65a0c1d9e8f7b6a523 for https://example.com
 Scanning: headers (3/18)
 Scanning: dns (11/18)
 Scan complete: critical=0 high=2 medium=1 low=0 total=3
@@ -4749,7 +4750,7 @@ Page unreachable: <the reason>
 {
   "ok": false,
   "error": "Scan failed: Could not reach the target. [target_unreachable]",
-  "scanId": 4821,
+  "scanId": "3f9a1c07b2d84e65a0c1d9e8f7b6a523",
   "failureKind": "target_unreachable"
 }
 ```
@@ -5664,7 +5665,7 @@ Route: /docs/results
 ### Notes
 - Five levels, worst first. The level comes from the check's catalogue entry, so the same check reports the same severity on every site; what changes between sites is which checks fire. The fix-by column is a rule of thumb for planning, not something the scanner enforces.
 - Each finding also carries a CVSS 3.1 score. It is a representative score for that kind of finding, worked out from its severity, its category and how it was detected, and it always lands in the same band NVD uses for the severity. It is not a measurement of your site's exact configuration, so use it to sort, not to quote.
-- The scanner sorts findings into two kinds by what they are, and severity does not decide it. An exploitable finding is evidence the site can be attacked: an Open Redirect, credentials in a URL, a SQL injection. A hardening finding is a missing precaution: a missing Missing HSTS header can be High and is still hardening.
+- The scanner sorts findings into two kinds by what they are, and severity does not decide it. An exploitable finding is evidence the site can be attacked: a Confirmed Open Redirect via Location Header, credentials in a URL, a SQL injection. A hardening finding is a missing precaution: a Missing Content Security Policy (CSP) finding can be High and is still hardening.
 - Only exploitable findings can make a site Exploitable. A finding that matches neither list counts as exploitable when it is Critical and as hardening when it is High, and is left out of the verdict otherwise. Info findings never count towards it.
 - The verdict is the headline of a scan. It is read from the counts of exploitable and hardening findings against four bars. The bars are build-time constants, not admin settings: the scan page, the badge and the public lists all work the verdict out in the browser and on the server, and a bar that only one side knew would make them disagree.
 - Lists and badges print the word in the first column; the stored value is safe, caution or unsafe. A scan with no findings at all reads "Nothing found" on the scan page rather than a verdict, and a scan that did not finish says so instead of calling the host clean.
@@ -5676,7 +5677,7 @@ Route: /docs/results
 - A low figure with a named incomplete group is usually a slow target, and running the scan again often clears it. See Partial results .
 - Verify with AI re-reads a finding against live evidence and attaches a verdict (confirmed, possible false positive, or uncertain) with a reason. That is a suggestion shown on the finding. It does not change the severity, and it does not move the verdict, the danger score or the grade: the page the verifier reads was written by the site being scanned, so its opinion cannot be allowed to lower that site's own rating. Only a mark you give a finding yourself changes what counts. How to run it, and what it costs, is on AI features .
 - Marking a finding as a false positive on your own scan hides it from your views and exports, recomputes the score, grade and verdict without it, and counts against that check's accuracy. Confirmed and Not applicable change nothing about the score. The full table is on Triage and remediation .
-- A scan finds one high Open Redirect and four medium Missing HSTS-style hardening gaps. The redirect is exploitable, so a single one is enough for . Its full weight plus a fraction for each of the four gaps takes the score to the top of that band: , grade . Fix the redirect and the same scan becomes , score , grade , because what is left is hardening only.
+- A scan finds one high Confirmed Open Redirect via Location Header and four medium Missing Content Security Policy (CSP)-style hardening gaps. The redirect is exploitable, so a single one is enough for . Its full weight plus a fraction for each of the four gaps takes the score to the top of that band: , grade . Fix the redirect and the same scan becomes , score , grade , because what is left is hardening only.
 - Scoring is identical for every account and on a self-hosted instance. Plans change how much you can scan, not how a result is read.
 
 ## What VulnRadar checks
@@ -5694,21 +5695,21 @@ VulnRadar runs the same set of checks on every plan. Here is the set by category
 
 | Category | Id | What it covers | Checks |
 |---|---|---|---|
-| Headers | headers | CSP, HSTS, X-Frame-Options, referrer policy, permissions policy. | 128 |
+| Headers | headers | CSP, HSTS, X-Frame-Options, referrer policy, permissions policy. | 122 |
 | SSL | ssl | Certificate chain, signature algorithm, issuer, expiry date. | 14 |
 | TLS | tls | Protocol version, cipher suite, ALPN negotiation, OCSP stapling. | 24 |
-| Content | content | XSS sinks, reflected parameters, open redirects, mixed content. | 154 |
+| Content | content | XSS sinks, reflected parameters, open redirects, mixed content. | 153 |
 | Cookies | cookies | Secure, HttpOnly, SameSite, scope, __Host- and __Secure- prefixes. | 28 |
 | Config | configuration | Server banner, framework fingerprint, exposed debug endpoints. | 24 |
 | Info disclosure | information-disclosure | Source maps, .env files, .git exposure, stack traces in errors. | 55 |
 | DNS | dns | DNSSEC, CAA records, dangling CNAMEs, open zone transfers. | 29 |
 | Email | email | MX records, SMTP TLS, SPF alignment, spoofing surface area. | 35 |
 | API | api | CORS policy, rate-limit headers, GraphQL introspection, OpenAPI. | 64 |
-| Code | code | Inline JS patterns, vulnerable library versions, leaked tokens. | 107 |
+| Code | code | Inline JS patterns, vulnerable library versions, leaked tokens. | 106 |
 | Secrets | secrets-extended | AWS keys, Stripe, GitHub, OpenAI, generic high-entropy strings. | 62 |
 | AI code | vibe-code | Placeholder auth, disabled TLS verification, weak crypto: the gaps generated code ships with. | 36 |
-| Client-side | client-side | DOM XSS sinks, postMessage origin checks, unsafe-inline CSP, prototype pollution. | 26 |
-| Supply chain | supply-chain | Exposed lock files, dependency manifests, build artifacts, source maps. | 49 |
+| Client-side | client-side | DOM XSS sinks, postMessage origin checks, unsafe-inline CSP, prototype pollution. | 25 |
+| Supply chain | supply-chain | Exposed lock files, dependency manifests, build artifacts, source maps. | 48 |
 | Host validation | host-validation | Open redirects, SSRF through the Host header, subdomain takeover markers. | 13 |
 | Reputation | reputation | Google Web Risk lookup for known malware, phishing, and unwanted-software listings. | 3 |
 | Active probing | active-probes | Opt-in only: submits real values through discovered forms and flags XSS, SQL and template injection, open redirects and CORS from the response itself. No blind or time-based detection. | 5 |

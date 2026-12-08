@@ -397,7 +397,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [GitMerge] **[SELFHOST]** **Our Own Testing Catches More Before a Release Ships**
   Several gaps in our own automated testing were closed. The tests were running against a different database version than the one the self-hosting setup actually uses; they now match. The browser extension gained the same check the main app has that catches a dependency file accidentally broken by being regenerated on Windows, which could otherwise break builds. New checks also make sure related facts that are recorded in more than one place, such as the app's version number, its pricing plan limits, and which payment events it listens for, stay consistent with each other.
 - [Trash2] **[REMOVED]** **Checks That Could Never Report Anything Are Gone**
-  Fifty checks had already been switched off in earlier releases for good reasons: duplicates, tests for things browsers no longer use, or a key meant to be public. Three more were listed but never built. All still counted toward our advertised total number of checks and had their own page in our checks catalogue, despite reporting nothing. They are now removed, and the advertised total stops counting them: with the new checks added elsewhere in this release, it stands at 855+, the number a scan actually runs. A further 111 pieces of detection code that could never run at all were also deleted, and this is now tested automatically so it cannot happen again.
+  Fifty checks had already been switched off in earlier releases for good reasons: duplicates, tests for things browsers no longer use, or a key meant to be public. Three more were listed but never built. All still counted toward our advertised total number of checks and had their own page in our checks catalogue, despite reporting nothing. They are now removed, and the advertised total stops counting them: with the new checks added elsewhere in this release, it stands at 845+, the number a scan actually runs. A further 111 pieces of detection code that could never run at all were also deleted, and this is now tested automatically so it cannot happen again.
 - [Trash2] **[REMOVED]** **Removed Code That Nothing Used**
   About 260 lines of unused code were removed after checking that nothing in the app, its scripts, background workers or tests actually used them. This included a second, weaker copy of an internal helper function that was easy to accidentally use by mistake instead of the real one, and a helper that had been marked for removal five months earlier but still had a few callers, which now use the proper replacement instead. This is internal cleanup with no visible effect on how the product works.
 - [ShieldAlert] **[CHANGED]** **Engine Version 3.5.0**
@@ -885,7 +885,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [CheckCheck] **[ENGINE]** **Fewer Findings for Correct or Irrelevant Headers**
   A CSP that only sets frame-ancestors no longer gets frame-src and object-src findings, document-only headers are no longer demanded of JSON responses, the standard Pragma and Expires no-cache idioms are left alone, login pages are no longer told to add no-store, and duplicate CSP and clickjacking findings now merge into one.
 - [Package] **[ENGINE]** **SRI Findings Know Whose File It Is**
-  The page and third-party Subresource Integrity checks now compare a resource with the page. A site's own assets, its own subdomains and vendors that change their files on purpose (Tag Manager, Maps, reCAPTCHA, Google Fonts) are no longer reported by them. A third-party stylesheet with no integrity attribute is now one finding instead of two.
+  The page Subresource Integrity checks now compare a resource with the page. A site's own assets, its own subdomains and vendors that change their files on purpose (Tag Manager, Maps, reCAPTCHA, Google Fonts) are no longer reported by them. A third-party stylesheet with no integrity attribute is now one finding instead of two.
 - [Package] **[ENGINE]** **Medium SRI Finding Means a Hash Would Hold**
   The medium SRI findings now fire only for a library loaded from a public CDN at an exact version. A host with cdn in its name no longer counts, and other third-party scripts are reported at low.
 - [FileSearch] **[IMPROVED]** **SRI Evidence Names the URLs**
@@ -1091,7 +1091,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Globe] **[FIXED]** **Page Reputation Finds Scans Stored With a Query String**
   The browser extension's page check now finds a public scan of the exact page even when that scan was stored with a query string or a different trailing slash, and it never returns the stored query string. Reputation lookups have their own higher rate limit, and a malformed host no longer counts against it.
 - [Key] **[API]** **Identity Check Reports the Key and Its Quota**
-  GET /auth/me with an API key now also says which key was used, with its name and scopes, and where you stand on today's scans and the key's request budget. Figures can lag by up to 30 seconds. It is limited to 60 checks a minute per key and answers 429 with Retry-After past that. Reputation answers add the scan's public id, POST /scan/verify accepts scanId, POST /scan/discover accepts progressToken, and every rate-limited answer on these routes carries Retry-After. All additive on v3.
+  GET /auth/me with an API key now also says which key was used, with its name and scopes, and, when the figures can be read, where you stand on today's scans and the key's request budget. Figures can lag by up to 30 seconds. It is limited to 60 checks a minute per key and answers 429 with Retry-After past that. Reputation answers add the scan's public id, POST /scan/verify accepts scanId, POST /scan/discover accepts progressToken, and every rate-limited answer on these routes carries Retry-After. All additive on v3.
 - [Bot] **[FIXED]** **AI Switch and Live Plan Limits Respected**
   Repository scans no longer send source code to the AI when AI is switched off in your settings, and the result says so. Paid plans still get the secret scan, and the free plan is told why the scan cannot run. The Developer tab's API key limit and the billing tab's scans per day now show the limits your plan actually has, including admin changes, gifts and staff access, and an unlimited plan reads Unlimited scans.
 - [Activity] **[API]** **Records Which API Version Each Key Calls**
@@ -1128,8 +1128,6 @@ The largest release since 3.0, and a pass over the whole product rather than one
   The Rails check now needs the real _app_session key shape, so Laravel and CodeIgniter session cookies are no longer called Rails. The Laravel check no longer claims ci_session and reads the Secure flag from the cookie attributes instead of any text on the line.
 - [Code] **[ENGINE]** **JavaScript Cookie Write Checks Read the Cookie Name**
   The document.cookie checks now look at the name being written instead of any word in the value, so a variable called token no longer counts. They ignore Set-Cookie headers, which the per-cookie checks already cover, and only flag session-like cookies.
-- [Package] **[ENGINE]** **Legacy SRI Checks Stop Flagging Your Own Files**
-  The legacy missing-integrity checks for scripts and stylesheets now ignore assets served from your own site (including www, subdomains and written-out default ports) and mutable vendor scripts, and name the exact URLs that lack a hash.
 - [Link2] **[ENGINE]** **Reverse Tabnabbing Check Only Reports Real Risk**
   A plain target=_blank link is no longer reported, since every current browser already blocks window.opener for it. The remaining check fires only for rel=opener or named targets pointing at another site, and the older duplicate check no longer reports.
 - [KeyRound] **[FIXED]** **Login Autocomplete Accepts Email and WebAuthn**
@@ -1717,7 +1715,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Eye] **[ADMIN]** **Audit Entry Drawer**
   Clicking an audit row opens a side panel (a bottom sheet on a phone) with the time in local and UTC, who acted, what it acted on, the IP and the request id with a link to that request's error logs, a before and after for settings changes, and the raw metadata. Previous and Next step through the page, and Copy link gives an address that reopens the entry while it is on the log's first page.
 - [RefreshCw] **[ADMIN]** **Audit Log Failure and Account History**
-  A failed audit load shows an error with a retry instead of an empty log. Account history on a user now lists system, billing and account events as well as staff actions, and links to the audit log filtered to actions on that account.
+  A failed audit load shows an error with a retry instead of an empty log. Account history on a user now lists system, billing and account events as well as staff actions, and links to the audit log filtered to everything involving that account.
 - [ServerCrash] **[FIXED]** **Audit Page No Longer Crashes on Rows With No Staff Member**
   An audit entry written by the system, or whose staff account was later deleted, no longer takes the whole admin panel to its error page.
 - [Database] **[ADMIN]** **Revenue Ledger Records Every Money Event**
@@ -1828,6 +1826,64 @@ The largest release since 3.0, and a pass over the whole product rather than one
   The settings tables on the configuration page have a filter box that searches by key, label and help text, and each settings group is collapsible with its own link in the contents. The self-hosting checklist that lived on that page is gone: the hardening checklist is on Going to production.
 - [BookOpen] **[IMPROVED]** **Guides Rewritten: Reports, GitHub, AI, Extension, Account and Billing**
   These six guides now open with the steps in the app and show plan limits and credit names straight from the product so they cannot go stale. The account page is now called Account and sign-in and starts with verifying your email, changing your password and resetting a forgotten one, and its account deletion section warns that a team you own with other members must be transferred or deleted first.
+- [Code] **[API]** **Dashboard Calls the v4 API**
+  The dashboard's scan, status, crawl, discover, verify, demo scan, history and finding-type calls now use the v4 paths, so they keep working after the v3 Sunset. Internal per-id paths for keys, webhooks, domains, teams, notifications, ticket translation and shared reports are built in one place that encodes the id.
+- [ScanSearch] **[CHANGED]** **Dashboard Scans Run on API v4**
+  The dashboard now starts, follows, cancels and verifies scans through API v4 and reads its errors by code. A scan that fails to start, a daily limit, a blocked target and a failed login each get their own screen. This is a v4-only change to the dashboard's own requests.
+- [RefreshCw] **[FIXED]** **New and Fixed Pills on Scan Results**
+  The New and Fixed counts since your previous scan had stopped appearing on scans served by API v4. They show again.
+- [Bug] **[FIXED]** **GitHub Issues and Finding Feedback From the Dashboard**
+  Filing a GitHub issue and marking a finding as a false positive from a scan you just ran now use the scan's public id, so both work from the results page instead of being refused. The same applies to a false positive marked from History.
+- [Lock] **[IMPROVED]** **Session Expiry Message**
+  A request that fails because your session ended now says 'Your session expired. Sign in again.' instead of the bare word Unauthorized.
+- [Link2] **[CHANGED]** **History Opens Scans Through the v4 API**
+  The History page, compare, repo timelines and share lists now read the v4 scan format and address scans by their public id. Old bookmarks such as /history?scan=456 and /compare?a=456&b=789 still open: the numeric id is looked up for the signed-in owner or team member, and the address bar changes to the public id. Someone else's scan shows the same not-found message as a deleted one. This is a v4-only change to how the web app calls the API; v3 is unchanged.
+- [Share2] **[SECURITY]** **Share Links No Longer Expose the Numeric Scan Id**
+  The data behind a shared report used to include the scan's sequential database id. It now carries only the opaque public id, so a share link cannot be used to guess neighbouring scan numbers.
+- [Users] **[FIXED]** **Team Members See Read-Only History for Scans They Can Only Read**
+  Opening a teammate's scan from the team page no longer shows owner-only controls such as rename, delete and rescan, because ownership is now checked when the scan opens.
+- [Tag] **[ADMIN]** **Admin Tag Candidate Links Open the Scan Inspector**
+  The example scans listed under AI tag candidates in the admin engine feedback panel now open the staff scan inspector instead of a raw API response.
+- [FileText] **[API]** **API v4 OpenAPI Document**
+  /api/v4/openapi.json now describes the v4 contract itself: string scan ids, camelCase bodies, 202 on scan creation, the error envelope with its codes, rate-limit and Retry-After headers, and every operation's key scope. It is versioned by the contract revision, 4.0.0, and lists the two health URLs that stay outside /api/v4. v4 only; the v3 document is frozen and unchanged.
+- [Key] **[FIXED]** **Identity Check Survives a Slow Quota Read**
+  GET /auth/me with an API key now answers with the account and the key, leaving out the quota, when the quota figures cannot be read, instead of failing with a server error. The browser extension and the CLI run this check first, so a working key no longer looks broken. Applies to v3 and v4.
+- [KeyRound] **[API]** **A Failed Login Is Reported as AUTH_FAILED**
+  An authenticated scan or an authenticated crawl whose login fails now names the AUTH_FAILED code, as crawl discovery already did, instead of the generic INVALID_REQUEST in v4. v3 answers gain the same statusCode field and are otherwise unchanged.
+- [GitMerge] **[API]** **Scan Gate Action Reads API v4**
+  The GitHub Action now defaults to the v4 API and understands both v4 and v3 replies, so a self-hosted server on either version works. It tells the server which release is calling and warns in the log when the API version it calls is deprecated.
+- [GitMerge] **[API]** **GitLab Template Tolerates v4**
+  The GitLab CI template reads both v4 and v3 scan replies, identifies itself to the server and logs a line when the API version is deprecated. Its default base stays on v3 for now, since each instance serves the template that matches its own version.
+- [FileSearch] **[FIXED]** **SARIF Report Matches the Gate**
+  When the Action counts findings you marked as false positives, the SARIF report it downloads now includes them too, so the Security tab no longer shows fewer findings than the gate judged.
+- [BookOpen] **[CLI]** **CLI Page Matches CLI 0.3.0**
+  The CLI documentation shows a v4 scan id in its example, names the right scan endpoint and explains how to point the CLI at a self-hosted server older than 4.0.
+- [Trash2] **[REMOVED]** **Duplicate Checks Retired Into the Ones That Cover Them**
+  Ten older checks that restated findings other checks already report no longer run, and each one's page now redirects to the check that covers it: code-clickjack-x-frame-options to clickjack-missing, mixed-content to page-mixed-content-active, image-protocol-relative to page-mixed-content-passive, cors-reflected-origin-no-vary to vary-origin-missing-cors, target-blank-no-noopener to page-anchor-target-blank-no-noopener, open-redirect to page-open-redirect-param-shape, sri-missing, third-party-script-no-sri and supply-chain-sri-external-script to page-script-missing-sri, and sri-stylesheet-missing to page-stylesheet-missing-sri. Old scans that carry these ids still show their stored text.
+- [Package] **[CHANGED]** **One Subresource Integrity Finding for Scripts**
+  A script loaded from a library CDN at an exact version without an integrity hash is now reported at medium, any other third-party script at low, and the finding names the script URLs (three, then a count of the rest). Stylesheets have their own finding, so one gap is one finding.
+- [ShieldAlert] **[FIXED]** **Passive Mixed Content No Longer Reported as High**
+  Images and media loaded over HTTP on an HTTPS page are no longer rated high by the old regex check. The page checks read real tags, so a URL that only appears inside a script string or a protocol-relative image on an HTTPS page does not count.
+- [Gauge] **[ENGINE]** **Login Rate Limit Hint Demoted**
+  The check that looks for a login handler in a page's own script with no rate limiting mentioned is now low severity, reads only the site's own script (not vendor bundles or prose), and defers to the response-based rate limiting finding when both appear.
+- [ShieldCheck] **[ENGINE]** **Safety Rating No Longer Depends on Finding Titles**
+  The safe, caution and unsafe rating and the danger score now classify each finding by its check, not by matching words in its title. Three high-severity findings about JavaScript libraries with known vulnerabilities used to rate Safe with a danger score of 0 because the title happened to contain the words Outdated JavaScript. They now rate Unsafe, and a critical document.write injection no longer hides behind its title either. A check that is not classified counts by its severity in the danger score as it already did in the rating, so some existing ratings and danger scores will change.
+- [Package] **[ENGINE]** **More Client-Side Libraries Checked for Known Vulnerabilities**
+  The scanner now recognises AngularJS, CKEditor 4, Select2, DataTables, Swiper, Chart.js, Highcharts, the Socket.IO client, Video.js and Quill from their script URLs, so an outdated copy of any of them is looked up against published advisories. Add-on packages, wrappers and other major versions with similar names are not mistaken for them.
+- [Package] **[FIXED]** **Wrapper Packages No Longer Read as React, Vue or GSAP**
+  A script such as swiper-react or a Vue-named add-on is no longer reported as React or Vue at the add-on's version number.
+- [Filter] **[ADMIN]** **Audit Log Filters and Shareable Views**
+  The audit log can be filtered by who acted, area, severity, event, person, request id, IP and date range, with removable filter chips. The filters live in the address bar, so a filtered view can be shared as a link. On a phone there is one search field and a Filters button that opens a sheet with an Apply button.
+- [FileDown] **[IMPROVED]** **Audit Log Export Follows the Filters**
+  The Export menu offers CSV and JSON of the rows matching the current filters, with the row count, and a separate choice for the whole log.
+- [CreditCard] **[ADMIN]** **Plan Edits on Paying Accounts Are Refused**
+  Staff can no longer change the plan of an account that Stripe is billing. The admin panel disables the plan picker for these accounts and explains why. The internal admin API answers with a conflict that points to changing the plan in Stripe, cancelling first, or gifting a plan instead. Accounts with no live subscription can still be edited as before.
+- [Users] **[ADMIN]** **Billing Filter and Status Chips in Users**
+  The Users list can be filtered by billing state: paying through Stripe, past due, leaving at the end of the period, or on a paid plan that nothing is billing. Past-due and leaving accounts get a small chip next to their plan.
+- [CreditCard] **[ADMIN]** **Billing Card on Each Account**
+  Staff who can see the Revenue page now get a Billing card on each account. It shows the subscription status, the amount billed per interval, the renewal or end date, a link to the customer in Stripe, any failed renewal under the two-strike rule, and the last five payments.
+- [Bot] **[IMPROVED]** **Check Knowledge Removed From the Chat Index**
+  The assistant now looks checks up through its check search and lookup tools instead of a roughly 1 MB generated markdown copy, so the knowledge index is smaller. Asking for a check by its full id now finds it even when the id is very long, where the search used to fall back to a list sorted by severity.
 
 ---
 
@@ -4136,6 +4192,6 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 ## Quick reference
 
 - **Total releases:** 73
-- **Total changes documented:** 1760
+- **Total changes documented:** 1788
 - **Latest:** v4.0.0 (Unreleased) - The Things That Were Written Down Twice
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release

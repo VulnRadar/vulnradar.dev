@@ -20,7 +20,7 @@ Route: /
 Access: public, no account needed
 Page title: VulnRadar: Open-Source Website Security Scanner
 
-Paste a URL and get 855+ security checks back, from headers, CSP, TLS and cookies to exposed .env files and leaked API keys, each with evidence and a fix.
+Paste a URL and get 845+ security checks back, from headers, CSP, TLS and cookies to exposed .env files and leaked API keys, each with evidence and a fix.
 
 ### Open-Source Scanner Alternatives Compared
 Route: /alternatives
@@ -99,7 +99,7 @@ Access: public, no account needed
 Page title: Every Web Vulnerability Check, With Fixes
 Heading on the page: Every check VulnRadar runs
 
-The 855+ checks a scan runs, grouped into 18 categories. Not a marketing number: most have a real page here that tells you what the check catches, why it matters, and how to fix it with code you can paste. The rest report under their own ids and do not have a page yet.
+The 845+ checks a scan runs, grouped into 18 categories. Not a marketing number: most have a real page here that tells you what the check catches, why it matters, and how to fix it with code you can paste. The rest report under their own ids and do not have a page yet.
 
 ### Compare scans
 Route: /compare
@@ -176,7 +176,7 @@ Route: /landing
 Access: public, no account needed
 Page title: VulnRadar: Open-Source Website Security Scanner
 
-Paste a URL and get 855+ security checks back, from headers, CSP, TLS and cookies to exposed .env files and leaked API keys, each with evidence and a fix.
+Paste a URL and get 845+ security checks back, from headers, CSP, TLS and cookies to exposed .env files and leaked API keys, each with evidence and a fix.
 
 ### Pricing
 Route: /pricing

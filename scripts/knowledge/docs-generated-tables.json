@@ -1221,7 +1221,7 @@
           "Headers",
           "headers",
           "CSP, HSTS, X-Frame-Options, referrer policy, permissions policy.",
-          "128"
+          "122"
         ],
         [
           "SSL",
@@ -1239,7 +1239,7 @@
           "Content",
           "content",
           "XSS sinks, reflected parameters, open redirects, mixed content.",
-          "154"
+          "153"
         ],
         [
           "Cookies",
@@ -1281,7 +1281,7 @@
           "Code",
           "code",
           "Inline JS patterns, vulnerable library versions, leaked tokens.",
-          "107"
+          "106"
         ],
         [
           "Secrets",
@@ -1299,13 +1299,13 @@
           "Client-side",
           "client-side",
           "DOM XSS sinks, postMessage origin checks, unsafe-inline CSP, prototype pollution.",
-          "26"
+          "25"
         ],
         [
           "Supply chain",
           "supply-chain",
           "Exposed lock files, dependency manifests, build artifacts, source maps.",
-          "49"
+          "48"
         ],
         [
           "Host validation",
