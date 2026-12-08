@@ -1,6 +1,9 @@
 import type { ScanTag } from "@/components/history/history-types";
 import type { CrawlInfo } from "@/components/scanner/crawl-pages-info";
-import { hasUnreadPages } from "@/components/scanner/crawl-pages-utils";
+import {
+  crawlInfoFromV4,
+  hasUnreadPages,
+} from "@/components/scanner/crawl-pages-utils";
 import type { V4Scan } from "@/lib/api/v4/public-types";
 import {
   mapHistoryDetailResponse,
@@ -17,27 +20,10 @@ export interface HistoryDetail {
   tags: ScanTag[];
 }
 
-/**
- * The crawl panel's own shape from a v4 crawl. v4 spells a page's count
- * findingsCount; CrawlInfo (shared with the dashboard and the shared page,
- * which read the stored shape) spells it findings_count. The mapping stays at
- * this boundary so the panel keeps one row shape.
- */
+/** The crawl panel for a v4 crawl, or nothing when the crawl has nothing to show. */
 function crawlInfoOf(crawl: V4Scan["crawl"]): CrawlInfo | null {
   if (!crawl) return null;
-  const info: CrawlInfo = {
-    pagesDiscovered: crawl.pagesDiscovered,
-    pagesScanned: crawl.pagesScanned,
-    pagesSkipped: crawl.pagesSkipped,
-    pagesUnreachable: crawl.pagesUnreachable,
-    pages: (crawl.pages ?? []).map((page) => ({
-      url: page.url,
-      findings: page.findings,
-      findings_count: page.findingsCount ?? 0,
-      summary: (page.summary ?? {}) as Record<string, number>,
-      duration: page.duration,
-    })),
-  };
+  const info = crawlInfoFromV4(crawl);
   // A crawl that read no page at all still has something to say when it can
   // name the pages it could not read.
   return info.pages.length > 0 || hasUnreadPages(info) ? info : null;
