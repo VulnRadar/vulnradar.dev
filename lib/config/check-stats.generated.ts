@@ -22,7 +22,7 @@ export const CHECK_CATEGORY_LAST_MODIFIED: Record<string, string> = {
   content: "2026-12-06",
   cookies: "2026-12-06",
   dns: "2026-11-11",
-  email: "2026-11-11",
+  email: "2026-12-07",
   headers: "2026-11-11",
   "host-validation": "2026-08-13",
   "information-disclosure": "2026-11-11",

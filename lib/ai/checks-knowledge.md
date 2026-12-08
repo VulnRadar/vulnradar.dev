@@ -22,9 +22,9 @@ in this file and quote the title, description, and fix steps.
 - **Categories:** 18 (active-probes, api, client-side, code, configuration, content, cookies, dns, email, headers, host-validation, information-disclosure, reputation, secrets-extended, ssl, supply-chain, tls, vibe-code)
 - **By severity:**
   - medium: 209
-  - low: 199
+  - low: 198
   - high: 189
-  - info: 105
+  - info: 106
   - critical: 100
 - **By type:**
   - body-pattern: 466
@@ -13161,7 +13161,7 @@ default._domainkey.example.com. IN TXT "v=DKIM1; k=rsa; p=MIIBIjANBgkqhkiG9w0BAQ
 dig +short TXT default._domainkey.example.com
 ```
 
-### `email-dkim-revoked-key` [email / low / network-probe]
+### `email-dkim-revoked-key` [email / info / network-probe]
 **DKIM selector published with an empty (revoked) key**
 
 A DKIM selector record has an empty p= tag, which RFC 6376 defines as a revoked key. Every signature made with that selector therefore fails verification.

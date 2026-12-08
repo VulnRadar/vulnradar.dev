@@ -33,7 +33,7 @@ Paste a URL, get a ranked list of what is wrong with it and how to fix each one.
 - The 18 categories are . Pass scanners on a scan request to run a subset.
 - The port sweep is separate and opt-in behind the single portScan boolean. It opens a bounded TCP socket against each of curated well-known ports, reads whatever greeting comes back, and reports reachability and version disclosure per service. It does not depend on the URL scheme: SSH on port 22 is probed the same way whether you asked for an https:// target or not.
 - Beyond the check catalogue, every scan also fingerprints the software the host runs (server, framework, CDN, analytics, and client-side libraries) and correlates any version it can read against known CVEs through OSV.dev and the NVD, enriched with CISA KEV and FIRST.org EPSS. A vulnerable version raises one aggregated finding that lists its CVE IDs.
-- The full catalogue is served, unauthenticated, from GET /api/v3/finding-types. Use it if you are building an SDK and want every id ahead of time. See Developer documentation for the payload shape.
+- The full catalogue is served, unauthenticated, from GET . Use it if you are building an SDK and want every id ahead of time. See Developer documentation for the payload shape.
 - When VulnRadar crawls a site for a multi-page scan, its crawler identifies itself as VulnRadar and reads /robots.txt before discovering pages. To keep specific paths out of a VulnRadar scan, add a group that names VulnRadar with Disallow rules:
 - Only a group that names VulnRadar specifically is honored. A blanket User-agent: * rule does not fence the scanner out, so a site's general bot policy never quietly narrows a security scan you asked for. Rules are matched as standard robots.txt path prefixes.
 - This affects page discovery only. Search engines follow their own * rules, so anything you disallow for VulnRadar stays fully indexable for them. And a URL you enter directly is always scanned, robots.txt or not: the rule shapes what the crawler wanders into, not what you deliberately point it at.
@@ -344,7 +344,7 @@ Point a URL at a schedule and VulnRadar re-scans it on its own: hourly, every 6 
 
 ### Notes
 - A scheduled scan is a stored URL plus a cadence. A background worker wakes up on a short interval, finds the schedules that are due, and runs each one through the exact same scan path a manual scan takes. The result is a normal entry in your scan history, tagged with a scheduled source, so everything that reads a scan (the history view, reports, the diff against the previous run) works on it unchanged.
-- The point is regression detection you do not have to remember. Set a production URL to re-scan daily and you get told when a new critical or high finding appears, when a header you fixed comes back, or when the target starts failing safety checks, all without opening the app. Manage schedules in the app under /profile in the Developer tab, or over the https://vulnradar.dev/api/v3/schedules endpoints below.
+- The point is regression detection you do not have to remember. Set a production URL to re-scan daily and you get told when a new critical or high finding appears, when a header you fixed comes back, or when the target starts failing safety checks, all without opening the app. Manage schedules in the app under /profile in the Developer tab.
 - The worker is an in-process poller, the same pattern as the periodic database cleanup job. It only runs in a persistent Node or Docker deployment. A serverless target has no process to poll, so schedules will sit due and never fire there. The feature can also be turned off entirely per deployment with FEATURE_SCHEDULED_SCANS, in which case POST /schedules returns 403.
 - In the app, open /profile, go to the Developer tab, and pick Scheduled Scans. Paste a URL, choose a frequency, and set the time of day (and day of week or month, when the frequency needs one). The pickers are in your local time; the browser converts them to UTC once before sending.
 - Prefer the API? The same create call is one POST, documented under The schedules API below. It is session-authenticated, so it runs with your logged-in session cookie, not a Bearer key.
@@ -360,10 +360,9 @@ Point a URL at a schedule and VulnRadar re-scans it on its own: hourly, every 6 
 - The worker re-runs the SSRF safe-target check before every scan, not just at creation. If a target that was public when you created the schedule later resolves to a private or blocked address (DNS rebinding, an infra change), the worker sets the schedule to active = false and emails you why. That is deliberate: unlike a transient network blip, this condition describes the target itself and will not clear on its own. Point the URL back at a public host and re-enable it with PATCH.
 - A run that throws for a transient reason (a database hiccup, the scan engine erroring) is logged and rescheduled at the normal cadence. Only a failed safety check disables a schedule.
 - A schedule can be assigned to a team so a co-member can manage it and the team's webhooks fire for its runs. Assign or clear the team with the teamId field on PATCH (pass null to unshare). Only the owner can change the team, but pausing and resuming is open to any team member whose role grants scan management. GET /schedules returns your own schedules plus every schedule on a team you belong to. Each row on the Scheduled Scans page carries the same picker, so you do not have to send the PATCH yourself.
-- Four methods on one path, all under https://vulnradar.dev/api/v3. Every one is session-authenticated: a logged-in session cookie, not a Bearer API key. Request bodies use camelCase ( preferredHourUtc); the rows you get back use the stored snake_case column names.
 - Nothing in the create call runs a scan. A background worker does, on a poll, and it is built to stay safe under a backlog or a crash rather than to fire on the exact second.
 - The poll interval, the number of rows claimed per tick, and the batch concurrency are all admin settings, so an operator can dial the worker up or down for their deployment without a code change.
-- A schedule repeats one URL over time. A bulk scan is the other axis: many URLs, once. Paste a list into the scan form, or POST /api/v3/scan/bulk with an array. Either way you get a scan id per URL back immediately and the batch drains in the background, so you can close the tab and read the results from your history later.
+- A schedule repeats one URL over time. A bulk scan is the other axis: many URLs, once. Paste a list into the scan form, or POST with an array. Either way you get a scan id per URL back immediately and the batch drains in the background, so you can close the tab and read the results from your history later.
 - The cap per batch is a plan limit, listed alongside the others on the Plans and Billing page. Going over it is refused outright rather than silently truncated, so you always know which URLs were accepted. How often you may submit a batch is capped separately, per account, on the Rate Limits page.
 - The two compose: bulk-scan a list once to find out which of your sites need attention, then put a schedule on the handful that matter. A schedule per site is far cheaper on quota than re-submitting a large batch every day.
 
@@ -388,15 +387,6 @@ A scan tells you what is wrong. This is what happens next: you triage each findi
 > Status is always applied. Assignee and due date are applied only when you actually set them in the dialog, so a bulk "mark fixed" does not wipe assignees or dates you set on individual findings. The per-finding note is never touched by a bulk action. Setting the bulk status to Open clears each selected row, exactly like the single-finding control.
 
 ### Tables
-**Table: Remediation endpoints under /api/v3**
-
-| Method | Endpoint | What it does |
-|---|---|---|
-| POST | /scan/remediation | Set or update one finding's status, note, assignee, and due date. status "open" clears the row. |
-| GET | /scan/remediation | List your remediation rows, optionally filtered by ?url= and/or ?findingId=. Up to 500, newest first. |
-| DELETE | /scan/remediation | Clear one finding's remediation (back to Open). Requires ?url= and ?findingId=. |
-| POST | /scan/remediation/bulk | Apply one status, plus an optional assignee and due date, to up to 200 findings at once. |
-
 **Table: The three verdicts and what each one changes**
 
 | Verdict | Your views and exports | Scan score | Regression alerts | Global accuracy |
@@ -418,7 +408,7 @@ A scan tells you what is wrong. This is what happens next: you triage each findi
 ### Notes
 - After a scan, the useful question is what you decided about each finding, and whether that decision is still there on the next scan. That is remediation tracking. It is private to you: it is per-user and never appears on a shared or public view of a scan.
 - Remediation tracking is separate from the accuracy feedback on a finding (confirmed, false positive, not applicable). That feedback tunes the global detection confidence model; remediation records what you have done about the finding and nothing else. The two controls sit next to each other on an open finding but never touch the same data. What each verdict changes is under False positives .
-- The HTTP endpoints below live under https://vulnradar.dev/api/v3/, the same base as the rest of the app. Asking us for help is on Getting help .
+- Asking us for help is on Getting help .
 - Open any finding on your own scan and you get a Your remediation tracking control: a status, and once the status leaves Open, a note, an assignee, and a due date. It is stored per finding, per user, and it is remembered the next time you scan the same target.
 - Five states, in the order they appear in the control. Open is the default and is never stored as a row; the other four persist.
 - Once a finding is anything other than Open, the control offers Add details, or Edit details once something is saved. It opens a dialog with three optional fields:
@@ -427,7 +417,6 @@ A scan tells you what is wrong. This is what happens next: you triage each findi
 - So a finding you marked fixed on Monday still reads fixed when you rescan the same host on Friday, even though that is a brand new scan row. The status is attached only on the owner's own result-load paths (scan status and history); the public /shared/[token] and /host/[hostname] views never read it, so your private tracking never leaks onto a link you share. If the underlying table has not been migrated yet, the read fails soft to an empty map and the result page still loads.
 - Setting one finding at a time is fine for a couple of them, but a fresh scan can surface dozens. The findings list on your own scan has an opt-in Select mode: the list stays clean (no checkboxes) until you turn it on, and only then do row checkboxes and a sticky bulk bar appear. The bar holds the count, Set status and Cancel. Set status opens a dialog: pick a status, optionally an assignee and a due date, and apply it to everything you selected, up to 200 findings per request.
 - Status is always applied. Assignee and due date are applied only when you actually set them in the dialog, so a bulk "mark fixed" does not wipe assignees or dates you set on individual findings. The per-finding note is never touched by a bulk action. Setting the bulk status to Open clears each selected row, exactly like the single-finding control.
-- One route handles the single-finding lifecycle, plus a bulk variant. All of it is session-gated and owner-scoped: there is no way to read or write another user's remediation state.
 - An open finding on your own scan offers three verdicts about whether the scanner got it right. Read what the check actually looks for first: every check has a page in the check catalogue .
 - Accepted risk and Won't fix are different in kind: they are remediation statuses, and they say the finding is real and you have decided not to act on it. The finding stays in your views, your exports and your score, the check's accuracy figure is not touched, and it only becomes a SARIF suppression if you ask for one with applyTriage=true. Use false positive when the scanner was wrong, not when the fix is not worth doing.
 - Only a verdict you give yourself does any of this. When AI verification doubts a finding, the buttons stay unpressed with a line saying what it suggested, and the finding stays visible, still counts in the score and still fails the CI gate until you mark it.
@@ -444,7 +433,7 @@ remediation key = (user_id, finding_id, finding_url)
 ```
 
 ```json
-// POST /api/v3/scan/remediation/bulk
+// POST <value>
 {
   "items": [
     { "findingId": "hsts-missing--9f2c1a", "findingUrl": "https://example.com" },
@@ -498,25 +487,24 @@ A team lets several VulnRadar accounts share scan reports and the resources atta
 ### Notes
 - A team is a group of accounts that can see each other's scans once those scans are shared into the team. Exactly one account is the owner (set at creation, never handed out by invite), and every other member joins through an emailed or in-app invitation. Membership attaches to an account, not an email address alone, so accepting an invite requires being signed in as the account the invite was sent to.
 - The whole feature is gated behind the FEATURE_TEAMS flag. When it is off, the create endpoint returns 403 and no team routes do anything useful.
-- POST /api/v3/teams with a name (2 to MAX_TEAM_NAME_LENGTH, 255 by default). The creator is inserted as the sole owner in the same transaction, and a URL slug is generated from the name plus a short timestamp suffix.
+- POST with a name (2 to MAX_TEAM_NAME_LENGTH, 255 by default). The creator is inserted as the sole owner in the same transaction, and a URL slug is generated from the name plus a short timestamp suffix.
 - Two independent caps apply, and both are read from the owner's plan, not the plan of whoever is doing the inviting: how many teams an account may own, and how many seats a team may hold. A seat is one member plus one pending, unexpired invite, so outstanding invites count against the cap until they are accepted, declined, or expire.
 - There are 6 team roles. They are built from four underlying capabilities: manage_team (rename the team), manage_members (invite, remove, change roles), manage_scans (create and edit team-scoped scans), and view_reports (read shared reports), plus the owner-only delete_team. Every role holds view_reports.
 - Manager and operator are deliberate opposites: a manager handles people and settings but does not run scans, while an operator runs scans and adjusts settings but does not handle onboarding. That is why the roles are not a single ladder.
 - Because the roles are a partial order rather than a strict ranking, a caller may only invite, promote, demote, or remove someone at a role whose permission set is a subset of the caller's own (the canAssignTeamRole check). Without it, a manager (who has manage_members but not manage_scans) could promote someone to admin and hand out a capability the manager itself lacks, or evict a higher-privileged admin. The owner holds every permission, so the owner can act on any role; the owner's own role can never be changed or removed through the member routes.
-- POST /api/v3/teams/members with { teamId, email, role } sends an invite. role defaults to viewer and may be any role except owner. The caller needs manage_members, the role ceiling applies, and the request is rate-limited per user to stop invite spam from a compromised account.
-- Both accept paths go through POST /api/v3/teams/accept-invite and both require a signed-in session:
-- Either way, the accept enforces that the signed-in account's email matches the invite's email (a 403 otherwise, so a guessed inviteId is useless), that the invite has not expired (400), and that you are not already a member (400). List your own pending invites with GET /api/v3/teams/invitations, and decline one with DELETE /api/v3/teams/invitations (scoped to your own email).
-- A scan is personal by default: it belongs to no team and only its owner can see it, even between teammates. To share it, the owner sends PATCH /api/v3/history/{id} with teamIds, an array that REPLACES the scan's current set, so one scan can be shared with several teams at once. The older teamId is still accepted and means the same as a one-element array, or a zero-element one when it is null. Only the scan's own owner may change that set, and only to teams where they hold manage_scans.
+- POST with { teamId, email, role } sends an invite. role defaults to viewer and may be any role except owner. The caller needs manage_members, the role ceiling applies, and the request is rate-limited per user to stop invite spam from a compromised account.
+- Both accept paths go through POST and both require a signed-in session:
+- Either way, the accept enforces that the signed-in account's email matches the invite's email (a 403 otherwise, so a guessed inviteId is useless), that the invite has not expired (400), and that you are not already a member (400). List your own pending invites with GET , and decline one with DELETE (scoped to your own email).
+- A scan is personal by default: it belongs to no team and only its owner can see it, even between teammates. To share it, the owner sends PATCH with teamIds, an array that REPLACES the scan's current set, so one scan can be shared with several teams at once. The older teamId is still accepted and means the same as a one-element array, or a zero-element one when it is null. Only the scan's own owner may change that set, and only to teams where they hold manage_scans.
 - Once a scan is shared with a team, access to it through that team follows one shared rule ( getTeamResourceAccess):
-- GET /api/v3/teams/member-scans?teamId=&userId= returns a member's scans assigned to that team only (most recent 50), never their personal scans. Both the requester and the target must be members of the team. GET /api/v3/teams/teammates returns everyone you share any team with, deduped across your teams.
+- GET ?teamId=&userId= returns a member's scans assigned to that team only (most recent 50), never their personal scans. Both the requester and the target must be members of the team. GET returns everyone you share any team with, deduped across your teams.
 - The assignee field on a finding suggests your teammates' names as a convenience. It is a private label: remediation status, notes and assignees are visible only to you, and teammates are not notified.
 - A teammate reading a shared report can look up any finding on its own page in the check catalogue , which has the explanation and the fix steps.
-- Scans are not the only thing a team shares. Webhooks and verified domains can each carry a team_id too, and they use the same getTeamResourceAccess rule: a team-scoped webhook or domain is visible to every co-member and writable by those with manage_scans. The list endpoints for both (GET /api/v3/webhooks and GET /api/v3/domains) union your own rows with any row whose team you belong to, so shared and personal resources come back together. A teammate with read-only access sees a team-scoped webhook's host, never its full URL.
-- Every team route is session-authenticated. Bearer API keys are not accepted: you must be a logged-in user, the same rule the webhooks API uses.
+- Scans are not the only thing a team shares. Webhooks and verified domains can each carry a team_id too, and they use the same getTeamResourceAccess rule: a team-scoped webhook or domain is visible to every co-member and writable by those with manage_scans. The list endpoints for both ( GET and GET ) union your own rows with any row whose team you belong to, so shared and personal resources come back together. A teammate with read-only access sees a team-scoped webhook's host, never its full URL.
 
 ### Code examples
 ```json
-// POST /api/v3/teams
+// POST <value>
 { "name": "Platform Security" }
 
 // 200
@@ -891,6 +879,7 @@ A scan that failed, timed out, was refused, or came back with nothing. What each
 | Request | User-Agent |
 |---|---|
 | Page fetch of a URL, crawl, bulk or demo scan, and the checks after it: TLS, robots.txt, exposed files, CORS and methods | Mozilla/5.0 (compatible; VulnRadar/1.0; +https://vulnradar.dev) |
+| The live probe of AI finding verification, which re-fetches the page the scan graded | Mozilla/5.0 (compatible; VulnRadar/1.0; +https://vulnradar.dev) |
 | Crawl discovery | VulnRadar/1.0 (Crawler) |
 | Login of an authenticated scan | VulnRadar/1.0 (Security Scanner; Authenticated) |
 | Active probes | VulnRadar/1.0 (Security Scanner; Active Probe; +https://vulnradar.dev) |
@@ -1021,7 +1010,7 @@ Point VulnRadar at a repo you have connected instead of a live URL. It reads the
 - The GitHub scanner is a separate scanning mode from the live-URL scanner. Instead of fetching a website and inspecting its HTTP responses, it authenticates as your connected GitHub account, lists a repo's files, fetches the text ones, and reviews the source itself. Two passes run over that source: a deterministic secret scan that reuses the URL scanner's credential detectors verbatim, and an AI pass that reads whole files looking for injection, weak crypto, auth logic mistakes, and secrets the patterns missed.
 - Everything here requires a logged-in session. There is no Bearer-key path for GitHub scanning yet, unlike the URL scan API. Requests without a session return 401.
 - The whole flow lives on /repos: connect an account, curate a working set of repos, scan one, read the findings, and file an issue. The sections below map each step to the endpoint behind it.
-- POST /api/v3/scan/github runs the pipeline in order and stops at the first gate that fails. An empty repo, or one with no scannable files, is rejected before any AI token is spent. An oversized repo is not rejected: every file that fits the file caps below is pattern-scanned, the AI review covers as much as the per-run ceiling and your allowance admit, and the result says how much. The free plan is the one exception, when no file fits a single AI batch (see the planning step below).
+- POST runs the pipeline in order and stops at the first gate that fails. An empty repo, or one with no scannable files, is rejected before any AI token is spent. An oversized repo is not rejected: every file that fits the file caps below is pattern-scanned, the AI review covers as much as the per-run ceiling and your allowance admit, and the result says how much. The free plan is the one exception, when no file fits a single AI batch (see the planning step below).
 - Filtering happens on tree metadata alone, before any content is fetched, so it is cheap enough to run as a gate. Directory segments like node_modules, vendor, dist, build, .next, target, and venv are skipped, as are binary-looking extensions (images, fonts, archives, compiled artifacts) and, deliberately, .lock and .map files and the lockfiles package-lock.json, pnpm-lock.yaml and npm-shrinkwrap.json. A monorepo's packages/ directory is reviewed; a NuGet package restored into it, found by its .nupkg, is skipped like vendored code.
 - Anything not recognized as binary is fetched and only then size-checked, so an unusual-but-valid text extension is not silently dropped.
 - Three caps bound cost and abuse. They are runtime settings an admin can retune, shipped at:
@@ -1033,7 +1022,7 @@ Point VulnRadar at a repo you have connected instead of a live URL. It reads the
 - Whether the repo is public or private is threaded into the prompt: a hardcoded secret in a public repo is treated as already compromised and needing rotation now, while the same secret in a private repo is a real risk that is not yet publicly disclosed. Findings come back with category code, detection method AI code review, and the confidence the model reported for that specific finding, clamped to 0-100. Anything under 60 is dropped rather than shown, so what you see is 60 to 100 and it is real per-finding data worth sorting on. 60 is also what a finding scores when the model omits the field.
 - Only findings naming a file the scan actually sent are kept.
 - If no AI provider is resolved (the server has none configured and you have not connected your own key), the AI pass is skipped cleanly: the secret findings still return and the response reports aiReviewSkipped: true. AI calls resolve your own configured endpoint first and fall back to VulnRadar 's server endpoint.
-- In the app this is Grant repo access under Profile > Social. GET /api/v3/account/github/connect starts an OAuth flow for an already-logged-in user. There is no sign-in variant: this always connects an account to an existing session. GitHub OAuth Apps allow only one registered callback URL, so this reuses the same callback the identity sign-in flow uses and disambiguates with a signed state bound to your user id.
+- In the app this is Grant repo access under Profile > Social. GET starts an OAuth flow for an already-logged-in user. There is no sign-in variant: this always connects an account to an existing session. GitHub OAuth Apps allow only one registered callback URL, so this reuses the same callback the identity sign-in flow uses and disambiguates with a signed state bound to your user id.
 - The connect flow requests the repo scope (read and write to public and private repositories). Classic GitHub OAuth Apps have no scope that grants read-only access to private repository contents, and public_repo would silently exclude private repos from listing and scanning entirely. The scan itself only ever reads. The one write the token is used for is filing an issue, and only when you explicitly ask for it.
 - The access token is encrypted at rest with the same AES-256-GCM helper used for API keys and Discord tokens, stored in github_connections, and never returned by any endpoint. The status endpoint returns only your GitHub username, the granted scopes, timestamps, and your curated repo selection. Reconnecting rotates the token and re-records whatever scope GitHub actually granted. The server needs a GITHUB_CLIENT_ID configured, or connect returns 500.
 - The AI review pass costs real tokens, so it is metered per plan. The budget is measured in AI tokens, not a run count, because one large repo can burn as many tokens as hundreds of small ones. Usage resets on the same fixed 5-hour window as the rest of VulnRadar's AI features, and is tracked separately from AI chat and finding verification.
@@ -1043,9 +1032,8 @@ Point VulnRadar at a repo you have connected instead of a live URL. It reads the
 - To AI-review more of a large repo in one run, an admin raises GITHUB_REVIEW_MAX_TOKENS_PER_RUN in the admin panel's settings (the AI group), up to 2,000,000. It is a runtime setting, so the next scan uses it without a redeploy.
 - When billing is on, a one-time top-up at /github-credits adds to a purchased balance that never expires and is spent only after the window allowance runs out. Credits and the plan window are separate balances with separate ledgers. Tiers:
 - In the app, open a saved URL scan, choose File as GitHub issue from its actions menu, enter the repo and press Create issue. The menu item appears once GitHub is connected. A repo scan has the same File as GitHub issue button above its findings on the repo's page, with the scanned repo filled in.
-- POST /api/v3/scan/github-issue pushes a scan's findings into a repo as a GitHub issue, using your connected token. It is owner-initiated only: you must own the scan (a teammate who can view it cannot file it), and you must have a GitHub connection. The scan referenced by scanId can be any scan you own, a URL scan as much as a repo scan, so this doubles as a way to open a tracked issue from any VulnRadar result.
+- POST pushes a scan's findings into a repo as a GitHub issue, using your connected token. It is owner-initiated only: you must own the scan (a teammate who can view it cannot file it), and you must have a GitHub connection. The scan referenced by scanId can be any scan you own, a URL scan as much as a repo scan, so this doubles as a way to open a tracked issue from any VulnRadar result.
 - On success the response is the created issue's URL and number. If the token lacks write access or the repo has issues disabled, the call returns 502 with a message pointing at those two causes. If GitHub does not answer in time it returns 504: the issue may have been created, so check the repo before filing again.
-- Paths below drop the /api/v3 prefix. Every endpoint is session-authenticated; API keys are not accepted on any of them.
 
 ## AI Features
 Route: /docs/ai
@@ -1073,19 +1061,6 @@ VulnRadar's AI is optional and layered on top of a scanner whose URL scans are d
 > Model output is a convenience, not the source of truth. On a URL scan the findings, IDs, and severities come from the deterministic scanner; verify anything critical against the finding itself rather than the summary or the verdict. A finding tagged AI code review is the model's own judgement, so check it against the code.
 
 ### Tables
-**Table: AI-related endpoints, their auth, and what each does**
-
-| Method | Endpoint | Auth | What it does |
-|---|---|---|---|
-| POST | /ai/chat | Session | Streams Vera's reply as newline-delimited JSON events (text, tool, error, done). Slash commands are sent as typed and run on the server. Never refused for being over the token cap, and never spends purchased AI credits; capped instead at 60 messages per user per hour. |
-| POST | /ai/conversations | Optional | Persists a chat transcript, linked to your account when you are signed in. |
-| GET | /ai/conversations | Staff | List and read stored conversations, for staff who moderate content. Reading one is recorded in the audit log. |
-| POST | /ai/feedback | Session | Rate one of Vera's replies helpful or not (rating 1 or -1, or 0 to take it back), on a conversation you own. |
-| GET | /ai/info | Public | Whether AI is configured, the active model and provider name, and your AI-disabled flag. |
-| POST | /scan/verify | Session or key (scan:write) | AI-verifies a scan's findings and writes the verdicts back onto the scan. |
-| POST | /history/{id}/summary | Session or key (scan:write) | Generates and caches a plain-language summary of one scan. |
-| GET / PUT / DELETE | /account/ai-config | Session | Read, save, or reset your per-user AI provider config (see Bring your own key). |
-
 **Table: AI verification verdicts**
 
 | Verdict | What it means |
@@ -1148,13 +1123,12 @@ VulnRadar's AI is optional and layered on top of a scanner whose URL scans are d
 - Some self-hosted models cannot call tools. When the endpoint refuses a request that carries them, Vera answers without tools for the next 30 minutes, and the server attaches the best matching knowledge excerpts to each question instead.
 - A slash command is a shortcut to one of those lookups. It is sent as typed, run on the server for that one message, and not carried into the rest of the conversation. Type / in the composer for autocomplete.
 - Account facts are passed as a structured data block, not interpolated into instruction text, so a display name that looks like an instruction is treated as data. Anything you paste in, including scan output and scanned page content, is likewise treated as untrusted data rather than instructions, because an attacker can embed text in a page that later gets scanned.
-- The HTTP surface behind the features, all under https://vulnradar.dev/api/v3/. Only /ai/info is public; the chat route requires a session.
-- POST /api/v3/scan/verify takes a scan you own and re-checks its findings with the model. For each finding it makes a fresh HTTP probe of the target (status code, final URL, response headers, and a bounded body snippet) and asks the model whether the finding is real given that live evidence. Each finding comes back with one of three verdicts, plus a confidence score and a short reason, and the enriched findings are written back onto the scan.
-- POST /api/v3/history/{id}/summary is the whole-scan counterpart to verification: one call that reads the stored scan result and returns a short, plain-language write-up. It is owner-only and takes the same dual auth (session, or a key with scan:write).
+- POST takes a scan you own and re-checks its findings with the model. For each finding it makes a fresh HTTP probe of the target (status code, final URL, response headers, and a bounded body snippet) and asks the model whether the finding is real given that live evidence. Each finding comes back with one of three verdicts, plus a confidence score and a short reason, and the enriched findings are written back onto the scan.
+- POST is the whole-scan counterpart to verification: one call that reads the stored scan result and returns a short, plain-language write-up. It is owner-only and takes the same dual auth (session, or a key with scan:write).
 - Auto-tagging runs automatically at the end of a scan, fire-and-forget, and only in one narrow case: when the deterministic rules produced exactly ["Needs Hardening"], meaning the scan has real findings but none matched any of the roughly 50 hardcoded tag rules. The model is asked to name the concept those leftover findings share.
 - Scanning a connected repo has two passes, and only one of them is deterministic. The secret scan is pattern matching. The AI code review is not: the model reads the repo's source in batches and decides which findings to report, so two runs over the same commit can differ.
 - What it looks for and how a run works is on GitHub Scanning .
-- Profile > AI settings offers three modes, backed by /api/v3/account/ai-config: use VulnRadar 's managed AI (the default), bring your own provider key, or turn AI off entirely.
+- Profile > AI settings offers three modes: use VulnRadar 's managed AI (the default), bring your own provider key, or turn AI off entirely.
 - Straight from the AI model catalog. Each provider ships a small set of vetted models; see the Configuration reference for the per-model context and output limits.
 - When you use VulnRadar's managed AI, the metered features draw from a per-plan token budget that refills on a fixed window. Finding verification (and GitHub repo review) are gated on it: over the cap, the call is refused. Chat, scan summaries, and auto-tags are free in the sense that matters most, which is that they are never refused. They are not invisible, though: every one of them records its tokens into the same per-window counter, so a long chat session does reduce what is left for verification later in that window. Bringing your own key removes the cap entirely.
 - The budget resets on a fixed window anchored to the Unix epoch, not a rolling one. The default length is 5 hours and is admin-configurable via AI_USAGE_WINDOW_HOURS (see Configuration ). Usage is counted from the provider's real token report when it gives one, and from a character-length estimate otherwise.
@@ -1165,18 +1139,18 @@ VulnRadar's AI is optional and layered on top of a scanner whose URL scans are d
 
 ### Code examples
 ```bash
-curl -sS -X POST "https://vulnradar.dev/api/v3/scan/verify" \
+curl -sS -X POST "https://vulnradar.dev<value>" \
   -H "Authorization: Bearer vr_live_YOUR_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{"scanHistoryId": "SCAN_PUBLIC_ID"}'
 ```
 
 ```bash
-curl -sS -X POST "https://vulnradar.dev/api/v3/history/SCAN_PUBLIC_ID/summary" \
+curl -sS -X POST "https://vulnradar.dev<value>" \
   -H "Authorization: Bearer vr_live_YOUR_API_KEY"
 
 # Force a regenerate instead of the cached summary
-curl -sS -X POST "https://vulnradar.dev/api/v3/history/SCAN_PUBLIC_ID/summary?regenerate=true" \
+curl -sS -X POST "https://vulnradar.dev<value>?regenerate=true" \
   -H "Authorization: Bearer vr_live_YOUR_API_KEY"
 ```
 
@@ -1295,7 +1269,7 @@ VulnRadar is GPL-3.0 and can be self-hosted with Docker. This guide walks throug
 | Everyone is rate limited together | The app sees one address for every visitor: X-Forwarded-For is missing, or a second proxy sits in front and TRUSTED_PROXY_CIDR is unset | Send the header, and set TRUSTED_PROXY_CIDR behind a CDN. Both are in TLS. |
 | Stripe webhook 400s | Wrong signing secret or missing STRIPE_WEBHOOK_SECRET | Re-copy it from the Stripe dashboard into .env, then docker compose up -d app. See Configure Stripe Webhook. |
 | Cannot log in: Please verify your email | SMTP was set when the account was created, and the verification mail never arrived | In psql ( docker compose exec postgres psql -U vulnradar -d vulnradar ), run UPDATE users SET email_verified_at = NOW() WHERE email = '<your-email>' . Then fix or comment out the SMTP lines, see Create .env. |
-| Login succeeds but 2FA code never arrives | SMTP not configured | Set SMTP_HOST/PORT/USER/PASS/FROM in .env, then docker compose up -d app. If you are already locked out, clear 2FA from the database, see Locked out of your own instance . /api/v3/auth/2fa/disable needs a completed login and cannot help here. |
+| Login succeeds but 2FA code never arrives | SMTP not configured | Set SMTP_HOST/PORT/USER/PASS/FROM in .env, then docker compose up -d app. If you are already locked out, clear 2FA from the database, see Locked out of your own instance . needs a completed login and cannot help here. |
 
 **Table: Self-Hosting table 2**
 
@@ -1481,6 +1455,8 @@ docker compose logs -f app
 - GET /api/v3/health answers one question: can this process serve traffic right now. It needs no credentials. The image's HEALTHCHECK and the compose healthcheck both call it, and it is the address to give a load balancer. Anything but a 200 means take the instance out of rotation.
 - A probe must never read a healthy deployment as down, so two things that gate everything else skip this endpoint. Maintenance mode does not cover it, whether you switched it on in the admin panel or with the MAINTENANCE_MODE environment variable, so an orchestrator does not restart the container in a loop for as long as maintenance lasts. And the redirect of plain-HTTP requests to HTTPS does not apply, because a probe connects directly over HTTP and a redirect to a TLS port nothing listens on would fail every check. The answer is never cached; the response carries Cache-Control: no-store.
 - It asks GitHub for the newest release and caches the answer for an hour, and it never touches the database. It answers 200 with the database up, down or half migrated, so it cannot tell you whether the app works. Use /api/v3/health for anything that restarts or reroutes.
+- The move to API v4 keeps every v3 URL answering for six calendar months after the release, so your own scripts and CI jobs have time to move. During that window each v3 answer carries Deprecation, Sunset and Link headers that name the date and the v4 address to use instead.
+- Nothing on your instance is switched off unless you ask for it. Set API_V3_SUNSET_ENFORCE=true in .env and run docker compose up -d app, and a v3 call to a public operation answers 410 in the short brownout windows before the Sunset date and for good after it. Leave it out and v3 keeps answering. Either way the permanent URLs, such as the health check above, never retire.
 - Moving to a new version is more than a pull: follow Upgrading .
 - On every boot, if no account at all holds super_admin, the app promotes the account with the lowest id that is verified and not disabled, and records it in the audit log. That is normally the first one ever registered. If no account qualifies, nobody is promoted. It is the way back for a first account you demoted by mistake, and it is also why you cannot retire the last super admin by editing the role: the next restart hands the role to whoever qualifies with the lowest id then. While any account holds super_admin the check does nothing.
 - VulnRadar does not terminate TLS itself. Put a reverse proxy in front. Minimal Caddy config:
@@ -1490,7 +1466,7 @@ docker compose logs -f app
 - Rate limits, session and API key IP binding, and the audit log all read the visitor's address from X-Forwarded-For. Left unset, the app takes the right-most entry, which is correct with exactly one proxy in front of it: the Caddy above appends the visitor's address, and a visitor cannot forge the entry their proxy adds last. Put a second hop in front, such as a CDN ahead of Caddy, and the right-most entry becomes the CDN's edge address instead, so every visitor arriving through the same edge shares one rate-limit bucket.
 - Set TRUSTED_PROXY_CIDR to the ranges of every proxy between the internet and the app, and the app walks the header from the right, skipping those, and uses the first address that is not one of yours.
 - List only ranges you control or your CDN publishes. A range that covers the public internet lets a visitor put any address they like in the header and have it believed.
-- GET /api/v3/stripe/setup-webhook registers the webhook in Stripe and returns the signing secret, but only when the secret is not yet stored. After first run it returns { success: true, configured: true } with no secret. Every call needs an admin session, including after the webhook is configured, because even that answer tells a caller the instance uses Stripe.
+- GET registers the webhook in Stripe and returns the signing secret, but only when the secret is not yet stored. After first run it returns { success: true, configured: true } with no secret. Every call needs an admin session, including after the webhook is configured, because even that answer tells a caller the instance uses Stripe.
 - That route is the only code that compares the endpoint's events with the list above and adds what is missing, and it only gets that far while STRIPE_WEBHOOK_SECRET is still unset. Once the secret is in .env it answers configured: true without calling Stripe, and nothing runs it at boot, so a restart never re-checks anything. When a release adds an event to the list, add it to the existing endpoint in the Stripe dashboard yourself.
 - VulnRadar ships a built-in backup script: SQL dump to gzip to AES-256-GCM encryption to a local file, with optional pruning and offsite upload. Run it from the shell, from cron, or with the Backup button in /admin (which streams the same log to the panel).
 - The scripts use pg_dump and psql (from the postgresql-client system package) when they are on PATH, and fall back on their own to a built-in JavaScript dumper and an in-process restore when they are not. Minimal Node images, including the Pterodactyl and Pelican Node eggs , do not ship postgresql-client and give the operator no way to add it, which is exactly why the fallback exists: backups work there with nothing installed. The file it writes is plain SQL in pg_dump's own shape, so it restores with npm run db:restore, psql, pgAdmin, or a managed provider's importer.
@@ -1533,7 +1509,7 @@ docker compose logs -f app
 - CONFIG_APP_NAME in lib/config/config-values.ts is exported as APP_NAME, and that one value already drives the application chrome, page titles and social cards, every email the app sends, all four report exporters (PDF, Markdown, SARIF and the compliance crosswalk), the scanner's own User-Agent on every outbound request, the comparison pages, and this documentation. Change it and rebuild, and those all follow. CONFIG_APP_SLUG, CONFIG_APP_URL, CONFIG_LOGO_URL and the support email constants sit alongside it and want the same treatment.
 - Roughly two hundred further occurrences of the name are literal strings, of which maybe sixty are visible to a user of a renamed instance. The clusters worth doing, in order: the browser extension (which has its own constants file and its own store listing), the OAuth error strings in the sign-in callbacks, and the SDK sample code in the API reference. Everything else is either a comment or somewhere nobody looks.
 - The webhook signature header is part of the wire protocol: every receiver your users have already written parses it by name, so renaming it breaks them silently. And the changelog is a historical record of releases that shipped under this name; templating it would rewrite history rather than rebrand it. Leave both alone.
-- The app has no self-service escape from a second factor you cannot receive. POST /api/v3/auth/2fa/disable calls getSession() and 401s without one, and an account stopped at the 2FA prompt has no session yet: the interim state is a separate signed token, not a session cookie. The only recovery is from outside the app, against the database.
+- The app has no self-service escape from a second factor you cannot receive. POST calls getSession() and 401s without one, and an account stopped at the 2FA prompt has no session yet: the interim state is a separate signed token, not a session cookie. The only recovery is from outside the app, against the database.
 - The user can sign in with their password afterwards and re-enrol. Nothing else about the account changes.
 - npm run db:repair-2fa only touches rows that npm run db:diagnose-2fa proves are corrupt, such as totp_enabled = true with no secret. A healthy row whose email simply cannot be delivered is not corrupt, so the repair script will report nothing to do. Use the SQL above.
 - Every one of these reports before it writes. Run the diagnose command first and read the output; the repair commands only act on what the matching diagnostic flagged.
@@ -1733,7 +1709,7 @@ The operator's side of VulnRadar: who can reach the admin panel, what each tab i
 | Hosts & Shares | Trust & Safety | The public side of what users scan. Hosts lists every host cached at /host/[hostname], and you can purge one to pull it from the directory. Shares lists every scan that has had a share link: unlist it from the directory, or revoke the link for everyone holding it. |
 | Broadcast | Messaging | Compose and send email to verified accounts: everyone, a plan, all paid users or one address. Saving stores a draft, sending is immediate, and a resend retries the recipients that failed and reaches anyone who joined the audience since. |
 | Notifications | Messaging | Site notifications: the banners, modals, toasts and bell notifications users see, with start and end dates. Create and manage them here, and watch for ones about to lapse. |
-| Revenue | Billing | Plan mix, accounts past due with their failed payments, and AI spend. Everything comes from data already synced into the app, so there are no live Stripe calls behind the page. |
+| Revenue | Billing | Monthly recurring revenue at the amount Stripe bills, what needs attention (failed renewals, open disputes, payments that matched no account), recent payments, upcoming renewals, plan mix and AI spend. Everything comes from what the Stripe webhook already recorded, so there are no live Stripe calls behind the page. |
 | Settings | Configuration | Every runtime setting from the registry, grouped by tab, with Customized and Default badges, reset and export. The incident switches live under Operations, and the manual database cleanup is in the same tab. |
 | Engine Feedback | Configuration | False-positive rate per check, from the feedback users submit on findings, with the worst checks flagged. Also how often each auto-tag rule is dismissed as wrong, the tags the AI suggested that no rule matched, and the rules you promoted from them. |
 
@@ -1845,24 +1821,14 @@ VulnRadar uses a two-layer config model: non-secret tunables live in TypeScript 
 
 | Constant | Default | Toggles |
 |---|---|---|
-| CONFIG_FEATURE_DEMO_MODE | true | /demo page and /api/v3/demo-scan |
+| CONFIG_FEATURE_DEMO_MODE | true | /demo page and /api/v4/demo-scan |
 | CONFIG_FEATURE_TEAMS | true | Team creation + membership |
 | CONFIG_FEATURE_API_KEYS | true | Bearer-key generation |
 | CONFIG_FEATURE_WEBHOOKS | true | Scan-complete webhooks |
-| CONFIG_FEATURE_SCHEDULED_SCANS | true | Scheduled /api/v3/schedules |
-| CONFIG_FEATURE_BULK_SCANS | true | POST /api/v3/scan/bulk |
+| CONFIG_FEATURE_SCHEDULED_SCANS | true | Scheduled /api/internal/schedules |
+| CONFIG_FEATURE_BULK_SCANS | true | POST /api/v4/scan/bulk |
 | CONFIG_FEATURE_PDF_REPORTS | true | PDF export of findings |
 | CONFIG_FEATURE_EMAIL_NOTIFICATIONS | true | Email delivery for scan-complete + notifications |
-
-**Table: The redirect URI each sign-in flow needs registered**
-
-| Flow | Register this URI | Notes |
-|---|---|---|
-| Google sign-in and sign-up | /api/v3/auth/oauth/google/callback | Needs GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET. |
-| GitHub: sign-in, sign-up, linking, repository connect | /api/v3/auth/oauth/github/callback | One URI for all four. A GitHub OAuth app accepts only one callback, so the repository scanner's connect flow returns through the sign-in callback and is told apart by its signed state. |
-| Discord sign-in and sign-up | /api/v3/auth/oauth/discord/callback | Creates an account on first use. |
-| Discord, Profile, Connections | /api/v3/auth/discord/callback | Attaches Discord to an account that already exists. Register this one in the same Discord application as the line above; leaving either out breaks just that flow. |
-| Staff SSO (OIDC) | /api/v3/auth/staff-oidc/callback | Registered with your own identity provider, not the three above. See Administration, Staff SSO. |
 
 **Table: NEXT_PUBLIC variables, what each sets and what applies a change**
 
@@ -1890,6 +1856,16 @@ VulnRadar uses a two-layer config model: non-secret tunables live in TypeScript 
 | NEXT_PUBLIC_SEO_TWITTER_HANDLE | Twitter handle | npm run build. Not a Docker build arg, so under Docker edit CONFIG_SEO_TWITTER_HANDLE in lib/config/config-values.ts, then docker compose build app |
 | NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION | Google verification token | npm run build. Not a Docker build arg, so under Docker edit CONFIG_SEO_GOOGLE_VERIFICATION in lib/config/config-values.ts, then docker compose build app |
 | NEXT_PUBLIC_BING_SITE_VERIFICATION | Bing verification token | npm run build. Not a Docker build arg, so under Docker edit CONFIG_SEO_BING_VERIFICATION in lib/config/config-values.ts, then docker compose build app |
+
+**Table: The redirect URI each sign-in flow needs registered**
+
+| Flow | Register this URI | Notes |
+|---|---|---|
+| Google sign-in and sign-up | /api/v3/auth/oauth/google/callback | Needs GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET. |
+| GitHub: sign-in, sign-up, linking, repository connect | /api/v3/auth/oauth/github/callback | One URI for all four. A GitHub OAuth app accepts only one callback, so the repository scanner's connect flow returns through the sign-in callback and is told apart by its signed state. |
+| Discord sign-in and sign-up | /api/v3/auth/oauth/discord/callback | Creates an account on first use. |
+| Discord, Profile, Connections | /api/v3/auth/discord/callback | Attaches Discord to an account that already exists. Register this one in the same Discord application as the line above; leaving either out breaks just that flow. |
+| Staff SSO (OIDC) | /api/v3/auth/staff-oidc/callback | Registered with your own identity provider, not the three above. See Administration, Staff SSO. |
 
 **Table: Context window and max output tokens per AI model, from lib/ai/model-catalog.ts**
 
@@ -1964,7 +1940,7 @@ VulnRadar uses a two-layer config model: non-secret tunables live in TypeScript 
 - Values do not move to the new key on their own. npm run db:rotate-key re-encrypts every one still on the old key (a dry run first, then --apply), and says when nothing is left on it. API keys are not affected, because they are stored as a one-way digest rather than encrypted. The order of steps, what to check, and the repair command to avoid are in Self-Hosting, Rotating the encryption key .
 - Required for password reset, email verification, billing verify, and webhook lifecycle emails. Without SMTP configured, those flows fail silently.
 - If Stripe keys are unset, billing endpoints return 503.
-- All three providers (Google, GitHub, Discord) sign in through /api/v3/auth/oauth/[provider]; each button appears only when its client id and secret are present.
+- All three providers (Google, GitHub, Discord) sign in through ; each button appears only when its client id and secret are present.
 - Google, GitHub and Discord compare the redirect_uri this app sends with the list you registered, as an exact string. A missing or different one fails on the provider's page with a redirect mismatch, not with an error from this app. Register these, each prefixed with your app URL:
 - These paths do not move. They are registered in consoles outside this codebase, so a release that changes how the API is laid out leaves them where they are.
 - What "your app URL" is. For every flow above the app builds the address in this order: the APP_URL row in Admin, Settings if one is saved, then the APP_URL or NEXT_PUBLIC_APP_URL environment variable, then the origin of the request it is answering. The shipped CONFIG_APP_URL is not consulted, on purpose: redirecting a misconfigured deployment to a domain it does not own is worse than trusting the request. The result has to match what you registered exactly, scheme, host and port, with no trailing slash.
@@ -1972,7 +1948,7 @@ VulnRadar uses a two-layer config model: non-secret tunables live in TypeScript 
 - Read straight from the environment (not the admin settings) when the pool is constructed, so a change needs a process restart. Sensible defaults ship; override only if you have measured a need:
 - Turnstile is auto-enabled when the site key is present. It protects the three write endpoints that verify a token: signup and the contact form, which need no account, and support ticket creation, which does. Password reset is not one of them; that flow is defended by RATE_LIMIT_FORGOT_PASSWORD_* per IP and per email address instead.
 - The reputation check and the software-inventory CVE correlation are all optional. Web Risk is skipped when its key is unset, URLhaus is still asked without one and may refuse the request, and no source ever reports a clean result it could not actually verify (a missing key or error reads as unavailable, not clean). The fixed hosts the server calls are listed, with what is sent and what happens when each is blocked, under Self-Hosting, Network egress .
-- Optional. When both are set, the "View Page" button on scan results opens a remote BrowserBase session in a popup. Each session is hard-clamped to 360 seconds (6 minutes). The popup auto-ends the session when it closes, so no history is retained server-side. See POST /browser/sessions .
+- Optional. When both are set, the "View Page" button on scan results opens a remote BrowserBase session in a popup. Each session is hard-clamped to 360 seconds (6 minutes). The popup auto-ends the session when it closes, so no history is retained server-side. See Scanning, What the result panels show .
 - Two independent limits apply on top of the per-session cap: a monthly minute allowance per plan (30/60/150/400 minutes for free/core/pro/elite, purchasable top-ups available in Profile > Billing once the free allowance runs out), and an account-wide concurrency cap on how many sessions can be open at once across every user combined, matching this deployment's actual BrowserBase plan. A request that arrives at the concurrency cap queues automatically (paid plans admitted ahead of free) instead of failing outright.
 - AI features (chat, finding verification, audit summaries) work against any OpenAI-compatible endpoint or Anthropic's native API, resolved in lib/ai/provider.ts. Without any of these set, AI features stay off.
 - Set DISABLE_CSP=1 in .env.local to ship the app without any CSP, COOP, CORP, X-Frame-Options, or Permissions-Policy headers. Use this when debugging a third-party embed (BrowserBase, Turnstile, embedded videos, etc.) and you want to confirm whether CSP is the blocker. Never set this in production. With NODE_ENV=production the server refuses to start with it set.
@@ -3278,7 +3254,7 @@ Which API versions this server answers, which one is retiring and when, and whic
 {
   "status": "ok",
   "api": {
-    "current": "v3",
+    "current": "v4",
     "supported": <value>,
     "deprecated": []
   },
@@ -3888,7 +3864,7 @@ Remove a webhook so it stops being called.
 - Body of a 429
 
 ### Notes
-- Every endpoint lives under https://vulnradar.dev/api/v3/. v3 is the only version this build ships: CONFIG_API_SUPPORTED_VERSIONS is ["v3"] and there is no /api/v1 or /api/v2 route tree to fall back to.
+- Every endpoint on this page lives under https://vulnradar.dev/api/v3/. This build answers (CONFIG_API_SUPPORTED_VERSIONS) and advertises v4 as current. There is no /api/v1 or /api/v2 route tree to fall back to.
 - Authentication is either the session cookie the web app already holds, or a Bearer API key prefixed vr_live_ ( CONFIG_API_KEY_PREFIX). Which one you use changes how quota is counted, so read Rate Limits before you wire this into CI.
 - Prefer a machine-readable spec? The OpenAPI 3.1 description of this API lives at /api/v3/openapi.json. Import it into Postman, Insomnia, or Bruno, or try calls right in the browser on the API playground .
 - Each plan caps how many active keys you can hold (one on the free tier, more on paid plans). Keep them out of version control and rotate with POST /api/v3/keys/[id]/rotate, which swaps the secret in place: the old secret stops working immediately, and the key's id, name, scopes and today's usage count carry over.
@@ -4105,7 +4081,7 @@ Every completed scan can be pulled back out as SARIF, PDF, Markdown, CSV, raw JS
 
 ### Notes
 - VulnRadar stores each scan once and renders reports from it on demand. The in-app export menu on a scan runs the report generators client-side; the same generators are exposed over one HTTP endpoint so a pipeline or a script can fetch the exact same output with a Bearer key. There is no separate "report" object to create or poll: you already have a scan id, so you already have every report.
-- The endpoint lives under https://vulnradar.dev/api/v3/ like the rest of the v3 API . Pick a format with the format query parameter; the response is a file download, not a JSON envelope, so pipe it to a file or hand it straight to whatever consumes it.
+- The endpoint lives under https://vulnradar.dev like the rest of the API . Pick a format with the format query parameter; the response is a file download, not a JSON envelope, so pipe it to a file or hand it straight to whatever consumes it.
 - One GET, authenticated exactly like GET /history/{id}. The format parameter selects the generator; the response headers tell you what came back.
 - What a false positive mark does, and how it differs from accepted risk and won't fix, is on Triage & Remediation .
 - 6 outputs off the one endpoint. md and markdown are the same generator under two names; everything else is distinct.
@@ -4151,13 +4127,13 @@ jobs:
 ```
 
 ```bash
-curl -sS "https://vulnradar.dev/api/v3/history/123/report?format=sarif" \
+curl -sS "https://vulnradar.dev<value>?format=sarif" \
   -H "Authorization: Bearer vr_live_YOUR_API_KEY" \
   -o vulnradar.sarif
 ```
 
 ```bash
-curl -sS "https://vulnradar.dev/api/v3/history/123/report?format=sarif" \
+curl -sS "https://vulnradar.dev<value>?format=sarif" \
   -H "Authorization: Bearer vr_live_YOUR_API_KEY" \
   -o vulnradar.sarif
 
@@ -4169,7 +4145,7 @@ curl -sS -X POST "$DD_URL/api/v2/import-scan/" \
 ```
 
 ```bash
-curl -sS "https://vulnradar.dev/api/v3/history/123/report?format=compliance" \
+curl -sS "https://vulnradar.dev<value>?format=compliance" \
   -H "Authorization: Bearer vr_live_YOUR_API_KEY" \
   -o vulnradar-compliance.md
 ```
@@ -4201,7 +4177,7 @@ Run a VulnRadar scan from a terminal or a CI job and fail the build when finding
 | Flag | What it does | Default |
 |---|---|---|
 | --api-key <key> | API token. Falls back to VULNRADAR_TOKEN. | env |
-| --api-base <url> | API base URL, for a self-hosted instance. Falls back to VULNRADAR_API_BASE. | https://vulnradar.dev/api/v3 |
+| --api-base <url> | API base URL, for a self-hosted instance. Falls back to VULNRADAR_API_BASE. | https://vulnradar.dev/api/v4 |
 | --allow-insecure | Allow a plain http:// --api-base to a host that is not this machine. The key is sent unencrypted, so the CLI refuses without it. localhost is always allowed. | off |
 | --crawl | Crawl and scan multiple pages instead of a single URL. The cap depends on your plan (Free 25, Core 50, Pro 100, Elite 250). | off |
 | --max-critical <n> | Exit 1 if criticals exceed n. 0 or more. | 0 |
@@ -4381,7 +4357,7 @@ Receive real-time notifications when scans complete. VulnRadar auto-detects the 
 - A retry can reach you after you already handled the first attempt, if your answer was lost on the way back. Treat the event together with data.scan_id as the idempotency key, or the X-VulnRadar-Delivery value, and ignore a repeat.
 - VulnRadar detects the platform by matching the URL pattern. Override with the type body field if needed.
 - Generic is the row most integrations end up on: anything that is not Discord or Slack gets the plain { event, data } body, which is the one documented in Webhook Payloads below.
-- Manage webhooks through these session-authenticated endpoints (the /api/v3/webhooks family requires a logged-in user; API keys are not accepted). Two more exist and are documented in full on the API reference : POST /webhooks/{id}/rotate-secret (issue a new signing secret in place, owner only) and GET /webhooks/{id}/deliveries (the 50 most recent delivery attempts with their status). Both are also on the Webhooks page , as the rotate and history buttons on each row. The same rows carry the team picker for teamId, so handing a webhook to a team no longer needs a PATCH of your own.
+- Create, test, pause, edit and delete a webhook, rotate its secret and read its delivery history on the Webhooks page . The same rows carry the team picker, so handing a webhook to a team is one control there. Test sends are limited to 10 per account in 10 minutes and 30 per destination domain in 60 minutes; Discord and Slack count per webhook, since every webhook there shares one domain.
 - A generic endpoint receives this for test. Discord and Slack get a short message in their own format.
 - Both go to the same registered webhooks, and scan.regressed is sent after that scan's scan.completed, never instead of it. It is the same diff the critical-findings email is built from: a finding you have marked a false positive, accepted the risk of, or decided not to fix does not count as new, so a persistent finding on an hourly schedule does not re-alert every run.
 - It exists because scan.completed carries counts and not findings, so routing an alert to a person meant a second API call to work out what actually changed. scan.regressed carries the findings inline, which is what makes a Slack or Discord alert diff-driven rather than count-driven.
@@ -4594,7 +4570,7 @@ VulnRadar limits how much you can scan in a day, how fast you can call any one a
 > Sending another two-factor code by email is not a named limit. It waits for the cooldown in EMAIL_2FA_RESEND_COOLDOWN_SECONDS (60 seconds by default, editable) and answers 429 if a code for that user was made inside it. It is keyed on the user from the pending sign-in, not the IP.
 
 > **SUCCESS: What a crawl costs**
-> A crawl spends one daily scan for each page it scans, with a session or with a key, so ten pages is ten. A Bearer crawl also spends one request from the key's budget for the call. Discovering URLs first (/api/v3/scan/crawl/discover) spends no daily scans and no key requests: it fetches and reads links, it does not scan. It is still held to the scan burst limit above.
+> A crawl spends one daily scan for each page it scans, with a session or with a key, so ten pages is ten. A Bearer crawl also spends one request from the key's budget for the call. Discovering URLs first () spends no daily scans and no key requests: it fetches and reads links, it does not scan. It is still held to the scan burst limit above.
 
 > **INFO: Not the same as IP session binding**
 > These are frequency limits. A separate, optional setting can also bind a session or API key to the subnet it started on and end it on a mismatch. That is an identity check, off by default, documented on the Configuration page, not a rate limit.
@@ -4613,12 +4589,12 @@ VulnRadar limits how much you can scan in a day, how fast you can call any one a
 
 | Call | Daily scans | Key requests (Bearer) |
 |---|---|---|
-| POST /api/v3/scan | 1 | 1 |
-| POST /api/v3/scan/crawl | 1 per page scanned | 1 |
-| POST /api/v3/scan/authenticated | 1 | 1 |
-| POST /api/v3/scan/bulk | 1 per URL | 1 per URL |
-| GET /api/v3/history, GET, PATCH and DELETE /api/v3/history/{id}, GET /api/v3/history/{id}/report | 0 | 1 |
-| GET and DELETE /api/v3/scan/status/{id} | 0 | 0 |
+| POST /api/v4/scan | 1 | 1 |
+| POST /api/v4/scan/crawl | 1 per page scanned | 1 |
+| POST /api/v4/scan/authenticated | 1 | 1 |
+| POST /api/v4/scan/bulk | 1 per URL | 1 per URL |
+| GET /api/v4/history, GET, PATCH and DELETE /api/v4/history/{id}, GET /api/v4/history/{id}/report | 0 | 1 |
+| GET and DELETE /api/v4/scan/status/{id} | 0 | 0 |
 | Discovery, AI verify, AI summary, reputation, finding types | 0 | 0 |
 
 **Table: Every named rate limit, its shipped default, and what it counts against**
@@ -4643,12 +4619,12 @@ VulnRadar limits how much you can scan in a day, how fast you can call any one a
 | Start a browser session | 20 | 60 | User |
 | Add or remove a scan tag | 60 | 60 | User |
 | Start a scan from the web app, crawl, authenticated scan, discover URLs or subdomains, refresh DNS, ports or a screenshot | 100 | 60 | User, one bucket per action |
-| POST /api/v3/scan/bulk | 10 | 60 | User |
-| GET /api/v3/scan/reputation | 600 | 60 | User |
-| POST /api/v3/scan/verify and /api/v3/scan/verify-batch (one shared bucket) | 20 | 60 | User |
-| POST /api/v3/history/{id}/summary, and translating a support ticket | 20 | 60 | User |
+| POST /api/v4/scan/bulk | 10 | 60 | User |
+| GET /api/v4/scan/reputation | 600 | 60 | User |
+| POST /api/v4/scan/verify and /api/v4/scan/verify-batch (one shared bucket) | 20 | 60 | User |
+| POST /api/v4/history/{id}/summary, and translating a support ticket | 20 | 60 | User |
 | AI chat, its conversations and feedback | 60 | 60 | User, or IP when signed out |
-| GET /api/v3/auth/me with an API key | 60 | 1 | API key |
+| GET /api/v4/auth/me with an API key | 60 | 1 | API key |
 | The public directory, a host report and a host trend | 60 | 1 | IP |
 | Export a report, list assets, reply to a support ticket, update a profile | 100 | 60 | User, one bucket per action |
 
@@ -4670,7 +4646,7 @@ VulnRadar limits how much you can scan in a day, how fast you can call any one a
 - Because the window is fixed, a caller who spends the whole allowance in the last moments of one window and the whole allowance again in the first moments of the next gets two allowances close together: ten sign-in attempts in a few minutes on a limit of five per 15. Do not size a client to burst against the edge. The Retry-After on a refusal is the time to the next boundary.
 - Every number in the table is a shipped default. An operator can change any of them in the admin settings (the RATE_LIMIT_* pair for each), so a self-hosted instance may differ. The Keyed on column is what the count follows: a limit keyed on the user is not reset by changing IP, and one keyed on the IP is shared by everyone behind the same NAT or proxy.
 - Sending another two-factor code by email is not a named limit. It waits for the cooldown in EMAIL_2FA_RESEND_COOLDOWN_SECONDS (60 seconds by default, editable) and answers 429 if a code for that user was made inside it. It is keyed on the user from the pending sign-in, not the IP.
-- A crawl spends one daily scan for each page it scans, with a session or with a key, so ten pages is ten. A Bearer crawl also spends one request from the key's budget for the call. Discovering URLs first (/api/v3/scan/crawl/discover) spends no daily scans and no key requests: it fetches and reads links, it does not scan. It is still held to the scan burst limit above.
+- A crawl spends one daily scan for each page it scans, with a session or with a key, so ten pages is ten. A Bearer crawl also spends one request from the key's budget for the call. Discovering URLs first () spends no daily scans and no key requests: it fetches and reads links, it does not scan. It is still held to the scan burst limit above.
 - These are frequency limits. A separate, optional setting can also bind a session or API key to the subnet it started on and end it on a mismatch. That is an identity check, off by default, documented on the Configuration page, not a rate limit.
 - One scan sends a few dozen requests to the site it scans, and a crawl many times that. So there is a limit on the site as well as on you: 120 scans per 60 minutes for one registrable domain , counted across every account together. It is not your allowance: other people scanning the same domain use it up, and you will be refused with TARGET_RATE_LIMIT through no fault of your own.
 - The two daily counters report themselves in X-RateLimit-* headers. A 429 from either one carries all five and a Retry-After. The named, per-target and concurrency limits send only Retry-After: there is no counter to report.
@@ -4705,7 +4681,19 @@ A tour of the VulnRadar codebase: how the pieces fit together, where config live
 > **INFO: Single source of truth**
 > Almost every tunable lives in lib/config/config-values.ts. The rest of the config system is built from those constants. Edit there, not in random files.
 
+> **WARNING: Shape only**
+> The marker never decides who may do something. No authorisation, scope, quota, terms or rate-limit check may read it, because a gate that depends on the version is a gate one version does not have. tests/repo/api-registry-invariants.test.ts enforces that by file.
+
 ### Tables
+**Table: The four URL spaces under /api**
+
+| Space | Files | What it promises | Credential |
+|---|---|---|---|
+| /api/v4 | app/api/v4/ | The public contract: the operations an integrator, the CLI, the extension or a CI job may depend on. A change that breaks a caller needs a new version. | An API key as a Bearer token, or the session cookie. |
+| /api/internal | app/api/internal/ | The web app's own routes. Internal, unsupported: they can change or disappear in any release, and nothing outside this repository should call them. | The session cookie only. The Authorization header is removed before the handler runs. |
+| Permanent URLs | one file at each URL | Addresses that other people hold. They never move, whatever the API version is. | Whatever the route needs, as before. |
+| /api/v3 | no files of its own | The previous public version. Each old URL is an alias that the middleware rewrites to its v4 or internal route and answers in the v3 shape, with Deprecation, Sunset and Link headers once the retirement date is set. An instance that sets API_V3_SUNSET_ENFORCE answers 410 after the Sunset date; without it nothing is ever switched off. | Same as the route it points at. |
+
 **Table: Top-level directories**
 
 | Directory | What is in it | Written up in |
@@ -4803,6 +4791,24 @@ A tour of the VulnRadar codebase: how the pieces fit together, where config live
 | components/teams/ | Team management screens. | /docs/teams |
 | components/ui/ | shadcn/ui primitives. | /docs/architecture |
 
+**Table: URLs that never move, and who holds each**
+
+| URL | Who holds it |
+|---|---|
+| /api/v3/health | Load balancers, container health checks and compose files, which probe it every few seconds. |
+| /api/v3/webhooks/stripe | The webhook endpoint registered in the Stripe dashboard. |
+| /api/v3/account/unsubscribe | The unsubscribe link in the footer of every email already delivered. |
+| /api/v3/auth/discord/callback | The redirect URI registered in the Discord developer portal. |
+| /api/v3/auth/oauth/:provider/callback | The redirect URIs registered with Google, GitHub and Discord for sign-in. |
+| /api/v3/auth/staff-oidc/callback | The redirect URI registered with the staff single sign-on provider. |
+| /api/v3/whoami-ip | A hostname with only an IPv4 address, which the browser asks for its IPv4. |
+| /api/v3/avatar/:userId | Avatar URLs saved in the database and in mail already sent. |
+| /api/v3/badge/:token | Badge images pasted into READMEs and sites we do not control. |
+| /api/v3/openapi.json | Tools that imported the v3 OpenAPI document by URL. |
+| /api/version | Clients and monitors that read the running release. |
+| /api/security-txt | The file next.config.mjs serves at /security.txt and /.well-known/security.txt. |
+| /api/health | Installed clients, which call it before they know which API version to use. |
+
 ### Notes
 - VulnRadar is a Next.js 16 App Router application with a single-process deployment. The runtime stack is deliberately small: one Next.js process + one PostgreSQL database. No Redis, no message broker, no separate API server. Everything you need to understand lives in this repository.
 - The top-level directories, then the folders inside lib/ and components/ , each with the page or file that covers it. At the root, instrumentation.ts is the Next.js startup hook that applies the schema, middleware.ts runs in front of every request except static files, and docker-compose.dev.yml builds the image from your checkout where docker-compose.yml pulls the published one.
@@ -4811,9 +4817,12 @@ A tour of the VulnRadar codebase: how the pieces fit together, where config live
 - Categories (lib/scanner/types.ts): the Category union has 18 members. 17 of them are in ALL_CATEGORIES and run by default: . The remaining one, active-probes, is deliberately left out of that list because it writes to the target, so it runs only when a request names it explicitly. Severities: info, low, medium, high, critical.
 - The port and service sweep ( lib/scanner/port-scan.ts) probes a curated set of well-known ports on the target host with bounded concurrency, a short per-port connect timeout, and an overall deadline, never a full 65535 sweep. Each open port is reported with the service usually found there and whatever banner it volunteered; lib/scanner/protocols/banner.ts holds the per-protocol greetings and port allowlists used to read those banners and report version disclosure. It is opt-in per scan with "portScan": true and gated on the same verified-domain check as active probing.
 - The earlier per-service "probes": ["ssh:2222"] array no longer exists: it was collapsed into that single boolean.
-- REST v3 is the only API this build serves. There is no /api/v1 or /api/v2 route tree. A route handler typically:
+- Everything under /api belongs to one of four URL spaces, and the space decides who may depend on the route, what credential it takes and how long it has to keep its shape. The route registry (lib/api/route-registry.ts) is the one list of which path is in which space; the middleware reads it and nothing else keeps a copy.
+- The first two spaces are the ones you write code in. A new route that a third party should call goes under app/api/v4/ and gets a row in V4_ROUTES; a route that only our own pages call goes under app/api/internal/ and needs no row. The developer guide has the full checklist.
+- URLs are registered, saved or printed somewhere this repository cannot reach, so each stays a file at exactly its address. The v3 inside most of them is history, not a version: they do not follow API_VERSION and they are not retired with API v3. Their paths are spelled once in lib/api/frozen-paths.ts, and a new one needs an owner decision, because it is a promise.
 - Nine roles, defined as STAFF_ROLE_HIERARCHY in lib/config/client-constants.ts. The numbers below are read from that table, not typed out here:
 - The gaps of 10 leave room to insert a role without renumbering, and every comparison goes through a named key rather than a literal. Two things the shape does not show on its own:
+- Step 5 sets x-vr-api-version on every API request, overwriting whatever the client sent, and deletes it on every page request. Its value is v4 for a direct public call, v3 for a v3 alias of a public operation, internal for the app's own routes and permalink for the URLs that never move. A handler reads it through apiVersionOf() to choose the shape of its answer, which is how one handler serves both the v4 URL and the v3 alias of it. With no marker it falls back to the URL and fails closed: anything under /api/v4 projects as v4.
 - Every job that needs Node reads the version from .nvmrc, the same patch the published image is built on. See .github/workflows/.
 
 ### Code examples
@@ -4821,16 +4830,27 @@ A tour of the VulnRadar codebase: how the pieces fit together, where config live
 Browser / client
   │
   ▼
-middleware.ts
-  - Allow public paths (lib/config/public-paths.ts)
-  - For /api/v3/* with Authorization: Bearer … → pass through
-    (the route handler performs API-key validation)
-  - Otherwise: parse session cookie → look up session row
-    - Disabled / expired session → destroy cookie, redirect to /login
-  - Inject Cross-Origin-* security headers
+middleware.ts (the order matters: each step can answer and stop)
+  1. Mint a request id, expire a stale unprefixed session cookie
+  2. Classify the path with lib/api/route-registry.ts:
+     page, /api/v4, /api/internal, permalink, v3 alias,
+     unsupported version. An alias is judged as the route it points at
+  3. Refuse an API path hidden behind escaped slashes (404)
+  4. Plain HTTP behind a proxy: redirect a page, answer 403 to an API write
+  5. Set the trusted request headers (nonce, request id, pathname, and the
+     API marker below); drop Authorization outside the public space
+  6. Maintenance mode, then the request-body size cap (413)
+  7. Redirects for retired URLs
+  8. v3 retirement: 410 only where API_V3_SUNSET_ENFORCE is "true"
+  9. CSRF: Origin and Sec-Fetch-Site check on every API write
+  10. Pages: public path passes, otherwise a session cookie or /login.
+      API: an anonymous route passes, so does a Bearer key in the public
+      space or a session cookie; anything else is 401
+  11. Pass through (a v3 alias is rewritten to its target, and gets its
+      Deprecation, Sunset and Link headers), plus the security headers
   │
   ▼
-Route handler (app/api/v3/<resource>/route.ts)
+Route handler (app/api/<space>/<resource>/route.ts)
   1. withErrorHandling wrapper
   2. Auth check (getSession OR validateApiKey)
   3. Rate limit check (lib/rate-limiting/rate-limit.ts)
@@ -4896,6 +4916,7 @@ Build SDKs, integrations, and tools for VulnRadar: the finding types API, SDK co
 - **Commit Conventions** (`#commits`)
 - **Pull Request Process** (`#pull-requests`)
 - **Project Structure** (`#structure`)
+- **Adding a new API route** (`#adding-an-api-route`)
 - **Common Pitfalls** (`#pitfalls`)
 - **Debugging** (`#debugging`)
 - **Contributing** (`#contributing`)
@@ -4959,6 +4980,14 @@ Build SDKs, integrations, and tools for VulnRadar: the finding types API, SDK co
 | perf | Performance improvement |
 | ci | CI/CD changes |
 
+**Table: Where a new route goes**
+
+| Who calls it | Folder | Registry |
+|---|---|---|
+| An integrator, the CLI, the extension or a CI job | app/api/v4/<resource>/route.ts | A V4_ROUTES row, and each method's name in OP_NAMES. A promise: it is documented, versioned and kept. |
+| Only our own pages | app/api/internal/<resource>/route.ts | Nothing, unless it must work without a session (INTERNAL_ANONYMOUS) or during maintenance (INTERNAL_MAINTENANCE). Not documented as an API, and free to change. |
+| Somebody else's configuration holds the URL | app/api/v3/<path>/route.ts, or app/api/<path>/route.ts for an unversioned one | A PERMALINKS row and a FROZEN entry. It never moves, so this needs the owner's say before it is written. |
+
 ### Headings
 - Request
 - Response
@@ -4978,7 +5007,7 @@ Build SDKs, integrations, and tools for VulnRadar: the finding types API, SDK co
 - When building an SDK for VulnRadar, follow these guidelines.
 - All authenticated requests require a Bearer token. Keys are prefixed vr_live_:
 - Full request/response shapes: see API Reference .
-- Each non-2xx response includes a JSON body with at minimum an error string. Map HTTP status to typed exceptions. The v3 API uses 400, 401, 402, 403, 404, 409, 413, 422, 429, 500, 502 and 503; the API reference says what each one means here. On 429, honour the Retry-After header and the X-RateLimit-Reset header.
+- Each non-2xx response includes a JSON body with at minimum an error string. Map HTTP status to typed exceptions. The API uses 400, 401, 402, 403, 404, 409, 413, 422, 429, 500, 502 and 503; the API reference says what each one means here. On 429, honour the Retry-After header and the X-RateLimit-Reset header.
 - The vulnradar package on PyPI targets the retired v2 API and does not work against v3 or v4, so use plain requests until it is rebuilt. Source: github.com/VulnRadar/Python-SDK . Building one in another language? Open an issue on GitHub with a link and we will list it here. Requirements: GPL-3.0 compatible license, type-safe models, real tests against a live instance.
 - Setup for contributing to VulnRadar. Covers local dev, scripts, commit conventions, common pitfalls.
 - The engines field in package.json is { "node": ">=22.0.0 <23.0.0" }. There is no fallback to Node 20 and no jump to 24 either: the Dockerfile builds and runs on node:22.23.5-alpine, and CI runs the full lint, typecheck, test, and build matrix on Node 22 only. Match that locally.
@@ -4994,11 +5023,12 @@ Build SDKs, integrations, and tools for VulnRadar: the finding types API, SDK co
 - Warnings don't block the build.
 - tsc --noEmit is a hard gate in CI. The build also fails on TypeScript errors via Next.js ( next.config.mjs has typescript.ignoreBuildErrors unset). All merged code must type-check cleanly.
 - Deeper tour: see the Architecture page.
+- Every route lives in one of three places, and the first question is who will call it. The Architecture page explains the spaces; this is the part you do.
 - VulnRadar is GPL-3.0 open source and welcomes contributions: bug fixes, new checks, documentation, SDKs, and translations .
 
 ### Code examples
 ```bash
-curl https://vulnradar.dev/api/v3/finding-types
+curl https://vulnradar.dev<value>
 ```
 
 ```json
@@ -5031,7 +5061,7 @@ Authorization: Bearer vr_live_xxxxxxxxxxxxxxxxxxxxxxxx
 ```
 
 ```text
-https://vulnradar.dev/api/v3
+https://vulnradar.dev<value>
 ```
 
 ```bash

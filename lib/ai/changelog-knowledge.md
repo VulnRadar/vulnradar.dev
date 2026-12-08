@@ -60,8 +60,8 @@ The largest release since 3.0, and a pass over the whole product rather than one
   Each of Vera's replies now has a thumbs up and a thumbs down. Pressing one again takes the vote back. Votes are visible only to the staff who review chats, next to the reply they are about, so an answer people keep marking unhelpful can be found and fixed. Your data export includes them.
 - [Search] **[ADDED]** **Staff Can Find Chats That Went Wrong**
   The AI chats page in the admin panel now counts replies rated unhelpful and replies that failed over the last seven days, and either number filters the list to the conversations behind it. Opening a conversation shows, under each reply, which model wrote it, what it looked up first, roughly what it cost, how it ended and the reader's vote. A list that fails to load now says so instead of quietly showing the last page it had.
-- [Bug] **[FIXED]** **/finding Works Again**
-  Typing /finding with a check id, for example /finding csp-missing, was meant to explain that check and how to fix it, but it never found any check: it searched a file whose headings were written differently from what it looked for. It now reads the check straight from the scanner's own definitions, fix steps and code examples included. /history now also reports a scan that failed or is still running as exactly that, instead of as a scan with no findings.
+- [Bug] **[FIXED]** **Assistant Finds the Check You Ask About**
+  Asking the assistant about a check id, for example csp-missing, was meant to explain that check and how to fix it, but the lookup never found any check: it searched a file whose headings were written differently from what it looked for. It now reads the check straight from the scanner's own definitions, fix steps and code examples included. A scan that failed or is still running is now reported as exactly that, instead of as a scan with no findings.
 - [Bug] **[FIXED]** **Vera No Longer Names Checks That Do Not Exist**
   The assistant's built-in examples listed eleven check ids VulnRadar has never had, such as env-file-exposed and cookie-no-secure, so it told people to look for findings they could never get. The examples are now read from the scanner itself, and a test fails if one of them ever stops existing.
 - [Shield] **[SECURITY]** **Chat Messages Can No Longer Carry Oversized Payloads**
@@ -435,11 +435,11 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Heart] **[ADDED]** **Footer Credits Who Hosts the Site**
   The footer now names the company whose servers run this site. A self-hosted install names its own host, or removes the line, in its configuration before building.
 - [AlertTriangle] **[API]** **Shared Error Codes for API v4**
-  Errors from the new API carry a stable code from a closed list, the request id, and a Retry-After header on every 429 and 503. This release adds the list and the shared error shape; API v4 itself is not switched on yet. v3 errors sent through the shared API helpers keep every field they had and only gain the code and, where one is known, the request id.
+  Errors from the new API carry a stable code from a closed list, the request id, and a Retry-After header on every 429 and 503. This release adds the list and the shared error shape, which every API v4 error uses. v3 errors sent through the shared API helpers keep every field they had and only gain the code and, where one is known, the request id.
 - [CalendarClock] **[API]** **API v3 Retirement Headers Prepared**
   v3 calls to public operations, and to the session-only routes the old docs listed, can now carry the headers that announce API v3's retirement (Deprecation, Sunset and a link to the successor). An instance that opts in can answer a retired v3 call with 410. All of it stays off until the release sets the dates, and the 410 is never forced on self-hosted instances. v3 deprecation groundwork.
 - [Link2] **[API]** **One Route Registry and Permanent URLs**
-  The web app's own routes now live under /api/internal and the public API under /api/v4, and one list records which API paths are public, which never move (OAuth callbacks, the Stripe webhook, unsubscribe links, health, avatars and badges) and which old /api/v3 addresses point at the new routes. Every /api/v3 URL still answers, through an internal rewrite rather than a redirect, so request bodies, cookies and query strings arrive unchanged. /api/v4 stays switched off until the release.
+  The web app's own routes now live under /api/internal and the public API under /api/v4, and one list records which API paths are public, which never move (OAuth callbacks, the Stripe webhook, unsubscribe links, health, avatars and badges) and which old /api/v3 addresses point at the new routes. Every /api/v3 URL still answers, through an internal rewrite rather than a redirect, so request bodies, cookies and query strings arrive unchanged.
 - [KeyRound] **[FIXED]** **API Keys Accept Any Capitalisation of the Bearer Scheme**
   An Authorization header written as bearer, BEARER or with more than one space after the scheme now works on every endpoint that takes an API key. The HTTP standard says the scheme is case-insensitive, but the API used to treat a lowercase one as if no key had been sent and answer 401 for a valid key. All endpoints, and the request filter in front of them, now read the header through one shared parser, so a lowercase scheme is no longer refused as cross-site or redirected to the sign-in page either.
 - [ShieldCheck] **[SECURITY]** **API Paths Ending in an Image Extension Get Every Request Check**
@@ -1619,7 +1619,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Code] **[API]** **A closed scan resource in API v4**
   A v4 scan has one id, the public one, and carries only the fields clients read. Internal row numbers, the names of checks that failed on the server and raw save errors are not sent. History rows use camelCase, an unlimited quota reads null, creates answer 202 with a Location header, and every error has the same shape with a code. v4 only: v3 answers are unchanged.
 - [FileText] **[API]** **v3 OpenAPI document frozen and marked deprecated**
-  /api/v3/openapi.json now serves the v3 description as it stood at 4.0.0, with every operation marked deprecated except finding types and health, which keep working at their v3 addresses. It points clients at the server that served it first. A v4 description is ready at /api/v4/openapi.json for when v4 is switched on.
+  /api/v3/openapi.json now serves the v3 description as it stood at 4.0.0, with every operation marked deprecated except finding types and health, which keep working at their v3 addresses. It points clients at the server that served it first. A v4 description is served at /api/v4/openapi.json.
 - [Lock] **[SECURITY]** **Two admin setup routes and two badge routes refuse signed-out requests earlier**
   The Stripe product and webhook setup actions, and the badge list and badge site routes, now answer a signed-out request with a 401 before any handler runs. They had been let through only by over-broad public prefixes, and each handler already refused the request.
 - [List] **[API]** **Bulk scan rows say why they were refused**
@@ -1677,7 +1677,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [CreditCard] **[CHANGED]** **Payment Records Kept After Account Deletion**
   Deleting an account no longer erases its payment history from the revenue figures. A record of each paid invoice and credit pack purchase is kept for accounting with no name, email or link to the account, your data export now lists it, and the privacy policy and account security docs say so.
 - [Database] **[ADMIN]** **Billing Ledger of Payments**
-  Billing now keeps its own append-only ledger of money events. Each paid invoice and credit pack purchase is recorded as Stripe reports it, and past paid invoices are copied in on startup. The tables for a daily revenue snapshot and each subscription's billed amount are in place too, but nothing writes or reads them yet.
+  Billing now keeps its own append-only ledger of money events. Each paid invoice and credit pack purchase is recorded as Stripe reports it, and past paid invoices are copied in on startup. A daily revenue snapshot and each subscription's billed amount are stored as well.
 - [Layout] **[ADMIN]** **Admin Tabs Open Without Waiting on the User List**
   The Revenue tab, the audit log and every other admin tab other than Users now render as soon as you are signed in, instead of waiting for the user list to load first. The user counters and badge list load only when you need them.
 - [AlertTriangle] **[ADMIN]** **Failed Loads No Longer Look Empty in the Admin**
@@ -1692,6 +1692,96 @@ The largest release since 3.0, and a pass over the whole product rather than one
   Longer explanations on the profile tabs (language, product tour, public scan defaults, posture digest, repo access, Discord, recurring scans, webhooks, legacy API keys) moved behind a small info button next to each heading, so they are reachable by touch and keyboard. The line that has to be read stays on screen.
 - [Tag] **[ACCESSIBILITY]** **Row Explanations Readable on Touch and With a Screen Reader**
   The Public pill on shared scans and the automatic tag chips now explain themselves in a tappable hint instead of a hover-only tooltip. Automatic tags are announced as automatic to screen readers, and private hosts on the assets list say that they open History.
+- [Code] **[API]** **API v4 Is Live**
+  API v4 now answers at /api/v4: one hex scan id, one error envelope with a code, camelCase keys, 202 on scan creation with a Location header, null for unlimited quotas, and a closed Scan resource. /api/version reports v4 as current and v3 and v4 as supported. v3 keeps answering exactly as before through its aliases.
+- [CircleSlash] **[BREAKING]** **v4 Refuses Old Numeric Scan Ids**
+  In API v4 a scan id in the path must be the 32 character hex id; the old number gets a 400 INVALID_ID that points at the migration guide. v4 only: v3 still accepts the number.
+- [Layers] **[API]** **v4 Bulk Scans Report Every Entry**
+  In API v4 a bulk scan returns one row per submitted entry: an entry that is not a scannable URL comes back as a failed row with code INVALID_REQUEST instead of being dropped. A batch with no scannable entry at all is still refused with a 400. v4 only: v3 is unchanged.
+- [ShieldCheck] **[BREAKING]** **v4 Verify-Batch Checks Each Finding**
+  In API v4, POST /scan/verify-batch refuses a finding that is not an object with a non-empty id of at most 200 characters and text title, category, severity and evidence, with a 400 that names the element. v4 only: v3 still hands such a finding back unverified.
+- [Mail] **[ENGINE]** **DKIM Retired Keys No Longer Double-Reported**
+  A DKIM selector retired with an empty public key is no longer also reported as being in testing mode. The revoked-key finding appears only when no other selector we probed has a live key, and is now informational, with a note that an empty key is the correct way to retire a selector.
+- [MailOpen] **[ENGINE]** **DMARC Report Addresses on the Parent Domain Are Not External**
+  A DMARC record on a subdomain that sends reports to an address on its own organizational domain no longer triggers the unauthorized external destination finding. The comparison now uses the organizational domain rather than the exact host name.
+- [FileSpreadsheet] **[SECURITY]** **Audit Export Takes Filters and Asks Before Exporting Everything**
+  The audit log export takes the same filters as the log and exports the whole log only when asked for it by name, which is what the Export menu's full-log items do. The new details column is escaped like every other cell so it cannot run as a spreadsheet formula, and an export that hits the row limit ends with a note saying it was cut.
+- [Filter] **[ADMIN]** **Audit Log Reads by Actor, Area, Severity and Person**
+  The audit log can now be read filtered by who acted (staff, users, the system or an integration), area, severity, a single event, a person on either side of an entry, a request id and an IP address, and a single entry can be read on its own. A search looks back 30 days unless a wider range is given, and a page past the first 10,000 rows asks you to narrow the filters or export instead.
+- [BarChart3] **[FIXED]** **Audit Tiles Count Only Their Own Kind**
+  The audit log's summary tiles and the staff directory count staff actions separately from system and integration events, so automated activity is never shown as something a staff member did.
+- [FileDown] **[FIXED]** **Data Export Leaves Platform Events Out of Staff Actions**
+  The list of actions taken on your account in your data export no longer includes automated platform events such as billing and system jobs.
+- [Activity] **[ADMIN]** **Audit Log Shows System and Integration Events**
+  Audit rows no longer assume a staff member did everything. System, integration and user events get their own glyph, an area tag and a severity rail, and a row whose staff account was deleted names the account instead of breaking the page.
+- [Eye] **[ADMIN]** **Audit Entry Drawer**
+  Clicking an audit row opens a side panel (a bottom sheet on a phone) with the time in local and UTC, who acted, what it acted on, the IP and the request id with a link to that request's error logs, a before and after for settings changes, and the raw metadata. Previous and Next step through the page, and Copy link gives an address that reopens the entry while it is on the log's first page.
+- [RefreshCw] **[ADMIN]** **Audit Log Failure and Account History**
+  A failed audit load shows an error with a retry instead of an empty log. Account history on a user now lists system, billing and account events as well as staff actions, and links to the audit log filtered to actions on that account.
+- [ServerCrash] **[FIXED]** **Audit Page No Longer Crashes on Rows With No Staff Member**
+  An audit entry written by the system, or whose staff account was later deleted, no longer takes the whole admin panel to its error page.
+- [Database] **[ADMIN]** **Revenue Ledger Records Every Money Event**
+  Each Stripe event now leaves an anonymised record: a subscription starting, changing price or ending, with the change it made to monthly revenue, every failed renewal attempt with its retry date, refunds including partial ones, and disputes opening and closing. A cancellation Stripe reports twice is counted once.
+- [AlertTriangle] **[ADMIN]** **Disputes Alert an Admin**
+  When a customer disputes a payment, admins get an alert with the amount, the reason and the date a response is due, instead of only a server log line.
+- [CreditCard] **[FIXED]** **Subscriptions Store What Stripe Bills**
+  Subscription events now save the billed amount, the renewal date and any pending cancellation on the account, so revenue figures use the real price rather than the current catalog price.
+- [BarChart3] **[ADMIN]** **Revenue Figures Follow Stripe**
+  The admin Revenue data now counts monthly recurring revenue at the amount Stripe actually bills, leaves trials out, and lists who is in dunning against the cancel-after-two-failures rule, open disputes, payments that matched no account, upcoming renewals, recent payments and a 30-day movement breakdown.
+- [Gauge] **[ADMIN]** **Payments on the Admin Overview**
+  The admin Overview has a Payments row for anyone who can open Revenue. It turns red when a cancellation for non-payment did not happen, a dispute needs a response within three days, or a payment matched no account, and the Revenue tab shows the same status dot.
+- [Layout] **[ADMIN]** **Revenue Page Rebuilt**
+  The admin Revenue page now shows MRR, subscribers, revenue at risk, revenue leaving and net revenue for 30 days. It adds a needs-attention list with failed-payment retry status, an MRR and cash chart, recent payments, upcoming renewals and a plan mix split into Stripe, comped, gifted and free. Payments from deleted accounts stay in the totals and are shown as Deleted account.
+- [BookOpen] **[IMPROVED]** **Revenue Help Moved Into Hints**
+  The long explanations on the Revenue page are now info hints next to the number they describe. A failed load shows an error with a Retry button instead of saying no account is past due.
+- [Key] **[ADDED]** **The Assistant Can Look Up Your API Keys and Domains**
+  Vera can now list your API keys (name, prefix, scopes, last use, never the secret) and your domains, including which ones unlock active probes and port scans. When asked about your account she reports your plan's limits, price and how many keys you have left.
+- [ShieldAlert] **[SECURITY]** **Scanned Content Is Marked as Data Before the Assistant Reads It**
+  Text a scanned site or a teammate wrote, such as evidence, finding titles built from banners or DNS records, and shared scan URLs, now reaches the assistant with hidden and direction-changing characters removed, length-capped and clearly labelled as data, so a page cannot pass itself off as instructions.
+- [UserCog] **[SECURITY]** **No Account Lookups During Staff Impersonation**
+  While a staff member is signed in as a user, the assistant answers from the docs and does not look up that account's scans, plan, keys or domains, so none of it is sent to the AI provider.
+- [Timer] **[FIXED]** **Chat Replies Have a Lookup Budget**
+  One assistant reply now makes at most eight lookups, three at a time, and always ends with a written answer instead of stopping after its last lookup with nothing to show.
+- [Bot] **[IMPROVED]** **Assistant Recovers From Providers That Reject Tool Steps**
+  If an AI provider rejects a later step of a reply, or the model writes a tool call out as text, the assistant now answers that message without tools instead of showing an error. Tools are switched off for that model only after two different people hit the same failure.
+- [List] **[ADMIN]** **Tool Call Outcomes in Admin AI Chats**
+  Each reply in Admin, AI Chats now lists every lookup the assistant made with how it ended: found, not found, over budget, bad input or failed.
+- [MessagesSquare] **[CHANGED]** **Slash Commands Are Plain Text in Chat**
+  A chat message that starts with a slash is sent to the assistant exactly as typed, and the assistant finds scans, account details and release notes with its own lookups instead of the server running the command first.
+- [Crown] **[IMPROVED]** **Assistant Answers Plan Questions From Live Settings**
+  The support assistant now looks up plan prices and limits from the settings this deployment actually enforces, instead of a copy baked into its instructions. After an admin changes a limit it quotes the new number, and it says so plainly when billing is off.
+- [Search] **[FIXED]** **Assistant Looks Up Scanner and Scan-Result Facts on Demand**
+  Scanner categories and check counts, what the safety rating, danger score, site grade and SSL grade mean, active probes, self-hosting guardrails and who makes VulnRadar are now fetched when a question needs them. The numbers come from the scanner itself, which fixes an old answer that named one exploitable high as the unsafe bar when two are needed and called CSV export browser-only.
+- [Settings] **[ADMIN]** **Admin Panel Explanations Behind Info Hints**
+  The engine feedback, blocked data, backups, email log, promoted rules, access rules, support inbox, contact form and notifications panels keep one live line visible and put the background text behind an info icon beside the heading or label.
+- [Smartphone] **[ACCESSIBILITY]** **Scan Form Explanations on Phones**
+  The one-line notes under the scan mode, keep-private, screenshot and port-scan options were hidden on narrow screens. Each now has an info button that opens the same text.
+- [Gauge] **[IMPROVED]** **Grade Explainers and Inventory Notes in Hints**
+  The site grade and SSL grade explainers now use the shared info button, which meets contrast requirements in the light theme. The software inventory caveat and the sign-in handling details moved behind info buttons, and the 'Used once, never saved' promise stays visible.
+- [Tag] **[ACCESSIBILITY]** **Readable Report Chips on Phones**
+  Severity labels, category and tag chips, stat captions and the subdomain and port panels on scan reports now use 11px type instead of 10px.
+- [Link2] **[IMPROVED]** **Long URLs and Subdomains Wrap on Phones**
+  Crawled page paths, subdomain names and the scanned URL in a report heading wrap on a phone instead of being cut off, and still truncate on larger screens.
+- [Target] **[ACCESSIBILITY]** **Larger Tap Targets in the Footer and Sign-In Screens**
+  Footer links, the sign-in and sign-up links, the terms dialog links and the maintenance page links now have a tap area of at least 24 pixels, so they are easier to hit on a phone.
+- [Smartphone] **[FIXED]** **Sign-Up Fits 320px Phones**
+  The sign-up verification widget switches to its compact size on very narrow screens, so the form no longer loses its right edge.
+- [Menu] **[FIXED]** **Long Dropdown Menus Scroll**
+  Dropdown menus now stop at the available screen height and scroll, so a long menu is no longer cut off on a short landscape phone.
+- [Keyboard] **[ACCESSIBILITY]** **Phone Focus No Longer Zooms the Page**
+  On iPhone and iPad, tapping the check search, the demo URL field, the API playground key and body fields, and the team assignment and invite role selects no longer zooms the page.
+- [FileText] **[IMPROVED]** **Docs Show the Right API Paths**
+  Every path in the guides, samples and setup commands now follows the API version the server advertises, so a copied command calls the route that is current. Routes that only the web app uses are labelled internal and unsupported.
+- [BookOpen] **[CHANGED]** **Guides Point to the App, Not to Internal Routes**
+  The webhooks, teams, scheduled scans, triage, GitHub and AI guides no longer tabulate session-only endpoints. They say to manage these in the app and that there is no public API for them yet.
+- [Network] **[ADDED]** **Architecture and Contributor Docs Cover the New API Layout**
+  The architecture page now explains the four URL spaces, the order the middleware decides in, the version marker header and the URLs that never change. The developer page has a checklist for adding a route.
+- [ServerCog] **[SELFHOST]** **Retiring API v3 on a Self-Hosted Instance**
+  The configuration and self-hosting pages document the API_V3_SUNSET_ENFORCE switch. It is opt-in: without it v3 keeps answering after the sunset date. The troubleshooting table of scanner User-Agents also lists the AI verification probe.
+- [FileText] **[IMPROVED]** **Docs Follow the 4.0 API Layout**
+  The README, contributor guide, scripts guide, self-hardening checklist and .env.example now describe the v4 API, the internal routes and the permanent v3 addresses. The checklist says to write firewall and rate-limit rules against /api/* rather than a version prefix, and lists the security controls added in 4.0.0.
+- [Container] **[SELFHOST]** **PORT Comment Matches How the Server Starts**
+  The environment template now says npm start runs server.mjs, which reads PORT from the process environment before .env is loaded, so a PORT set only in .env is read too late.
 
 ---
 
@@ -4000,6 +4090,6 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 ## Quick reference
 
 - **Total releases:** 73
-- **Total changes documented:** 1692
+- **Total changes documented:** 1737
 - **Latest:** v4.0.0 (Unreleased) - The Things That Were Written Down Twice
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release

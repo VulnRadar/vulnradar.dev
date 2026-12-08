@@ -102,7 +102,7 @@
         [
           "Revenue",
           "Billing",
-          "Plan mix, accounts past due with their failed payments, and AI spend. Everything comes from data already synced into the app, so there are no live Stripe calls behind the page."
+          "Monthly recurring revenue at the amount Stripe bills, what needs attention (failed renewals, open disputes, payments that matched no account), recent payments, upcoming renewals, plan mix and AI spend. Everything comes from what the Stripe webhook already recorded, so there are no live Stripe calls behind the page."
         ],
         [
           "Settings",
@@ -894,6 +894,68 @@
       ]
     },
     {
+      "route": "/docs/architecture",
+      "caption": "URLs that never move, and who holds each",
+      "headers": [
+        "URL",
+        "Who holds it"
+      ],
+      "rows": [
+        [
+          "/api/v3/health",
+          "Load balancers, container health checks and compose files, which probe it every few seconds."
+        ],
+        [
+          "/api/v3/webhooks/stripe",
+          "The webhook endpoint registered in the Stripe dashboard."
+        ],
+        [
+          "/api/v3/account/unsubscribe",
+          "The unsubscribe link in the footer of every email already delivered."
+        ],
+        [
+          "/api/v3/auth/discord/callback",
+          "The redirect URI registered in the Discord developer portal."
+        ],
+        [
+          "/api/v3/auth/oauth/:provider/callback",
+          "The redirect URIs registered with Google, GitHub and Discord for sign-in."
+        ],
+        [
+          "/api/v3/auth/staff-oidc/callback",
+          "The redirect URI registered with the staff single sign-on provider."
+        ],
+        [
+          "/api/v3/whoami-ip",
+          "A hostname with only an IPv4 address, which the browser asks for its IPv4."
+        ],
+        [
+          "/api/v3/avatar/:userId",
+          "Avatar URLs saved in the database and in mail already sent."
+        ],
+        [
+          "/api/v3/badge/:token",
+          "Badge images pasted into READMEs and sites we do not control."
+        ],
+        [
+          "/api/v3/openapi.json",
+          "Tools that imported the v3 OpenAPI document by URL."
+        ],
+        [
+          "/api/version",
+          "Clients and monitors that read the running release."
+        ],
+        [
+          "/api/security-txt",
+          "The file next.config.mjs serves at /security.txt and /.well-known/security.txt."
+        ],
+        [
+          "/api/health",
+          "Installed clients, which call it before they know which API version to use."
+        ]
+      ]
+    },
+    {
       "route": "/docs/billing",
       "caption": "Every per-plan limit the application enforces",
       "headers": [
@@ -1190,6 +1252,56 @@
     },
     {
       "route": "/docs/config",
+      "headers": [
+        "Constant",
+        "Default",
+        "Toggles"
+      ],
+      "rows": [
+        [
+          "CONFIG_FEATURE_DEMO_MODE",
+          "true",
+          "/demo page and /api/v4/demo-scan"
+        ],
+        [
+          "CONFIG_FEATURE_TEAMS",
+          "true",
+          "Team creation + membership"
+        ],
+        [
+          "CONFIG_FEATURE_API_KEYS",
+          "true",
+          "Bearer-key generation"
+        ],
+        [
+          "CONFIG_FEATURE_WEBHOOKS",
+          "true",
+          "Scan-complete webhooks"
+        ],
+        [
+          "CONFIG_FEATURE_SCHEDULED_SCANS",
+          "true",
+          "Scheduled /api/internal/schedules"
+        ],
+        [
+          "CONFIG_FEATURE_BULK_SCANS",
+          "true",
+          "POST /api/v4/scan/bulk"
+        ],
+        [
+          "CONFIG_FEATURE_PDF_REPORTS",
+          "true",
+          "PDF export of findings"
+        ],
+        [
+          "CONFIG_FEATURE_EMAIL_NOTIFICATIONS",
+          "true",
+          "Email delivery for scan-complete + notifications"
+        ]
+      ]
+    },
+    {
+      "route": "/docs/config",
       "caption": "NEXT_PUBLIC variables, what each sets and what applies a change",
       "headers": [
         "Variable",
@@ -1306,6 +1418,42 @@
           "NEXT_PUBLIC_BING_SITE_VERIFICATION",
           "Bing verification token",
           "npm run build. Not a Docker build arg, so under Docker edit CONFIG_SEO_BING_VERIFICATION in lib/config/config-values.ts, then docker compose build app"
+        ]
+      ]
+    },
+    {
+      "route": "/docs/config",
+      "caption": "The redirect URI each sign-in flow needs registered",
+      "headers": [
+        "Flow",
+        "Register this URI",
+        "Notes"
+      ],
+      "rows": [
+        [
+          "Google sign-in and sign-up",
+          "/api/v3/auth/oauth/google/callback",
+          "Needs GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET."
+        ],
+        [
+          "GitHub: sign-in, sign-up, linking, repository connect",
+          "/api/v3/auth/oauth/github/callback",
+          "One URI for all four. A GitHub OAuth app accepts only one callback, so the repository scanner's connect flow returns through the sign-in callback and is told apart by its signed state."
+        ],
+        [
+          "Discord sign-in and sign-up",
+          "/api/v3/auth/oauth/discord/callback",
+          "Creates an account on first use."
+        ],
+        [
+          "Discord, Profile, Connections",
+          "/api/v3/auth/discord/callback",
+          "Attaches Discord to an account that already exists. Register this one in the same Discord application as the line above; leaving either out breaks just that flow."
+        ],
+        [
+          "Staff SSO (OIDC)",
+          "/api/v3/auth/staff-oidc/callback",
+          "Registered with your own identity provider, not the three above. See Administration, Staff SSO."
         ]
       ]
     },
@@ -1656,32 +1804,32 @@
       ],
       "rows": [
         [
-          "POST /api/v3/scan",
+          "POST /api/v4/scan",
           "1",
           "1"
         ],
         [
-          "POST /api/v3/scan/crawl",
+          "POST /api/v4/scan/crawl",
           "1 per page scanned",
           "1"
         ],
         [
-          "POST /api/v3/scan/authenticated",
+          "POST /api/v4/scan/authenticated",
           "1",
           "1"
         ],
         [
-          "POST /api/v3/scan/bulk",
+          "POST /api/v4/scan/bulk",
           "1 per URL",
           "1 per URL"
         ],
         [
-          "GET /api/v3/history, GET, PATCH and DELETE /api/v3/history/{id}, GET /api/v3/history/{id}/report",
+          "GET /api/v4/history, GET, PATCH and DELETE /api/v4/history/{id}, GET /api/v4/history/{id}/report",
           "0",
           "1"
         ],
         [
-          "GET and DELETE /api/v3/scan/status/{id}",
+          "GET and DELETE /api/v4/scan/status/{id}",
           "0",
           "0"
         ],
@@ -1811,25 +1959,25 @@
           "User, one bucket per action"
         ],
         [
-          "POST /api/v3/scan/bulk",
+          "POST /api/v4/scan/bulk",
           "10",
           "60",
           "User"
         ],
         [
-          "GET /api/v3/scan/reputation",
+          "GET /api/v4/scan/reputation",
           "600",
           "60",
           "User"
         ],
         [
-          "POST /api/v3/scan/verify and /api/v3/scan/verify-batch (one shared bucket)",
+          "POST /api/v4/scan/verify and /api/v4/scan/verify-batch (one shared bucket)",
           "20",
           "60",
           "User"
         ],
         [
-          "POST /api/v3/history/{id}/summary, and translating a support ticket",
+          "POST /api/v4/history/{id}/summary, and translating a support ticket",
           "20",
           "60",
           "User"
@@ -1841,7 +1989,7 @@
           "User, or IP when signed out"
         ],
         [
-          "GET /api/v3/auth/me with an API key",
+          "GET /api/v4/auth/me with an API key",
           "60",
           "1",
           "API key"

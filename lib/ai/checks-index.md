@@ -477,7 +477,7 @@ remediation documentation in the docs.
 - [low     ] `email-dmarc-rua-invalid-uri` [network-probe] - DMARC aggregate report address is not a valid URI
 - [medium  ] `email-dmarc-rua-external-unauthorized` [network-probe] - DMARC reports sent to an external domain that has not authorized them
 - [low     ] `email-dkim-testing-mode` [network-probe] - DKIM selector published in testing mode
-- [low     ] `email-dkim-revoked-key` [network-probe] - DKIM selector published with an empty (revoked) key
+- [info    ] `email-dkim-revoked-key` [network-probe] - DKIM selector published with an empty (revoked) key
 - [medium  ] `email-dkim-sha1-hash` [network-probe] - DKIM selector restricted to the SHA-1 hash algorithm
 - [medium  ] `email-mx-ip-literal` [network-probe] - MX record points at an IP address instead of a hostname
 - [low     ] `email-mta-sts-max-age-short` [network-probe] - MTA-STS policy max_age shorter than one week
@@ -861,9 +861,9 @@ remediation documentation in the docs.
 - Categories: **18** (active-probes, api, client-side, code, configuration, content, cookies, dns, email, headers, host-validation, information-disclosure, reputation, secrets-extended, ssl, supply-chain, tls, vibe-code)
 - By severity:
   - medium: 209
-  - low: 199
+  - low: 198
   - high: 189
-  - info: 105
+  - info: 106
   - critical: 100
 - By type:
   - body-pattern: 466
