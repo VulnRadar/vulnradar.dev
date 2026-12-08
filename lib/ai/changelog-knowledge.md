@@ -1826,10 +1826,8 @@ The largest release since 3.0, and a pass over the whole product rather than one
   The upgrade steps now say to take a backup first and why: API keys, webhook addresses and secret settings change in a way 3.9.1 cannot read, so rolling back means restoring the backup taken just before the upgrade, and everyone is signed out once. A backup made by 4.0.0 needs only its file and the key, and only older backups still need their .json sidecar.
 - [Filter] **[IMPROVED]** **Configuration Settings Filter**
   The settings tables on the configuration page have a filter box that searches by key, label and help text, and each settings group is collapsible with its own link in the contents. The self-hosting checklist that lived on that page is gone: the hardening checklist is on Going to production.
-- [BookOpen] **[IMPROVED]** **Docs: reports, GitHub, AI, account and billing guides rewritten**
-  The reports, GitHub scanning, AI features, browser extension, account and billing pages now open with the steps in the app, link to the API reference instead of listing session-only endpoints, and show plan limits and credit names straight from the product so they cannot go stale.
-- [KeyRound] **[IMPROVED]** **Docs: Account and sign-in**
-  The account page is now called Account and sign-in and starts with the basics: verifying your email, changing your password, resetting a forgotten one and changing your email. Deleting an account now warns that a team you own with other members must be transferred or deleted first.
+- [BookOpen] **[IMPROVED]** **Guides Rewritten: Reports, GitHub, AI, Extension, Account and Billing**
+  These six guides now open with the steps in the app and show plan limits and credit names straight from the product so they cannot go stale. The account page is now called Account and sign-in and starts with verifying your email, changing your password and resetting a forgotten one, and its account deletion section warns that a team you own with other members must be transferred or deleted first.
 
 ---
 
@@ -4138,6 +4136,6 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 ## Quick reference
 
 - **Total releases:** 73
-- **Total changes documented:** 1761
+- **Total changes documented:** 1760
 - **Latest:** v4.0.0 (Unreleased) - The Things That Were Written Down Twice
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release

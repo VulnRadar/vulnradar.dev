@@ -5659,14 +5659,8 @@ const CHANGELOG: Release[] = [
       {
         icon: BookOpen,
         label:
-          "Docs: reports, GitHub, AI, account and billing guides rewritten",
-        desc: "The reports, GitHub scanning, AI features, browser extension, account and billing pages now open with the steps in the app, link to the API reference instead of listing session-only endpoints, and show plan limits and credit names straight from the product so they cannot go stale.",
-        category: "improved",
-      },
-      {
-        icon: KeyRound,
-        label: "Docs: Account and sign-in",
-        desc: "The account page is now called Account and sign-in and starts with the basics: verifying your email, changing your password, resetting a forgotten one and changing your email. Deleting an account now warns that a team you own with other members must be transferred or deleted first.",
+          "Guides Rewritten: Reports, GitHub, AI, Extension, Account and Billing",
+        desc: "These six guides now open with the steps in the app and show plan limits and credit names straight from the product so they cannot go stale. The account page is now called Account and sign-in and starts with verifying your email, changing your password and resetting a forgotten one, and its account deletion section warns that a team you own with other members must be transferred or deleted first.",
         category: "improved",
       },
     ],
