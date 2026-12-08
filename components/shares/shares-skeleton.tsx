@@ -5,8 +5,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 const ROW_COUNT = 6;
 
-/** The six-track layout SharesTable's header and SharesRow both key off. */
-const GRID = "sm:grid-cols-[1fr_110px_100px_110px_120px_80px]";
+/** The track lists SharesTable's header and SharesRow both key off: four
+ * tracks from sm, six from lg. */
+const GRID =
+  "sm:grid-cols-[minmax(0,1fr)_100px_120px_80px] lg:grid-cols-[1fr_110px_100px_110px_120px_80px]";
 
 /**
  * The rows carry SharesRow's own container classes verbatim. The flat
@@ -24,9 +26,9 @@ function SharesTableSkeleton() {
         className={`hidden sm:grid ${GRID} gap-4 border-b border-border bg-muted/30 px-4 py-2.5`}
       >
         <Skeleton className="h-3.5 w-14" />
-        <Skeleton className="h-3.5 w-12" />
+        <Skeleton className="hidden h-3.5 w-12 lg:block" />
         <Skeleton className="h-3.5 w-14" />
-        <Skeleton className="h-3.5 w-12" />
+        <Skeleton className="hidden h-3.5 w-12 lg:block" />
         <Skeleton className="h-3.5 w-14" />
         <Skeleton className="h-3.5 w-12 justify-self-end" />
       </div>
@@ -43,9 +45,9 @@ function SharesTableSkeleton() {
               <Skeleton className="h-4 w-44 max-w-full" />
               <Skeleton className="h-3 w-28" />
             </div>
-            <Skeleton className="h-4 w-16" />
+            <Skeleton className="h-4 w-16 sm:hidden lg:block" />
             <Skeleton className="h-4 w-20" />
-            <Skeleton className="h-4 w-20" />
+            <Skeleton className="h-4 w-20 sm:hidden lg:block" />
             {/* Expires is a 44px touch target below sm and a compact link
                 above it, so the wrapper carries that height, not the bar. */}
             <div className="flex min-h-11 items-center sm:min-h-0">

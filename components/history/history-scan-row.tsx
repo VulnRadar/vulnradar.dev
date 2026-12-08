@@ -140,7 +140,7 @@ export function HistoryScanRow({
     <div
       {...tourAnchor("historyRow")}
       className={cn(
-        "group relative isolate flex flex-col gap-3 border-l-2 border-transparent py-3.5 pl-4 pr-16 sm:pr-4 transition-colors hover:bg-muted/30 focus-within:bg-muted/30 sm:grid sm:grid-cols-[auto_1fr_auto_auto_auto_auto] sm:items-center sm:gap-4",
+        "group relative isolate flex flex-col gap-3 border-l-2 border-transparent py-3.5 pl-4 pr-16 sm:pr-4 transition-colors hover:bg-muted/30 focus-within:bg-muted/30 sm:grid sm:grid-cols-[auto_minmax(0,1fr)_auto_auto_48px] lg:grid-cols-[auto_1fr_auto_auto_auto_auto] sm:items-center sm:gap-4",
         isLoud && tone.panel,
       )}
       style={{
@@ -225,18 +225,18 @@ export function HistoryScanRow({
         </div>
       </div>
 
-      {/* Source - desktop only. Demoted from a bordered badge to plain small
+      {/* Source - lg and up only. Demoted from a bordered badge to plain small
           caps: on nearly every row it reads "Web", and a bordered chip gave
           that constant the same visual weight as the severity counts beside
           it, which are the reason anyone scans this column. */}
-      <div className="hidden sm:flex items-center justify-center w-20">
+      <div className="hidden lg:flex items-center justify-center w-20">
         <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
           {scan.source === "api" ? "API" : "Web"}
         </span>
       </div>
 
       {/* Severity pills - desktop */}
-      <div className="hidden sm:flex items-center justify-center gap-1 w-40">
+      <div className="hidden sm:flex items-center justify-center gap-1 w-32 lg:w-40">
         {inconclusive ? (
           <span className="inline-flex items-center gap-1.5 rounded-md border border-[hsl(var(--warning))]/25 bg-[hsl(var(--warning))]/10 px-2.5 py-1 text-xs font-semibold text-[hsl(var(--warning))]">
             {isUnfinished ? (

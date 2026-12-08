@@ -56,6 +56,7 @@ import { InlineAlert } from "@/components/shared/inline-alert";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { pluralize } from "@/lib/ui/plural";
 import { scrollBehavior } from "@/lib/ui/scroll-behavior";
+import { useScrollActiveIntoView } from "@/lib/hooks/use-scroll-active-into-view";
 
 // Types imported from @/components/profile/types
 
@@ -654,6 +655,11 @@ function ProfileContent() {
     });
   }, [error]);
 
+  // Eight tabs never fit a phone, so a deep link such as ?tab=billing would
+  // open with the active one scrolled out of sight.
+  const mobileTabStripRef = React.useRef<HTMLDivElement | null>(null);
+  useScrollActiveIntoView(mobileTabStripRef, activeProfileTabSafe);
+
   // ---- Account handlers ----
   // Data request and delete handlers are now managed in ProfilePrivacyTab component
 
@@ -1028,7 +1034,10 @@ function ProfileContent() {
                 stay at every width now. type="button" keeps these out of any
                 enclosing form's submit path and aria-current names the one
                 that is showing. */}
-          <div className="lg:hidden scroll-x-only scrollbar-hide -mx-4 px-4 border-b border-border/80">
+          <div
+            ref={mobileTabStripRef}
+            className="lg:hidden scroll-x-only scrollbar-hide -mx-4 px-4 border-b border-border/80 data-[fade-end=true]:[mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)]"
+          >
             <div className="flex gap-0.5 min-w-max">
               {TABS.map((tab) => (
                 <button

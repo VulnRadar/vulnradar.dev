@@ -42,13 +42,13 @@ function HistoryScanListSkeleton() {
           leaving it out meant the first row sat that much too high until the
           list arrived. The width classes are the real ones because they are
           what size the grid's auto tracks. */}
-      <div className="hidden sm:grid sm:grid-cols-[auto_1fr_auto_auto_auto_auto] gap-4 border-b border-border bg-muted/30 px-4 py-2.5">
+      <div className="hidden sm:grid sm:grid-cols-[auto_minmax(0,1fr)_auto_auto_48px] lg:grid-cols-[auto_1fr_auto_auto_auto_auto] gap-4 border-b border-border bg-muted/30 px-4 py-2.5">
         <span className="w-9" aria-hidden />
         <Skeleton className="h-3.5 w-14" />
-        <div className="flex w-20 justify-center">
+        <div className="hidden w-20 justify-center lg:flex">
           <Skeleton className="h-3.5 w-12" />
         </div>
-        <div className="flex w-40 justify-center">
+        <div className="flex w-32 justify-center lg:w-40">
           <Skeleton className="h-3.5 w-14" />
         </div>
         <div className="flex w-20 justify-end">
@@ -64,7 +64,7 @@ function HistoryScanListSkeleton() {
             // border-l-2 is the severity rail every loaded row carries. Drawn
             // transparent so the row keeps the 2px inset without this file
             // having to invent a severity it cannot know yet.
-            className="flex flex-col gap-3 border-l-2 border-transparent py-3.5 pl-4 pr-16 sm:grid sm:grid-cols-[auto_1fr_auto_auto_auto_auto] sm:items-center sm:gap-4 sm:pr-4"
+            className="flex flex-col gap-3 border-l-2 border-transparent py-3.5 pl-4 pr-16 sm:grid sm:grid-cols-[auto_minmax(0,1fr)_auto_auto_48px] lg:grid-cols-[auto_1fr_auto_auto_auto_auto] sm:items-center sm:gap-4 sm:pr-4"
           >
             {/* sm:contents unwraps this into two grid cells above sm, exactly
                 as the real row does, so the icon and the target block land in
@@ -82,12 +82,12 @@ function HistoryScanListSkeleton() {
 
             {/* Source. Was drawn as an h-5 bordered badge, which the row
                 stopped being: it is plain uppercase micro-text now. */}
-            <div className="hidden w-20 items-center justify-center sm:flex">
+            <div className="hidden w-20 items-center justify-center lg:flex">
               <Skeleton className="h-3 w-8" />
             </div>
 
             {/* Findings: severity pills, or one "Clean" chip. */}
-            <div className="hidden w-40 items-center justify-center gap-1 sm:flex">
+            <div className="hidden w-32 items-center justify-center gap-1 sm:flex lg:w-40">
               <Skeleton className="h-5 w-12 rounded-md" />
               <Skeleton className="h-5 w-12 rounded-md" />
             </div>

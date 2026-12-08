@@ -58,7 +58,7 @@ export function SharesRow({
   const expiry = formatExpiry(share.expiresAt);
 
   return (
-    <div className="group relative flex flex-col gap-2 border-l-2 border-transparent py-3 pl-4 pr-4 transition-colors hover:bg-muted/30 sm:grid sm:grid-cols-[1fr_110px_100px_110px_120px_80px] sm:items-center sm:gap-4 sm:py-3.5">
+    <div className="group relative flex flex-col gap-2 border-l-2 border-transparent py-3 pl-4 pr-4 transition-colors hover:bg-muted/30 sm:grid sm:grid-cols-[minmax(0,1fr)_100px_120px_80px] lg:grid-cols-[1fr_110px_100px_110px_120px_80px] sm:items-center sm:gap-4 sm:py-3.5">
       <span
         aria-hidden
         className={cn("absolute inset-y-0 left-0 w-[3px]", severity.rail)}
@@ -95,7 +95,7 @@ export function SharesRow({
       </div>
 
       {/* Status */}
-      <div className="flex items-center gap-1.5">
+      <div className="flex items-center gap-1.5 sm:hidden lg:flex">
         <span className={cn("text-sm font-medium", severity.color)}>
           {severity.label}
         </span>
@@ -111,7 +111,7 @@ export function SharesRow({
       </div>
 
       {/* Shared */}
-      <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
+      <div className="flex items-center gap-1.5 text-sm text-muted-foreground sm:hidden lg:flex">
         <Clock aria-hidden className="hidden h-3.5 w-3.5 sm:block" />
         {formatRelativeTime(new Date(share.scannedAt))}
       </div>
