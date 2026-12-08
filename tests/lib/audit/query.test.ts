@@ -58,6 +58,16 @@ describe("listAuditLog", () => {
     expect(countCall[1]).toEqual([10_001]);
   });
 
+  it("offers only pages the depth check allows when the limit does not divide the cap", async () => {
+    queuePage([], 9_995);
+    const result = await list("limit=30");
+    if (!result.ok) throw new Error(result.error);
+    expect(result.body.totalPages).toBe(333);
+    expect((await list("page=334&limit=30")).ok).toBe(false);
+    queuePage([], 9_995);
+    expect((await list("page=333&limit=30")).ok).toBe(true);
+  });
+
   it("refuses a page past the read depth before it queries anything", async () => {
     expect(await list("page=101&limit=100")).toEqual({
       ok: false,

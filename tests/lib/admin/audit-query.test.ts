@@ -185,6 +185,8 @@ describe("parseAuditFilters, the whitelist", () => {
       range: "7d",
       q: "x",
     });
+    // A pasted wall of text is recorded as the search it became.
+    expect(parse(`q=${"y".repeat(5000)}`).applied.q).toHaveLength(200);
   });
 });
 

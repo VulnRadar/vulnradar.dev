@@ -34,8 +34,9 @@ const USER_JOINS = `LEFT JOIN users au ON al.admin_id = au.id
  * The tiles, over the last week. Partitioned by kind: once system and
  * integration rows exist, a tile that counted every row would mix a staff
  * member's actions with a worker's. `last7d`, `activeAdmins7d` and
- * `userActions7d` are the tiles the panel draws today, counted over staff
- * rows only; the other three are the tiles that replace them.
+ * `userActions7d` are the tiles the panel draws today: the last two count
+ * staff rows only, while `last7d` counts every kind, like the 24-hour tile,
+ * because clicking it filters by time alone. The other three replace them.
  */
 export const AUDIT_STATS_SQL = `SELECT
     COUNT(*) FILTER (WHERE created_at >= NOW() - INTERVAL '24 hours')::int AS last_24h,
@@ -191,7 +192,13 @@ export async function listAuditLog(
       total: result.total,
       totalCapped: result.totalCapped,
       page,
-      totalPages: Math.ceil(Math.min(result.total, AUDIT_MAX_DEPTH) / limit),
+      // Only pages the depth check lets through: with a limit that does not
+      // divide the cap, rounding the capped total up offered a last page
+      // that then answered 400.
+      totalPages: Math.min(
+        Math.ceil(result.total / limit),
+        Math.floor(AUDIT_MAX_DEPTH / limit),
+      ),
       stats: result.stats,
       appliedFrom: filter.appliedFrom,
     },

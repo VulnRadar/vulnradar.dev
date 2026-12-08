@@ -131,7 +131,10 @@ export function parseAuditFilters(
   const applied: Record<string, string> = {};
   const get = (name: (typeof AUDIT_FILTER_PARAMS)[number]) => {
     const value = searchParams.get(name);
-    if (value !== null && value.trim() !== "") applied[name] = value.trim();
+    // Capped like the search itself: these go into the export's audit row.
+    if (value !== null && value.trim() !== "") {
+      applied[name] = value.trim().slice(0, MAX_SEARCH_CHARS);
+    }
     return value;
   };
   let joinsUsers = false;
