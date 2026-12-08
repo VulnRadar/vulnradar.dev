@@ -290,9 +290,8 @@ export default defineConfig({
           branches: 75,
         },
         "lib/scanner/safety-rating.ts": {
-          // 94.56% / 95.19% / 92.3% / 92.72% actual. The uncovered lines are
-          // the pre-existing invalid-regex catch fallbacks in
-          // compilePatterns/matchesAny, which no real pattern ever triggers.
+          // The tier now comes from lib/scanner/finding-tier.ts, so this file
+          // is thresholds and arithmetic only. The floor is kept as it was.
           lines: 92,
           statements: 93,
           functions: 90,
