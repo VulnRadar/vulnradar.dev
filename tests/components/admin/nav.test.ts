@@ -52,6 +52,18 @@ describe("admin nav table", () => {
     expect(first.minHierarchy).toBeUndefined();
   });
 
+  it("gates API Versions on the grant its route checks, under Messaging", () => {
+    // app/api/internal/admin/api-key-versions/route.ts lists every key
+    // owner's address and mails them, behind TRIGGER_MAINTENANCE.
+    const messaging = ADMIN_NAV_GROUPS.find((g) => g.label === "Messaging")!;
+    const item = messaging.items.find((i) => i.key === "api-key-versions");
+    expect(item?.permission).toBe(STAFF_PERMISSIONS.TRIGGER_MAINTENANCE);
+    expect(canSeeAdminNavItem(item!, "admin", hasStaffPermission)).toBe(true);
+    expect(canSeeAdminNavItem(item!, "moderator", hasStaffPermission)).toBe(
+      false,
+    );
+  });
+
   it("never carries both a permission gate and a hierarchy floor", () => {
     // Two gates on one item means two places to keep in sync with one route.
     const both = ALL_ADMIN_NAV_ITEMS.filter(

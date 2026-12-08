@@ -220,6 +220,11 @@ const BillingOverviewManager = panel("billing-overview", () =>
     default: m.BillingOverviewManager,
   })),
 );
+const ApiKeyVersionsManager = panel("api-key-versions", () =>
+  import("@/components/admin/features/api-key-versions").then((m) => ({
+    default: m.ApiKeyVersionsManager,
+  })),
+);
 const HealthOverview = dynamic(
   () =>
     import("@/components/admin/features/health-overview").then((m) => ({
@@ -1905,6 +1910,7 @@ function AdminContent() {
               {activeTab === "email-logs" && <EmailLogsManager />}
               {activeTab === "engine-feedback" && <EngineFeedbackManager />}
               {activeTab === "billing-overview" && <BillingOverviewManager />}
+              {activeTab === "api-key-versions" && <ApiKeyVersionsManager />}
             </div>
           </div>
         )}

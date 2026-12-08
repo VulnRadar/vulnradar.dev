@@ -28,6 +28,7 @@ import {
   Gauge,
   Globe,
   History,
+  KeyRound,
   LifeBuoy,
   ListOrdered,
   Mail,
@@ -69,6 +70,7 @@ export const VALID_TABS = [
   "email-logs",
   "engine-feedback",
   "billing-overview",
+  "api-key-versions",
 ] as const;
 
 export type AdminTabKey = (typeof VALID_TABS)[number];
@@ -117,7 +119,9 @@ export interface AdminNavGroup {
  *   Trust & Safety  What is a user or an IP allowed to do here. Absorbs the
  *                   former one-item "Content" group, which was the same job
  *                   under a different noun.
- *   Messaging       Tell users something, unprompted. Only these two do.
+ *   Messaging       Tell users something, unprompted. Only these three do:
+ *                   API Versions is here because its one action is the
+ *                   v3 sunset notice to the owners of the keys it lists.
  *   Billing         Money. Still one destination, but it is genuinely its own
  *                   job and nothing else belongs beside it.
  *   Configuration   Change how the system behaves. Both entries are
@@ -268,6 +272,12 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         label: "Notifications",
         icon: Bell,
         permission: STAFF_PERMISSIONS.SEND_ANNOUNCEMENTS,
+      },
+      {
+        key: "api-key-versions",
+        label: "API Versions",
+        icon: KeyRound,
+        permission: STAFF_PERMISSIONS.TRIGGER_MAINTENANCE,
       },
     ],
   },

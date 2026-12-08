@@ -138,6 +138,13 @@ export const ADMIN_PANEL_SHAPES: Record<AdminTabKey, PanelShape> = {
     cards: [{ body: "form" }, { body: "rows", rows: 5 }],
   },
   notifications: { stats: 4, cards: [{ body: "rows", rows: 5 }] },
+  // The key list under its filter chips, then the four sunset notice stages.
+  "api-key-versions": {
+    cards: [
+      { filterRows: 1, body: "rows", rows: 6 },
+      { body: "rows", rows: 4 },
+    ],
+  },
   "billing-overview": {
     stats: 5,
     // Headline strip, one attention row, the chart block, then the payments
