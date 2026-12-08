@@ -249,7 +249,7 @@ export const DOCS_NAV: NavSection[] = [
         toc: ciToc,
         label: "Fail a build on findings",
         summary:
-          "Block a merge on new critical or high findings from GitHub, GitLab or any CI",
+          "Block a merge on critical or high findings over your limit, from GitHub, GitLab or any CI",
       },
       {
         href: "/docs/api",

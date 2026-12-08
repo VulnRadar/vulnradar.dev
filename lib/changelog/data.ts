@@ -5617,13 +5617,13 @@ const CHANGELOG: Release[] = [
         icon: BookOpen,
         label:
           "New Developer Guides: API Quickstart, Fail a Build on Findings, Building an SDK",
-        desc: "Three new documentation pages take you from an API key to a working script, a failing CI build on new critical findings, and a client library. The CI guide covers GitHub Actions, GitLab and any other CI, with SARIF upload, exit codes and the incomplete-scan options. These pages describe the v4 API.",
+        desc: "Three new documentation pages take you from an API key to a working script, a failing CI build on critical or high findings over your limit, and a client library. The CI guide covers GitHub Actions, GitLab and any other CI, with SARIF upload, exit codes and the incomplete-scan options. These pages describe the v4 API.",
         category: "added",
       },
       {
         icon: Webhook,
-        label: "Webhooks Documentation Starts With the Receiver",
-        desc: "The webhooks page now opens with how to receive and verify a delivery. Discord and Slack setup lives in the Alerts guide, and the old section links still forward to it.",
+        label: "Discord and Slack Setup Moved to the Alerts Guide",
+        desc: "Discord and Slack setup moved from the webhooks page to the Alerts guide, and the old Discord and Slack section link forwards there. The page's management section is now one sentence, team visibility rules sit under Security, and what fires sits under Events.",
         category: "changed",
       },
       {
