@@ -226,19 +226,19 @@ function FirstRunPanel() {
       </p>
       <ol className="mt-4 flex flex-col gap-2 text-sm text-muted-foreground">
         <li className="flex gap-3">
-          <span className="shrink-0 font-mono text-xs text-muted-foreground/70">
+          <span className="shrink-0 font-mono text-xs text-muted-foreground">
             01
           </span>
           {t("firstRunStep1")}
         </li>
         <li className="flex gap-3">
-          <span className="shrink-0 font-mono text-xs text-muted-foreground/70">
+          <span className="shrink-0 font-mono text-xs text-muted-foreground">
             02
           </span>
           {t("firstRunStep2")}
         </li>
         <li className="flex gap-3">
-          <span className="shrink-0 font-mono text-xs text-muted-foreground/70">
+          <span className="shrink-0 font-mono text-xs text-muted-foreground">
             03
           </span>
           {t("firstRunStep3")}
@@ -632,7 +632,7 @@ export function Dashboard() {
                       key={`${v.title}-${i}`}
                       className="flex items-center gap-3 py-1.5"
                     >
-                      <span className="shrink-0 font-mono text-[11px] tabular-nums text-muted-foreground/70">
+                      <span className="shrink-0 font-mono text-[11px] tabular-nums text-muted-foreground">
                         {String(i + 1).padStart(2, "0")}
                       </span>
                       {/* A check title comes out of our own catalogue, so the
