@@ -586,6 +586,7 @@ export async function POST(req: Request) {
     async start(controller) {
       let { it, buffered } = primed;
       let { inputChars } = current;
+      let abandonedChars = 0;
       let withTools = useTools;
       const send = (event: ChatStreamEvent) => {
         try {
@@ -698,6 +699,9 @@ export async function POST(req: Request) {
         current.stop();
         // A refusal may be about a reasoning field the adapter replays; a
         // printed call says nothing about reasoning, so that keeps it.
+        // The abandoned attempt never reaches its finish part, so its tokens
+        // are estimated here or the operator's chat counter would miss them.
+        abandonedChars += inputChars + held.length;
         current = attempt(false, printed);
         inputChars = current.inputChars;
         withTools = false;
@@ -755,7 +759,9 @@ export async function POST(req: Request) {
       // Always recorded: chat runs on the operator's key whatever the reader
       // has configured for the metered features, and the counter exists so
       // the operator can see what chat costs. Never charges credits.
-      const tokens = usageTokens ?? estimateTokens(inputChars + chars);
+      const tokens =
+        (usageTokens ?? estimateTokens(inputChars + chars)) +
+        (abandonedChars ? estimateTokens(abandonedChars) : 0);
       try {
         // Its own kind: chat is free, so it must not count against the
         // verification allowance the quota check reads.
@@ -780,7 +786,7 @@ export async function POST(req: Request) {
           usage: {
             ...usage,
             totalTokens: tokens,
-            estimated: usageTokens === null,
+            estimated: usageTokens === null || abandonedChars > 0,
             ...(runtime.audit.length ? { toolAudit: runtime.audit } : {}),
           },
           finishReason: clientGone ? "cancelled" : (finishReason ?? null),

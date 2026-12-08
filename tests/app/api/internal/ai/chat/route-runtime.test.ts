@@ -416,6 +416,36 @@ describe("chat runtime: providers that fail with tools", () => {
     expect(sent(1).tools).toBeUndefined();
   });
 
+  it("counts the tokens of the attempt it threw away", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    script((req) =>
+      req.tools
+        ? text('<tool_call>{"name": "search_knowledge"}</tool_call>')
+        : sse([
+            chunk({ role: "assistant", content: "Use the Docker image." }),
+            chunk({}, "stop"),
+            {
+              id: "c1",
+              created: 1,
+              model: "m",
+              choices: [],
+              usage: {
+                prompt_tokens: 10,
+                completion_tokens: 5,
+                total_tokens: 15,
+              },
+            },
+          ]),
+    );
+    await (await ask("can I run it in docker?")).text();
+    const usage = recorded().usage as {
+      totalTokens: number;
+      estimated: boolean;
+    };
+    expect(usage.totalTokens).toBeGreaterThan(15);
+    expect(usage.estimated).toBe(true);
+  });
+
   it("still shows an ordinary answer that merely mentions a tool", async () => {
     script(() =>
       text("I can look that up with search_knowledge if you want more."),
