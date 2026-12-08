@@ -161,7 +161,10 @@ export const LIBRARY_FINGERPRINTS: readonly LibraryFingerprint[] = [
     // modules (angular-route, angular-material) are different packages.
     filePattern:
       /(?:^|\/)angular(?:\.?js)?(?:[-.@]v?\d+\.\d+\.\d+)?(?:\.min)?(?:\.js)?(?:[/?#]|$)/i,
-    versionPattern: /\bangular(?:\.?js)?[-.@/]v?(\d+\.\d+\.\d+)/i,
+    // code.angularjs.org/1.8.2/angular.min.js is the project's own CDN and
+    // carries the version in the directory.
+    versionPattern:
+      /(?:\bangular(?:\.?js)?[-.@/]|code\.angularjs\.org\/)v?(\d+\.\d+\.\d+)/i,
   },
   {
     name: "CKEditor 4",

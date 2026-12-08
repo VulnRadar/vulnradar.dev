@@ -75,6 +75,7 @@ describe("detectLibrary", () => {
       "angular@1.7.9",
     ],
     ["https://example.com/vendor/angular-1.5.8.min.js", "angular@1.5.8"],
+    ["https://code.angularjs.org/1.8.2/angular.min.js", "angular@1.8.2"],
     [
       "https://cdn.ckeditor.com/4.16.2/standard/ckeditor.js",
       "ckeditor4@4.16.2",
@@ -189,6 +190,7 @@ describe("detectLibrary", () => {
     // major lines, and files that say nothing about a version.
     "https://cdnjs.cloudflare.com/ajax/libs/angular-material/1.2.5/angular-material.min.js",
     "https://example.com/js/angular-material-1.2.5.js",
+    "https://code.angularjs.org/1.8.2/angular-route.min.js",
     "https://cdn.jsdelivr.net/npm/angular-route@1.8.2/angular-route.min.js",
     "https://cdn.jsdelivr.net/npm/@angular/core@16.2.0/bundles/core.umd.js",
     "https://example.com/js/angular.min.js",
