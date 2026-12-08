@@ -28,6 +28,7 @@ import {
   CONFIG_DEMO_WINDOW_HOURS,
 } from "@/lib/config/config-values";
 import { ERROR_CODES } from "@/lib/api/error-codes";
+import { apiPath } from "@/lib/api/api-path";
 import { PLANS } from "@/lib/billing/catalog";
 import {
   burstLimitedResponse,
@@ -308,7 +309,7 @@ describe("the backoff samples honour Retry-After", () => {
   ] as const) {
     it(`${name} waits at least as long as the header says`, () => {
       expect(code).toContain("Retry-After");
-      expect(code).toContain("https://x.test/api/v3/scan");
+      expect(code).toContain(`https://x.test${apiPath("/scan")}`);
       // The old sample took the smaller of the header and a 1s, 2s, 4s ladder,
       // which waited less than the server asked.
       expect(code).not.toMatch(/Math\.min\(|min\(retry_after/);
