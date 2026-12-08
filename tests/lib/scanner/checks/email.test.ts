@@ -259,6 +259,27 @@ describe("checkDmarcReporting", () => {
     );
   });
 
+  it("compares organizational domains: a parent-domain rua is not external", async () => {
+    txtByName({
+      "_dmarc.mail.example.com": [
+        "v=DMARC1; p=reject; rua=mailto:dmarc@example.com",
+      ],
+    });
+    expect(
+      await checkDmarcReporting("mail.example.com", URL_UNDER_TEST),
+    ).toEqual([]);
+  });
+
+  it("flags a sibling organizational domain with no authorization record", async () => {
+    txtByName({
+      "_dmarc.facebook.com": [
+        "v=DMARC1; p=reject; rua=mailto:a@dmarc.facebookmail.com",
+      ],
+    });
+    const findings = await checkDmarcReporting("facebook.com", URL_UNDER_TEST);
+    expect(ids(findings)).toContain("email-dmarc-rua-external-unauthorized");
+  });
+
   it("reports nothing when there is no DMARC record", async () => {
     dnsMock.resolveTxt.mockRejectedValue(dnsError("ENODATA"));
     expect(await checkDmarcReporting("example.com", URL_UNDER_TEST)).toEqual(
@@ -292,6 +313,39 @@ describe("checkDkimSelectorFlags", () => {
       URL_UNDER_TEST,
     );
     expect(ids(findings)).toContain("email-dkim-revoked-key");
+  });
+
+  it("skips both flags on a retired key beside a live selector", async () => {
+    // facebook.com publishes `t=y; k=rsa; p=;` as a tombstone at `default`.
+    txtByName({
+      "default._domainkey.example.com": ["t=y; k=rsa; p=;"],
+      "selector1._domainkey.example.com": [
+        "v=DKIM1; k=rsa; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8A",
+      ],
+    });
+    expect(await checkDkimSelectorFlags("example.com", URL_UNDER_TEST)).toEqual(
+      [],
+    );
+  });
+
+  it("does not report t=y on an empty key as testing mode", async () => {
+    txtByName({ "default._domainkey.example.com": ["t=y; k=rsa; p=;"] });
+    const findings = await checkDkimSelectorFlags(
+      "example.com",
+      URL_UNDER_TEST,
+    );
+    expect(ids(findings)).toEqual(["email-dkim-revoked-key"]);
+  });
+
+  it("reports a lone revoked key as info", async () => {
+    txtByName({ "default._domainkey.example.com": ["v=DKIM1; k=rsa; p="] });
+    const findings = await checkDkimSelectorFlags(
+      "example.com",
+      URL_UNDER_TEST,
+    );
+    expect(ids(findings)).toEqual(["email-dkim-revoked-key"]);
+    expect(findings[0].severity).toBe("info");
+    expect(findings[0].explanation).toContain("correct way to retire a key");
   });
 
   it("flags a selector restricted to h=sha1", async () => {

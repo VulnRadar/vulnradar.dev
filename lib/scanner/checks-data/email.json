@@ -899,7 +899,7 @@
     "type": "network-probe",
     "title": "DKIM selector published with an empty (revoked) key",
     "category": "email",
-    "severity": "low",
+    "severity": "info",
     "description": "A DKIM selector record has an empty p= tag, which RFC 6376 defines as a revoked key. Every signature made with that selector therefore fails verification.",
     "evidence": "A DKIM selector for {{url}}'s domain publishes an empty p= tag.",
     "riskImpact": "Any mail still signed with this selector fails DKIM verification at every receiver. Under a DMARC policy of quarantine or reject, with SPF not aligned, that mail is discarded rather than delivered. Because the selector is chosen by the signing system rather than by DNS, the symptom is unexplained delivery failure from one particular sending path.",
