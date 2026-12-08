@@ -49,6 +49,8 @@ export interface TeamInvitation {
 
 export interface MemberScan {
   id: number;
+  /** The id /history keeps in its address bar; id is the sequential key. */
+  public_id?: string | null;
   url: string;
   scanned_at: string;
   findings_count: number;

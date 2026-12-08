@@ -27,11 +27,10 @@ interface TeamMemberScansProps {
   onPageSizeChange: (s: number) => void;
 }
 
-// The member-scans route sends the public id beside the numeric one; MemberScan
-// (components/teams) predates the field. /history opens either, but the public
-// one is what it keeps in the address bar, so links carry it when they can.
+// /history opens either id, but the public one is what it keeps in the address
+// bar, so links carry it when they can.
 const scanParam = (scan: MemberScan): string | number =>
-  (scan as MemberScan & { public_id?: string | null }).public_id ?? scan.id;
+  scan.public_id ?? scan.id;
 
 export function TeamMemberScans({
   member,

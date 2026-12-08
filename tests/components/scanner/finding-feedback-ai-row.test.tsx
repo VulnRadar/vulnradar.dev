@@ -113,6 +113,26 @@ describe("FindingFeedback with an AI-written row", () => {
     expect(onVerdictChanged).toHaveBeenCalledOnce();
   });
 
+  it("sends a public scan id as it is held, since /history holds no other", async () => {
+    storedRow("false_positive", AI_FEEDBACK_NOTE);
+    fetchMock.mockResolvedValueOnce(json({ ok: true }));
+    const publicId = "0123456789abcdef0123456789abcdef";
+    render(
+      <FindingFeedback
+        findingId="f1"
+        findingUrl="https://example.com/"
+        scanHistoryId={publicId}
+      />,
+    );
+    fireEvent.click(
+      await screen.findByRole("button", { name: "False positive" }),
+    );
+
+    await waitFor(() => expect(pressedButtons()).toEqual(["False positive"]));
+    const [, init] = fetchMock.mock.calls[1];
+    expect(JSON.parse(String(init?.body)).scanHistoryId).toBe(publicId);
+  });
+
   it("keeps the suggestion when the save fails", async () => {
     storedRow("false_positive", AI_FEEDBACK_NOTE);
     fetchMock.mockResolvedValueOnce(json({ error: "nope" }, 500));

@@ -4,6 +4,8 @@ import { AlertTriangle, ShieldAlert, CheckCircle2 } from "lucide-react";
 
 export interface Share {
   id: number;
+  /** The id the history routes call the scan by; id stays the row key. */
+  public_id?: string | null;
   url: string;
   scannedAt: string;
   token: string;

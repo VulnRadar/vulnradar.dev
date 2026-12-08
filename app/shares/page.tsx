@@ -37,11 +37,9 @@ import {
   SHARE_QUERY_DEFAULTS,
 } from "@/components/shares";
 
-// The list route sends the scan's public id beside its numeric one, and the
-// history routes take either. The page addresses them by the public id, so the
-// numeric one is only the row key. Share (components/shares) predates the field.
-const scanKey = (share: Share): string | number =>
-  (share as Share & { public_id?: string | null }).public_id ?? share.id;
+// The history routes take either id; the page addresses a share by the public
+// one, so the numeric id is only the row key.
+const scanKey = (share: Share): string | number => share.public_id ?? share.id;
 
 export default function SharesPage() {
   const { toast } = useToast();
