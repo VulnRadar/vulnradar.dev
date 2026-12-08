@@ -128,24 +128,31 @@ export const GET = withErrorHandling(async () => {
 
   try {
     const byCheck = await aggregateCheckAccuracy();
-    const overrideResult = await pool.query<OverrideRow>(
-      `SELECT o.check_id, o.action, o.reason, o.expires_at,
-              COALESCE(u.name, u.email) AS set_by
-         FROM check_overrides o
-         LEFT JOIN users u ON u.id = o.created_by
-        WHERE o.expires_at > now()`,
-    );
-    const overrides = new Map<string, CheckOverrideEntry>(
-      overrideResult.rows.map((row) => [
-        row.check_id,
-        {
+    // The boot step that creates this table only warns on failure, so a read
+    // that fails leaves the accuracy table working with no overrides on it,
+    // as the scan-time read does.
+    const overrides = new Map<string, CheckOverrideEntry>();
+    try {
+      const overrideResult = await pool.query<OverrideRow>(
+        `SELECT o.check_id, o.action, o.reason, o.expires_at,
+                COALESCE(u.name, u.email) AS set_by
+           FROM check_overrides o
+           LEFT JOIN users u ON u.id = o.created_by
+          WHERE o.expires_at > now()`,
+      );
+      for (const row of overrideResult.rows) {
+        overrides.set(row.check_id, {
           action: row.action,
           reason: row.reason,
           expiresAt: new Date(row.expires_at).toISOString(),
           setBy: row.set_by,
-        },
-      ]),
-    );
+        });
+      }
+    } catch (overrideError) {
+      logError("admin", "failed to read check overrides", overrideError, {
+        adminId: admin.id,
+      });
+    }
     for (const checkId of overrides.keys()) {
       if (!byCheck.has(checkId)) byCheck.set(checkId, NO_FEEDBACK);
     }

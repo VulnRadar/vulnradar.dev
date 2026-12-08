@@ -375,6 +375,44 @@ describe("GET /engine-feedback/checks (overrides in force)", () => {
     expect((await (await GET()).json()).canOverride).toBe(true);
   });
 
+  it("still answers with the accuracy table when the override read fails", async () => {
+    withRole("admin");
+    mockAggregate.mockResolvedValue(
+      new Map([
+        [
+          REGISTERED,
+          {
+            confirmed: 1,
+            falsePositive: 0,
+            notApplicable: 0,
+            total: 1,
+            users: 1,
+            humanUsers: 1,
+            humanRows: 1,
+            aiRows: 0,
+            aiHosts: 0,
+            aiFpHosts: 0,
+            falsePositiveRate: 0,
+            retired: false,
+          },
+        ],
+      ]),
+    );
+    mockQuery.mockRejectedValueOnce(
+      new Error('relation "check_overrides" does not exist'),
+    );
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const res = await GET();
+      expect(res.status).toBe(200);
+      const json = await res.json();
+      expect(json.checks).toHaveLength(1);
+      expect(json.checks[0].override).toBeNull();
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
   it("gives a check with no override a null override", async () => {
     withRole("admin");
     mockAggregate.mockResolvedValue(
