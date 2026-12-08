@@ -100,7 +100,8 @@ describe("the knowledge index", () => {
 });
 
 describe("find_checks covers what the retired index listed", () => {
-  // Twenty ids the old checks-index.md listed, one from every few categories.
+  // Twenty ids the old checks-index.md listed, one from every few categories,
+  // with its retired SRI script check swapped for the check that replaced it.
   const SPOT_CHECKS: [string, string][] = [
     ["reflected-input-xss", "Reflected Cross-Site Scripting (XSS)"],
     [
@@ -133,8 +134,8 @@ describe("find_checks covers what the retired index listed", () => {
     ["secret-google-maps-api-key", "Google Maps API key in source"],
     ["secret-twilio-api-key-sk", "Twilio API Key (SK prefix) in source"],
     [
-      "supply-chain-sri-external-script",
-      "External CDN Script Without SRI Hash",
+      "page-script-missing-sri",
+      "Third-party script loaded without Subresource Integrity",
     ],
     ["vibe-http-not-https", "Hardcoded HTTP URL in Application"],
   ];
@@ -143,15 +144,11 @@ describe("find_checks covers what the retired index listed", () => {
     expect(new Set(SPOT_CHECKS.map(([id]) => id)).size).toBe(20);
   });
 
-  // The shared tokenizer drops any token over 40 characters, so find_checks
-  // cannot rank an id longer than that by the id alone (28 ids are, and the
-  // title search below still finds them). That belongs to check-search.ts.
-  it.each(SPOT_CHECKS.filter(([id]) => id.length <= 40))(
-    "finds %s by its id",
-    (id) => {
-      expect(findChecks({ query: id }, 15)[0]?.id).toBe(id);
-    },
-  );
+  // The tokenizer drops any token over 40 characters, so this also proves an
+  // id longer than that still comes first when it is the whole query.
+  it.each(SPOT_CHECKS)("finds %s by its id", (id) => {
+    expect(findChecks({ query: id }, 15)[0]?.id).toBe(id);
+  });
 
   it.each(SPOT_CHECKS)("finds %s by its title", (id, title) => {
     expect(findChecks({ query: title }, 15).map((r) => r.id)).toContain(id);

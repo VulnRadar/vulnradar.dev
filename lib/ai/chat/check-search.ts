@@ -143,10 +143,13 @@ export function findChecks(filter: CheckFilter, limit = 10): CheckRow[] {
   );
 
   if (queryTerms.length === 0) {
+    // tokenize() drops a token over 40 characters, so a query that is only a
+    // long check id has no terms; the id it names still has to come first.
     return pool
       .slice()
       .sort(
         (a, b) =>
+          Number(named.has(b.id)) - Number(named.has(a.id)) ||
           severityRank(a.severity) - severityRank(b.severity) ||
           a.id.localeCompare(b.id),
       )
