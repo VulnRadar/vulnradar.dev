@@ -94,7 +94,7 @@ function generateNonce(): string {
 /**
  * Opt-out for a deployment that genuinely has no TLS in front of it: a bare
  * LAN install behind a plain-HTTP reverse proxy, which docker-compose.yml
- * documents as supported (HOST_BIND=0.0.0.0) and app/docs/setup tells
+ * documents as supported (HOST_BIND=0.0.0.0) and app/docs/contributing tells
  * operators to configure with NEXT_PUBLIC_APP_URL=http://localhost:3000.
  * Without it the middleware 301'd every request to https, the CSP sent
  * `upgrade-insecure-requests` and HSTS pinned the browser to https for two
