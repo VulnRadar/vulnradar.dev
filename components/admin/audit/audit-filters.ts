@@ -39,7 +39,7 @@ const RANGE_MS: Record<Exclude<AuditRange, "all">, number> = {
 };
 
 /**
- * The query string section=audit takes. `now` is a parameter so the cutoff is
+ * The query string the audit-log route takes. `now` is a parameter so the cutoff is
  * the caller's clock reading, not a hidden one.
  */
 export function auditFilterParams(

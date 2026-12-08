@@ -596,10 +596,9 @@ function AdminContent() {
         // The filters run on the server, over the whole log. They used to be
         // applied to the ten rows already on screen.
         const params = auditFilterParams(filters);
-        params.set("section", "audit");
         params.set("page", String(p));
         params.set("limit", String(limit));
-        const res = await fetch(`${API.ADMIN}?${params}`);
+        const res = await fetch(`${API.ADMIN}/audit-log?${params}`);
         const data: AdminAuditResponse = await res
           .json()
           .catch(() => ({}) as AdminAuditResponse);

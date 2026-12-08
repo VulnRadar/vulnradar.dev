@@ -30,7 +30,7 @@ const HISTORY_ROWS = 8;
  * entry that opening this panel wrote (a view of the account record) is in the
  * list, which is correct: it is something staff did to the account.
  *
- * Rendered only for a role holding VIEW_AUDIT_LOG, the grant section=audit
+ * Rendered only for a role holding VIEW_AUDIT_LOG, the grant the audit-log route
  * enforces.
  */
 export function AccountHistory({ userId }: { userId: number }) {
@@ -45,7 +45,7 @@ export function AccountHistory({ userId }: { userId: number }) {
       setFailed(false);
       try {
         const res = await fetch(
-          `${API.ADMIN}?section=audit&userId=${userId}&limit=${HISTORY_ROWS}`,
+          `${API.ADMIN}/audit-log?userId=${userId}&limit=${HISTORY_ROWS}`,
         );
         if (cancelled) return;
         if (!res.ok) {
