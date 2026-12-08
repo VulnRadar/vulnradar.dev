@@ -3,7 +3,31 @@ import {
   isLocalUrl,
   resolveProviderName,
   isAnthropicProvider,
+  anthropicMessagesBase,
 } from "@/lib/ai/provider";
+
+describe("anthropicMessagesBase", () => {
+  it("adds /v1 to a bare /anthropic path, the base MiniMax documents", () => {
+    expect(anthropicMessagesBase("https://api.minimax.io/anthropic")).toBe(
+      "https://api.minimax.io/anthropic/v1",
+    );
+    expect(anthropicMessagesBase("https://api.minimax.io/anthropic/")).toBe(
+      "https://api.minimax.io/anthropic/v1",
+    );
+  });
+
+  it("leaves a base that already names a version, or another path, alone", () => {
+    expect(anthropicMessagesBase("https://api.minimax.io/anthropic/v1")).toBe(
+      "https://api.minimax.io/anthropic/v1",
+    );
+    expect(anthropicMessagesBase("https://api.anthropic.com/v1")).toBe(
+      "https://api.anthropic.com/v1",
+    );
+    expect(
+      anthropicMessagesBase("https://gw.example.test/proxy/anthropic/v1"),
+    ).toBe("https://gw.example.test/proxy/anthropic/v1");
+  });
+});
 
 describe("isLocalUrl", () => {
   it("returns true for localhost URLs", () => {

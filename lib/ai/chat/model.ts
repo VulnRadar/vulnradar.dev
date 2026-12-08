@@ -7,7 +7,7 @@ import {
 } from "ai";
 
 import { anthropicUsesAdaptiveThinking } from "@/lib/ai/anthropic";
-import { isAnthropicProvider } from "@/lib/ai/provider";
+import { anthropicMessagesBase, isAnthropicProvider } from "@/lib/ai/provider";
 import {
   resolveAnthropicThinkingBudget,
   resolveOpenAiCompatReasoningExtras,
@@ -69,7 +69,7 @@ function fetchWithExtraBody(extra: Record<string, unknown>): typeof fetch {
 export function resolveChatModel(cfg: ChatModelConfig): ResolvedChatModel {
   if (isAnthropicProvider(cfg.baseUrl)) {
     const anthropic = createAnthropic({
-      baseURL: cfg.baseUrl,
+      baseURL: anthropicMessagesBase(cfg.baseUrl),
       apiKey: cfg.apiKey,
     });
     const budget = cfg.reasoning

@@ -133,6 +133,19 @@ describe("callAnthropicMessages", () => {
     expect(url).toBe("https://api.anthropic.com/v1/messages");
   });
 
+  it("adds the missing /v1 to MiniMax's documented /anthropic base", async () => {
+    (global.fetch as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ content: [{ type: "text", text: "hi" }] }),
+    });
+    await callAnthropicMessages({
+      ...baseOpts,
+      baseUrl: "https://api.minimax.io/anthropic",
+    });
+    const [url] = (global.fetch as ReturnType<typeof vi.fn>).mock.calls[0];
+    expect(url).toBe("https://api.minimax.io/anthropic/v1/messages");
+  });
+
   it("concatenates text blocks and separates thinking blocks", async () => {
     (global.fetch as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
       ok: true,
