@@ -65,6 +65,10 @@ const CI_JOBS = [
     what: "Builds the image, boots the documented compose quick start on an empty database, and self-scans every published route.",
   },
   {
+    job: "Golden replay (3.9.1 against this commit)",
+    what: "Manual runs only: 3.9.1 and this commit answer the same requests through the v3 aliases, and every field a 3.9.1 client reads must still be there.",
+  },
+  {
     job: "Scan gate action",
     what: "The GitHub Action on Linux, macOS and Windows against a stand-in API on loopback.",
   },

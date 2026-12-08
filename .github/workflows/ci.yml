@@ -548,8 +548,8 @@ jobs:
     name: Self-host smoke test
     runs-on: ubuntu-latest
     # 30 before the cross-site attack suite joined the self-scan against the
-    # booted container.
-    timeout-minutes: 40
+    # booted container, 40 before the made-up slug probes.
+    timeout-minutes: 45
     permissions:
       contents: read
 
@@ -618,6 +618,20 @@ jobs:
         # links. The published image is built with this value empty, which
         # would pass that check whether or not the origin was inlined.
         run: docker build --build-arg NEXT_PUBLIC_APP_URL=https://build.invalid -t vulnradar:ci .
+
+      - name: Print the image size
+        # The number to watch when the builder's install changes: dropping the
+        # glibc builds of the native packages took about 160 MB off it.
+        run: |
+          set -euo pipefail
+          bytes=$(docker image inspect -f '{{.Size}}' vulnradar:ci)
+          echo "vulnradar:ci is $((bytes / 1024 / 1024)) MB ($bytes bytes)"
+
+      - name: Assert the image carries no glibc-only native package
+        # Alpine runs only the musl builds. The lockfile cannot tell npm which
+        # is which, so the Dockerfile removes the glibc ones itself; this fails
+        # if that step stops running or stops finding them.
+        run: docker run --rm --entrypoint node vulnradar:ci scripts/ci/prune-glibc-natives.mjs --check
 
       - name: Assert the runtime image carries what the docs tell operators to run
         # A published image that cannot run its own documented recovery
@@ -798,10 +812,17 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Check the v3 aliases, the permalinks and v4 through the running image
+        # The 4.0.0 URL spaces, through the real middleware, rewrites and
+        # handlers, as a caller without a valid credential sees them; the
+        # script says what each answer must be.
+        run: node scripts/ci/smoke-api-aliases.mjs http://localhost:3000
+
       - name: Probe the running image for script nonces, escaped API writes and route types
         # What Next takes part in at run time that no unit test sees; the
-        # script says what it checks and why.
-        run: node scripts/ci/next16-runtime-probes.mjs http://localhost:3000
+        # script says what it checks and why. --container lets it read the
+        # container's disk after requesting made-up slugs.
+        run: node scripts/ci/next16-runtime-probes.mjs http://localhost:3000 --container vr-smoke
 
       # VulnRadar must pass VulnRadar. Every route the sitemap publishes is
       # fetched from the container just booted and run through the same engine
@@ -900,6 +921,136 @@ jobs:
       - name: Container logs on failure
         if: failure()
         run: docker logs vr-smoke || true
+
+  # Proof that a client written against 3.9.1 keeps working: 3.9.1 and this
+  # commit answer the same requests through the v3 aliases, on copies of one
+  # database that 3.9.1 created and seeded, and every 3.9.1 answer must still
+  # be there, field for field (scripts/ci/golden-replay.mjs says how they are
+  # compared). Manual dispatch only: it builds two images and boots both, and
+  # it is required green on the release candidate before the 4.0.0 cut
+  # (scripts/release/README.md), not on every push.
+  golden-replay:
+    name: Golden replay (3.9.1 against this commit)
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+
+    services:
+      postgres:
+        # The same reference as the Integration job above.
+        image: postgres:16.16-alpine@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d
+        env:
+          POSTGRES_USER: vulnradar
+          POSTGRES_PASSWORD: ci_golden_replay_password
+          POSTGRES_DB: vulnradar
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      KEY: 00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # First, while the build context is only this commit.
+      - name: Build this commit's image
+        run: docker build --build-arg NEXT_PUBLIC_APP_URL=https://build.invalid -t vulnradar:candidate .
+
+      # 3.9.1 is built from its own tag, the way docker-publish.yml built the
+      # published image (no origin baked in), rather than pulled by a registry
+      # tag that could be moved. The v* tags cannot be moved
+      # (.github/rulesets/release-tags.json).
+      - name: Checkout v3.9.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: v3.9.1
+          path: v3.9.1
+          persist-credentials: false
+
+      - name: Build the 3.9.1 image
+        run: docker build -t vulnradar:v3.9.1 v3.9.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Boot 3.9.1 on an empty database and seed it
+        # 3.9.1 redirects plain HTTP on every path, health included, so its
+        # probe says it arrived over TLS.
+        run: |
+          set -euo pipefail
+          docker run -d --name vr-old --network host \
+            -e NODE_ENV=production \
+            -e DATABASE_URL='postgresql://vulnradar:ci_golden_replay_password@localhost:5432/vulnradar' \
+            -e DATABASE_SSL=false \
+            -e APP_URL=http://localhost:3000 \
+            -e NEXT_PUBLIC_APP_URL=http://localhost:3000 \
+            -e API_KEY_ENCRYPTION_KEY="${KEY}" \
+            vulnradar:v3.9.1
+          for i in $(seq 1 60); do
+            code=$(curl -sS -o /dev/null -w '%{http_code}' -H 'X-Forwarded-Proto: https' http://localhost:3000/api/v3/health 2>/dev/null || true)
+            [ "$code" = "200" ] && break
+            [ "$i" = "60" ] && { echo "3.9.1 never became healthy"; docker logs vr-old; exit 1; }
+            sleep 10
+          done
+          node scripts/ci/golden-replay.mjs seed \
+            --base http://localhost:3000 \
+            --database 'postgresql://vulnradar:ci_golden_replay_password@localhost:5432/vulnradar' \
+            --out "$RUNNER_TEMP/golden-seed.json"
+
+      - name: Copy the seeded database and boot this commit on the copy
+        # A template copy needs the source database idle, so 3.9.1 stops for
+        # it. This commit's boot then upgrades the copy, as an upgrade would.
+        run: |
+          set -euo pipefail
+          docker stop -t 60 vr-old
+          docker exec "$(docker ps -qf name=postgres)" \
+            psql -U vulnradar -d postgres -c 'CREATE DATABASE vulnradar_new TEMPLATE vulnradar'
+          docker start vr-old
+          docker run -d --name vr-new --network host \
+            -e NODE_ENV=production \
+            -e PORT=3001 \
+            -e DATABASE_URL='postgresql://vulnradar:ci_golden_replay_password@localhost:5432/vulnradar_new' \
+            -e DATABASE_SSL=false \
+            -e APP_URL=http://localhost:3001 \
+            -e API_KEY_ENCRYPTION_KEY="${KEY}" \
+            vulnradar:candidate
+          for port in 3000 3001; do
+            for i in $(seq 1 60); do
+              code=$(curl -sS -o /dev/null -w '%{http_code}' -H 'X-Forwarded-Proto: https' "http://localhost:${port}/api/v3/health" 2>/dev/null || true)
+              [ "$code" = "200" ] && break
+              [ "$i" = "60" ] && { echo "the server on ${port} never became healthy"; exit 1; }
+              sleep 10
+            done
+          done
+
+      - name: Replay through the v3 aliases and compare
+        run: >-
+          node scripts/ci/golden-replay.mjs replay
+          --old http://localhost:3000
+          --new http://localhost:3001
+          --seed "$RUNNER_TEMP/golden-seed.json"
+
+      - name: Container logs on failure
+        if: failure()
+        run: |
+          docker logs vr-old || true
+          docker logs vr-new || true
 
   # The scan-gate composite action is what users add to their own CI, and it
   # only ever ran in this repository as a script extracted by the repo tests.
