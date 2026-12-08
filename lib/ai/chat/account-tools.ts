@@ -407,15 +407,20 @@ export async function listMyApiKeys(userId: number) {
       expires_at: string | Date | null;
       ip_bound: boolean;
       used_last_24h: number;
+      unrevoked_total: number;
     }>(
+      // Revoked keys pile up, so they sort last and the count is taken over
+      // every row before LIMIT: 30 revoked keys must not hide the live one.
       `SELECT ak.name, ak.key_prefix, ak.scopes, ak.created_at, ak.last_used_at,
               ak.revoked_at, ak.expires_at, ak.bound_ip IS NOT NULL AS ip_bound,
               (SELECT COUNT(*)::int FROM api_usage au
                 WHERE au.api_key_id = ak.id
-                  AND au.used_at > NOW() - INTERVAL '24 hours') AS used_last_24h
+                  AND au.used_at > NOW() - INTERVAL '24 hours') AS used_last_24h,
+              (COUNT(*) FILTER (WHERE ak.revoked_at IS NULL) OVER ())::int
+                AS unrevoked_total
          FROM api_keys ak
         WHERE ak.user_id = $1
-        ORDER BY ak.created_at DESC
+        ORDER BY ak.revoked_at IS NULL DESC, ak.created_at DESC
         LIMIT $2`,
       [userId, MAX_KEYS_LISTED],
     ),
@@ -448,7 +453,7 @@ export async function listMyApiKeys(userId: number) {
           note: "API keys are turned off on this deployment, so no key authenticates until an admin turns them back on.",
         }),
     // The plan cap counts every key that is not revoked, as creating one does.
-    activeKeys: keys.filter((k) => k.state !== "revoked").length,
+    activeKeys: res.rows[0]?.unrevoked_total ?? 0,
     keyLimit: limits ? limitValue(limits.apiKeys) : "unlimited",
     requestsPerDayPerKey: limits
       ? limitValue(limits.apiRequestsPerDay)

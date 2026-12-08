@@ -361,7 +361,7 @@ describe("listMyApiKeys", () => {
         { name: "a", key_prefix: "p1", expires_at: "2020-01-01" },
         { name: "b", key_prefix: "p2", revoked_at: "2026-01-01" },
         { name: "c", key_prefix: "p3", scopes: ["scan:read"] },
-      ],
+      ].map((k) => ({ ...k, unrevoked_total: 7 })),
     });
     const out = await account.listMyApiKeys(42);
     expect(out.keys.map((k) => k.state)).toEqual([
@@ -369,6 +369,11 @@ describe("listMyApiKeys", () => {
       "revoked",
       "active",
     ]);
+    // The count is the database's, over every key, not the listed page's.
+    expect(out.activeKeys).toBe(7);
+    expect(String(mockQuery.mock.calls[0][0])).toContain(
+      "ORDER BY ak.revoked_at IS NULL DESC",
+    );
   });
 });
 

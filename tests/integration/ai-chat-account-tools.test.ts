@@ -177,6 +177,31 @@ describeIntegration("the chat's account tools, against the real schema", () => {
     expect((await listMyApiKeys(bob)).keys).toHaveLength(0);
   });
 
+  it("keeps a live key and its count in view behind a page of revoked ones", async () => {
+    const dave = (await createUser()).id;
+    await pool.query(
+      `INSERT INTO api_keys (user_id, key_hash, key_prefix, name, created_at)
+       VALUES ($1, $2, 'vr_live_dave0001', 'old live key', NOW() - INTERVAL '1 year')`,
+      [dave, unique("dave-live")],
+    );
+    await pool.query(
+      `INSERT INTO api_keys (user_id, key_hash, key_prefix, name, revoked_at)
+       SELECT $1, $2::text || n::text, 'vr_live_revoked', 'revoked ' || n::text, NOW()
+         FROM generate_series(1, 30) AS n`,
+      [dave, unique("dave-revoked")],
+    );
+    try {
+      const out = await listMyApiKeys(dave);
+      expect(out.activeKeys).toBe(1);
+      expect(out.keys[0]).toMatchObject({
+        prefix: "vr_live_dave0001",
+        state: "active",
+      });
+    } finally {
+      await pool.query(`DELETE FROM api_keys WHERE user_id = $1`, [dave]);
+    }
+  });
+
   it("lists the reader's domains and a teammate's shared one, never someone else's", async () => {
     const asAlice = await listMyDomains(alice);
     expect(asAlice.domains.map((d) => d.domain).sort()).toEqual(
