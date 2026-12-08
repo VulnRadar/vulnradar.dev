@@ -5750,7 +5750,7 @@ const CHANGELOG: Release[] = [
       {
         icon: ShieldCheck,
         label: "Safety Rating No Longer Depends on Finding Titles",
-        desc: "The safe, caution and unsafe rating and the danger score now classify each finding by its check, not by matching words in its title. Three high-severity findings about JavaScript libraries with known vulnerabilities used to rate Safe with a danger score of 0 because the title happened to contain the words Outdated JavaScript. They now rate Unsafe, and a critical document.write injection no longer hides behind its title either. A check that is not classified counts by its severity in the danger score as it already did in the rating, so some existing ratings and danger scores will change.",
+        desc: "The safe, caution and unsafe rating and the danger score now classify each finding by its check, not by matching words in its title. Three high-severity findings about JavaScript libraries with known vulnerabilities used to rate Safe with a danger score of 0 because the title happened to contain the words Outdated JavaScript. They now rate Unsafe, and a critical document.write injection no longer hides behind its title either. A check that is not classified counts by its severity in the danger score as it already did in the rating, so some existing ratings and danger scores will change. A stored finding from a check this release retired counts as the check that now covers it, so an old scan of a page and a new one rate the same.",
         category: "engine",
       },
       {

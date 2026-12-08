@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { LISTED_CHECK_IDS, tierOf } from "@/lib/scanner/finding-tier";
+import { RETIRED_CHECK_REDIRECTS } from "@/lib/seo/retired-checks";
 import { allCheckDefs } from "@/lib/scanner/registry";
 import { ASYNC_CHECKS } from "@/lib/scanner/async-check-catalog";
 import { pageChecks } from "@/lib/scanner/checks/page-checks";
@@ -88,5 +89,27 @@ describe("tierOf", () => {
     expect(tierOf({ id: "unlisted--a", severity: "medium" })).toBe("other");
     expect(tierOf({ id: "unlisted--a", severity: "low" })).toBe("other");
     expect(tierOf({ id: "unlisted--a", severity: "info" })).toBe("other");
+  });
+
+  it("rates a stored finding of a retired check like the check that now covers it", () => {
+    // A 3.9.1 scan with a high mixed-content finding must not rate safer than
+    // the same page scanned today, which reports page-mixed-content-active.
+    expect(tierOf({ id: "mixed-content--x", severity: "high" })).toBe(
+      "exploitable",
+    );
+    expect(tierOf({ id: "mixed-content", severity: "high" })).toBe(
+      tierOf({ id: "page-mixed-content-active--x", severity: "high" }),
+    );
+  });
+
+  it("follows every retired id that redirects to a listed check, and only those", () => {
+    for (const [retired, target] of Object.entries(RETIRED_CHECK_REDIRECTS)) {
+      const covering = target.replace(/^\/checks\//, "");
+      const expected = tierOf({ id: covering, severity: "medium" });
+      const listed = LISTED.some(({ id }) => id === covering);
+      expect(tierOf({ id: `${retired}--x`, severity: "medium" }), retired).toBe(
+        listed ? expected : "other",
+      );
+    }
   });
 });

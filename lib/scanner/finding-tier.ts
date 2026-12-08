@@ -1,3 +1,4 @@
+import { RETIRED_CHECK_REDIRECTS } from "@/lib/seo/retired-checks";
 import { extractCheckId } from "./check-id";
 
 /**
@@ -191,6 +192,19 @@ const TIER_BY_CHECK_ID = new Map<string, FindingTier>(
 );
 
 /**
+ * A stored scan can carry an id this release retired. It keeps the tier of the
+ * check that now covers it, so an old scan and a new scan of one site rate
+ * alike: a high `mixed-content` finding is the same as a high
+ * `page-mixed-content-active` one.
+ */
+function listedTier(checkId: string): FindingTier | undefined {
+  const direct = TIER_BY_CHECK_ID.get(checkId);
+  if (direct) return direct;
+  const target = RETIRED_CHECK_REDIRECTS[checkId]?.match(/^\/checks\/([^/]+)$/);
+  return target ? TIER_BY_CHECK_ID.get(target[1]) : undefined;
+}
+
+/**
  * The bucket a finding counts in. A listed check id wins; otherwise severity
  * decides and the title is never read: critical counts as exploitable, high as
  * hardening, anything lower as "other" (nothing the verdict counts).
@@ -205,7 +219,7 @@ export function tierOf(finding: { id: string; severity: string }): FindingTier {
   // does not take a badge or a list down with a TypeError.
   const listed =
     typeof finding.id === "string"
-      ? TIER_BY_CHECK_ID.get(extractCheckId(finding.id))
+      ? listedTier(extractCheckId(finding.id))
       : undefined;
   if (listed) return listed;
   if (finding.severity === "critical") return "exploitable";
