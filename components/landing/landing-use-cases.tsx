@@ -27,7 +27,7 @@ export function LandingUseCases() {
   return (
     <section className="tile-alt py-16 sm:py-20">
       <div className="max-w-5xl mx-auto px-4 sm:px-6">
-        <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight mb-8">
+        <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight mb-8 text-balance">
           Who actually runs this
         </h2>
 

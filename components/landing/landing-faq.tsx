@@ -11,7 +11,7 @@ export function LandingFaq({ items }: LandingFaqProps) {
   return (
     <section className="py-16 sm:py-20">
       <div className="max-w-3xl mx-auto px-4 sm:px-6">
-        <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight mb-8">
+        <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight mb-8 text-balance">
           Questions people ask first
         </h2>
 

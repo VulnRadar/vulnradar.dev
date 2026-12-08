@@ -169,7 +169,7 @@ export default function PricingPage() {
 
   if (!BILLING_ENABLED) {
     return (
-      <PublicPageShell maxWidth="max-w-3xl" padding="py-20 sm:py-28">
+      <PublicPageShell maxWidth="max-w-3xl" padding="py-16 sm:py-24">
         <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight mb-5 text-balance">
           There is nothing to pay for here
         </h1>
@@ -179,7 +179,7 @@ export default function PricingPage() {
         </p>
         <p className="text-muted-foreground leading-relaxed mb-8">
           If you are running this yourself, the switch is{" "}
-          <code className="font-mono text-xs px-1.5 py-0.5 rounded bg-muted border border-border/60 text-foreground">
+          <code className="font-mono text-xs px-1.5 py-0.5 rounded-md bg-muted border border-border text-foreground">
             CONFIG_BILLING_ENABLED
           </code>{" "}
           in the deployment config.
@@ -195,7 +195,7 @@ export default function PricingPage() {
         </Button>
 
         <section className="mt-16 pt-10 border-t border-border/50">
-          <h2 className="text-2xl font-semibold tracking-tight mb-3">
+          <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight mb-3 text-balance">
             How {APP_NAME} is priced
           </h2>
           <p className="text-muted-foreground leading-relaxed mb-6 max-w-2xl">
@@ -212,14 +212,14 @@ export default function PricingPage() {
               >
                 <span className="font-medium text-foreground">{plan.name}</span>
                 <span className="text-sm text-muted-foreground tabular-nums">
-                  {plan.price === 0 ? "Free" : `$${plan.price}/mo`} ·{" "}
+                  {plan.price === 0 ? "Free" : `$${plan.price}/mo`},{" "}
                   {plan.scansPerDay} scans/day
                 </span>
               </li>
             ))}
           </ul>
 
-          <h2 className="text-2xl font-semibold tracking-tight mb-6">
+          <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight mb-6 text-balance">
             Pricing questions
           </h2>
           <dl className="divide-y divide-border/50 border-t border-border/50">

@@ -21,7 +21,7 @@ export function LandingCategories() {
       <div className="max-w-6xl mx-auto px-4 sm:px-6">
         <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-8">
           <div>
-            <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight mb-2">
+            <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight mb-2 text-balance">
               The whole check list
             </h2>
             <p className="text-muted-foreground max-w-lg leading-relaxed">

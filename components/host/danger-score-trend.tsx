@@ -98,7 +98,7 @@ export function DangerScoreTrend({
   if (failed && !points) {
     return (
       <div className="flex flex-col gap-2 border-t border-border/50 pt-5">
-        <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+        <h2 className="text-base font-semibold tracking-tight text-foreground">
           Risk score over time
         </h2>
         <p className="text-sm leading-relaxed text-muted-foreground">
@@ -117,7 +117,7 @@ export function DangerScoreTrend({
         className="flex flex-col gap-3 border-t border-border/50 pt-5"
         aria-busy="true"
       >
-        <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+        <h2 className="text-base font-semibold tracking-tight text-foreground">
           Risk score over time
         </h2>
         <div className="h-36 animate-pulse rounded-xl border border-border bg-muted/40 sm:h-40" />
@@ -130,7 +130,7 @@ export function DangerScoreTrend({
   if (points.length < 2) {
     return (
       <div className="flex flex-col gap-2 border-t border-border/50 pt-5">
-        <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+        <h2 className="text-base font-semibold tracking-tight text-foreground">
           Risk score over time
         </h2>
         <p className="text-sm leading-relaxed text-muted-foreground">
@@ -153,7 +153,7 @@ export function DangerScoreTrend({
   return (
     <div className="flex flex-col gap-3 border-t border-border/50 pt-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+        <h2 className="text-base font-semibold tracking-tight text-foreground">
           Risk score over time
         </h2>
         <p className="flex items-center gap-1.5 text-xs text-muted-foreground">

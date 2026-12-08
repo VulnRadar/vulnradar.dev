@@ -68,7 +68,7 @@ export function PricingFaq() {
     // below, so neither neighbour needs a rule to mark where it starts.
     <section>
       <div className="max-w-3xl mx-auto px-4 sm:px-6 py-16 sm:py-20">
-        <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight mb-8">
+        <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight mb-8 text-balance">
           Before you enter a card
         </h2>
 

@@ -25,7 +25,7 @@ export function LandingCta({ freeScansPerDay }: LandingCtaProps) {
           {isLoggedIn ? (
             <>
               <div>
-                <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight mb-3">
+                <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight mb-3 text-balance">
                   Back to the scanner
                 </h2>
                 <p className="text-muted-foreground leading-relaxed max-w-xl">
