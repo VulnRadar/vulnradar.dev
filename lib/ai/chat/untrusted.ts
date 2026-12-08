@@ -29,6 +29,10 @@ const INVISIBLE =
   // oxlint-disable-next-line no-control-regex -- removing them is the point
   /[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff]/g;
 
+// The Unicode tag block: invisible on screen, but a model reads each one as
+// the ASCII letter it shadows, so a whole instruction can ride in it.
+const TAG_CHARACTERS = /[\u{e0000}-\u{e007f}]/gu;
+
 // "<tool_result", "</tool_result", with whitespace or invisible characters
 // between the pieces, and with the full-width and small-form "<" a model
 // reads as the same tag.
@@ -56,7 +60,8 @@ export function untrusted(text: unknown, max: number): string {
   const clean = neutraliseFence(
     String(text ?? "")
       .replace(ESCAPE_SEQUENCE, "")
-      .replace(INVISIBLE, ""),
+      .replace(INVISIBLE, "")
+      .replace(TAG_CHARACTERS, ""),
   )
     .replace(/(?:[ \t]*\n){3,}/g, "\n\n")
     .trim();
