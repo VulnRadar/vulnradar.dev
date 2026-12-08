@@ -46,6 +46,23 @@ vi.mock("@/lib/billing/billing-ledger", () => ({
   recordBillingEvent: (event: unknown) => mockRecordBillingEvent(event),
 }));
 
+// The subscription rows and the daily snapshot read and write through their
+// own connection (tests/integration/stripe-webhook-ledger.test.ts proves
+// them against Postgres). Here they would eat the answers queued for the
+// handler, so only what the route hands them is checked.
+const mockRecordSubscriptionMovement = vi.fn(async (_m: unknown) => true);
+vi.mock("@/lib/billing/subscription-ledger", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("@/lib/billing/subscription-ledger")
+  >()),
+  recordSubscriptionMovement: (m: unknown) => mockRecordSubscriptionMovement(m),
+}));
+const mockUpsertTodaySnapshot = vi.fn(async () => true);
+vi.mock("@/lib/billing/mrr", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/billing/mrr")>()),
+  upsertTodaySnapshot: () => mockUpsertTodaySnapshot(),
+}));
+
 // The route reads the plan through lib/billing/stripe-catalog, which carries
 // Next's `server-only` marker. Under plain Node that package throws on load.
 vi.mock("server-only", () => ({}));
@@ -133,6 +150,8 @@ vi.mock("@/lib/admin/alert-webhook", () => ({
 }));
 
 const { POST } = await import("@/app/api/v3/webhooks/stripe/route");
+const { subscriptionMovementKind } =
+  await import("@/lib/billing/subscription-ledger");
 
 // A real Stripe SDK instance purely to get the real, local, network-free
 // webhooks.constructEvent / generateTestHeaderString implementation.
@@ -230,6 +249,8 @@ function resourceMissing(message: string) {
 beforeEach(() => {
   mockQuery.mockReset();
   mockRecordBillingEvent.mockClear();
+  mockRecordSubscriptionMovement.mockClear();
+  mockUpsertTodaySnapshot.mockClear();
   liveSubscriptions.clear();
   mockSubRetrieve.mockReset();
   mockSubRetrieve.mockImplementation(async (id: string) => {
@@ -288,6 +309,10 @@ const badgeRow = { rows: [{ id: 9 }] };
 // subscription". Spelled out rather than imported from the source: asserting a
 // parameter against the very constant that produced it proves nothing.
 const LIVE_STATUSES = ["active", "trialing", "past_due", "canceling"];
+
+// The billing stamp of a subscription object with no priced items: no
+// amount, no period end, not cancelling.
+const NO_STAMP = [null, null, false];
 
 describe("POST /api/v3/webhooks/stripe: transport and signature verification", () => {
   it("returns 503 without reading the body/signature when Stripe is not configured", async () => {
@@ -778,7 +803,113 @@ describe("POST /api/v3/webhooks/stripe: customer.subscription.created", () => {
       null,
       LIVE_STATUSES,
       42,
+      ...NO_STAMP,
     ]);
+    // Priced from the catalog, since the object names no amount.
+    expect(mockRecordSubscriptionMovement).toHaveBeenCalledTimes(1);
+    expect(mockRecordSubscriptionMovement.mock.calls[0][0]).toMatchObject({
+      stripeEventId: "evt_sub_created_1",
+      userId: 42,
+      subscriptionId: "sub_1",
+      after: { plan: "elite_supporter", mrrCents: 2000 },
+      fallbackBefore: { mrrCents: 0 },
+    });
+  });
+
+  it("stamps what the subscription bills and hands the ledger its MRR", async () => {
+    withIdempotency("evt_sub_created_stamped");
+    mockQuery.mockResolvedValueOnce({ rowCount: 1, rows: [{ id: 42 }] }); // UPDATE by userId
+    mockQuery.mockResolvedValue({ rows: [] }); // badge, recipient
+
+    const res = await POST(
+      signedRequest(
+        JSON.stringify({
+          id: "evt_sub_created_stamped",
+          created: 1_800_000_000,
+          type: "customer.subscription.created",
+          data: {
+            object: {
+              id: "sub_y",
+              customer: "cus_1",
+              status: "active",
+              cancel_at_period_end: false,
+              metadata: { userId: "42", planId: "core_supporter" },
+              items: {
+                data: [
+                  {
+                    quantity: 1,
+                    current_period_end: 1_831_536_000,
+                    price: {
+                      unit_amount: 4800,
+                      recurring: { interval: "year", interval_count: 1 },
+                    },
+                  },
+                ],
+              },
+            },
+          },
+        }),
+      ),
+    );
+
+    expect(res.status).toBe(200);
+    const [, params] = mockQuery.mock.calls[1];
+    expect(params.slice(4)).toEqual([
+      "year",
+      LIVE_STATUSES,
+      42,
+      4800,
+      new Date(1_831_536_000 * 1000),
+      false,
+    ]);
+    expect(mockRecordSubscriptionMovement.mock.calls[0][0]).toEqual({
+      stripeEventId: "evt_sub_created_stamped",
+      occurredAt: new Date(1_800_000_000 * 1000),
+      userId: 42,
+      customerId: "cus_1",
+      subscriptionId: "sub_y",
+      // 4800 a year is 400 a month: the billed amount, not the catalog's.
+      after: {
+        plan: "core_supporter",
+        billingInterval: "year",
+        mrrCents: 400,
+        estimated: false,
+      },
+      fallbackBefore: {
+        plan: null,
+        billingInterval: null,
+        mrrCents: 0,
+        estimated: true,
+      },
+    });
+  });
+
+  it("writes no ledger row when the create matched no account", async () => {
+    withIdempotency("evt_sub_created_nobody");
+    mockQuery.mockResolvedValue({ rowCount: 0, rows: [] });
+    mockCustomerRetrieve.mockResolvedValue({ email: null });
+    const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+
+    const res = await POST(
+      signedRequest(
+        JSON.stringify({
+          id: "evt_sub_created_nobody",
+          type: "customer.subscription.created",
+          data: {
+            object: {
+              id: "sub_nobody",
+              customer: "cus_nobody",
+              status: "incomplete",
+              metadata: {},
+            },
+          },
+        }),
+      ),
+    );
+
+    expect(res.status).toBe(200);
+    expect(mockRecordSubscriptionMovement).not.toHaveBeenCalled();
+    logSpy.mockRestore();
   });
 
   it("refuses to overwrite a row that already records this subscription, so a redelivered create cannot undo the activation that followed it", async () => {
@@ -1033,6 +1164,7 @@ describe("POST /api/v3/webhooks/stripe: customer.subscription.updated", () => {
       null,
       "sub_5",
       LIVE_STATUSES,
+      ...NO_STAMP,
     ]);
   });
 
@@ -1077,6 +1209,7 @@ describe("POST /api/v3/webhooks/stripe: customer.subscription.updated", () => {
       "year",
       "sub_5",
       LIVE_STATUSES,
+      ...NO_STAMP,
     ]);
   });
 
@@ -1151,6 +1284,7 @@ describe("POST /api/v3/webhooks/stripe: customer.subscription.updated", () => {
       null,
       "sub_5",
       LIVE_STATUSES,
+      ...NO_STAMP,
     ]);
     const [badgeDeleteSql, badgeDeleteParams] = mockQuery.mock.calls[4];
     expect(badgeDeleteSql).toContain("DELETE FROM user_badges");
@@ -1195,6 +1329,7 @@ describe("POST /api/v3/webhooks/stripe: customer.subscription.updated", () => {
       null,
       "sub_5",
       LIVE_STATUSES,
+      ...NO_STAMP,
     ]);
   });
 
@@ -1236,6 +1371,7 @@ describe("POST /api/v3/webhooks/stripe: customer.subscription.updated", () => {
       null,
       "sub_5",
       LIVE_STATUSES,
+      ...NO_STAMP,
     ]);
     const [badgeInsertSql] = mockQuery.mock.calls[4];
     expect(badgeInsertSql).toContain("user_badges");
@@ -1619,7 +1755,15 @@ describe("POST /api/v3/webhooks/stripe: invoice events", () => {
     withIdempotency("evt_invoice_1");
     mockQuery.mockResolvedValueOnce({ rows: [] }); // UPDATE subscription_status
     mockQuery.mockResolvedValueOnce({
-      rows: [{ user_id: 7, plan: "pro_supporter" }],
+      rows: [
+        {
+          user_id: 7,
+          plan: "pro_supporter",
+          subscription_status: "active",
+          billing_interval: "month",
+          subscription_amount_cents: 900,
+        },
+      ],
     }); // INSERT billing_history, returning the account's plan
     mockQuery.mockResolvedValueOnce({ rows: [] }); // recipient lookup (best-effort receipt email)
 
@@ -1632,6 +1776,7 @@ describe("POST /api/v3/webhooks/stripe: invoice events", () => {
             object: {
               id: "in_1",
               customer: "cus_2",
+              billing_reason: "subscription_cycle",
               // Only a subscription invoice says anything about a subscription.
               // Stripe moved this out of the top level and under parent.
               parent: { subscription_details: { subscription: "sub_2" } },
@@ -1671,7 +1816,8 @@ describe("POST /api/v3/webhooks/stripe: invoice events", () => {
     expect(updateParams).toEqual(["cus_2", "sub_2", LIVE_STATUSES]);
     const [historySql, historyParams] = mockQuery.mock.calls[2];
     expect(historySql).toContain("billing_history");
-    expect(historySql).toMatch(/RETURNING user_id,\s+\(SELECT plan FROM users/);
+    // The payer's plan and subscription columns come back with the row.
+    expect(historySql).toMatch(/WITH payer AS \(\s+SELECT id, plan,/);
     expect(historyParams).toEqual([
       "in_1",
       "pi_1",
@@ -1690,13 +1836,20 @@ describe("POST /api/v3/webhooks/stripe: invoice events", () => {
       kind: "payment_succeeded",
       userId: 7,
       plan: "pro_supporter",
+      // The subscription's MRR after the payment: the stamped amount, not
+      // the invoice (which a coupon or proration can move either way).
+      billingInterval: "month",
+      mrrCents: 900,
       stripeCustomerId: "cus_2",
       stripeSubscriptionId: "sub_2",
       stripeInvoiceId: "in_1",
       stripePaymentIntentId: "pi_1",
       amountCents: 500,
       currency: "usd",
+      detail: { billingReason: "subscription_cycle" },
     });
+    // Nothing was past_due (the UPDATE matched no row), so no snapshot.
+    expect(mockUpsertTodaySnapshot).not.toHaveBeenCalled();
   });
 
   it("invoice.payment_succeeded for a customer with no account records an unmatched payment", async () => {
@@ -3314,11 +3467,23 @@ describe("POST /api/v3/webhooks/stripe: a paid event that matches no account", (
         },
       }),
     );
+    // And a ledger row, so the revenue page can list it after the alert.
+    expect(mockRecordBillingEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        stripeEventId: eventId,
+        kind: "unmatched_payment",
+        stripeCustomerId: ids.customerId ?? null,
+        stripeSubscriptionId: ids.subscriptionId ?? null,
+      }),
+    );
   }
 
   function expectQuiet() {
     expect(unmatchedRows()).toHaveLength(0);
     expect(mockSendAdminAlert).not.toHaveBeenCalled();
+    expect(mockRecordBillingEvent).not.toHaveBeenCalledWith(
+      expect.objectContaining({ kind: "unmatched_payment" }),
+    );
   }
 
   describe("checkout.session.completed", () => {
@@ -3662,5 +3827,464 @@ describe("POST /api/v3/webhooks/stripe: a paid event that matches no account", (
       expect(res.status).toBe(200);
       await expect(res.json()).resolves.toEqual({ received: true });
     });
+  });
+});
+
+/**
+ * The webhook's ledger rows (lib/billing/billing-ledger.ts and
+ * lib/billing/subscription-ledger.ts). What each row does in Postgres, the
+ * unique event id, the per-subscription lock and the deltas adding up, is
+ * proven in tests/integration/stripe-webhook-ledger.test.ts; here it is what
+ * the route hands them for each event, and that none of it can change the
+ * answer Stripe gets.
+ */
+describe("POST /api/v3/webhooks/stripe: the billing ledger", () => {
+  let logSpy: MockInstance<typeof console.log>;
+  let errSpy: MockInstance<typeof console.error>;
+
+  beforeEach(() => {
+    logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+    errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    logSpy.mockRestore();
+    errSpy.mockRestore();
+  });
+
+  function send(
+    id: string,
+    type: string,
+    object: Record<string, unknown>,
+    extra: Record<string, unknown> = {},
+  ) {
+    return POST(
+      signedRequest(
+        JSON.stringify({
+          id,
+          type,
+          created: 1_800_000_000,
+          data: { object, ...extra },
+        }),
+      ),
+    );
+  }
+
+  const monthlyElite = {
+    id: "sub_led",
+    customer: "cus_led",
+    status: "active",
+    metadata: { planId: "elite_supporter" },
+    items: {
+      data: [
+        {
+          quantity: 1,
+          current_period_end: 1_802_000_000,
+          price: {
+            unit_amount: 2000,
+            recurring: { interval: "month", interval_count: 1 },
+          },
+        },
+      ],
+    },
+  };
+
+  it("hands a renewal that only moved the period to the ledger as no change", async () => {
+    withIdempotency("evt_led_renewal");
+    mockQuery.mockResolvedValueOnce({
+      rows: [
+        {
+          id: 42,
+          email: "payer@example.com",
+          plan: "elite_supporter",
+          stripe_subscription_id: "sub_led",
+          subscription_status: "active",
+          billing_interval: "month",
+          subscription_amount_cents: 2000,
+        },
+      ],
+    }); // pre-read
+    mockQuery.mockResolvedValueOnce({
+      rowCount: 1,
+      rows: [{ id: 42, changed: false }],
+    }); // the write moved only current_period_end
+    mockQuery.mockResolvedValue(badgeRow);
+
+    const res = await send(
+      "evt_led_renewal",
+      "customer.subscription.updated",
+      monthlyElite,
+    );
+
+    expect(res.status).toBe(200);
+    expect(mockSendEmail).not.toHaveBeenCalled();
+    const movement = mockRecordSubscriptionMovement.mock.calls[0][0] as {
+      after: Parameters<typeof subscriptionMovementKind>[0];
+      fallbackBefore: Parameters<typeof subscriptionMovementKind>[0];
+    };
+    expect(movement).toMatchObject({
+      stripeEventId: "evt_led_renewal",
+      userId: 42,
+      subscriptionId: "sub_led",
+      after: { plan: "elite_supporter", mrrCents: 2000 },
+      fallbackBefore: { plan: "elite_supporter", mrrCents: 2000 },
+    });
+    expect(
+      subscriptionMovementKind(movement.fallbackBefore, movement.after, false),
+    ).toBeNull();
+  });
+
+  it("writes no subscription row when the guard refused the update", async () => {
+    withIdempotency("evt_led_refused");
+    mockQuery.mockResolvedValueOnce({
+      rows: [
+        {
+          id: 42,
+          email: "payer@example.com",
+          plan: "pro_supporter",
+          stripe_subscription_id: "sub_other",
+          subscription_status: "active",
+        },
+      ],
+    });
+    mockQuery.mockResolvedValueOnce({ rowCount: 0, rows: [] });
+
+    const res = await send(
+      "evt_led_refused",
+      "customer.subscription.updated",
+      monthlyElite,
+    );
+
+    expect(res.status).toBe(200);
+    expect(mockRecordSubscriptionMovement).not.toHaveBeenCalled();
+  });
+
+  it("records an unpaid subscription as lost to non-payment", async () => {
+    liveSubscriptions.set("sub_led", { ...monthlyElite, status: "unpaid" });
+    withIdempotency("evt_led_unpaid");
+    mockQuery.mockResolvedValueOnce({ rows: [] }); // pre-read
+    mockQuery.mockResolvedValueOnce({
+      rowCount: 1,
+      rows: [{ id: 42, changed: true }],
+    });
+    mockQuery.mockResolvedValue(badgeRow);
+
+    await send("evt_led_unpaid", "customer.subscription.updated", monthlyElite);
+
+    expect(mockRecordSubscriptionMovement.mock.calls[0][0]).toMatchObject({
+      after: { plan: "free", mrrCents: 0 },
+      reason: "non_payment",
+    });
+  });
+
+  it("records a deletion as the end of the subscription, with Stripe's reason", async () => {
+    withIdempotency("evt_led_deleted");
+    mockQuery.mockResolvedValueOnce({ rowCount: 1, rows: [{ id: 77 }] }); // the write
+    mockQuery.mockResolvedValue({ rows: [] }); // badge, recipient
+
+    const res = await send("evt_led_deleted", "customer.subscription.deleted", {
+      ...monthlyElite,
+      status: "canceled",
+      cancellation_details: { reason: "cancellation_requested" },
+    });
+
+    expect(res.status).toBe(200);
+    expect(mockRecordSubscriptionMovement.mock.calls[0][0]).toEqual({
+      stripeEventId: "evt_led_deleted",
+      occurredAt: new Date(1_800_000_000 * 1000),
+      userId: 77,
+      customerId: "cus_led",
+      subscriptionId: "sub_led",
+      after: {
+        plan: null,
+        billingInterval: null,
+        mrrCents: 0,
+        estimated: true,
+      },
+      // Only used when the ledger has nothing for this subscription yet.
+      fallbackBefore: {
+        plan: "elite_supporter",
+        billingInterval: "month",
+        mrrCents: 2000,
+        estimated: false,
+      },
+      ended: true,
+      reason: "customer",
+    });
+  });
+
+  it("tags the two-strike cancel as non-payment", async () => {
+    withIdempotency("evt_led_two_strike");
+    mockQuery.mockResolvedValueOnce({ rowCount: 1, rows: [{ id: 77 }] });
+    mockQuery.mockResolvedValue({ rows: [] });
+
+    await send("evt_led_two_strike", "customer.subscription.deleted", {
+      ...monthlyElite,
+      cancellation_details: {
+        reason: "cancellation_requested",
+        comment: "Renewal payment failed twice",
+      },
+    });
+
+    expect(mockRecordSubscriptionMovement.mock.calls[0][0]).toMatchObject({
+      reason: "non_payment",
+    });
+  });
+
+  it("writes nothing for a deletion of a subscription the account is not on", async () => {
+    withIdempotency("evt_led_deleted_other");
+    mockQuery.mockResolvedValueOnce({ rowCount: 0, rows: [] });
+
+    await send("evt_led_deleted_other", "customer.subscription.deleted", {
+      id: "sub_abandoned",
+      customer: "cus_led",
+    });
+
+    expect(mockRecordSubscriptionMovement).not.toHaveBeenCalled();
+  });
+
+  function failedRenewal(attempt: number) {
+    return {
+      id: `in_led_${attempt}`,
+      customer: "cus_led",
+      parent: { subscription_details: { subscription: "sub_led" } },
+      billing_reason: "subscription_cycle",
+      attempt_count: attempt,
+      amount_due: 2000,
+      currency: "usd",
+      next_payment_attempt: 1_800_300_000,
+    };
+  }
+
+  it("records each failed attempt with its count and the next retry", async () => {
+    liveSubscriptions.set("sub_led", { ...monthlyElite, status: "past_due" });
+    withIdempotency("evt_led_failed_1");
+    mockQuery.mockResolvedValueOnce({ rowCount: 1, rows: [{ id: 42 }] }); // past_due
+    mockQuery.mockResolvedValueOnce({
+      rows: [{ role: "user", has_gift: false }],
+    }); // exemptions
+    mockQuery.mockResolvedValueOnce({ rows: [] }); // recipient
+
+    const res = await send(
+      "evt_led_failed_1",
+      "invoice.payment_failed",
+      failedRenewal(1),
+    );
+
+    expect(res.status).toBe(200);
+    expect(mockRecordBillingEvent.mock.calls[0][0]).toEqual({
+      stripeEventId: "evt_led_failed_1",
+      occurredAt: new Date(1_800_000_000 * 1000),
+      kind: "payment_failed",
+      userId: 42,
+      stripeCustomerId: "cus_led",
+      stripeSubscriptionId: "sub_led",
+      stripeInvoiceId: "in_led_1",
+      amountCents: 2000,
+      currency: "usd",
+      attemptCount: 1,
+      nextAttemptAt: new Date(1_800_300_000 * 1000),
+      detail: { renewal: true, billingReason: "subscription_cycle" },
+    });
+    expect(mockUpsertTodaySnapshot).toHaveBeenCalledTimes(1);
+  });
+
+  it("records a failure that put no account past_due as not a renewal", async () => {
+    withIdempotency("evt_led_failed_oneoff");
+
+    await send("evt_led_failed_oneoff", "invoice.payment_failed", {
+      ...failedRenewal(1),
+      parent: null,
+      billing_reason: "manual",
+      next_payment_attempt: null,
+    });
+
+    expect(mockRecordBillingEvent.mock.calls[0][0]).toMatchObject({
+      kind: "payment_failed",
+      userId: null,
+      stripeSubscriptionId: null,
+      nextAttemptAt: null,
+      detail: { renewal: false, billingReason: "manual" },
+    });
+    expect(mockUpsertTodaySnapshot).not.toHaveBeenCalled();
+  });
+
+  it("records the second failure as well as the two-strike cancel it causes", async () => {
+    liveSubscriptions.set("sub_led", { ...monthlyElite, status: "past_due" });
+    withIdempotency("evt_led_failed_2");
+    mockQuery.mockResolvedValueOnce({ rowCount: 1, rows: [{ id: 42 }] });
+    mockQuery.mockResolvedValueOnce({
+      rows: [{ role: "user", has_gift: false }],
+    });
+    mockQuery.mockResolvedValueOnce({ rows: [] });
+
+    const res = await send(
+      "evt_led_failed_2",
+      "invoice.payment_failed",
+      failedRenewal(2),
+    );
+
+    expect(res.status).toBe(200);
+    expect(mockSubCancel).toHaveBeenCalledTimes(1);
+    expect(mockRecordBillingEvent.mock.calls[0][0]).toMatchObject({
+      kind: "payment_failed",
+      attemptCount: 2,
+    });
+  });
+
+  it("records a partial refund as only what this refund added", async () => {
+    withIdempotency("evt_led_refund");
+
+    const res = await send(
+      "evt_led_refund",
+      "charge.refunded",
+      {
+        id: "ch_led",
+        customer: "cus_led",
+        payment_intent: { id: "pi_led" },
+        amount: 2000,
+        amount_refunded: 1500,
+        refunded: false,
+        currency: "usd",
+      },
+      { previous_attributes: { amount_refunded: 500 } },
+    );
+
+    expect(res.status).toBe(200);
+    expect(mockRecordBillingEvent.mock.calls[0][0]).toEqual({
+      stripeEventId: "evt_led_refund",
+      occurredAt: new Date(1_800_000_000 * 1000),
+      kind: "refund",
+      userId: null,
+      stripeCustomerId: "cus_led",
+      stripePaymentIntentId: "pi_led",
+      stripeChargeId: "ch_led",
+      amountCents: -1000,
+      currency: "usd",
+    });
+  });
+
+  it("records a full refund of a credit purchase against the buyer", async () => {
+    withIdempotency("evt_led_refund_full");
+    mockReverseAiCreditPurchase.mockResolvedValue({
+      reversed: true,
+      tokens: 500,
+      userId: 42,
+    });
+    mockQuery.mockResolvedValue({ rows: [] }); // receipt lookup
+
+    await send("evt_led_refund_full", "charge.refunded", {
+      id: "ch_full",
+      payment_intent: "pi_full",
+      amount: 1000,
+      amount_refunded: 1000,
+      refunded: true,
+      currency: "usd",
+    });
+
+    expect(mockRecordBillingEvent.mock.calls[0][0]).toMatchObject({
+      kind: "refund",
+      userId: 42,
+      amountCents: -1000,
+    });
+  });
+
+  it("records an opened dispute and tells an admin before the deadline passes", async () => {
+    withIdempotency("evt_led_dispute");
+
+    const res = await send("evt_led_dispute", "charge.dispute.created", {
+      id: "dp_led",
+      charge: "ch_led",
+      payment_intent: null,
+      amount: 2000,
+      currency: "usd",
+      reason: "fraudulent",
+      evidence_details: { due_by: 1_800_500_000 },
+    });
+
+    expect(res.status).toBe(200);
+    expect(mockRecordBillingEvent.mock.calls[0][0]).toEqual({
+      stripeEventId: "evt_led_dispute",
+      occurredAt: new Date(1_800_000_000 * 1000),
+      kind: "dispute_opened",
+      userId: null,
+      stripePaymentIntentId: null,
+      stripeChargeId: "ch_led",
+      amountCents: 2000,
+      currency: "usd",
+      detail: {
+        reason: "fraudulent",
+        dueBy: new Date(1_800_500_000 * 1000).toISOString(),
+      },
+    });
+    expect(mockSendAdminAlert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        event: "stripe_dispute_opened",
+        context: {
+          eventId: "evt_led_dispute",
+          disputeId: "dp_led",
+          paymentIntentId: undefined,
+        },
+      }),
+    );
+  });
+
+  it("records a closed dispute whatever its outcome", async () => {
+    withIdempotency("evt_led_dispute_lost");
+
+    const res = await send("evt_led_dispute_lost", "charge.dispute.closed", {
+      id: "dp_led",
+      charge: { id: "ch_led" },
+      payment_intent: "pi_led",
+      amount: 2000,
+      currency: "usd",
+      reason: "fraudulent",
+      status: "lost",
+    });
+
+    expect(res.status).toBe(200);
+    expect(mockRecordBillingEvent.mock.calls[0][0]).toMatchObject({
+      kind: "dispute_closed",
+      stripePaymentIntentId: "pi_led",
+      stripeChargeId: "ch_led",
+      detail: { status: "lost", reason: "fraudulent" },
+    });
+  });
+
+  it("writes nothing for a redelivered event", async () => {
+    mockQuery.mockResolvedValueOnce({ rowCount: 0, rows: [] }); // already claimed
+
+    const res = await send(
+      "evt_led_replay",
+      "invoice.payment_failed",
+      failedRenewal(1),
+    );
+
+    expect(await res.json()).toEqual({ received: true, replay: true });
+    expect(mockRecordBillingEvent).not.toHaveBeenCalled();
+    expect(mockRecordSubscriptionMovement).not.toHaveBeenCalled();
+    expect(mockUpsertTodaySnapshot).not.toHaveBeenCalled();
+  });
+
+  it("answers Stripe and still emails when the ledger write fails", async () => {
+    mockRecordBillingEvent.mockResolvedValueOnce(false);
+    liveSubscriptions.set("sub_led", { ...monthlyElite, status: "past_due" });
+    withIdempotency("evt_led_down");
+    mockQuery.mockResolvedValueOnce({ rowCount: 1, rows: [{ id: 42 }] });
+    mockQuery.mockResolvedValueOnce({
+      rows: [{ role: "user", has_gift: false }],
+    });
+    mockQuery.mockResolvedValueOnce({
+      rows: [{ email: "payer@example.com", plan: "elite_supporter" }],
+    });
+
+    const res = await send(
+      "evt_led_down",
+      "invoice.payment_failed",
+      failedRenewal(1),
+    );
+
+    expect(res.status).toBe(200);
+    expect(mockSendEmail).toHaveBeenCalledTimes(1);
   });
 });

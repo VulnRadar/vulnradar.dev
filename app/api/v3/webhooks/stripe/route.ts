@@ -66,6 +66,13 @@ import {
   type CreditKind,
 } from "@/lib/billing/credit-reversal-ledger";
 import { recordBillingEvent } from "@/lib/billing/billing-ledger";
+import { computeMrr, upsertTodaySnapshot } from "@/lib/billing/mrr";
+import { subscriptionBillingStamp } from "@/lib/billing/subscription-amount";
+import {
+  cancellationReason,
+  recordSubscriptionMovement,
+  type SubscriptionMrrState,
+} from "@/lib/billing/subscription-ledger";
 import pool from "@/lib/database/db";
 import Stripe from "stripe";
 import { sendAdminAlert } from "@/lib/admin/alert-webhook";
@@ -121,6 +128,77 @@ const TWO_STRIKE_ATTEMPTS = 2;
  * event it causes knows the customer has already been told.
  */
 const TWO_STRIKE_CANCEL_COMMENT = "Renewal payment failed twice";
+
+/**
+ * A subscription's MRR as the revenue page counts it (lib/billing/mrr.ts):
+ * the billed amount when one is stamped, the catalog price otherwise, and
+ * zero for a status that is not paying.
+ */
+function mrrState(
+  plan: string | null,
+  status: string | null,
+  billingInterval: string | null,
+  amountCents: number | null,
+): SubscriptionMrrState {
+  return {
+    plan,
+    billingInterval,
+    mrrCents: computeMrr([
+      {
+        plan,
+        subscription_status: status,
+        billing_interval: billingInterval,
+        subscription_amount_cents: amountCents,
+      },
+    ]).mrrCents,
+    estimated: amountCents == null,
+  };
+}
+
+/**
+ * The ledger row for a subscription that ended. Its MRR before is the last the
+ * ledger recorded; for a subscription older than the ledger it is what the
+ * subscription itself bills, under the plan its checkout stamped on it.
+ */
+async function recordSubscriptionEnded(
+  event: Stripe.Event,
+  userId: number,
+  customerId: string,
+  subscription: Stripe.Subscription,
+): Promise<void> {
+  const plan =
+    subscription.metadata?.planId ||
+    getPlanFromProductId(subscription.metadata?.productId || "") ||
+    null;
+  const none = mrrState(null, null, null, null);
+  await recordSubscriptionMovement({
+    stripeEventId: event.id,
+    occurredAt: new Date(event.created * 1000),
+    userId,
+    customerId,
+    subscriptionId: subscription.id,
+    after: none,
+    fallbackBefore: mrrState(
+      plan,
+      "active",
+      subscription.items?.data?.[0]?.price?.recurring?.interval ?? null,
+      subscriptionBillingStamp(subscription).amountCents,
+    ),
+    ended: true,
+    reason: cancellationReason(
+      subscription.cancellation_details,
+      TWO_STRIKE_CANCEL_COMMENT,
+    ),
+  });
+}
+
+/** A Stripe reference that may arrive as an id or as the expanded object. */
+function stripeId(
+  ref: string | { id: string } | null | undefined,
+): string | null {
+  if (!ref) return null;
+  return typeof ref === "string" ? ref : ref.id;
+}
 
 /**
  * Receipt and clawback notice for a one-time credit purchase.
@@ -360,11 +438,11 @@ function creditAmountMatches(
  * Only ids go in the row and the alert. The event id is enough to find the
  * customer in the Stripe dashboard, and an address never belongs in a log.
  */
-function reportNoAccount(
+async function reportNoAccount(
   event: Stripe.Event,
   ids: { customerId?: string | null; subscriptionId?: string | null },
   paid: boolean,
-): void {
+): Promise<void> {
   if (!paid) {
     // Nothing was charged, so there is nothing to lose: an incomplete
     // subscription for somebody we have no record of is routine.
@@ -385,6 +463,13 @@ function reportNoAccount(
     severity: "critical",
     message: `Stripe event ${event.id} (${event.type}) is for a subscription that is paying, and no account claims it. Nobody received the plan: find the customer in Stripe and apply it by hand.`,
     context,
+  });
+  await recordBillingEvent({
+    stripeEventId: event.id,
+    occurredAt: new Date(event.created * 1000),
+    kind: "unmatched_payment",
+    stripeCustomerId: ids.customerId ?? null,
+    stripeSubscriptionId: ids.subscriptionId ?? null,
   });
 }
 
@@ -418,7 +503,7 @@ async function reportUnappliedSubscriptionEvent(
     );
     return;
   }
-  reportNoAccount(event, ids, paid);
+  await reportNoAccount(event, ids, paid);
 }
 
 export const POST = withErrorHandling(async (req: NextRequest) => {
@@ -686,12 +771,14 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
         // it never gets to overwrite something newer. Before the guard, a
         // `created` redelivered after the customer had confirmed payment wrote
         // "free"/"incomplete" back over an active plan and revoked the badge.
+        const stamp = subscriptionBillingStamp(subscription);
         const write = {
           subscriptionId: subscription.id,
           customerId,
           plan: planToWrite,
           status: subscription.status,
           billingInterval: intervalToWrite,
+          stamp,
         };
         let matchedUserId: number | null = null;
 
@@ -792,6 +879,26 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
             );
           }
         }
+
+        // `created` is the first thing said about a subscription, so it
+        // starts from nothing. The usual incomplete one writes no row here;
+        // the updated event that activates it does.
+        if (matchedUserId) {
+          await recordSubscriptionMovement({
+            stripeEventId: event.id,
+            occurredAt: new Date(event.created * 1000),
+            userId: matchedUserId,
+            customerId,
+            subscriptionId: subscription.id,
+            after: mrrState(
+              planToWrite,
+              subscription.status,
+              intervalToWrite,
+              stamp.amountCents,
+            ),
+            fallbackBefore: mrrState(null, null, null, null),
+          });
+        }
         break;
       }
 
@@ -819,6 +926,12 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
             await revokePremiumBadge(ended.userId);
             console.log(
               `[Stripe] Subscription ${subscription.id} is canceled in Stripe; customer ${customerId} is off the paid plan (event ${event.id})`,
+            );
+            await recordSubscriptionEnded(
+              event,
+              ended.userId,
+              customerId,
+              subscription,
             );
           }
           break;
@@ -869,25 +982,26 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
         // the row's current subscription binding, which is what decides
         // whether this event is even about the subscription the row holds.
         // Read-only and wrapped: it never affects the write or the response.
-        let previousRow: {
+        // The interval and billed amount are where the ledger starts for a
+        // subscription older than it.
+        type PreviousRow = {
           id: number;
           email: string;
           plan: string;
           stripe_subscription_id: string | null;
           subscription_status: string | null;
-        } | null = null;
+          billing_interval?: string | null;
+          subscription_amount_cents?: number | null;
+        };
+        let previousRow: PreviousRow | null = null;
         // A null previousRow means two different things: no account holds this
         // customer, or the read threw. Only the first is a missing account.
         let previousRowReadFailed = false;
         try {
-          const prev = await pool.query<{
-            id: number;
-            email: string;
-            plan: string;
-            stripe_subscription_id: string | null;
-            subscription_status: string | null;
-          }>(
-            "SELECT id, email, plan, stripe_subscription_id, subscription_status FROM users WHERE stripe_customer_id = $1 LIMIT 1",
+          const prev = await pool.query<PreviousRow>(
+            `SELECT id, email, plan, stripe_subscription_id, subscription_status,
+                    billing_interval, subscription_amount_cents
+               FROM users WHERE stripe_customer_id = $1 LIMIT 1`,
             [customerId],
           );
           previousRow = prev.rows[0] ?? null;
@@ -910,12 +1024,14 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
           previousRow.stripe_subscription_id === subscription.id ||
           !isLiveSubscriptionStatus(previousRow.subscription_status);
 
+        const stamp = subscriptionBillingStamp(subscription);
         const result = await applySubscriptionUpdated({
           subscriptionId: subscription.id,
           customerId,
           plan: planToWrite,
           status: statusToWrite,
           billingInterval: intervalToWrite,
+          stamp,
         });
         // Reconcile the premium badge on EVERY event this subscription owns,
         // not only when the UPDATE above changed a row: grant/revoke are
@@ -974,7 +1090,7 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
           // No account holds this customer, so the write could not have
           // matched. This is where a paid activation lands, and it used to
           // end here without a word.
-          reportNoAccount(
+          await reportNoAccount(
             event,
             { customerId, subscriptionId: subscription.id },
             isPaid,
@@ -983,6 +1099,40 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
           console.log(
             `[Stripe] Subscription ${subscription.id} updated but customer ${customerId} is on another live subscription; leaving the account as it is (event ${event.id})`,
           );
+        }
+
+        // Only when the row moved: MRR is counted from users, so the ledger
+        // follows what was written there. A renewal that only moved the
+        // period writes no row.
+        if (result.userId) {
+          await recordSubscriptionMovement({
+            stripeEventId: event.id,
+            occurredAt: new Date(event.created * 1000),
+            userId: result.userId,
+            customerId,
+            subscriptionId: subscription.id,
+            after: mrrState(
+              planToWrite,
+              statusToWrite,
+              intervalToWrite,
+              stamp.amountCents,
+            ),
+            fallbackBefore: previousRow
+              ? mrrState(
+                  previousRow.plan,
+                  previousRow.subscription_status,
+                  previousRow.billing_interval ?? null,
+                  previousRow.subscription_amount_cents ?? null,
+                )
+              : mrrState(null, null, null, null),
+            // Stripe stops a subscription it cannot collect on without
+            // deleting it: unpaid, or the first payment never completing.
+            reason:
+              statusToWrite === "unpaid" ||
+              statusToWrite === "incomplete_expired"
+                ? "non_payment"
+                : "unknown",
+          });
         }
         break;
       }
@@ -1043,6 +1193,15 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
             );
           }
         }
+
+        if (result.userId) {
+          await recordSubscriptionEnded(
+            event,
+            result.userId,
+            customerId,
+            subscription,
+          );
+        }
         break;
       }
 
@@ -1055,6 +1214,7 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
           // status. A one-off invoice used to mark the account "active" too,
           // which is the mirror image of the past_due problem below.
           const paidSubscriptionId = invoiceSubscriptionId(invoice);
+          let clearedDunning = false;
           if (paidSubscriptionId) {
             // A receipt can arrive after the subscription it paid for has
             // ended, and the row it lands on is then bound to nothing, which
@@ -1065,10 +1225,12 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
               paidSubscriptionId,
             );
             if (live.status === "active" || live.status === "trialing") {
-              await markSubscriptionPaid({
-                subscriptionId: paidSubscriptionId,
-                customerId,
-              });
+              clearedDunning = !!(
+                await markSubscriptionPaid({
+                  subscriptionId: paidSubscriptionId,
+                  customerId,
+                })
+              ).userId;
             } else {
               console.log(
                 `[Stripe] Invoice ${invoice.id} paid but subscription ${paidSubscriptionId} is ${live.status}; leaving its status to the subscription events (event ${event.id})`,
@@ -1077,19 +1239,31 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
           }
 
           // Try to record in billing history (optional - don't fail if table doesn't exist)
-          let historyRows: { user_id: number; plan: string | null }[] | null =
-            null;
+          // The payer's subscription columns come back with the row so the
+          // ledger copy can carry the plan and the MRR the payment kept up.
+          type PayerRow = {
+            user_id: number;
+            plan: string | null;
+            subscription_status?: string | null;
+            billing_interval?: string | null;
+            subscription_amount_cents?: number | null;
+          };
+          let historyRows: PayerRow[] | null = null;
           try {
-            const history = await pool.query<{
-              user_id: number;
-              plan: string | null;
-            }>(
-              `INSERT INTO billing_history 
-                (user_id, stripe_invoice_id, stripe_payment_intent_id, amount_cents, currency, status, description, invoice_pdf_url)
-              SELECT id, $1, $2, $3, $4, $5, $6, $7
-              FROM users WHERE stripe_customer_id = $8
-              RETURNING user_id,
-                (SELECT plan FROM users WHERE id = billing_history.user_id) AS plan`,
+            const history = await pool.query<PayerRow>(
+              `WITH payer AS (
+                 SELECT id, plan, subscription_status, billing_interval,
+                        subscription_amount_cents
+                   FROM users WHERE stripe_customer_id = $8
+               ), recorded AS (
+                 INSERT INTO billing_history
+                   (user_id, stripe_invoice_id, stripe_payment_intent_id, amount_cents, currency, status, description, invoice_pdf_url)
+                 SELECT id, $1, $2, $3, $4, $5, $6, $7 FROM payer
+                 RETURNING user_id
+               )
+               SELECT recorded.user_id, payer.plan, payer.subscription_status,
+                      payer.billing_interval, payer.subscription_amount_cents
+                 FROM recorded JOIN payer ON payer.id = recorded.user_id`,
               [
                 invoice.id,
                 invoicePaymentIntentId(invoice),
@@ -1131,6 +1305,18 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
           // The ledger copy is what outlives the account, so a payment made
           // after the last boot's backfill is not lost when the account is
           // deleted. No account for the customer means nobody was receipted.
+          // The MRR is the subscription's after this payment, so only a
+          // subscription invoice has one.
+          const payer = historyRows?.[0];
+          const payerMrr =
+            payer && paidSubscriptionId
+              ? mrrState(
+                  payer.plan,
+                  payer.subscription_status ?? null,
+                  payer.billing_interval ?? null,
+                  payer.subscription_amount_cents ?? null,
+                )
+              : null;
           await recordBillingEvent({
             stripeEventId: event.id,
             occurredAt: new Date(event.created * 1000),
@@ -1138,14 +1324,17 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
               historyRows && historyRows.length === 0
                 ? "unmatched_payment"
                 : "payment_succeeded",
-            userId: historyRows?.[0]?.user_id ?? null,
+            userId: payer?.user_id ?? null,
             stripeCustomerId: customerId,
             stripeSubscriptionId: paidSubscriptionId,
-            plan: historyRows?.[0]?.plan ?? null,
+            plan: payer?.plan ?? null,
+            billingInterval: payerMrr?.billingInterval ?? null,
+            mrrCents: payerMrr?.mrrCents ?? null,
             stripeInvoiceId: invoice.id,
             stripePaymentIntentId: invoicePaymentIntentId(invoice),
             amountCents: invoice.amount_paid,
             currency: invoice.currency,
+            detail: { billingReason: invoice.billing_reason ?? null },
           });
 
           console.log(`[Stripe] Payment succeeded for customer ${customerId}`);
@@ -1172,6 +1361,9 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
           } catch (emailErr) {
             console.error("[Stripe] payment receipt email failed:", emailErr);
           }
+
+          // Out of past_due: the at-risk part of today's MRR moved.
+          if (clearedDunning) await upsertTodaySnapshot();
         }
         break;
       }
@@ -1302,6 +1494,30 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
         } catch (emailErr) {
           console.error("[Stripe] payment failed email failed:", emailErr);
         }
+
+        // One row per failed attempt, which is what the dunning list counts.
+        // `renewal` is false when the account was not put past_due: a one-off
+        // invoice, an abandoned checkout, a subscription already over.
+        await recordBillingEvent({
+          stripeEventId: event.id,
+          occurredAt: new Date(event.created * 1000),
+          kind: "payment_failed",
+          userId: dunnedUserId,
+          stripeCustomerId: customerId,
+          stripeSubscriptionId: failedSubscriptionId,
+          stripeInvoiceId: invoice.id,
+          amountCents: invoice.amount_due ?? null,
+          currency: invoice.currency,
+          attemptCount: invoice.attempt_count ?? null,
+          nextAttemptAt: invoice.next_payment_attempt
+            ? new Date(invoice.next_payment_attempt * 1000)
+            : null,
+          detail: {
+            renewal: !!dunnedUserId,
+            billingReason: invoice.billing_reason ?? null,
+          },
+        });
+        if (dunnedUserId) await upsertTodaySnapshot();
         break;
       }
 
@@ -1526,17 +1742,37 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
         // of a subscription invoice matches no credit purchase and is a no-op
         // here -- the subscription lifecycle owns plan/badge.
         const charge = event.data.object as Stripe.Charge;
+        const refundPi = stripeId(charge.payment_intent);
+        // Every refund is money out, partial or not. amount_refunded is the
+        // charge's running total, so this refund is what it grew by.
+        const previouslyRefunded =
+          (
+            event.data.previous_attributes as
+              { amount_refunded?: number } | undefined
+          )?.amount_refunded ?? 0;
+        const recordRefund = (userId: number | null) =>
+          recordBillingEvent({
+            stripeEventId: event.id,
+            occurredAt: new Date(event.created * 1000),
+            kind: "refund",
+            userId,
+            stripeCustomerId: stripeId(charge.customer),
+            stripePaymentIntentId: refundPi,
+            stripeChargeId: charge.id,
+            amountCents: -((charge.amount_refunded ?? 0) - previouslyRefunded),
+            currency: charge.currency,
+          });
         if (!charge.refunded) {
           console.log(
             `[Stripe] Partial refund on charge ${charge.id}; not auto-reversing credits (event ${event.id})`,
           );
+          await recordRefund(null);
           break;
         }
-        const refundPi =
-          typeof charge.payment_intent === "string"
-            ? charge.payment_intent
-            : (charge.payment_intent?.id ?? null);
-        if (!refundPi) break;
+        if (!refundPi) {
+          await recordRefund(null);
+          break;
+        }
         const [aiR, ghR, bbR] = await Promise.all([
           reverseAiCreditPurchase(refundPi),
           reverseGithubCreditPurchase(refundPi),
@@ -1598,6 +1834,7 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
           charge.currency,
           false,
         );
+        await recordRefund(aiR.userId ?? ghR.userId ?? bbR.userId ?? null);
         break;
       }
 
@@ -1617,11 +1854,13 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
         console.error(
           `[Stripe] Dispute opened (reason: ${dispute.reason}, amount ${dispute.amount} ${dispute.currency}) on payment_intent ${disputePi} (event ${event.id})`,
         );
+        let disputedUserId: number | null = null;
         if (disputePi) {
           const purchase = await creditPurchaseForPaymentIntent(
             stripe,
             disputePi,
           );
+          disputedUserId = purchase?.userId ?? null;
           const reversals = await reverseCreditsForDispute(
             disputePi,
             purchase,
@@ -1685,6 +1924,35 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
             true,
           );
         }
+
+        // A dispute has a response deadline, and a log line nobody reads
+        // does not meet it. The amount is what is in dispute, not money out:
+        // a refund row is what moves cash.
+        const dueBySeconds = dispute.evidence_details?.due_by ?? null;
+        const dueBy = dueBySeconds
+          ? new Date(dueBySeconds * 1000).toISOString()
+          : null;
+        await recordBillingEvent({
+          stripeEventId: event.id,
+          occurredAt: new Date(event.created * 1000),
+          kind: "dispute_opened",
+          userId: disputedUserId,
+          stripePaymentIntentId: disputePi,
+          stripeChargeId: stripeId(dispute.charge),
+          amountCents: dispute.amount,
+          currency: dispute.currency,
+          detail: { reason: dispute.reason, dueBy },
+        });
+        void sendAdminAlert({
+          event: "stripe_dispute_opened",
+          severity: "warning",
+          message: `A customer disputed a payment of ${dispute.amount} ${dispute.currency.toUpperCase()} (reason: ${dispute.reason}). Respond in the Stripe dashboard${dueBySeconds ? ` by ${formatBillingDate(dueBySeconds)}` : ""}, or the dispute is lost by default.`,
+          context: {
+            eventId: event.id,
+            disputeId: dispute.id,
+            paymentIntentId: disputePi ?? undefined,
+          },
+        });
         break;
       }
 
@@ -1694,6 +1962,18 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
         // credit the dispute reversed is given back: exactly what it took,
         // as recorded on the dispute when it opened.
         const dispute = event.data.object as Stripe.Dispute;
+        // First, because every outcome below ends the case early. Keyed by
+        // the event id, so a redelivery after a failed restore adds nothing.
+        await recordBillingEvent({
+          stripeEventId: event.id,
+          occurredAt: new Date(event.created * 1000),
+          kind: "dispute_closed",
+          stripePaymentIntentId: stripeId(dispute.payment_intent),
+          stripeChargeId: stripeId(dispute.charge),
+          amountCents: dispute.amount,
+          currency: dispute.currency,
+          detail: { status: dispute.status, reason: dispute.reason },
+        });
         if (dispute.status !== "won" && dispute.status !== "warning_closed") {
           console.log(
             `[Stripe] Dispute ${dispute.id} closed as ${dispute.status}; credits stay reversed (event ${event.id})`,
