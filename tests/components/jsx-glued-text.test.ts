@@ -78,6 +78,17 @@ describe("no prose glued to an interpolation", () => {
       hits.push(`${i + 1}: ${a.slice(-52)}  ||  ${b.slice(0, 52)}`);
     }
 
+    // The loop stops one line short, so count the last line's backticks too. A
+    // stray backtick in JSX text leaves the tracker inside a "template" for
+    // the rest of the file and would silently turn this guard off.
+    const lastTicks = lines.at(-1)?.match(/(?<!\\)`/g)?.length ?? 0;
+    expect(
+      inTemplate !== (lastTicks % 2 === 1),
+      `${file} ends inside a template literal by backtick count, so the ` +
+        `guard skipped lines it should have read. Balance the backticks, or ` +
+        `escape one that is JSX text.`,
+    ).toBe(false);
+
     expect(
       hits,
       `${file} continues a sentence on the line after an interpolation. JSX ` +
