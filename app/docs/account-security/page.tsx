@@ -1,51 +1,110 @@
 import Link from "next/link";
 import { APP_NAME } from "@/lib/config/constants";
-import type { TocItem } from "@/components/docs/docs-types";
-import { DocsPublicByDefault } from "@/components/docs/docs-public-by-default";
+import {
+  CONFIG_DATA_EXPORT_COOLDOWN_DAYS,
+  CONFIG_DEVICE_TRUST_DAYS,
+  CONFIG_EMAIL_VERIFICATION_HOURS,
+  CONFIG_PASSWORD_MIN_LENGTH,
+  CONFIG_PASSWORD_RESET_HOURS,
+} from "@/lib/config/config-values";
+import { plural } from "@/lib/ui/plural";
 import { DocsTocSpy } from "../docs-toc-spy";
 import {
   DocsHero,
   DocsSection,
   DocsSubSection,
   DocsCallout,
+  DocsNextSteps,
+  DocsRelated,
   DocsTable,
-  CodeBlock,
+  DocsUiPath,
   InlineCode,
 } from "@/components/docs";
 
-const tocItems: TocItem[] = [
-  { id: "overview", label: "Overview" },
-  { id: "two-factor", label: "Two-step verification" },
-  { id: "authenticator-app", label: "Authenticator app", level: 2 },
-  { id: "email-codes", label: "Email codes", level: 2 },
-  { id: "backup-codes", label: "Backup codes", level: 2 },
-  { id: "sessions", label: "Sessions and trusted devices" },
-  { id: "active-sessions", label: "Active sessions", level: 2 },
-  { id: "trusted-devices", label: "Trusted devices", level: 2 },
-  { id: "sign-out-everywhere", label: "Sign out everywhere", level: 2 },
-  { id: "oauth", label: "Sign in with Google, GitHub, Discord" },
-  { id: "notifications", label: "Notifications and posture digest" },
-  { id: "data", label: "Your data and privacy" },
-  { id: "export", label: "Export your data", level: 2 },
-  { id: "scan-privacy", label: "Scan and share privacy", level: 2 },
-  { id: "deletion", label: "Delete your account", level: 2 },
-];
+const LINK =
+  "text-primary underline underline-offset-2 hover:decoration-primary decoration-primary/40";
 
 export default function AccountSecurityDocsPage() {
   return (
     <div className="space-y-12 sm:space-y-16">
-      <DocsTocSpy items={tocItems} />
+      <DocsTocSpy />
       <DocsHero
         id="top"
         badge="Account"
-        title="Account Security"
-        description={`Everything that hardens your ${APP_NAME} account and controls what it keeps about you: two-step verification, the devices and sessions that can sign in, which social logins are attached, the emails you get, and how to pull your data out or delete the account entirely. All of it lives under Profile, this page is the map.`}
+        title="Account and sign-in"
+        description={`How you sign in to ${APP_NAME} and how to keep that safe: verifying your email, changing your password, two-step verification, the devices and sessions that can sign in, which social logins are attached, the emails you get, and how to pull your data out or delete the account entirely. All of it lives under Profile, this page is the map.`}
         stats={[
           { value: "2", label: "2FA methods" },
           { value: "8", label: "Backup codes" },
-          { value: "30 days", label: "Trusted-device window" },
+          {
+            value: `${CONFIG_DEVICE_TRUST_DAYS} days`,
+            label: "Trusted-device window",
+          },
         ]}
       />
+
+      <DocsRelated
+        app={<DocsUiPath to="profile.security" />}
+        api="Manage this in the app. There is no public API for it yet."
+        settings={
+          <Link href="/docs/config#auth-timeouts" className={LINK}>
+            Auth timeouts
+          </Link>
+        }
+      />
+
+      <DocsSection id="signin-basics" title="Sign-in basics">
+        <DocsSubSection id="verify-email" title="Verify your email">
+          <p>
+            Signing up sends a verification email. Open the link in it within{" "}
+            {CONFIG_EMAIL_VERIFICATION_HOURS} hours, then sign in. If the link
+            has expired, or you try to sign in before opening it, the sign-in
+            page offers{" "}
+            <InlineCode>Send the verification email again</InlineCode>. The
+            address it goes to is the one under{" "}
+            <DocsUiPath to="profile.general" />.
+          </p>
+        </DocsSubSection>
+
+        <DocsSubSection id="change-password" title="Change your password">
+          <p>
+            Open <DocsUiPath to="profile.security" /> and press{" "}
+            <InlineCode>Change password</InlineCode>. Enter your current
+            password and a new one of at least {CONFIG_PASSWORD_MIN_LENGTH}{" "}
+            characters, then press <InlineCode>Update password</InlineCode>.
+            Saving signs out every other device, makes trusted devices pass
+            two-step verification again and revokes your API keys, and this
+            device stays signed in. An account that signed up through a provider
+            and has no password yet sees <InlineCode>Set a password</InlineCode>{" "}
+            instead.
+          </p>
+        </DocsSubSection>
+
+        <DocsSubSection id="forgot-password" title="Forgot your password">
+          <p>
+            On the sign-in page choose <InlineCode>Forgot password?</InlineCode>
+            , enter the email on the account and press{" "}
+            <InlineCode>Send reset link</InlineCode>. The link in the email
+            works for {CONFIG_PASSWORD_RESET_HOURS}{" "}
+            {plural(CONFIG_PASSWORD_RESET_HOURS, "hour")} and opens a page where
+            you set a new password. The same message comes back whether or not
+            the address has an account, so the form cannot be used to check who
+            is registered.
+          </p>
+        </DocsSubSection>
+
+        <DocsSubSection id="change-email" title="Change your email">
+          <p>
+            Open <DocsUiPath to="profile.general" />, press{" "}
+            <InlineCode>Edit</InlineCode> under Personal Details and change
+            Email address. Your current password is required, because this
+            address is how the account recovers. A link goes to the new address;
+            until you open it you keep signing in and getting mail at the old
+            one. An account with no password confirms the change with a code
+            sent by email instead.
+          </p>
+        </DocsSubSection>
+      </DocsSection>
 
       <DocsSection id="overview" title="Overview">
         <div className="max-w-[68ch] space-y-3 text-sm leading-relaxed text-muted-foreground sm:text-base">
@@ -65,17 +124,14 @@ export default function AccountSecurityDocsPage() {
             >
               Profile
             </Link>
-            , split across four tabs:{" "}
-            <strong className="text-foreground">Security</strong> (password,
-            two-step verification, sessions),{" "}
-            <strong className="text-foreground">Social</strong> (linked sign-in
-            providers),{" "}
-            <strong className="text-foreground">Notifications</strong> (which
-            emails you get), and{" "}
-            <strong className="text-foreground">Privacy</strong> (data export,
-            scan visibility, account deletion). Changing anything sensitive asks
-            for your current password again, so a hijacked session alone cannot
-            quietly rewire your security.
+            , split across five tabs: <DocsUiPath to="profile.general" /> (name
+            and email), <DocsUiPath to="profile.security" /> (password, two-step
+            verification, sessions), <DocsUiPath to="profile.social" /> (linked
+            sign-in providers), <DocsUiPath to="profile.notifications" /> (which
+            emails you get), and <DocsUiPath to="profile.privacy" /> (data
+            export, scan visibility, account deletion). Changing anything
+            sensitive asks for your current password again, so a hijacked
+            session alone cannot quietly rewire your security.
           </p>
         </div>
       </DocsSection>
@@ -103,9 +159,8 @@ export default function AccountSecurityDocsPage() {
         <DocsSubSection id="authenticator-app" title="Authenticator app (TOTP)">
           <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
             Works with Google Authenticator, Authy, 1Password, or any other TOTP
-            app. In{" "}
-            <strong className="text-foreground">Profile &gt; Security</strong>,
-            under Two-step verification, choose{" "}
+            app. In <DocsUiPath to="profile.security" />, under Two-step
+            verification, choose{" "}
             <InlineCode>Set up authenticator app</InlineCode> and follow the two
             steps:
           </p>
@@ -138,8 +193,8 @@ export default function AccountSecurityDocsPage() {
         <DocsSubSection id="email-codes" title="Email codes">
           <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
             Simpler to set up and nothing to install. In{" "}
-            <strong className="text-foreground">Profile &gt; Security</strong>,
-            choose <InlineCode>Turn on email codes</InlineCode> and confirm your
+            <DocsUiPath to="profile.security" />, choose{" "}
+            <InlineCode>Turn on email codes</InlineCode> and confirm your
             password. After that, every sign-in sends a fresh 6-digit code to
             your account email, which you enter to finish signing in. There are
             no backup codes for this method, because access to your inbox is
@@ -189,9 +244,8 @@ export default function AccountSecurityDocsPage() {
           A session is one signed-in browser or device. A trusted device is one
           that has already cleared 2FA and is allowed to skip the second-factor
           prompt for a while. Both are listed and revocable in{" "}
-          <strong className="text-foreground">Profile &gt; Security</strong>,
-          and they are the fastest way to answer &quot;is anyone else in my
-          account&quot;.
+          <DocsUiPath to="profile.security" />, and they are the fastest way to
+          answer &quot;is anyone else in my account&quot;.
         </p>
 
         <DocsSubSection id="active-sessions" title="Active sessions">
@@ -234,9 +288,11 @@ export default function AccountSecurityDocsPage() {
             At the 2FA prompt you can tick{" "}
             <strong className="text-foreground">remember this device</strong>.
             That device then skips the second-factor code on future sign-ins for{" "}
-            <strong className="text-foreground">30 days</strong> (the default),
-            after which it has to pass 2FA again. Do this only on hardware you
-            control, never on a shared or public machine.
+            <strong className="text-foreground">
+              {CONFIG_DEVICE_TRUST_DAYS} days
+            </strong>{" "}
+            (the default), after which it has to pass 2FA again. Do this only on
+            hardware you control, never on a shared or public machine.
           </p>
           <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
             Every remembered device shows up under Trusted devices with its
@@ -251,15 +307,15 @@ export default function AccountSecurityDocsPage() {
         <DocsSubSection id="sign-out-everywhere" title="Sign out everywhere">
           <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
             The Sign out everywhere button sits at the top right of Active
-            sessions on Profile &gt; Security. It ends every session on every
-            device, including the one you are using. Reach for it if you think
-            someone else has access: it drops you back at the sign-in page and
-            forces your password (and 2FA) again everywhere. It also forgets
-            every remembered device, so each one asks for two-step sign-in
-            again. API keys are not sessions and keep working; revoke them on
-            the API keys page, and the confirmation tells you how many are still
-            live. If Revoked sessions emails are on, you also get one confirming
-            it happened.
+            sessions on <DocsUiPath to="profile.security" />. It ends every
+            session on every device, including the one you are using. Reach for
+            it if you think someone else has access: it drops you back at the
+            sign-in page and forces your password (and 2FA) again everywhere. It
+            also forgets every remembered device, so each one asks for two-step
+            sign-in again. API keys are not sessions and keep working; revoke
+            them in <DocsUiPath to="profile.developer.apiKeys" />, and the
+            confirmation tells you how many are still live. If Revoked sessions
+            emails are on, you also get one confirming it happened.
           </p>
         </DocsSubSection>
       </DocsSection>
@@ -276,8 +332,7 @@ export default function AccountSecurityDocsPage() {
         <ul className="list-disc pl-6 space-y-2 text-sm text-muted-foreground">
           <li>
             <strong className="text-foreground">Link a provider</strong> to an
-            account you already have from{" "}
-            <strong className="text-foreground">Profile &gt; Social</strong>.
+            account you already have from <DocsUiPath to="profile.social" />.
             Linking Google or GitHub lets you use that button next time in
             addition to your password. Discord has its own connect flow on the
             same tab.
@@ -312,12 +367,23 @@ export default function AccountSecurityDocsPage() {
           {APP_NAME} talks to you in two places: the in-app bell (the
           notification centre, for things like team invites and announcements)
           and email. Which emails you get is entirely up to you, set in{" "}
-          <strong className="text-foreground">
-            Profile &gt; Notifications
-          </strong>
-          . The security-related categories are the ones worth leaving on. The
-          sign-up verification email goes out in your account language; the
-          emails below are in English for now.
+          <DocsUiPath to="profile.notifications" />. The security-related
+          categories are the ones worth leaving on. The sign-up verification
+          email goes out in your account language; the emails below are in
+          English for now.
+        </p>
+
+        <p>
+          Scan results by email are a separate set of categories. Where a
+          scheduled scan sends its results is on{" "}
+          <Link href="/docs/scheduled-scans#delivery" className={LINK}>
+            Scheduled Scans
+          </Link>
+          , and sending them to a channel or an address of your choosing is on{" "}
+          <Link href="/docs/alerts#email" className={LINK}>
+            Alerts
+          </Link>
+          .
         </p>
 
         <DocsTable
@@ -384,8 +450,7 @@ export default function AccountSecurityDocsPage() {
           {APP_NAME} encrypts your data at rest and in transit and handles it
           under GDPR and other applicable data-protection law. The controls for
           seeing, restricting, and removing that data are in{" "}
-          <strong className="text-foreground">Profile &gt; Privacy</strong>. For
-          the full policy, see the{" "}
+          <DocsUiPath to="profile.privacy" />. For the full policy, see the{" "}
           <Link
             href="/legal/privacy"
             className="text-primary underline-offset-2 hover:underline"
@@ -406,7 +471,9 @@ export default function AccountSecurityDocsPage() {
           </p>
           <ul className="list-disc pl-6 space-y-2 text-sm text-muted-foreground">
             <li>
-              <strong className="text-foreground">A 30-day cooldown</strong>{" "}
+              <strong className="text-foreground">
+                A {CONFIG_DATA_EXPORT_COOLDOWN_DAYS}-day cooldown
+              </strong>{" "}
               applies between fresh exports (the operator can change this on a
               self-hosted instance). The tab shows when the next one is
               available.
@@ -438,53 +505,21 @@ export default function AccountSecurityDocsPage() {
               explains.
             </li>
           </ul>
-          <CodeBlock
-            language="text"
-            code={`Profile > Privacy > Export your data > Download now
-  -> vulnradar-data-export-YYYY-MM-DD.json`}
-          />
+          <p>
+            The file is named{" "}
+            <InlineCode>vulnradar-data-export-YYYY-MM-DD.json</InlineCode>.
+          </p>
         </DocsSubSection>
 
         <DocsSubSection id="scan-privacy" title="Scan and share privacy">
-          <DocsPublicByDefault />
-          <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
-            Two independent defaults on the Privacy tab control how visible your
-            scanning is. Both have per-scan and per-share overrides, so a
-            default never traps you.
+          <p>
+            Who can see a scan, what the two defaults on the Privacy tab do, and
+            which scans never follow them are all on{" "}
+            <Link href="/docs/sharing#who-can-see" className={LINK}>
+              Sharing &amp; Public Pages
+            </Link>
+            . Read it before your first scan: new scans are public by default.
           </p>
-          <ul className="list-disc pl-6 space-y-2 text-sm text-muted-foreground">
-            <li>
-              <strong className="text-foreground">Scan visibility.</strong> By
-              default a completed scan writes a snapshot to a public page at{" "}
-              <InlineCode>/host/&lt;hostname&gt;</InlineCode>. Turn off{" "}
-              <InlineCode>Scans are public by default</InlineCode> to keep new
-              scans private unless you say otherwise, either with{" "}
-              <InlineCode>Keep this scan private</InlineCode> on the scan form
-              or from a scan&apos;s own menu afterwards. A scan with a login
-              attached, and a scheduled run, are the exceptions: neither follows
-              this default. They stay private unless you make that one scan
-              public.
-            </li>
-            <li>
-              <strong className="text-foreground">
-                Public Scans directory.
-              </strong>{" "}
-              Separately, when you share a scan, the share link can be listed in
-              the public{" "}
-              <Link
-                href="/public-scans"
-                className="text-primary underline-offset-2 hover:underline"
-              >
-                Public Scans
-              </Link>{" "}
-              directory. Turn off{" "}
-              <InlineCode>
-                List new shares in the Public Scans directory
-              </InlineCode>{" "}
-              to keep new share links off that directory. The link still works
-              for anyone you send it to, it just is not browsable by strangers.
-            </li>
-          </ul>
         </DocsSubSection>
 
         <DocsSubSection id="deletion" title="Delete your account">
@@ -517,8 +552,41 @@ export default function AccountSecurityDocsPage() {
               categories instead of deleting, then export your data first if you
               might want it later.
             </p>
+            <p>
+              A team you own that has other members must be transferred or
+              deleted first; a team only you are in is deleted with your
+              account. Transferring is on{" "}
+              <Link href="/docs/teams#transfer" className={LINK}>
+                Teams
+              </Link>
+              .
+            </p>
           </DocsCallout>
         </DocsSubSection>
+      </DocsSection>
+
+      <DocsSection id="next" title="Next">
+        <DocsNextSteps
+          steps={[
+            {
+              href: "/docs/sharing",
+              label: "Sharing & Public Pages",
+              reason:
+                "Who can see your scans, and the defaults to change first.",
+            },
+            {
+              href: "/docs/teams",
+              label: "Teams",
+              reason:
+                "Transfer or delete a team before you delete your account.",
+            },
+            {
+              href: "/docs/billing",
+              label: "Plans and Billing",
+              reason: "Cancel or change a plan, and what a lapse does.",
+            },
+          ]}
+        />
       </DocsSection>
     </div>
   );

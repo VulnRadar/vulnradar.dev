@@ -11,7 +11,6 @@ import {
   CHROME_WEB_STORE_URL,
   FIREFOX_ADDON_URL,
 } from "@/lib/config/constants";
-import type { TocItem } from "@/components/docs/docs-types";
 import { DocsTocSpy } from "../docs-toc-spy";
 import {
   DocsHero,
@@ -19,28 +18,19 @@ import {
   DocsSteps,
   DocsCallout,
   DocsFigure,
+  DocsNextSteps,
+  DocsRelated,
   InlineCode,
 } from "@/components/docs";
 import { DocsUiPath } from "@/components/docs/docs-ui-path";
 
-const tocItems: TocItem[] = [
-  { id: "overview", label: "Overview" },
-  { id: "install", label: "Install" },
-  { id: "scanning", label: "Scanning from the popup" },
-  { id: "reading-a-result", label: "Reading a result in the popup" },
-  { id: "scan-a-link", label: "Scanning a link you haven't opened" },
-  { id: "reputation-card", label: "The on-page card" },
-  { id: "auto-scan", label: "Auto-scan modes" },
-  { id: "notifications", label: "Desktop notifications" },
-  { id: "signed-in-pages", label: "Pages you're signed into" },
-  { id: "settings", label: "Settings" },
-  { id: "permissions", label: "Permissions and privacy" },
-];
+const LINK =
+  "text-primary underline underline-offset-2 hover:decoration-primary decoration-primary/40";
 
 export default function ExtensionPage() {
   return (
     <div className="space-y-12 sm:space-y-16">
-      <DocsTocSpy items={tocItems} />
+      <DocsTocSpy />
       <DocsHero
         id="top"
         badge="Browser Extension"
@@ -51,6 +41,12 @@ export default function ExtensionPage() {
           { value: TOTAL_CHECKS_LABEL, label: "Checks, same engine" },
           { value: "0", label: "Page content ever collected" },
         ]}
+      />
+
+      <DocsRelated
+        app={<DocsUiPath to="profile.developer.apiKeys" />}
+        api="Manage this in the app. There is no public API for it yet."
+        settings="The extension's own Settings page, stored in the browser."
       />
 
       <DocsSection id="overview" title="Overview">
@@ -208,7 +204,12 @@ export default function ExtensionPage() {
           <li>
             <strong className="text-foreground">Expand any finding</strong> for
             where it was found, why it matters, the numbered fix steps, and the
-            reference links.
+            reference links. What the severity, verdict and danger score mean is
+            on{" "}
+            <Link href="/docs/results" className={LINK}>
+              How a scan is scored
+            </Link>
+            .
           </li>
           <li>
             <strong className="text-foreground">Export a saved scan</strong> as
@@ -480,6 +481,28 @@ export default function ExtensionPage() {
         </Link>
         .
       </p>
+
+      <DocsSection id="next" title="Next">
+        <DocsNextSteps
+          steps={[
+            {
+              href: "/docs/results",
+              label: "How a scan is scored",
+              reason: "What severity, verdict and danger score mean.",
+            },
+            {
+              href: "/docs/scanning",
+              label: "Scanning a Site",
+              reason: "Quick and Deep, and signing in for a scan.",
+            },
+            {
+              href: "/docs/triage",
+              label: "Triage & Remediation",
+              reason: "Track each finding from open to fixed.",
+            },
+          ]}
+        />
+      </DocsSection>
     </div>
   );
 }

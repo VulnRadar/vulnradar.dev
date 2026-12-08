@@ -1,122 +1,28 @@
 import Link from "next/link";
-import {
-  APP_NAME,
-  APP_REPO,
-  APP_URL,
-  APP_VERSION,
-} from "@/lib/config/constants";
+import { APP_NAME, APP_URL, APP_VERSION } from "@/lib/config/constants";
 import {
   FRAMEWORKS,
   type FrameworkKey,
 } from "@/lib/reports/compliance-mappings";
 import { apiPath } from "@/lib/api/api-path";
-import type { TocItem } from "@/components/docs/docs-types";
 import { DocsTocSpy } from "../docs-toc-spy";
 import {
   DocsHero,
   DocsSection,
   DocsSubSection,
   DocsCallout,
+  DocsNextSteps,
+  DocsRelated,
+  DocsStep,
+  DocsSteps,
   DocsTable,
-  EndpointCard,
+  DocsUiPath,
   CodeBlock,
   InlineCode,
-  type Endpoint,
 } from "@/components/docs";
 
-const reportEndpoint: Endpoint = {
-  id: "endpoint",
-  method: "GET",
-  path: "/history/{id}/report",
-  title: "Export a Scan Report",
-  description:
-    "Generate a report over a completed scan in the format you ask for. The generators are the same pure functions the in-app export menu runs client-side; this route exposes them so CI and API consumers can pull a SARIF file, a PDF, a Markdown report, or the compliance crosswalk without a browser. Nothing is stored: the report is built on demand from the scan row.",
-  pathParams: [
-    {
-      name: "id",
-      type: "string",
-      required: true,
-      description:
-        "The opaque scan id GET /history returns, the same id GET /history/{id} takes. The legacy integer id still resolves.",
-    },
-  ],
-  queryParams: [
-    {
-      name: "format",
-      type: "string",
-      description:
-        "json (default) | sarif | pdf | md (alias markdown) | compliance | csv",
-      default: "json",
-    },
-    {
-      name: "includeSuppressed",
-      type: "boolean",
-      description:
-        "Include findings you marked a false positive (see /docs/triage#false-positives). Off by default, so the export matches the dashboard.",
-      default: "false",
-    },
-    {
-      name: "applyTriage",
-      type: "boolean",
-      description:
-        "Emit SARIF suppressions for accepted-risk and won't-fix findings. Off by default, so a CI gate never changes without you asking.",
-      default: "false",
-    },
-  ],
-  responseExample: `// format=sarif  ->  Content-Type: application/sarif+json
-{
-  "$schema": "https://.../sarif-schema-2.1.0.json",
-  "version": "2.1.0",
-  "runs": [
-    {
-      "tool": {
-        "driver": {
-          "name": "${APP_NAME}",
-          "version": "${APP_VERSION}",
-          "rules": [ /* one entry per finding id (check id plus a hash of the scanned URL) */ ]
-        }
-      },
-      "results": [
-        {
-          "ruleId": "hsts-missing--9f2c1a",
-          "level": "warning",
-          "message": { "text": "HSTS header missing. Evidence: ..." },
-          "partialFingerprints": { "vulnradarFindingId": "hsts-missing--9f2c1a" },
-          "properties": { "severity": "medium", "category": "headers" }
-        }
-      ]
-    }
-  ]
-}`,
-  notes: [
-    "format is case-insensitive and defaults to json. Anything outside json | sarif | pdf | md | markdown | compliance | csv returns 400.",
-    'Content-Type and download name track the format: application/sarif+json (.sarif), application/pdf (.pdf), text/markdown (.md, and -compliance.md for the crosswalk), text/csv (.csv), application/json (.json). Every response sets Content-Disposition: attachment; filename="vulnradar-<host>.<ext>", where <host> is the scanned URL\'s hostname.',
-    "Same auth and visibility as GET /history/{id}: a Bearer key with the scan:read scope, or a session cookie; the scan's owner or a team member with read access.",
-    "The owner's report carries cross-rescan remediation status on each finding; a team-read viewer gets the stored findings as-is, because remediation state is private to the owner.",
-    "Your triage travels with the export (see /docs/triage#false-positives). Findings you marked a false positive are left out unless you pass includeSuppressed=true, and summary is tallied from whatever is actually in the response, so the counts and the list always agree. Accepted-risk and won't-fix findings still count everywhere by default; applyTriage=true is what turns them into SARIF suppressions, and it is opt-in precisely because that is the switch that can stop a build failing.",
-    "Both auth paths are throttled, just by different limiters. A Bearer request spends one of that key's daily requests and is recorded as usage. A session request spends from a per-user report-export bucket on the general API budget, because every format is built synchronously over the whole findings array and a signed-in user looping their largest export could otherwise stall the single Node process for everyone.",
-    "format=pdf can be switched off per deployment (FEATURE_PDF_REPORTS). When it is off the route answers 403 before it looks the scan up; the other five formats are unaffected.",
-  ],
-  errors: [
-    { code: 400, description: "Unsupported format value" },
-    {
-      code: 401,
-      description:
-        "No session cookie or Bearer key, or the key is invalid or revoked",
-    },
-    {
-      code: 403,
-      description:
-        "Bearer key is missing the scan:read scope, Terms of Service are unaccepted, or format=pdf on a deployment with PDF reports disabled",
-    },
-    { code: 404, description: "Scan not found, or not visible to this caller" },
-    {
-      code: 429,
-      description:
-        "API key daily limit reached, or too many session-authenticated exports (Retry-After says how long)",
-    },
-  ],
-};
+const LINK =
+  "text-primary underline underline-offset-2 hover:decoration-primary decoration-primary/40";
 
 /**
  * Per-framework prose for the crosswalk table. Keyed by FrameworkKey so
@@ -196,20 +102,10 @@ const REPORT_FORMATS = [
   },
 ];
 
-const tocItems: TocItem[] = [
-  { id: "overview", label: "Overview" },
-  { id: "endpoint", label: "The report endpoint" },
-  { id: "formats", label: "Report formats" },
-  { id: "access", label: "Access control" },
-  { id: "sarif", label: "SARIF and CI" },
-  { id: "compliance", label: "Compliance crosswalk" },
-  { id: "caveats", label: "What the crosswalk is not" },
-];
-
 export default function ReportsDocsPage() {
   return (
     <div className="space-y-12 sm:space-y-16">
-      <DocsTocSpy items={tocItems} />
+      <DocsTocSpy />
       <DocsHero
         id="top"
         badge="Reporting"
@@ -228,55 +124,106 @@ export default function ReportsDocsPage() {
         ]}
       />
 
+      <DocsRelated
+        app={
+          <>
+            Scan actions menu on a scan from <DocsUiPath to="history" />
+          </>
+        }
+        api={
+          <Link href="/docs/api#get-history-id-report" className={LINK}>
+            Export a Scan Report
+          </Link>
+        }
+        settings={
+          <Link href="/docs/config#feature-flags" className={LINK}>
+            Feature flags (PDF reports)
+          </Link>
+        }
+      />
+
       <DocsSection id="overview" title="Overview">
-        <div className="max-w-[68ch] space-y-3 text-sm leading-relaxed text-muted-foreground sm:text-base">
-          <p>
-            {APP_NAME} stores each scan once and renders reports from it on
-            demand. The in-app export menu on a scan runs the report generators
-            client-side; the same generators are exposed over one HTTP endpoint
-            so a pipeline or a script can fetch the exact same output with a
-            Bearer key. There is no separate &quot;report&quot; object to create
-            or poll: you already have a scan id, so you already have every
-            report.
-          </p>
-          <p>
-            The endpoint lives under{" "}
-            <InlineCode>
-              {APP_URL}
-              {apiPath("/")}
-            </InlineCode>{" "}
-            like the rest of the{" "}
-            <Link
-              href="/docs/api"
-              className="text-primary underline-offset-2 hover:underline"
-            >
-              API
-            </Link>
-            . Pick a format with the <InlineCode>format</InlineCode> query
-            parameter; the response is a file download, not a JSON envelope, so
-            pipe it to a file or hand it straight to whatever consumes it.
-          </p>
-        </div>
+        <p>
+          {APP_NAME} stores each scan once and renders reports from it on
+          demand. There is no separate &quot;report&quot; object to create or
+          poll: if you can open a scan, you can export it in any of the formats
+          below, from the app or over the API with the same scan id.
+        </p>
       </DocsSection>
 
-      <DocsSection id="endpoint" title="The report endpoint">
-        <p className="max-w-[68ch] text-sm text-muted-foreground">
+      <DocsSection id="export" title="Export a report">
+        <DocsSteps>
+          <DocsStep title="Open a finished scan">
+            <p>
+              Go to <DocsUiPath to="history" /> and open the scan, or stay on
+              the result right after a scan finishes.
+            </p>
+          </DocsStep>
+          <DocsStep title="Open Scan actions and pick a format">
+            <p>
+              The Scan actions menu lists one entry per format: Export as JSON,
+              Export as CSV, Export as PDF, Export as SARIF (GitHub Code
+              Scanning) and Export as Markdown. The file downloads when the menu
+              entry stops saying Exporting. The PDF entry is missing when an
+              operator has switched PDF reports off.
+            </p>
+          </DocsStep>
+          <DocsStep title="For an auditor, export the compliance crosswalk">
+            <p>
+              Export compliance crosswalk (Markdown) lists each finding against
+              the controls it touches. Read{" "}
+              <a href="#caveats" className={LINK}>
+                what the crosswalk is not
+              </a>{" "}
+              before you hand it to anyone: it is a map for prioritising work,
+              not an audit.
+            </p>
+          </DocsStep>
+          <DocsStep title="Check what is in it">
+            <p>
+              Findings you marked a false positive are left out, so the export
+              matches the dashboard. What that mark does, and how it differs
+              from accepted risk and won&apos;t fix, is on{" "}
+              <Link href="/docs/triage#false-positives" className={LINK}>
+                Triage &amp; Remediation
+              </Link>
+              . To publish a report for a whole host instead of one scan, see{" "}
+              <Link href="/docs/sharing#host-reports" className={LINK}>
+                per-host reports
+              </Link>
+              .
+            </p>
+          </DocsStep>
+        </DocsSteps>
+      </DocsSection>
+
+      <DocsSection id="endpoint" title="Get a report from the API">
+        <p>
           One GET, authenticated exactly like{" "}
-          <InlineCode>GET /history/{"{id}"}</InlineCode>. The{" "}
-          <InlineCode>format</InlineCode> parameter selects the generator; the
-          response headers tell you what came back.
-        </p>
-        <EndpointCard {...reportEndpoint} />
-        <p className="max-w-[68ch] text-sm text-muted-foreground">
-          What a false positive mark does, and how it differs from accepted risk
-          and won&apos;t fix, is on{" "}
-          <Link
-            href="/docs/triage#false-positives"
-            className="text-primary underline-offset-2 hover:underline"
-          >
-            Triage &amp; Remediation
+          <InlineCode>GET /history/{"{id}"}</InlineCode>, under{" "}
+          <InlineCode>
+            {APP_URL}
+            {apiPath("/")}
+          </InlineCode>
+          . The <InlineCode>format</InlineCode> query parameter selects the
+          generator, and the response is a file download rather than a JSON
+          envelope, so pipe it to a file. The parameters, errors and a sample
+          response are on its card in the{" "}
+          <Link href="/docs/api#get-history-id-report" className={LINK}>
+            API reference
           </Link>
           .
+        </p>
+        <p>
+          Two switches change what the file holds.{" "}
+          <InlineCode>includeSuppressed=true</InlineCode> brings back findings
+          you marked a false positive (see{" "}
+          <Link href="/docs/triage#false-positives" className={LINK}>
+            Triage &amp; Remediation
+          </Link>
+          ), and <InlineCode>applyTriage=true</InlineCode> turns accepted-risk
+          and won&apos;t-fix findings into SARIF suppressions. Both are off by
+          default so a CI gate never changes without you asking.
         </p>
       </DocsSection>
 
@@ -383,40 +330,47 @@ export default function ReportsDocsPage() {
           and detection method, not a per-instance assessment.
         </p>
 
-        <DocsSubSection title="Upload it to GitHub Code Scanning">
-          <p className="max-w-[68ch] text-sm text-muted-foreground">
-            The {APP_NAME} GitHub Action writes the SARIF file for you and names
-            it in its <InlineCode>sarif-file</InlineCode> output, so the
-            workflow only has to hand that to the official upload action. Store
-            the key as a repo secret and give the job the{" "}
-            <InlineCode>security-events: write</InlineCode> permission. The
-            findings appear on the Security tab, annotated against the target.
-          </p>
+        <DocsSubSection title="What a result looks like">
           <CodeBlock
-            code={`jobs:
-  vulnradar:
-    runs-on: ubuntu-latest
-    # A scan finishes in minutes; this stops a stuck one holding a runner.
-    timeout-minutes: 15
-    permissions:
-      contents: read
-      security-events: write # only for the upload step
-    steps:
-      - name: "Scan with ${APP_NAME}"
-        id: vulnradar
-        uses: ${APP_REPO}/.github/actions/scan-gate@v${APP_VERSION} # pinned to this release
-        with:
-          url: https://your-staging-url.com
-          api-key: \${{ secrets.VULNRADAR_TOKEN }}
-
-      - name: Upload to code scanning
-        # always(), so the findings still arrive when the gate fails the job.
-        if: \${{ always() && steps.vulnradar.outputs.sarif-file != '' }}
-        uses: github/codeql-action/upload-sarif@v3
-        with:
-          sarif_file: \${{ steps.vulnradar.outputs.sarif-file }}`}
-            language="yaml"
+            code={`// format=sarif  ->  Content-Type: application/sarif+json
+{
+  "$schema": "https://.../sarif-schema-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "${APP_NAME}",
+          "version": "${APP_VERSION}",
+          "rules": [ /* one entry per finding id (check id plus a hash of the scanned URL) */ ]
+        }
+      },
+      "results": [
+        {
+          "ruleId": "hsts-missing--9f2c1a",
+          "level": "warning",
+          "message": { "text": "HSTS header missing. Evidence: ..." },
+          "partialFingerprints": { "vulnradarFindingId": "hsts-missing--9f2c1a" },
+          "properties": { "severity": "medium", "category": "headers" }
+        }
+      ]
+    }
+  ]
+}`}
+            language="json"
           />
+        </DocsSubSection>
+
+        <DocsSubSection title="Upload it to GitHub Code Scanning">
+          <p>
+            The upload step, with the Action or with the CLI, lives with the
+            rest of the pipeline on{" "}
+            <Link href="/docs/ci#sarif" className={LINK}>
+              CI gating
+            </Link>
+            . Any other CI can fetch the same file with the call below and hand
+            it to <InlineCode>upload-sarif</InlineCode>.
+          </p>
         </DocsSubSection>
 
         <DocsSubSection title="Without the Action: fetch it with curl">
@@ -612,6 +566,28 @@ curl -sS -X POST "$DD_URL/api/v2/import-scan/" \\
             process, or data-subject-rights scope.
           </li>
         </ul>
+      </DocsSection>
+
+      <DocsSection id="next" title="Next">
+        <DocsNextSteps
+          steps={[
+            {
+              href: "/docs/ci",
+              label: "CI gating",
+              reason: "Fail a build on findings and upload the SARIF file.",
+            },
+            {
+              href: "/docs/triage",
+              label: "Triage & Remediation",
+              reason: "Mark false positives so they stay out of every export.",
+            },
+            {
+              href: "/docs/sharing",
+              label: "Sharing & Public Pages",
+              reason: "Send someone a link instead of a file.",
+            },
+          ]}
+        />
       </DocsSection>
     </div>
   );

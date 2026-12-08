@@ -131,7 +131,11 @@ describe("every /docs link resolves", () => {
    * Pages a constant already names, ahead of the wave that builds them. Delete
    * a row when its page lands; a new row here is a link to nowhere.
    */
-  const NOT_BUILT_YET = new Set(["/docs/api/migrate-v4"]);
+  const NOT_BUILT_YET = new Set([
+    "/docs/api/migrate-v4",
+    // /docs/billing#self-hosted links it; docs-run-path builds it, and this row goes then.
+    "/docs/self-hosting/production",
+  ]);
 
   const resolvable = new Set([
     ...ROUTES_ON_DISK,

@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { ALL_CATEGORIES } from "@/lib/scanner/types";
 import { TEAM_ROLE_PERMISSIONS } from "@/lib/config/client-constants";
 import { FRAMEWORKS } from "@/lib/reports/compliance-mappings";
+import { CREDIT_KINDS } from "@/components/billing/credit-kinds";
 import { WEBSOCKET_CHECK_IDS } from "@/lib/scanner/protocols/websocket";
 import { FTP_CHECK_IDS } from "@/lib/scanner/protocols/ftp";
 import { SETTINGS_REGISTRY } from "@/lib/config/registry";
@@ -288,6 +289,39 @@ describe("docs pages read their numbers from the code", () => {
     for (const m of claimed) {
       expect(`${m[1]}+`).toBe(GENERATED_CHECKS_LABEL);
     }
+  });
+
+  /**
+   * The billing and AI pages named the credit kinds by hand ("AI tokens",
+   * "Repo review"), which is how /docs/billing and the top-up pages came to use
+   * different names for the same balance. CREDIT_KINDS is where the product
+   * names them, so the pages render it.
+   */
+  it("names the credit kinds from CREDIT_KINDS", () => {
+    const billing = prose("app/docs/billing/page.tsx");
+    for (const kind of Object.keys(CREDIT_KINDS)) {
+      expect(billing).toContain(`kind="${kind}"`);
+      expect(billing).toContain(`CREDIT_KINDS.${kind}.name`);
+    }
+    expect(prose("app/docs/ai/page.tsx")).toContain('kind="ai"');
+  });
+
+  /**
+   * A plan's numbers belong to the plan catalog and the settings behind it. The
+   * repo-scanning and account guides are not the place a limit is restated.
+   */
+  it("types no plan number on the repo-scanning and account guides", () => {
+    for (const page of [
+      "app/docs/github/page.tsx",
+      "app/docs/account-security/page.tsx",
+    ]) {
+      const src = prose(page);
+      expect(src, page).not.toMatch(/\b(?:200,000|1,000,000|5,000,000)\b/);
+      expect(src, page).not.toMatch(/\b(?:30|5)[- ](?:day|hour)s?\b/);
+    }
+    expect(prose("app/docs/github/page.tsx")).toContain(
+      "CONFIG_BILLING_PRO_SUPPORTER_GITHUB_REVIEW_TOKENS_PER_WINDOW",
+    );
   });
 
   it("links the profile tabs the way the profile page reads them", () => {

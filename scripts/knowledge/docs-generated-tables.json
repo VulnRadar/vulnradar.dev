@@ -123,7 +123,7 @@
     },
     {
       "route": "/docs/ai",
-      "caption": "AI providers available for bring-your-own-key, from lib/ai/model-catalog.ts",
+      "caption": "AI providers available for bring-your-own-key",
       "headers": [
         "Provider",
         "Models",
@@ -189,7 +189,7 @@
     },
     {
       "route": "/docs/ai",
-      "caption": "AI credit tiers, from lib/billing/ai-credit-catalog.ts",
+      "caption": "AI credit tiers",
       "headers": [
         "Price",
         "Tokens",
@@ -1146,62 +1146,62 @@
       ],
       "rows": [
         [
-          "AI tokens",
+          "AI credits",
           "1,000,000 tokens",
           "$10"
         ],
         [
-          "AI tokens",
+          "AI credits",
           "3,000,000 tokens",
           "$25"
         ],
         [
-          "AI tokens",
+          "AI credits",
           "8,000,000 tokens",
           "$50"
         ],
         [
-          "AI tokens",
+          "AI credits",
           "20,000,000 tokens",
           "$100"
         ],
         [
-          "Repo review",
+          "GitHub review credits",
           "1,000,000 tokens",
           "$10"
         ],
         [
-          "Repo review",
+          "GitHub review credits",
           "3,000,000 tokens",
           "$25"
         ],
         [
-          "Repo review",
+          "GitHub review credits",
           "8,000,000 tokens",
           "$50"
         ],
         [
-          "Repo review",
+          "GitHub review credits",
           "20,000,000 tokens",
           "$100"
         ],
         [
-          "Live browser",
+          "Live-browser minutes",
           "30 minutes",
           "$5"
         ],
         [
-          "Live browser",
+          "Live-browser minutes",
           "100 minutes",
           "$15"
         ],
         [
-          "Live browser",
+          "Live-browser minutes",
           "220 minutes",
           "$30"
         ],
         [
-          "Live browser",
+          "Live-browser minutes",
           "500 minutes",
           "$60"
         ]
@@ -1801,7 +1801,7 @@
     },
     {
       "route": "/docs/github",
-      "caption": "One-time GitHub review credit tiers from lib/billing/github-credit-catalog.ts",
+      "caption": "One-time GitHub review credit tiers",
       "headers": [
         "Price",
         "Tokens",

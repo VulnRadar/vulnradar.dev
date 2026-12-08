@@ -2,6 +2,11 @@ import type { TocItem } from "../docs-types";
 
 /** The sections of /docs/account-security, in page order. */
 export const toc: TocItem[] = [
+  { id: "signin-basics", label: "Sign-in basics" },
+  { id: "verify-email", label: "Verify your email", level: 2 },
+  { id: "change-password", label: "Change your password", level: 2 },
+  { id: "forgot-password", label: "Forgot your password", level: 2 },
+  { id: "change-email", label: "Change your email", level: 2 },
   { id: "overview", label: "Overview" },
   { id: "two-factor", label: "Two-step verification" },
   { id: "authenticator-app", label: "Authenticator app", level: 2 },
@@ -17,4 +22,5 @@ export const toc: TocItem[] = [
   { id: "export", label: "Export your data", level: 2 },
   { id: "scan-privacy", label: "Scan and share privacy", level: 2 },
   { id: "deletion", label: "Delete your account", level: 2 },
+  { id: "next", label: "Next" },
 ];

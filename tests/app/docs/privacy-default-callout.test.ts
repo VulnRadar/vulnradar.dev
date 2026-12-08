@@ -10,13 +10,12 @@ const flat = (file: string) => readFileSync(file, "utf8").replace(/\s+/g, " ");
 const callout = flat("components/docs/docs-public-by-default.tsx");
 
 describe("the public-by-default callout", () => {
-  it.each([
-    "app/docs/page.tsx",
-    "app/docs/sharing/page.tsx",
-    "app/docs/account-security/page.tsx",
-  ])("is on %s", (page) => {
-    expect(flat(page)).toContain("<DocsPublicByDefault />");
-  });
+  it.each(["app/docs/page.tsx", "app/docs/sharing/page.tsx"])(
+    "is on %s",
+    (page) => {
+      expect(flat(page)).toContain("<DocsPublicByDefault />");
+    },
+  );
 
   it("sits directly under the home page's first-scan steps", () => {
     const home = flat("app/docs/page.tsx");

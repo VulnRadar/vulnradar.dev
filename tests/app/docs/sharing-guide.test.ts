@@ -88,15 +88,13 @@ describe("a signed-in scan is private unless you make it public (owner decision 
     );
   });
 
-  it("is said where the account page lists the privacy defaults", () => {
+  it("is left to the sharing page, which the account page points at", () => {
     const account = read("app/docs/account-security/page.tsx").replace(
       /\s+/g,
       " ",
     );
-    expect(account).toContain(
-      "A scan with a login attached, and a scheduled run",
-    );
-    expect(account).toContain("neither follows this default");
+    expect(account).toContain('href="/docs/sharing#who-can-see"');
+    expect(account).not.toContain("neither follows this default");
   });
 
   it("matches what the route does", () => {

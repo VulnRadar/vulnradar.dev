@@ -20,11 +20,7 @@ const prose = (file: string) =>
     .replace(/\s+/g, " ");
 
 describe("every table of contents entry has a target", () => {
-  it.each([
-    "app/docs/troubleshooting/page.tsx",
-    "app/docs/ai/page.tsx",
-    "app/docs/account-security/page.tsx",
-  ])("%s", (file) => {
+  it.each(["app/docs/troubleshooting/page.tsx"])("%s", (file) => {
     const source = read(file);
     const toc = source.slice(0, source.indexOf("export default function"));
     const ids = [...toc.matchAll(/id: "([a-z-]+)",\s+label/g)].map((m) => m[1]);
@@ -164,7 +160,7 @@ describe("/docs/ai", () => {
   it("documents repo review, its label and its budget", () => {
     expect(page).toContain('id="github-review"');
     expect(page).toContain("AI code review");
-    expect(page).toContain("githubReviewTokensPerWindow");
+    expect(page).toContain('href="/docs/billing#plans"');
   });
 
   it("says answers follow the account language, as the chat route does", () => {
@@ -197,11 +193,12 @@ describe("/docs/reports SARIF", () => {
     expect(page).toContain("not a per-instance assessment");
   });
 
-  it("points CI at the Action's sarif-file output and keeps curl", () => {
+  it("leaves the CI upload to /docs/ci and keeps curl", () => {
     expect(read(".github/actions/scan-gate/action.yml")).toContain(
       "sarif-file:",
     );
-    expect(page).toContain("steps.vulnradar.outputs.sarif-file");
+    expect(page).toContain('href="/docs/ci#sarif"');
+    expect(page).not.toContain("steps.vulnradar.outputs.sarif-file");
     expect(page).toContain("Without the Action: fetch it with curl");
   });
 
@@ -279,8 +276,7 @@ describe("/docs/account-security", () => {
   const notifications = flat("lib/notifications/columns.ts");
 
   it("uses the tab names on the screen", () => {
-    expect(page).toContain(">Social</strong>");
-    expect(page).toContain("Profile &gt; Social");
+    expect(page).toContain('<DocsUiPath to="profile.social" />');
     expect(page).not.toContain("Connections");
   });
 

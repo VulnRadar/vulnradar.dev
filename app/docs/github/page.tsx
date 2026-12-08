@@ -1,50 +1,135 @@
-import type { TocItem } from "@/components/docs/docs-types";
+import Link from "next/link";
 import { DocsTocSpy } from "../docs-toc-spy";
 import {
-  DocsHero,
-  DocsSection,
-  DocsSubSection,
   DocsCallout,
+  DocsHero,
+  DocsNextSteps,
+  DocsRelated,
+  DocsSection,
+  DocsStep,
+  DocsSteps,
+  DocsSubSection,
   DocsTable,
+  DocsUiPath,
   InlineCode,
 } from "@/components/docs";
 import { APP_NAME } from "@/lib/config/constants";
-import { internalPath } from "@/lib/api/api-path";
 import { InternalOnlyNote } from "../internal-only-note";
 import { GITHUB_CREDIT_TIERS } from "@/lib/billing/github-credit-catalog";
+import {
+  CONFIG_AI_USAGE_WINDOW_HOURS,
+  CONFIG_BILLING_CORE_SUPPORTER_GITHUB_REVIEW_TOKENS_PER_WINDOW,
+  CONFIG_BILLING_ELITE_SUPPORTER_GITHUB_REVIEW_TOKENS_PER_WINDOW,
+  CONFIG_BILLING_FREE_GITHUB_REVIEW_TOKENS_PER_WINDOW,
+  CONFIG_BILLING_PRO_SUPPORTER_GITHUB_REVIEW_TOKENS_PER_WINDOW,
+  CONFIG_GITHUB_REVIEW_FREE_TRIAL_WINDOW_HOURS,
+  CONFIG_GITHUB_REVIEW_MAX_FILES,
+  CONFIG_GITHUB_REVIEW_MAX_FILE_BYTES,
+  CONFIG_GITHUB_REVIEW_MAX_TOKENS_PER_RUN,
+  CONFIG_GITHUB_REVIEW_MAX_TOTAL_BYTES,
+} from "@/lib/config/config-values";
 
-const tocItems: TocItem[] = [
-  { id: "overview", label: "Overview" },
-  { id: "how-it-works", label: "How a scan runs" },
-  { id: "file-selection", label: "File selection", level: 2 },
-  { id: "secret-scanning", label: "Secret scanning", level: 2 },
-  { id: "ai-review", label: "AI code review", level: 2 },
-  { id: "connect", label: "Connecting GitHub" },
-  { id: "running", label: "Running a scan" },
-  { id: "budgets", label: "Credits and token budgets" },
-  { id: "filing-issues", label: "Filing findings as an issue" },
-  { id: "privacy", label: "Privacy and limits" },
-  { id: "endpoints", label: "API endpoints" },
-];
+const LINK =
+  "text-primary underline underline-offset-2 hover:decoration-primary decoration-primary/40";
+
+const MEGABYTE = 1_000_000;
 
 export default function GithubScanningPage() {
   return (
     <div className="space-y-12 sm:space-y-16">
-      <DocsTocSpy items={tocItems} />
+      <DocsTocSpy />
       <DocsHero
         id="top"
         badge="Scanning"
-        title="GitHub Scanning"
-        description={`Point ${APP_NAME} at a repo you have connected instead of a live URL. It reads the repo's file tree over the GitHub API, runs the same pattern-based secret detectors the URL scanner uses, then sends the source through an AI code review for the flaws a regex never catches. You can push the findings straight back to the repo as a GitHub issue.`}
+        title="Scanning a GitHub repo"
+        description={`Point ${APP_NAME} at a repo you have connected instead of a live URL. It reads the repo's files over the GitHub API, runs the same pattern-based secret detectors the URL scanner uses, then sends the source through an AI code review for the flaws a regex never catches. You can push the findings straight back to the repo as a GitHub issue.`}
         stats={[
           { value: "2", label: "Passes: secrets + AI review" },
-          { value: "300", label: "Files max per scan" },
-          { value: "5 MB", label: "Repo content cap" },
+          {
+            value: String(CONFIG_GITHUB_REVIEW_MAX_FILES),
+            label: "Files max per scan",
+          },
+          {
+            value: `${CONFIG_GITHUB_REVIEW_MAX_TOTAL_BYTES / MEGABYTE} MB`,
+            label: "Repo content cap",
+          },
         ]}
       />
 
-      <DocsSection id="overview" title="Overview">
-        <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
+      <DocsRelated
+        app={<DocsUiPath to="repos" />}
+        api="Manage this in the app. There is no public API for it yet."
+        settings={
+          <Link href="/docs/config#admin-settings" className={LINK}>
+            Admin settings (AI group)
+          </Link>
+        }
+      />
+
+      <DocsSection id="running" title="Scan a repo">
+        <DocsSteps>
+          <DocsStep title="Connect your GitHub account">
+            <p>
+              Open <DocsUiPath to="repos" />. If repo access has not been
+              granted yet, <strong>Go to Social settings</strong> takes you to{" "}
+              <strong>Grant repo access</strong> (also at{" "}
+              <DocsUiPath to="profile.developer.github" />
+              ), and GitHub asks you to approve the{" "}
+              <InlineCode>repo</InlineCode> scope. Why that scope is needed is
+              under{" "}
+              <a href="#connect" className={LINK}>
+                Connecting GitHub
+              </a>
+              .
+            </p>
+          </DocsStep>
+          <DocsStep title="Choose the repos to keep">
+            <p>
+              Back on Repos, use <strong>Select repositories</strong> to pick
+              the ones you want to keep visible.
+            </p>
+          </DocsStep>
+          <DocsStep title="Scan one">
+            <p>
+              Press <strong>Scan</strong> on a repo to scan its default branch.
+              To scan a branch, tag or commit SHA, open the repo and type it in
+              the <strong>Ref</strong> field beside <strong>Rescan</strong>. The
+              result opens when the scan finishes and says which ref it read.
+              The AI review spends{" "}
+              <a href="#budgets" className={LINK}>
+                repo-review tokens
+              </a>
+              , and the pattern scan costs nothing.
+            </p>
+          </DocsStep>
+          <DocsStep title="Open a finding">
+            <p>
+              Open the repo later for its timeline of scans. Each finding names
+              the file it came from. Findings from the AI pass are labelled{" "}
+              <InlineCode>AI code review</InlineCode> and carry the confidence
+              the model gave them; to have a second opinion on one, use{" "}
+              <Link href="/docs/ai#verify" className={LINK}>
+                Verify with AI
+              </Link>
+              .
+            </p>
+          </DocsStep>
+          <DocsStep title="File it as a GitHub issue">
+            <p>
+              Press <strong>File as GitHub issue</strong> above the findings,
+              check the repo, and press <strong>Create issue</strong>. What the
+              issue holds is under{" "}
+              <a href="#filing-issues" className={LINK}>
+                Filing findings as an issue
+              </a>
+              .
+            </p>
+          </DocsStep>
+        </DocsSteps>
+      </DocsSection>
+
+      <DocsSection id="overview" title="What it scans">
+        <p>
           The GitHub scanner is a separate scanning mode from the live-URL
           scanner. Instead of fetching a website and inspecting its HTTP
           responses, it authenticates as your connected GitHub account, lists a
@@ -54,94 +139,61 @@ export default function GithubScanningPage() {
           an AI pass that reads whole files looking for injection, weak crypto,
           auth logic mistakes, and secrets the patterns missed.
         </p>
-        <DocsCallout variant="info" title="Session only, no API key">
-          <p>
-            Everything here requires a logged-in session. There is no Bearer-key
-            path for GitHub scanning yet, unlike the URL scan API. Requests
-            without a session return <InlineCode>401</InlineCode>.
-          </p>
-        </DocsCallout>
-        <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
-          The whole flow lives on <InlineCode>/repos</InlineCode>: connect an
-          account, curate a working set of repos, scan one, read the findings,
-          and file an issue. The sections below map each step to the endpoint
-          behind it.
-        </p>
       </DocsSection>
 
       <DocsSection id="how-it-works" title="How a scan runs">
-        <p className="max-w-[68ch] text-sm text-muted-foreground">
-          <InlineCode>POST {internalPath("/scan/github")}</InlineCode> runs the
-          pipeline in order and stops at the first gate that fails. An empty
+        <p>
+          A scan runs in order and stops at the first gate that fails. An empty
           repo, or one with no scannable files, is rejected before any AI token
           is spent. An oversized repo is not rejected: every file that fits the
           file caps below is pattern-scanned, the AI review covers as much as
           the per-run ceiling and your allowance admit, and the result says how
-          much. The free plan is the one exception, when no file fits a single
-          AI batch (see the planning step below).
+          much.
         </p>
-        <ol className="list-decimal space-y-2 pl-6 text-sm text-muted-foreground">
+        <ol>
           <li>
-            Session check, then a per-user request throttle keyed on{" "}
-            <InlineCode>scan-github:&lt;userId&gt;</InlineCode>. Over the limit
-            returns <InlineCode>429</InlineCode>.
+            Your connection is checked. With no GitHub connection the scan asks
+            you to connect your account first.
           </li>
           <li>
-            Your decrypted GitHub token is loaded. No connection returns{" "}
-            <InlineCode>400</InlineCode> with &ldquo;Connect your GitHub account
-            first.&rdquo;
+            Your plan is checked before any GitHub call. A plan with no GitHub
+            review of its own, once its free trial is used and no credits are
+            left, is refused here and spends nothing. A plan whose window is
+            used up goes on: the pattern scan still runs, and the AI review does
+            not.
           </li>
           <li>
-            A quota pre-check runs <em>before</em> any GitHub API call. A plan
-            with no GitHub review of its own, once its free trial is used and no
-            credits are left, gets <InlineCode>403</InlineCode> there and spends
-            no GitHub API calls. Credits below what one AI batch needs get the
-            same 403 at the reservation, before any file is fetched. A plan
-            whose window is used up goes on: the pattern scan still runs, and
-            the AI review does not.
+            If AI is switched off in <DocsUiPath to="profile.ai" />, the AI
+            review is not started or charged and no file is sent to a model. A
+            paid plan still gets the pattern scan. On the free plan the repo
+            scan is its AI review, so it is refused instead.
           </li>
           <li>
-            If AI is switched off in your settings, the AI review is not
-            started, reserved or charged, and no file is sent to a model. A paid
-            plan still gets the pattern scan, with{" "}
-            <InlineCode>aiReviewDisabled: true</InlineCode> in the response. On
-            the free plan the repo scan is its AI review, so it gets{" "}
-            <InlineCode>403</InlineCode> before any GitHub API call, with
-            nothing claimed.
+            The repo&apos;s default branch is resolved (a ref you type overrides
+            it) and its file tree is read, filtered to scannable files and
+            capped.
           </li>
           <li>
-            The repo&apos;s default branch and visibility are resolved, then its
-            recursive file tree is fetched (a <InlineCode>ref</InlineCode> you
-            pass overrides the default branch).
-          </li>
-          <li>
-            The tree is filtered to scannable files and capped. An empty result
-            returns <InlineCode>400</InlineCode>.
-          </li>
-          <li>
-            The tree&apos;s byte sizes plan the AI review&apos;s batches up to
-            the per-run ceiling, and their worst case is reserved from your
-            allowance, needing at least the first batch. Nothing is refused for
-            size: a file over the ceiling on its own is skipped and listed, and
-            the AI review stops at the batch that would cross the ceiling or the
-            allowance, and the response says how far it got. The one exception
-            is the free plan: when no file in the repo fits one batch under the
-            ceiling there is nothing for its trial or its credits to pay for, so
-            it gets the same 403, trial used or not, with nothing claimed or
-            spent.
+            The files&apos; sizes plan the AI review&apos;s batches up to the
+            per-run ceiling, and the worst case is reserved from your allowance.
+            Nothing is refused for size: a file over the ceiling on its own is
+            skipped and listed, and the AI review stops at the batch that would
+            cross the ceiling or the allowance, and the result says how far it
+            got. The one exception is the free plan: when no file in the repo
+            fits one batch there is nothing for its trial or its credits to pay
+            for, so the scan is refused with nothing spent.
           </li>
           <li>
             File contents are fetched, the secret scan and AI review run, CVSS
             scores are attached, and the combined result is saved to history
-            (private) and returned.
+            (private).
           </li>
         </ol>
 
         <DocsSubSection id="file-selection" title="File selection">
-          <p className="max-w-[68ch] text-sm text-muted-foreground">
-            Filtering happens on tree metadata alone, before any content is
-            fetched, so it is cheap enough to run as a gate. Directory segments
-            like <InlineCode>node_modules</InlineCode>,{" "}
+          <p>
+            Filtering happens on the file list alone, before any content is
+            fetched. Directories like <InlineCode>node_modules</InlineCode>,{" "}
             <InlineCode>vendor</InlineCode>, <InlineCode>dist</InlineCode>,{" "}
             <InlineCode>build</InlineCode>, <InlineCode>.next</InlineCode>,{" "}
             <InlineCode>target</InlineCode>, and <InlineCode>venv</InlineCode>{" "}
@@ -158,54 +210,49 @@ export default function GithubScanningPage() {
             size-checked, so an unusual-but-valid text extension is not silently
             dropped.
           </p>
-          <p className="max-w-[68ch] text-sm text-muted-foreground">
-            Three caps bound cost and abuse. They are runtime settings an admin
-            can retune, shipped at:
+          <p>
+            Three caps bound cost and abuse. An admin can retune them in
+            settings; they ship at:
           </p>
           <DocsTable
-            caption="GitHub repo scan file caps from lib/config/config-values.ts"
+            caption="GitHub repo scan file caps"
             columns={[
               { key: "cap", header: "Cap" },
-              { key: "constant", header: "Constant", className: "font-mono" },
               { key: "value", header: "Default" },
             ]}
             data={[
               {
                 cap: "Files per scan",
-                constant: "CONFIG_GITHUB_REVIEW_MAX_FILES",
-                value: "300",
+                value: CONFIG_GITHUB_REVIEW_MAX_FILES.toLocaleString(),
               },
               {
                 cap: "Total content bytes",
-                constant: "CONFIG_GITHUB_REVIEW_MAX_TOTAL_BYTES",
-                value: "5,000,000",
+                value: CONFIG_GITHUB_REVIEW_MAX_TOTAL_BYTES.toLocaleString(),
               },
               {
                 cap: "Per-file bytes",
-                constant: "CONFIG_GITHUB_REVIEW_MAX_FILE_BYTES",
-                value: "300,000",
+                value: CONFIG_GITHUB_REVIEW_MAX_FILE_BYTES.toLocaleString(),
               },
             ]}
           />
-          <p className="max-w-[68ch] text-sm text-muted-foreground">
-            When a cap cuts the list short, the scan still runs on what fit and{" "}
-            <InlineCode>filesSkippedByCaps</InlineCode> counts the files left
-            out. <InlineCode>filesSkippedByRules</InlineCode> counts the ones
-            the directory, lockfile and extension rules dropped, and{" "}
-            <InlineCode>treeTruncated</InlineCode> is true when GitHub listed
-            only part of the repo, so files past that point were never seen.
+          <p>
+            When a cap cuts the list short, the scan still runs on what fit and
+            the result counts the files left out. It counts separately the ones
+            the directory, lockfile and extension rules dropped, and it says so
+            when GitHub listed only part of the repo, so files past that point
+            were never seen.
           </p>
         </DocsSubSection>
 
         <DocsSubSection id="secret-scanning" title="Secret scanning">
-          <p className="max-w-[68ch] text-sm text-muted-foreground">
+          <p>
             The secret pass runs every detector from the URL scanner&apos;s
             secrets-extended check set against each file&apos;s raw text. Those
             detectors already ignore the URL and headers and only read the body,
             so they run unmodified against source. Findings come back with
             confidence <InlineCode>70</InlineCode>, detection method{" "}
-            <InlineCode>Source file pattern matching</InlineCode>, and a{" "}
-            <InlineCode>location.file</InlineCode> instead of a URL.
+            <InlineCode>Source file pattern matching</InlineCode>, and a file
+            name instead of a URL.
           </p>
           <DocsCallout variant="info" title=".env files are not auto-cleared">
             <p>
@@ -221,46 +268,56 @@ export default function GithubScanningPage() {
               the shape of the value, not the filename.
             </p>
           </DocsCallout>
-          <p className="max-w-[68ch] text-sm text-muted-foreground">
+          <p>
             Line numbers are not populated on secret findings: the shared
             detectors return an evidence string, not a match position.
           </p>
         </DocsSubSection>
 
         <DocsSubSection id="ai-review" title="AI code review">
-          <p className="max-w-[68ch] text-sm text-muted-foreground">
-            The AI pass batches file contents (grouped by a character budget)
-            and prompts a model to find <em>new</em> issues the pattern scan
-            would miss: hardcoded secrets, injection (SQL, command, path
-            traversal, XSS, SSRF), insecure cryptography,
-            authentication/authorization logic flaws, and unsafe
+          <p>
+            The AI pass batches file contents and prompts a model to find{" "}
+            <em>new</em> issues the pattern scan would miss: hardcoded secrets,
+            injection (SQL, command, path traversal, XSS, SSRF), insecure
+            cryptography, authentication/authorization logic flaws, and unsafe
             deserialization. The prompt tells the model this can be any kind of
             project, so it does not report missing HTTP headers or cookie flags
             that only make sense for a live web server.
           </p>
-          <p className="max-w-[68ch] text-sm text-muted-foreground">
-            Whether the repo is public or private is threaded into the prompt: a
+          <p>
+            Whether the repo is public or private is part of the prompt: a
             hardcoded secret in a public repo is treated as already compromised
             and needing rotation now, while the same secret in a private repo is
             a real risk that is not yet publicly disclosed. Findings come back
             with category <InlineCode>code</InlineCode>, detection method{" "}
             <InlineCode>AI code review</InlineCode>, and the confidence the
-            model reported for that specific finding, clamped to 0-100. Anything
-            under
-            <InlineCode>60</InlineCode> is dropped rather than shown, so what
-            you see is 60 to 100 and it is real per-finding data worth sorting
-            on.
+            model reported for that specific finding, from 0 to 100. Anything
+            under <InlineCode>60</InlineCode> is dropped rather than shown, so
+            what you see is 60 to 100 and worth sorting on.{" "}
             <InlineCode>60</InlineCode> is also what a finding scores when the
             model omits the field. Only findings naming a file the scan actually
             sent are kept.
+          </p>
+          <p>
+            It is the model&apos;s own judgement, so two runs over the same
+            commit can differ. Check a finding against the code, or run{" "}
+            <Link href="/docs/ai#verify" className={LINK}>
+              Verify with AI
+            </Link>{" "}
+            on it for a second look. How AI features are gated and switched off
+            is on{" "}
+            <Link href="/docs/ai" className={LINK}>
+              AI Features
+            </Link>
+            .
           </p>
           <DocsCallout variant="warning" title="No AI endpoint, no AI findings">
             <p>
               If no AI provider is resolved (the server has none configured and
               you have not connected your own key), the AI pass is skipped
-              cleanly: the secret findings still return and the response reports{" "}
-              <InlineCode>aiReviewSkipped: true</InlineCode>. AI calls resolve
-              your own configured endpoint first and fall back to {APP_NAME}
+              cleanly: the secret findings still return and the result says the
+              AI review was skipped. AI calls resolve your own configured
+              endpoint first and fall back to {APP_NAME}
               &apos;s server endpoint.
             </p>
           </DocsCallout>
@@ -268,18 +325,14 @@ export default function GithubScanningPage() {
       </DocsSection>
 
       <DocsSection id="connect" title="Connecting GitHub">
-        <p className="max-w-[68ch] text-sm text-muted-foreground">
-          In the app this is <strong>Grant repo access</strong> under Profile
-          &gt; Social.{" "}
-          <InlineCode>GET {internalPath("/account/github/connect")}</InlineCode>{" "}
-          starts an OAuth flow for an already-logged-in user. There is no
-          sign-in variant: this always connects an account to an existing
-          session. GitHub OAuth Apps allow only one registered callback URL, so
-          this reuses the same callback the identity sign-in flow uses and
-          disambiguates with a signed state bound to your user id.
+        <p>
+          In the app this is <strong>Grant repo access</strong> on{" "}
+          <DocsUiPath to="profile.developer.github" />. It starts an OAuth flow
+          for an already-logged-in user. There is no sign-in variant: this
+          always connects an account to an existing session.
         </p>
         <DocsSubSection title="OAuth scope">
-          <p className="max-w-[68ch] text-sm text-muted-foreground">
+          <p>
             The connect flow requests the <InlineCode>repo</InlineCode> scope
             (read and write to public and private repositories). Classic GitHub
             OAuth Apps have no scope that grants read-only access to private
@@ -290,130 +343,116 @@ export default function GithubScanningPage() {
           </p>
         </DocsSubSection>
         <DocsSubSection title="Token storage">
-          <p className="max-w-[68ch] text-sm text-muted-foreground">
+          <p>
             The access token is encrypted at rest with the same AES-256-GCM
-            helper used for API keys and Discord tokens, stored in{" "}
-            <InlineCode>github_connections</InlineCode>, and never returned by
-            any endpoint. The status endpoint returns only your GitHub username,
-            the granted scopes, timestamps, and your curated repo selection.
-            Reconnecting rotates the token and re-records whatever scope GitHub
-            actually granted. The server needs a{" "}
-            <InlineCode>GITHUB_CLIENT_ID</InlineCode> configured, or connect
-            returns <InlineCode>500</InlineCode>.
+            scheme used for API keys and Discord tokens, and never shown again
+            by the app. Reconnecting rotates the token and records whatever
+            scope GitHub actually granted. On a self-hosted instance the
+            operator has to configure the GitHub OAuth app first, or connecting
+            fails; that setup is under{" "}
+            <Link href="/docs/config#google-github" className={LINK}>
+              Google &amp; GitHub sign-in
+            </Link>
+            .
           </p>
         </DocsSubSection>
       </DocsSection>
 
-      <DocsSection id="running" title="Running a scan">
-        <ol className="max-w-[68ch] list-decimal space-y-2 pl-6 text-sm text-muted-foreground">
-          <li>
-            Open <InlineCode>/repos</InlineCode>. If repo access has not been
-            granted yet, <strong>Go to Social settings</strong> takes you to{" "}
-            <strong>Grant repo access</strong>, and GitHub asks you to approve
-            the <InlineCode>repo</InlineCode> scope.
-          </li>
-          <li>
-            Back on <InlineCode>/repos</InlineCode>, use{" "}
-            <strong>Select repositories</strong> to pick the ones you want to
-            keep visible.
-          </li>
-          <li>
-            Press <strong>Scan</strong> on a repo to scan its default branch. To
-            scan a branch, tag or commit SHA, open the repo and type it in the{" "}
-            <strong>Ref</strong> field beside <strong>Rescan</strong>; the
-            result says which ref it read.
-          </li>
-          <li>
-            The result opens when the scan finishes. Open the repo later for its
-            timeline of scans and their findings.
-          </li>
-        </ol>
-      </DocsSection>
-
       <DocsSection id="budgets" title="Credits and token budgets">
-        <p className="max-w-[68ch] text-sm text-muted-foreground">
+        <p>
           The AI review pass costs real tokens, so it is metered per plan. The
           budget is measured in AI tokens, not a run count, because one large
           repo can burn as many tokens as hundreds of small ones. Usage resets
-          on the same fixed 5-hour window as the rest of {APP_NAME}&apos;s AI
-          features, and is tracked separately from AI chat and finding
-          verification.
+          on a fixed {CONFIG_AI_USAGE_WINDOW_HOURS}-hour window, like the rest
+          of {APP_NAME}&apos;s AI features, and is tracked separately from AI
+          chat and finding verification. The plans side by side are on{" "}
+          <Link href="/docs/billing#plans" className={LINK}>
+            Plans and Billing
+          </Link>
+          .
         </p>
         <DocsTable
-          caption="githubReviewTokensPerWindow per plan, from lib/config/config-values.ts"
+          caption="Repo-review tokens per window, by plan"
           columns={[
             { key: "plan", header: "Plan" },
-            { key: "budget", header: "Tokens per 5h window" },
+            {
+              key: "budget",
+              header: `Tokens per ${CONFIG_AI_USAGE_WINDOW_HOURS}h window`,
+            },
             { key: "notes", header: "Notes", className: "w-full" },
           ]}
           data={[
             {
               plan: "Free",
-              budget: "0",
-              notes:
-                "No standing budget, but a hidden free trial: one review every 24 hours so you can see the feature.",
+              budget:
+                CONFIG_BILLING_FREE_GITHUB_REVIEW_TOKENS_PER_WINDOW.toLocaleString(),
+              notes: `No standing budget, but one trial review every ${CONFIG_GITHUB_REVIEW_FREE_TRIAL_WINDOW_HOURS} hours so you can see the feature.`,
             },
             {
               plan: "Core Supporter",
-              budget: "200,000",
+              budget:
+                CONFIG_BILLING_CORE_SUPPORTER_GITHUB_REVIEW_TOKENS_PER_WINDOW.toLocaleString(),
               notes: "Enough for a few small-to-medium repos per window.",
             },
             {
               plan: "Pro Supporter",
-              budget: "1,000,000",
+              budget:
+                CONFIG_BILLING_PRO_SUPPORTER_GITHUB_REVIEW_TOKENS_PER_WINDOW.toLocaleString(),
               notes: "Staff callers resolve to this cap.",
             },
             {
               plan: "Elite Supporter",
-              budget: "5,000,000",
+              budget:
+                CONFIG_BILLING_ELITE_SUPPORTER_GITHUB_REVIEW_TOKENS_PER_WINDOW.toLocaleString(),
               notes:
                 "Never unlimited: AI runs on subsidized provider capacity.",
             },
           ]}
         />
-        <DocsCallout variant="success" title="Bring your own AI key">
+        <DocsCallout variant="info" title="Bring your own AI key">
           <p>
-            Connect your own AI provider key in Profile &gt; AI settings and the
-            per-window cap is bypassed entirely, because those calls cost{" "}
-            {APP_NAME} nothing. The per-run token ceiling below still applies.
+            Connect your own AI provider key in <DocsUiPath to="profile.ai" />{" "}
+            and the per-window cap is bypassed entirely, because those calls
+            cost {APP_NAME} nothing. The per-run ceiling below still applies.
           </p>
         </DocsCallout>
         <DocsSubSection title="Per-run ceiling">
-          <p className="max-w-[68ch] text-sm text-muted-foreground">
-            Independent of plan and of whose AI key is used,{" "}
-            <InlineCode>CONFIG_GITHUB_REVIEW_MAX_TOKENS_PER_RUN</InlineCode>{" "}
-            (default 300,000 tokens) bounds the input one run sends. The count
-            is conservative on purpose: one token per byte of the prompt sent,
-            line numbers and file headers included, so the default admits about
-            300 KB of code per run, though a provider usually bills that much
-            code as far fewer tokens. The AI review stops at the batch that
-            would cross it and the response says so with{" "}
-            <InlineCode>aiReviewStoppedAtRunCap</InlineCode> and{" "}
-            <InlineCode>aiReviewCoverage</InlineCode>. A file over the ceiling
-            on its own is skipped and listed in{" "}
-            <InlineCode>aiReviewCoverage.filesSkippedOverRunCap</InlineCode>{" "}
-            while the review carries on with the rest. The pattern-based secret
-            scan still checks every file, and the coverage is saved with the
-            scan, so reopening it from the repo&apos;s history shows the same
-            notice.
+          <p>
+            Independent of plan and of whose AI key is used, a ceiling of{" "}
+            {CONFIG_GITHUB_REVIEW_MAX_TOKENS_PER_RUN.toLocaleString()} tokens
+            (the default) bounds the input one run sends. The count is
+            conservative on purpose: one token per byte of the prompt sent, line
+            numbers and file headers included, so the default admits about{" "}
+            {Math.round(CONFIG_GITHUB_REVIEW_MAX_TOKENS_PER_RUN / 1000)} KB of
+            code per run, though a provider usually bills that much code as far
+            fewer tokens. The AI review stops at the batch that would cross it
+            and the result says how far it got. A file over the ceiling on its
+            own is skipped and listed while the review carries on with the rest.
+            The pattern-based secret scan still checks every file, and the
+            coverage is saved with the scan, so reopening it from the
+            repo&apos;s history shows the same notice.
           </p>
-          <p className="max-w-[68ch] text-sm text-muted-foreground">
-            To AI-review more of a large repo in one run, an admin raises{" "}
-            <InlineCode>GITHUB_REVIEW_MAX_TOKENS_PER_RUN</InlineCode> in the
-            admin panel&apos;s settings (the AI group), up to 2,000,000. It is a
-            runtime setting, so the next scan uses it without a redeploy.
+          <p>
+            To AI-review more of a large repo in one run, an admin raises the
+            GitHub review per-run token ceiling in{" "}
+            <DocsUiPath to="admin.settings" /> (the AI group). It is a runtime
+            setting, so the next scan uses it without a redeploy.
           </p>
         </DocsSubSection>
         <DocsSubSection title="Buying credits">
-          <p className="max-w-[68ch] text-sm text-muted-foreground">
+          <p>
             When billing is on, a one-time top-up at{" "}
             <InlineCode>/github-credits</InlineCode> adds to a purchased balance
             that never expires and is spent only after the window allowance runs
-            out. Credits and the plan window are separate balances with separate
-            ledgers. Tiers:
+            out. Credits and the plan window are separate balances. How credits
+            work across all three kinds is on{" "}
+            <Link href="/docs/billing#credits" className={LINK}>
+              Plans and Billing
+            </Link>
+            . Tiers:
           </p>
           <DocsTable
-            caption="One-time GitHub review credit tiers from lib/billing/github-credit-catalog.ts"
+            caption="One-time GitHub review credit tiers"
             columns={[
               { key: "price", header: "Price" },
               { key: "tokens", header: "Tokens" },
@@ -432,7 +471,7 @@ export default function GithubScanningPage() {
       </DocsSection>
 
       <DocsSection id="filing-issues" title="Filing findings as an issue">
-        <p className="max-w-[68ch] text-sm text-muted-foreground">
+        <p>
           In the app, open a saved URL scan, choose{" "}
           <strong>File as GitHub issue</strong> from its actions menu, enter the
           repo and press <strong>Create issue</strong>. The menu item appears
@@ -440,18 +479,19 @@ export default function GithubScanningPage() {
           <strong>File as GitHub issue</strong> button above its findings on the
           repo&apos;s page, with the scanned repo filled in.
         </p>
-        <p className="max-w-[68ch] text-sm text-muted-foreground">
-          <InlineCode>POST {internalPath("/scan/github-issue")}</InlineCode>{" "}
-          pushes a scan&apos;s findings into a repo as a GitHub issue, using
-          your connected token. It is owner-initiated only: you must own the
-          scan (a teammate who can view it cannot file it), and you must have a
-          GitHub connection. The scan referenced by{" "}
-          <InlineCode>scanId</InlineCode> can be any scan you own, a URL scan as
-          much as a repo scan, so this doubles as a way to open a tracked issue
-          from any {APP_NAME} result.
+        <p>
+          Filing is owner-initiated only: you must own the scan (a teammate who
+          can view it cannot file it), and you must have a GitHub connection.
+          The scan can be any scan you own, a URL scan as much as a repo scan,
+          so this doubles as a way to open a tracked issue from any {APP_NAME}{" "}
+          result. If you track fixes in {APP_NAME} instead, see{" "}
+          <Link href="/docs/triage" className={LINK}>
+            Triage &amp; Remediation
+          </Link>
+          .
         </p>
         <DocsSubSection title="What the issue contains">
-          <ul className="list-disc space-y-2 pl-6 text-sm text-muted-foreground">
+          <ul>
             <li>
               Title:{" "}
               <InlineCode>
@@ -475,43 +515,41 @@ export default function GithubScanningPage() {
               <InlineCode>vulnradar</InlineCode>.
             </li>
           </ul>
-          <p className="max-w-[68ch] text-sm text-muted-foreground">
-            On success the response is the created issue&apos;s URL and number.
-            If the token lacks write access or the repo has issues disabled, the
-            call returns <InlineCode>502</InlineCode> with a message pointing at
-            those two causes. If GitHub does not answer in time it returns{" "}
-            <InlineCode>504</InlineCode>: the issue may have been created, so
-            check the repo before filing again.
+          <p>
+            On success you get the created issue&apos;s link. If the token lacks
+            write access or the repo has issues disabled, the app says so and
+            points at those two causes. If GitHub does not answer in time, the
+            issue may still have been created, so check the repo before filing
+            again.
           </p>
         </DocsSubSection>
       </DocsSection>
 
       <DocsSection id="privacy" title="Privacy and limits">
-        <ul className="list-disc space-y-2 pl-6 text-sm text-muted-foreground">
+        <ul>
           <li>
             <strong className="text-foreground">
               Repo scans save private.
             </strong>{" "}
-            A repo scan is written to history with{" "}
-            <InlineCode>is_public = false</InlineCode>, unlike a URL scan which
-            defaults to public. Findings here can quote actual lines of private
-            source, including the secrets the scan exists to find, so a share
-            link is never one click away by default.
+            A repo scan is saved private, unlike a URL scan, which defaults to
+            public. Findings here can quote actual lines of private source,
+            including the secrets the scan exists to find, so a share link is
+            never one click away by default. Who can see what elsewhere is on{" "}
+            <Link href="/docs/sharing#who-can-see" className={LINK}>
+              Sharing &amp; Public Pages
+            </Link>
+            .
           </li>
           <li>
             <strong className="text-foreground">
               Separate history from URL scans.
             </strong>{" "}
-            <InlineCode>GET {internalPath("/scan/github/history")}</InlineCode>{" "}
-            is its own list, excluded from the main history endpoint. With no
-            query it returns the latest scan per repo plus a count; with{" "}
-            <InlineCode>?repo=owner/name</InlineCode> it returns that
-            repo&apos;s timeline. Both respect your plan&apos;s retention
-            window.
+            Repo scans are listed on the repo&apos;s page under Repos, not in
+            History. Both respect your plan&apos;s retention window.
           </li>
           <li>
             <strong className="text-foreground">Token never exposed.</strong>{" "}
-            The stored token is encrypted at rest and returned by no endpoint.
+            The stored token is encrypted at rest and shown nowhere.
           </li>
           <li>
             <strong className="text-foreground">
@@ -527,6 +565,28 @@ export default function GithubScanningPage() {
 
       <DocsSection id="endpoints" title="API endpoints">
         <InternalOnlyNote />
+      </DocsSection>
+
+      <DocsSection id="next" title="Next">
+        <DocsNextSteps
+          steps={[
+            {
+              href: "/docs/triage",
+              label: "Triage & Remediation",
+              reason: "Track each finding from open to fixed.",
+            },
+            {
+              href: "/docs/ai",
+              label: "AI Features",
+              reason: "Verify a finding with AI, and what the AI features see.",
+            },
+            {
+              href: "/docs/billing",
+              label: "Plans and Billing",
+              reason: "Plan limits and how credits are spent.",
+            },
+          ]}
+        />
       </DocsSection>
     </div>
   );
