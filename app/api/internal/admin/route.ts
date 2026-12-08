@@ -2455,7 +2455,7 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
         return NextResponse.json(
           {
             error: LIVE_SUBSCRIPTION_PLAN_ERROR,
-            code: "HAS_LIVE_SUBSCRIPTION",
+            code: "CONFLICT",
           },
           { status: 409 },
         );

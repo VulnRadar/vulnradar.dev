@@ -2068,7 +2068,7 @@ describe("PATCH /api/v3/admin — spot checks across other actions (audit loggin
     );
     expect(res.status).toBe(409);
     const json = await res.json();
-    expect(json.code).toBe("HAS_LIVE_SUBSCRIPTION");
+    expect(json.code).toBe("CONFLICT");
     // The message names both ways forward, so the panel can show it as is.
     expect(json.error).toMatch(/Stripe/);
     expect(json.error).toMatch(/gift a plan/);
