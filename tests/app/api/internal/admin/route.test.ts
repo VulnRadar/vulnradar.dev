@@ -245,6 +245,7 @@ vi.mock("@/lib/rate-limiting/refund-attempt", () => ({
 }));
 
 const routeModule = await import("@/app/api/internal/admin/route");
+const { _resetAuditStatsCacheForTests } = await import("@/lib/audit/query");
 const { GET, PATCH } = routeModule;
 const { POST: resetPasswordPOST } =
   await import("@/app/api/internal/auth/reset-password/route");
@@ -340,6 +341,8 @@ function session(userId = 2) {
 
 beforeEach(() => {
   cookieState.clear();
+  // The audit tiles are cached per process; each test queues its own.
+  _resetAuditStatsCacheForTests();
   mockGetUserUsage.mockReset();
   mockGetUserUsage.mockResolvedValue({
     scans: { used: 3, limit: 25 },
@@ -626,6 +629,9 @@ describe("GET /api/v3/admin", () => {
       rows: [
         {
           last_24h: 2,
+          needs_attention_7d: 1,
+          staff_actions_7d: 6,
+          system_events_7d: 3,
           last_7d: 9,
           active_admins_7d: 3,
           user_actions_7d: 5,
@@ -639,14 +645,30 @@ describe("GET /api/v3/admin", () => {
     expect(res.status).toBe(200);
     expect(json.logs).toHaveLength(1);
     expect(json.total).toBe(1);
+    expect(json.totalCapped).toBe(false);
     // Counted over the whole log, not over the page: these tiles used to be
     // computed from the ten rows on screen.
     expect(json.stats).toEqual({
       last24h: 2,
+      needsAttention7d: 1,
+      staffActions7d: 6,
+      systemEvents7d: 3,
       last7d: 9,
       activeAdmins7d: 3,
       userActions7d: 5,
     });
+  });
+
+  it("section=audit answers 400 past the read depth, before any audit query", async () => {
+    queueRole("admin");
+    const res = await GET(
+      getRequest(
+        "http://localhost/api/v3/admin?section=audit&page=101&limit=100",
+      ),
+    );
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toContain("Narrow the filters");
+    expect(mockQuery).toHaveBeenCalledTimes(1);
   });
 
   describe("section=audit filters", () => {
@@ -678,7 +700,9 @@ describe("GET /api/v3/admin", () => {
         String(c[0]).startsWith("SELECT COUNT(*)::int AS count"),
       );
       expect(String(countCall?.[0])).toContain("al.target_user_id = $1");
-      expect(countCall?.[1]).toEqual([9]);
+      // Capped: the count stops one past the deepest readable row.
+      expect(String(countCall?.[0])).toContain("LIMIT $2");
+      expect(countCall?.[1]).toEqual([9, 10001]);
     });
 
     it("escapes the search term and binds it", async () => {
@@ -687,10 +711,12 @@ describe("GET /api/v3/admin", () => {
       await GET(
         getRequest("http://localhost/api/v3/admin?section=audit&q=50%25_off"),
       );
+      // $1 is the 30-day window a search with no range gets.
       const pageCall = mockQuery.mock.calls.find((c) =>
-        String(c[0]).includes("ILIKE $1"),
+        String(c[0]).includes("ILIKE $2"),
       );
-      expect(pageCall?.[1]?.[0]).toBe("%50\\%\\_off%");
+      expect(String(pageCall?.[0])).toContain("al.created_at >= $1");
+      expect(pageCall?.[1]?.[1]).toBe("%50\\%\\_off%");
       expect(String(pageCall?.[0])).not.toContain("50%");
     });
 
@@ -785,6 +811,26 @@ describe("GET /api/v3/admin", () => {
     expect(roles).not.toContain("user");
     // Highest rank first, which is also the ORDER BY.
     expect(roles[0]).toBe("super_admin");
+  });
+
+  // A staff account also acts as a user (its own team, its own keys), and a
+  // worker or Stripe row has no account at all: none of it is staff activity.
+  it("section=active-admins counts staff rows only in every audit subquery", async () => {
+    queueRole("admin");
+    mockQuery.mockResolvedValueOnce({ rows: [] });
+    await GET(
+      getRequest("http://localhost/api/v3/admin?section=active-admins"),
+    );
+    const sql = String(
+      mockQuery.mock.calls.find((c) =>
+        String(c[0]).includes("FROM users u"),
+      )?.[0],
+    );
+    const subqueries = sql.match(/FROM admin_audit_log al WHERE [^)]*/g) ?? [];
+    expect(subqueries).toHaveLength(5);
+    for (const sub of subqueries) {
+      expect(sub).toContain("al.actor_kind = 'staff'");
+    }
   });
 
   it("the default user-list view writes no audit row — a mutating/audited action cannot be reached via GET", async () => {

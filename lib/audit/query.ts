@@ -1,0 +1,222 @@
+import pool from "@/lib/database/db";
+import { parsePagination } from "@/lib/api/pagination";
+import { parseAuditFilters, type AuditFilterResult } from "./filters";
+
+/**
+ * The audit log's reads: a page, one row, and the stat tiles. Here rather
+ * than in a route so the SQL can be run against real rows
+ * (tests/integration/audit-read.test.ts): whether a filter selects the right
+ * rows is Postgres's answer, not a mock's.
+ */
+
+/**
+ * How deep a page may read. Past it the answer is "narrow the filters, or
+ * export": an OFFSET re-reads every row before it, and the count stops here
+ * for the same reason.
+ */
+export const AUDIT_MAX_DEPTH = 10_000;
+
+export const AUDIT_DEPTH_ERROR =
+  "Narrow the filters to read further back, or export.";
+
+/** The columns a row carries in the list and the single-row read. */
+export const AUDIT_ROW_SELECT = `al.id, al.action, al.details, al.created_at, al.ip_address,
+        al.admin_id, al.target_user_id,
+        au.email as admin_email, au.name as admin_name, au.avatar_url as admin_avatar_url,
+        tu.email as target_email, tu.name as target_name, tu.avatar_url as target_avatar_url,
+        al.actor_kind, al.subsystem, al.severity, al.actor_label, al.target_type,
+        al.target_ref, al.request_id, al.metadata`;
+
+const USER_JOINS = `LEFT JOIN users au ON al.admin_id = au.id
+      LEFT JOIN users tu ON al.target_user_id = tu.id`;
+
+/**
+ * The tiles, over the last week. Partitioned by kind: once system and
+ * integration rows exist, a tile that counted every row would mix a staff
+ * member's actions with a worker's. `last7d`, `activeAdmins7d` and
+ * `userActions7d` are the tiles the panel draws today, counted over staff
+ * rows only; the other three are the tiles that replace them.
+ */
+export const AUDIT_STATS_SQL = `SELECT
+    COUNT(*) FILTER (WHERE created_at >= NOW() - INTERVAL '24 hours')::int AS last_24h,
+    COUNT(*) FILTER (WHERE severity <> 'info')::int AS needs_attention_7d,
+    COUNT(*) FILTER (WHERE actor_kind = 'staff')::int AS staff_actions_7d,
+    COUNT(*) FILTER (WHERE actor_kind IN ('system', 'integration'))::int AS system_events_7d,
+    COUNT(*)::int AS last_7d,
+    COUNT(DISTINCT admin_id) FILTER (WHERE actor_kind = 'staff')::int AS active_admins_7d,
+    COUNT(*) FILTER (WHERE actor_kind = 'staff' AND target_user_id IS NOT NULL)::int AS user_actions_7d
+  FROM admin_audit_log
+  WHERE created_at >= NOW() - INTERVAL '7 days'`;
+
+export interface AuditStats {
+  last24h: number;
+  needsAttention7d: number;
+  staffActions7d: number;
+  systemEvents7d: number;
+  last7d: number;
+  activeAdmins7d: number;
+  userActions7d: number;
+}
+
+export function shapeAuditStats(
+  row: Record<string, unknown> | undefined,
+): AuditStats {
+  const n = (key: string) => Number(row?.[key] ?? 0);
+  return {
+    last24h: n("last_24h"),
+    needsAttention7d: n("needs_attention_7d"),
+    staffActions7d: n("staff_actions_7d"),
+    systemEvents7d: n("system_events_7d"),
+    last7d: n("last_7d"),
+    activeAdmins7d: n("active_admins_7d"),
+    userActions7d: n("user_actions_7d"),
+  };
+}
+
+/** The tiles straight from the table. */
+export async function readAuditStats(): Promise<AuditStats> {
+  const { rows } = await pool.query(AUDIT_STATS_SQL);
+  return shapeAuditStats(rows[0]);
+}
+
+/**
+ * The tiles are global, not filtered, so every page load and every filter
+ * change used to recount the same week. Thirty seconds per process.
+ */
+const STATS_TTL_MS = 30_000;
+let statsCache: { until: number; value: Promise<AuditStats> } | null = null;
+
+export function getAuditStats(now: number = Date.now()): Promise<AuditStats> {
+  if (statsCache && statsCache.until > now) return statsCache.value;
+  const value = readAuditStats();
+  statsCache = { until: now + STATS_TTL_MS, value };
+  // A failed count is not cached: the next request tries again.
+  value.catch(() => {
+    if (statsCache?.value === value) statsCache = null;
+  });
+  return value;
+}
+
+export function _resetAuditStatsCacheForTests(): void {
+  statsCache = null;
+}
+
+export interface AuditPage {
+  rows: Record<string, unknown>[];
+  /** Rows the filters leave, exact up to AUDIT_MAX_DEPTH. */
+  total: number;
+  /** True when more than AUDIT_MAX_DEPTH rows match and `total` stopped counting. */
+  totalCapped: boolean;
+  stats: AuditStats;
+}
+
+/**
+ * One page of the log, the bounded count the filters leave, and the stat
+ * tiles, as concurrent queries.
+ */
+export async function fetchAuditPage(
+  filter: Extract<AuditFilterResult, { ok: true }>,
+  limit: number,
+  offset: number,
+): Promise<AuditPage> {
+  const n = filter.params.length;
+  // The COUNT only joins users when the search reads their columns.
+  const countJoins = filter.joinsUsers ? USER_JOINS : "";
+  const [pageRes, totalRes, stats] = await Promise.all([
+    pool.query(
+      `SELECT ${AUDIT_ROW_SELECT}
+      FROM admin_audit_log al
+      ${USER_JOINS}
+      ${filter.where}
+      ORDER BY al.created_at DESC, al.id DESC
+      LIMIT $${n + 1} OFFSET $${n + 2}`,
+      [...filter.params, limit, offset],
+    ),
+    // Stops at one past the cap, so a filter that leaves the whole log costs
+    // ten thousand rows rather than all of them.
+    pool.query(
+      `SELECT COUNT(*)::int AS count FROM (
+        SELECT 1 FROM admin_audit_log al ${countJoins} ${filter.where}
+        LIMIT $${n + 1}
+      ) capped`,
+      [...filter.params, AUDIT_MAX_DEPTH + 1],
+    ),
+    getAuditStats(),
+  ]);
+  const total = Number(totalRes.rows[0]?.count ?? 0);
+  return {
+    rows: pageRes.rows,
+    total,
+    totalCapped: total > AUDIT_MAX_DEPTH,
+    stats,
+  };
+}
+
+export type AuditListResult =
+  | { ok: false; error: string }
+  | {
+      ok: true;
+      body: {
+        logs: Record<string, unknown>[];
+        total: number;
+        totalCapped: boolean;
+        page: number;
+        totalPages: number;
+        stats: AuditStats;
+        appliedFrom: string | null;
+      };
+    };
+
+/**
+ * The list endpoint's whole answer, shared by GET .../admin/audit-log and the
+ * older section=audit on the admin route so the two cannot drift.
+ */
+export async function listAuditLog(
+  searchParams: URLSearchParams,
+): Promise<AuditListResult> {
+  const { page, limit, offset } = parsePagination(searchParams, {
+    defaultLimit: 10,
+    maxLimit: 100,
+  });
+  if (page * limit > AUDIT_MAX_DEPTH) {
+    return { ok: false, error: AUDIT_DEPTH_ERROR };
+  }
+  const filter = parseAuditFilters(searchParams);
+  if (!filter.ok) return filter;
+  const result = await fetchAuditPage(filter, limit, offset);
+  return {
+    ok: true,
+    body: {
+      logs: result.rows,
+      total: result.total,
+      totalCapped: result.totalCapped,
+      page,
+      totalPages: Math.ceil(Math.min(result.total, AUDIT_MAX_DEPTH) / limit),
+      stats: result.stats,
+      appliedFrom: filter.appliedFrom,
+    },
+  };
+}
+
+/**
+ * One row by id, for a link to an entry outside the loaded page, with how
+ * many rows share its request id (the other things the same request did).
+ */
+export async function fetchAuditEntry(
+  id: number,
+): Promise<(Record<string, unknown> & { sameRequestCount: number }) | null> {
+  const { rows } = await pool.query(
+    `SELECT ${AUDIT_ROW_SELECT},
+        CASE WHEN al.request_id IS NULL THEN 0 ELSE (
+          SELECT COUNT(*) FROM admin_audit_log r WHERE r.request_id = al.request_id
+        ) END::int AS same_request_count
+      FROM admin_audit_log al
+      ${USER_JOINS}
+      WHERE al.id = $1`,
+    [id],
+  );
+  const row = rows[0] as Record<string, unknown> | undefined;
+  if (!row) return null;
+  const { same_request_count, ...entry } = row;
+  return { ...entry, sameRequestCount: Number(same_request_count ?? 0) };
+}

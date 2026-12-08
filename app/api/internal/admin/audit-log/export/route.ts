@@ -4,81 +4,39 @@ import { requirePermission, logAction } from "@/lib/auth/authorization";
 import { STAFF_PERMISSIONS } from "@/lib/auth/permissions-client";
 import { getClientIp } from "@/lib/api/request-utils";
 import { APP_SLUG } from "@/lib/config/constants";
-import { escapeCsv } from "@/lib/ui/download";
+import { parseAuditFilters } from "@/lib/audit/filters";
+import {
+  AUDIT_CSV_HEADER,
+  AUDIT_EXPORT_MAX_ROWS,
+  auditCsvRow,
+  type AuditExportRow,
+} from "@/lib/audit/csv";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-interface AuditExportRow {
-  id: number;
-  created_at: string;
-  action: string;
-  admin_id: number;
-  admin_email: string;
-  admin_name: string | null;
-  target_user_id: number | null;
-  target_email: string | null;
-  target_name: string | null;
-  ip_address: string | null;
-  details: string | null;
-}
-
-const CSV_COLUMNS: readonly (keyof AuditExportRow)[] = [
-  "id",
-  "created_at",
-  "action",
-  "admin_id",
-  "admin_email",
-  "admin_name",
-  "target_user_id",
-  "target_email",
-  "target_name",
-  "ip_address",
-  "details",
-];
-
-/**
- * The app's one CSV cell writer. A local RFC 4180 quoter used to sit here,
- * and quoting does not stop a spreadsheet evaluating `=1+1` once it strips
- * the quotes, so a display name an account holder typed ran as a formula on
- * the machine of the admin who opened the export.
- */
-function csvField(value: unknown): string {
-  if (value === null || value === undefined) return "";
-  return escapeCsv(String(value));
-}
-
-function csvRows(rows: AuditExportRow[]): string {
-  return rows
-    .map((row) => CSV_COLUMNS.map((col) => csvField(row[col])).join(","))
-    .join("\r\n");
-}
-
 /**
  * How many rows are read from the database at a time.
  *
- * The export is still the whole table. What changed is that the whole table is
- * no longer resident in this process at once. It used to be one unbounded
- * SELECT whose rows were then serialised into a single string, so a year of
- * admin history (retention is CONFIG_CLEANUP_ADMIN_AUDIT_LOG_RETENTION_DAYS,
- * 365 days) sat twice over in the heap of a single-process server before one
- * byte reached the client, and an admin pressing Export could take the site
- * down for everybody using it.
+ * The whole export is never resident in this process at once. It used to be
+ * one unbounded SELECT whose rows were then serialised into a single string,
+ * so a year of admin history sat twice over in the heap of a single-process
+ * server before one byte reached the client, and an admin pressing Export
+ * could take the site down for everybody using it.
  */
 const EXPORT_BATCH = 500;
 
 /**
- * GET /api/v3/admin/audit-log/export?format=csv|json
+ * GET /api/internal/admin/audit-log/export?format=csv|json&<filters>
  *
- * AUDIT-010 admin-feature-gap: the audit log is VulnRadar's compliance
- * record of admin actions but previously had no export at all. Returns
- * the FULL admin_audit_log table (not just the current page the UI has
- * loaded) as a downloadable CSV or JSON file. Gated on EXPORT_AUDIT_LOG,
- * which only admin and super_admin hold: stricter than VIEW_AUDIT_LOG, the
- * grant the paginated view uses, since a full-table export is a meaningfully
- * bigger exposure than a filtered page view. The panel's Export menu checks
- * the same permission, so it is not drawn for a role this route refuses. The
- * export itself is recorded as an audit action.
+ * The audit log as a downloadable CSV or JSON file, filtered by the same
+ * parameters as the list (lib/audit/filters.ts), so the file holds the rows
+ * on screen and not the whole table. With no filter it answers 400 unless the
+ * request says scope=all: a casual click used to stream every retained row.
+ *
+ * Gated on EXPORT_AUDIT_LOG, which only admin and super_admin hold: stricter
+ * than VIEW_AUDIT_LOG, since an export is a bigger exposure than a page. The
+ * export itself is recorded as an audit action, with its filters.
  */
 export async function GET(request: NextRequest) {
   const admin = await requirePermission(STAFF_PERMISSIONS.EXPORT_AUDIT_LOG);
@@ -91,6 +49,17 @@ export async function GET(request: NextRequest) {
 
   const { searchParams } = new URL(request.url);
   const format = searchParams.get("format") === "csv" ? "csv" : "json";
+  const filter = parseAuditFilters(searchParams);
+  if (!filter.ok) {
+    return NextResponse.json({ error: filter.error }, { status: 400 });
+  }
+  const scopeAll = searchParams.get("scope") === "all";
+  if (filter.where === "" && !scopeAll) {
+    return NextResponse.json(
+      { error: "Choose filters or ask for everything." },
+      { status: 400 },
+    );
+  }
   const ip = await getClientIp();
 
   /**
@@ -103,20 +72,29 @@ export async function GET(request: NextRequest) {
    * otherwise be emitted twice or not at all. Row comparison expresses that in
    * one index-friendly predicate.
    */
+  const n = filter.params.length;
+  const keyset = `($${n + 1}::timestamptz IS NULL
+         OR (al.created_at, al.id) < ($${n + 1}::timestamptz, $${n + 2}::int))`;
   const page = (after: { created_at: string; id: number } | null) =>
     pool.query<AuditExportRow>(
       `SELECT al.id, al.created_at, al.action, al.admin_id,
         au.email as admin_email, au.name as admin_name,
         al.target_user_id, tu.email as target_email, tu.name as target_name,
-        al.ip_address, al.details
+        al.ip_address, al.details,
+        al.actor_kind, al.subsystem, al.severity, al.actor_label,
+        al.target_type, al.target_ref, al.request_id, al.metadata
       FROM admin_audit_log al
       LEFT JOIN users au ON al.admin_id = au.id
       LEFT JOIN users tu ON al.target_user_id = tu.id
-      WHERE $1::timestamptz IS NULL
-         OR (al.created_at, al.id) < ($1::timestamptz, $2::int)
+      ${filter.where ? `${filter.where} AND ${keyset}` : `WHERE ${keyset}`}
       ORDER BY al.created_at DESC, al.id DESC
-      LIMIT $3`,
-      [after?.created_at ?? null, after?.id ?? null, EXPORT_BATCH],
+      LIMIT $${n + 3}`,
+      [
+        ...filter.params,
+        after?.created_at ?? null,
+        after?.id ?? null,
+        EXPORT_BATCH,
+      ],
     );
 
   let firstPage;
@@ -142,6 +120,15 @@ export async function GET(request: NextRequest) {
   let sent = 0;
   let finished = false;
 
+  // shortcut: the filters ride in the details sentence because a staff-era
+  // action has no metadata schema yet; move them to metadata when
+  // lib/admin/audit-actions.ts can declare fields for audit_log_exported.
+  const filterNote = scopeAll
+    ? "everything"
+    : Object.entries(filter.applied)
+        .map(([key, value]) => `${key}=${value}`)
+        .join(", ");
+
   /**
    * Recorded when the stream ends rather than before it starts, because until
    * it drains nobody knows how much was actually exported, and the count is
@@ -155,7 +142,7 @@ export async function GET(request: NextRequest) {
       admin.id,
       null,
       "audit_log_exported",
-      `Exported ${sent} audit log entr${sent === 1 ? "y" : "ies"} as ${format.toUpperCase()}.`,
+      `Exported ${sent} audit log entr${sent === 1 ? "y" : "ies"} as ${format.toUpperCase()} (${filterNote}).`,
       ip,
     ).catch((err) =>
       console.error(
@@ -165,15 +152,38 @@ export async function GET(request: NextRequest) {
     );
   };
 
+  const stoppedAtMax = `Export stopped at ${AUDIT_EXPORT_MAX_ROWS} rows. Narrow the filters to export the rest.`;
+  const close = async (
+    controller: ReadableStreamDefaultController<Uint8Array>,
+    truncated: boolean,
+  ) => {
+    if (truncated) {
+      // A trailing marker rather than a silent stop, so a file cut at the cap
+      // cannot pass for the whole record.
+      controller.enqueue(
+        encoder.encode(
+          format === "csv"
+            ? `\r\n${auditCsvRow({ details: stoppedAtMax })}`
+            : `,\n  ${JSON.stringify({ truncated: true, maxRows: AUDIT_EXPORT_MAX_ROWS, message: stoppedAtMax })}`,
+        ),
+      );
+    }
+    if (format === "json") controller.enqueue(encoder.encode("\n]\n"));
+    controller.close();
+    await record();
+  };
+
   const stream = new ReadableStream<Uint8Array>({
     start(controller) {
       controller.enqueue(
-        encoder.encode(
-          format === "csv" ? `${CSV_COLUMNS.join(",")}\r\n` : "[\n",
-        ),
+        encoder.encode(format === "csv" ? `${AUDIT_CSV_HEADER}\r\n` : "[\n"),
       );
     },
     async pull(controller) {
+      if (sent >= AUDIT_EXPORT_MAX_ROWS) {
+        await close(controller, true);
+        return;
+      }
       let rows: AuditExportRow[];
       try {
         rows = (pending ?? (await page(cursor))).rows;
@@ -189,18 +199,22 @@ export async function GET(request: NextRequest) {
       pending = null;
 
       if (rows.length === 0) {
-        if (format === "json") controller.enqueue(encoder.encode("\n]\n"));
-        controller.close();
-        await record();
+        await close(controller, false);
         return;
       }
 
+      rows = rows.slice(0, AUDIT_EXPORT_MAX_ROWS - sent);
       const last = rows[rows.length - 1];
-      cursor = { created_at: last.created_at, id: last.id };
+      cursor = {
+        created_at: last.created_at as string,
+        id: last.id as number,
+      };
 
       if (format === "csv") {
         controller.enqueue(
-          encoder.encode((sent === 0 ? "" : "\r\n") + csvRows(rows)),
+          encoder.encode(
+            (sent === 0 ? "" : "\r\n") + rows.map(auditCsvRow).join("\r\n"),
+          ),
         );
       } else {
         // Serialised row by row, so an array of every row never exists. The

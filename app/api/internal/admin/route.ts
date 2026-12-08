@@ -74,7 +74,7 @@ import { deleteAvatarFilesIfLocal } from "@/lib/uploads/avatar-storage";
 import { isPasswordGatedAction } from "@/lib/admin/password-gate";
 import { clearUserRateLimitBuckets } from "@/lib/rate-limiting/clear-user-buckets";
 import { staffRolesByRank } from "@/lib/admin/staff-roles";
-import { fetchAuditPage, parseAuditFilters } from "@/lib/admin/audit-query";
+import { listAuditLog } from "@/lib/audit/query";
 import {
   fetchUsersPage,
   parseUserFilters,
@@ -332,23 +332,14 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
         { status: 403 },
       );
     }
-    // Filters run in SQL (see lib/admin/audit-query.ts). They were a useMemo
-    // over the ten rows on the current page, so no question about the whole
-    // log could be answered from the panel.
-    const filter = parseAuditFilters(searchParams);
-    if (!filter.ok) {
-      return NextResponse.json({ error: filter.error }, { status: 400 });
+    // An alias of GET .../admin/audit-log for one release: the same function
+    // answers both, so the panel can move to the new path without the two
+    // drifting in between.
+    const result = await listAuditLog(searchParams);
+    if (!result.ok) {
+      return NextResponse.json({ error: result.error }, { status: 400 });
     }
-    const auditLimit = limit;
-    const auditOffset = (page - 1) * auditLimit;
-    const result = await fetchAuditPage(filter, auditLimit, auditOffset);
-    return NextResponse.json({
-      logs: result.rows,
-      total: result.total,
-      page,
-      totalPages: Math.ceil(result.total / auditLimit),
-      stats: result.stats,
-    });
+    return NextResponse.json(result.body);
   }
 
   // All badges list
@@ -385,23 +376,26 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
     // in the SQL, so an invited billing, security_analyst, content_manager or
     // ops account never appeared on the one page built to review staff. The
     // array is also the sort key, so the directory reads highest rank first.
+    // The audit subqueries count staff rows only: a staff account also acts
+    // as a user (its own team, its own keys), and those rows are not staff
+    // activity.
     const staffRoles = staffRolesByRank();
     const adminsRes = await pool.query(
       `
       SELECT u.id, u.email, u.name, u.role, u.avatar_url, u.created_at, u.totp_enabled,
         (SELECT MAX(s.created_at) FROM sessions s WHERE s.user_id = u.id) as last_session_created,
         (SELECT COUNT(*) FROM sessions s WHERE s.user_id = u.id AND s.expires_at > NOW())::int as active_sessions,
-        (SELECT MAX(al.created_at) FROM admin_audit_log al WHERE al.admin_id = u.id) as last_admin_action,
-        (SELECT al.action FROM admin_audit_log al WHERE al.admin_id = u.id ORDER BY al.created_at DESC LIMIT 1) as last_action_type,
+        (SELECT MAX(al.created_at) FROM admin_audit_log al WHERE al.admin_id = u.id AND al.actor_kind = 'staff') as last_admin_action,
+        (SELECT al.action FROM admin_audit_log al WHERE al.admin_id = u.id AND al.actor_kind = 'staff' ORDER BY al.created_at DESC LIMIT 1) as last_action_type,
         (SELECT s.ip_address FROM sessions s WHERE s.user_id = u.id ORDER BY s.created_at DESC LIMIT 1) as last_ip,
-        (SELECT COUNT(*) FROM admin_audit_log al WHERE al.admin_id = u.id)::int as total_actions,
-        (SELECT COUNT(*) FROM admin_audit_log al WHERE al.admin_id = u.id AND al.created_at > NOW() - INTERVAL '24 hours')::int as actions_24h,
+        (SELECT COUNT(*) FROM admin_audit_log al WHERE al.admin_id = u.id AND al.actor_kind = 'staff')::int as total_actions,
+        (SELECT COUNT(*) FROM admin_audit_log al WHERE al.admin_id = u.id AND al.actor_kind = 'staff' AND al.created_at > NOW() - INTERVAL '24 hours')::int as actions_24h,
         -- Activity tracking fields
         sa.last_heartbeat,
         sa.current_section,
         CASE WHEN sa.last_heartbeat IS NOT NULL THEN EXTRACT(EPOCH FROM (NOW() - sa.last_heartbeat))::int ELSE NULL END as seconds_since_heartbeat,
         CASE WHEN sa.last_heartbeat IS NOT NULL AND EXTRACT(EPOCH FROM (NOW() - sa.last_heartbeat)) < 120 THEN true ELSE false END as is_active,
-        (SELECT COUNT(*) FROM admin_audit_log al WHERE al.admin_id = u.id AND al.created_at > NOW() - INTERVAL '5 minutes')::int as recent_actions
+        (SELECT COUNT(*) FROM admin_audit_log al WHERE al.admin_id = u.id AND al.actor_kind = 'staff' AND al.created_at > NOW() - INTERVAL '5 minutes')::int as recent_actions
       FROM users u
       LEFT JOIN staff_activity sa ON sa.user_id = u.id
       WHERE u.role = ANY($1::text[])

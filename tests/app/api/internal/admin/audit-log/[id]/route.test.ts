@@ -1,0 +1,102 @@
+/**
+ * GET /api/internal/admin/audit-log/[id]: one entry for a deep link to a row
+ * outside the loaded page.
+ */
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { NextRequest } from "next/server";
+
+const mockQuery = vi.fn();
+vi.mock("@/lib/database/db", () => ({
+  default: { query: (...args: unknown[]) => mockQuery(...args) },
+}));
+
+const mockGetSession = vi.fn();
+vi.mock("@/lib/auth", () => ({ getSession: () => mockGetSession() }));
+
+vi.mock("@/lib/config/runtime-config", () => ({
+  getSetting: vi.fn(async (key: string) =>
+    key === "ENFORCE_STAFF_2FA" ? false : undefined,
+  ),
+}));
+
+const { GET } = await import("@/app/api/internal/admin/audit-log/[id]/route");
+
+function as(role: string) {
+  mockGetSession.mockResolvedValue({ userId: 7 });
+  mockQuery.mockResolvedValueOnce({ rows: [{ id: 7, role }] });
+}
+
+const get = (id: string) =>
+  GET(new NextRequest(`http://localhost/api/internal/admin/audit-log/${id}`), {
+    params: Promise.resolve({ id }),
+  });
+
+beforeEach(() => {
+  mockQuery.mockReset();
+  mockGetSession.mockReset();
+});
+
+describe("GET /api/internal/admin/audit-log/[id]", () => {
+  it("refuses a role without VIEW_AUDIT_LOG before reading the row", async () => {
+    as("support");
+    expect((await get("5")).status).toBe(403);
+    expect(mockQuery).toHaveBeenCalledTimes(1);
+  });
+
+  it("answers the entry with the rows that share its request id", async () => {
+    as("security_analyst");
+    mockQuery.mockResolvedValueOnce({
+      rows: [
+        {
+          id: 5,
+          action: "set_role",
+          request_id: "req_12345678",
+          metadata: null,
+          same_request_count: 2,
+        },
+      ],
+    });
+    const res = await get("5");
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({
+      entry: {
+        id: 5,
+        action: "set_role",
+        request_id: "req_12345678",
+        metadata: null,
+        sameRequestCount: 2,
+      },
+    });
+    const [sql, params] = mockQuery.mock.calls[1] as [string, unknown[]];
+    expect(sql).toContain("WHERE al.id = $1");
+    expect(params).toEqual([5]);
+  });
+
+  it("answers 404 for a missing row", async () => {
+    as("admin");
+    mockQuery.mockResolvedValueOnce({ rows: [] });
+    const res = await get("5");
+    expect(res.status).toBe(404);
+    expect((await res.json()).error).toBe("Audit entry not found.");
+  });
+
+  it.each(["0", "-1", "abc", "1e3", "99999999999", "5;DROP"])(
+    "answers 404 for an id the column could not hold (%s) without a query",
+    async (id) => {
+      as("admin");
+      expect((await get(encodeURIComponent(id))).status).toBe(404);
+      expect(mockQuery).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it("writes no audit row for a read", async () => {
+    as("admin");
+    mockQuery.mockResolvedValueOnce({ rows: [{ id: 5 }] });
+    await get("5");
+    expect(
+      mockQuery.mock.calls.some((c) =>
+        String(c[0]).includes("INSERT INTO admin_audit_log"),
+      ),
+    ).toBe(false);
+  });
+});
