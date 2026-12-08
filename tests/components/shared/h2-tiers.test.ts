@@ -24,11 +24,15 @@
  * thing on purpose: a title that labels a dialog, sized to the dialog.
  */
 import { describe, expect, it } from "vitest";
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import ts from "typescript";
-
-const ROOT = path.resolve(__dirname, "..", "..", "..");
+import {
+  ROOT,
+  ratchet,
+  relativePath,
+  tsxFiles,
+} from "../../repo/_source-files";
 
 const TIERS: string[][] = [
   [
@@ -84,17 +88,6 @@ const BASELINE_UPPERCASE: Record<string, number> = {
   "components/docs/docs-mobile-nav.tsx": 1,
   "components/docs/docs-toc.tsx": 1,
 };
-
-function tsxFiles(dir: string): string[] {
-  const out: string[] = [];
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    if (entry.name === "node_modules" || entry.name.startsWith(".")) continue;
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) out.push(...tsxFiles(full));
-    else if (entry.name.endsWith(".tsx")) out.push(full);
-  }
-  return out;
-}
 
 /** The class text of an <h2>, or null when it is built at runtime. */
 function classTextOf(
@@ -160,7 +153,7 @@ function h2sIn(file: string): Found[] {
       const classText = classTextOf(node, sf);
       if (typeof classText === "string") {
         found.push({
-          file: path.relative(ROOT, file).replace(/\\/g, "/"),
+          file: relativePath(file),
           line: sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1,
           classText,
         });
@@ -182,15 +175,6 @@ function countBy(rows: Found[]): Record<string, number> {
   return counts;
 }
 
-function over(
-  counts: Record<string, number>,
-  baseline: Record<string, number>,
-): string[] {
-  return Object.entries(counts)
-    .filter(([file, n]) => n > (baseline[file] ?? 0))
-    .map(([file, n]) => `${file}: ${n} (allowed ${baseline[file] ?? 0})`);
-}
-
 describe("H2 tiers", () => {
   it("has headings to check", () => {
     expect(all.length).toBeGreaterThan(60);
@@ -198,14 +182,21 @@ describe("H2 tiers", () => {
 
   it("puts every <h2 className> on one of the three tiers", () => {
     const counts = countBy(all.filter((h) => !onATier(h.classText)));
-    expect(over(counts, BASELINE_TIER)).toEqual([]);
+    expect(ratchet(counts, BASELINE_TIER).over).toEqual([]);
   });
 
   it("has no uppercase eyebrow H2", () => {
     const counts = countBy(
       all.filter((h) => /\buppercase\b/.test(h.classText)),
     );
-    expect(over(counts, BASELINE_UPPERCASE)).toEqual([]);
+    expect(ratchet(counts, BASELINE_UPPERCASE).over).toEqual([]);
+  });
+
+  it("keeps the baselines honest: a file that improved lowers its count", () => {
+    const tier = countBy(all.filter((h) => !onATier(h.classText)));
+    const upper = countBy(all.filter((h) => /\buppercase\b/.test(h.classText)));
+    expect(ratchet(tier, BASELINE_TIER).stale).toEqual([]);
+    expect(ratchet(upper, BASELINE_UPPERCASE).stale).toEqual([]);
   });
 
   it("keeps the pages this was written for clean", () => {

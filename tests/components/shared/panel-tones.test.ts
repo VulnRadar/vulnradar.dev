@@ -1,6 +1,12 @@
 import { describe, it, expect } from "vitest";
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import path from "node:path";
+import {
+  ROOT,
+  ratchet,
+  relativePath,
+  tsxFiles,
+} from "../../repo/_source-files";
 
 /**
  * A panel is one of two things, and the difference means something.
@@ -23,23 +29,11 @@ import path from "node:path";
  * it belongs here and in STYLE.md's radius ladder first, so it is a decision
  * rather than a typo.
  */
-const ROOT = path.resolve(__dirname, "..", "..", "..");
 const ALLOWED = new Set([
   "rounded-xl border border-border bg-card",
   "rounded-xl border border-border/50 bg-card/50",
 ]);
 const PANEL = /rounded-xl border border-border(?:\/\d+)? bg-card(?:\/\d+)?/g;
-
-function tsxFiles(dir: string): string[] {
-  const out: string[] = [];
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    if (entry.name === "node_modules" || entry.name.startsWith(".")) continue;
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) out.push(...tsxFiles(full));
-    else if (entry.name.endsWith(".tsx")) out.push(full);
-  }
-  return out;
-}
 
 /**
  * The tones that sneak past PANEL because the panel is not written out as
@@ -120,9 +114,7 @@ function isStrayCard(className: string): boolean {
   return (border[1] ?? "") !== (bg[1] ?? "");
 }
 
-function rel(file: string) {
-  return path.relative(ROOT, file).replace(/\\/g, "/");
-}
+const rel = relativePath;
 
 describe("panel tones", () => {
   const files = ["app", "components"].flatMap((d) =>
@@ -157,12 +149,8 @@ describe("panel tones", () => {
       ).length;
       if (n > 0) counts[rel(file)] = n;
     }
-    const over = Object.entries(counts)
-      .filter(([file, n]) => n > (FILL_BASELINE[file] ?? 0))
-      .map(
-        ([file, n]) => `${file}: ${n} (allowed ${FILL_BASELINE[file] ?? 0})`,
-      );
-    expect(over).toEqual([]);
+    expect(ratchet(counts, FILL_BASELINE).over).toEqual([]);
+    expect(ratchet(counts, FILL_BASELINE).stale).toEqual([]);
   });
 
   it("holds <Card className> to the same two tones", () => {
@@ -173,12 +161,8 @@ describe("panel tones", () => {
       ).length;
       if (n > 0) counts[rel(file)] = n;
     }
-    const over = Object.entries(counts)
-      .filter(([file, n]) => n > (CARD_BASELINE[file] ?? 0))
-      .map(
-        ([file, n]) => `${file}: ${n} (allowed ${CARD_BASELINE[file] ?? 0})`,
-      );
-    expect(over).toEqual([]);
+    expect(ratchet(counts, CARD_BASELINE).over).toEqual([]);
+    expect(ratchet(counts, CARD_BASELINE).stale).toEqual([]);
   });
 
   it("recognises a stray when it sees one", () => {

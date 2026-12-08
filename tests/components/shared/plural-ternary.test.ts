@@ -14,10 +14,7 @@
  * not named here, or one past its count, fails.
  */
 import { describe, expect, it } from "vitest";
-import { readdirSync, readFileSync } from "node:fs";
-import path from "node:path";
-
-const ROOT = path.resolve(__dirname, "..", "..", "..");
+import { countByFile, ratchet } from "../../repo/_source-files";
 
 const TERNARY = /===? 1 \? "[a-z]+" : "[a-z]+s"/g;
 
@@ -49,31 +46,18 @@ const BASELINE: Record<string, number> = {
   "components/shares/shares-row.tsx": 1,
 };
 
-function sourceFiles(dir: string): string[] {
-  const out: string[] = [];
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    if (entry.name === "node_modules" || entry.name.startsWith(".")) continue;
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) out.push(...sourceFiles(full));
-    else if (/\.tsx?$/.test(entry.name)) out.push(full);
-  }
-  return out;
-}
-
 describe("plural ternaries", () => {
-  const counts: Record<string, number> = {};
-  for (const file of ["app", "components"].flatMap((d) =>
-    sourceFiles(path.join(ROOT, d)),
-  )) {
-    const n = readFileSync(file, "utf8").match(TERNARY)?.length ?? 0;
-    if (n > 0) counts[path.relative(ROOT, file).replace(/\\/g, "/")] = n;
-  }
+  const counts = countByFile(
+    ["app", "components"],
+    (src) => src.match(TERNARY)?.length ?? 0,
+  );
 
   it("goes through pluralize() and plural()", () => {
-    const over = Object.entries(counts)
-      .filter(([file, n]) => n > (BASELINE[file] ?? 0))
-      .map(([file, n]) => `${file}: ${n} (allowed ${BASELINE[file] ?? 0})`);
-    expect(over).toEqual([]);
+    expect(ratchet(counts, BASELINE).over).toEqual([]);
+  });
+
+  it("keeps the baseline honest: a file that improved lowers its count", () => {
+    expect(ratchet(counts, BASELINE).stale).toEqual([]);
   });
 
   it("matches the shape it is meant to", () => {

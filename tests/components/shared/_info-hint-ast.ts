@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import ts from "typescript";
+import { relativePath, tsxFiles } from "../../repo/_source-files";
 
 /**
  * The TypeScript-AST scanner behind info-hint-usage.test.ts and the per-surface
@@ -297,20 +298,8 @@ export function hoverOnlyTitlesInSource(source: string): TitleUse[] {
   return found;
 }
 
-export function sourceFiles(dir: string): string[] {
-  const out: string[] = [];
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (entry.name === "node_modules" || entry.name.startsWith(".")) continue;
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) out.push(...sourceFiles(full));
-    else if (entry.name.endsWith(".tsx")) out.push(full);
-  }
-  return out;
-}
-
-export function rel(file: string): string {
-  return path.relative(ROOT, file).split(path.sep).join("/");
-}
+export const sourceFiles = tsxFiles;
+export const rel = relativePath;
 
 /** Every .tsx file under app/ and components/, repo-relative. */
 export function appSourceFiles(): string[] {

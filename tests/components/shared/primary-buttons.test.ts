@@ -16,11 +16,15 @@
  * to convert, by count; it only shrinks.
  */
 import { describe, expect, it } from "vitest";
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import ts from "typescript";
-
-const ROOT = path.resolve(__dirname, "..", "..", "..");
+import {
+  ROOT,
+  ratchet,
+  relativePath,
+  tsxFiles,
+} from "../../repo/_source-files";
 
 const BASELINE: Record<string, number> = {
   "app/assets/page.tsx": 1,
@@ -33,17 +37,6 @@ const BASELINE: Record<string, number> = {
   "components/landing/landing-api-example.tsx": 1,
   "components/shared/chat-widget-mount.tsx": 1,
 };
-
-function tsxFiles(dir: string): string[] {
-  const out: string[] = [];
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    if (entry.name === "node_modules" || entry.name.startsWith(".")) continue;
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) out.push(...tsxFiles(full));
-    else if (entry.name.endsWith(".tsx")) out.push(full);
-  }
-  return out;
-}
 
 const FILLED = /(?:^|\s)bg-primary(?=\s|$)/;
 const ON_FILLED = /(?:^|\s)text-primary-foreground(?=\s|$)/;
@@ -103,17 +96,18 @@ describe("filled primary buttons", () => {
   for (const file of ["app", "components"].flatMap((d) =>
     tsxFiles(path.join(ROOT, d)),
   )) {
-    const rel = path.relative(ROOT, file).replace(/\\/g, "/");
+    const rel = relativePath(file);
     if (rel.startsWith("components/ui/")) continue;
     const n = filledLiterals(readFileSync(file, "utf8"), rel);
     if (n > 0) counts[rel] = n;
   }
 
   it("is <Button> outside components/ui", () => {
-    const over = Object.entries(counts)
-      .filter(([file, n]) => n > (BASELINE[file] ?? 0))
-      .map(([file, n]) => `${file}: ${n} (allowed ${BASELINE[file] ?? 0})`);
-    expect(over).toEqual([]);
+    expect(ratchet(counts, BASELINE).over).toEqual([]);
+  });
+
+  it("keeps the baseline honest: a file that improved lowers its count", () => {
+    expect(ratchet(counts, BASELINE).stale).toEqual([]);
   });
 
   it("finds the pair and ignores a tint", () => {

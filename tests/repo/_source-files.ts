@@ -15,6 +15,11 @@ export function sourceFiles(dir: string): string[] {
   return out;
 }
 
+/** Every .tsx file under `dir`, as absolute paths. */
+export function tsxFiles(dir: string): string[] {
+  return sourceFiles(dir).filter((file) => file.endsWith(".tsx"));
+}
+
 /** Drops block comments and whole-line or trailing // comments (not a // inside a URL). */
 export function stripComments(src: string): string {
   return src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|\s)\/\/.*$/gm, "$1");

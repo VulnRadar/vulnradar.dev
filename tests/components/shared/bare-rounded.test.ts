@@ -15,10 +15,9 @@
  * code: "the rounded label" in prose is not a class.
  */
 import { describe, expect, it } from "vitest";
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import path from "node:path";
-
-const ROOT = path.resolve(__dirname, "..", "..", "..");
+import { ROOT, countByFile, ratchet } from "../../repo/_source-files";
 
 /** `rounded` as a whole class, not the start of rounded-md or a variant of it. */
 const BARE_ROUNDED = /(?:^|[\s"'`])rounded(?=[\s"'`])/g;
@@ -49,17 +48,6 @@ const BASELINE: Record<string, number> = {
   "components/shared/stat-strip.tsx": 2,
 };
 
-function tsxFiles(dir: string): string[] {
-  const out: string[] = [];
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    if (entry.name === "node_modules" || entry.name.startsWith(".")) continue;
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) out.push(...tsxFiles(full));
-    else if (entry.name.endsWith(".tsx")) out.push(full);
-  }
-  return out;
-}
-
 /** Drops block comments, JSX comments and whole-line or trailing `//` comments. */
 function withoutComments(source: string): string {
   return source
@@ -72,19 +60,16 @@ function bareRoundedIn(source: string): number {
 }
 
 describe("bare rounded", () => {
-  const counts: Record<string, number> = {};
-  for (const file of ["app", "components"].flatMap((d) =>
-    tsxFiles(path.join(ROOT, d)),
-  )) {
-    const n = bareRoundedIn(readFileSync(file, "utf8"));
-    if (n > 0) counts[path.relative(ROOT, file).replace(/\\/g, "/")] = n;
-  }
+  const counts = countByFile(["app", "components"], (src, file) =>
+    file.endsWith(".tsx") ? bareRoundedIn(src) : 0,
+  );
 
   it("is not in a file past its recorded count", () => {
-    const over = Object.entries(counts)
-      .filter(([file, n]) => n > (BASELINE[file] ?? 0))
-      .map(([file, n]) => `${file}: ${n} (allowed ${BASELINE[file] ?? 0})`);
-    expect(over).toEqual([]);
+    expect(ratchet(counts, BASELINE).over).toEqual([]);
+  });
+
+  it("keeps the baseline honest: a file that improved lowers its count", () => {
+    expect(ratchet(counts, BASELINE).stale).toEqual([]);
   });
 
   it("finds a class and ignores prose", () => {

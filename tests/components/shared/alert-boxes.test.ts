@@ -23,11 +23,15 @@
  * convert, by count. They only shrink.
  */
 import { describe, expect, it } from "vitest";
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import ts from "typescript";
-
-const ROOT = path.resolve(__dirname, "..", "..", "..");
+import {
+  ROOT,
+  ratchet,
+  relativePath,
+  tsxFiles,
+} from "../../repo/_source-files";
 
 const TONES = [
   "destructive",
@@ -113,17 +117,6 @@ const BASELINE_SILENT: Record<string, number> = {
 
 const OWN_HOME = "components/shared/inline-alert.tsx";
 
-function tsxFiles(dir: string): string[] {
-  const out: string[] = [];
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    if (entry.name === "node_modules" || entry.name.startsWith(".")) continue;
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) out.push(...tsxFiles(full));
-    else if (entry.name.endsWith(".tsx")) out.push(full);
-  }
-  return out;
-}
-
 function isBox(text: string): boolean {
   if (/(?:^|\s)rounded-full(?=\s|$)/.test(text)) return false;
   return PAIRS.some((p) => p.border.test(text) && p.fill.test(text));
@@ -186,28 +179,24 @@ describe("alert boxes", () => {
   for (const file of ["app", "components"].flatMap((d) =>
     tsxFiles(path.join(ROOT, d)),
   )) {
-    const rel = path.relative(ROOT, file).replace(/\\/g, "/");
+    const rel = relativePath(file);
     if (rel === OWN_HOME) continue;
     const c = scan(readFileSync(file, "utf8"), rel);
     if (c.boxes > 0) boxes[rel] = c.boxes;
     if (c.silent > 0) silent[rel] = c.silent;
   }
 
-  function over(
-    found: Record<string, number>,
-    baseline: Record<string, number>,
-  ) {
-    return Object.entries(found)
-      .filter(([file, n]) => n > (baseline[file] ?? 0))
-      .map(([file, n]) => `${file}: ${n} (allowed ${baseline[file] ?? 0})`);
-  }
-
   it("pairs a tone's border and fill only inside InlineAlert", () => {
-    expect(over(boxes, BASELINE_BOXES)).toEqual([]);
+    expect(ratchet(boxes, BASELINE_BOXES).over).toEqual([]);
   });
 
   it("announces a hand-rolled destructive box", () => {
-    expect(over(silent, BASELINE_SILENT)).toEqual([]);
+    expect(ratchet(silent, BASELINE_SILENT).over).toEqual([]);
+  });
+
+  it("keeps the baselines honest: a file that improved lowers its count", () => {
+    expect(ratchet(boxes, BASELINE_BOXES).stale).toEqual([]);
+    expect(ratchet(silent, BASELINE_SILENT).stale).toEqual([]);
   });
 
   it("knows a box from a chip", () => {

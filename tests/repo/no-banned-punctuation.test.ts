@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 import ts from "typescript";
+import { ratchet, sourceFiles } from "./_source-files";
 
 /**
  * User-facing copy carries no em dash, en dash or middle dot (CLAUDE.md,
@@ -63,16 +64,6 @@ const DEBT: Record<string, number> = {
 
 const DIRS = ["app", "components", "lib/email", "lib/scanner"];
 
-function sourceFiles(dir: string, out: string[] = []): string[] {
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (entry.name === "node_modules" || entry.name.startsWith(".")) continue;
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) sourceFiles(full, out);
-    else if (/\.tsx?$/.test(entry.name)) out.push(full);
-  }
-  return out;
-}
-
 function jsonFiles(dir: string, out: string[] = []): string[] {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
@@ -129,10 +120,11 @@ describe("no banned punctuation in user-facing copy", () => {
   }
 
   it("never grows a file past its recorded count", () => {
-    const over = [...counts]
-      .filter(([file, n]) => n > (DEBT[file] ?? 0))
-      .map(([file, n]) => `${file}: ${n} (allowed ${DEBT[file] ?? 0})`);
-    expect(over).toEqual([]);
+    expect(ratchet(Object.fromEntries(counts), DEBT).over).toEqual([]);
+  });
+
+  it("keeps the baseline honest: a file that improved lowers its count", () => {
+    expect(ratchet(Object.fromEntries(counts), DEBT).stale).toEqual([]);
   });
 
   it("only lists files that exist", () => {
