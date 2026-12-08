@@ -71,6 +71,20 @@ export const LIBRARY_FINGERPRINTS: readonly LibraryFingerprint[] = [
     versionPattern: /jquery-?ui(?:\.js)?[-.@/]?(\d+\.\d+\.\d+)/i,
   },
   {
+    name: "DataTables",
+    npmPackage: "datatables.net",
+    // The core file only: dataTables.bootstrap4.js and dataTables.buttons.js
+    // are integrations and extensions that sit next to it. Listed before
+    // jQuery because jquery.dataTables.min.js contains that name too.
+    filePattern:
+      /(?:^|\/)(?:jquery\.)?datatables(?:\.min)?\.js|(?:^|\/)datatables(?:\.net)?(?:@\d|\/)/i,
+    // cdn.datatables.net/1.13.6/ and its download-builder form,
+    // cdn.datatables.net/v/dt/jq-3.7.0/dt-1.13.6/, as well as the usual
+    // datatables/1.13.6 and datatables.net@1.13.6.
+    versionPattern:
+      /(?:datatables(?:\.net)?[-.@/]v?|datatables\.net\/v\/[a-z0-9]+\/(?:[a-z]+-[\d.]+\/)*dt-)(\d+\.\d+\.\d+)/i,
+  },
+  {
     name: "jQuery",
     npmPackage: "jquery",
     filePattern: /jquery(?!-?ui)/i,
@@ -117,13 +131,15 @@ export const LIBRARY_FINGERPRINTS: readonly LibraryFingerprint[] = [
   {
     name: "Vue.js",
     npmPackage: "vue",
-    filePattern: /\bvue[@/.]/i,
+    // Not preceded by a hyphen: swiper-react@1.0.0 and quill-vue@2.0.0 are
+    // other packages, not React 1.0.0 or Vue 2.0.0.
+    filePattern: /(?:^|[^\w-])vue[@/.]/i,
     versionPattern: /\bvue[@/-]?(\d+\.\d+\.\d+)/i,
   },
   {
     name: "React",
     npmPackage: "react",
-    filePattern: /\breact(?!-dom)[@/.]/i,
+    filePattern: /(?:^|[^\w-])react(?!-dom)[@/.]/i,
     versionPattern: /\breact[@/-]?(\d+\.\d+\.\d+)/i,
   },
   {
@@ -135,8 +151,86 @@ export const LIBRARY_FINGERPRINTS: readonly LibraryFingerprint[] = [
   {
     name: "GSAP",
     npmPackage: "gsap",
-    filePattern: /\bgsap[@/.]/i,
+    filePattern: /(?:^|[^\w-])gsap[@/.]/i,
     versionPattern: /gsap[@/-]?(\d+\.\d+\.\d+)/i,
+  },
+  {
+    name: "AngularJS",
+    npmPackage: "angular",
+    // AngularJS 1.x only. Angular 2+ ships as @angular/*, and the add-on
+    // modules (angular-route, angular-material) are different packages.
+    filePattern:
+      /(?:^|\/)angular(?:\.?js)?(?:[-.@]v?\d+\.\d+\.\d+)?(?:\.min)?(?:\.js)?(?:[/?#]|$)/i,
+    versionPattern: /\bangular(?:\.?js)?[-.@/]v?(\d+\.\d+\.\d+)/i,
+  },
+  {
+    name: "CKEditor 4",
+    npmPackage: "ckeditor4",
+    // CKEditor 5 is a different package with its own numbering, and the 4.x
+    // bound on the version is what keeps cdn.ckeditor.com/ckeditor5/35.0.0/
+    // from being read as CKEditor 35.
+    filePattern: /(?:^|\/)ckeditor4?(?:(?:\.min)?\.js|[-.@]\d|\/)/i,
+    versionPattern:
+      /(?:ckeditor4?(?:\.js)?[-.@/]|cdn\.ckeditor\.com\/)v?(4\.\d+\.\d+)/i,
+  },
+  {
+    name: "Select2",
+    npmPackage: "select2",
+    filePattern:
+      /(?:^|\/)select2(?:\.full)?(?:\.min)?(?:\.js|\/)|(?:^|\/)select2[-.@]v?\d/i,
+    versionPattern: /select2(?:\.js)?[-.@/]v?(\d+\.\d+\.\d+)/i,
+  },
+  {
+    name: "Swiper",
+    npmPackage: "swiper",
+    // swiper-bundle.js is Swiper itself. swiper-react and the other
+    // swiper-* names are wrappers and plugins.
+    filePattern:
+      /(?:^|\/)swiper(?:-bundle|\.jquery)?(?:\.min)?\.js|(?:^|\/)swiper(?:@v?\d|\/)/i,
+    versionPattern: /swiper(?:-bundle)?(?:\.js)?[-.@/]v?(\d+\.\d+\.\d+)/i,
+  },
+  {
+    name: "Chart.js",
+    npmPackage: "chart.js",
+    // No bare chart-1.2.3.js: a site's own chart module is named like that
+    // as often as the library is. The version has to come from a CDN path or
+    // a name@x.y.z pin, and chartjs-plugin-* is not this library.
+    filePattern:
+      /(?:^|\/)chart(?:\.(?:umd|bundle|esm))?(?:\.min)?\.js(?![\w-])/i,
+    versionPattern: /\bchart\.js[-@/]v?(\d+\.\d+\.\d+)/i,
+  },
+  {
+    name: "Highcharts",
+    npmPackage: "highcharts",
+    filePattern:
+      /(?:^|\/)highcharts(?:\.src)?(?:\.min)?\.js|(?:^|\/)highcharts(?:@v?\d|\/)/i,
+    // code.highcharts.com/10.3.3/highcharts.js carries it in the directory.
+    versionPattern:
+      /(?:highcharts[-.@/]|code\.highcharts\.com\/)v?(\d+\.\d+\.\d+)/i,
+  },
+  {
+    name: "Socket.IO client",
+    npmPackage: "socket.io-client",
+    // /socket.io/socket.io.js is the path a Socket.IO server serves its own
+    // client at and says nothing about the version, so it is skipped.
+    filePattern:
+      /(?:^|\/)socket\.io(?:\.slim|\.msgpack)?(?:\.min)?\.js|(?:^|\/)socket\.io(?:-client)?(?:[-@]\d|\/)/i,
+    versionPattern: /socket\.io(?:-client)?[-@/]v?(\d+\.\d+\.\d+)/i,
+  },
+  {
+    name: "Video.js",
+    npmPackage: "video.js",
+    filePattern:
+      /(?:^|\/)video(?:\.novtt)?(?:\.min)?\.js(?!\w)|(?:^|\/)video\.js[@/]/i,
+    // vjs.zencdn.net/7.20.3/video.min.js carries it in the directory.
+    versionPattern: /(?:video\.js[-@/]|vjs\.zencdn\.net\/)v?(\d+\.\d+\.\d+)/i,
+  },
+  {
+    name: "Quill",
+    npmPackage: "quill",
+    filePattern:
+      /(?:^|\/)quill(?:\.core)?(?:\.min)?\.js(?!\w)|(?:^|\/)quill[@/]/i,
+    versionPattern: /(?:quill[@/]|cdn\.quilljs\.com\/)v?(\d+\.\d+\.\d+)/i,
   },
 ];
 
