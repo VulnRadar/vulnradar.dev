@@ -60,7 +60,7 @@ describe("the chat tool modules", () => {
 describe("the tool inputs", () => {
   it("take no identity: the session user is the only one a tool can act for", async () => {
     const { buildChatTools } = await import("@/lib/ai/chat/tools");
-    const tools = buildChatTools(1);
+    const tools = buildChatTools(1, {});
     expect(Object.keys(tools).length).toBeGreaterThan(0);
     for (const [name, def] of Object.entries(tools)) {
       const schema = z.toJSONSchema(def.inputSchema as z.ZodType) as {

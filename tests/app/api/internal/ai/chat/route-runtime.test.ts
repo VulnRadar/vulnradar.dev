@@ -509,6 +509,35 @@ describe("chat runtime: what tools can reach", () => {
     for (const t of ACCOUNT_TOOLS) expect(names).not.toContain(t);
   });
 
+  it("keeps the reader's plan, quota and join date out of the prompt while staff impersonate", async () => {
+    mockGetSession.mockResolvedValue({
+      userId: 42,
+      name: "Alice",
+      role: "user",
+      impersonatedBy: 1,
+    });
+    script(() => text("ok"));
+    await (await ask("what can I do here?")).text();
+    const system = JSON.stringify(
+      sent(0).messages.filter((m) => m.role === "system"),
+    );
+    expect(system).toContain("<user_context>");
+    expect(system).not.toContain("plan: ");
+    expect(system).not.toContain("daily_scan_limit");
+    expect(system).not.toContain("member_since");
+  });
+
+  it("puts the reader's plan, quota and join date in the prompt for the reader", async () => {
+    script(() => text("ok"));
+    await (await ask("what can I do here?")).text();
+    const system = JSON.stringify(
+      sent(0).messages.filter((m) => m.role === "system"),
+    );
+    expect(system).toContain("plan: free");
+    expect(system).toContain("daily_scan_limit");
+    expect(system).toContain("member_since");
+  });
+
   it("offers the account tools to the reader themselves", async () => {
     script(() => text("ok"));
     await (await ask("show my recent scans")).text();

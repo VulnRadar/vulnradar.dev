@@ -73,7 +73,7 @@ const SIZE_BUDGETS: Record<string, number> = {
 
 const DIR = join(process.cwd(), "tests", "fixtures", "ai-chat");
 const files = readdirSync(DIR).filter((f) => /^cases-.+\.json$/.test(f));
-const tools = buildChatTools(1) as unknown as Record<
+const tools = buildChatTools(1, {}) as unknown as Record<
   string,
   {
     inputSchema: {

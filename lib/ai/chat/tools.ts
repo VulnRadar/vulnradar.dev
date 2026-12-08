@@ -49,7 +49,7 @@ export type ChatToolName = (typeof TOOL_NAMES)[number];
 /** `session.impersonatedBy` turns every account lookup off (owner decision T9). */
 export function buildChatTools(
   userId: number,
-  session: { impersonatedBy?: number | null } = {},
+  session: { impersonatedBy?: number | null },
 ) {
   return {
     ...buildKnowledgeTools(),

@@ -20,7 +20,7 @@ const tools = await import("@/lib/ai/chat/tools");
 
 describe("the tool registry", () => {
   it("offers exactly the tools it names, from the three modules", () => {
-    const built = tools.buildChatTools(1);
+    const built = tools.buildChatTools(1, {});
     expect(Object.keys(built).sort()).toEqual([...tools.TOOL_NAMES].sort());
     expect(new Set(tools.TOOL_NAMES).size).toBe(tools.TOOL_NAMES.length);
   });
@@ -41,7 +41,7 @@ describe("the tool registry", () => {
     const plan = vi.mocked(getUserPlan);
     const ctx = { toolCallId: "t", messages: [] } as never;
     plan.mockClear();
-    await tools.buildChatTools(1).get_plans.execute!({}, ctx);
+    await tools.buildChatTools(1, {}).get_plans.execute!({}, ctx);
     expect(plan).toHaveBeenCalledWith(1);
     plan.mockClear();
     await tools.buildChatTools(1, { impersonatedBy: 2 }).get_plans.execute!(
@@ -67,7 +67,7 @@ describe("the tool registry", () => {
 
   it("keeps each description under 450 characters and all definitions under 5,500", () => {
     let total = 0;
-    for (const [name, def] of Object.entries(tools.buildChatTools(1))) {
+    for (const [name, def] of Object.entries(tools.buildChatTools(1, {}))) {
       const description = String(def.description);
       expect(description.length, name).toBeLessThanOrEqual(450);
       total +=
@@ -78,7 +78,7 @@ describe("the tool registry", () => {
   });
 
   it("takes no identity as input: the session user is the only one a tool can act for", () => {
-    for (const [name, def] of Object.entries(tools.buildChatTools(1))) {
+    for (const [name, def] of Object.entries(tools.buildChatTools(1, {}))) {
       const json = z.toJSONSchema(def.inputSchema as z.ZodType) as {
         properties?: Record<string, unknown>;
       };
@@ -88,7 +88,7 @@ describe("the tool registry", () => {
   });
 
   it("accepts a number a small model sent as a string", () => {
-    const { list_my_scans } = tools.buildChatTools(1);
+    const { list_my_scans } = tools.buildChatTools(1, {});
     const parsed = (list_my_scans.inputSchema as z.ZodType).parse({
       limit: "10",
       url_contains: "  example  ",

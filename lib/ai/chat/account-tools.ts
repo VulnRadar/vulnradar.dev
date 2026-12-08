@@ -548,7 +548,7 @@ export const IMPERSONATION_REFUSAL = {
 
 export function buildAccountTools(
   userId: number,
-  session: { impersonatedBy?: number | null } = {},
+  session: { impersonatedBy?: number | null },
 ) {
   const staff = session.impersonatedBy != null;
   const run = <T>(read: () => Promise<T>) =>

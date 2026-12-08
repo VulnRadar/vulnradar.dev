@@ -409,20 +409,27 @@ export async function POST(req: Request) {
     );
   }
 
-  const resolvedDailyLimit = await getDailyLimit(session.userId);
+  // Staff impersonating a reader must not learn, or send to the provider, the
+  // reader's plan, quota or join date, so none of the three is looked up.
+  const staff = Boolean(session.impersonatedBy);
+  const resolvedDailyLimit = staff ? null : await getDailyLimit(session.userId);
   const promptFacts = {
     name: session.name ? sanitizeUserName(session.name) : "User",
-    plan: userRecord?.plan ?? null,
+    plan: staff ? null : (userRecord?.plan ?? null),
     role: session.role,
-    dailyScanLimit: Number.isFinite(resolvedDailyLimit)
-      ? resolvedDailyLimit
-      : ("unlimited" as const),
-    memberSince: userRecord?.created_at
-      ? new Date(userRecord.created_at).toLocaleDateString("en-US", {
-          year: "numeric",
-          month: "long",
-        })
-      : null,
+    dailyScanLimit:
+      resolvedDailyLimit === null
+        ? null
+        : Number.isFinite(resolvedDailyLimit)
+          ? resolvedDailyLimit
+          : ("unlimited" as const),
+    memberSince:
+      !staff && userRecord?.created_at
+        ? new Date(userRecord.created_at).toLocaleDateString("en-US", {
+            year: "numeric",
+            month: "long",
+          })
+        : null,
     // The language this account reads the site in, rather than whatever the
     // question happened to be typed in.
     language: isLocale(userRecord?.locale)
