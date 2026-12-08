@@ -441,7 +441,7 @@ export function ProfileDeveloperTab({
   async function handleRotateKey(keyId: number): Promise<boolean> {
     setKeyActionPending({ id: keyId, kind: "rotate" });
     try {
-      const rotateUrl = `${API.KEYS}/${keyId}/rotate`;
+      const rotateUrl = API.KEY_ROTATE(keyId);
       const res = await fetch(rotateUrl, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -476,7 +476,7 @@ export function ProfileDeveloperTab({
   ): Promise<boolean> {
     setKeyActionPending({ id: keyId, kind: "revoke" });
     try {
-      const res = await fetch(`${API.KEYS}/${keyId}/revoke`, {
+      const res = await fetch(API.KEY_REVOKE(keyId), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
       });
@@ -701,7 +701,7 @@ export function ProfileDeveloperTab({
     setTogglingWebhookId(id);
     setError(null);
     try {
-      const res = await fetch(`${API.WEBHOOKS}/${id}`, {
+      const res = await fetch(API.WEBHOOK(id), {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ active: nextActive }),
@@ -743,7 +743,7 @@ export function ProfileDeveloperTab({
     const label = webhooks.find((w) => w.id === id)?.name ?? "That webhook";
     setAssigningWebhookTeamId(id);
     try {
-      const res = await fetch(`${API.WEBHOOKS}/${id}`, {
+      const res = await fetch(API.WEBHOOK(id), {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ teamId }),
@@ -774,7 +774,7 @@ export function ProfileDeveloperTab({
   async function handleRotateWebhookSecret(id: number): Promise<boolean> {
     setRotatingWebhookId(id);
     try {
-      const res = await fetch(`${API.WEBHOOKS}/${id}/rotate-secret`, {
+      const res = await fetch(API.WEBHOOK_ROTATE_SECRET(id), {
         method: "POST",
       });
       const data = await res.json();
@@ -813,7 +813,7 @@ export function ProfileDeveloperTab({
     // that answers last wins whatever it was for. Only the newest may write.
     const current = () => ticket === deliveriesTicket.current;
     try {
-      const res = await fetch(`${API.WEBHOOKS}/${id}/deliveries`);
+      const res = await fetch(API.WEBHOOK_DELIVERIES(id));
       const data = await res.json();
       if (!current()) return;
       if (!res.ok) {
@@ -838,7 +838,7 @@ export function ProfileDeveloperTab({
     draft: WebhookEditDraft,
   ): Promise<string | null> {
     try {
-      const res = await fetch(`${API.WEBHOOKS}/${id}`, {
+      const res = await fetch(API.WEBHOOK(id), {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

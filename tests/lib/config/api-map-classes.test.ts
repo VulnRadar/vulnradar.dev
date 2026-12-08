@@ -14,10 +14,11 @@ import {
  * middleware reads must agree:
  *
  * - int() leaves resolve to /api/internal;
- * - pub() and legacyV3() leaves are public operations: a v4 route once v4 is
- *   live, or until then the v3 alias of one, never an alias to an internal
- *   route (that would be an internal entry left on a versioned URL);
+ * - pub() leaves are public operations at /api/v4, each a registered v4 route;
  * - FROZEN leaves are permalinks.
+ *
+ * No leaf is a v3 alias: that is how an internal entry left on a versioned
+ * URL, or a public one still on /api/v3, would show up.
  *
  * And each one is served by a real route file, never by the catch-all, so a
  * map entry cannot point at a path nothing answers.
@@ -70,10 +71,10 @@ describe("the API map against the route registry", () => {
       } else if (path.startsWith(`${PREFIX.V4}/`)) {
         expect(r).toMatchObject({ kind: "v4" });
         expect(r.kind === "v4" && r.route).toBeTruthy();
-      } else if (r.kind === "alias") {
-        expect(r.target, `${path} is internal: build it with int()`).toBe("v4");
       } else {
-        expect(r.kind).toBe("permalink");
+        expect(r.kind, `${path} is neither pub(), int() nor FROZEN`).toBe(
+          "permalink",
+        );
       }
     },
   );
@@ -89,4 +90,49 @@ describe("the API map against the route registry", () => {
       expect(exportedHttpMethods(served!.abs).length).toBeGreaterThan(0);
     },
   );
+});
+
+describe("the public and the internal entries", () => {
+  const PUBLIC = [
+    "SCAN",
+    "SCAN_STATUS",
+    "SCAN_CRAWL",
+    "SCAN_CRAWL_DISCOVER",
+    "SCAN_DISCOVER",
+    "SCAN_DISCOVER_PROGRESS",
+    "SCAN_AUTHENTICATED",
+    "SCAN_BULK",
+    "SCAN_VERIFY",
+    "SCAN_VERIFY_BATCH",
+    "DEMO_SCAN",
+    "HISTORY",
+    "HISTORY_ITEM",
+    "HISTORY_SUMMARY",
+    "HISTORY_REPORT",
+    "FINDING_TYPES",
+    "OPENAPI",
+  ];
+  const INTERNAL = [
+    "HISTORY_SHARE",
+    "HISTORY_SHARE_PUBLICLY_LISTED",
+    "HISTORY_DELETE",
+    "HISTORY_RESOLVE",
+    "SUPPORT_TICKET_TRANSLATE",
+    "SCAN_REFRESH_DNS",
+    "SCAN_REFRESH_PORTS",
+    "SCAN_REFRESH_SCREENSHOT",
+  ];
+  const byName = new Map(all.map((leaf) => [leaf.name, leaf.value]));
+
+  it.each(PUBLIC)("API.%s is a v4 path", (name) => {
+    expect(byName.get(name), name).toMatch(/^\/api\/v4\//);
+  });
+
+  it.each(INTERNAL)("API.%s is an internal path", (name) => {
+    expect(byName.get(name), name).toMatch(/^\/api\/internal\//);
+  });
+
+  it("keeps the v3 OpenAPI document at its permalink", () => {
+    expect(API.OPENAPI_V3).toBe("/api/v3/openapi.json");
+  });
 });

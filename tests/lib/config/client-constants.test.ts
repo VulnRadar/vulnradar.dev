@@ -420,6 +420,19 @@ describe("API helpers keep the value inside its own path segment", () => {
     ["DOMAIN_BLOCK", (v) => API.DOMAIN_BLOCK(v)],
     ["SUPPORT_TICKET", (v) => API.SUPPORT_TICKET(v)],
     ["SUPPORT_TICKET_SHARES", (v) => API.SUPPORT_TICKET_SHARES(v)],
+    ["SUPPORT_TICKET_TRANSLATE", (v) => API.SUPPORT_TICKET_TRANSLATE(v)],
+    ["SHARED_ITEM", (v) => API.SHARED_ITEM(v)],
+    ["SHARED_SCREENSHOT", (v) => API.SHARED_SCREENSHOT(v)],
+    ["BADGE_IMAGE", (v) => API.BADGE_IMAGE(v)],
+    ["KEY_REVOKE", (v) => API.KEY_REVOKE(v)],
+    ["KEY_ROTATE", (v) => API.KEY_ROTATE(v)],
+    ["WEBHOOK", (v) => API.WEBHOOK(v)],
+    ["WEBHOOK_ROTATE_SECRET", (v) => API.WEBHOOK_ROTATE_SECRET(v)],
+    ["WEBHOOK_DELIVERIES", (v) => API.WEBHOOK_DELIVERIES(v)],
+    ["DOMAIN", (v) => API.DOMAIN(v)],
+    ["DOMAIN_VERIFY", (v) => API.DOMAIN_VERIFY(v)],
+    ["ADMIN_TEAM", (v) => API.ADMIN_TEAM(v)],
+    ["ADMIN_NOTIFICATION", (v) => API.ADMIN_NOTIFICATION(v)],
     ["ADMIN_SCAN", (v) => API.ADMIN_SCAN(v)],
     ["ACCOUNT_OAUTH_DISCONNECT", (v) => API.ACCOUNT_OAUTH_DISCONNECT(v)],
     ["AVATAR", (v) => API.AVATAR(v)],
@@ -475,7 +488,7 @@ describe("API helpers keep the value inside its own path segment", () => {
     "%s cannot be walked out of its route by the id",
     (_n, build) => {
       expectOneSegment(build, FORGED);
-      expect(resolved(build(FORGED))).not.toContain("/keys/");
+      expect(resolved(build(FORGED))).not.toContain("/keys/5/");
     },
   );
 
@@ -523,7 +536,7 @@ describe("API helpers keep the value inside its own path segment", () => {
  */
 describe("per-scan history entries", () => {
   // Share, listing and delete are the web app's own routes; the summary is
-  // a public operation the dashboard still reaches through its v3 alias.
+  // a public operation on v4.
   const ENTRIES: Array<
     [
       name: string,
@@ -552,7 +565,7 @@ describe("per-scan history entries", () => {
       (id) => API.HISTORY_SUMMARY(id),
       "/summary",
       "POST",
-      "/api/v3/history/7/summary",
+      "/api/v4/history/7/summary",
     ],
     [
       "HISTORY_DELETE",

@@ -74,7 +74,7 @@ export default async function Layout({
   params: Promise<{ token: string }>;
 }) {
   const { token } = await params;
-  preload(`${API.SHARED}/${encodeURIComponent(token)}`, {
+  preload(API.SHARED_ITEM(token), {
     as: "fetch",
     crossOrigin: "anonymous",
   });

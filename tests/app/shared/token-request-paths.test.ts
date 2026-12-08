@@ -27,10 +27,9 @@ describe("/shared/[token] request paths", () => {
     expect(code()).not.toMatch(/\$\{API\.SHARED\}\/\$\{token\}/);
   });
 
-  it("encodes the token for the share and its screenshot", () => {
-    const uses =
-      code().match(/\$\{API\.SHARED\}\/\$\{encodeURIComponent\(token\)\}/g) ??
-      [];
-    expect(uses.length).toBe(2);
+  it("builds the share and its screenshot path from the encoding entries", () => {
+    expect(code().match(/API\.SHARED_ITEM\(token\)/g)?.length).toBe(1);
+    expect(code().match(/API\.SHARED_SCREENSHOT\(token\)/g)?.length).toBe(1);
+    expect(code()).not.toMatch(/\$\{API\.SHARED\}/);
   });
 });

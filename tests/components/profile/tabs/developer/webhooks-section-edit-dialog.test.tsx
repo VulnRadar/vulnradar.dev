@@ -478,7 +478,7 @@ describe("the wiring in the Developer tab", () => {
 
   it("PATCHes the webhook with the name, the URL and type auto, and no teamId", () => {
     const save = body(SHELL, "async function handleSaveWebhookEdit", 900);
-    expect(save).toContain("`${API.WEBHOOKS}/${id}`");
+    expect(save).toContain("API.WEBHOOK(id)");
     expect(save).toContain('method: "PATCH"');
     expect(save).toContain('name: draft.name || "Default"');
     expect(save).toContain("url: draft.url");

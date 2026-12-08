@@ -37,7 +37,7 @@ function body(source: string, declaration: string, length = 1400): string {
 describe("team assignment is reachable from the UI, not only from curl", () => {
   it("sends teamId to PATCH /webhooks/[id]", () => {
     const handler = body(SHELL, "async function handleAssignWebhookTeam");
-    expect(handler).toContain("`${API.WEBHOOKS}/${id}`");
+    expect(handler).toContain("API.WEBHOOK(id)");
     expect(handler).toContain('method: "PATCH"');
     expect(handler).toContain("JSON.stringify({ teamId })");
   });
@@ -53,7 +53,7 @@ describe("team assignment is reachable from the UI, not only from curl", () => {
 
   it("sends teamId to PATCH /domains/[id]", () => {
     const handler = body(DOMAINS, "async function handleAssignTeam");
-    expect(handler).toContain("`${API.DOMAINS}/${domain.id}`");
+    expect(handler).toContain("API.DOMAIN(domain.id)");
     expect(handler).toContain('method: "PATCH"');
     expect(handler).toContain("JSON.stringify({ teamId })");
   });

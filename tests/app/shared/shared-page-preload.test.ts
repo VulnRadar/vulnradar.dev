@@ -19,7 +19,7 @@ describe("/shared/[token] preload", () => {
   });
 
   it("preloads exactly the URL the page fetches", () => {
-    const url = "`${API.SHARED}/${encodeURIComponent(token)}`";
+    const url = "API.SHARED_ITEM(token)";
     expect(layout).toContain(`preload(${url}`);
     expect(page).toContain(`fetch(${url})`);
     expect(layout).toContain('as: "fetch"');

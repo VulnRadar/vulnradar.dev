@@ -98,12 +98,11 @@ describe("ERROR_MESSAGES.REQUIRED_FIELD", () => {
 describe("API.SCAN_DISCOVER_PROGRESS", () => {
   it("builds the progress path under the same version prefix as its siblings", () => {
     expect(API.SCAN_DISCOVER_PROGRESS("abc123")).toBe(
-      "/api/v3/scan/discover/progress/abc123",
+      "/api/v4/scan/discover/progress/abc123",
     );
     // The point of building routes from one map is that they cannot drift
-    // apart: the poll shares its prefix with the request it polls. Both sit
-    // on the v3 alias, not on the advertised API_CURRENT_VERSION, until the
-    // dashboard reads v4 shapes.
+    // apart: the poll shares its prefix with the request it polls, and both
+    // sit on the advertised API_CURRENT_VERSION.
     expect(API_CURRENT_VERSION).toBe("v4");
     expect(API.SCAN_DISCOVER_PROGRESS("abc123")).toContain(API.SCAN_DISCOVER);
   });
@@ -112,7 +111,7 @@ describe("API.SCAN_DISCOVER_PROGRESS", () => {
     // The map encodes, so callers pass the raw id and never encode it
     // themselves (tests/repo/history-paths-encoded.test.ts).
     expect(API.SCAN_DISCOVER_PROGRESS("a/b")).toBe(
-      "/api/v3/scan/discover/progress/a%2Fb",
+      "/api/v4/scan/discover/progress/a%2Fb",
     );
   });
 });

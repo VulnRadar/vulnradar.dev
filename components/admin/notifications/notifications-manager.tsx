@@ -391,7 +391,7 @@ export function NotificationsManager() {
         priority: parseInt(formData.priority) || 0,
       };
       const url = editingNotification
-        ? `${API.ADMIN}/notifications/${editingNotification.id}`
+        ? API.ADMIN_NOTIFICATION(editingNotification.id)
         : `${API.ADMIN}/notifications`;
       let res: Response;
       try {
@@ -433,10 +433,9 @@ export function NotificationsManager() {
     if (!pendingDelete) return;
     setDeleting(true);
     try {
-      const res = await fetch(
-        `${API.ADMIN}/notifications/${pendingDelete.id}`,
-        { method: "DELETE" },
-      );
+      const res = await fetch(API.ADMIN_NOTIFICATION(pendingDelete.id), {
+        method: "DELETE",
+      });
       if (!res.ok) throw new Error("Failed to delete");
       await fetchNotifications();
       setPendingDelete(null);
@@ -452,7 +451,7 @@ export function NotificationsManager() {
 
   const handleToggleActive = async (notif: AdminNotification) => {
     try {
-      const res = await fetch(`${API.ADMIN}/notifications/${notif.id}`, {
+      const res = await fetch(API.ADMIN_NOTIFICATION(notif.id), {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ...notif, is_active: !notif.is_active }),

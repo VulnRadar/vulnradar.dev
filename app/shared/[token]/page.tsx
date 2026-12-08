@@ -95,7 +95,7 @@ export default function SharedScanPage() {
   useEffect(() => {
     async function load() {
       try {
-        const res = await fetch(`${API.SHARED}/${encodeURIComponent(token)}`);
+        const res = await fetch(API.SHARED_ITEM(token));
         if (res.status === 400 || res.status === 404 || res.status === 410) {
           setFailure("gone");
           return;
@@ -319,9 +319,7 @@ export default function SharedScanPage() {
                   onSelectIssue={setSelectedIssue}
                   crawlInfo={crawlInfo}
                   screenshotSrc={
-                    result.screenshot
-                      ? `${API.SHARED}/${encodeURIComponent(token)}/screenshot`
-                      : undefined
+                    result.screenshot ? API.SHARED_SCREENSHOT(token) : undefined
                   }
                   subdomain={
                     <SubdomainDiscovery

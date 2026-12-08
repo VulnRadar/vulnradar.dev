@@ -1008,7 +1008,7 @@ function AdminContent() {
     setTeamMembersLoading(true);
     setTeamMembersError(null);
     try {
-      const res = await fetch(`${API.ADMIN}/teams/${teamId}`);
+      const res = await fetch(API.ADMIN_TEAM(teamId));
       const data: AdminTeamDetailResponse | null = await res
         .json()
         .catch(() => null);

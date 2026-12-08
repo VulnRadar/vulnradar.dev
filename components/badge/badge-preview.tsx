@@ -283,7 +283,7 @@ export function BadgePreview({
   const { copied: copiedField, copy } = useCopyFeedback();
 
   const origin = typeof window !== "undefined" ? window.location.origin : "";
-  const badgeUrl = token ? `${origin}${API.BADGE}/${token}` : "";
+  const badgeUrl = token ? `${origin}${API.BADGE_IMAGE(token)}` : "";
   const shareUrl = token ? `${origin}/shared/${token}` : "";
   const htmlSnippet = token
     ? `<a href="${shareUrl}" target="_blank" rel="noopener noreferrer" style="display: inline-block;"><img src="${badgeUrl}" alt="Secured by ${APP_NAME}" style="border: 0;"/></a>`

@@ -23,7 +23,7 @@ const TYPES = read("components/profile/tabs/developer/types.ts");
 
 describe("every webhook endpoint is reachable from the UI", () => {
   it("rotates the signing secret", () => {
-    expect(SHELL).toContain("/rotate-secret");
+    expect(SHELL).toContain("API.WEBHOOK_ROTATE_SECRET(");
     expect(SHELL).toContain('method: "POST"');
     expect(SECTION).toMatch(/aria-label=\{`Rotate the signing secret for/);
   });
@@ -48,7 +48,7 @@ describe("every webhook endpoint is reachable from the UI", () => {
   });
 
   it("lists recent deliveries", () => {
-    expect(SHELL).toContain("/deliveries");
+    expect(SHELL).toContain("API.WEBHOOK_DELIVERIES(");
     expect(SECTION).toMatch(/recent deliveries for/);
     expect(SECTION).toContain("aria-expanded={showingDeliveries}");
   });

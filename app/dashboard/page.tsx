@@ -925,7 +925,7 @@ function DashboardContent() {
           // segment still has exactly one definition. The API map lost its
           // SCAN_BULK entry while the endpoint had no caller; it should get
           // one back now that it has.
-          const res = await fetch(`${API.SCAN}/bulk`, {
+          const res = await fetch(API.SCAN_BULK, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({

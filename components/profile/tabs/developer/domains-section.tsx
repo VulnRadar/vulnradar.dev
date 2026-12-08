@@ -213,7 +213,7 @@ export function DomainsSection({ setError, setSuccess }: DomainsSectionProps) {
     setVerifyingId(domain.id);
     clearBanners();
     try {
-      const res = await fetch(`${API.DOMAINS}/${domain.id}/verify`, {
+      const res = await fetch(API.DOMAIN_VERIFY(domain.id), {
         method: "POST",
       });
       const data = await res.json();
@@ -261,7 +261,7 @@ export function DomainsSection({ setError, setSuccess }: DomainsSectionProps) {
     clearBanners();
     setAssigningTeamId(domain.id);
     try {
-      const res = await fetch(`${API.DOMAINS}/${domain.id}`, {
+      const res = await fetch(API.DOMAIN(domain.id), {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ teamId }),
@@ -299,7 +299,7 @@ export function DomainsSection({ setError, setSuccess }: DomainsSectionProps) {
     clearBanners();
     let res: Response;
     try {
-      res = await fetch(`${API.DOMAINS}/${domain.id}`, {
+      res = await fetch(API.DOMAIN(domain.id), {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ teamId: null }),

@@ -130,7 +130,7 @@ export const STAFF_ROLES = {
   // super-admin: automatically assigned to the first user ever created
   // (see lib/auth/auth.ts::createUser and the 5.5.0-to-5.6.0 migration).
   // Sits above ADMIN in the hierarchy and is un-assignable through the
-  // admin panel, see app/api/v3/admin/route.ts's set_role handler.
+  // admin panel, see app/api/internal/admin/route.ts's set_role handler.
   SUPER_ADMIN: "super_admin",
 } as const;
 
@@ -213,16 +213,12 @@ export const ROLE_BADGE_STYLES: Record<string, string> = {
 //   pub()      a public operation at the advertised version, /api/v4 once
 //              v4 is live;
 //   int()      the web app's own routes under /api/internal, no contract;
-//   legacyV3() a public operation the dashboard still calls through its v3
-//              alias, until it adopts the v4 contract;
 //   FROZEN     URLs held outside this repository, which never move.
 
 export const API_VERSION = CONFIG_API_VERSION;
 
 const pub = (path: string) => `/api/${API_VERSION}${path}`;
 const int = (path: string) => `${CONFIG_API_INTERNAL_PREFIX}${path}`;
-// shortcut: the dashboard reads v3 response shapes from these until it is moved onto pub() family by family; delete this helper when the last entry moves.
-const legacyV3 = (path: string) => `/api/v3${path}`;
 
 // An id, a token or a hostname in a request path often comes from a URL the
 // visitor followed (/history?scan=, /host/[hostname], /staff-invite/[token]),
@@ -297,8 +293,8 @@ export const API = {
     TRUSTED_DEVICE_REVOKE: (id: number | string) =>
       int(`/auth/trusted-devices/${segment(id)}`),
   },
-  SCAN: legacyV3("/scan"),
-  SCAN_STATUS: (id: string | number) => legacyV3(`/scan/status/${segment(id)}`),
+  SCAN: pub("/scan"),
+  SCAN_STATUS: (id: string | number) => pub(`/scan/status/${segment(id)}`),
   /** Opt-in page screenshot bytes for one scan (owner/team/public gate). */
   SCAN_SCREENSHOT: (id: string | number) =>
     int(`/scan/screenshot/${segment(id)}`),
@@ -314,18 +310,20 @@ export const API = {
   SCAN_REFRESH_SCREENSHOT: (id: string | number) =>
     int(`/history/${segment(id)}/screenshot`),
   SCAN_TAGS: int("/scan/tags"),
-  SCAN_DISCOVER: legacyV3("/scan/discover"),
+  SCAN_DISCOVER: pub("/scan/discover"),
   SCAN_DISCOVER_PROGRESS: (requestId: string) =>
-    legacyV3(`/scan/discover/progress/${segment(requestId)}`),
-  SCAN_CRAWL: legacyV3("/scan/crawl"),
+    pub(`/scan/discover/progress/${segment(requestId)}`),
+  SCAN_CRAWL: pub("/scan/crawl"),
   /** Parse an uploaded API spec (OpenAPI/Swagger/Postman) into scan targets. */
   SCAN_IMPORT_SPEC: int("/scan/import-spec"),
-  SCAN_CRAWL_DISCOVER: legacyV3("/scan/crawl/discover"),
-  SCAN_AUTHENTICATED: legacyV3("/scan/authenticated"),
-  DEMO_SCAN: legacyV3("/demo-scan"),
-  HISTORY: legacyV3("/history"),
+  SCAN_CRAWL_DISCOVER: pub("/scan/crawl/discover"),
+  SCAN_AUTHENTICATED: pub("/scan/authenticated"),
+  /** Submit up to the plan's bulk limit of targets in one request (POST). */
+  SCAN_BULK: pub("/scan/bulk"),
+  DEMO_SCAN: pub("/demo-scan"),
+  HISTORY: pub("/history"),
   /** One scan in the caller's history, by public_id or legacy numeric id. */
-  HISTORY_ITEM: (id: string | number) => legacyV3(`/history/${segment(id)}`),
+  HISTORY_ITEM: (id: string | number) => pub(`/history/${segment(id)}`),
   // The per-scan sub-routes are entries of their own, never text appended to
   // HISTORY_ITEM: they do not share its prefix once the API moves.
   /** Create or re-time (POST) or revoke (DELETE) one scan's share link. */
@@ -336,7 +334,7 @@ export const API = {
     int(`/history/${segment(id)}/share/publicly-listed`),
   /** Generate one scan's AI summary (POST; ?regenerate=true replaces it). */
   HISTORY_SUMMARY: (id: string | number) =>
-    legacyV3(`/history/${segment(id)}/summary`),
+    pub(`/history/${segment(id)}/summary`),
   /** Delete one scan from the caller's history (DELETE). */
   HISTORY_DELETE: (id: string | number) =>
     int(`/history/${segment(id)}/delete`),
@@ -346,21 +344,37 @@ export const API = {
   HISTORY_RESOLVE: int("/history/resolve"),
   /** Server-generated report for one scan. */
   HISTORY_REPORT: (id: number | string, format: HistoryReportFormat) =>
-    legacyV3(
-      `/history/${segment(id)}/report?format=${encodeURIComponent(format)}`,
-    ),
+    pub(`/history/${segment(id)}/report?format=${encodeURIComponent(format)}`),
   /** Every distinct host the caller has scanned, grouped from their own
    *  scan_history, most-recently-scanned first (app/assets/page.tsx). */
   ASSETS: int("/assets"),
   DASHBOARD: int("/dashboard"),
   SHARES: int("/shares"),
   SHARED: int("/shared"),
+  /** A shared report by its token, public and unauthenticated (GET). */
+  SHARED_ITEM: (token: string) => int(`/shared/${segment(token)}`),
+  /** The opt-in page screenshot of a shared report (GET). */
+  SHARED_SCREENSHOT: (token: string) =>
+    int(`/shared/${segment(token)}/screenshot`),
   /** Public, unauthenticated: paginated directory of publicly-listed shares (app/public-scans/page.tsx). */
   PUBLIC_SCANS: int("/public-scans"),
   KEYS: int("/keys"),
+  /** Revoke one API key (POST). */
+  KEY_REVOKE: (id: number | string) => int(`/keys/${segment(id)}/revoke`),
+  /** Replace one API key with a fresh secret (POST). */
+  KEY_ROTATE: (id: number | string) => int(`/keys/${segment(id)}/rotate`),
   WEBHOOKS: int("/webhooks"),
+  /** One webhook: edit (PATCH) or delete (DELETE). */
+  WEBHOOK: (id: number | string) => int(`/webhooks/${segment(id)}`),
+  WEBHOOK_ROTATE_SECRET: (id: number | string) =>
+    int(`/webhooks/${segment(id)}/rotate-secret`),
+  WEBHOOK_DELIVERIES: (id: number | string) =>
+    int(`/webhooks/${segment(id)}/deliveries`),
   SCHEDULES: int("/schedules"),
   DOMAINS: int("/domains"),
+  /** One domain: change its team sharing (PATCH) or remove it (DELETE). */
+  DOMAIN: (id: number | string) => int(`/domains/${segment(id)}`),
+  DOMAIN_VERIFY: (id: number | string) => int(`/domains/${segment(id)}/verify`),
   /** Publicly reachable scans of a verified domain, from any account, and the
    *  owner's controls over them. See lib/domains/owner-control.ts. */
   DOMAIN_SCANS: (id: number | string) => int(`/domains/${segment(id)}/scans`),
@@ -389,6 +403,9 @@ export const API = {
   /** Owner-only sharing of a ticket with specific teammates: GET/POST/DELETE. */
   SUPPORT_TICKET_SHARES: (id: number | string) =>
     int(`/support-tickets/${segment(id)}/shares`),
+  /** Translate one ticket message into the reader's language (POST). */
+  SUPPORT_TICKET_TRANSLATE: (id: number | string) =>
+    int(`/support-tickets/${segment(id)}/translate`),
   /** Staff inbox listing every user's ticket (MANAGE_SUPPORT_TICKETS). */
   ADMIN_SUPPORT_TICKETS: int("/admin/support-tickets"),
   /** Scanner queue counts (GET, VIEW_SYSTEM_STATS; ?failures=1 adds the
@@ -407,10 +424,17 @@ export const API = {
    *  one (audited as demote_ai_tag). */
   ADMIN_PROMOTED_TAGS: int("/admin/engine-feedback/promoted-tags"),
   ADMIN: int("/admin"),
+  /** One team as staff see it (GET). */
+  ADMIN_TEAM: (id: number | string) => int(`/admin/teams/${segment(id)}`),
+  /** One site notification: edit (PUT or PATCH) or delete (DELETE). */
+  ADMIN_NOTIFICATION: (id: number | string) =>
+    int(`/admin/notifications/${segment(id)}`),
   /** The embed base: badge URLs are pasted into READMEs and sites we cannot
    *  edit, so it is FROZEN. BADGE_SCANS and BADGE_SITE are session routes and
    *  follow API_VERSION. */
   BADGE: FROZEN.BADGE,
+  /** The embeddable image of one badge token. */
+  BADGE_IMAGE: (token: string) => `${FROZEN.BADGE}/${segment(token)}`,
   BADGE_SCANS: int("/badge/scans"),
   /** Create/fetch (POST) or revoke (DELETE) the stable, auto-updating
    *  badge token for one of the caller's own scans' URL. */
@@ -442,15 +466,17 @@ export const API = {
   SCAN_GITHUB_HISTORY: int("/scan/github/history"),
   /** File a scan's findings as a GitHub issue (VulnRadar GitHub Scanner). */
   SCAN_GITHUB_ISSUE: int("/scan/github-issue"),
-  SCAN_VERIFY: legacyV3("/scan/verify"),
+  SCAN_VERIFY: pub("/scan/verify"),
+  /** Verify several findings in one request (POST). */
+  SCAN_VERIFY_BATCH: pub("/scan/verify-batch"),
   /** Mark a single finding false_positive / confirmed / not_applicable
-   *  (app/api/v3/scan/feedback/route.ts). GET reads back the caller's own
+   *  (app/api/internal/scan/feedback/route.ts). GET reads back the caller's own
    *  verdicts; POST upserts one. */
   SCAN_FEEDBACK: int("/scan/feedback"),
   /** The owner's per-finding remediation status (Open / In progress / Fixed
    *  / Accepted risk / Won't fix) with an optional note + free-text
    *  assignee, keyed on the stable finding_id so it persists across rescans
-   *  (app/api/v3/scan/remediation/route.ts). GET reads the caller's own
+   *  (app/api/internal/scan/remediation/route.ts). GET reads the caller's own
    *  statuses for a target/finding; POST upserts one (status 'open' clears
    *  it); DELETE clears one. Distinct from SCAN_FEEDBACK's accuracy verdict. */
   SCAN_REMEDIATION: int("/scan/remediation"),
@@ -459,7 +485,7 @@ export const API = {
   SCAN_REMEDIATION_BULK: int("/scan/remediation/bulk"),
   /** Public, unauthenticated: the whole check catalogue (id, type, title,
    *  category, severity, description) plus per-category counts. */
-  FINDING_TYPES: legacyV3("/finding-types"),
+  FINDING_TYPES: pub("/finding-types"),
   /** Streamed assistant reply (POST { messages, sessionId, contexts?,
    *  scanId? }), visible text only. */
   AI_CHAT: int("/ai/chat"),
@@ -965,7 +991,7 @@ export const MAX_AVATAR_UPLOAD_BYTES = CONFIG_MAX_AVATAR_UPLOAD_BYTES;
 export const DEMO_SCAN_LIMIT = CONFIG_DEMO_SCAN_LIMIT;
 
 // AUTHENTICATED SCANNING (fully ephemeral: see lib/scanner/auth/types.ts and
-// app/api/v3/scan/authenticated/route.ts). The client form reads the same
+// app/api/v4/scan/authenticated/route.ts). The client form reads the same
 // caps the server enforces so it can validate before submitting.
 
 export const SCAN_AUTH = {
@@ -1093,7 +1119,7 @@ export const SEVERITY_PRIORITY: Record<SeverityName, number> = {
 //
 // Client-side too: the members list, the invite form and the scan actions
 // menu all gate controls on hasTeamPermission, and they must agree with the
-// server checks in app/api/v3/teams/**, which is why there is one table.
+// server checks in app/api/internal/teams/**, which is why there is one table.
 //
 // MANAGER and OPERATOR are the two other real combinations of the 4
 // underlying capabilities (manage_team/manage_members/manage_scans, all on
@@ -1136,7 +1162,7 @@ export const TEAM_ROLE_PERMISSIONS = {
 // TEAM_ROLES.MANAGER -> "as an manager" string-concat would read wrong,
 // since the right article depends on the role name's own first sound.
 // Excludes OWNER: never assigned through an invite (see
-// app/api/v3/teams/members/route.ts's INVITABLE_TEAM_ROLES), so no
+// app/api/internal/teams/members/route.ts's INVITABLE_TEAM_ROLES), so no
 // invite-notification copy ever needs to say "as the owner".
 export const TEAM_ROLE_INVITE_LABELS: Record<string, string> = {
   [TEAM_ROLES.ADMIN]: "an admin",
@@ -1148,7 +1174,7 @@ export const TEAM_ROLE_INVITE_LABELS: Record<string, string> = {
 
 /**
  * Whether a team role grants a given team permission. Pure and client-safe
- * (no DB import) so both server routes (app/api/v3/teams/route.ts,
+ * (no DB import) so both server routes (app/api/internal/teams/route.ts,
  * teams/members/route.ts, lib/auth/team-resource-access.ts) and client
  * components (components/teams/team-members-list.tsx) can share one
  * implementation instead of drifting copies.

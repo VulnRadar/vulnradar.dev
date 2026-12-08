@@ -218,9 +218,7 @@ describe("the developer tab's handleSaveWebhookEdit", () => {
   async function mount(save: () => Response | Promise<Response>) {
     const setSuccess = vi.fn();
     route((url, init) =>
-      init?.method === "PATCH" && url === `${API.WEBHOOKS}/7`
-        ? save()
-        : json({}),
+      init?.method === "PATCH" && url === API.WEBHOOK(7) ? save() : json({}),
     );
     window.history.replaceState(null, "", "/profile?dtab=webhooks");
     const props = {
@@ -261,7 +259,7 @@ describe("the developer tab's handleSaveWebhookEdit", () => {
       saveEdit({ name: "Renamed", url: "https://hooks.example/b" }),
     ).resolves.toBeNull();
 
-    const [patch] = calls("PATCH", `${API.WEBHOOKS}/7`);
+    const [patch] = calls("PATCH", API.WEBHOOK(7));
     expect((patch[1] as RequestInit).headers).toEqual({
       "Content-Type": "application/json",
     });
@@ -276,9 +274,7 @@ describe("the developer tab's handleSaveWebhookEdit", () => {
   it("sends Default for a blank name", async () => {
     await mount(() => json({}));
     await saveEdit({ name: "", url: HOOK.url });
-    expect(sentBody(calls("PATCH", `${API.WEBHOOKS}/7`)[0]).name).toBe(
-      "Default",
-    );
+    expect(sentBody(calls("PATCH", API.WEBHOOK(7))[0]).name).toBe("Default");
   });
 
   it("returns the server's refusal for the dialog to show", async () => {
