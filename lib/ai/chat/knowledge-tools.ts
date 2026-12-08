@@ -37,7 +37,6 @@ import {
 export const KNOWLEDGE_SOURCES = [
   "features",
   "docs",
-  "checks",
   "changelog",
   "legal",
 ] as const;

@@ -100,22 +100,16 @@ export const READ_PART_CHARS = 6_000;
  */
 const RELEASE_INTENT =
   /\b(?:releases?|released|versions?|changelog|changed?|new|latest|added|when|v?\d+\.\d+(?:\.\d+)?)\b/i;
-const CHECK_INTENT = /\b(?:checks?|findings?|severity)\b|\b[a-z]+-[a-z]+\b/i;
 
 function sourcePrior(cmd: string, query: string): number {
   if (cmd === "changelog") return RELEASE_INTENT.test(query) ? 1 : 0.35;
-  if (cmd === "checks") return CHECK_INTENT.test(query) ? 1 : 0.5;
   if (cmd === "features") return 1.15;
   return 1;
 }
 
 /** Sources whose file is one big page: what a question is about there is a
  *  section of it, so a page is a heading and the one below it. */
-const TWO_LEVEL_PAGES: ReadonlySet<string> = new Set([
-  "features",
-  "legal",
-  "checks",
-]);
+const TWO_LEVEL_PAGES: ReadonlySet<string> = new Set(["features", "legal"]);
 
 const PART_SUFFIX = / \(part \d+ of \d+\)$/;
 
@@ -202,7 +196,7 @@ export interface RetrieveOptions {
   maxChars?: number;
   maxSections?: number;
   /** Only sections from these files, by their slash-command name (features,
-   *  docs, checks, changelog, legal). Omitted or empty means every file. */
+   *  docs, changelog, legal). Omitted or empty means every file. */
   sources?: readonly string[];
   /** A section must match at least this many distinct query terms (capped at
    *  the number the query has). One common word such as "fix" otherwise
@@ -284,9 +278,9 @@ export function retrieveKnowledge(
         score >= MIN_SCORE && (matched.get(idx) ?? 0) >= minMatched,
     )
     // Tie-break on the section's own order, which is SOURCES order in the
-    // index builder: features before docs before checks before changelog
-    // before legal. Two equally-scoring sections then resolve the same way on
-    // every request rather than by Map iteration accident.
+    // index builder: features before docs before changelog before legal.
+    // Two equally-scoring sections then resolve the same way on every
+    // request rather than by Map iteration accident.
     .sort((a, b) => b[1] - a[1] || a[0] - b[0]);
 
   const grouped = options.groupByPage === true;
