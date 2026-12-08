@@ -63,10 +63,21 @@ describe("auditActorName", () => {
   it("names each kind of row with no staff member", () => {
     expect(auditActorName(rows.system)).toBe("System");
     expect(auditActorName(rows.integration)).toBe("Stripe");
-    expect(auditActorName(rows.deleted)).toBe(
-      "Deleted account a***@example.com",
-    );
+    expect(auditActorName(rows.deleted)).toBe("Former staff member");
     expect(auditActorName(rows.unknown)).toBe("Unknown");
+  });
+
+  it("shows a deleted staff member's label as written, with no prefix", () => {
+    expect(
+      auditActorName({
+        ...base,
+        actor_kind: "staff",
+        actor_label: "Former staff member",
+      }),
+    ).toBe("Former staff member");
+    expect(
+      auditActorName({ ...base, actor_kind: "staff", actor_label: null }),
+    ).toBe("Unknown");
   });
 
   it("prefers the name, then the email's local part", () => {
@@ -99,7 +110,8 @@ describe("rows with no staff member", () => {
     );
     expect(html).toContain("System");
     expect(html).toContain("Stripe");
-    expect(html).toContain("Deleted account a***@example.com");
+    expect(html).toContain("Former staff member");
+    expect(html).not.toContain("a***@example.com");
     expect(html).toContain("Unknown");
     expect(html).not.toMatch(/>null<|undefined/);
   });

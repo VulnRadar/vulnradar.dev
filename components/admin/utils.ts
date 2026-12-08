@@ -109,12 +109,14 @@ export function parseChangeDiff(details: string | null): ChangeDiff | null {
   return null;
 }
 
+const FORMER_STAFF_LABEL = "Former staff member";
+
 /**
  * Who an audit row says acted, in words, for any row the table can hold.
  *
  * A row has no staff member when the system wrote it, when an outside service
  * did, or when the staff account was deleted afterwards (the row keeps a
- * masked snapshot of the email in actor_label). Reading admin_email straight
+ * label "Former staff member" in actor_label). Reading admin_email straight
  * off a row threw in render for all three and took the whole panel to the
  * error boundary, so every place that names the actor goes through here.
  */
@@ -128,7 +130,12 @@ export function auditActorName(
   if (log.admin_name) return log.admin_name;
   if (log.admin_email) return log.admin_email.split("@")[0];
   if (log.actor_kind === "integration") return log.actor_label || "Integration";
-  if (log.actor_label) return `Deleted account ${log.actor_label}`;
+  // Owner decision D4: a deleted staff member is "Former staff member", never
+  // an address, so a label that looks like one (an older masked snapshot) is
+  // not shown.
+  if (log.actor_label) {
+    return log.actor_label.includes("@") ? FORMER_STAFF_LABEL : log.actor_label;
+  }
   return "Unknown";
 }
 

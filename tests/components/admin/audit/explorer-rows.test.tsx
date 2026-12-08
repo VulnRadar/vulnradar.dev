@@ -239,7 +239,8 @@ describe("the log around the rows", () => {
     const html = renderToStaticMarkup(<AuditLog {...logProps()} />);
     expect(textOf(html)).not.toMatch(BANNED);
     expect(html).toContain("Staff actions, account security and system events");
-    expect(html).toContain("Deleted account s***@example.com");
+    expect(html).toContain("Former staff member");
+    expect(html).not.toContain("s***@example.com");
   });
 
   it("shows a failed load as an alert with a retry, never as an empty log", () => {

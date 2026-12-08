@@ -43,7 +43,7 @@ export function ActorGlyph({
 /**
  * Who a row says acted: an avatar and a name for a person, a glyph and a
  * label for everyone else. The one place every fallback lives ("System", an
- * integration's name, "Deleted account a***@example.com", "Unknown"), so no
+ * integration's name, "Former staff member", "Unknown"), so no
  * caller dereferences admin_email and no row can throw in render.
  */
 export function ActorCell({

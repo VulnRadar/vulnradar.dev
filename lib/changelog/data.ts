@@ -5315,7 +5315,7 @@ const CHANGELOG: Release[] = [
       {
         icon: Activity,
         label: "Audit Log Shows System and Integration Events",
-        desc: "Audit rows no longer assume a staff member did everything. System, integration and user events get their own glyph, an area tag and a severity rail, and a row whose staff account was deleted names the account instead of breaking the page.",
+        desc: "Audit rows no longer assume a staff member did everything. System, integration and user events get their own glyph, an area tag and a severity rail, and a row whose staff account was deleted shows as Former staff member, with no address, instead of breaking the page.",
         category: "admin",
       },
       {
