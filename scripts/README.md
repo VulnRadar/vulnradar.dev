@@ -254,7 +254,7 @@ Two special cases:
 - **Locked out by 2FA** is not a corruption case and `db:repair-2fa` will
   report nothing to do. The escape is a direct `UPDATE` on the account: see
   "Locked out of your own instance" in the
-  [self-hosting docs](https://vulnradar.dev/docs/self-hosting#troubleshooting).
+  [self-hosting docs](https://vulnradar.dev/docs/self-hosting#locked-out).
 
 ## Rotating the encryption key
 
@@ -283,7 +283,7 @@ still holds the value it read, so the app can stay up and an edit saved while
 it runs wins. Stopping it half way is safe: run it again and it carries on, and
 a run with nothing left to move changes nothing. A value neither key opens is
 left as it is and counted; `db:diagnose` reports it, and the full runbook is in
-the [self-hosting docs](https://vulnradar.dev/docs/self-hosting#key-rotation).
+the [self-hosting docs](https://vulnradar.dev/docs/self-hosting/upgrades#key-rotation).
 
 ## One-off scripts (removed)
 
