@@ -287,7 +287,7 @@ function ClosedSection({ ports }: { ports: ClosedPort[] }) {
         // file already uses px-4 py-3. py-1.5 plus an after: hit area widens
         // the target without moving the text, the same trick
         // components/scanner/inline-auth-form.tsx uses for its icon button.
-        className="relative flex items-center gap-1 py-1.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground transition-colors after:absolute after:-inset-x-2 after:-inset-y-1 after:content-[''] hover:text-foreground"
+        className="relative flex items-center gap-1 py-1.5 text-[11px] font-medium uppercase tracking-wider text-muted-foreground transition-colors after:absolute after:-inset-x-2 after:-inset-y-1 after:content-[''] hover:text-foreground"
       >
         {show ? (
           <ChevronDown className="h-3 w-3" />
@@ -309,7 +309,7 @@ function ClosedSection({ ports }: { ports: ClosedPort[] }) {
               <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-muted-foreground">
                 {p.service}
               </span>
-              <span className="shrink-0 font-mono text-[10px] text-muted-foreground">
+              <span className="shrink-0 font-mono text-[11px] text-muted-foreground">
                 closed
               </span>
             </div>

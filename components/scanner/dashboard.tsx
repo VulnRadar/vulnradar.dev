@@ -122,7 +122,7 @@ function TrendBadge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[10px] font-medium tabular-nums",
+        "inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[11px] font-medium tabular-nums",
         isUp ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground",
       )}
     >
@@ -459,7 +459,7 @@ export function Dashboard() {
             {recentScans.length > 0 && (
               <a
                 href={ROUTES.HISTORY}
-                className="inline-flex items-center gap-1 rounded-sm text-xs font-medium text-primary transition-colors hover:text-primary/80 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                className="inline-flex min-h-6 items-center gap-1 rounded-sm text-xs font-medium text-primary transition-colors hover:text-primary/80 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
               >
                 {t("allHistory")}
                 <ArrowUpRight aria-hidden className="h-3 w-3" />

@@ -182,7 +182,7 @@ export function StatStrip({
                   buys nothing. At grid-cols-2 on a 320px screen the text
                   column is ~67px against "CAME BACK CLEAN" at ~93px, so
                   /history clipped it on the narrowest phones. */}
-              <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+              <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
                 {item.label}
               </span>
             </div>

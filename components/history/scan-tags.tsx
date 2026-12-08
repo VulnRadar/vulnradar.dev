@@ -152,7 +152,7 @@ export function ScanTags({
         t.source === "auto" ? (
           <span
             key={`auto-${t.tag}`}
-            className="inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded-md bg-muted text-foreground/80 border border-border/60"
+            className="inline-flex items-center gap-1 text-[11px] px-1.5 py-0.5 rounded-md bg-muted text-foreground/80 border border-border/60"
           >
             <Sparkles className="h-2.5 w-2.5 text-primary" aria-hidden />
             {/* The sparkle is the only sighted cue that a tag is automatic. */}
@@ -181,7 +181,7 @@ export function ScanTags({
         ) : (
           <span
             key={`user-${t.tag}`}
-            className="inline-flex items-center gap-0.5 text-[10px] px-1.5 py-0.5 rounded-md bg-primary/10 text-primary border border-primary/20"
+            className="inline-flex items-center gap-0.5 text-[11px] px-1.5 py-0.5 rounded-md bg-primary/10 text-primary border border-primary/20"
           >
             <Tag className="h-2.5 w-2.5" aria-hidden />
             {t.tag}
@@ -221,7 +221,7 @@ export function ScanTags({
             // a11y (target size): min-h-6 lifts the 18px-tall chip the
             // comment below already measured up to the 24px floor without
             // changing the type size or the dashed-chip look.
-            "relative z-10 inline-flex min-h-6 items-center gap-0.5 text-[10px] px-1.5 py-0.5 rounded-md border border-dashed border-border text-muted-foreground hover:border-primary/50 hover:text-primary transition-colors",
+            "relative z-10 inline-flex min-h-6 items-center gap-0.5 text-[11px] px-1.5 py-0.5 rounded-md border border-dashed border-border text-muted-foreground hover:border-primary/50 hover:text-primary transition-colors",
             // opacity-0 hides the button but leaves it clickable, and a
             // phone never hovers, so an invisible ~24x18px target sat
             // directly under every history row's URL and ate the tap that
@@ -245,7 +245,7 @@ export function ScanTags({
       )}
 
       {removeError && (
-        <span role="alert" className="text-[10px] text-destructive">
+        <span role="alert" className="text-[11px] text-destructive">
           {removeError}
         </span>
       )}

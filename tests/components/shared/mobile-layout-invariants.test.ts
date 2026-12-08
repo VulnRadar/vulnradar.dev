@@ -341,7 +341,7 @@ describe("the md stat strip steps down on a phone at every cell count", () => {
     // Our own uppercase label, not user data: it is known and short, so
     // clipping it to "CAME BACK CLEA..." destroys meaning and buys nothing.
     const caption = src.match(
-      /<span className="[^"]*text-\[10px\][^"]*">/,
+      /<span className="[^"]*text-\[11px\][^"]*">/,
     )?.[0];
     expect(caption, "caption span not found").toBeTruthy();
     expect(

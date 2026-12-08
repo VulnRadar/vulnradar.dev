@@ -148,7 +148,7 @@ function SourceRow({ source }: { source: ThreatIntelSource }) {
               {source.categories.map((c) => (
                 <span
                   key={c}
-                  className="rounded-md border border-[hsl(var(--severity-high))]/30 bg-[hsl(var(--severity-high))]/10 px-1.5 py-0.5 font-mono text-[10px] text-[hsl(var(--severity-high))]"
+                  className="rounded-md border border-[hsl(var(--severity-high))]/30 bg-[hsl(var(--severity-high))]/10 px-1.5 py-0.5 font-mono text-[11px] text-[hsl(var(--severity-high))]"
                 >
                   {c}
                 </span>

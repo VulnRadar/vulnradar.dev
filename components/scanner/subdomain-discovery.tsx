@@ -202,7 +202,7 @@ export function DiscoverCard({
                     aria-label="Subdomain discovery progress"
                     className="h-2"
                   />
-                  <p className="mt-1.5 font-mono text-[10px] tabular-nums text-muted-foreground">
+                  <p className="mt-1.5 font-mono text-[11px] tabular-nums text-muted-foreground">
                     {progress}% complete
                   </p>
                 </div>
@@ -553,7 +553,7 @@ export function SubdomainDiscovery({
             {/* Source breakdown */}
             {effectiveResult.sources && (
               <div className="flex flex-wrap items-center gap-2 px-4 py-2 border-b border-border">
-                <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">
+                <span className="text-[11px] uppercase tracking-wider text-muted-foreground font-medium">
                   Sources:
                 </span>
                 {Object.entries(effectiveResult.sources).map(
@@ -561,7 +561,7 @@ export function SubdomainDiscovery({
                     <span
                       key={source}
                       className={cn(
-                        "inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-medium border",
+                        "inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[11px] font-medium border",
                         SOURCE_BADGE,
                       )}
                     >
@@ -576,7 +576,7 @@ export function SubdomainDiscovery({
             {/* Reachable subdomains */}
             {reachable.length > 0 && (
               <div className="px-4 py-3 border-b border-border">
-                <p className="text-[10px] font-medium text-[hsl(var(--success))] uppercase tracking-wider mb-2">
+                <p className="text-[11px] font-medium text-[hsl(var(--success))] uppercase tracking-wider mb-2">
                   Reachable
                 </p>
                 <div className="flex flex-col gap-1">
@@ -633,7 +633,7 @@ function SubdomainRow({
       />
       <span
         title={sub.subdomain}
-        className="text-[10px] sm:text-xs font-mono text-foreground truncate max-w-[140px] sm:max-w-none"
+        className="min-w-0 break-all text-[11px] sm:truncate sm:text-xs font-mono text-foreground"
       >
         {sub.subdomain}
       </span>
@@ -655,7 +655,7 @@ function SubdomainRow({
       {sub.statusCode && (
         <span
           className={cn(
-            "text-[10px] font-mono",
+            "text-[11px] font-mono",
             STATUS_TEXT[statusBucket(sub.statusCode)],
           )}
         >
@@ -678,7 +678,7 @@ function SubdomainRow({
         variant="ghost"
         size="sm"
         onClick={handleScanClick}
-        className="h-9 px-2 text-[10px] gap-1 shrink-0 sm:h-6"
+        className="h-9 px-2 text-[11px] gap-1 shrink-0 sm:h-6"
       >
         <Radar className="h-3 w-3" />
         Scan
@@ -706,7 +706,7 @@ function UnreachableSection({
         // file already uses px-4 py-3. py-1.5 plus an after: hit area widens
         // the target without moving the text, the same trick
         // components/scanner/inline-auth-form.tsx uses for its icon button.
-        className="relative text-[10px] font-medium text-muted-foreground uppercase tracking-wider hover:text-foreground transition-colors flex items-center gap-1 py-1.5 after:absolute after:-inset-x-2 after:-inset-y-1 after:content-['']"
+        className="relative text-[11px] font-medium text-muted-foreground uppercase tracking-wider hover:text-foreground transition-colors flex items-center gap-1 py-1.5 after:absolute after:-inset-x-2 after:-inset-y-1 after:content-['']"
       >
         {show ? (
           <ChevronDown className="h-3 w-3" />
@@ -723,7 +723,7 @@ function UnreachableSection({
               className="flex items-center gap-2 px-2 py-1 rounded-md"
             >
               <span className="w-1.5 h-1.5 rounded-full bg-muted-foreground/30 shrink-0" />
-              <span className="text-[10px] sm:text-[11px] font-mono text-muted-foreground truncate max-w-[160px] sm:max-w-none">
+              <span className="min-w-0 break-all text-[11px] font-mono text-muted-foreground sm:truncate">
                 {sub.subdomain}
               </span>
               <div className="flex items-center gap-1 shrink-0">

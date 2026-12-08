@@ -1174,7 +1174,7 @@ export const FindingRow = memo(function FindingRow({
           {showSeverity && (
             <span
               className={cn(
-                "text-[10px] font-semibold uppercase tracking-wide",
+                "text-[11px] font-semibold uppercase tracking-wide",
                 tone.text,
               )}
             >
@@ -1199,17 +1199,17 @@ export const FindingRow = memo(function FindingRow({
 
         <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
           {isNew && (
-            <span className="inline-flex items-center rounded-md border border-primary/20 bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary">
+            <span className="inline-flex items-center rounded-md border border-primary/20 bg-primary/10 px-1.5 py-0.5 text-[11px] font-medium text-primary">
               New
             </span>
           )}
-          <span className="inline-flex items-center rounded-md bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+          <span className="inline-flex items-center rounded-md bg-muted px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground">
             {categoryLabel(issue.category)}
           </span>
           {remediationBadge && (
             <span
               className={cn(
-                "inline-flex items-center rounded-md border px-1.5 py-0.5 text-[10px] font-medium",
+                "inline-flex items-center rounded-md border px-1.5 py-0.5 text-[11px] font-medium",
                 remediationBadge.className,
               )}
             >
@@ -1219,7 +1219,7 @@ export const FindingRow = memo(function FindingRow({
           {verdict && VerdictIcon && (
             <span
               className={cn(
-                "inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-medium",
+                "inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] font-medium",
                 verdict.chip,
               )}
               title={issue.aiReason}
@@ -1235,7 +1235,7 @@ export const FindingRow = memo(function FindingRow({
               that have a location at all, so a URL scan looks unchanged. */}
           {locationLabel && (
             <span
-              className="inline-flex min-w-0 items-center gap-1 rounded-md bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground"
+              className="inline-flex min-w-0 items-center gap-1 rounded-md bg-muted px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground"
               title={locationLabel}
             >
               <FileCode2 aria-hidden className="h-2.5 w-2.5 shrink-0" />
