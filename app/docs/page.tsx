@@ -279,10 +279,10 @@ export default function DocsPage() {
             <InlineCode>GET {apiPath("/finding-types")}</InlineCode>. Use it if
             you are building an SDK and want every id ahead of time. See{" "}
             <Link
-              href="/docs/developers"
+              href="/docs/sdk#finding-types"
               className="text-primary underline-offset-2 hover:underline"
             >
-              Developer documentation
+              Building an SDK
             </Link>{" "}
             for the payload shape.
           </p>
