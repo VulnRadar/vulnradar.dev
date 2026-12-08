@@ -137,7 +137,8 @@ export default function GithubScanningPage() {
           itself. Two passes run over that source: a deterministic secret scan
           that reuses the URL scanner&apos;s credential detectors verbatim, and
           an AI pass that reads whole files looking for injection, weak crypto,
-          auth logic mistakes, and secrets the patterns missed.
+          auth logic mistakes, and secrets the patterns missed. All of it
+          happens on the Repos page, <InlineCode>/repos</InlineCode>.
         </p>
       </DocsSection>
 

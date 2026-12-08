@@ -192,7 +192,7 @@ describe("searchKnowledge", () => {
 describe("readKnowledge", () => {
   it("opens a hit by the ref the search gave it", () => {
     const search = tools.searchKnowledge(
-      "pterodactyl pelican node egg self-hosting",
+      "pterodactyl pelican node egg",
       "docs",
     );
     if (!search.found) throw new Error("nothing matched");

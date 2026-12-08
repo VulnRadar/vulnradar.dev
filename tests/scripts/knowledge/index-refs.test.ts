@@ -255,7 +255,7 @@ describe("the real corpus", () => {
       const [first] = retrieveKnowledge("pterodactyl panel", {
         groupByPage: true,
       });
-      expect(first?.page).toBe("docs/Self-Hosting");
+      expect(first?.page).toBe("docs/Backups, upgrades and rollback");
     } finally {
       __resetKnowledgeIndexForTests();
     }

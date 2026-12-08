@@ -932,6 +932,11 @@ docker compose logs -f app   # watch startup`}
       </DocsSection>
 
       <DocsSection id="admin" title="First Admin User">
+        <p>
+          The first account created on a fresh instance is given the{" "}
+          <InlineCode>super_admin</InlineCode> role automatically, so signing up
+          is all it takes to get an admin account.
+        </p>
         <ol>
           <li>
             Visit <InlineCode>https://scanner.yourdomain.com/signup</InlineCode>{" "}
@@ -941,9 +946,7 @@ docker compose logs -f app   # watch startup`}
             tool, not a first-time setup step.
           </li>
           <li>
-            Nothing to run. The first account created on a fresh instance is
-            given the <InlineCode>super_admin</InlineCode> role automatically,
-            so signing up is all that is needed. Do not run an{" "}
+            Nothing to run for the first account. Do not run an{" "}
             <InlineCode>UPDATE users SET role = &apos;admin&apos;</InlineCode>{" "}
             against it: <InlineCode>admin</InlineCode> is a lower level than{" "}
             <InlineCode>super_admin</InlineCode>, so that demotes the account,

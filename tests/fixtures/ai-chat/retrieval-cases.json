@@ -4,12 +4,12 @@
     {
       "natural": "how do I self host vulnradar",
       "keywords": "self-hosting docker compose install",
-      "expectGroups": ["docs/Self-Hosting", "docs/Setup Guide"]
+      "expectGroups": ["docs/Self-Hosting", "docs/Contributing"]
     },
     {
       "natural": "how do I install this on my own server with docker compose",
       "keywords": "self-hosting docker compose",
-      "expectGroups": ["docs/Self-Hosting", "docs/Setup Guide"]
+      "expectGroups": ["docs/Self-Hosting", "docs/Contributing"]
     },
     {
       "natural": "does vulnradar scan github repos",
@@ -22,7 +22,7 @@
     {
       "natural": "how do I create an api key",
       "keywords": "create api key bearer token",
-      "expectGroups": ["docs/API Reference", "docs/Setup Guide"]
+      "expectGroups": ["docs/API Reference", "docs/Contributing"]
     },
     {
       "natural": "how do I add a webhook",
@@ -94,7 +94,10 @@
     {
       "natural": "how do I run database backups",
       "keywords": "backup database restore",
-      "expectGroups": ["docs/Self-Hosting"]
+      "expectGroups": [
+        "docs/Self-Hosting",
+        "docs/Backups, upgrades and rollback"
+      ]
     },
     {
       "natural": "what environment variables do I need",
@@ -102,13 +105,13 @@
       "expectGroups": [
         "docs/Configuration",
         "docs/Self-Hosting",
-        "docs/Setup Guide"
+        "docs/Contributing"
       ]
     },
     {
       "natural": "how do I put it behind nginx or caddy with tls",
       "keywords": "reverse proxy caddy nginx tls",
-      "expectGroups": ["docs/Self-Hosting"]
+      "expectGroups": ["docs/Self-Hosting", "docs/Going to production"]
     },
     {
       "natural": "how long do you keep my scan history",

@@ -15,13 +15,13 @@
         {
           "tool": "read_knowledge",
           "args": {
-            "ref": "docs/Setup Guide > Notes (part 1 of 2)"
+            "ref": "docs/Self-Hosting > Notes (part 1 of 3)"
           }
         }
       ],
       "mustInclude": ["docker compose", "DATABASE_URL"],
       "mustNotInclude": ["install.sh"],
-      "note": "search_knowledge returns hits with a snippet and only the top hit's text. Here the top hit is the update steps on the Self-Hosting page, and the configuration (DATABASE_URL) is in the Setup Guide hit, which the model opens by the ref the search gave it."
+      "note": "search_knowledge returns hits with a snippet and only the top hit's text. Here the top hit is a table on the Self-Hosting page, and the model opens the page's notes, which carry the compose steps and how DATABASE_URL is built."
     },
     {
       "id": "selfhost-pterodactyl",
@@ -37,12 +37,12 @@
         {
           "tool": "read_knowledge",
           "args": {
-            "ref": "docs/Self-Hosting > Callouts (part 1 of 3)"
+            "ref": "docs/Backups, upgrades and rollback > Callouts (part 1 of 2)"
           }
         }
       ],
       "mustInclude": ["Pterodactyl"],
-      "note": "The top hit is the right section, but it is longer than the top text a search returns, and the Pterodactyl paragraph is past the cut. The model opens the top hit by its ref."
+      "note": "The panel eggs are named where they matter, under backups and the in-app updater, so self-hosting in the query ranks the install page first. The model opens the backups hit by the ref the search gave it."
     },
     {
       "id": "backup-no-pgdump",
@@ -75,9 +75,16 @@
             "query": "first admin user super_admin",
             "source": "docs"
           }
+        },
+        {
+          "tool": "read_knowledge",
+          "args": {
+            "ref": "docs/Self-Hosting > Notes (part 2 of 3)"
+          }
         }
       ],
-      "mustInclude": ["super_admin"]
+      "mustInclude": ["super_admin"],
+      "note": "The top hit is the contributing guide, whose super_admin sentence is past the cut of the top text. The install page's First Admin User paragraph is in the Self-Hosting notes the search lists, and the model opens them."
     },
     {
       "id": "github-repos",
