@@ -1,65 +1,9 @@
 /**
  * The dashboard's edge with the v4 contract (app/dashboard/v4-scan.ts): what a
- * refused create means, and a v4 Scan as the result components read it.
+ * refused create means.
  */
 import { describe, it, expect } from "vitest";
-import {
-  readCreateRefusal,
-  scanResultFromV4,
-  summaryWithCounts,
-} from "@/app/dashboard/v4-scan";
-import type { V4Scan } from "@/lib/api/v4/public-types";
-
-describe("summaryWithCounts", () => {
-  it("fills a severity the Scan left out with zero", () => {
-    expect(summaryWithCounts({ high: 2, total: 2 })).toEqual({
-      critical: 0,
-      high: 2,
-      medium: 0,
-      low: 0,
-      info: 0,
-      total: 2,
-    });
-  });
-
-  it("works the total out when the Scan carries none", () => {
-    expect(summaryWithCounts({ critical: 1, low: 3 }).total).toBe(4);
-  });
-
-  it("reads a missing summary as an empty one", () => {
-    expect(summaryWithCounts(undefined).total).toBe(0);
-  });
-});
-
-describe("scanResultFromV4", () => {
-  const scan: Omit<V4Scan, "id"> = {
-    url: "https://example.test/",
-    scannedAt: "2026-12-01T10:00:00.000Z",
-    duration: 1200,
-    summary: { medium: 1, total: 1 },
-    findings: [],
-    tags: [{ tag: "prod", source: "user" }],
-    diffAgainst: { newIds: ["a"], fixedIds: [] },
-  };
-
-  it("completes the summary and keeps everything else under its own name", () => {
-    const result = scanResultFromV4(scan);
-
-    expect(result.summary).toEqual({
-      critical: 0,
-      high: 0,
-      medium: 1,
-      low: 0,
-      info: 0,
-      total: 1,
-    });
-    expect(result.url).toBe(scan.url);
-    expect(result).toMatchObject({
-      tags: scan.tags,
-      diffAgainst: scan.diffAgainst,
-    });
-  });
-});
+import { readCreateRefusal } from "@/app/dashboard/v4-scan";
 
 describe("readCreateRefusal", () => {
   it("treats DAILY_LIMIT as the plan limit and nothing else", () => {

@@ -49,11 +49,8 @@ import {
   type ScanProgressState,
 } from "./poll-scan-status";
 import { buildScanRequest, createdScanId } from "./scan-request";
-import {
-  readCreateRefusal,
-  scanResultFromV4,
-  summaryWithCounts,
-} from "./v4-scan";
+import { readCreateRefusal } from "./v4-scan";
+import { scanResultFromV4, summaryWithCounts } from "@/lib/history/detail";
 import { readErrorEnvelope } from "@/lib/api/client";
 import { announcementMessage, currentAnnouncement } from "./scan-announcement";
 import {
@@ -79,7 +76,6 @@ import type {
 } from "@/lib/api/v4/public-types";
 import { DEFAULT_SCAN_NOTE } from "@/lib/config/client-constants";
 import { API } from "@/lib/config/client-constants";
-import { mapHistoryDetailResponse } from "@/lib/scanner/history-detail";
 import { useClientConfig } from "@/lib/hooks/use-client-config";
 import { DashboardDataSkeleton } from "@/components/dashboard/dashboard-skeleton";
 import {
@@ -370,8 +366,7 @@ function DashboardContent() {
     try {
       const res = await fetch(API.HISTORY_ITEM(scanId));
       if (!res.ok) return;
-      const data = await res.json();
-      const mapped = mapHistoryDetailResponse(data);
+      const mapped = scanResultFromV4((await res.json()) as V4Scan);
       setResult((prev) =>
         prev
           ? {

@@ -1,43 +1,5 @@
-/**
- * The dashboard's edge with the v4 contract: what a scan create refuses with,
- * and a v4 Scan in the shape the result components read.
- *
- * The components under components/scanner take a ScanResult, which has every
- * severity count as a number. A v4 Scan keeps a count absent when the engine
- * never wrote it, so the one place that fills the gaps is here, at the
- * boundary, instead of every reader guarding for both.
- */
+/** The dashboard's edge with the v4 contract: what a scan create refuses with. */
 import { readErrorEnvelope } from "@/lib/api/client";
-import type { V4Scan, V4ScanSummary } from "@/lib/api/v4/public-types";
-import type { ScanResult } from "@/lib/scanner/types";
-
-export function summaryWithCounts(
-  summary: V4ScanSummary | undefined,
-): ScanResult["summary"] {
-  const critical = summary?.critical ?? 0;
-  const high = summary?.high ?? 0;
-  const medium = summary?.medium ?? 0;
-  const low = summary?.low ?? 0;
-  const info = summary?.info ?? 0;
-  return {
-    critical,
-    high,
-    medium,
-    low,
-    info,
-    total: summary?.total ?? critical + high + medium + low + info,
-  };
-}
-
-/**
- * A v4 Scan as a ScanResult. Everything else on the Scan (tags, crawl, the
- * login report, the diff against the previous scan) rides through under its
- * own name, because the dashboard and ScanResultDetail read those straight
- * off the result.
- */
-export function scanResultFromV4(scan: Omit<V4Scan, "id">): ScanResult {
-  return { ...scan, summary: summaryWithCounts(scan.summary) };
-}
 
 /** What a refused scan create comes to, read from the v4 error envelope. */
 export type CreateRefusal =

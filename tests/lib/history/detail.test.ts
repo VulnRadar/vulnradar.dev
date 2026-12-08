@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { V4Scan } from "@/lib/api/v4/public-types";
-import { parseHistoryDetail } from "@/lib/history/detail";
+import {
+  parseHistoryDetail,
+  scanResultFromV4,
+  summaryWithCounts,
+} from "@/lib/history/detail";
 
 function scan(over: Partial<V4Scan> = {}): V4Scan {
   return {
@@ -26,6 +30,27 @@ describe("parseHistoryDetail", () => {
       aiSummary: "One finding.",
       checksRun: 40,
     });
+  });
+
+  it("fills the severity counts a v4 summary leaves out, as the dashboard does", () => {
+    const { result } = parseHistoryDetail(
+      scan({ summary: { critical: 1, total: 1 } }),
+    );
+    expect(result.summary).toEqual({
+      critical: 1,
+      high: 0,
+      medium: 0,
+      low: 0,
+      info: 0,
+      total: 1,
+    });
+  });
+
+  it("carries the stored grades through", () => {
+    const { result } = parseHistoryDetail(
+      scan({ siteGrade: "C", sslGrade: "A+" }),
+    );
+    expect(result).toMatchObject({ siteGrade: "C", sslGrade: "A+" });
   });
 
   it("reads the history-only fields, with the defaults a fresh scan has", () => {
@@ -103,5 +128,56 @@ describe("parseHistoryDetail", () => {
         scan({ crawl: { pagesDiscovered: 0, pagesScanned: 0, pages: [] } }),
       ).crawl,
     ).toBeNull();
+  });
+});
+
+describe("summaryWithCounts", () => {
+  it("fills a severity the Scan left out with zero", () => {
+    expect(summaryWithCounts({ high: 2, total: 2 })).toEqual({
+      critical: 0,
+      high: 2,
+      medium: 0,
+      low: 0,
+      info: 0,
+      total: 2,
+    });
+  });
+
+  it("works the total out when the Scan carries none", () => {
+    expect(summaryWithCounts({ critical: 1, low: 3 }).total).toBe(4);
+  });
+
+  it("reads a missing summary as an empty one", () => {
+    expect(summaryWithCounts(undefined).total).toBe(0);
+  });
+});
+
+describe("scanResultFromV4", () => {
+  const scan: Omit<V4Scan, "id"> = {
+    url: "https://example.test/",
+    scannedAt: "2026-12-01T10:00:00.000Z",
+    duration: 1200,
+    summary: { medium: 1, total: 1 },
+    findings: [],
+    tags: [{ tag: "prod", source: "user" }],
+    diffAgainst: { newIds: ["a"], fixedIds: [] },
+  };
+
+  it("completes the summary and keeps everything else under its own name", () => {
+    const result = scanResultFromV4(scan);
+
+    expect(result.summary).toEqual({
+      critical: 0,
+      high: 0,
+      medium: 1,
+      low: 0,
+      info: 0,
+      total: 1,
+    });
+    expect(result.url).toBe(scan.url);
+    expect(result).toMatchObject({
+      tags: scan.tags,
+      diffAgainst: scan.diffAgainst,
+    });
   });
 });

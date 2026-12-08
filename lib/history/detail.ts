@@ -4,12 +4,42 @@ import {
   crawlInfoFromV4,
   hasUnreadPages,
 } from "@/components/scanner/crawl-pages-utils";
-import type { V4Scan } from "@/lib/api/v4/public-types";
-import {
-  mapHistoryDetailResponse,
-  type HistoryDetailResponse,
-} from "@/lib/scanner/history-detail";
+import type { V4Scan, V4ScanSummary } from "@/lib/api/v4/public-types";
 import type { ScanResult } from "@/lib/scanner/types";
+
+/**
+ * The components under components/scanner take a ScanResult, which has every
+ * severity count as a number. A v4 Scan keeps a count absent when the engine
+ * never wrote it, so the one place that fills the gaps is here, at the
+ * boundary, instead of every reader guarding for both.
+ */
+export function summaryWithCounts(
+  summary: V4ScanSummary | undefined,
+): ScanResult["summary"] {
+  const critical = summary?.critical ?? 0;
+  const high = summary?.high ?? 0;
+  const medium = summary?.medium ?? 0;
+  const low = summary?.low ?? 0;
+  const info = summary?.info ?? 0;
+  return {
+    critical,
+    high,
+    medium,
+    low,
+    info,
+    total: summary?.total ?? critical + high + medium + low + info,
+  };
+}
+
+/**
+ * A v4 Scan as a ScanResult, for the dashboard, History, Repos and the score
+ * refresh alike. Everything else on the Scan (tags, crawl, the login report,
+ * the diff against the previous scan) rides through under its own name,
+ * because ScanResultDetail reads those straight off the result.
+ */
+export function scanResultFromV4(scan: Omit<V4Scan, "id">): ScanResult {
+  return { ...scan, summary: summaryWithCounts(scan.summary) };
+}
 
 /** What a page needs from one v4 Scan to open it: the report, and the history-only fields beside it. */
 export interface HistoryDetail {
@@ -32,7 +62,7 @@ function crawlInfoOf(crawl: V4Scan["crawl"]): CrawlInfo | null {
 /** GET /history/{id} on v4, as the History and Repos pages render it. */
 export function parseHistoryDetail(data: V4Scan): HistoryDetail {
   return {
-    result: mapHistoryDetailResponse(data as unknown as HistoryDetailResponse),
+    result: scanResultFromV4(data),
     crawl: crawlInfoOf(data.crawl),
     notes: data.notes ?? "",
     isPublic: data.isPublic !== false,

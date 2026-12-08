@@ -8,7 +8,7 @@ import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { ScanResult, Vulnerability } from "@/lib/scanner/types";
 import type { V4Scan } from "@/lib/api/v4/public-types";
-import { scanResultFromV4 } from "@/app/dashboard/v4-scan";
+import { scanResultFromV4 } from "@/lib/history/detail";
 
 vi.mock("next/dynamic", () => ({
   default: () => () => null,
