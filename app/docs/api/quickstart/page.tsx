@@ -65,7 +65,8 @@ status=""
 until [ "$status" = completed ] || [ "$status" = failed ]; do
   [ "$SECONDS" -lt "$deadline" ] || { echo "scan timed out" >&2; exit 1; }
   sleep 3
-  job=$(curl -sS --fail-with-body --max-time 30 "$BASE/scan/status/$SCAN_ID" -H "$AUTH") || { echo "$job" >&2; exit 1; }
+  # --retry waits out a 429 or 503 for as long as its Retry-After header says.
+  job=$(curl -sS --fail-with-body --retry 5 --max-time 30 "$BASE/scan/status/$SCAN_ID" -H "$AUTH") || { echo "$job" >&2; exit 1; }
   status=$(jq -r .status <<<"$job")
 done
 [ "$status" = completed ] || { jq -r .errorMessage <<<"$job" >&2; exit 1; }

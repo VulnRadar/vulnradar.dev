@@ -110,6 +110,7 @@ describe("/docs/api/quickstart", () => {
 
     const curl = script("CURL_SCRIPT");
     expect(curl).toContain("--fail-with-body");
+    expect(curl).toContain('--retry 5 --max-time 30 "$BASE/scan/status/');
     expect(curl).toContain('[ "$status" = completed ] || {');
   });
 
