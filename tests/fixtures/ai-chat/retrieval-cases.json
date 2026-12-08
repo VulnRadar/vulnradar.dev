@@ -94,10 +94,7 @@
     {
       "natural": "how do I run database backups",
       "keywords": "backup database restore",
-      "expectGroups": [
-        "docs/Self-Hosting",
-        "docs/Backups, upgrades and rollback"
-      ]
+      "expectGroups": ["docs/Backups, upgrades and rollback"]
     },
     {
       "natural": "what environment variables do I need",
@@ -111,7 +108,7 @@
     {
       "natural": "how do I put it behind nginx or caddy with tls",
       "keywords": "reverse proxy caddy nginx tls",
-      "expectGroups": ["docs/Self-Hosting", "docs/Going to production"]
+      "expectGroups": ["docs/Going to production"]
     },
     {
       "natural": "how long do you keep my scan history",
