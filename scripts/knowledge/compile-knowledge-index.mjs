@@ -7,7 +7,7 @@
 // "can we do GitHub repo scanning?" without typing /features got an answer
 // built from no knowledge at all, and the model said no about a shipped
 // feature. Loading everything instead is not an option either: these files
-// total well over 1.5 MB, and lib/ai/checks-knowledge.md alone is ~1 MB.
+// total well over a megabyte, and the changelog alone is most of it.
 //
 // So: chunk each file at its markdown headings, record where each chunk lives
 // in bytes, and index its terms. At runtime lib/ai/knowledge-retrieval.ts
@@ -54,12 +54,10 @@ export const INDEX_VERSION = 2;
  * features first because "what can this product do" is the question that was
  * failing, then the docs, then the rest.
  *
- * checks-index.md is in and checks-knowledge.md is not. The index carries one
- * line per check (id, severity, title) for all ~750, which is what makes a
- * check findable; the full file is ~1 MB of remediation prose whose sections
- * are already reachable by exact id through /finding, and indexing it would
- * multiply the index size for chunks that only ever win when the user already
- * knew the id.
+ * No checks file is in the corpus. A check is found by find_checks, which
+ * ranks the scanner registry itself (lib/ai/chat/check-search.ts) and returns
+ * an id and a title, so indexing a line per check only added sections that no
+ * longer changed an answer.
  */
 export const SOURCES = [
   {
@@ -68,7 +66,6 @@ export const SOURCES = [
     label: "Product features",
   },
   { file: "docs-knowledge.md", cmd: "docs", label: "Documentation" },
-  { file: "checks-index.md", cmd: "checks", label: "Scanner checks" },
   { file: "changelog-knowledge.md", cmd: "changelog", label: "Changelog" },
   { file: "legal-knowledge.md", cmd: "legal", label: "Legal pages" },
 ];
@@ -210,12 +207,10 @@ export function splitSections(content) {
  * Break a section that exceeds MAX_SECTION_BYTES into parts.
  *
  * Blank lines first, then single lines. The second pass is not theoretical:
- * checks-index.md lists ~750 checks as one unbroken run of "- [severity] `id`
- * - title" lines, so the whole `headers` category is a single 13 KB
- * "paragraph". Left whole it is nearly three times the ceiling, which breaks
- * the promise the retriever's budget relies on (no section is larger than the
- * budget), and it spends a quarter of a message's context on 138 checks to
- * answer a question about one.
+ * A source can hold one unbroken run of lines with no blank line in it (the
+ * retired checks index was a single 13 KB "paragraph" per category). Left
+ * whole that is nearly three times the ceiling, which breaks the promise the
+ * retriever's budget relies on (no section is larger than the budget).
  *
  * Every part keeps the heading path, with a part number appended so a reader
  * (and a test) can tell it is one piece of a larger section.

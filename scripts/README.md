@@ -63,16 +63,16 @@ scripts/
 │   ├── docs-generated-tables.json # Snapshot of tables built at render time (regenerate when one changes)
 │   ├── settings-reader.mjs        # lib/config/registry.ts -> one settings section per group
 │   ├── compile-changelog-knowledge.mjs  # -> changelog-knowledge.md
-│   ├── compile-checks-knowledge.mjs  # -> checks-knowledge.md + checks-index.md,
-│   │                                 #    also lib/config/check-stats.generated.ts
+│   ├── compile-checks-knowledge.mjs  # -> lib/config/check-stats.generated.ts
+│   │                                 #    and lib/seo/check-page-ids.generated.ts
 │   ├── compile-legal-knowledge.mjs
 │   ├── compile-features-knowledge.mjs  # the routes under app/ -> features-knowledge.md
 │   └── compile-knowledge-index.mjs     # BM25 index over the above -> knowledge-index.json
 │
-│   checks-index.md is the compact one-line-per-check view the retrieval
-│   index uses for the checks source; full check detail comes from the
-│   registry (get_check). Output must be a pure function of the input (no
-│   build timestamps): CI regenerates all of it and fails on any diff.
+│   There is no checks knowledge file: the chat reads checks from the
+│   registry (find_checks, get_check). Output must be a pure function of
+│   the input (no build timestamps): CI regenerates all of it and fails on
+│   any diff.
 │
 ├── docs/                          # Generated data for the docs pages
 │   └── generate-repo-dirs.mjs     # The directory list behind /docs/architecture

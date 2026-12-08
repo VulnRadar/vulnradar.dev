@@ -52,7 +52,8 @@ const MIN_ROUTES = 45;
  *   more per page than this one could; listing the routes again would only
  *   duplicate it.
  * - The per-check and per-competitor SEO surfaces are ~750 and ~20 generated
- *   pages off one template each. Their content is checks-knowledge.md's job.
+ *   pages off one template each. The chat reads their content through
+ *   find_checks and get_check, from the scanner registry.
  *   The index pages above them (/checks, /alternatives) stay.
  * - /dev is a development-only workbench that calls notFound() in production.
  */
