@@ -116,7 +116,7 @@ interface ScanningIndicatorProps {
   categories?: string[];
   onCancel?: () => void;
   /**
-   * Real, server-reported progress from GET /api/v3/scan/status/[id]
+   * Real, server-reported progress from GET /api/v4/scan/status/[id]
    * (see lib/scanner/scan-jobs.ts). When categoriesTotal is a positive
    * number, the bar and step counter are driven by these instead of the
    * elapsed-time simulation below, because the server actually knows.

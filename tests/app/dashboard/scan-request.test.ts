@@ -2,14 +2,14 @@
  * Which endpoint a dashboard submission goes to, and what it sends.
  *
  * The regression this locks down (AUDIT-011#drift-21): the dashboard sent ANY
- * request carrying an `auth` block to POST /api/v3/scan/authenticated, which is
+ * request carrying an `auth` block to POST /api/v4/scan/authenticated, which is
  * single-page only. Picking "Deep" AND filling in a login therefore produced a
  * one-page scan, with no error and nothing on screen to say the crawl had been
- * dropped, while POST /api/v3/scan/crawl had accepted the same auth block all
+ * dropped, while POST /api/v4/scan/crawl had accepted the same auth block all
  * along.
  */
 import { describe, it, expect } from "vitest";
-import { buildScanRequest } from "@/app/dashboard/scan-request";
+import { buildScanRequest, createdScanId } from "@/app/dashboard/scan-request";
 import { API } from "@/lib/config/client-constants";
 import type { EphemeralAuthInput } from "@/lib/scanner/auth/types";
 
@@ -19,7 +19,7 @@ const COOKIE_AUTH: EphemeralAuthInput = {
 };
 
 describe("buildScanRequest: endpoint routing", () => {
-  it("sends a plain single-page scan to /api/v3/scan", () => {
+  it("sends a plain single-page scan to the scan endpoint", () => {
     const req = buildScanRequest({ url: "example.com" });
 
     expect(req.endpoint).toBe(API.SCAN);
@@ -35,7 +35,7 @@ describe("buildScanRequest: endpoint routing", () => {
     expect(req.payload.auth).toEqual(COOKIE_AUTH);
   });
 
-  it("sends a signed-out crawl to /api/v3/scan/crawl with the picked pages", () => {
+  it("sends a signed-out crawl to the crawl endpoint with the picked pages", () => {
     const req = buildScanRequest({
       url: "example.com",
       crawlUrls: ["https://example.com/", "https://example.com/docs"],
@@ -69,8 +69,8 @@ describe("buildScanRequest: endpoint routing", () => {
 
   it("marks an authenticated crawl as needing polling, not a synchronous result", () => {
     // Only the single-page ephemeral endpoint replies with a finished scan.
-    // Treating an authenticated crawl as synchronous would read { scanId,
-    // status: "running" } as the result and render an empty report.
+    // Treating an authenticated crawl as synchronous would read { id,
+    // status: "pending", quota } as the result and render an empty report.
     const crawl = buildScanRequest({
       url: "example.com",
       crawlUrls: ["https://example.com/"],
@@ -140,5 +140,27 @@ describe("buildScanRequest: payload options", () => {
     expect(req.endpoint).toBe(API.SCAN_AUTHENTICATED);
     expect("captureScreenshot" in req.payload).toBe(false);
     expect("portScan" in req.payload).toBe(false);
+  });
+});
+
+describe("createdScanId", () => {
+  const ID = "0123456789abcdef0123456789abcdef";
+
+  it("reads the id a 202 create answer asks to be polled with", () => {
+    expect(
+      createdScanId({ id: ID, status: "pending", quota: { scans: {} } }),
+    ).toBe(ID);
+  });
+
+  it("refuses anything that is not the public id the status route takes", () => {
+    // The numeric row id of v3, a v3 body, an empty answer and a non-object
+    // are each "no job to track", never a request for /scan/status/42.
+    expect(createdScanId({ id: 42 })).toBeNull();
+    expect(createdScanId({ id: "42" })).toBeNull();
+    expect(createdScanId({ scanId: 42, status: "running" })).toBeNull();
+    expect(createdScanId({ id: "../keys" })).toBeNull();
+    expect(createdScanId({})).toBeNull();
+    expect(createdScanId(null)).toBeNull();
+    expect(createdScanId("ok")).toBeNull();
   });
 });

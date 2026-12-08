@@ -301,13 +301,13 @@ export function SubdomainDiscovery({
    * and stays the source of truth for the final result -- this only reads
    * a live snapshot of how far it has actually gotten.
    */
-  function startProgressPolling(requestId: string) {
+  function startProgressPolling(progressToken: string) {
     setProgress(0);
     setProgressMessage(DISCOVERY_STAGE_LABEL.queued);
 
     progressInterval.current = setInterval(async () => {
       try {
-        const res = await fetch(API.SCAN_DISCOVER_PROGRESS(requestId));
+        const res = await fetch(API.SCAN_DISCOVER_PROGRESS(progressToken));
         if (!res.ok) return;
         const data = await res.json();
         const pct = Math.min(
@@ -344,13 +344,15 @@ export function SubdomainDiscovery({
       return;
     }
 
-    const requestId = crypto.randomUUID();
+    // v4 names the id a caller polls progress with progressToken; requestId
+    // is the correlation id of every v4 response.
+    const progressToken = crypto.randomUUID();
     if (forceRefresh) {
       setRefreshing(true);
     } else {
       setLoading(true);
       setShowProgressUi(false);
-      startProgressPolling(requestId);
+      startProgressPolling(progressToken);
       loadingUiTimer.current = setTimeout(
         () => setShowProgressUi(true),
         LOADING_UI_DELAY_MS,
@@ -361,7 +363,7 @@ export function SubdomainDiscovery({
       const res = await fetch(API.SCAN_DISCOVER, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url, forceRefresh, requestId }),
+        body: JSON.stringify({ url, forceRefresh, progressToken }),
       });
       const data = await res.json();
       if (!res.ok) {

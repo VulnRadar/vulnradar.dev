@@ -38,13 +38,13 @@ interface DashboardErrorStateProps {
   url?: string;
   status?: number;
   /**
-   * The server's own name for the refusal (`TARGET_RATE_LIMIT`,
-   * `CONCURRENT_SCAN_LIMIT`, `DAILY_LIMIT`...). Three different things arrive
-   * as HTTP 429 and only one of them is about the caller's plan, so without
-   * this the screen had to guess from message text and got it wrong in the
-   * direction that costs money: it told people to upgrade.
+   * The v4 error code (`TARGET_RATE_LIMIT`, `CONCURRENT_SCAN_LIMIT`,
+   * `DAILY_LIMIT`...). Three different things arrive as HTTP 429 and only one
+   * of them is about the caller's plan, so without this the screen had to
+   * guess from message text and got it wrong in the direction that costs
+   * money: it told people to upgrade.
    */
-  statusCode?: string;
+  code?: string;
   /** Runs the same scan again, with the same URL, mode and options. */
   onRetry: () => void;
   /**
@@ -82,8 +82,13 @@ export type ErrorKind =
 function classifyError(
   error: string,
   status?: number,
-  statusCode?: string,
+  code?: string,
 ): ErrorKind {
+  // The code is the answer when the server gave one; the sentence below is
+  // only for a failure that never reached it (a dropped connection) or a
+  // refusal that carries no code.
+  if (code === "BLOCKED") return "blocked";
+  if (code === "INVALID_REQUEST" || code === "INVALID_ID") return "validation";
   const e = error.toLowerCase();
   if (
     e.includes("cannot be scanned") ||
@@ -109,16 +114,13 @@ function classifyError(
   // per-target limiter was told, in the headline, that a higher plan would fix
   // it. It would not: that bucket protects the site being scanned and is
   // counted across every account. The server names which one it is
-  // (statusCode), and the message text is the fallback for a response that
-  // predates it.
-  if (
-    statusCode === "TARGET_RATE_LIMIT" ||
-    e.includes("scanned too many times")
-  ) {
+  // (code), and the message text is the fallback for a response that
+  // carries none.
+  if (code === "TARGET_RATE_LIMIT" || e.includes("scanned too many times")) {
     return "target_busy";
   }
   if (
-    statusCode === "CONCURRENT_SCAN_LIMIT" ||
+    code === "CONCURRENT_SCAN_LIMIT" ||
     e.includes("already have") ||
     e.includes("scan(s) running")
   ) {
@@ -306,10 +308,10 @@ const ERROR_META: Record<
 export function describeFailure(
   error: string,
   status?: number,
-  statusCode?: string,
+  code?: string,
   forcedKind?: ErrorKind,
 ): { kind: ErrorKind; title: string } {
-  const kind = forcedKind ?? classifyError(error, status, statusCode);
+  const kind = forcedKind ?? classifyError(error, status, code);
   return { kind, title: ERROR_META[kind].title };
 }
 
@@ -318,14 +320,14 @@ export function DashboardErrorState({
   details,
   url,
   status,
-  statusCode,
+  code,
   onRetry,
   onBack,
   forcedKind,
 }: DashboardErrorStateProps) {
   const { copied, copy } = useCopyFeedback();
   const headingRef = useFocusOnMount<HTMLHeadingElement>();
-  const { kind } = describeFailure(error, status, statusCode, forcedKind);
+  const { kind } = describeFailure(error, status, code, forcedKind);
   const meta = ERROR_META[kind];
   const Icon = meta.icon;
 

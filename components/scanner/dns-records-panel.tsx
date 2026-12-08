@@ -153,7 +153,7 @@ export function DnsRecordsPanel({
   // IP / unreachable target) leaves nothing here.
   //
   // Same bug as the port panel: returning null took the fetch control down
-  // with the panel, even though POST /api/v3/history/[id]/dns resolves and
+  // with the panel, even though POST /api/internal/history/[id]/dns resolves and
   // merges records whether or not any were there before. The one case the
   // control was built for was the one case it could not be reached in. Offer
   // the fetch on the owner's own surfaces (the ones that pass a scanId);

@@ -31,7 +31,7 @@ const DATA = {
   uniqueSites: 3,
   recentScans: [
     {
-      id: "a1",
+      public_id: "a1",
       url: "https://alpha.example.test/",
       summary: { critical: 1, high: 2, total: 3 },
       findings_count: 3,
@@ -41,7 +41,7 @@ const DATA = {
       status: "completed",
     },
     {
-      id: "a2",
+      public_id: "a2",
       url: "https://bravo.example.test/",
       summary: { low: 1, total: 1 },
       findings_count: 1,
@@ -51,7 +51,7 @@ const DATA = {
       status: "completed",
     },
     {
-      id: "a3",
+      public_id: "a3",
       url: "https://charlie.example.test/",
       summary: {},
       findings_count: 0,
@@ -144,6 +144,22 @@ describe("the dashboard widgets in English", () => {
     expect(screen.getByText("3 findings")).toBeTruthy();
     expect(screen.getByText("Clean")).toBeTruthy();
     expect(screen.getByText("4 total")).toBeTruthy();
+  });
+});
+
+describe("the Recent scans rows", () => {
+  it("link to the scan by the public id the route sends", async () => {
+    stubDashboard();
+    await renderDashboard("en");
+    await screen.findByText("alpha.example.test");
+
+    const hrefs = screen
+      .getAllByRole("link")
+      .map((a) => a.getAttribute("href") ?? "");
+    for (const id of ["a1", "a2", "a3"]) {
+      expect(hrefs.some((href) => href.endsWith("?scan=" + id))).toBe(true);
+    }
+    expect(hrefs.some((href) => href.endsWith("?scan=undefined"))).toBe(false);
   });
 });
 

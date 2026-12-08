@@ -23,13 +23,16 @@ import {
   maxWaitMs,
   nextPollDelayMs,
   type ScanProgressState,
-  type ScanStatusResponse,
 } from "@/app/dashboard/poll-scan-status";
+import { API } from "@/lib/config/client-constants";
 
 /** A poll interval short enough that a multi-iteration test stays quick. */
 const FAST = 5;
 
-function jsonResponse(body: ScanStatusResponse, ok = true, status = 200) {
+/** The 32 character public id v4 keys a scan by. */
+const ID = "a1b2c3d4e5f60718293a4b5c6d7e8f90";
+
+function jsonResponse(body: Record<string, unknown>, ok = true, status = 200) {
   return {
     ok,
     status,
@@ -59,13 +62,25 @@ afterEach(() => {
 });
 
 describe("pollScanStatus", () => {
+  it("polls the status route with the scan's public id", async () => {
+    const fetchMock = fetchSequence([jsonResponse({ status: "completed" })]);
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    await pollScanStatus(ID, 5000, undefined, FAST);
+
+    expect(fetchMock.mock.calls[0]).toEqual([
+      API.SCAN_STATUS(ID),
+      expect.anything(),
+    ]);
+  });
+
   it("returns as soon as the scan reports completed", async () => {
     const fetchMock = fetchSequence([
       jsonResponse({ status: "completed", result: { url: "https://a.test" } }),
     ]);
     globalThis.fetch = fetchMock as unknown as typeof fetch;
 
-    const data = await pollScanStatus(1, 5000, undefined, FAST);
+    const data = await pollScanStatus(ID, 5000, undefined, FAST);
 
     expect(data.status).toBe("completed");
     expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -73,13 +88,18 @@ describe("pollScanStatus", () => {
 
   it("returns a failed scan rather than treating it as a poll error", async () => {
     globalThis.fetch = fetchSequence([
-      jsonResponse({ status: "failed", error: "DNS lookup failed" }),
+      jsonResponse({
+        status: "failed",
+        errorMessage: "DNS lookup failed",
+        failureKind: "target_unreachable",
+      }),
     ]) as unknown as typeof fetch;
 
-    const data = await pollScanStatus(1, 5000, undefined, FAST);
+    const data = await pollScanStatus(ID, 5000, undefined, FAST);
 
     expect(data.status).toBe("failed");
-    expect(data.error).toBe("DNS lookup failed");
+    expect(data.errorMessage).toBe("DNS lookup failed");
+    expect(data.failureKind).toBe("target_unreachable");
   });
 
   it("keeps polling while the scan is still running", async () => {
@@ -90,7 +110,7 @@ describe("pollScanStatus", () => {
     ]);
     globalThis.fetch = fetchMock as unknown as typeof fetch;
 
-    const data = await pollScanStatus(7, 5000, undefined, FAST);
+    const data = await pollScanStatus(ID, 5000, undefined, FAST);
 
     expect(data.status).toBe("completed");
     expect(fetchMock).toHaveBeenCalledTimes(3);
@@ -108,7 +128,7 @@ describe("pollScanStatus", () => {
     ]) as unknown as typeof fetch;
 
     const progress: unknown[] = [];
-    await pollScanStatus(1, 5000, (p) => progress.push(p), FAST);
+    await pollScanStatus(ID, 5000, (p) => progress.push(p), FAST);
 
     expect(progress[0]).toEqual({
       currentCategory: "headers",
@@ -142,7 +162,7 @@ describe("pollScanStatus", () => {
     ]);
     globalThis.fetch = fetchMock as unknown as typeof fetch;
 
-    const data = await pollScanStatus(1, 10_000, undefined, FAST);
+    const data = await pollScanStatus(ID, 10_000, undefined, FAST);
 
     expect(data.status).toBe("completed");
   });
@@ -152,7 +172,7 @@ describe("pollScanStatus", () => {
       new Error("network"),
     ]) as unknown as typeof fetch;
 
-    await expect(pollScanStatus(1, 10_000, undefined, FAST)).rejects.toThrow(
+    await expect(pollScanStatus(ID, 10_000, undefined, FAST)).rejects.toThrow(
       /still running/i,
     );
   });
@@ -191,7 +211,7 @@ describe("pollScanStatus", () => {
       });
       globalThis.fetch = fetchMock as unknown as typeof fetch;
 
-      const polled = pollScanStatus(1, 10_000, undefined, FAST);
+      const polled = pollScanStatus(ID, 10_000, undefined, FAST);
       // Long enough for many more than six strikes at this interval.
       await new Promise((resolve) => setTimeout(resolve, 100));
       goOnline();
@@ -209,7 +229,7 @@ describe("pollScanStatus", () => {
       const controller = new AbortController();
 
       const polled = pollScanStatus(
-        1,
+        ID,
         10_000,
         undefined,
         FAST,
@@ -227,7 +247,7 @@ describe("pollScanStatus", () => {
       jsonResponse({ status: "running" }, false, 502),
     ]) as unknown as typeof fetch;
 
-    await expect(pollScanStatus(1, 10_000, undefined, FAST)).rejects.toThrow(
+    await expect(pollScanStatus(ID, 10_000, undefined, FAST)).rejects.toThrow(
       /still running/i,
     );
   });
@@ -239,7 +259,7 @@ describe("pollScanStatus", () => {
     controller.abort();
 
     await expect(
-      pollScanStatus(1, 5000, undefined, FAST, controller.signal),
+      pollScanStatus(ID, 5000, undefined, FAST, controller.signal),
     ).rejects.toBeInstanceOf(PollAbortedError);
     expect(fetchMock).not.toHaveBeenCalled();
   });
@@ -258,7 +278,7 @@ describe("pollScanStatus", () => {
     }) as unknown as typeof fetch;
 
     await expect(
-      pollScanStatus(1, 5000, undefined, FAST, controller.signal),
+      pollScanStatus(ID, 5000, undefined, FAST, controller.signal),
     ).rejects.toBeInstanceOf(PollAbortedError);
   });
 
@@ -276,7 +296,7 @@ describe("pollScanStatus", () => {
       });
     }) as unknown as typeof fetch;
 
-    await expect(pollScanStatus(1, 10_000, undefined, FAST)).rejects.toThrow(
+    await expect(pollScanStatus(ID, 10_000, undefined, FAST)).rejects.toThrow(
       /still running/i,
     );
     // Six strikes, so six requests were started and each was cut off.
@@ -288,7 +308,7 @@ describe("pollScanStatus", () => {
       jsonResponse({ status: "running" }),
     ]) as unknown as typeof fetch;
 
-    await expect(pollScanStatus(1, 30, undefined, FAST)).rejects.toThrow(
+    await expect(pollScanStatus(ID, 30, undefined, FAST)).rejects.toThrow(
       /taking longer than expected/i,
     );
   });
@@ -300,7 +320,7 @@ describe("pollScanStatus", () => {
     globalThis.fetch = fetchSequence([
       jsonResponse({ status: "running" }),
     ]) as unknown as typeof fetch;
-    const timedOut = await pollScanStatus(1, 30, undefined, FAST).catch(
+    const timedOut = await pollScanStatus(ID, 30, undefined, FAST).catch(
       (e) => e,
     );
     expect(timedOut).toBeInstanceOf(PollGaveUpError);
@@ -309,7 +329,7 @@ describe("pollScanStatus", () => {
     globalThis.fetch = fetchSequence([
       new Error("network"),
     ]) as unknown as typeof fetch;
-    const lost = await pollScanStatus(1, 10_000, undefined, FAST).catch(
+    const lost = await pollScanStatus(ID, 10_000, undefined, FAST).catch(
       (e) => e,
     );
     expect(lost).toBeInstanceOf(PollGaveUpError);
@@ -321,7 +341,7 @@ describe("pollScanStatus", () => {
     controller.abort();
     globalThis.fetch = vi.fn() as unknown as typeof fetch;
     const err = await pollScanStatus(
-      1,
+      ID,
       5000,
       undefined,
       FAST,
@@ -344,12 +364,12 @@ describe("pollScanStatus", () => {
           { severity: "high", title: "Missing HSTS" },
           { severity: "bogus", title: "Dropped" },
         ],
-      } as ScanStatusResponse),
+      }),
       jsonResponse({ status: "completed", result: { url: "https://a.test" } }),
     ]) as unknown as typeof fetch;
 
     const seen: ScanProgressState[] = [];
-    await pollScanStatus(1, 5000, (p) => seen.push(p), FAST);
+    await pollScanStatus(ID, 5000, (p) => seen.push(p), FAST);
 
     expect(seen[0].partialFindings).toEqual([
       { severity: "high", title: "Missing HSTS" },
@@ -362,7 +382,7 @@ describe("pollScanStatus", () => {
     ]) as unknown as typeof fetch;
 
     const seen: ScanProgressState[] = [];
-    await pollScanStatus(1, 5000, (p) => seen.push(p), FAST);
+    await pollScanStatus(ID, 5000, (p) => seen.push(p), FAST);
 
     expect(seen[0].partialFindings).toEqual([]);
   });

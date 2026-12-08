@@ -74,7 +74,7 @@ export function Header() {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const { isStaff } = useAuth();
-  // FEATURE_TEAMS is enforced on every /api/v3/teams route, so with it off the
+  // FEATURE_TEAMS is enforced on every /api/internal/teams route, so with it off the
   // Teams page loaded and then 403'd on its first request: the user found out
   // the deployment has no teams from an error, having already navigated. The
   // flag reads its compiled build-time default until the live config lands, so

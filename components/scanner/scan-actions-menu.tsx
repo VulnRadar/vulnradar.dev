@@ -134,8 +134,9 @@ function useOpenedOnce(open: boolean): boolean {
 interface ScanActionsMenuProps {
   result: ScanResult;
   /** Undefined for a scan that has not been saved to history yet: hides Share
-   *  and AI review. The opaque public_id (History detail) or a numeric id (the
-   *  dashboard's just-completed result); the history/scan routes resolve both. */
+   *  and AI review. The scan's public id, which is the only id the v4 verify
+   *  and summary operations take; a numeric id from an old link still opens
+   *  the internal share, team and delete routes. */
   scanId?: string | number | null;
   /** The opaque public id, for the Compare link, which takes that form only.
    *  Falls back to scanId. */
@@ -331,7 +332,7 @@ export function ScanActionsMenu({
   const [shareModalOpen, setShareModalOpen] = useState(false);
   const [sharePubliclyListed, setSharePubliclyListed] = useState(true);
   const [togglingShareListing, setTogglingShareListing] = useState(false);
-  // POST /api/v3/history/[id]/share has accepted expiresInDays (7, 30, 90 or
+  // POST /api/internal/history/[id]/share has accepted expiresInDays (7, 30, 90 or
   // null for never) since the field was added, and returns the resolved
   // expiresAt, but nothing in the product ever sent it or showed it: every
   // share link was permanent with no way to see that or change it.
@@ -420,7 +421,7 @@ export function ScanActionsMenu({
   const summaryAbortRef = useRef<AbortController | null>(null);
 
   // The scan's current team, read once the picker is actually opened. It comes
-  // from GET /api/v3/history/[id], whose response carries the whole findings
+  // from GET /api/v4/history/{id}, whose response carries the whole findings
   // array, so this deliberately does NOT run on mount: nothing on the page
   // needs the assignment until the modal is on screen, and the menu label
   // falls back to "Share with a team" until then rather than paying for a
@@ -441,7 +442,7 @@ export function ScanActionsMenu({
     setTeamLoadFailed(false);
     fetch(historyItemPath(scanId))
       .then((r) => (r.ok ? r.json() : null))
-      .then((d: { teamId?: number | null; teamIds?: number[] } | null) => {
+      .then((d: { teamIds?: number[] } | null) => {
         if (cancelled) return;
         if (!d) {
           setTeamLoadFailed(true);
@@ -449,12 +450,7 @@ export function ScanActionsMenu({
           return;
         }
         teamLoadedRef.current = true;
-        // teamIds is the real set; teamId is the primary, still returned for
-        // clients written against the single-team contract. Falling back to
-        // it keeps this working against an older server.
-        setAssignedTeamIds(
-          d.teamIds ?? (typeof d.teamId === "number" ? [d.teamId] : []),
-        );
+        setAssignedTeamIds(d.teamIds ?? []);
         setTeamLoading(false);
       })
       .catch(() => {
@@ -468,7 +464,7 @@ export function ScanActionsMenu({
   }, [teamModalOpen, scanId, isOwner, teamReloadKey]);
 
   // "File as GitHub issue" needs a connected GitHub account with repo write
-  // access: POST /api/v3/scan/github-issue reads the caller's stored token via
+  // access: POST /api/internal/scan/github-issue reads the caller's stored token via
   // getDecryptedGithubToken and refuses without one. It was offered on every
   // saved scan regardless, so most users got a menu row that could only end in
   // an error dialog.
@@ -476,9 +472,9 @@ export function ScanActionsMenu({
   // Note for anyone revisiting this: the gate is the CONNECTION, not the scan's
   // origin. UI-BACKLOG item 15 suggested keying it on scan_history.source being
   // 'github', but that column is 'web' for repo scans too -- the literal
-  // 'github' in app/api/v3/scan/github/route.ts is scan_type, one column
+  // 'github' in app/api/internal/scan/github/route.ts is scan_type, one column
   // earlier. And repo scans never reach this menu at all: GET
-  // /api/v3/history filters scan_type != 'github' and app/repos renders its own
+  // /api/v4/history filters scan_type != 'github' and app/repos renders its own
   // GithubScanResultModal. Gating on repo-ness would have deleted the feature.
   // It is a URL-scan action by design (for a public scan, the issue body it
   // files links to /host/<hostname>); the repo is only where the issue gets
@@ -911,7 +907,7 @@ export function ScanActionsMenu({
     setViewError(null);
     setViewOpening(true);
     try {
-      // No ttlSeconds: POST /api/v3/browser/sessions falls back to
+      // No ttlSeconds: POST /api/internal/browser/sessions falls back to
       // BROWSERBASE_DEFAULT_TTL_SECONDS when the body omits it, and clamps
       // whatever it ends up with to BROWSERBASE_MAX_TTL_SECONDS. This used to
       // send a hardcoded 360, so an admin retuning the default setting changed
@@ -967,14 +963,9 @@ export function ScanActionsMenu({
     setVerifying(true);
     try {
       const data = await apiPost<{
-        success: boolean;
         findings: Vulnerability[];
         ai?: AiVerificationOutcome;
-      }>(
-        API.SCAN_VERIFY,
-        { scanHistoryId: scanId },
-        { signal: controller.signal },
-      );
+      }>(API.SCAN_VERIFY, { scanId }, { signal: controller.signal });
       // Whether the pass ran at all, which is not the same question as
       // whether it confirmed anything. The route used to answer only the
       // second one.
@@ -1067,7 +1058,7 @@ export function ScanActionsMenu({
     }
   }
 
-  // BrowserBase sessions require an authenticated user (POST /api/v3/browser/sessions
+  // BrowserBase sessions require an authenticated user (POST /api/internal/browser/sessions
   // 401s for anonymous callers) -- hide this entirely on a public page like
   // /shared/[token] rather than let a signed-out viewer click into a 401.
   const canView = Boolean(me) && /^https?:\/\//i.test(result.url.trim());

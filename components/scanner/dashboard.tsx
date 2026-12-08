@@ -17,7 +17,10 @@ import { cn } from "@/lib/ui/utils";
 import { useLocale, useTranslations } from "next-intl";
 import { useFormatters, useSeverityLabel } from "@/lib/i18n/hooks";
 import { useNow } from "@/lib/ui/clock";
-import { scanRowState } from "@/components/history/history-types";
+import {
+  scanRowState,
+  type ScanRowState,
+} from "@/components/history/history-types";
 import { parseUrl } from "@/lib/ui/parse-url";
 import { API, ROUTES } from "@/lib/config/client-constants";
 import {
@@ -49,9 +52,10 @@ interface DashboardData {
   totalScans: number;
   uniqueSites: number;
   recentScans: {
-    // Opaque public_id (the dashboard API aliases public_id AS id), carried
-    // straight into the ?scan= link the History tab resolves.
-    id: string;
+    // Opaque public_id, carried straight into the ?scan= link the History tab
+    // resolves. This route keeps its own snake_case row; nothing numeric rides
+    // in it.
+    public_id: string;
     url: string;
     summary: {
       critical?: number;
@@ -90,6 +94,20 @@ function fmtDay(day: string, locale: string) {
   return new Date(day + "T12:00:00").toLocaleDateString(locale, {
     month: "short",
     day: "numeric",
+  });
+}
+
+/**
+ * The one place a dashboard row meets the shared row-state rule, which reads
+ * the History row shape. A component takes one row shape, so the widget's own
+ * row is mapped here rather than making scanRowState accept both.
+ */
+function rowStateOf(scan: DashboardData["recentScans"][number]): ScanRowState {
+  return scanRowState({
+    status: scan.status,
+    error_message: scan.error_message,
+    findings_count: scan.findings_count,
+    incomplete: scan.incomplete,
   });
 }
 
@@ -271,7 +289,7 @@ export function Dashboard() {
   }, [load]);
 
   if (loading) return <DashboardSkeleton />;
-  // A failed /api/v3/dashboard used to return null, leaving the scan form
+  // A failed /api/internal/dashboard used to return null, leaving the scan form
   // followed by blank space with no message and no way to retry.
   if (failed || !data) {
     return (
@@ -478,11 +496,11 @@ export function Dashboard() {
                 const tone = worst ? SEVERITY_TONE[worst] : null;
                 // Not findings_count alone: a cancelled or still-running scan
                 // has none either, and used to read "Clean" here.
-                const rowState = scanRowState(scan);
+                const rowState = rowStateOf(scan);
                 return (
-                  <li key={scan.id} className="flex-1">
+                  <li key={scan.public_id} className="flex-1">
                     <a
-                      href={`${ROUTES.HISTORY}?scan=${scan.id}`}
+                      href={`${ROUTES.HISTORY}?scan=${scan.public_id}`}
                       className="group relative flex h-full items-center gap-3 py-2 pl-4 pr-4 transition-colors hover:bg-muted/40 focus-visible:bg-muted/40 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                     >
                       <span

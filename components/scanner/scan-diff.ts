@@ -1,6 +1,8 @@
 /**
  * What changed since the owner's previous scan of the same site, as the scan
- * carries it (result_meta.diffAgainst, written by lib/scanner/execute-scan.ts).
+ * carries it (result_meta.diffAgainst, written by lib/scanner/execute-scan.ts, and
+ * the Scan's own `diffAgainst` in API v4, which does not carry the previous
+ * scan's numeric id).
  *
  * It reaches the page as an extra field on the scan JSON, not as part of the
  * typed ScanResult, and it arrives from the network, so it is checked here once
@@ -9,7 +11,6 @@
  * previous scan.
  */
 export interface ScanDiff {
-  previousScanId: number;
   newIds: string[];
   fixedIds: string[];
   /** When the previous scan ran. Written by execute-scan.ts from
@@ -30,9 +31,8 @@ export function readScanDiff(result: unknown): ScanDiff | null {
   const d = raw as Record<string, unknown>;
   const newIds = ids(d.newIds);
   const fixedIds = ids(d.fixedIds);
-  if (!newIds || !fixedIds || typeof d.previousScanId !== "number") return null;
+  if (!newIds || !fixedIds) return null;
   return {
-    previousScanId: d.previousScanId,
     newIds,
     fixedIds,
     ...(typeof d.previousScannedAt === "string" &&

@@ -123,7 +123,6 @@ describe("the new-since-last-scan line", () => {
     ({ ...result(extra), diffAgainst }) as ScanResult;
 
   const DIFF = {
-    previousScanId: 41,
     newIds: ["a", "b", "c"],
     fixedIds: ["d", "e", "f", "g", "h"],
   };
@@ -165,12 +164,20 @@ describe("the new-since-last-scan line", () => {
 });
 
 describe("readScanDiff", () => {
-  it("accepts the shape the scan stores", () => {
+  it("accepts the shape the v4 Scan carries, which names no previous scan id", () => {
+    expect(
+      readScanDiff({
+        diffAgainst: { newIds: ["a"], fixedIds: [] },
+      }),
+    ).toEqual({ newIds: ["a"], fixedIds: [] });
+  });
+
+  it("still accepts a stored diff that has one", () => {
     expect(
       readScanDiff({
         diffAgainst: { previousScanId: 1, newIds: ["a"], fixedIds: [] },
       }),
-    ).toEqual({ previousScanId: 1, newIds: ["a"], fixedIds: [] });
+    ).toEqual({ newIds: ["a"], fixedIds: [] });
   });
 
   it.each([
@@ -181,7 +188,7 @@ describe("readScanDiff", () => {
       "ids that are not strings",
       { diffAgainst: { previousScanId: 1, newIds: [1], fixedIds: [] } },
     ],
-    ["no previous scan id", { diffAgainst: { newIds: [], fixedIds: [] } }],
+    ["no fixed ids", { diffAgainst: { newIds: [] } }],
   ])("returns null for %s", (_label, input) => {
     expect(readScanDiff(input)).toBeNull();
   });
@@ -190,12 +197,11 @@ describe("readScanDiff", () => {
     expect(
       readScanDiff({
         diffAgainst: {
-          previousScanId: 1,
           newIds: [],
           fixedIds: [],
           previousScannedAt: "not a date",
         },
       }),
-    ).toEqual({ previousScanId: 1, newIds: [], fixedIds: [] });
+    ).toEqual({ newIds: [], fixedIds: [] });
   });
 });

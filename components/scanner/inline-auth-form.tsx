@@ -18,7 +18,7 @@ import { SCAN_AUTH } from "@/lib/config/client-constants";
 import type { EphemeralAuthInput } from "@/lib/scanner/auth/types";
 
 /**
- * The exact shape POST /api/v3/scan/authenticated expects in its `auth`
+ * The exact shape POST /api/v4/scan/authenticated expects in its `auth`
  * field (see lib/scanner/auth/types.ts). Re-exported under a form-facing
  * name so scan-form.tsx and app/dashboard/page.tsx don't need to reach into
  * the scanner internals directly, they only need to know the request shape.

@@ -111,7 +111,7 @@ export function PortScanPanel({
   // run without ticking the option carries nothing here.
   //
   // Returning null in that case took the refresh control down with the panel,
-  // which is the one case it was built for: POST /api/v3/history/[id]/ports
+  // which is the one case it was built for: POST /api/internal/history/[id]/ports
   // resolves the host, runs the sweep and merges it into result_meta whether
   // or not one was there before, so the endpoint works perfectly well from
   // cold. The control could only ever refresh data that already existed, and

@@ -167,7 +167,7 @@ export function ScanForm({
 }: ScanFormProps) {
   const { me, isLoading: authLoading } = useAuth();
   // The caller's real, admin-configurable bulk-scan cap (see
-  // app/api/v3/auth/me/route.ts), not a flat constant -- this is exactly
+  // app/api/internal/auth/me/route.ts), not a flat constant -- this is exactly
   // the number the pricing page advertises per plan (5/10/25/100), so it
   // must be the one the UI actually enforces.
   // Whether that real cap has actually arrived. The fallback below is a safe
@@ -198,7 +198,7 @@ export function ScanForm({
     () => parseModeFromQuery(getQueryParam("mode")),
     parseModeFromQuery(null),
   );
-  // POST /api/v3/scan/bulk refuses every request when FEATURE_BULK_SCANS is
+  // POST /api/v4/scan/bulk refuses every request when FEATURE_BULK_SCANS is
   // off, so the Bulk tab was a mode you could select, paste a hundred URLs
   // into, and only then be told about. The flag stands in at its compiled
   // build-time default until the live config lands, which is the value the
@@ -239,7 +239,7 @@ export function ScanForm({
   // effect here.
   const [bulkUrls, setBulkUrls] = useState("");
   const [bulkError, setBulkError] = useState("");
-  // POST /api/v3/scan/import-spec turns an OpenAPI 3, Swagger 2, or Postman
+  // POST /api/internal/scan/import-spec turns an OpenAPI 3, Swagger 2, or Postman
   // document into a list of scan targets. It shipped with no caller at all, so
   // the only way to reach it was curl (AUDIT-011#drift-21). The bulk tab is
   // where its output belongs: it produces exactly the one-URL-per-line list
@@ -358,7 +358,7 @@ export function ScanForm({
 
   useEffect(() => {
     // Authenticated scanning is single-URL only (see
-    // app/api/v3/scan/authenticated/route.ts), so it has no business
+    // app/api/v4/scan/authenticated/route.ts), so it has no business
     // living on past a switch to bulk mode. Collapsing wipes every field,
     // not just the parent's copy of the built payload.
     if (mode === "bulk") authFormRef.current?.reset();
@@ -510,7 +510,7 @@ export function ScanForm({
 
   /**
    * Read a spec file the user picked, hand the parsed document to
-   * /api/v3/scan/import-spec, and merge the URLs it finds into the bulk list.
+   * /api/internal/scan/import-spec, and merge the URLs it finds into the bulk list.
    *
    * The document is parsed here and POSTed as JSON rather than sending a URL
    * for the server to fetch: that is the route's own reason for taking the

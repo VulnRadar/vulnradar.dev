@@ -52,12 +52,10 @@ interface DashboardResultsProps {
   result: ScanResult;
   selectedIssue: Vulnerability | null;
   onSelectIssue: (issue: Vulnerability | null) => void;
-  scanHistoryId: string | number | null;
-  /** Opaque public id for the completed scan. Preferred over the numeric
-   *  scanHistoryId for the screenshot URL and its refresh route so neither
-   *  exposes the internal numeric id. Falls back to scanHistoryId when a
-   *  record predates it. */
-  scanPublicId?: string | null;
+  /** The completed scan's public id, the one id its screenshot, refresh,
+   *  history and compare routes all take. Null for a result the server did not
+   *  save, which hides every per-scan action. */
+  scanId: string | null;
   scanNotes: string;
   scanTags: ScanTag[];
   onAddTag: (scanId: string | number, tag: string) => TagMutationResult;
@@ -79,8 +77,7 @@ export function DashboardResults({
   result,
   selectedIssue,
   onSelectIssue,
-  scanHistoryId,
-  scanPublicId,
+  scanId,
   scanNotes,
   scanTags,
   onAddTag,
@@ -179,7 +176,7 @@ export function DashboardResults({
           issue={displayIssue}
           onBack={() => onSelectIssue(null)}
           findingUrl={result.url}
-          scanHistoryId={scanHistoryId}
+          scanHistoryId={scanId}
           onVerdictChanged={onVerdictChanged}
           onRemediationChanged={handleRemediationChanged}
         />
@@ -230,9 +227,8 @@ export function DashboardResults({
           </Button>
           <ScanActionsMenu
             result={displayResult}
-            scanId={scanHistoryId}
-            publicId={scanPublicId}
-            isOwner={Boolean(scanHistoryId)}
+            scanId={scanId}
+            isOwner={Boolean(scanId)}
             onDeleted={onReset}
             onVerified={onFindingsUpdated}
             onSummaryGenerated={setAiSummary}
@@ -268,16 +264,16 @@ export function DashboardResults({
         result={{ ...displayResult, findings: findingsWithRemediation }}
         onSelectIssue={onSelectIssue}
         canRemediate
-        compareScanId={scanPublicId ?? scanHistoryId}
+        compareScanId={scanId}
         crawlInfo={crawlInfo}
         screenshotSrc={
-          displayResult.screenshot && scanHistoryId
-            ? API.SCAN_SCREENSHOT(scanPublicId ?? scanHistoryId)
+          displayResult.screenshot && scanId
+            ? API.SCAN_SCREENSHOT(scanId)
             : undefined
         }
-        screenshotRefreshScanId={scanPublicId ?? scanHistoryId ?? undefined}
+        screenshotRefreshScanId={scanId ?? undefined}
         onScreenshotRefreshed={setScreenshotOverride}
-        refreshScanId={scanHistoryId ?? undefined}
+        refreshScanId={scanId ?? undefined}
         onDnsRefreshed={setDnsOverride}
         onPortRefreshed={setPortScanOverride}
         subdomain={
@@ -288,14 +284,14 @@ export function DashboardResults({
           />
         }
         panelFooter={
-          scanHistoryId ? (
+          scanId ? (
             <>
               {/* HistoryTagsCard has a closed prop list and lives under
                   components/history, so the tour's anchor goes on a wrapper
                   here. Block-level, inside a column, so it changes no layout. */}
               <div {...tourAnchor("scanTags")}>
                 <HistoryTagsCard
-                  scanId={scanHistoryId}
+                  scanId={scanId}
                   tags={scanTags}
                   onAdd={onAddTag}
                   onRemove={onRemoveTag}

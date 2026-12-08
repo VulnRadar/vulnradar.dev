@@ -151,11 +151,11 @@ describe("a finished result the server did not save", () => {
       PAGE.indexOf("const handleFindingsUpdated"),
     );
     expect(sync).toContain('status === "done" && resultHasUrlRef.current');
-    expect(PAGE).toContain("resultHasUrlRef.current = !!historyId");
+    expect(PAGE).toContain("resultHasUrlRef.current = !!savedId");
   });
 
   it("says so when the result has nowhere to be reopened from", () => {
-    expect(PAGE).toContain("setNotSaved(!historyId)");
+    expect(PAGE).toContain("setNotSaved(!savedId)");
     expect(PAGE).toMatch(/notSaved && \(\s*<InlineAlert tone="warning"/);
   });
 });

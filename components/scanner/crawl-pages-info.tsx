@@ -5,6 +5,7 @@ import { ChevronDown, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/ui/utils";
 import { severityTone } from "@/components/scanner/severity-badge";
 import type { Vulnerability } from "@/lib/scanner/types";
+import type { V4ScanSummary } from "@/lib/api/v4/public-types";
 import { plural } from "@/lib/ui/plural";
 import {
   hasUnreadPages,
@@ -21,7 +22,7 @@ export interface CrawlPageData {
   url: string;
   findings: Vulnerability[];
   findings_count: number;
-  summary: Record<string, number>;
+  summary: V4ScanSummary;
   duration: number;
 }
 

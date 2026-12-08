@@ -9,54 +9,30 @@
  */
 
 import { API, SCANNING } from "@/lib/config/constants";
-import type { Vulnerability } from "@/lib/scanner/types";
 import {
   normalizePartialFindings,
   type PartialFinding,
 } from "@/lib/scanner/partial-findings";
-import type { ScanAuthReport } from "@/lib/scanner/auth/types";
-import type { CrawlInfo } from "@/components/scanner/crawl-pages-info";
-import type { ScanTag } from "@/components/history";
+import type { V4ScanStatus } from "@/lib/api/v4/public-types";
 
 /**
- * Scans run as background jobs (see app/api/v3/scan/route.ts and
- * app/api/v3/scan/crawl/route.ts): the POST that kicks one off only
- * returns { scanId, status: "running" }, never the final result. The
- * real result has to be polled for from /api/v3/scan/status/[id] until
- * it reaches a terminal state. Shares its interval with the server's
- * admin-configurable CONFIG_SCAN_STATUS_POLL_INTERVAL_MS
- * (lib/config/config-values.ts) instead of a separate literal.
+ * Scans run as background jobs (see app/api/v4/scan/route.ts and
+ * app/api/v4/scan/crawl/route.ts): the POST that kicks one off answers 202
+ * with { id, status: "pending", quota } and never the final result. The real
+ * result has to be polled for from /api/v4/scan/status/{id} until it reaches
+ * a terminal state. Shares its interval with the server's admin-configurable
+ * CONFIG_SCAN_STATUS_POLL_INTERVAL_MS (lib/config/config-values.ts) instead
+ * of a separate literal.
  */
 export const SCAN_POLL_INTERVAL_MS = SCANNING.STATUS_POLL_INTERVAL_MS;
-export interface ScanStatusResult {
-  url: string;
-  findings?: Vulnerability[];
-  crawl?: CrawlInfo;
-  authReport?: ScanAuthReport;
-  scanHistoryId?: number;
-  /** Opaque id for the ?scan= URL, distinct from the numeric scanHistoryId. */
-  scanPublicId?: string | null;
-  tags?: ScanTag[];
-  [key: string]: unknown;
-}
 
-export interface ScanStatusResponse {
-  status: "pending" | "running" | "completed" | "failed";
-  error?: string;
-  /**
-   * Why a `failed` scan failed (see lib/scanner/failure-kinds.ts): cancelled,
-   * timeout, target_unreachable, internal and so on. Typed loosely on purpose:
-   * a deployment that predates the field sends nothing, and a newer one may
-   * send a kind this build does not know, and neither may break the screen.
-   */
-  failureKind?: string | null;
-  result?: ScanStatusResult;
-  currentCategory?: string | null;
-  categoriesCompleted?: number;
-  categoriesTotal?: number;
-  /** Only on a pending/running response. See PartialFinding. */
-  partialFindings?: unknown;
-}
+/**
+ * One poll's answer, the v4 ScanStatus. `failureKind` says why a failed scan
+ * failed (see lib/scanner/failure-kinds.ts) and `errorMessage` is the
+ * sentence for it. A kind this build does not know is read as "generic" by
+ * the caller, so it never breaks the screen.
+ */
+export type ScanStatusResponse = V4ScanStatus;
 
 /** The real, server-measured progress of a running scan (see scan-jobs.ts). */
 export interface ScanProgressState {
@@ -203,7 +179,7 @@ function waitUntilOnline(
 }
 
 export async function pollScanStatus(
-  scanId: number,
+  scanId: string,
   maxWaitMs: number,
   onProgress?: (progress: ScanProgressState) => void,
   // Caller (a component) resolves the live, admin-configurable value via

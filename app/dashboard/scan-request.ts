@@ -9,11 +9,12 @@
  * the crawl had been dropped (AUDIT-011#drift-21).
  *
  * The rule is: a crawl is a crawl, with or without a login. POST
- * /api/v3/scan/crawl accepts the same `auth` block as the single-page route and
+ * /api/v4/scan/crawl accepts the same `auth` block as the single-page route and
  * threads the session through every page it fetches, so only a SINGLE-page
  * authenticated scan uses the ephemeral endpoint.
  */
 import { API } from "@/lib/config/client-constants";
+import { isPublicScanId } from "@/lib/api/path-id";
 import type { EphemeralAuthInput } from "@/lib/scanner/auth/types";
 
 export interface ScanRequestInput {
@@ -41,7 +42,7 @@ export interface ScanRequest {
    * True only for the one request shape that resolves synchronously: the
    * ephemeral single-page authenticated scan returns the finished result
    * rather than a job id. Everything else, crawls included, has to be polled
-   * from /api/v3/scan/status/[id].
+   * from /api/v4/scan/status/{id}.
    */
   isInlineAuthScan: boolean;
 }
@@ -78,7 +79,7 @@ export function buildScanRequest(input: ScanRequestInput): ScanRequest {
         ...(scannerPayload ? { scanners: scannerPayload } : {}),
         ...(typeof isPublic === "boolean" ? { isPublic } : {}),
         // Only a crawl can carry a login here; a signed-out single-page scan
-        // goes to POST /api/v3/scan, which has no auth block.
+        // goes to POST /api/v4/scan, which has no auth block.
         ...(isCrawl && auth ? { auth } : {}),
         // Opt-in extras: only sent when true, so an ordinary scan never even
         // mentions them. Neither applies to the single-page authenticated
@@ -88,4 +89,16 @@ export function buildScanRequest(input: ScanRequestInput): ScanRequest {
       };
 
   return { endpoint, payload, isInlineAuthScan };
+}
+
+/**
+ * The id a create answer asks to be polled with. A scan or crawl create is a
+ * 202 with { id, status: "pending", quota } and a Location header, and the
+ * id is the same 32 character public id the status route and every history
+ * route take. Null when the body has none, which the caller reports as a
+ * scanner that did not hand back a job to track.
+ */
+export function createdScanId(body: unknown): string | null {
+  const id = (body as { id?: unknown } | null)?.id;
+  return isPublicScanId(id) ? id : null;
 }

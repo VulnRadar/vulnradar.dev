@@ -151,7 +151,7 @@ const AI_SUGGESTION_LINE: Record<FeedbackVerdict, string> = {
 
 /**
  * Per-finding feedback: false_positive / confirmed / not_applicable,
- * persisted via the existing app/api/v3/scan/feedback/route.ts (POST +
+ * persisted via the existing app/api/internal/scan/feedback/route.ts (POST +
  * GET) -- the route and its DB table already worked, nothing in the UI
  * called it. Marking a finding false_positive here also feeds Part 1's
  * regression-alert diff (lib/scanner/regression-alert.ts): a suppressed
@@ -251,11 +251,10 @@ export function FindingFeedback({
         body: JSON.stringify({
           findingId,
           findingUrl,
-          // The feedback route keys its ownership check + score recompute on
-          // the numeric primary key, so only send a numeric id. The opaque
-          // public_id (were it ever passed here) is omitted rather than sent.
-          scanHistoryId:
-            typeof scanHistoryId === "number" ? scanHistoryId : undefined,
+          // The route resolves the scan from either the public id or the
+          // numeric one and checks the caller owns it before recording
+          // anything, so whichever id the view holds is sent as it is.
+          scanHistoryId: scanHistoryId ?? undefined,
           verdict: next,
         }),
       });
@@ -398,7 +397,7 @@ export async function postRemediationDetails(
 /**
  * The owner's per-finding remediation lifecycle: Open / In progress / Fixed
  * / Accepted risk / Won't fix, plus an optional note and free-text assignee,
- * saved via app/api/v3/scan/remediation/route.ts. Distinct from
+ * saved via app/api/internal/scan/remediation/route.ts. Distinct from
  * FindingFeedback above: that records whether the finding is accurate (and
  * feeds the global confidence model); THIS records what the user has done
  * about it, and persists across rescans of the same target because it is
