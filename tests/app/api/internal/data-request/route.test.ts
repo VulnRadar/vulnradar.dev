@@ -445,6 +445,82 @@ describe("POST /api/v3/data-request", () => {
     }
   });
 
+  /** routeQueries, plus an answer for the statements one test is about. */
+  function routeQueriesWith(
+    extra: (sql: string) => { rows: unknown[] } | undefined,
+  ) {
+    routeQueries({ priorDownloadAt: null });
+    const base = mockQuery.getMockImplementation()!;
+    mockQuery.mockImplementation(
+      async (sql: string, params?: unknown[]) =>
+        extra(sql) ?? base(sql, params),
+    );
+  }
+
+  // The chat writes its tool-call audit into usage.toolAudit, so the export
+  // carries it through the usage column it already selects, with no query of
+  // its own (owner decision T9: tool-call audit rows are in the data export).
+  it("exports a chat event's tool-call audit with its usage", async () => {
+    const toolAudit = [
+      { tool: "get_my_account", at: "2026-11-01T00:00:00.000Z", ok: true },
+    ];
+    routeQueriesWith((sql) =>
+      sql.includes("FROM ai_chat_events")
+        ? {
+            rows: [
+              {
+                conversation_id: 3,
+                session_id: "s1",
+                message_index: 1,
+                model: "m",
+                provider: "p",
+                usage: { totalTokens: 12, toolAudit },
+                finish_reason: "stop",
+                tool_calls: [{ name: "get_my_account" }],
+                error: null,
+                created_at: "2026-11-01T00:00:00.000Z",
+              },
+            ],
+          }
+        : undefined,
+    );
+
+    const json = await (await POST(postRequest())).json();
+
+    expect(json.data.aiChatEvents).toEqual([
+      expect.objectContaining({
+        usage: { totalTokens: 12, toolAudit },
+        tool_calls: [{ name: "get_my_account" }],
+      }),
+    ]);
+    const sql = String(
+      mockQuery.mock.calls.find((c) =>
+        String(c[0]).includes("FROM ai_chat_events"),
+      )?.[0],
+    );
+    expect(sql).toContain("e.usage");
+    expect(sql).toContain("e.tool_calls");
+  });
+
+  // The log now also holds what the platform did (worker, billing and
+  // security events). This list promised staff actions on the account, and
+  // stays exactly that: the staff-era names, by name and time only.
+  it("lists only staff-era audit names about the caller, by name and time", async () => {
+    routeQueriesWith(() => undefined);
+    await POST(postRequest());
+    const call = mockQuery.mock.calls.find((c) =>
+      String(c[0]).includes("FROM admin_audit_log"),
+    ) as [string, unknown[]];
+    expect(call[0]).toMatch(/SELECT action, created_at\s+FROM admin_audit_log/);
+    expect(call[0]).toContain(
+      "target_user_id = $1 AND action = ANY($3::text[])",
+    );
+    const names = call[1][2] as string[];
+    expect(names).toEqual(expect.arrayContaining(["set_role", "disable_user"]));
+    expect(names).not.toContain("worker.failing");
+    expect(names).not.toContain("billing.payment_failed");
+  });
+
   it("exports each webhook's URL opened from its encrypted column, never the ciphertext (enc-2)", async () => {
     const SECRET_URL = "https://discord.com/api/webhooks/1/s3cr3t-token";
     const previous = process.env.API_KEY_ENCRYPTION_KEY;

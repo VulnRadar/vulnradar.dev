@@ -8,6 +8,7 @@ import { sendNotificationEmail } from "@/lib/notifications/notifications";
 import { dataRequestCreatedEmail } from "@/lib/email/email";
 import { readWebhookUrl } from "@/lib/webhooks/secret";
 import { openStoredExport, sealStoredExport } from "@/lib/auth/stored-export";
+import { KNOWN_AUDIT_ACTIONS } from "@/lib/admin/audit-actions";
 
 /**
  * How many of the export's table reads run at once.
@@ -777,16 +778,19 @@ export async function POST(_request: NextRequest) {
 
       // Actions staff took on your account, for the same transparency reason
       // adminNotesAboutYou is exported. The details column is withheld: it is
-      // free-form and, on team and ticket actions, names other people.
+      // free-form and, on team and ticket actions, names other people. Only
+      // the staff-era names: the log also holds what the platform did (worker,
+      // billing and security events), which this list never promised.
       () =>
         pool.query(
           `
         SELECT action, created_at
-        FROM admin_audit_log WHERE target_user_id = $1
+        FROM admin_audit_log
+        WHERE target_user_id = $1 AND action = ANY($3::text[])
         ORDER BY created_at DESC
         LIMIT $2
       `,
-          [session.userId, EXPORT_MAX_ROWS],
+          [session.userId, EXPORT_MAX_ROWS, Object.keys(KNOWN_AUDIT_ACTIONS)],
         ),
 
       // Previous exports. The stored payload is deliberately not included:
