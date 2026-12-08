@@ -50,6 +50,12 @@ describe("session-only endpoint tables (owner decision D6)", () => {
     expect(note).toContain('href="/docs/api#moved-to-internal"');
   });
 
+  it("has the section that link lands on, and lists it in the table of contents", () => {
+    const api = read("app/docs/api/page.tsx");
+    expect(api).toMatch(/<DocsSection\s+id="moved-to-internal"/);
+    expect(api).toContain('{ id: "moved-to-internal"');
+  });
+
   it("leaves no link to an API reference anchor that wave 8 removes", () => {
     for (const rel of [
       "app/docs/config/page.tsx",

@@ -1867,6 +1867,7 @@ const tocItems: TocItem[] = [
   { id: "rate-limiting", label: "Rate Limiting" },
   { id: "error-handling", label: "Error Handling" },
   { id: "best-practices", label: "Best Practices" },
+  { id: "moved-to-internal", label: "Moved to Internal" },
 ];
 
 const codeExamples: CodeExamples = {
@@ -2543,6 +2544,20 @@ X-RateLimit-Reset: 2026-03-12T00:00:00.000Z`}
             </div>
           ))}
         </dl>
+      </DocsSection>
+
+      <DocsSection
+        id="moved-to-internal"
+        title="Moved to Internal, Unsupported"
+      >
+        <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
+          Everything the web app calls for itself, such as sign-in, API keys,
+          domains, webhooks, teams, billing and settings, lives under{" "}
+          <InlineCode>/api/internal</InlineCode>. Those routes carry no
+          contract: they can change shape or disappear in any release without a
+          notice. Manage those things in the app. If you need one of them as a
+          public endpoint, ask on the issue tracker.
+        </p>
       </DocsSection>
     </div>
   );
