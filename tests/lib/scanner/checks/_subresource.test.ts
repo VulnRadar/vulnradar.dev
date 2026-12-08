@@ -19,7 +19,6 @@ import {
   classifySubresource,
   integrityGapEvidence,
   needsIntegrity,
-  pinnedCdnScriptsWithoutIntegrity,
 } from "@/lib/scanner/checks/_subresource";
 import { checkIdOf } from "@/lib/scanner/dedupe";
 import { runSyncChecks } from "@/lib/scanner/engine";
@@ -249,50 +248,6 @@ describe("integrityGapEvidence", () => {
     const evidence = integrityGapEvidence("third-party script", [long]);
     expect(evidence.length).toBeLessThan(300);
     expect(evidence).toContain("https://a.test/xxx");
-  });
-});
-
-describe("pinnedCdnScriptsWithoutIntegrity", () => {
-  const pinned = "https://cdn.jsdelivr.net/npm/lodash@4.17.21/lodash.min.js";
-
-  it("returns the absolute URL, once, for a repeated protocol-relative tag", () => {
-    expect(
-      pinnedCdnScriptsWithoutIntegrity(
-        `<script src="//cdn.jsdelivr.net/npm/lodash@4.17.21/lodash.min.js"></script>
-         <script src="//cdn.jsdelivr.net/npm/lodash@4.17.21/lodash.min.js"></script>`,
-        PAGE,
-      ),
-    ).toEqual([pinned]);
-  });
-
-  it("reads the attribute whole, so data-src and data-integrity are not it", () => {
-    expect(
-      pinnedCdnScriptsWithoutIntegrity(
-        `<script data-src="${pinned}"></script>`,
-        PAGE,
-      ),
-    ).toEqual([]);
-    expect(
-      pinnedCdnScriptsWithoutIntegrity(
-        `<script src="${pinned}" data-integrity="sha384-abc"></script>`,
-        PAGE,
-      ),
-    ).toEqual([pinned]);
-  });
-
-  it("does not take an empty integrity attribute as a hash", () => {
-    expect(
-      pinnedCdnScriptsWithoutIntegrity(
-        `<script src="${pinned}" integrity=""></script>`,
-        PAGE,
-      ),
-    ).toEqual([pinned]);
-  });
-
-  it("accepts an unquoted src", () => {
-    expect(
-      pinnedCdnScriptsWithoutIntegrity(`<script src=${pinned}></script>`, PAGE),
-    ).toEqual([pinned]);
   });
 });
 

@@ -1,14 +1,12 @@
 /**
  * Structured mixed-content detection.
  *
- * The legacy `mixed-content` detector (`checks/headers.ts`) regexes
- * `src=/href=/action="http://..."` across the whole raw body, so a JavaScript
- * string literal containing that text is indistinguishable from a real
- * attribute, and a script written as `src = "http://x"` via a template
- * literal or concatenation is missed entirely. This check reads the resolved
- * origin the tokenizer already computed for every script, stylesheet, and
- * frame, so it only fires on resources the browser will actually request
- * over plain HTTP.
+ * Regexing `src=/href="http://..."` across the raw body cannot tell a
+ * JavaScript string literal from a real attribute, and misses a script written
+ * as `src = "http://x"` via a template literal or concatenation. This check
+ * reads the resolved origin the tokenizer already computed for every script,
+ * stylesheet, and frame, so it only fires on resources the browser will
+ * actually request over plain HTTP. It replaced the old `mixed-content` check.
  */
 
 import type { PageCheck } from "../../check-types";
@@ -53,7 +51,7 @@ function pathnameOf(resolved: string | null): string | null {
 export const mixedContentChecks: PageCheck[] = [
   {
     id: "page-mixed-content-active",
-    title: "Active mixed content: script or stylesheet loaded over HTTP",
+    title: "Active mixed content: script or stylesheet over HTTP",
     category: "content",
     severity: "high",
     method: "dom-structure",
@@ -129,7 +127,7 @@ export const mixedContentChecks: PageCheck[] = [
 
   {
     id: "page-mixed-content-passive",
-    title: "Passive mixed content: image or media loaded over HTTP",
+    title: "Passive mixed content: image or media over HTTP",
     category: "content",
     severity: "low",
     method: "dom-structure",
@@ -146,9 +144,8 @@ export const mixedContentChecks: PageCheck[] = [
     ],
     codeExamples: [],
     needs: ["html", "https"],
-    // The same group as the legacy mixed-content check, which already counts
-    // <img>, <video>, <audio>, <source>, <object> and <embed> alongside scripts,
-    // so one http:// image used to be reported by both.
+    // The same group as the active check and the older mixed-protocol-content
+    // check, so one http:// image is reported once.
     dedupeGroup: "mixed-content",
     run(ctx) {
       if (!ctx.isHttps) return null;

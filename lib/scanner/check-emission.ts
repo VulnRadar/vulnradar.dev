@@ -17,10 +17,10 @@
  *   documentationOnly  nothing a scan reports corresponds to it at all
  *
  * dns.json, email.json and tls.json carry them for the async write-ups.
- * headers.json and content.json carry documentationOnly for the two retired
- * detectors that stay registered, as silent stubs, until the wave that 301s
- * their /checks pages removes them with these entries: target-blank-no-noopener
- * and open-redirect. Without it their pages promised that every scan runs them.
+ * No entry carries documentationOnly today: the two silent stubs that did
+ * (target-blank-no-noopener, open-redirect) were retired with 301s. Their
+ * covering PageChecks have documentation objects under their own ids, which
+ * the emitted-ids test accepts as PageCheck ids.
  * The module reads the JSON directly rather than through the registry so the
  * SEO pages that need the answer do not pull the scan detectors into their
  * render path.

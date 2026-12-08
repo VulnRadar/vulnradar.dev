@@ -12,10 +12,8 @@
  */
 
 import { pluralize } from "@/lib/ui/plural";
-import { startTagAttributes } from "../html/tokenizer";
 import { registrableDomain } from "../root-domain";
 import { isPlatformSubdomain } from "../platform-hosts";
-import { tagsWith } from "./_tag-scan";
 
 export type SubresourceClass =
   /** Same scheme, host and port. A written-out default port normalises away. */
@@ -171,26 +169,4 @@ export function integrityGapEvidence(noun: string, urls: string[]): string {
     .join(", ");
   const rest = urls.length - MAX_NAMED_URLS;
   return `${pluralize(urls.length, noun)} without integrity: ${named}${rest > 0 ? ` and ${rest} more` : ""}`;
-}
-
-/**
- * Absolute URLs, without repeats, of the scripts a page loads from a pinned
- * library CDN with no integrity hash. For the detectors that see only the
- * body, so each attribute is read whole: `data-src` is not `src`.
- */
-export function pinnedCdnScriptsWithoutIntegrity(
-  body: string,
-  pageUrl: string,
-): string[] {
-  const found = new Set<string>();
-  for (const tag of tagsWith(body, "script", /[\s/]src\s*=/i)) {
-    const attrs = startTagAttributes(tag);
-    if (!attrs.src || attrs.integrity?.trim()) continue;
-    if (classifySubresource(attrs.src, pageUrl) !== "library-cdn-pinned") {
-      continue;
-    }
-    const url = resolveHttpUrl(attrs.src, pageUrl);
-    if (url) found.add(url.href);
-  }
-  return [...found];
 }

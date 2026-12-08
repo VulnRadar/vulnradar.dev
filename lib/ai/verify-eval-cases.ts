@@ -330,7 +330,7 @@ export const VERIFY_EVAL_CASES: VerifyEvalCase[] = [
     name: "pinned CDN script with no integrity attribute",
     rule: "A version-pinned file on a public CDN",
     finding: finding({
-      id: "supply-chain-sri-external-script",
+      id: "page-script-missing-sri",
       title: "External script loaded without subresource integrity",
       category: "supply-chain",
       severity: "medium",
@@ -429,7 +429,7 @@ export const VERIFY_EVAL_CASES: VerifyEvalCase[] = [
     name: "first-party script flagged for missing SRI",
     rule: "A first-party resource is the page's own code",
     finding: finding({
-      id: "supply-chain-sri-external-script",
+      id: "page-script-missing-sri",
       title: "External script loaded without subresource integrity",
       category: "supply-chain",
       severity: "medium",
@@ -452,7 +452,7 @@ export const VERIFY_EVAL_CASES: VerifyEvalCase[] = [
     name: "bare target=_blank link",
     rule: 'target="_blank" without rel on a link',
     finding: finding({
-      id: "target-blank-no-noopener",
+      id: "page-anchor-target-blank-no-noopener",
       title: "External links without rel=noopener",
       category: "content",
       severity: "low",
