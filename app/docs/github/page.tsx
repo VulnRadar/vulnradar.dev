@@ -321,15 +321,7 @@ export default function GithubScanningPage() {
             Press <strong>Scan</strong> on a repo to scan its default branch. To
             scan a branch, tag or commit SHA, open the repo and type it in the{" "}
             <strong>Ref</strong> field beside <strong>Rescan</strong>; the
-            result says which ref it read. Through the API, send{" "}
-            <InlineCode>ref</InlineCode> to{" "}
-            <a
-              href="#post-scan-github"
-              className="text-primary underline-offset-2 hover:underline"
-            >
-              POST /scan/github
-            </a>
-            .
+            result says which ref it read.
           </li>
           <li>
             The result opens when the scan finishes. Open the repo later for its

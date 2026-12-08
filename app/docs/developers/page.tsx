@@ -1061,7 +1061,7 @@ npm run lint:fix    # oxlint --fix, then eslint --fix`}
               href="#adding-an-api-route"
               className="text-primary underline-offset-2 hover:underline"
             >
-              checklist below
+              checklist above
             </a>{" "}
             has it.
           </li>
