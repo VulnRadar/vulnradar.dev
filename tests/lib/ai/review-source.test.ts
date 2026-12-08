@@ -127,7 +127,7 @@ describe("runGithubAiReview: Anthropic-shaped endpoints", () => {
 
     const result = await runGithubAiReview(FILES, 1, false, null);
 
-    expect(calledUrl()).toBe("https://api.minimax.io/anthropic/messages");
+    expect(calledUrl()).toBe("https://api.minimax.io/anthropic/v1/messages");
     expect(calledUrl()).not.toContain("chat/completions");
     expect(result.findings).toHaveLength(1);
     expect(result.findings[0].title).toBe("SQL injection");

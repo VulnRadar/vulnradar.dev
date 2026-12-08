@@ -239,7 +239,6 @@ export const PLATFORM_AUDIT_EVENTS = {
     targetType: "domain",
     subjectVisible: true,
     archive: false,
-    pending: PLATFORM,
   },
   "domain.block_created": {
     subsystem: "domains",
@@ -250,7 +249,6 @@ export const PLATFORM_AUDIT_EVENTS = {
     fields: { domain: host },
     subjectVisible: true,
     archive: false,
-    pending: PLATFORM,
   },
   "domain.block_lifted": {
     subsystem: "domains",
@@ -261,7 +259,6 @@ export const PLATFORM_AUDIT_EVENTS = {
     fields: { domain: host },
     subjectVisible: true,
     archive: false,
-    pending: PLATFORM,
   },
   "domain.scans_unpublished": {
     subsystem: "domains",
@@ -271,7 +268,6 @@ export const PLATFORM_AUDIT_EVENTS = {
     sentence: "Unpublished {count} scans of {domain}",
     fields: { domain: host, action: str(32), count: num },
     archive: false,
-    pending: PLATFORM,
   },
 
   "backup.completed": {
@@ -585,7 +581,6 @@ export const PLATFORM_AUDIT_EVENTS = {
     fields: { switch: str(64), from: str(32), to: str(32) },
     targetType: "setting",
     archive: false,
-    pending: PLATFORM,
   },
   "ai.credentials_refused": {
     subsystem: "ai",
@@ -596,7 +591,6 @@ export const PLATFORM_AUDIT_EVENTS = {
     fields: { feature: str(32), status: num, host },
     dedupe: { windowMs: 15 * MINUTE, by: ["feature"] },
     archive: false,
-    pending: PLATFORM,
   },
   "ai.provider_failed": {
     subsystem: "ai",
@@ -607,7 +601,6 @@ export const PLATFORM_AUDIT_EVENTS = {
     fields: { feature: str(32), status: num, kind: str(32), host },
     dedupe: { windowMs: 15 * MINUTE, by: ["feature", "kind"] },
     archive: false,
-    pending: PLATFORM,
   },
   "email.relay_failing": {
     subsystem: "email",
@@ -617,7 +610,6 @@ export const PLATFORM_AUDIT_EVENTS = {
     sentence: "Email delivery is failing",
     fields: { template: str(64), smtpCode: num, errorCode: str(32) },
     archive: false,
-    pending: PLATFORM,
   },
   "email.relay_recovered": {
     subsystem: "email",
@@ -627,7 +619,6 @@ export const PLATFORM_AUDIT_EVENTS = {
     sentence: "Email delivery recovered after {failedSends} failed sends",
     fields: { failedSends: num },
     archive: false,
-    pending: PLATFORM,
   },
   "browser.session_started": {
     subsystem: "browser",
@@ -637,7 +628,6 @@ export const PLATFORM_AUDIT_EVENTS = {
     sentence: "Started a browser session",
     fields: { seconds: num, reason: str(64) },
     archive: false,
-    pending: PLATFORM,
   },
   "browser.session_ended": {
     subsystem: "browser",
@@ -647,7 +637,6 @@ export const PLATFORM_AUDIT_EVENTS = {
     sentence: "Ended a browser session after {seconds} seconds",
     fields: { seconds: num, reason: str(64) },
     archive: false,
-    pending: PLATFORM,
   },
   // Warning when the account was staff: the call raises it.
   "account.self_deleted": {
@@ -711,8 +700,30 @@ export type AuditActorOf<N extends AuditEventName> =
         : "staff"
       : never;
 
-function staffEraDef(def: AuditActionDef): AuditEventDef {
+/**
+ * The two setting names that carry structured facts, so the panel does not
+ * have to recover a diff from an English sentence. The flag is `masked`, not
+ * `secret`: the redactor drops any key named like a credential.
+ */
+const SETTING_CHANGE_FIELDS = {
+  key: str(64),
+  from: str(200),
+  to: str(200),
+  masked: bool,
+} as const;
+
+const STAFF_ERA_FIELDS: Readonly<
+  Record<string, Readonly<Record<string, AuditFieldSpec>>>
+> = {
+  system_setting_changed: SETTING_CHANGE_FIELDS,
+  system_setting_reset: SETTING_CHANGE_FIELDS,
+};
+
+function staffEraDef(name: string, def: AuditActionDef): AuditEventDef {
   return {
+    ...(Object.prototype.hasOwnProperty.call(STAFF_ERA_FIELDS, name)
+      ? { fields: STAFF_ERA_FIELDS[name] }
+      : {}),
     subsystem: def.category,
     actors: [def.actor ?? "staff"],
     severity:
@@ -732,7 +743,7 @@ export function getAuditEventDef(name: string): AuditEventDef | null {
     return PLATFORM_AUDIT_EVENTS[name as PlatformAuditEventName];
   }
   if (Object.prototype.hasOwnProperty.call(KNOWN_AUDIT_ACTIONS, name)) {
-    return staffEraDef(KNOWN_AUDIT_ACTIONS[name]);
+    return staffEraDef(name, KNOWN_AUDIT_ACTIONS[name]);
   }
   return null;
 }

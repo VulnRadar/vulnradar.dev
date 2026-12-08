@@ -15,6 +15,11 @@ vi.mock("@/lib/database/db", () => ({
   default: { query: (...args: unknown[]) => mockQuery(...args) },
 }));
 
+const mockRecord = vi.fn();
+vi.mock("@/lib/audit/record", () => ({
+  recordAuditEvent: (...args: unknown[]) => mockRecord(...args),
+}));
+
 const mockClearCache = vi.fn();
 vi.mock("@/lib/scanner/access-rules", () => ({
   clearAccessRulesCache: () => mockClearCache(),
@@ -40,6 +45,7 @@ function args(n = 0): unknown[] {
 }
 
 beforeEach(() => {
+  mockRecord.mockReset();
   mockQuery.mockReset();
   mockClearCache.mockReset();
   mockQuery.mockResolvedValue({ rows: [], rowCount: 0 });
@@ -119,7 +125,7 @@ describe("applyDomainScanAction", () => {
     // nothing a visitor can see: the owner pressed "Take out of public view",
     // got a count back, and every finding stayed live on their own domain's
     // public page.
-    await applyDomainScanAction("example.com", "unpublish", null);
+    await applyDomainScanAction("example.com", "unpublish", null, 42);
     expect(sql()).toContain("SET is_public = false");
     expect(sql()).toContain("DELETE FROM host_reputation");
     // Scoped to the scans this action just changed, so it can never remove a
@@ -133,12 +139,12 @@ describe("applyDomainScanAction", () => {
   it("unpublish still never deletes the scan itself", async () => {
     // An owner controls exposure, not another account's record of work it
     // did. The only DELETE is the public snapshot.
-    await applyDomainScanAction("example.com", "unpublish", null);
+    await applyDomainScanAction("example.com", "unpublish", null, 42);
     expect(sql()).not.toContain("DELETE FROM scan_history");
   });
 
   it("revoke-shares clears the token and never deletes", async () => {
-    await applyDomainScanAction("example.com", "revoke-shares", null);
+    await applyDomainScanAction("example.com", "revoke-shares", null, 42);
     expect(sql()).toContain("SET share_token = NULL");
     expect(sql()).not.toContain("DELETE");
   });
@@ -146,24 +152,24 @@ describe("applyDomainScanAction", () => {
   it("skips rows that are already in the requested state", async () => {
     // Without this, "unpublish all" reports every covered scan as affected on
     // every press, including the ones that were already private.
-    await applyDomainScanAction("example.com", "unpublish", null);
+    await applyDomainScanAction("example.com", "unpublish", null, 42);
     expect(sql()).toContain("WHERE sh.is_public = true");
     mockQuery.mockClear();
-    await applyDomainScanAction("example.com", "revoke-shares", null);
+    await applyDomainScanAction("example.com", "revoke-shares", null, 42);
     expect(sql()).toContain("WHERE sh.share_token IS NOT NULL");
   });
 
   it("is always scoped by the domain, even when specific scans are named", async () => {
     // The id list narrows the set; it can never widen it past the domain the
     // caller verified.
-    await applyDomainScanAction("example.com", "unpublish", ["abc", "def"]);
+    await applyDomainScanAction("example.com", "unpublish", ["abc", "def"], 42);
     expect(sql()).toContain("LOWER($1)");
     expect(sql()).toContain("sh.public_id = ANY($2::text[])");
     expect(args()).toEqual(["example.com", ["abc", "def"]]);
   });
 
   it("applies to every covered scan when no ids are given", async () => {
-    await applyDomainScanAction("example.com", "unpublish", null);
+    await applyDomainScanAction("example.com", "unpublish", null, 42);
     expect(sql()).not.toContain("public_id = ANY");
     expect(args()).toEqual(["example.com"]);
   });
@@ -173,14 +179,14 @@ describe("applyDomainScanAction", () => {
     // attached, rowCount reflects the final SELECT and not the UPDATE.
     mockQuery.mockResolvedValueOnce({ rows: [{ affected: 3 }] });
     expect(
-      await applyDomainScanAction("example.com", "unpublish", null),
+      await applyDomainScanAction("example.com", "unpublish", null, 42),
     ).toEqual({ affected: 3 });
   });
 
   it("reports zero rather than throwing when the count comes back empty", async () => {
     mockQuery.mockResolvedValueOnce({ rows: [] });
     expect(
-      await applyDomainScanAction("example.com", "unpublish", null),
+      await applyDomainScanAction("example.com", "unpublish", null, 42),
     ).toEqual({ affected: 0 });
   });
 });
@@ -297,5 +303,55 @@ describe("unblockDomain", () => {
   it("drops the rule memo so scanning resumes now", async () => {
     await unblockDomain("example.com", 42);
     expect(mockClearCache).toHaveBeenCalled();
+  });
+});
+
+describe("audit rows for what an owner does to other accounts", () => {
+  it("writes one row for seven unpublished scans, with the count", async () => {
+    mockQuery.mockResolvedValueOnce({ rows: [{ affected: 7 }] });
+    await applyDomainScanAction("example.com", "unpublish", null, 42);
+    expect(mockRecord).toHaveBeenCalledTimes(1);
+    expect(mockRecord).toHaveBeenCalledWith({
+      event: "domain.scans_unpublished",
+      adminId: 42,
+      metadata: { domain: "example.com", action: "unpublish", count: 7 },
+    });
+  });
+
+  it("writes nothing when no scan changed", async () => {
+    mockQuery.mockResolvedValueOnce({ rows: [{ affected: 0 }] });
+    await applyDomainScanAction("example.com", "revoke-shares", null, 42);
+    expect(mockRecord).not.toHaveBeenCalled();
+  });
+
+  it("records a block that came into force, and not one already in force", async () => {
+    mockQuery.mockResolvedValueOnce({ rowCount: 1 });
+    await blockDomain("example.com", 42, "opting out");
+    expect(mockRecord).toHaveBeenCalledWith({
+      event: "domain.block_created",
+      adminId: 42,
+      targetUserId: 42,
+      metadata: { domain: "example.com" },
+    });
+
+    mockRecord.mockClear();
+    mockQuery.mockResolvedValueOnce({ rowCount: 0 });
+    await blockDomain("example.com", 42, "opting out");
+    expect(mockRecord).not.toHaveBeenCalled();
+  });
+
+  it("records a lifted block only when a rule was removed", async () => {
+    mockQuery.mockResolvedValueOnce({ rowCount: 0 });
+    await unblockDomain("example.com", 42);
+    expect(mockRecord).not.toHaveBeenCalled();
+
+    mockQuery.mockResolvedValueOnce({ rowCount: 1 });
+    await unblockDomain("example.com", 42);
+    expect(mockRecord).toHaveBeenCalledWith({
+      event: "domain.block_lifted",
+      adminId: 42,
+      targetUserId: 42,
+      metadata: { domain: "example.com" },
+    });
   });
 });

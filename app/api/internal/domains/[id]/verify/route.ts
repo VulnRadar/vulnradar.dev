@@ -6,6 +6,7 @@ import { getSetting } from "@/lib/config/runtime-config";
 import { checkRateLimit, RATE_LIMITS } from "@/lib/rate-limiting/rate-limit";
 import { getTeamResourceAccess } from "@/lib/auth/team-resource-access";
 import { checkDnsVerification } from "@/lib/domains/verification";
+import { recordAuditEvent } from "@/lib/audit/record";
 import { withErrorHandling } from "@/lib/api/api-utils";
 import { parseIdParam } from "@/lib/api/path-id";
 
@@ -62,8 +63,9 @@ export const POST = withErrorHandling(
       team_id: number | null;
       domain: string;
       verification_token: string;
+      status: string;
     }>(
-      `SELECT user_id, team_id, domain, verification_token FROM domains WHERE id = $1`,
+      `SELECT user_id, team_id, domain, verification_token, status FROM domains WHERE id = $1`,
       [id],
     );
     const row = existing.rows[0];
@@ -113,6 +115,19 @@ export const POST = withErrorHandling(
        WHERE id = $3`,
       [status, result.outcome === "verified" ? null : result.error, id],
     );
+
+    // The moment a domain becomes verified, not every re-check of one that
+    // already was: verifying is what unlocks active probing and the owner's
+    // control over other accounts' public scans, so it is the row to find.
+    if (verified && row.status !== "verified") {
+      await recordAuditEvent({
+        event: "domain.verified",
+        adminId: session.userId,
+        targetUserId: row.user_id,
+        targetRef: id,
+        metadata: { domainId: id, domain: row.domain },
+      });
+    }
 
     return NextResponse.json({
       verified,

@@ -14,6 +14,12 @@ vi.mock("@/lib/auth", () => ({
   getSession: () => mockGetSession(),
 }));
 
+const mockRecordFailure = vi.fn();
+vi.mock("@/lib/ai/provider-failure", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/ai/provider-failure")>()),
+  recordProviderFailure: (...args: unknown[]) => mockRecordFailure(...args),
+}));
+
 const mockQuery = vi.fn();
 vi.mock("@/lib/database/db", () => ({
   default: { query: (...args: unknown[]) => mockQuery(...args) },
@@ -200,6 +206,7 @@ beforeEach(() => {
   delete process.env.AI_PROVIDER;
 
   fetchMock.mockReset();
+  mockRecordFailure.mockReset();
   global.fetch = fetchMock as unknown as typeof fetch;
 });
 
@@ -428,6 +435,24 @@ describe("POST /api/v3/ai/chat: what reaches the reader", () => {
     const res = await ask("hi");
     expect(res.status).toBe(502);
     expect((await res.json()).error).toMatch(/temporarily unavailable/);
+  });
+
+  it("tells the audit log when the provider refuses the instance's key", async () => {
+    fetchMock.mockResolvedValue(new Response("no", { status: 401 }));
+    const res = await ask("hi");
+    expect(res.status).toBe(502);
+    expect(mockRecordFailure).toHaveBeenCalledTimes(1);
+    expect(mockRecordFailure).toHaveBeenCalledWith({
+      feature: "chat",
+      baseUrl: expect.any(String),
+      status: 401,
+    });
+  });
+
+  it("reports nothing for a reply that arrived", async () => {
+    fetchMock.mockResolvedValue(textReply("ok"));
+    await (await ask("hi")).text();
+    expect(mockRecordFailure).not.toHaveBeenCalled();
   });
 
   it("does not send the provider's base URL to the browser", async () => {

@@ -496,6 +496,7 @@ describe("POST /api/v3/admin/features — system_settings", () => {
       "system_setting_changed",
       expect.stringContaining("10"),
       "127.0.0.1",
+      { key: "RATE_LIMIT_LOGIN_ATTEMPTS", from: "5", to: "10" },
     );
     // The value bound to the upsert is the validated, coerced string form.
     // calls[0] = requireAdmin's role lookup, [1] = oldResult SELECT, [2] = upsert.
@@ -635,6 +636,7 @@ describe("POST /api/v3/admin/features — system_settings", () => {
         "system_setting_changed",
         expect.stringContaining(stored),
         "127.0.0.1",
+        { key: "APP_URL", from: "(not set)", to: stored },
       );
     });
   });
@@ -760,6 +762,7 @@ describe("POST /api/v3/admin/features — system_settings", () => {
         "system_setting_changed",
         `Changed "${KEY}" from "false" to "true"`,
         "127.0.0.1",
+        { key: KEY, from: "false", to: "true" },
       );
     });
 
@@ -874,6 +877,88 @@ describe("POST /api/v3/admin/features — system_settings", () => {
       const message = mockLogAction.mock.calls[0][3] as string;
       expect(message).toContain("ADMIN_ALERT_WEBHOOK_SECRET");
       expect(message).not.toContain(SECRET);
+    });
+
+    it("files a credential's change as structured metadata with no value in it", async () => {
+      queueRole("super_admin");
+      mockQuery.mockResolvedValueOnce({ rows: [{ value: "old-secret-0001" }] });
+      mockQuery.mockResolvedValueOnce({ rows: [] });
+      await POST(
+        postRequest({
+          section: "system_settings",
+          action: "set",
+          key: "STAFF_OIDC_CLIENT_SECRET",
+          value: SECRET,
+        }),
+      );
+      expect(mockLogAction.mock.calls[0][5]).toEqual({
+        key: "STAFF_OIDC_CLIENT_SECRET",
+        masked: true,
+      });
+    });
+  });
+
+  describe("the four incident switches", () => {
+    it("file a change as config.incident_switch_changed with both values", async () => {
+      queueRole("admin");
+      mockQuery.mockResolvedValueOnce({ rows: [{ value: "false" }] }); // old
+      mockQuery.mockResolvedValueOnce({ rows: [] }); // upsert
+      const res = await POST(
+        postRequest({
+          section: "system_settings",
+          action: "set",
+          key: "MAINTENANCE_MODE",
+          value: true,
+        }),
+      );
+      expect(res.status).toBe(200);
+      expect(mockLogAction).toHaveBeenCalledTimes(1);
+      expect(mockLogAction).toHaveBeenCalledWith(
+        1,
+        null,
+        "config.incident_switch_changed",
+        undefined,
+        "127.0.0.1",
+        { switch: "MAINTENANCE_MODE", from: "false", to: "true" },
+      );
+    });
+
+    it.each([
+      "MAINTENANCE_MODE",
+      "PAUSE_SIGNUPS",
+      "PAUSE_LOGINS",
+      "PAUSE_SCANNING",
+    ])("file a reset of %s the same way", async (key) => {
+      queueRole("admin");
+      mockQuery.mockResolvedValueOnce({ rows: [{ value: "true" }] }); // old
+      mockQuery.mockResolvedValueOnce({ rows: [] }); // DELETE
+      const res = await POST(
+        postRequest({ section: "system_settings", action: "reset", key }),
+      );
+      expect(res.status).toBe(200);
+      expect(mockLogAction).toHaveBeenCalledWith(
+        1,
+        null,
+        "config.incident_switch_changed",
+        undefined,
+        "127.0.0.1",
+        { switch: key, from: "true", to: "false" },
+      );
+    });
+
+    it("leave an ordinary setting on the setting rows", async () => {
+      queueRole("admin");
+      mockQuery.mockResolvedValueOnce({ rows: [] });
+      mockQuery.mockResolvedValueOnce({ rows: [] });
+      await POST(
+        postRequest({
+          section: "system_settings",
+          action: "set",
+          key: "ENFORCE_STAFF_2FA",
+          value: true,
+        }),
+      );
+      expect(mockLogAction.mock.calls[0][2]).toBe("system_setting_changed");
     });
   });
 
@@ -1079,6 +1164,7 @@ describe("POST /api/v3/admin/features — system_settings", () => {
       "system_setting_reset",
       expect.stringContaining("RATE_LIMIT_LOGIN_ATTEMPTS"),
       "127.0.0.1",
+      expect.objectContaining({ key: "RATE_LIMIT_LOGIN_ATTEMPTS", to: "5" }),
     );
   });
 

@@ -242,6 +242,55 @@ async function refuseSuperAdminOnlyChange(
   );
 }
 
+/**
+ * The four switches that open or close the service. They are the most
+ * consequential settings in the product, so they get an event of their own
+ * (a warning, with both values) instead of the generic setting row.
+ */
+const INCIDENT_SWITCHES = new Set<string>([
+  "MAINTENANCE_MODE",
+  "PAUSE_SIGNUPS",
+  "PAUSE_LOGINS",
+  "PAUSE_SCANNING",
+]);
+
+/**
+ * An incident switch's change, filed as its own event with both values.
+ * Resolves true when `key` is one of the four, so the caller files nothing
+ * else for it.
+ */
+async function auditIncidentSwitch(
+  userId: number,
+  ip: string,
+  key: string,
+  from: unknown,
+  to: unknown,
+): Promise<boolean> {
+  if (!INCIDENT_SWITCHES.has(key)) return false;
+  await logAction(
+    userId,
+    null,
+    "config.incident_switch_changed",
+    undefined,
+    ip,
+    { switch: key, from: settingText(from), to: settingText(to) },
+  );
+  return true;
+}
+
+const settingText = (value: unknown) =>
+  value === undefined ? "(not set)" : String(value);
+
+/**
+ * The same facts as the sentence of a setting row, as metadata, so nothing has
+ * to parse the sentence back. A credential's value is in neither.
+ */
+function settingMetadata(key: string, from: unknown, to: unknown) {
+  return isSecretSetting(key)
+    ? { key, masked: true }
+    : { key, from: settingText(from), to: settingText(to) };
+}
+
 const LOCAL_HTTP_HOSTS = new Set(["localhost", "127.0.0.1"]);
 
 // The registry's url type accepts any scheme with any path. APP_URL is an
@@ -756,15 +805,26 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
         // A credential's value never reaches the audit log. The log is read by
         // every admin and kept for a year, and "who changed the OIDC secret,
         // and when" is the whole of what it needs to answer.
-        await logAction(
-          user.id,
-          null,
-          "system_setting_changed",
-          isSecretSetting(key)
-            ? `Changed "${key}" (${storedValue ? "set" : "cleared"}; secret values are not logged)`
-            : `Changed "${key}" from "${oldValue || "(not set)"}" to "${storedValue}"`,
-          ip,
-        );
+        if (
+          !(await auditIncidentSwitch(
+            user.id,
+            ip,
+            key,
+            oldValue || undefined,
+            storedValue,
+          ))
+        ) {
+          await logAction(
+            user.id,
+            null,
+            "system_setting_changed",
+            isSecretSetting(key)
+              ? `Changed "${key}" (${storedValue ? "set" : "cleared"}; secret values are not logged)`
+              : `Changed "${key}" from "${oldValue || "(not set)"}" to "${storedValue}"`,
+            ip,
+            settingMetadata(key, oldValue || undefined, storedValue),
+          );
+        }
         return NextResponse.json({ success: true });
       }
 
@@ -838,15 +898,26 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
         // this instance automatically.
         await pool.query(`DELETE FROM system_settings WHERE key = $1`, [key]);
         invalidateSettingsCache();
-        await logAction(
-          user.id,
-          null,
-          "system_setting_reset",
-          isSecretSetting(key)
-            ? `Reset "${key}" to its default (secret values are not logged)`
-            : `Reset "${key}" to its default (was "${oldValue ?? "(not set)"}")`,
-          ip,
-        );
+        if (
+          !(await auditIncidentSwitch(
+            user.id,
+            ip,
+            key,
+            oldValue,
+            SETTINGS_REGISTRY[key].default,
+          ))
+        ) {
+          await logAction(
+            user.id,
+            null,
+            "system_setting_reset",
+            isSecretSetting(key)
+              ? `Reset "${key}" to its default (secret values are not logged)`
+              : `Reset "${key}" to its default (was "${oldValue ?? "(not set)"}")`,
+            ip,
+            settingMetadata(key, oldValue, SETTINGS_REGISTRY[key].default),
+          );
+        }
         return NextResponse.json({
           success: true,
           default: SETTINGS_REGISTRY[key].default,

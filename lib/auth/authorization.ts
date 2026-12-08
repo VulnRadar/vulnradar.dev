@@ -223,6 +223,9 @@ async function resolveActingAdmin(
   return { adminId, suffix: "" };
 }
 
+/** Platform events a staff route files through logAuditAction. */
+type StaffPlatformEvent = "config.incident_switch_changed";
+
 /**
  * R3/D1: Audit-log helper, the call every staff action and every team action
  * a person takes on their own team goes through. A thin layer over
@@ -242,9 +245,10 @@ async function resolveActingAdmin(
 export async function logAuditAction(
   adminId: number,
   targetUserId: number | null,
-  action: AuditAction,
+  action: AuditAction | StaffPlatformEvent,
   details?: string,
   ip?: string,
+  metadata?: Record<string, unknown>,
 ): Promise<void> {
   const actor = await resolveActingAdmin(adminId);
   // The writer masks emails in the details; the impersonation suffix is
@@ -257,6 +261,8 @@ export async function logAuditAction(
     details:
       redacted === null ? actor.suffix.trim() || null : redacted + actor.suffix,
     ip: ip || null,
+    // The registry keeps only the keys the event declares.
+    metadata: metadata as never,
     impersonating: actor.suffix ? adminId : undefined,
   });
 }

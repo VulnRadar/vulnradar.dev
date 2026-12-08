@@ -23,6 +23,11 @@ vi.mock("@/lib/database/db", () => ({
   default: { query: (...args: unknown[]) => mockQuery(...args) },
 }));
 
+const mockRecord = vi.fn();
+vi.mock("@/lib/audit/record", () => ({
+  recordAuditEvent: (...args: unknown[]) => mockRecord(...args),
+}));
+
 const mockGetSession = vi.fn();
 vi.mock("@/lib/auth", () => ({
   getSession: () => mockGetSession(),
@@ -106,6 +111,7 @@ const { BrowserBaseError } = await import("@/lib/browserbase/client");
 const SESSION = { userId: 42, email: "u@x.com", name: null, role: "user" };
 
 beforeEach(() => {
+  mockRecord.mockReset();
   mockQuery.mockReset();
   mockQuery.mockResolvedValue({ rows: [], rowCount: 0 });
   mockGetSession.mockReset();
@@ -460,6 +466,27 @@ describe("POST /api/v3/browser/sessions", () => {
     );
   });
 
+  it("puts a started session on the audit log, with the ceiling it was given", async () => {
+    mockCreateBrowserSession.mockResolvedValue({
+      id: "sess_audit",
+      status: "RUNNING",
+      url: "",
+    });
+    await POST(postRequest({}));
+    expect(mockRecord).toHaveBeenCalledWith({
+      event: "browser.session_started",
+      adminId: 42,
+      ip: "127.0.0.1",
+      metadata: { seconds: 360 },
+    });
+  });
+
+  it("writes no started row for a session that never existed", async () => {
+    mockCreateBrowserSession.mockRejectedValue(new Error("boom"));
+    await POST(postRequest({}));
+    expect(mockRecord).not.toHaveBeenCalled();
+  });
+
   it("records session ownership in the database on success", async () => {
     mockCreateBrowserSession.mockResolvedValue({
       id: "sess_owner",
@@ -780,6 +807,28 @@ describe("DELETE /api/v3/browser/sessions", () => {
     expect(userId).toBe(42);
     expect(seconds).toBeGreaterThanOrEqual(89);
     expect(seconds).toBeLessThanOrEqual(92);
+  });
+
+  it("puts an ended session on the audit log, with the seconds it was charged", async () => {
+    const createdAt = new Date(Date.now() - 90_000).toISOString();
+    mockQuery.mockResolvedValue({
+      rows: [{ user_id: 42, created_at: createdAt }],
+    });
+    await DELETE(getRequest("sess_mine"));
+    expect(mockRecord).toHaveBeenCalledTimes(1);
+    const [input] = mockRecord.mock.calls[0];
+    expect(input).toMatchObject({
+      event: "browser.session_ended",
+      adminId: 42,
+      metadata: { reason: "closed" },
+    });
+    expect(input.metadata.seconds).toBeGreaterThanOrEqual(89);
+  });
+
+  it("writes no ended row when the caller does not own the session", async () => {
+    mockQuery.mockResolvedValue({ rows: [{ user_id: 7, created_at: "x" }] });
+    await DELETE(getRequest("sess_theirs"));
+    expect(mockRecord).not.toHaveBeenCalled();
   });
 
   it("logs a failed ownership lookup with the session and user before failing closed", async () => {

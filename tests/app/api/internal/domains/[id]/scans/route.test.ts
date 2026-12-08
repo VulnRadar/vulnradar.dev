@@ -192,6 +192,7 @@ describe("PATCH /api/v3/domains/[id]/scans", () => {
       "example.com",
       "unpublish",
       null,
+      42,
     );
   });
 
@@ -208,6 +209,7 @@ describe("PATCH /api/v3/domains/[id]/scans", () => {
       "example.com",
       "revoke-shares",
       ["a1b2c3"],
+      42,
     );
   });
 

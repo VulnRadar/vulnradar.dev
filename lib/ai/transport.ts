@@ -28,6 +28,11 @@
 import { APP_NAME, APP_URL } from "@/lib/config/constants";
 import { AnthropicApiError, callAnthropicMessages } from "@/lib/ai/anthropic";
 import { isAnthropicProvider } from "@/lib/ai/provider";
+import {
+  featureOfScope,
+  isInstanceEndpoint,
+  recordProviderFailure,
+} from "@/lib/ai/provider-failure";
 import { logValue } from "@/lib/logging/log-value";
 import { globalSingleton } from "@/lib/runtime/global-singleton";
 import {
@@ -183,6 +188,17 @@ async function postToMessagesApi(
   }
 }
 
+/**
+ * Endpoints (base URL and model) that have said they want max_completion_tokens
+ * in place of max_tokens. OpenAI's GPT-5 and o-series models answer max_tokens
+ * with a 400 that names the replacement, and the field is the same for every
+ * later call, so only the first one pays for the round trip.
+ */
+const wantsCompletionTokens = globalSingleton(
+  "vulnradar.ai-transport.wantsCompletionTokens",
+  () => new Set<string>(),
+);
+
 async function postToChatCompletionsApi(
   endpoint: AiEndpoint,
   request: ChatCompletionRequest,
@@ -201,37 +217,50 @@ async function postToChatCompletionsApi(
         request.reasoning,
       )
     : {};
-  const askedToReason = Object.keys(extras).length > 0;
-  const baseBody: Record<string, unknown> = {
+  const modelKey = `${endpoint.baseUrl}|${endpoint.model}`;
+  let withReasoning = Object.keys(extras).length > 0;
+  let completionTokens = wantsCompletionTokens.has(modelKey);
+  const body = (): Record<string, unknown> => ({
     model: endpoint.model,
-    max_tokens: request.maxTokens,
+    [completionTokens ? "max_completion_tokens" : "max_tokens"]:
+      request.maxTokens,
     messages: [
       { role: "system", content: request.system },
       { role: "user", content: request.prompt },
     ],
-  };
-  const post = (body: Record<string, unknown>) =>
+    ...(withReasoning ? extras : {}),
+  });
+  const post = () =>
     fetch(`${endpoint.baseUrl}/chat/completions`, {
       method: "POST",
       headers,
-      body: JSON.stringify(body),
+      body: JSON.stringify(body()),
       signal: request.signal,
     });
 
-  let res = await post({ ...baseBody, ...extras });
-  // A strict endpoint answers an unknown body field with a 400. Reasoning is
-  // an optional quality knob and the allowlist in resolveOpenAiReasoningEffort
-  // cannot be right for every model, so losing the answer over it is the wrong
-  // trade: drop the field and ask once more. Only when the 400 says it is about
-  // reasoning, and only when the field was sent, so an unrelated 400 is not
-  // repeated into the same wall.
-  if (!res.ok && res.status === 400 && askedToReason) {
+  let res = await post();
+  // A strict endpoint answers a body field it does not take with a 400 that
+  // names the field, and each of the two below is worth one more request
+  // rather than the answer:
+  //   - max_tokens, which OpenAI's GPT-5 and o-series refuse in favour of
+  //     max_completion_tokens. Sent that way from then on.
+  //   - reasoning, an optional quality knob that the allowlist in
+  //     resolveOpenAiReasoningEffort cannot get right for every model.
+  // Only when the 400 says it is about that field, and only when the field was
+  // sent, so an unrelated 400 is not repeated into the same wall. Each is
+  // fixed at most once, in either order.
+  for (let fixes = 0; !res.ok && res.status === 400 && fixes < 2; fixes++) {
     const refusal = await readText(res);
-    if (!/reasoning/i.test(refusal)) {
+    if (!completionTokens && /max_completion_tokens/i.test(refusal)) {
+      completionTokens = true;
+      wantsCompletionTokens.add(modelKey);
+    } else if (withReasoning && /reasoning/i.test(refusal)) {
+      noteReasoningRefusal(request.scope ?? "AI", endpoint.model);
+      withReasoning = false;
+    } else {
       return { ok: false, status: res.status, detail: refusal };
     }
-    noteReasoningRefusal(request.scope ?? "AI", endpoint.model);
-    res = await post(baseBody);
+    res = await post();
   }
 
   if (!res.ok) {
@@ -267,7 +296,25 @@ export async function postChatCompletion(
   endpoint: AiEndpoint,
   request: ChatCompletionRequest,
 ): Promise<ChatCompletionResult> {
-  return isAnthropicProvider(endpoint.baseUrl)
-    ? postToMessagesApi(endpoint, request)
-    : postToChatCompletionsApi(endpoint, request);
+  const report = (status: number | null) => {
+    if (isInstanceEndpoint(endpoint)) {
+      void recordProviderFailure({
+        feature: featureOfScope(request.scope),
+        baseUrl: endpoint.baseUrl,
+        status,
+      });
+    }
+  };
+  try {
+    const result = await (isAnthropicProvider(endpoint.baseUrl)
+      ? postToMessagesApi(endpoint, request)
+      : postToChatCompletionsApi(endpoint, request));
+    if (!result.ok) report(result.status);
+    return result;
+  } catch (err) {
+    // The caller's own abort or timeout says nothing about the provider; a
+    // connection that never formed does.
+    if (!request.signal?.aborted) report(null);
+    throw err;
+  }
 }

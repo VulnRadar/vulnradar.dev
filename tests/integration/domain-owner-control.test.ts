@@ -111,6 +111,7 @@ describeIntegration(
     it("unpublishes exactly the covered public scans and leaves a lookalike public", async () => {
       const label = unique("act").replace(/[^a-z0-9]/g, "");
       const domain = `${label}.example.test`;
+      const owner = await createUser();
       const stranger = await createUser();
 
       const covered = [
@@ -130,7 +131,12 @@ describeIntegration(
         ),
       ];
 
-      const result = await applyDomainScanAction(domain, "unpublish", null);
+      const result = await applyDomainScanAction(
+        domain,
+        "unpublish",
+        null,
+        owner.id,
+      );
       expect(result.affected).toBe(covered.length);
 
       for (const id of covered) expect(await isPublic(id)).toBe(false);
@@ -139,8 +145,19 @@ describeIntegration(
       // Running it again changes nothing: the precondition skips rows that are
       // already private.
       expect(
-        (await applyDomainScanAction(domain, "unpublish", null)).affected,
+        (await applyDomainScanAction(domain, "unpublish", null, owner.id))
+          .affected,
       ).toBe(0);
+
+      // Three scans changed, so the owner has one row saying three, and the
+      // second run (nothing to change) added none.
+      const { rows } = await pool.query<{ metadata: { count: number } }>(
+        `SELECT metadata FROM admin_audit_log
+          WHERE admin_id = $1 AND action = 'domain.scans_unpublished'`,
+        [owner.id],
+      );
+      expect(rows).toHaveLength(1);
+      expect(rows[0].metadata.count).toBe(covered.length);
     });
   },
 );

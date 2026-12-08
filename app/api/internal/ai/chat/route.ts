@@ -17,6 +17,7 @@ import {
   resolveAiDefaultModel,
   isAnthropicProvider,
 } from "@/lib/ai/provider";
+import { recordProviderFailure } from "@/lib/ai/provider-failure";
 import { resolveChatModel } from "@/lib/ai/chat/model";
 import { buildChatTools } from "@/lib/ai/chat/tools";
 import { ACCOUNT_TOOL_NAMES } from "@/lib/ai/chat/account-tools";
@@ -127,6 +128,22 @@ function isRequestRejection(raw: unknown): boolean {
   const status = err.statusCode ?? 0;
   if ([400, 404, 422, 501].includes(status)) return true;
   return namesTools(err);
+}
+
+/**
+ * Tell the audit log the provider failed the instance's chat key. Only a
+ * failure the provider itself answered (or a connection that never formed) is
+ * one: a thrown bug or a timeout is not, and neither is a request the provider
+ * refused for its own shape, which the writer's classifier leaves out.
+ */
+function reportProviderFailure(raw: unknown, baseUrl: string): void {
+  const err = unwrap(raw);
+  if (!APICallError.isInstance(err)) return;
+  void recordProviderFailure({
+    feature: "chat",
+    baseUrl,
+    status: err.statusCode ?? null,
+  });
 }
 
 /**
@@ -581,6 +598,7 @@ export async function POST(req: Request) {
     console.error(
       `[AI chat] request failed for user ${session.userId} via ${host} (${modelId}): ${errorDetail(primed.error)}`,
     );
+    reportProviderFailure(primed.error, baseUrl);
     return Response.json(
       { error: userFacingError(primed.error) },
       { status: 502 },
@@ -735,6 +753,7 @@ export async function POST(req: Request) {
         console.error(
           `[AI chat] stream ended abnormally for user ${userId} via ${host} (${modelId}) after ${chars} chars, tools [${tools.join(", ")}]: ${errorDetail(failure)}`,
         );
+        reportProviderFailure(failure, baseUrl);
         send({
           type: "error",
           message:

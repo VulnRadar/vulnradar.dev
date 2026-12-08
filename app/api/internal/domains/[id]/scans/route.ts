@@ -142,7 +142,12 @@ export const PATCH = withErrorHandling(
       );
     }
 
-    const result = await applyDomainScanAction(owned.domain, action, publicIds);
+    const result = await applyDomainScanAction(
+      owned.domain,
+      action,
+      publicIds,
+      session.userId,
+    );
     return NextResponse.json(result);
   },
 );

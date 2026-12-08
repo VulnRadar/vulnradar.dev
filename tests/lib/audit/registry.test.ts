@@ -209,6 +209,18 @@ describe("audit event registry", () => {
     expect(raiseSeverity("warning", undefined)).toBe("warning");
   });
 
+  it("gives the two setting-change names structured fields the redactor keeps", () => {
+    for (const name of ["system_setting_changed", "system_setting_reset"]) {
+      const fields = getAuditEventDef(name)?.fields ?? {};
+      expect(Object.keys(fields)).toEqual(["key", "from", "to", "masked"]);
+      // A field named like a credential is dropped before it is stored.
+      for (const field of Object.keys(fields)) {
+        expect(field).not.toMatch(SECRET_KEY_PATTERN);
+      }
+    }
+    expect(getAuditEventDef("system_setting_refused")?.fields).toBeUndefined();
+  });
+
   it("keeps the caller's kind only when the event allows it", () => {
     const def = getAuditEventDef("security.reauth_failed")!;
     expect(resolveActorKind(def, "user")).toBe("user");

@@ -9,6 +9,7 @@ import {
   auditActionsIn,
   isAuditAction,
 } from "@/lib/admin/audit-actions";
+import { isPlatformAuditEvent } from "@/lib/audit/registry";
 
 /**
  * Every action name written to admin_audit_log is registered and categorised.
@@ -125,7 +126,10 @@ describe("audit action registry", () => {
   it("names a registered action at every logAction / logAuditAction call", () => {
     const unregistered = sites.flatMap((site) =>
       site.names
-        .filter((name) => !isAuditAction(name))
+        // A staff route may file a platform event (the incident switches)
+        // through the same call; tests/repo/audit-emitters.test.ts holds those
+        // names to the platform registry.
+        .filter((name) => !isAuditAction(name) && !isPlatformAuditEvent(name))
         .map((name) => `${site.where} logs "${name}"`),
     );
     expect(unregistered).toEqual([]);

@@ -6,6 +6,11 @@ vi.mock("@/lib/database/db", () => ({
   default: { query: (...args: unknown[]) => mockQuery(...args) },
 }));
 
+const mockRecord = vi.fn();
+vi.mock("@/lib/audit/record", () => ({
+  recordAuditEvent: (...args: unknown[]) => mockRecord(...args),
+}));
+
 const mockGetSession = vi.fn();
 vi.mock("@/lib/auth", () => ({
   getSession: () => mockGetSession(),
@@ -56,6 +61,7 @@ function params(id: string) {
 }
 
 beforeEach(() => {
+  mockRecord.mockReset();
   mockQuery.mockReset();
   mockQuery.mockResolvedValue({ rows: [], rowCount: 0 });
   mockGetSession.mockReset();
@@ -179,6 +185,51 @@ describe("POST /api/v3/domains/[id]/verify", () => {
       "verified_at = CASE WHEN $1::varchar = 'verified'",
     );
     expect(updateParams).toEqual(["verified", null, 1]);
+  });
+
+  describe("the audit row", () => {
+    const row = (status: string) => ({
+      rows: [
+        {
+          user_id: 7,
+          team_id: 3,
+          domain: "example.com",
+          verification_token: "tok",
+          status,
+        },
+      ],
+    });
+
+    it("is written when a domain becomes verified, as the person who pressed verify", async () => {
+      mockQuery.mockResolvedValueOnce(row("pending"));
+      mockCheckDnsVerification.mockResolvedValue({ outcome: "verified" });
+      await POST(verifyRequest(), params("5"));
+      expect(mockRecord).toHaveBeenCalledTimes(1);
+      expect(mockRecord).toHaveBeenCalledWith({
+        event: "domain.verified",
+        adminId: 42,
+        targetUserId: 7,
+        targetRef: 5,
+        metadata: { domainId: 5, domain: "example.com" },
+      });
+    });
+
+    it("is not written again for a re-check of a domain that was already verified", async () => {
+      mockQuery.mockResolvedValueOnce(row("verified"));
+      mockCheckDnsVerification.mockResolvedValue({ outcome: "verified" });
+      await POST(verifyRequest(), params("5"));
+      expect(mockRecord).not.toHaveBeenCalled();
+    });
+
+    it("is not written when the check fails", async () => {
+      mockQuery.mockResolvedValueOnce(row("pending"));
+      mockCheckDnsVerification.mockResolvedValue({
+        outcome: "not_found",
+        error: "No TXT record found.",
+      });
+      await POST(verifyRequest(), params("5"));
+      expect(mockRecord).not.toHaveBeenCalled();
+    });
   });
 
   it("marks the domain failed and records the reason when the DNS check fails", async () => {

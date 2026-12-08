@@ -29,6 +29,7 @@ import {
 import { getUserPlan } from "@/lib/rate-limiting/daily-limits";
 import { logError } from "@/lib/logging/log";
 import pool from "@/lib/database/db";
+import { recordAuditEvent } from "@/lib/audit/record";
 
 interface CreateBody {
   url?: string;
@@ -217,6 +218,15 @@ export const POST = withErrorHandling(async (request: Request) => {
         500,
       );
     }
+
+    // Metered and billed to the operator, so a session is on the record from
+    // the moment it exists. `seconds` is the ceiling it was created with.
+    await recordAuditEvent({
+      event: "browser.session_started",
+      adminId: session.userId,
+      ip,
+      metadata: { seconds: timeout },
+    });
 
     const live = await getBrowserLiveUrls(created.id).catch(() => null);
 
@@ -437,6 +447,12 @@ export const DELETE = withErrorHandling(async (request: NextRequest) => {
           }),
       );
     }
+    await recordAuditEvent({
+      event: "browser.session_ended",
+      adminId: deletedRow.user_id,
+      ip: await getClientIp(),
+      metadata: { seconds: elapsedSeconds, reason: "closed" },
+    });
     // Free the concurrency slot this session held, admitting the next
     // queued request (if any) immediately rather than waiting for its own
     // poll/timeout. Only sessions with a tracked row ever held a slot (see

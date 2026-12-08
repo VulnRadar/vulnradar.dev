@@ -52,6 +52,7 @@ import { pluralize } from "@/lib/ui/plural";
 import { formatDate } from "@/lib/ui/format-date";
 import { escapeRegExp } from "@/lib/utils/escape";
 import type { NotificationColumn } from "@/lib/notifications/columns";
+import { globalSingleton } from "@/lib/runtime/global-singleton";
 
 // SMTP CREDENTIALS
 //
@@ -793,6 +794,67 @@ async function withSmtpRetry<T>(send: () => Promise<T>): Promise<T> {
   }
 }
 
+/**
+ * Failed sends since the relay last delivered, per process; 0 while it is
+ * healthy. The audit log records the turn, not every send: one row when the
+ * first send fails after a good run, one when the first send succeeds after
+ * failures. A failing relay would otherwise write a row per message, and a
+ * healthy one never writes anything.
+ */
+const relay = globalSingleton("vulnradar.email.relay", () => ({
+  failedSends: 0,
+}));
+
+/**
+ * Whether a failed send says the relay is unwell. A recipient the relay
+ * refused (EENVELOPE) or a message it refused (EMESSAGE) is that one message,
+ * and treating it as an outage would flag a healthy relay every time somebody
+ * mistyped an address.
+ */
+function indicatesRelayFailure(delivery: EmailLogDelivery): boolean {
+  return (
+    delivery.errorCode !== "EENVELOPE" && delivery.errorCode !== "EMESSAGE"
+  );
+}
+
+// Both turns import the audit writer when they happen, not at load: it needs
+// the database, which this module must not depend on eagerly (see
+// logEmailAttempt). Best effort and off the send's path.
+function noteRelaySuccess(): void {
+  if (relay.failedSends === 0) return;
+  const failedSends = relay.failedSends;
+  relay.failedSends = 0;
+  void import("@/lib/audit/record")
+    .then((audit) =>
+      audit.emitAuditEvent({
+        event: "email.relay_recovered",
+        metadata: { failedSends },
+      }),
+    )
+    .catch(() => {});
+}
+
+function noteRelayFailure(
+  delivery: EmailLogDelivery,
+  template: string | undefined,
+): void {
+  if (!indicatesRelayFailure(delivery)) return;
+  relay.failedSends += 1;
+  if (relay.failedSends > 1) return;
+  void import("@/lib/audit/record")
+    .then((audit) =>
+      audit.emitAuditEvent({
+        event: "email.relay_failing",
+        metadata: {
+          template: template ?? "unnamed",
+          smtpCode: delivery.smtpCode ?? undefined,
+          errorCode: delivery.errorCode ?? undefined,
+        },
+      }),
+    )
+    .catch(() => {});
+}
+
 export async function sendEmail({
   to,
   subject,
@@ -929,8 +991,10 @@ export async function sendEmail({
       status: "sent",
       delivery: deliveryFromInfo(info),
     });
+    noteRelaySuccess();
   } catch (err) {
     const delivery = deliveryFromError(err);
+    noteRelayFailure(delivery, template);
     await logEmailAttempt({
       ...attempt,
       status: "failed",
