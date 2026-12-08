@@ -4,7 +4,7 @@
  * point at. The limiter is stubbed to refuse, so the route answers before it reads a
  * body or touches the scanner.
  */
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
 vi.mock("@/lib/database/db", () => ({
@@ -13,8 +13,11 @@ vi.mock("@/lib/database/db", () => ({
 vi.mock("@/lib/admin/service-state", () => ({
   scanningPausedResponse: async () => null,
 }));
+let billing = { BILLING_ENABLED: true, BILLING_FREE_LIMIT: 7 };
+
 vi.mock("@/lib/config/runtime-config", () => ({
   getSettings: async () => ({
+    ...billing,
     FEATURE_DEMO_MODE: true,
     DEMO_SCAN_LIMIT: 5,
     DEMO_WINDOW_HOURS: 1,
@@ -35,14 +38,8 @@ vi.mock("@/lib/api/request-utils", async (importOriginal) => ({
   getClientIp: async () => "192.0.2.9",
 }));
 
-async function refusal(billing: boolean): Promise<string> {
-  vi.resetModules();
-  if (!billing) {
-    vi.doMock("@/lib/config/constants", async (importOriginal) => ({
-      ...(await importOriginal<typeof import("@/lib/config/constants")>()),
-      BILLING_ENABLED: false,
-    }));
-  }
+async function refusal(settings: typeof billing): Promise<string> {
+  billing = settings;
   const { POST } = await import("@/app/api/v4/demo-scan/route");
   const res = await POST(
     new NextRequest("http://localhost/api/v3/demo-scan", {
@@ -54,22 +51,43 @@ async function refusal(billing: boolean): Promise<string> {
   return (await res.json()).error;
 }
 
-afterEach(() => vi.doUnmock("@/lib/config/constants"));
-
 describe("demo-scan limit copy", () => {
   it("says hour in the singular for a one-hour window and quotes the free cap", async () => {
-    const { BILLING_PLAN_LIMITS } = await import("@/lib/config/constants");
-    const error = await refusal(true);
+    const error = await refusal({
+      BILLING_ENABLED: true,
+      BILLING_FREE_LIMIT: 7,
+    });
     expect(error).toContain("5 scans per 1 hour)");
     expect(error).toContain("Try again in ~1 hour,");
-    expect(error).toContain(String(BILLING_PLAN_LIMITS.free));
+    expect(error).toContain("a free account for 7 scans a day");
     expect(error).not.toContain("unlimited");
   });
 
   it("leaves the account clause out when billing is off", async () => {
-    const error = await refusal(false);
+    const error = await refusal({
+      BILLING_ENABLED: false,
+      BILLING_FREE_LIMIT: 7,
+    });
     expect(error).toBe(
       "Demo limit reached (5 scans per 1 hour). Try again in ~1 hour.",
     );
+  });
+
+  it("quotes the free limit an operator set at runtime, not the compiled one", async () => {
+    const error = await refusal({
+      BILLING_ENABLED: true,
+      BILLING_FREE_LIMIT: 3,
+    });
+    expect(error).toContain("a free account for 3 scans a day");
+  });
+
+  it("offers no account when the free plan is unlimited or has no scans", async () => {
+    for (const BILLING_FREE_LIMIT of [-1, 0]) {
+      const error = await refusal({
+        BILLING_ENABLED: true,
+        BILLING_FREE_LIMIT,
+      });
+      expect(error).not.toContain("free account");
+    }
   });
 });

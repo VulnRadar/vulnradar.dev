@@ -1787,7 +1787,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Mail] **[API]** **API v3 Sunset Notice**
   Admins can email API key owners about the retirement of API v3: a notice on release day to owners of keys used in the last 90 days, then three reminders to owners whose keys still call v3. Each stage goes out only when an admin confirms it, and the same stage cannot go out twice in a week, even when two admins send it at once. It respects the API key activity email preference and is recorded in the audit log. This supports the v3 deprecation.
 - [AlertTriangle] **[FIXED]** **Demo Limit Message States the Real Free-Plan Cap**
-  When the anonymous demo runs out of scans, the message now names how many scans a day a free account gets instead of promising unlimited scans, and leaves that line out on deployments with billing off.
+  When the anonymous demo runs out of scans, the message now names how many scans a day a free account gets instead of promising unlimited scans. It reads the billing settings the deployment is running with, so it quotes the free limit an admin set and leaves that line out when billing is turned off.
 - [CircleSlash] **[IMPROVED]** **Demo Errors Say What Actually Happened**
   The demo page now tells a spent limit, a mistyped address and an unreachable scanner apart. Each gets its own heading and button, and the old Run scan again button is now Back to the form, Edit the address or Try again as fits.
 - [Zap] **[PERFORMANCE]** **Lighter Check Pages**

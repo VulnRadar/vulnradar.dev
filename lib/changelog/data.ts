@@ -5538,7 +5538,7 @@ const CHANGELOG: Release[] = [
       {
         icon: AlertTriangle,
         label: "Demo Limit Message States the Real Free-Plan Cap",
-        desc: "When the anonymous demo runs out of scans, the message now names how many scans a day a free account gets instead of promising unlimited scans, and leaves that line out on deployments with billing off.",
+        desc: "When the anonymous demo runs out of scans, the message now names how many scans a day a free account gets instead of promising unlimited scans. It reads the billing settings the deployment is running with, so it quotes the free limit an admin set and leaves that line out when billing is turned off.",
         category: "fixed",
       },
       {

@@ -11,11 +11,7 @@ import { describeResponse } from "@/lib/scanner/response-scope";
 import { SCANNER_UA } from "@/lib/scanner/user-agent";
 import { startAsyncPhase } from "@/lib/scanner/async-phase";
 import type { ScanResult, Vulnerability } from "@/lib/scanner/types";
-import {
-  BILLING_ENABLED,
-  BILLING_PLAN_LIMITS,
-  SEVERITY_PRIORITY,
-} from "@/lib/config/constants";
+import { SEVERITY_PRIORITY } from "@/lib/config/constants";
 import { pluralize } from "@/lib/ui/plural";
 import { summarizeFindings } from "@/lib/scanner/severity-summary";
 import { getSettings } from "@/lib/config/runtime-config";
@@ -54,6 +50,8 @@ async function createDemoScan(request: NextRequest): Promise<NextResponse> {
       "FEATURE_DEMO_MODE",
       "DEMO_SCAN_LIMIT",
       "DEMO_WINDOW_HOURS",
+      "BILLING_ENABLED",
+      "BILLING_FREE_LIMIT",
       "SCAN_FETCH_TIMEOUT_MS",
       "SCAN_ASYNC_CHECKS_TIMEOUT_MS",
       "SCAN_RESPONSE_BODY_MAX_BYTES",
@@ -61,6 +59,8 @@ async function createDemoScan(request: NextRequest): Promise<NextResponse> {
     const FEATURE_DEMO_MODE = Boolean(rawSettings.FEATURE_DEMO_MODE);
     const DEMO_SCAN_LIMIT = Number(rawSettings.DEMO_SCAN_LIMIT);
     const DEMO_WINDOW_HOURS = Number(rawSettings.DEMO_WINDOW_HOURS);
+    const BILLING_ENABLED = Boolean(rawSettings.BILLING_ENABLED);
+    const freeLimit = Number(rawSettings.BILLING_FREE_LIMIT);
     const MAX_BODY_SIZE = Number(rawSettings.SCAN_RESPONSE_BODY_MAX_BYTES);
     const fetchTimeoutMs = Number(rawSettings.SCAN_FETCH_TIMEOUT_MS);
     const asyncChecksTimeoutMs = Number(
@@ -91,8 +91,8 @@ async function createDemoScan(request: NextRequest): Promise<NextResponse> {
       // promising unlimited scans, and says nothing of an account when
       // billing is off and there is no plan to point at.
       const account =
-        BILLING_ENABLED && BILLING_PLAN_LIMITS.free > 0
-          ? `, or create a free account for ${BILLING_PLAN_LIMITS.free} scans a day with no card`
+        BILLING_ENABLED && freeLimit > 0
+          ? `, or create a free account for ${freeLimit} scans a day with no card`
           : "";
       return burstLimitedResponse(
         rateCheck,
