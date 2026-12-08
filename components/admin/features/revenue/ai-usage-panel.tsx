@@ -50,6 +50,7 @@ export function AiUsagePanel({ report }: { report: AiUsageReport | null }) {
           size="sm"
           className="h-8 px-3"
           aria-expanded={open}
+          aria-label={open ? "Hide AI token usage" : "Show AI token usage"}
           onClick={() => setOpen((v) => !v)}
         >
           {open ? "Hide" : "Show"}
