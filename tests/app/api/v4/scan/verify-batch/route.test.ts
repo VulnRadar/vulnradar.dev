@@ -21,6 +21,7 @@
  */
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { NextRequest } from "next/server";
+import { expectSchema, inSpace } from "../../_contract";
 
 const mockQuery = vi.fn();
 vi.mock("@/lib/database/db", () => ({
@@ -798,5 +799,80 @@ describe("POST /api/v3/scan/verify-batch: the AI credit reservation", () => {
     );
     expect(res.status).toBe(400);
     expect(mockReserveAiTokens).not.toHaveBeenCalled();
+  });
+});
+
+describe("POST /api/v4/scan/verify-batch - the v4 contract", () => {
+  const body = (sent: unknown[]) => ({
+    url: "https://example.com",
+    findings: sent,
+  });
+
+  it("answers the enriched findings and the pass's outcome", async () => {
+    const res = await POST(await inSpace(postRequest(body(findings)), "v4"));
+    expect(res.status).toBe(200);
+    await expectSchema(res, "VerifyResult");
+  });
+
+  it("projects a /api/v4 request that arrives without the marker", async () => {
+    const res = await POST(
+      await inSpace(postRequest(body([null])), "v4 without marker"),
+    );
+    expect(res.status).toBe(400);
+    await expectSchema(res, "Error");
+  });
+
+  const unconvertible = { toString: 1 };
+  // Owner decision D17: v4 holds each element to the documented finding.
+  it.each<[string, unknown]>([
+    ["null", null],
+    ["a string", "f1"],
+    ["an array", [findings[0]]],
+    ["a finding with no id", { title: "x" }],
+    ["a numeric id", { id: 7 }],
+    ["an empty id", { id: "" }],
+    ["an id of 201 characters", { id: "x".repeat(201) }],
+    ["a numeric title", { id: "x", title: 1 }],
+    ["a null category", { id: "x", category: null }],
+    ["a severity object", { id: "x", severity: unconvertible }],
+    ["an evidence array", { id: "x", evidence: ["a"] }],
+  ])("refuses %s with a 400 that names the element", async (_label, bad) => {
+    const res = await POST(
+      await inSpace(postRequest(body([findings[0], bad])), "v4"),
+    );
+    expect(res.status).toBe(400);
+    const json = await expectSchema(res, "Error");
+    expect(json.code).toBe("INVALID_REQUEST");
+    expect(json.error).toContain("findings[1]");
+    expect(json.details).toEqual({ index: 1 });
+    expect(mockReserveAiTokens).not.toHaveBeenCalled();
+    expect(mockVerifyFindingsBatch).not.toHaveBeenCalled();
+  });
+
+  it("takes an id of exactly 200 characters and leaves the optional fields out", async () => {
+    const res = await POST(
+      await inSpace(postRequest(body([{ id: "x".repeat(200) }])), "v4"),
+    );
+    expect(res.status).toBe(200);
+  });
+
+  it("keeps v3's acceptance through the alias (owner decision D21)", async () => {
+    const res = await POST(
+      await inSpace(
+        postRequest(body([findings[0], { id: 7 }, { id: "" }, null])),
+        "v3 alias",
+      ),
+    );
+    expect(res.status).toBe(200);
+  });
+
+  it("puts a refusal in the envelope", async () => {
+    mockGetSession.mockResolvedValue(null);
+    const res = await POST(await inSpace(postRequest(body(findings)), "v4"));
+    expect(res.status).toBe(401);
+    expect(res.headers.get("WWW-Authenticate")).toBe(
+      'Bearer realm="VulnRadar"',
+    );
+    expect((await expectSchema(res, "Error")).code).toBe("UNAUTHENTICATED");
   });
 });

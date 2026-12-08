@@ -6,6 +6,7 @@ import { API_KEY_SCOPES } from "@/lib/api/api-key-scopes";
 import { readJsonObject, withErrorHandling } from "@/lib/api/api-utils";
 import { burstLimitedResponse } from "@/lib/api/rate-limit-response";
 import { versioned } from "@/lib/api/v4/wrap";
+import { apiVersionOf } from "@/lib/api/versions";
 import {
   estimateVerifyTokens,
   isAskableFinding,
@@ -140,6 +141,20 @@ export const POST = versioned(
         { status: 400 },
       );
     }
+    // v4 holds every element to the finding shape it documents (owner
+    // decision D17), and names the first one that misses it.
+    if (apiVersionOf(req) === "v4") {
+      const index = findings.findIndex((finding) => !isV4Finding(finding));
+      if (index !== -1) {
+        return NextResponse.json(
+          {
+            error: `findings[${index}] must be an object whose id is a non-empty string of at most ${MAX_FINDING_ID_LENGTH} characters, and whose title, category, severity and evidence are strings when present.`,
+            details: { index },
+          },
+          { status: 400 },
+        );
+      }
+    }
     // No element is refused on v3. A null one, and one the prompt builder cannot
     // turn into text, come back as sent and unverified, as 3.9.1 handed them
     // back (see isAskableFinding). When that is all there is, there is nothing
@@ -189,6 +204,28 @@ export const POST = versioned(
     return NextResponse.json({ findings: enriched, ai: outcome });
   }),
 );
+
+const MAX_FINDING_ID_LENGTH = 200;
+const FINDING_TEXT_FIELDS = ["title", "category", "severity", "evidence"];
+
+function isV4Finding(value: unknown): boolean {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return false;
+  }
+  const finding = value as Record<string, unknown>;
+  const { id } = finding;
+  if (
+    typeof id !== "string" ||
+    id === "" ||
+    id.length > MAX_FINDING_ID_LENGTH
+  ) {
+    return false;
+  }
+  return FINDING_TEXT_FIELDS.every(
+    (field) =>
+      !Object.hasOwn(finding, field) || typeof finding[field] === "string",
+  );
+}
 
 // The probe prefixes https:// to a bare host, so a bare host stays accepted
 // and only what cannot become a web address is refused.

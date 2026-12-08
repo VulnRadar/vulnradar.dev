@@ -23,6 +23,7 @@ import {
 import { API_KEY_SCOPES } from "@/lib/api/api-key-scopes";
 import type { ErrorCode } from "@/lib/api/error-codes";
 import { versioned } from "@/lib/api/v4/wrap";
+import { apiVersionOf } from "@/lib/api/versions";
 import {
   releaseBulkWaiting,
   reserveConcurrentScanBatch,
@@ -323,19 +324,23 @@ async function createBulkScan(request: NextRequest): Promise<NextResponse> {
   // imap://, pop3://, ssh://, sftp:// or mongodb:// target quietly came back
   // short, and nothing told the caller which entries went missing or why.
   const validUrls: string[] = [];
+  const unscannable: string[] = [];
   for (const u of urls) {
     try {
       // normalizeUrl first, as POST /scan does: a bare "example.com" is a
       // URL the scan form accepts, and new URL() alone refused it here, so
       // the same entry that scans one at a time was dropped from a batch.
       const parsed = new URL(normalizeUrl(u));
-      if (!SUPPORTED_PROTOCOLS.includes(parsed.protocol)) continue;
+      if (!SUPPORTED_PROTOCOLS.includes(parsed.protocol)) {
+        unscannable.push(u);
+        continue;
+      }
       // Stored in the canonical form POST /scan, crawl and authenticated
       // store, so a site scanned in a batch shares one history, one baseline
       // and one set of finding ids with the same site scanned on its own.
       validUrls.push(canonicalScanUrl(parsed.href) ?? parsed.href);
     } catch {
-      /* skip invalid URLs */
+      unscannable.push(u);
     }
   }
 
@@ -403,7 +408,17 @@ async function createBulkScan(request: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: teamAssignment.error }, { status: 400 });
   }
 
-  const results: BulkResultEntry[] = [];
+  // v3 drops an entry it cannot scan without a word, as 3.9.1 did; v4 says
+  // which ones and why, so `submitted` always equals the rows returned.
+  const results: BulkResultEntry[] =
+    apiVersionOf(request) === "v4"
+      ? unscannable.map((url) => ({
+          url,
+          success: false,
+          error: "Not a URL this scanner can scan.",
+          code: "INVALID_REQUEST",
+        }))
+      : [];
 
   // Target gates run for every URL BEFORE anything is charged or reserved, so
   // a rejected target costs the caller nothing (see validateBulkTarget).

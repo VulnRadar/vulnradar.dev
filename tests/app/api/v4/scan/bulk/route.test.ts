@@ -16,6 +16,7 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { SCANNING } from "@/lib/config/constants";
+import { expectSchema, inSpace } from "../../_contract";
 
 const mockQuery = vi.fn();
 vi.mock("@/lib/database/db", () => ({
@@ -1290,5 +1291,86 @@ describe("POST /api/v3/scan/bulk - response rate limit headers", () => {
     expect(res.status).toBe(200);
     expect(mockCanMakeRequest).toHaveBeenCalledTimes(2);
     expect(res.headers.get("X-RateLimit-Remaining")).toBe("98");
+  });
+});
+
+describe("POST /api/v4/scan/bulk - the v4 contract", () => {
+  const BATCH = {
+    urls: ["https://example.com", "gopher://example.com", "not a url"],
+  };
+
+  it("answers 202 with one row per entry, the unscannable ones as failed rows", async () => {
+    const res = await POST(await inSpace(postRequest(BATCH), "v4"));
+
+    expect(res.status).toBe(202);
+    const json = await expectSchema(res, "BulkResult");
+    expect(json).toEqual({
+      submitted: 3,
+      queued: 1,
+      failed: 2,
+      skipped: 0,
+      results: [
+        {
+          url: "gopher://example.com",
+          success: false,
+          error: "Not a URL this scanner can scan.",
+          code: "INVALID_REQUEST",
+        },
+        {
+          url: "not a url",
+          success: false,
+          error: "Not a URL this scanner can scan.",
+          code: "INVALID_REQUEST",
+        },
+        {
+          url: "https://example.com/",
+          success: true,
+          id: publicIdOf(1),
+          status: "pending",
+        },
+      ],
+    });
+    expect(insertedRows()).toHaveLength(1);
+  });
+
+  it("projects a /api/v4 request that arrives without the marker", async () => {
+    const res = await POST(
+      await inSpace(postRequest(BATCH), "v4 without marker"),
+    );
+    expect(res.status).toBe(202);
+    const json = await expectSchema(res, "BulkResult");
+    expect(json.submitted).toBe(3);
+    expect(json).not.toHaveProperty("total");
+  });
+
+  it("leaves the v3 alias as it was: 200, total, and no row for an unscannable entry", async () => {
+    const res = await POST(await inSpace(postRequest(BATCH), "v3 alias"));
+    expect(res.status).toBe(200);
+    const json = await res.json();
+    expect(json.submitted).toBe(3);
+    expect(json.total).toBe(1);
+    expect(json.failed).toBe(0);
+    expect(json.results).toEqual([
+      {
+        url: "https://example.com/",
+        success: true,
+        scanId: 1,
+        publicId: publicIdOf(1),
+        status: "queued",
+      },
+    ]);
+  });
+
+  it("still refuses a batch with nothing scannable in it, in the envelope", async () => {
+    const res = await POST(
+      await inSpace(
+        postRequest({ urls: ["not a url", "gopher://example.com"] }),
+        "v4",
+      ),
+    );
+    expect(res.status).toBe(400);
+    const json = await expectSchema(res, "Error");
+    expect(json.code).toBe("INVALID_REQUEST");
+    expect(insertedRows()).toHaveLength(0);
   });
 });
