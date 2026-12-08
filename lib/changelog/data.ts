@@ -2826,12 +2826,6 @@ const CHANGELOG: Release[] = [
         category: "engine",
       },
       {
-        icon: Package,
-        label: "Medium SRI Finding Means a Hash Would Hold",
-        desc: "The medium SRI findings now fire only for a library loaded from a public CDN at an exact version. A host with cdn in its name no longer counts, and other third-party scripts are reported at low.",
-        category: "engine",
-      },
-      {
         icon: FileSearch,
         label: "SRI Evidence Names the URLs",
         desc: "These SRI findings list the script or stylesheet URLs, up to three and then a count, instead of only saying how many there were.",
@@ -5658,33 +5652,15 @@ const CHANGELOG: Release[] = [
         category: "improved",
       },
       {
-        icon: Code,
-        label: "Dashboard Calls the v4 API",
-        desc: "The dashboard's scan, status, crawl, discover, verify, demo scan, history and finding-type calls now use the v4 paths, so they keep working after the v3 Sunset. Internal per-id paths for keys, webhooks, domains, teams, notifications, ticket translation and shared reports are built in one place that encodes the id.",
-        category: "api",
-      },
-      {
         icon: ScanSearch,
         label: "Dashboard Scans Run on API v4",
-        desc: "The dashboard now starts, follows, cancels and verifies scans through API v4 and reads its errors by code. A scan that fails to start, a daily limit, a blocked target and a failed login each get their own screen. This is a v4-only change to the dashboard's own requests.",
+        desc: "The dashboard now starts, follows, cancels and verifies scans, and makes its status, crawl, discover, demo scan, history and finding-type calls, through API v4, so they keep working after the v3 Sunset. It reads errors by code: a scan that fails to start, a daily limit, a blocked target and a failed login each get their own screen. Internal per-id paths for keys, webhooks, domains, teams, notifications, ticket translation and shared reports are built in one place that encodes the id. This is a v4-only change to the dashboard's own requests.",
         category: "changed",
-      },
-      {
-        icon: RefreshCw,
-        label: "New and Fixed Pills on Scan Results",
-        desc: "The New and Fixed counts since your previous scan had stopped appearing on scans served by API v4. They show again.",
-        category: "fixed",
-      },
-      {
-        icon: Bug,
-        label: "GitHub Issues and Finding Feedback From the Dashboard",
-        desc: "Filing a GitHub issue and marking a finding as a false positive from a scan you just ran now use the scan's public id, so both work from the results page instead of being refused. The same applies to a false positive marked from History.",
-        category: "fixed",
       },
       {
         icon: Lock,
         label: "Session Expiry Message",
-        desc: "A request that fails because your session ended now says 'Your session expired. Sign in again.' instead of the bare word Unauthorized.",
+        desc: "When your session ends, a failed request from the scan actions menu, the GitHub issue dialog, the notification center or the admin heartbeat now says 'Your session expired. Sign in again.' instead of the bare word Unauthorized, and the GitHub issue dialogs and the scan actions menu's GitHub form add a Sign in link that brings you back to the page. Other screens still show the server's own error text.",
         category: "improved",
       },
       {
@@ -5698,13 +5674,6 @@ const CHANGELOG: Release[] = [
         label: "Share Links No Longer Expose the Numeric Scan Id",
         desc: "The data behind a shared report used to include the scan's sequential database id. It now carries only the opaque public id, so a share link cannot be used to guess neighbouring scan numbers.",
         category: "security",
-      },
-      {
-        icon: Users,
-        label:
-          "Team Members See Read-Only History for Scans They Can Only Read",
-        desc: "Opening a teammate's scan from the team page no longer shows owner-only controls such as rename, delete and rescan, because ownership is now checked when the scan opens.",
-        category: "fixed",
       },
       {
         icon: Tag,
@@ -5763,7 +5732,7 @@ const CHANGELOG: Release[] = [
       {
         icon: Package,
         label: "One Subresource Integrity Finding for Scripts",
-        desc: "A script loaded from a library CDN at an exact version without an integrity hash is now reported at medium, any other third-party script at low, and the finding names the script URLs (three, then a count of the rest). Stylesheets have their own finding, so one gap is one finding.",
+        desc: "A script loaded from a library CDN at an exact version without an integrity hash is now reported at medium, any other third-party script at low (a host with cdn in its name no longer counts as a library CDN), and the finding names the script URLs (three, then a count of the rest). Stylesheets have their own finding, so one gap is one finding.",
         category: "changed",
       },
       {

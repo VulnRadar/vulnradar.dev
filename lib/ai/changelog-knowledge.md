@@ -886,8 +886,6 @@ The largest release since 3.0, and a pass over the whole product rather than one
   A CSP that only sets frame-ancestors no longer gets frame-src and object-src findings, document-only headers are no longer demanded of JSON responses, the standard Pragma and Expires no-cache idioms are left alone, login pages are no longer told to add no-store, and duplicate CSP and clickjacking findings now merge into one.
 - [Package] **[ENGINE]** **SRI Findings Know Whose File It Is**
   The page Subresource Integrity checks now compare a resource with the page. A site's own assets, its own subdomains and vendors that change their files on purpose (Tag Manager, Maps, reCAPTCHA, Google Fonts) are no longer reported by them. A third-party stylesheet with no integrity attribute is now one finding instead of two.
-- [Package] **[ENGINE]** **Medium SRI Finding Means a Hash Would Hold**
-  The medium SRI findings now fire only for a library loaded from a public CDN at an exact version. A host with cdn in its name no longer counts, and other third-party scripts are reported at low.
 - [FileSearch] **[IMPROVED]** **SRI Evidence Names the URLs**
   These SRI findings list the script or stylesheet URLs, up to three and then a count, instead of only saying how many there were.
 - [Code] **[FIXED]** **eval of a Constant String Is Not Reported**
@@ -1826,22 +1824,14 @@ The largest release since 3.0, and a pass over the whole product rather than one
   The settings tables on the configuration page have a filter box that searches by key, label and help text, and each settings group is collapsible with its own link in the contents. The self-hosting checklist that lived on that page is gone: the hardening checklist is on Going to production.
 - [BookOpen] **[IMPROVED]** **Guides Rewritten: Reports, GitHub, AI, Extension, Account and Billing**
   These six guides now open with the steps in the app and show plan limits and credit names straight from the product so they cannot go stale. The account page is now called Account and sign-in and starts with verifying your email, changing your password and resetting a forgotten one, and its account deletion section warns that a team you own with other members must be transferred or deleted first.
-- [Code] **[API]** **Dashboard Calls the v4 API**
-  The dashboard's scan, status, crawl, discover, verify, demo scan, history and finding-type calls now use the v4 paths, so they keep working after the v3 Sunset. Internal per-id paths for keys, webhooks, domains, teams, notifications, ticket translation and shared reports are built in one place that encodes the id.
 - [ScanSearch] **[CHANGED]** **Dashboard Scans Run on API v4**
-  The dashboard now starts, follows, cancels and verifies scans through API v4 and reads its errors by code. A scan that fails to start, a daily limit, a blocked target and a failed login each get their own screen. This is a v4-only change to the dashboard's own requests.
-- [RefreshCw] **[FIXED]** **New and Fixed Pills on Scan Results**
-  The New and Fixed counts since your previous scan had stopped appearing on scans served by API v4. They show again.
-- [Bug] **[FIXED]** **GitHub Issues and Finding Feedback From the Dashboard**
-  Filing a GitHub issue and marking a finding as a false positive from a scan you just ran now use the scan's public id, so both work from the results page instead of being refused. The same applies to a false positive marked from History.
+  The dashboard now starts, follows, cancels and verifies scans, and makes its status, crawl, discover, demo scan, history and finding-type calls, through API v4, so they keep working after the v3 Sunset. It reads errors by code: a scan that fails to start, a daily limit, a blocked target and a failed login each get their own screen. Internal per-id paths for keys, webhooks, domains, teams, notifications, ticket translation and shared reports are built in one place that encodes the id. This is a v4-only change to the dashboard's own requests.
 - [Lock] **[IMPROVED]** **Session Expiry Message**
-  A request that fails because your session ended now says 'Your session expired. Sign in again.' instead of the bare word Unauthorized.
+  When your session ends, a failed request from the scan actions menu, the GitHub issue dialog, the notification center or the admin heartbeat now says 'Your session expired. Sign in again.' instead of the bare word Unauthorized, and the GitHub issue dialogs and the scan actions menu's GitHub form add a Sign in link that brings you back to the page. Other screens still show the server's own error text.
 - [Link2] **[CHANGED]** **History Opens Scans Through the v4 API**
   The History page, compare, repo timelines and share lists now read the v4 scan format and address scans by their public id. Old bookmarks such as /history?scan=456 and /compare?a=456&b=789 still open: the numeric id is looked up for the signed-in owner or team member, and the address bar changes to the public id. Someone else's scan shows the same not-found message as a deleted one. This is a v4-only change to how the web app calls the API; v3 is unchanged.
 - [Share2] **[SECURITY]** **Share Links No Longer Expose the Numeric Scan Id**
   The data behind a shared report used to include the scan's sequential database id. It now carries only the opaque public id, so a share link cannot be used to guess neighbouring scan numbers.
-- [Users] **[FIXED]** **Team Members See Read-Only History for Scans They Can Only Read**
-  Opening a teammate's scan from the team page no longer shows owner-only controls such as rename, delete and rescan, because ownership is now checked when the scan opens.
 - [Tag] **[ADMIN]** **Admin Tag Candidate Links Open the Scan Inspector**
   The example scans listed under AI tag candidates in the admin engine feedback panel now open the staff scan inspector instead of a raw API response.
 - [FileText] **[API]** **API v4 OpenAPI Document**
@@ -1861,7 +1851,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Trash2] **[REMOVED]** **Duplicate Checks Retired Into the Ones That Cover Them**
   Ten older checks that restated findings other checks already report no longer run, and each one's page now redirects to the check that covers it: code-clickjack-x-frame-options to clickjack-missing, mixed-content to page-mixed-content-active, image-protocol-relative to page-mixed-content-passive, cors-reflected-origin-no-vary to vary-origin-missing-cors, target-blank-no-noopener to page-anchor-target-blank-no-noopener, open-redirect to page-open-redirect-param-shape, sri-missing, third-party-script-no-sri and supply-chain-sri-external-script to page-script-missing-sri, and sri-stylesheet-missing to page-stylesheet-missing-sri. Old scans that carry these ids still show their stored text.
 - [Package] **[CHANGED]** **One Subresource Integrity Finding for Scripts**
-  A script loaded from a library CDN at an exact version without an integrity hash is now reported at medium, any other third-party script at low, and the finding names the script URLs (three, then a count of the rest). Stylesheets have their own finding, so one gap is one finding.
+  A script loaded from a library CDN at an exact version without an integrity hash is now reported at medium, any other third-party script at low (a host with cdn in its name no longer counts as a library CDN), and the finding names the script URLs (three, then a count of the rest). Stylesheets have their own finding, so one gap is one finding.
 - [ShieldAlert] **[FIXED]** **Passive Mixed Content No Longer Reported as High**
   Images and media loaded over HTTP on an HTTPS page are no longer rated high by the old regex check. The page checks read real tags, so a URL that only appears inside a script string or a protocol-relative image on an HTTPS page does not count.
 - [Gauge] **[ENGINE]** **Login Rate Limit Hint Demoted**
@@ -4192,6 +4182,6 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 ## Quick reference
 
 - **Total releases:** 73
-- **Total changes documented:** 1788
+- **Total changes documented:** 1783
 - **Latest:** v4.0.0 (Unreleased) - The Things That Were Written Down Twice
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release
