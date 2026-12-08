@@ -58,7 +58,14 @@ import { formatDay } from "@/components/admin/utils";
 import { ListSearchInput } from "@/components/shared/list-filter-bar";
 import { InfoHint } from "@/components/shared/info-hint";
 import { PromotedRulesPanel } from "@/components/admin/features/promoted-rules-panel";
-import type { PromotedRuleEntry } from "@/components/admin/features/engine-feedback-utils";
+import type {
+  CheckOverride,
+  PromotedRuleEntry,
+} from "@/components/admin/features/engine-feedback-utils";
+import {
+  CheckOverrideBadge,
+  CheckOverrideControls,
+} from "@/components/admin/features/check-override-controls";
 import { todayStamp } from "@/lib/ui/clock";
 
 interface AiTagCandidateExample {
@@ -99,6 +106,7 @@ interface CheckAccuracyEntry {
   aiHosts: number;
   aiFpHosts: number;
   retired: boolean;
+  override: CheckOverride | null;
 }
 
 interface CheckVerdictEntry {
@@ -410,6 +418,17 @@ export function EngineFeedbackManager() {
         type: "success",
       });
       fetchData();
+    },
+    [fetchData],
+  );
+
+  // The expanded row held the controls that just changed, so close it: its
+  // verdicts are re-read with the table and the new state shows on the row.
+  const onOverrideChanged = useCallback(
+    (message: string) => {
+      setExpandedCheck(null);
+      setToast({ message, type: "success" });
+      void fetchData();
     },
     [fetchData],
   );
@@ -941,6 +960,13 @@ export function EngineFeedbackManager() {
                                   <span className="block truncate font-mono text-xs text-muted-foreground">
                                     {c.checkId}
                                   </span>
+                                  {c.override && (
+                                    <span className="mt-1 block">
+                                      <CheckOverrideBadge
+                                        override={c.override}
+                                      />
+                                    </span>
+                                  )}
                                 </span>
                               </button>
                             </TableCell>
@@ -1036,11 +1062,19 @@ export function EngineFeedbackManager() {
                                 colSpan={12}
                                 className="px-5 pb-4 pt-0"
                               >
-                                <VerdictDetail
-                                  rows={verdicts[c.checkId]}
-                                  loading={verdictsLoading === c.checkId}
-                                  total={c.total}
-                                />
+                                <div className="space-y-3">
+                                  <CheckOverrideControls
+                                    checkId={c.checkId}
+                                    title={c.title}
+                                    override={c.override}
+                                    onChanged={onOverrideChanged}
+                                  />
+                                  <VerdictDetail
+                                    rows={verdicts[c.checkId]}
+                                    loading={verdictsLoading === c.checkId}
+                                    total={c.total}
+                                  />
+                                </div>
                               </TableCell>
                             </TableRow>
                           )}
@@ -1075,6 +1109,11 @@ export function EngineFeedbackManager() {
                         <RetiredBadge retired={c.retired} />
                       </div>
                     </div>
+                    {c.override && (
+                      <div className="mt-2">
+                        <CheckOverrideBadge override={c.override} />
+                      </div>
+                    )}
                     <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
                       <span>{c.category ?? "Unknown"}</span>
                       <span
@@ -1134,7 +1173,13 @@ export function EngineFeedbackManager() {
                         : "Show verdicts"}
                     </button>
                     {expandedCheck === c.checkId && (
-                      <div className="mt-2">
+                      <div className="mt-2 space-y-3">
+                        <CheckOverrideControls
+                          checkId={c.checkId}
+                          title={c.title}
+                          override={c.override}
+                          onChanged={onOverrideChanged}
+                        />
                         <VerdictDetail
                           rows={verdicts[c.checkId]}
                           loading={verdictsLoading === c.checkId}

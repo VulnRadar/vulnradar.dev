@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
-import { requirePermission } from "@/lib/auth/authorization";
-import { withErrorHandling } from "@/lib/api/api-utils";
+import pool from "@/lib/database/db";
+import { getClientIp } from "@/lib/api/request-utils";
+import { logAction, requirePermission } from "@/lib/auth/authorization";
+import { refuseWhileImpersonating } from "@/lib/auth/impersonation-guard";
+import { readJsonObject, withErrorHandling } from "@/lib/api/api-utils";
 import { logError } from "@/lib/logging/log";
 import { STAFF_PERMISSIONS } from "@/lib/auth/permissions-client";
 import { getCheckDef } from "@/lib/scanner/registry";
@@ -9,7 +12,15 @@ import { getSetting } from "@/lib/config/runtime-config";
 import {
   aggregateCheckAccuracy,
   assessCheckAccuracy,
+  type CheckAccuracyCounts,
 } from "@/lib/scanner/check-accuracy";
+import {
+  CHECK_OVERRIDE_MAX_DAYS,
+  CHECK_OVERRIDE_REASON_MAX,
+  isCheckOverrideAction,
+  type CheckOverrideAction,
+} from "@/lib/scanner/check-override-limits";
+import { invalidateCheckOverridesCache } from "@/lib/scanner/check-overrides";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -40,7 +51,42 @@ export interface CheckAccuracyEntry {
   aiFpHosts: number;
   /** The id is one a past release defined and this one does not. */
   retired: boolean;
+  /** The admin override in force on this check, or null. */
+  override: CheckOverrideEntry | null;
 }
+
+export interface CheckOverrideEntry {
+  action: CheckOverrideAction;
+  reason: string;
+  /** ISO timestamp. */
+  expiresAt: string;
+  /** Name or email of the admin who set it, null once that account is gone. */
+  setBy: string | null;
+}
+
+interface OverrideRow {
+  check_id: string;
+  action: CheckOverrideAction;
+  reason: string;
+  expires_at: Date;
+  set_by: string | null;
+}
+
+/** A check with an override but no feedback yet still has a row to clear it from. */
+const NO_FEEDBACK: CheckAccuracyCounts = {
+  confirmed: 0,
+  falsePositive: 0,
+  notApplicable: 0,
+  total: 0,
+  users: 0,
+  humanUsers: 0,
+  humanRows: 0,
+  aiRows: 0,
+  aiHosts: 0,
+  aiFpHosts: 0,
+  falsePositiveRate: 0,
+  retired: false,
+};
 
 /**
  * GET /api/v3/admin/engine-feedback/checks
@@ -79,6 +125,27 @@ export const GET = withErrorHandling(async () => {
 
   try {
     const byCheck = await aggregateCheckAccuracy();
+    const overrideResult = await pool.query<OverrideRow>(
+      `SELECT o.check_id, o.action, o.reason, o.expires_at,
+              COALESCE(u.name, u.email) AS set_by
+         FROM check_overrides o
+         LEFT JOIN users u ON u.id = o.created_by
+        WHERE o.expires_at > now()`,
+    );
+    const overrides = new Map<string, CheckOverrideEntry>(
+      overrideResult.rows.map((row) => [
+        row.check_id,
+        {
+          action: row.action,
+          reason: row.reason,
+          expiresAt: new Date(row.expires_at).toISOString(),
+          setBy: row.set_by,
+        },
+      ]),
+    );
+    for (const checkId of overrides.keys()) {
+      if (!byCheck.has(checkId)) byCheck.set(checkId, NO_FEEDBACK);
+    }
 
     const checks: CheckAccuracyEntry[] = Array.from(byCheck).map(
       ([checkId, counts]) => {
@@ -99,6 +166,7 @@ export const GET = withErrorHandling(async () => {
           aiHosts: counts.aiHosts,
           aiFpHosts: counts.aiFpHosts,
           retired: counts.retired,
+          override: overrides.get(checkId) ?? null,
           ...assessCheckAccuracy(counts, severity, {
             thresholdPercent,
             minSampleSize,
@@ -124,6 +192,190 @@ export const GET = withErrorHandling(async () => {
     });
     return NextResponse.json(
       { error: "Failed to load check feedback." },
+      { status: 500 },
+    );
+  }
+});
+
+function isRegisteredCheck(checkId: string): boolean {
+  return Boolean(getCheckDef(checkId) ?? getAsyncCheckDef(checkId));
+}
+
+/**
+ * PUT /api/internal/admin/engine-feedback/checks
+ * { checkId, action: "suppress" | "info", reason, expiresInDays }
+ *
+ * Hides a check's findings, or shows them as info, for every user of this
+ * instance until the expiry. Always expiring (1 to CHECK_OVERRIDE_MAX_DAYS
+ * days), always with a reason, always audited. Setting one again on the same
+ * check replaces it. Applied at scan time by lib/scanner/check-overrides.ts;
+ * scans already stored keep what they found.
+ */
+export const PUT = withErrorHandling(async (request: Request) => {
+  const admin = await requirePermission(
+    STAFF_PERMISSIONS.MANAGE_ENGINE_FEEDBACK,
+  );
+  if (!admin) {
+    return NextResponse.json(
+      { error: "Admin access required." },
+      { status: 403 },
+    );
+  }
+  const refused = refuseWhileImpersonating(admin, "Overriding a check");
+  if (refused) return refused;
+
+  const parsed = await readJsonObject(request);
+  if (!parsed.ok) return parsed.response;
+  const { checkId, action, reason, expiresInDays } = parsed.data;
+
+  if (typeof checkId !== "string" || !isRegisteredCheck(checkId)) {
+    return NextResponse.json(
+      { error: "checkId must be a registered check." },
+      { status: 400 },
+    );
+  }
+  if (!isCheckOverrideAction(action)) {
+    return NextResponse.json(
+      { error: 'action must be "suppress" or "info".' },
+      { status: 400 },
+    );
+  }
+  const cleanReason = typeof reason === "string" ? reason.trim() : "";
+  if (
+    cleanReason.length < 1 ||
+    cleanReason.length > CHECK_OVERRIDE_REASON_MAX
+  ) {
+    return NextResponse.json(
+      {
+        error: `reason must be 1 to ${CHECK_OVERRIDE_REASON_MAX} characters.`,
+      },
+      { status: 400 },
+    );
+  }
+  if (
+    typeof expiresInDays !== "number" ||
+    !Number.isInteger(expiresInDays) ||
+    expiresInDays < 1 ||
+    expiresInDays > CHECK_OVERRIDE_MAX_DAYS
+  ) {
+    return NextResponse.json(
+      {
+        error: `expiresInDays must be a whole number from 1 to ${CHECK_OVERRIDE_MAX_DAYS}.`,
+      },
+      { status: 400 },
+    );
+  }
+
+  try {
+    const result = await pool.query<{ expires_at: Date }>(
+      `INSERT INTO check_overrides (check_id, action, reason, expires_at, created_by)
+       VALUES ($1, $2, $3, now() + make_interval(days => $4::int), $5)
+       ON CONFLICT (check_id) DO UPDATE SET
+         action = EXCLUDED.action,
+         reason = EXCLUDED.reason,
+         expires_at = EXCLUDED.expires_at,
+         created_by = EXCLUDED.created_by,
+         created_at = now()
+       RETURNING expires_at`,
+      [checkId, action, cleanReason, expiresInDays, admin.id],
+    );
+    invalidateCheckOverridesCache();
+    const expiresAt = new Date(result.rows[0].expires_at).toISOString();
+
+    // After the change and best effort, as the auto-tag promotion does: the
+    // override has committed, so a failed audit write is logged, not a failed
+    // override.
+    try {
+      await logAction(
+        admin.id,
+        null,
+        "engine_feedback.override_set",
+        `Set check "${checkId}" to ${action} for everyone until ${expiresAt}. Reason: ${cleanReason}`,
+        await getClientIp(),
+      );
+    } catch (auditError) {
+      logError("admin", "failed to audit a check override", auditError, {
+        adminId: admin.id,
+      });
+    }
+
+    return NextResponse.json({ success: true, checkId, action, expiresAt });
+  } catch (error) {
+    logError("admin", "failed to set a check override", error, {
+      adminId: admin.id,
+    });
+    return NextResponse.json(
+      { error: "Failed to set the check override." },
+      { status: 500 },
+    );
+  }
+});
+
+/**
+ * DELETE /api/internal/admin/engine-feedback/checks
+ * { checkId }
+ *
+ * Clears the override on a check, so its findings are reported as the engine
+ * grades them again from the next scan. Audited.
+ */
+export const DELETE = withErrorHandling(async (request: Request) => {
+  const admin = await requirePermission(
+    STAFF_PERMISSIONS.MANAGE_ENGINE_FEEDBACK,
+  );
+  if (!admin) {
+    return NextResponse.json(
+      { error: "Admin access required." },
+      { status: 403 },
+    );
+  }
+  const refused = refuseWhileImpersonating(admin, "Clearing a check override");
+  if (refused) return refused;
+
+  const parsed = await readJsonObject(request);
+  if (!parsed.ok) return parsed.response;
+  const { checkId } = parsed.data;
+
+  if (typeof checkId !== "string" || checkId.length === 0) {
+    return NextResponse.json(
+      { error: "checkId is required." },
+      { status: 400 },
+    );
+  }
+
+  try {
+    const result = await pool.query<{ action: string }>(
+      "DELETE FROM check_overrides WHERE check_id = $1 RETURNING action",
+      [checkId],
+    );
+    if ((result.rowCount ?? 0) === 0) {
+      return NextResponse.json(
+        { error: "That check has no override." },
+        { status: 404 },
+      );
+    }
+    invalidateCheckOverridesCache();
+
+    try {
+      await logAction(
+        admin.id,
+        null,
+        "engine_feedback.override_cleared",
+        `Cleared the ${result.rows[0].action} override on check "${checkId}"`,
+        await getClientIp(),
+      );
+    } catch (auditError) {
+      logError("admin", "failed to audit a check override", auditError, {
+        adminId: admin.id,
+      });
+    }
+
+    return NextResponse.json({ success: true, checkId });
+  } catch (error) {
+    logError("admin", "failed to clear a check override", error, {
+      adminId: admin.id,
+    });
+    return NextResponse.json(
+      { error: "Failed to clear the check override." },
       { status: 500 },
     );
   }

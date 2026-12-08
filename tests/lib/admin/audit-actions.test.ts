@@ -176,6 +176,17 @@ describe("audit action registry", () => {
     }
   });
 
+  it("registers the two actions a per-check override writes, as staff actions in System", () => {
+    for (const name of [
+      "engine_feedback.override_set",
+      "engine_feedback.override_cleared",
+    ] as const) {
+      expect(isAuditAction(name), name).toBe(true);
+      expect(AUDIT_ACTIONS[name].category).toBe("system");
+      expect("actor" in AUDIT_ACTIONS[name], name).toBe(false);
+    }
+  });
+
   it("registers what people do to their own teams, apart from the staff actions", () => {
     for (const name of [
       "team_invite.cancelled",

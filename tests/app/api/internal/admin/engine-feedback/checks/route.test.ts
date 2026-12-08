@@ -65,6 +65,8 @@ function withAdmin(userId = 7, role = "admin") {
 
 beforeEach(() => {
   mockQuery.mockReset();
+  // The overrides read that follows the feedback aggregation: none in force.
+  mockQuery.mockResolvedValue({ rows: [] });
   mockGetSession.mockReset();
   mockGetSetting.mockReset();
   mockGetSetting.mockImplementation(

@@ -583,6 +583,23 @@ export const AUDIT_ACTIONS = {
     verb: "removed a promoted auto-tag rule",
     icon: "tag",
   },
+  // Both are site-wide: the check is hidden, or shown as info, for every user
+  // until the date in the row. Warning for the set, since it changes what the
+  // scanner reports to everyone.
+  "engine_feedback.override_set": {
+    category: "system",
+    tone: "warning",
+    label: "Check Override Set",
+    verb: "overrode a scanner check for everyone",
+    icon: "eye-off",
+  },
+  "engine_feedback.override_cleared": {
+    category: "system",
+    tone: "neutral",
+    label: "Check Override Cleared",
+    verb: "cleared a scanner check override",
+    icon: "eye",
+  },
   updater_apply_started: {
     category: "system",
     tone: "warning",
