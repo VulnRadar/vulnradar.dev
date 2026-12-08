@@ -64,6 +64,8 @@ export const TOOL_ACTIVITY_LABELS: Record<string, string> = {
   get_scan: "Opening the scan",
   get_my_account: "Checking your account",
   get_my_stats: "Counting your scans",
+  list_my_api_keys: "Checking your API keys",
+  list_my_domains: "Checking your domains",
 };
 
 export const TOOL_ACTIVITY_FALLBACK = "Looking that up";

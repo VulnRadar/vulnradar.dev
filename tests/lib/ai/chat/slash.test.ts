@@ -16,6 +16,7 @@ vi.mock("@/lib/rate-limiting/daily-limits", () => ({
     remaining: 25,
     resetsAt: "2026-10-26T00:00:00.000Z",
   }),
+  getUserPlan: async () => "free",
 }));
 
 const { expandSlashCommand, parseSlashCommand } =
