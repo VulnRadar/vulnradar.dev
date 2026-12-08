@@ -266,11 +266,14 @@ export function AuditLog({
   // (not just the current page in `auditLogs`) via the server route, then
   // triggers the browser download -- same fetch-blob-then-<a download>
   // pattern used by ProfilePrivacyTab's data export and
-  // SystemSettingsManager's settings export.
+  // SystemSettingsManager's settings export. The route refuses an unfiltered
+  // export unless it is asked for everything, which is what this menu offers.
   const handleExport = async (format: "csv" | "json") => {
     setExportingFormat(format);
     try {
-      const res = await fetch(`${API.ADMIN}/audit-log/export?format=${format}`);
+      const res = await fetch(
+        `${API.ADMIN}/audit-log/export?format=${format}&scope=all`,
+      );
       if (!res.ok) {
         // Said out loud. This returned silently, so a click that the server
         // refused did nothing and explained nothing.
