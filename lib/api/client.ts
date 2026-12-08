@@ -7,14 +7,55 @@
  * consistent error model and request shape.
  */
 
+import { ROUTES } from "@/lib/config/client-constants";
+import type { V4ApiError } from "@/lib/api/v4/public-types";
+
+/** What a page tells somebody whose session ended under them. */
+export const SESSION_EXPIRED_MESSAGE = "Your session expired. Sign in again.";
+
 export class ApiError extends Error {
   status: number;
+  /** The v4 error code (`DAILY_LIMIT`, `INVALID_ID`), so a caller branches on it and not on `message`. Absent on an internal route that keeps its own body. */
+  code?: string;
+  /** The correlation id of the failed request, for a support report. */
+  requestId?: string;
+  /** Where to sign in again, set when the answer was a 401. */
+  signInHref?: string;
 
-  constructor(message: string, status: number) {
+  constructor(
+    message: string,
+    status: number,
+    extra: { code?: string; requestId?: string; signInHref?: string } = {},
+  ) {
     super(message);
     this.name = "ApiError";
     this.status = status;
+    this.code = extra.code;
+    this.requestId = extra.requestId;
+    this.signInHref = extra.signInHref;
   }
+}
+
+/**
+ * A failed answer's body as the v4 error envelope, whatever it really was:
+ * every member optional, and an empty envelope for a body that is not an
+ * object. For fetch callers that read the answer themselves rather than
+ * through apiClient.
+ */
+export function readErrorEnvelope(body: unknown): Partial<V4ApiError> {
+  return body && typeof body === "object" ? (body as Partial<V4ApiError>) : {};
+}
+
+/**
+ * The sign-in address that brings the person back to the page they were on.
+ * No redirect from the sign-in page itself, which would send them round in a
+ * circle.
+ */
+function signInHrefForCurrentPage(): string {
+  if (typeof window === "undefined") return ROUTES.LOGIN;
+  const { pathname, search } = window.location;
+  if (pathname === ROUTES.LOGIN) return ROUTES.LOGIN;
+  return `${ROUTES.LOGIN}?redirect=${encodeURIComponent(pathname + search)}`;
 }
 
 interface RequestOptions extends Omit<RequestInit, "body"> {
@@ -82,15 +123,35 @@ export async function apiClient<T>(
 
   if (!res.ok) {
     let errorMessage = `API error: ${res.status}`;
+    let code: string | undefined;
+    let requestId: string | undefined;
     try {
-      const errorData = (await res.json()) as { error?: string };
+      const errorData = (await res.json()) as {
+        error?: string;
+        code?: unknown;
+        requestId?: unknown;
+      };
       if (errorData.error) {
         errorMessage = errorData.error;
+      }
+      if (typeof errorData.code === "string") code = errorData.code;
+      if (typeof errorData.requestId === "string") {
+        requestId = errorData.requestId;
       }
     } catch {
       // Ignore JSON parse errors
     }
-    throw new ApiError(errorMessage, res.status);
+    // A 401 on a call made from a signed-in page is a session that ended, and
+    // the routes answer it with a bare "Unauthorized" that tells a person
+    // nothing.
+    if (res.status === 401) {
+      throw new ApiError(SESSION_EXPIRED_MESSAGE, 401, {
+        code,
+        requestId,
+        signInHref: signInHrefForCurrentPage(),
+      });
+    }
+    throw new ApiError(errorMessage, res.status, { code, requestId });
   }
 
   // Some endpoints (e.g. DELETE) may return 204 with no body.
