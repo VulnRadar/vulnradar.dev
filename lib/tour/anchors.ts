@@ -87,7 +87,6 @@ export const TOUR_ANCHORS = {
   chatLauncher: "chat-launcher",
   chatPanel: "chat-panel",
   chatComposer: "chat-composer",
-  chatCommands: "chat-commands",
 
   // Profile, which is also where the developer surfaces live. Only the tab
   // rail and the content column are anchored: the panels inside it belong to

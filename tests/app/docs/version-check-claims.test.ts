@@ -24,11 +24,9 @@ describe("what anonymous callers get from /api/version", () => {
   });
 
   it("Vera is not told the version check needs no auth", () => {
-    const line = read("lib/ai/system-prompt.ts")
-      .split("\n")
-      .find((l) => l.includes("/api/version  "));
-    expect(line).toBeDefined();
-    expect(line).not.toMatch(/no auth/);
+    // The prompt used to list the endpoint with a note. It carries no endpoint
+    // list now: the API reference is searched, and says who gets what.
+    expect(read("lib/ai/system-prompt.ts")).not.toContain("/api/version");
   });
 
   it("the changelog does not claim the release number is hidden", () => {

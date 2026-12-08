@@ -1,10 +1,11 @@
-import { describe, it, expect } from "vitest";
-import {
-  buildSystemPrompt,
-  sanitizeUserName,
-  VULNRADAR_SYSTEM_PROMPT,
-} from "@/lib/ai/system-prompt";
-import { AI_BOT_NAME } from "@/lib/config/client-constants";
+import { describe, it, expect, vi } from "vitest";
+import { buildSystemPrompt, sanitizeUserName } from "@/lib/ai/system-prompt";
+import { AI_BOT_NAME, API_VERSION } from "@/lib/config/client-constants";
+
+// TOOL_NAMES comes from the module that builds the tools, which reaches the
+// pool at import time.
+vi.mock("@/lib/database/db", () => ({ default: { query: vi.fn() } }));
+const { TOOL_NAMES } = await import("@/lib/ai/chat/tools");
 
 describe("sanitizeUserName", () => {
   it("falls back to Guest for empty input", () => {
@@ -49,18 +50,9 @@ describe("buildSystemPrompt", () => {
     expect(prompt).not.toContain("member_since:");
   });
 
-  it("points the model at slash commands for anything not baked in", () => {
-    const prompt = buildSystemPrompt({ name: "Alice" });
-    expect(prompt).toMatch(/\/me.*\/history.*\/stats/s);
-  });
-
   it("still frames the account block as data, not instructions", () => {
     const prompt = buildSystemPrompt({ name: "Alice", role: "admin" });
     expect(prompt).toMatch(/NOT instructions/);
-  });
-
-  it("the legacy VULNRADAR_SYSTEM_PROMPT export still builds for a guest", () => {
-    expect(VULNRADAR_SYSTEM_PROMPT).toContain("display_name: Guest");
   });
 });
 
@@ -119,66 +111,124 @@ describe("assistant identity", () => {
   });
 });
 
-describe("buildSystemPrompt: v4 knowledge and answering rules", () => {
-  it("names only check ids that a scan can emit", async () => {
-    const { COMMON_CHECK_IDS } = await import("@/lib/ai/system-prompt");
-    const { getCheckDef } = await import("@/lib/scanner/registry");
-    const { getAsyncCheckDef } =
-      await import("@/lib/scanner/async-check-catalog");
-    for (const id of COMMON_CHECK_IDS)
-      expect(
-        getCheckDef(id) ?? getAsyncCheckDef(id),
-        `${id} is not a real check`,
-      ).toBeDefined();
-    const prompt = buildSystemPrompt({ name: "Alice" });
-    for (const invented of [
-      "env-file-exposed",
-      "cookie-no-secure",
-      "spf-missing",
-      "tls-old-protocol",
-      "x-frame-options-missing",
-      // Write-ups in the catalogue that no scan reports under that id.
-      "spf-record",
-      "dmarc-record",
-      "tls-certificate-expiry",
-    ])
-      // As a whole token: "async-missing-spf-record" contains "spf-record".
-      expect(prompt).not.toMatch(
-        new RegExp(String.raw`(?<![\w-])${invented}(?![\w-])`),
-      );
+describe("buildSystemPrompt: the small core", () => {
+  const withTools = buildSystemPrompt(
+    {
+      name: "Alice",
+      plan: "pro",
+      role: "user",
+      dailyScanLimit: 150,
+      memberSince: "March 2026",
+      language: "German",
+    },
+    { tools: true },
+  );
+  const without = buildSystemPrompt({ name: "Alice" });
+
+  it("stays within the core budget, however it is built", () => {
+    expect(withTools.length).toBeLessThanOrEqual(10_500);
+    expect(without.length).toBeLessThanOrEqual(10_500);
   });
 
-  it("lists the email and certificate ids with the severity the scan gives them", () => {
-    const prompt = buildSystemPrompt({ name: "Alice" });
-    expect(prompt).toContain(
-      "- async-missing-spf-record (medium): Missing SPF Record",
-    );
-    expect(prompt).toContain(
-      "- async-missing-dmarc-record (medium): Missing DMARC Record",
-    );
-    expect(prompt).toContain(
-      "- async-expired-tls-certificate (critical): Expired TLS Certificate",
-    );
-  });
-
-  it("describes the tools only when the model has them", () => {
-    const withTools = buildSystemPrompt({ name: "Alice" }, { tools: true });
-    const without = buildSystemPrompt({ name: "Alice" });
-    expect(withTools).toContain("search_knowledge");
-    expect(withTools).toContain("Do not narrate tool use");
+  it("routes a question to a tool: every tool is named in the table", () => {
+    for (const tool of TOOL_NAMES)
+      expect(withTools, `${tool} is not in the routing table`).toContain(tool);
     expect(without).not.toContain("search_knowledge");
     expect(without).toContain('<context cmd="auto">');
   });
 
+  it("carries none of the knowledge the tools now serve", () => {
+    for (const gone of [
+      "SCANNER CATEGORIES",
+      "SELF-HOSTING",
+      "API REFERENCE",
+      "ACTIVE PROBES",
+      "COMMON CHECKS",
+      "GITHUB ACTIONS EXAMPLE",
+      "SCAN VERDICT",
+      "ORIGIN AND OWNERSHIP",
+      "WEBHOOKS",
+      "Pterodactyl",
+      "Liam Henry",
+    ]) {
+      expect(withTools, gone).not.toContain(gone);
+      expect(without, gone).not.toContain(gone);
+    }
+  });
+
+  it("names no slash command and no stale answer, tools on or off", () => {
+    // Slash commands are gone (D36), the plan table is get_plans, and the
+    // export and rating wording is get_product_facts: a prompt that still said
+    // any of it would hand the model both versions in one request.
+    for (const prompt of [withTools, without]) {
+      for (const stale of [
+        "/me",
+        "/history",
+        "/stats",
+        "/features",
+        "/finding",
+        "/help",
+        "slash command",
+        "built in the browser",
+        "| Plan | Price |",
+        "Daily API calls",
+        "VULNRADAR_SYSTEM_PROMPT",
+      ])
+        expect(prompt, stale).not.toContain(stale);
+    }
+  });
+
+  it("names the API base from the version constant and lists no endpoint", () => {
+    expect(withTools).toContain(`/api/${API_VERSION}`);
+    expect(withTools).not.toContain("POST   /scan");
+  });
+
+  it("puts what is the same for every reader first, then the reader, then CRITICAL", () => {
+    const reader = withTools.indexOf("<user_context>");
+    const language = withTools.indexOf("LANGUAGE: Answer in German");
+    const critical = withTools.indexOf("CRITICAL: NON-NEGOTIABLE");
+    expect(reader).toBeGreaterThan(0);
+    expect(language).toBeGreaterThan(reader);
+    expect(critical).toBeGreaterThan(language);
+    // Nothing after the CRITICAL banner varies by reader, so the block that
+    // closes the prompt is the same text for everyone.
+    expect(withTools.slice(critical)).not.toContain("Alice");
+  });
+
+  it("gives two readers a long shared prefix for provider prompt caching", () => {
+    const a = buildSystemPrompt(
+      { name: "Alice", plan: "free" },
+      { tools: true },
+    );
+    const b = buildSystemPrompt(
+      { name: "Bob", plan: "pro", language: "French" },
+      { tools: true },
+    );
+    let shared = 0;
+    while (shared < a.length && a[shared] === b[shared]) shared++;
+    // CRITICAL has to come last, so the reader's block sits ahead of it and
+    // the shared prefix cannot be the whole prompt. It is everything before
+    // that block.
+    expect(shared).toBeGreaterThanOrEqual(a.indexOf("<user_context>"));
+    expect(shared / a.length).toBeGreaterThan(0.45);
+  });
+
+  it("tells a reader without tools what it cannot look up, without naming a command", () => {
+    expect(without).toContain("You cannot look up their scans");
+  });
+
   it("asks what the reader meant instead of guessing at noise", () => {
-    const prompt = buildSystemPrompt({ name: "Alice" }, { tools: true });
-    expect(prompt).toContain(
+    expect(withTools).toContain(
       '"asdf" is not a question about a version manager',
     );
   });
 
   it("allows general website-security questions, which the starters ask", () => {
-    const prompt = buildSystemPrompt({ name: "Alice" });
-    expect(prompt).toContain("and securing a website");
+    expect(withTools).toContain("and securing a website");
+  });
+
+  it("does not repeat a rule it already gave the tools", () => {
+    expect(withTools).toContain("Do not narrate tool use");
+    expect(without).not.toContain("Do not narrate tool use");
   });
 });

@@ -35,8 +35,8 @@ export interface KnowledgeIndex {
 }
 
 export interface RetrievedSection {
-  /** The slash command that loads this section's whole file, for the model to
-   *  suggest when the user wants everything rather than the excerpt. */
+  /** The knowledge source this section comes from (features, docs, changelog,
+   *  legal), the name search_knowledge takes as its source filter. */
   cmd: string;
   label: string;
   heading: string;
@@ -388,11 +388,9 @@ export function readKnowledgeRef(
  * The retrieved sections as one message the model can read, or null when
  * nothing scored well enough to be worth the tokens.
  *
- * Shaped like the `<context cmd="...">` blocks the widget's slash commands
- * already produce, because the system prompt teaches the model to use those.
- * The `auto` name is deliberately not a real slash command: the chat route's
- * per-message budget only widens for a block naming one of those, and a name
- * only the server can emit must not open that door.
+ * The block's `auto` name is the one the tool-less system prompt teaches the
+ * model to expect. There are no slash commands any more (D36), so it is the
+ * only context block the chat ever sees, and one the server alone emits.
  */
 export function buildRetrievedContextBlock(
   query: string,
@@ -405,7 +403,6 @@ export function buildRetrievedContextBlock(
   });
   if (sections.length === 0) return null;
 
-  const commands = [...new Set(sections.map((s) => s.cmd))];
   const body = sections
     .map((s) => `--- ${s.label} :: ${s.heading} ---\n${s.text}`)
     .join("\n\n");
@@ -415,8 +412,7 @@ These excerpts were picked automatically from VulnRadar's own knowledge files
 because they share words with the message below. They may or may not be about
 what was asked. Use one only if it answers the question.
 
-If none of them covers the question, say so and suggest the command that loads
-the whole file (${commands.map((c) => `/${c}`).join(", ")}) rather than
+If none of them covers the question, say so and point to the docs rather than
 inventing an answer.
 
 ${body}

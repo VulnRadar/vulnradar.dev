@@ -5,7 +5,6 @@ import {
   ROUTES,
   TOTAL_CHECKS_LABEL,
 } from "@/lib/config/client-constants";
-import { SLASH_COMMANDS } from "@/lib/ai/commands";
 import type { TourAnchor } from "./anchors";
 import type { TourPlacement } from "./placement";
 
@@ -158,22 +157,6 @@ const PROFILE_DEVELOPER = `${ROUTES.PROFILE}?tab=developer`;
  * changes, which a hand-written list would not.
  */
 const API_KEY_SCOPE_LIST = ALL_API_KEY_SCOPES.join(", ");
-
-/**
- * A few slash commands to name in the copy, taken off the front of the same
- * table the autocomplete renders.
- *
- * The head of the list rather than a hand-picked set: lib/ai/commands.ts is
- * ordered with the context loaders first, which is exactly what the step is
- * describing, and taking a slice means a renamed or reordered command changes
- * this sentence instead of contradicting it.
- */
-const SLASH_EXAMPLES = SLASH_COMMANDS.slice(0, 3)
-  .map((c) => `/${c.cmd}`)
-  .join(", ");
-
-/** How many the autocomplete has to offer, so the copy never miscounts. */
-const SLASH_COMMAND_COUNT = SLASH_COMMANDS.length;
 
 export const TOUR_STEPS: readonly TourStep[] = [
   // Chapter 1: run a real scan.
@@ -635,9 +618,9 @@ export const TOUR_STEPS: readonly TourStep[] = [
   // navigating anywhere, because the widget is fixed to the corner of every
   // page: the one surface in this product the tour does not have to go to.
   //
-  // All four are optional, and for one reason each: the whole widget renders
+  // All three are optional, and for one reason each: the whole widget renders
   // null when AI is disabled for the deployment or the account, which takes
-  // the launcher, the panel, the composer and the command list with it. So an
+  // the launcher, the panel and the composer with it. So an
   // account without AI walks past this chapter without being shown a feature
   // it does not have.
   {
@@ -659,34 +642,21 @@ export const TOUR_STEPS: readonly TourStep[] = [
     route: ROUTES.TEAMS,
     anchor: "chatPanel",
     title: "It answers about this product, not the internet",
-    body: `Findings and how to fix them, the API, self-hosting, what changed in a release, and your own scan history. It is a support surface rather than a second scanner: ${AI_BOT_NAME} answers from context it has been given and says so when it has not been given enough. Transcripts are saved to your account, and the copy kept in this browser is dropped after ${AI_CHAT_HISTORY_DAYS} days.`,
+    body: `Findings and how to fix them, the API, self-hosting, what changed in a release, and your own scan history. It is a support surface rather than a second scanner: ${AI_BOT_NAME} looks things up as it answers and says so when it cannot find enough. Transcripts are saved to your account, and the copy kept in this browser is dropped after ${AI_CHAT_HISTORY_DAYS} days.`,
     placement: "left",
     optional: true,
     usesFloatingChrome: true,
     advance: { kind: "next" },
   },
   {
-    id: "assistant-slash",
+    id: "assistant-ask",
     chapter: "assistant",
     route: ROUTES.TEAMS,
     anchor: "chatComposer",
-    title: "Type a slash to load context",
-    body: `It does not carry the whole product in its head. A slash command fetches a body of context on demand and hands it over for the next question: ${SLASH_EXAMPLES} and the rest, ${SLASH_COMMAND_COUNT} in all. Type / here.`,
+    title: "Ask in plain words",
+    body: `There is nothing to learn here. Type "show my recent scans" or "what changed in the latest release" and ${AI_BOT_NAME} looks it up: your own scans, plan and quota, the docs, the check library and the release notes, each read when your question needs it rather than all loaded up front.`,
     // Left, not top. The composer sits at the foot of the panel, so a callout
     // above it would be drawn over the conversation it is talking about.
-    placement: "left",
-    optional: true,
-    usesFloatingChrome: true,
-    advance: { kind: "appear", of: "chatCommands" },
-    waitLabel: "Waiting for a slash in the box.",
-  },
-  {
-    id: "assistant-commands",
-    chapter: "assistant",
-    route: ROUTES.TEAMS,
-    anchor: "chatCommands",
-    title: "The list filters as you type",
-    body: "Arrow keys move the highlight, Enter takes the one that is highlighted. The ones about your own account are marked with a lock when you are signed out. Some take an argument, so a command can load one specific scan or one specific check rather than the whole index.",
     placement: "left",
     optional: true,
     usesFloatingChrome: true,

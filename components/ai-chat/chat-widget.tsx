@@ -56,11 +56,6 @@ import {
   TOOL_ACTIVITY_FALLBACK,
   TOOL_ACTIVITY_LABELS,
 } from "@/lib/ai/chat/stream-protocol";
-import {
-  SLASH_COMMANDS,
-  buildHelpText,
-  type SlashCommand,
-} from "@/lib/ai/commands";
 import { AI_CHAT_ASK_EVENT, type AiChatAskDetail } from "@/lib/ai/chat-bridge";
 import { LeadingIcon } from "@/components/shared/leading-icon";
 import { fetchAiInfo } from "@/components/shared/ai-info";
@@ -165,9 +160,6 @@ function makeWelcome(): ChatMessage {
   return {
     id: "welcome",
     role: "assistant",
-    // The command hint that used to be a second paragraph here is now the row
-    // of real, clickable commands under the starters below, so the greeting is
-    // one line instead of a third of the panel.
     content: `Hi, I'm ${BOT_NAME}. Ask me about a scan finding, how to fix it, the API, or self-hosting ${APP_NAME}.`,
   };
 }
@@ -248,9 +240,7 @@ function saveHistory(sessionId: string, messages: ChatMessage[]) {
   if (typeof window === "undefined") return;
   try {
     // Strip context messages: they are large and should not linger in storage
-    const filtered = messages.filter(
-      (m) => !m.contextCmd || m.contextCmd === "help",
-    );
+    const filtered = messages.filter((m) => !m.contextCmd);
     localStorage.setItem(
       STORAGE_KEY,
       JSON.stringify({ sessionId, messages: filtered, savedAt: Date.now() }),
@@ -456,29 +446,21 @@ function MessageBubble({
   );
 }
 
-// Three, not five. Five full-width chips filled the empty panel from the
+// Four, not five. Five full-width chips filled the empty panel from the
 // greeting to the composer, so the first thing the assistant showed was a menu
-// rather than a conversation.
+// rather than a conversation. They are plain questions, because that is all the
+// chat takes: each one is answered by a lookup the assistant makes for itself,
+// the scan list, the release notes, the docs.
 const QUICK_PROMPTS = [
-  "What security headers should every site have?",
+  "Show my recent scans",
+  "What changed in the latest release?",
   "How do I fix a Content Security Policy issue?",
   `How do I self-host ${APP_NAME}?`,
 ];
 
-// The commands worth putting in front of someone who has never typed one. The
-// full list is still one "/" away, and lib/ai/commands.ts stays the source of
-// truth for what each one does.
-const STARTER_COMMANDS = ["features", "docs", "changelog"] as const;
-
-function ConversationStarters({
-  onSelect,
-  onCommand,
-}: {
-  onSelect: (p: string) => void;
-  onCommand: (cmd: string) => void;
-}) {
+function ConversationStarters({ onSelect }: { onSelect: (p: string) => void }) {
   return (
-    <div className="mt-3 w-full space-y-3">
+    <div className="mt-3 w-full">
       <div className="space-y-1.5">
         {QUICK_PROMPTS.map((p) => (
           <button
@@ -494,29 +476,6 @@ function ConversationStarters({
             />
           </button>
         ))}
-      </div>
-      {/* These were 10px type in a 20px-tall chip. That is a fine density for
-          a chip you glance at with a mouse, and on a phone it is the first
-          thing the assistant shows: unreadable, and under half the size a
-          thumb can reliably hit. Sized for the touch target below sm and left
-          exactly as it was above it. */}
-      <div className="flex flex-wrap items-center gap-2 sm:gap-1.5">
-        <span className="text-[11px] sm:text-[10px] text-muted-foreground/60">
-          Or load context:
-        </span>
-        {STARTER_COMMANDS.map((c) => (
-          <button
-            key={c}
-            type="button"
-            onClick={() => onCommand(c)}
-            className="rounded-md border border-primary/20 bg-primary/5 px-2.5 py-1.5 sm:px-1.5 sm:py-0.5 font-mono text-xs sm:text-[10px] text-primary/80 hover:bg-primary/10 hover:text-primary transition-colors touch-manipulation"
-          >
-            /{c}
-          </button>
-        ))}
-        <span className="text-[11px] sm:text-[10px] text-muted-foreground/40">
-          type / for the rest
-        </span>
       </div>
     </div>
   );
@@ -544,19 +503,6 @@ function ThinkingBubble({ activity }: { activity?: string }) {
       )}
     </div>
   );
-}
-
-function getUniqueSuggestions(input: string): SlashCommand[] {
-  const typed = input.slice(1).toLowerCase();
-  const seen = new Set<string>();
-  return SLASH_COMMANDS.filter((c) => {
-    const full = c.args ? `${c.cmd} ${c.args}` : c.cmd;
-    if (!full.startsWith(typed)) return false;
-    const key = full;
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  }).slice(0, 8);
 }
 
 export function ChatWidget({
@@ -604,8 +550,6 @@ export function ChatWidget({
   const [input, setInput] = useState("");
   const [isStreaming, setIsStreaming] = useState(false);
   const [provider, setProvider] = useState<ProviderInfo | null>(null);
-  const [cmdSuggestions, setCmdSuggestions] = useState<SlashCommand[]>([]);
-  const [cmdHighlight, setCmdHighlight] = useState(0);
   const [streamingMsgId, setStreamingMsgId] = useState<string | null>(null);
   // The size the user dragged the panel to, kept as typed. What gets rendered
   // is this clamped to `panelRoom` below, so a window that shrinks does not
@@ -1033,8 +977,6 @@ export function ChatWidget({
     };
     const onKey = (e: globalThis.KeyboardEvent) => {
       if (e.key !== "Escape") return;
-      // The slash-command list owns Escape while it is open.
-      if (cmdSuggestions.length > 0) return;
       setIsOpen(false);
     };
     document.addEventListener("mousedown", handler);
@@ -1043,7 +985,7 @@ export function ChatWidget({
       document.removeEventListener("mousedown", handler);
       document.removeEventListener("keydown", onKey);
     };
-  }, [isOpen, cmdSuggestions.length]);
+  }, [isOpen]);
 
   // Opens the panel and, once signed in, sends a pre-seeded prompt on
   // behalf of another component (see lib/ai/chat-bridge.ts) -- the "Ask
@@ -1112,20 +1054,6 @@ export function ChatWidget({
 
   const handleInputChange = useCallback((val: string) => {
     setInput(val.slice(0, AI_CHAT_MAX_INPUT_LENGTH));
-    if (val.startsWith("/")) {
-      const suggestions = getUniqueSuggestions(val);
-      setCmdSuggestions(suggestions);
-      setCmdHighlight(0);
-    } else {
-      setCmdSuggestions([]);
-    }
-  }, []);
-
-  const applySuggestion = useCallback((cmd: SlashCommand) => {
-    const text = cmd.args ? `/${cmd.cmd} ` : `/${cmd.cmd}`;
-    setInput(text);
-    setCmdSuggestions([]);
-    setTimeout(() => inputRef.current?.focus(), 0);
   }, []);
 
   function updateMessage(id: string, patch: (m: ChatMessage) => ChatMessage) {
@@ -1257,45 +1185,7 @@ export function ChatWidget({
     }
   }
 
-  /** /help is the one command the widget answers itself: it is a list of what
-   *  can be typed, and the model has nothing to add to it. */
-  function showHelp(): void {
-    const helpMsg: ChatMessage = {
-      id: uid(),
-      role: "assistant",
-      content: buildHelpText(),
-      contextCmd: "help",
-    };
-    setMessages((prev) => [
-      ...prev.filter((m) => m.contextCmd !== "help"),
-      helpMsg,
-    ]);
-  }
-
   function handleKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
-    if (cmdSuggestions.length > 0) {
-      if (e.key === "ArrowDown") {
-        e.preventDefault();
-        setCmdHighlight((h) => Math.min(h + 1, cmdSuggestions.length - 1));
-        return;
-      }
-      if (e.key === "ArrowUp") {
-        e.preventDefault();
-        setCmdHighlight((h) => Math.max(h - 1, 0));
-        return;
-      }
-      if (e.key === "Enter" || e.key === "Tab") {
-        e.preventDefault();
-        applySuggestion(cmdSuggestions[cmdHighlight]);
-        return;
-      }
-      if (e.key === "Escape") {
-        e.preventDefault();
-        setCmdSuggestions([]);
-        return;
-      }
-    }
-
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
       if (canSend) handleSubmit(e);
@@ -1307,18 +1197,9 @@ export function ChatWidget({
     if (!trimmed || isStreaming) return;
 
     setInput("");
-    setCmdSuggestions([]);
     autoResize();
     inputRef.current?.focus();
 
-    if (/^\/help\s*$/i.test(trimmed)) {
-      showHelp();
-      return;
-    }
-
-    // Every other slash command goes to the server as typed, where the model
-    // reads it like any message and answers with its own lookups. The reader
-    // sees what they typed, the same as any other message.
     const userMsg: ChatMessage = {
       id: uid(),
       role: "user",
@@ -1330,7 +1211,7 @@ export function ChatWidget({
     const replyIndex = persistableMessages([...messages, userMsg]).length;
 
     setMessages((prev) => [
-      ...prev.filter((m) => m.contextCmd !== "help"),
+      ...prev,
       userMsg,
       { id: aiMsgId, role: "assistant", content: "", index: replyIndex },
     ]);
@@ -1384,16 +1265,6 @@ export function ChatWidget({
   // the window actually has.
   const appliedWidth = Math.min(panelWidth, panelRoom?.width ?? panelWidth);
   const appliedHeight = Math.min(panelHeight, panelRoom?.height ?? panelHeight);
-
-  // The composer's "/" affordance. Slash commands are a real feature and the
-  // only thing advertising them was placeholder text, which a touch keyboard
-  // covers and a returning user stops reading. It opens the command list on an
-  // empty composer; with something already typed it just puts the caret back,
-  // rather than throwing away a half-written question to insert a slash.
-  function openCommands() {
-    if (input.trim() === "") handleInputChange("/");
-    inputRef.current?.focus();
-  }
 
   if (provider?.aiDisabled) return null;
   // Why these areas have no chat button: see chat-visibility.ts. The mount
@@ -1619,7 +1490,7 @@ export function ChatWidget({
                   }
                 >
                   {messages
-                    .filter((m) => !m.contextCmd || m.contextCmd === "help")
+                    .filter((m) => !m.contextCmd)
                     .map((m) => (
                       <div
                         key={m.id}
@@ -1669,7 +1540,6 @@ export function ChatWidget({
                         {m.id === "welcome" && messages.length === 1 && (
                           <ConversationStarters
                             onSelect={(p) => sendMessage(p)}
-                            onCommand={(c) => sendMessage(`/${c}`)}
                           />
                         )}
                       </div>
@@ -1690,69 +1560,8 @@ export function ChatWidget({
                 )}
               </div>
 
-              {/* Input area with autocomplete */}
+              {/* Input area */}
               <div className="relative shrink-0">
-                {/* Slash command autocomplete */}
-                {/* The slash-command autocomplete is a real combobox popup:
-                    typing filters it and the arrow keys move a highlight
-                    that only existed as a background colour, so a screen
-                    reader was told nothing about the list, its length, or
-                    which entry was selected. listbox/option plus the
-                    aria-activedescendant on the textarea below is the
-                    documented pairing for exactly this control. */}
-                {cmdSuggestions.length > 0 && (
-                  <div
-                    id="chat-cmd-list"
-                    role="listbox"
-                    aria-label="Slash commands"
-                    {...tourAnchor("chatCommands")}
-                    className="absolute bottom-full left-3 right-3 mb-1 bg-card border border-border/60 rounded-lg shadow-lg shadow-black/30 overflow-hidden z-10"
-                  >
-                    {cmdSuggestions.map((c, i) => {
-                      const needsAuth = c.requiresAuth && !isLoggedIn;
-                      return (
-                        <button
-                          key={`${c.cmd}-${c.args ?? ""}-${i}`}
-                          type="button"
-                          id={`chat-cmd-option-${i}`}
-                          role="option"
-                          aria-selected={i === cmdHighlight}
-                          aria-disabled={needsAuth || undefined}
-                          onClick={() => {
-                            if (needsAuth) return;
-                            applySuggestion(c);
-                          }}
-                          className={cn(
-                            "w-full flex items-center gap-2 px-3 py-2 text-left transition-colors text-xs",
-                            i === cmdHighlight
-                              ? "bg-primary/10 text-foreground"
-                              : "text-muted-foreground hover:bg-muted/50 hover:text-foreground",
-                            needsAuth && "opacity-50 cursor-not-allowed",
-                          )}
-                        >
-                          <span className="font-mono text-primary/80 shrink-0">
-                            /{c.cmd}
-                            {c.args ? ` ${c.args}` : ""}
-                          </span>
-                          {/* Wraps rather than clips. These are our own
-                              sentences and the longest ("List your recent
-                              scans, or load a specific one with an id") needs
-                              roughly 350px, so next to the shrink-0 command
-                              itself it clipped in the panel at every width,
-                              and on a phone, where the panel is inset-0, it
-                              was cut after about four words. */}
-                          <span className="min-w-0 leading-snug text-muted-foreground/70">
-                            {c.description}
-                          </span>
-                          {needsAuth && (
-                            <Lock className="h-2.5 w-2.5 ml-auto shrink-0 text-muted-foreground/40" />
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-
                 <form
                   onSubmit={handleSubmit}
                   className="px-3 pt-2 pb-2 border-t border-border/40 bg-card/80 backdrop-blur-xs"
@@ -1762,20 +1571,6 @@ export function ChatWidget({
                   }}
                 >
                   <div className="flex items-end gap-2">
-                    <button
-                      type="button"
-                      onClick={openCommands}
-                      disabled={isStreaming}
-                      title="Slash commands"
-                      aria-label="Show slash commands"
-                      // Same trick the message copy button uses: a 36px control
-                      // next to a 36px composer looks right and is well under a
-                      // thumb's reach, so the target is grown past the box with
-                      // a pseudo-element instead of growing the box.
-                      className="relative h-9 w-9 shrink-0 rounded-md border border-border/40 bg-muted/40 font-mono text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-50 touch-manipulation after:absolute after:-inset-1.5 sm:after:hidden"
-                    >
-                      /
-                    </button>
                     <textarea
                       ref={inputRef}
                       value={input}
@@ -1784,18 +1579,9 @@ export function ChatWidget({
                         autoResize();
                       }}
                       onKeyDown={handleKeyDown}
-                      placeholder="Ask a question or type / for commands..."
+                      placeholder="Ask a question..."
                       aria-label={`Message ${BOT_NAME}`}
                       {...tourAnchor("chatComposer")}
-                      role="combobox"
-                      aria-expanded={cmdSuggestions.length > 0}
-                      aria-controls="chat-cmd-list"
-                      aria-autocomplete="list"
-                      aria-activedescendant={
-                        cmdSuggestions.length > 0
-                          ? `chat-cmd-option-${cmdHighlight}`
-                          : undefined
-                      }
                       // Not disabled while a reply streams: disabling it threw
                       // focus out of the composer on every send. Only sending
                       // is gated (canSend).

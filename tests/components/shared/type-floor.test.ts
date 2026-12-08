@@ -18,7 +18,7 @@ import { readFileSync } from "node:fs";
 const BASELINE: Record<string, number> = {
   "app/browser/[id]/page.tsx": 6,
   "app/shared/[token]/page.tsx": 2,
-  "components/ai-chat/chat-widget.tsx": 7,
+  "components/ai-chat/chat-widget.tsx": 4,
   "components/browser/network-request-row.tsx": 4,
   "components/compare/compare-header.tsx": 1,
   "components/compare/compare-host-scan-picker.tsx": 1,

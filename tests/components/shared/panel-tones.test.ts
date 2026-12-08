@@ -78,7 +78,6 @@ const FILL_BASELINE: Record<string, number> = {
   "components/admin/shared/skeleton.tsx": 1,
   "components/admin/users/user-detail-panel.tsx": 4,
   "components/admin/users/user-edit-dialogs.tsx": 1,
-  "components/ai-chat/chat-widget.tsx": 1,
   "components/auth/auth-shell.tsx": 1,
   "components/billing/checkout-shell.tsx": 1,
   "components/billing/credit-topup.tsx": 2,

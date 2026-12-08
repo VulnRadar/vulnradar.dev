@@ -72,3 +72,37 @@ describe("where the chat is hidden", () => {
     expect(chatHiddenOn(p)).toBe(hidden);
   });
 });
+
+describe("the composer takes plain questions, not commands (D36)", () => {
+  it("imports no command table and renders no command list", () => {
+    expect(src).not.toContain("@/lib/ai/commands");
+    expect(src).not.toMatch(/SLASH_COMMANDS|buildHelpText|showHelp/);
+    expect(src).not.toMatch(/cmdSuggestions|applySuggestion|openCommands/);
+    expect(src).not.toContain("chat-cmd-list");
+    expect(src).not.toContain("chatCommands");
+  });
+
+  it("is a plain textarea: no combobox role and no slash-menu hints", () => {
+    expect(src).not.toContain('role="combobox"');
+    expect(src).not.toContain("aria-autocomplete");
+    expect(src).not.toMatch(/Show slash commands|type \/ for commands/i);
+  });
+
+  it("starts the conversation with plain questions, one per lookup the chat makes", () => {
+    const starters = src.slice(
+      src.indexOf("const QUICK_PROMPTS = ["),
+      src.indexOf("function ConversationStarters"),
+    );
+    expect(starters).toContain('"Show my recent scans"');
+    expect(starters).toContain('"What changed in the latest release?"');
+    expect(starters).not.toMatch(/"\//);
+    expect(src).not.toContain("onCommand");
+  });
+
+  it("sends a message that starts with a slash like any other", () => {
+    const from = src.indexOf("async function sendMessage");
+    const send = src.slice(from, src.indexOf("async function handleSubmit"));
+    expect(send).not.toContain("startsWith");
+    expect(send).not.toContain("/help");
+  });
+});

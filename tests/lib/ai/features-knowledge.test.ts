@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { SLASH_COMMANDS, buildHelpText } from "@/lib/ai/commands";
+import { KNOWLEDGE_SOURCES } from "@/lib/ai/chat/knowledge-tools";
 
 /**
  * The assistant answered "no" to "can we do GitHub repo scanning?" because
@@ -140,37 +140,20 @@ describe("the compiled feature inventory covers the app", () => {
   });
 });
 
-describe("the /features command is wired everywhere the others are", () => {
-  it("is a registered slash command", () => {
-    expect(SLASH_COMMANDS.map((c) => c.cmd)).toContain("features");
+describe("the feature inventory is reached by search, not by a command", () => {
+  it("is a source search_knowledge offers", () => {
+    expect(KNOWLEDGE_SOURCES).toContain("features");
   });
 
-  it("appears in the help text the widget renders", () => {
-    expect(buildHelpText()).toContain("/features");
-  });
-
-  it("is run by the server-side slash command handler", () => {
-    const slash = readFileSync(
-      join(process.cwd(), "lib", "ai", "chat", "slash.ts"),
-      "utf8",
-    );
-    expect(slash).toContain('case "features"');
-    expect(slash).toContain("features-knowledge.md");
-  });
-
-  it("is named in the system prompt's command list", () => {
+  it("is not named anywhere in the system prompt as a command", () => {
+    // Slash commands are gone (D36). The assistant finds the inventory by
+    // searching the features source, so the prompt must not send anyone to a
+    // /features that the chat treats as plain text.
     const prompt = readFileSync(
       join(process.cwd(), "lib", "ai", "system-prompt.ts"),
       "utf8",
     );
-    expect(prompt).toContain("/features");
-    // Every registered command has to be in the prompt's list, or the model
-    // will tell a user a real command does not exist.
-    for (const command of SLASH_COMMANDS) {
-      expect(prompt, `/${command.cmd} missing from the prompt`).toContain(
-        `/${command.cmd}`,
-      );
-    }
+    expect(prompt).not.toContain("/features");
   });
 });
 
@@ -188,21 +171,22 @@ describe("the retrieval index covers the feature inventory", () => {
     expect(index.sections.length).toBeGreaterThan(100);
   });
 
-  it("indexes only files that exist, under a command that exists", () => {
+  it("indexes only files that exist, under a source the search tool offers", () => {
     const index = JSON.parse(
       readFileSync(
         join(process.cwd(), "lib", "ai", "knowledge-index.json"),
         "utf8",
       ),
     ) as { files: { file: string; cmd: string }[] };
-    const commands = new Set(SLASH_COMMANDS.map((c) => c.cmd));
+    const sources = new Set<string>(KNOWLEDGE_SOURCES);
     for (const source of index.files) {
       expect(existsSync(join(process.cwd(), "lib", "ai", source.file))).toBe(
         true,
       );
-      expect(commands.has(source.cmd), `/${source.cmd} is not a command`).toBe(
-        true,
-      );
+      expect(
+        sources.has(source.cmd),
+        `${source.cmd} is not a search source`,
+      ).toBe(true);
     }
   });
 });

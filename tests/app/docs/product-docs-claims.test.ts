@@ -169,6 +169,27 @@ describe("/docs/ai", () => {
       "LOCALE_ENGLISH_NAMES",
     );
   });
+
+  it("describes the chat as plain questions answered by lookups, with no slash commands", () => {
+    // D36: commands are gone, and the chat route reads a leading slash as text.
+    expect(page).not.toMatch(/slash command/i);
+    for (const command of ["/history", "/me", "/stats", "/features", "/help"])
+      expect(page, command).not.toContain(command);
+    expect(page).not.toContain("pull your scan history");
+    expect(page).not.toContain("built from the live codebase");
+    expect(page).toContain("There are no commands to learn.");
+  });
+
+  it("says what the chat looks up, and that it runs on the operator's key", () => {
+    expect(page).toContain(
+      "scans and their findings, your plan and today&rsquo;s quota",
+    );
+    expect(page).toContain("your API keys (never the keys)");
+    expect(page).toContain("which of your domains are verified");
+    expect(page).toContain(
+      "It always runs on the deployment's configured provider and key, never on one you brought.",
+    );
+  });
 });
 
 describe("/docs/reports SARIF", () => {

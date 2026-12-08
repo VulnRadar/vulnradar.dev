@@ -335,9 +335,11 @@ export default function AiDocsPage() {
               Vera can look up a check&rsquo;s fix steps by id.
             </li>
             <li>
-              &ldquo;Which of my scans have critical findings?&rdquo; Vera can
-              read your own scans, findings, plan and today&rsquo;s quota, for
-              you only.
+              &ldquo;Which of my scans have critical findings?&rdquo; or
+              &ldquo;Why was my port scan refused?&rdquo; Vera can read your own
+              scans and their findings, your plan and today&rsquo;s quota, the
+              names and state of your API keys (never the keys), and which of
+              your domains are verified, for you only.
             </li>
             <li>
               &ldquo;How do I gate a build on a scan?&rdquo; or &ldquo;What
@@ -346,37 +348,11 @@ export default function AiDocsPage() {
               pages as it answers, and the widget shows what it is looking up.
             </li>
           </ul>
-        </DocsSubSection>
-
-        <DocsSubSection title="Slash commands">
           <p>
-            A slash command is a shortcut to one of those lookups. It is sent as
-            typed, run on the server for that one message, and not carried into
-            the rest of the conversation. Type <InlineCode>/</InlineCode> in the
-            composer for autocomplete.
+            There are no commands to learn. Ask in plain words: every lookup
+            Vera makes is its own call, made when your question needs it, and a
+            message that starts with a slash is read as ordinary text.
           </p>
-          <ul>
-            <li>
-              <strong className="text-foreground">Public knowledge</strong>:{" "}
-              <InlineCode>/docs</InlineCode>,{" "}
-              <InlineCode>/changelog</InlineCode>,{" "}
-              <InlineCode>/checks</InlineCode>, <InlineCode>/legal</InlineCode>,{" "}
-              <InlineCode>/features</InlineCode> and{" "}
-              <InlineCode>/finding {"[id]"}</InlineCode> read the app&rsquo;s
-              own knowledge.
-            </li>
-            <li>
-              <strong className="text-foreground">Your own data</strong>:{" "}
-              <InlineCode>/history {"[id]"}</InlineCode>,{" "}
-              <InlineCode>/me</InlineCode>, and <InlineCode>/stats</InlineCode>{" "}
-              pull your scan history, account info, and usage stats, and require
-              you to be signed in.
-            </li>
-            <li>
-              <strong className="text-foreground">/help</strong> renders the
-              command list in the widget itself.
-            </li>
-          </ul>
         </DocsSubSection>
       </DocsSection>
 
@@ -577,7 +553,7 @@ export default function AiDocsPage() {
           data={[
             {
               feature: "Vera chat",
-              sees: "The system prompt (public product knowledge plus small account facts: your name, plan, role, daily scan limit, join month), your messages, and what its tools return for that message: knowledge excerpts, and your own scans, findings and quota when the question is about them. Never your email address.",
+              sees: "The system prompt (its instructions plus small account facts: your name, plan, role, daily scan limit, join month), your messages, and what its tools return for that message: knowledge excerpts, and your own scans, findings, plan, quota, API key names and domains when the question is about them. Never your email address or a key's secret. It always runs on the deployment's configured provider and key, never on one you brought.",
             },
             {
               feature: "Finding verification",
@@ -653,22 +629,24 @@ export default function AiDocsPage() {
       <DocsSection id="how-vera-works" title="How Vera works">
         <DocsDetails summary="What goes into an answer, and how it is kept honest">
           <p>
-            Vera&rsquo;s system prompt is built from the live codebase, not a
-            hand-maintained copy. The scanner-category table and check counts
-            come straight from the check registry, alongside the severity
-            levels, the per-scan verdict signals (0-10 danger score, safe /
-            caution / unsafe rating, engine confidence), the API reference, and
-            a short list of real check ids. A few small account facts are also
-            baked in: your display name, plan, role, daily scan limit, and the
-            month you joined.
+            Vera&rsquo;s system prompt is short and the same for everyone: who
+            she is, how to answer, the limits she works within, and which lookup
+            answers which kind of question. It carries none of the product
+            itself. The scanner categories and check counts, how a scan&rsquo;s
+            verdict is rated, the active probes and the plan limits this
+            deployment enforces are computed from the code and the live settings
+            when a question asks for them, and the docs, the feature inventory,
+            the changelog and the legal pages are searched on demand. A few
+            small account facts go in with the prompt: your display name, plan,
+            role, daily scan limit, and the month you joined.
           </p>
           <p>
-            The tools it calls as it answers are the same lookups the slash
-            commands run. Its reasoning is never shown and never stored: the
-            server removes it before the reply leaves. Some self-hosted models
-            cannot call tools. When the endpoint refuses a request that carries
-            them, Vera answers without tools for the next 30 minutes, and the
-            server attaches the best matching knowledge excerpts to each
+            Each lookup is a tool she calls for that one question, and nothing
+            is loaded in advance. Its reasoning is never shown and never stored:
+            the server removes it before the reply leaves. Some self-hosted
+            models cannot call tools. When the endpoint refuses a request that
+            carries them, Vera answers without tools for the next 30 minutes,
+            and the server attaches the best matching knowledge excerpts to each
             question instead.
           </p>
           <p>

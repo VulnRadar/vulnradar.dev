@@ -143,7 +143,6 @@ const DEBT: Record<string, string> = {
   "components/admin/features/engine-feedback-manager.tsx":
     "an empty-state sentence naming a route",
   "components/landing/landing-api-example.tsx": "the marketing request sample",
-  "lib/ai/system-prompt.ts": "the assistant's summary of the public API",
   "lib/api/openapi-spec.ts": "the document's servers entry",
   "lib/config/registry.ts": "setting help text that names routes",
   "lib/database/schema/01-core.mjs": "SQL comments that name route files",

@@ -212,8 +212,6 @@ const FIXED_LABELS: [rel: string, label: string][] = [
   // returned, so this headline rendered empty for every account. It is now
   // derived from the plan id through the catalog and held in planLabel.
   ["components/profile/tabs/profile-billing-tab.tsx", "{planLabel}"],
-  // Our own sentence describing a slash command, next to a shrink-0 command.
-  ["components/ai-chat/chat-widget.tsx", "{c.description}"],
   // An OpenAPI route, the only thing telling two endpoint rows apart.
   ["app/docs/api/playground/page.tsx", "{op.path}"],
   ["app/docs/rate-limits/page.tsx", "{plan.plan}"],

@@ -398,18 +398,17 @@ describe("no user-facing skip", () => {
 describe("the assistant chapter", () => {
   const chatSteps = TOUR_STEPS.filter((s) => s.chapter === "assistant");
 
-  it("covers opening it, what it answers, and the slash commands", () => {
+  it("covers opening it, what it answers, and asking in plain words", () => {
     expect(chatSteps.map((s) => s.id)).toEqual([
       "open-assistant",
       "assistant-panel",
-      "assistant-slash",
-      "assistant-commands",
+      "assistant-ask",
     ]);
   });
 
   it("is entirely optional, because AI can be off for the account", () => {
     // The widget renders null when AI is disabled, which takes the launcher,
-    // the panel, the composer and the command list with it. Every step here
+    // the panel, the composer with it. Every step here
     // has to resolve itself in that case rather than stall.
     for (const step of chatSteps) {
       expect(step.optional, `${step.id} is not optional`).toBe(true);
@@ -430,12 +429,16 @@ describe("the assistant chapter", () => {
     expect(new Set(chatSteps.map((s) => s.route)).size).toBe(1);
   });
 
-  it("names the assistant and its commands from config, not by hand", () => {
+  it("names the assistant from config, not by hand, and teaches no slash commands", () => {
     const source = readFileSync(join(ROOT, "lib/tour/steps.ts"), "utf8");
     expect(source).toContain("AI_BOT_NAME");
-    expect(source).toContain("SLASH_COMMANDS");
-    // The bot's name, the command names and the retention window are all
-    // configurable, so none of them may appear as a literal in the copy.
+    // Slash commands are gone (D36): the chat takes plain questions, so the
+    // tour must not send anyone to type a / that does nothing.
+    expect(source).not.toContain("SLASH_COMMANDS");
+    const asking = chatSteps.map((s) => `${s.title} ${s.body}`).join(" ");
+    expect(asking).not.toMatch(/slash|\/(?:docs|features|history|stats|me)\b/i);
+    // The bot's name and the retention window are configurable, so neither
+    // may appear as a literal in the copy.
     const copy = chatSteps.map((s) => `${s.title} ${s.body}`).join(" ");
     expect(source).not.toMatch(/["'`][^"'`]*\bVera\b/);
     expect(copy).toContain(AI_BOT_NAME);
