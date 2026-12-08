@@ -1,12 +1,6 @@
 "use client";
 
-import React, {
-  useEffect,
-  useReducer,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import React, { useReducer, useState, type ReactNode } from "react";
 import {
   History,
   Shield,
@@ -14,22 +8,11 @@ import {
   User,
   RefreshCw,
   CalendarDays,
-  Download,
-  Loader2,
-  X,
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { InlineAlert } from "@/components/shared/inline-alert";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import {
   Table,
   TableHeader,
@@ -39,8 +22,6 @@ import {
   TableCell,
 } from "@/components/ui/table";
 import { cn } from "@/lib/ui/utils";
-import { downloadBlob } from "@/lib/ui/download";
-import { API, APP_SLUG } from "@/lib/config/client-constants";
 import { PaginationControl } from "@/components/ui/pagination-control";
 import {
   AuditDrawer,
@@ -49,7 +30,6 @@ import {
 import {
   AuditCard,
   AuditTableRow,
-  focusRing,
   type AuditRowActions,
 } from "@/components/admin/audit/audit-row";
 import {
@@ -65,19 +45,13 @@ import {
   listViewState,
   type AdminTocItem,
 } from "@/components/admin/shared";
-import {
-  auditActorName,
-  AUDIT_FILTER_CATEGORIES,
-} from "@/components/admin/utils";
+import { auditActorName } from "@/components/admin/utils";
 import type { AuditEntry, AuditStats } from "@/components/admin/types";
-import { FilterChips } from "@/components/admin/shared/filter-chips";
 import {
   EMPTY_AUDIT_FILTERS,
-  auditExportParams,
   hasActiveAuditFilters,
   type AuditFilters,
 } from "@/components/admin/audit/audit-filters";
-import { ListSearchInput } from "@/components/shared/list-filter-bar";
 
 /** Where the server stops counting and stops paging; past it the answer is to narrow the filters. */
 const AUDIT_COUNT_CAP = 10_000;
@@ -97,8 +71,6 @@ interface AuditLogProps {
   /** The applied filters. The page owns them because it owns the fetch. */
   filters: AuditFilters;
   onFiltersChange: (next: AuditFilters) => void;
-  /** Whether this role holds EXPORT_AUDIT_LOG; the Export menu is not drawn without it. */
-  canExport: boolean;
   /**
    * Whether this role holds VIEW_USERS. An entry's target is only a link when
    * it does: the account page answers 403 to a role without it, so the link
@@ -109,13 +81,10 @@ interface AuditLogProps {
   loadError?: string | null;
   /** True when auditTotal stopped counting at the server cap: the log is longer. */
   auditTotalCapped?: boolean;
-  /**
-   * The filter controls. Given, they replace the built-in category chips,
-   * search box and person chips; the filter-bar cluster passes its own.
-   */
-  filterBar?: ReactNode;
-  /** The export control. Given, it replaces the built-in menu; the role gate is the slot owner's. */
-  exportMenu?: ReactNode;
+  /** The filter controls: category, search and person filters. */
+  filterBar: ReactNode;
+  /** The export control. The role gate is the slot owner's. */
+  exportMenu: ReactNode;
   /** Open this row's drawer on arrival, for an ?entry= link. */
   initialEntryId?: number | null;
   /** The open drawer's row changed, so the page can keep ?entry= in step. */
@@ -124,7 +93,6 @@ interface AuditLogProps {
   onFilterIp?: (ip: string) => void;
   /** Narrow the log to this request id. Absent: the drawer does not offer it. */
   onFilterRequest?: (requestId: string) => void;
-  onNotify: (message: string, type: "success" | "error") => void;
 }
 
 /**
@@ -159,34 +127,6 @@ function startsNewDay(logs: AuditEntry[], index: number): boolean {
   return current.toDateString() !== previous.toDateString();
 }
 
-function PersonFilterChip({
-  prefix,
-  label,
-  onClear,
-}: {
-  prefix: string;
-  label: string;
-  onClear: () => void;
-}) {
-  return (
-    <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-primary/25 bg-primary/10 py-1 pl-3 pr-1 text-xs font-medium text-primary">
-      <span className="text-primary/70">{prefix}</span>
-      <span className="truncate">{label}</span>
-      <button
-        type="button"
-        onClick={onClear}
-        aria-label={`Clear the ${prefix.toLowerCase()} ${label} filter`}
-        className={cn(
-          "inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full hover:bg-primary/15",
-          focusRing,
-        )}
-      >
-        <X className="h-3 w-3" aria-hidden="true" />
-      </button>
-    </span>
-  );
-}
-
 export function AuditLog({
   auditLogs,
   auditPaging,
@@ -199,7 +139,6 @@ export function AuditLog({
   auditTotal,
   filters,
   onFiltersChange,
-  canExport,
   canOpenUsers,
   loadError = null,
   auditTotalCapped = false,
@@ -209,7 +148,6 @@ export function AuditLog({
   onEntryChange,
   onFilterIp,
   onFilterRequest,
-  onNotify,
 }: AuditLogProps) {
   const [drawer, dispatchDrawer] = useReducer(auditDrawerReducer, {
     id: initialEntryId,
@@ -225,81 +163,9 @@ export function AuditLog({
   };
   const [tocOpen, setTocOpen] = useState(false);
 
-  // The search box types into local state and reaches the server a beat
-  // later: a request per keystroke would be a query per keystroke against the
-  // whole log. Everything else (a chip, a tile, an avatar) applies at once.
-  const [searchInput, setSearchInput] = useState(filters.q);
-  const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(
-    () => () => {
-      if (searchTimer.current) clearTimeout(searchTimer.current);
-    },
-    [],
-  );
-  // Clearing the filters from outside (the empty state's button, a chip) has
-  // to clear the box too. Adjusted during render, which is the sanctioned way
-  // to derive state from a prop, rather than in an effect.
-  const [appliedQ, setAppliedQ] = useState(filters.q);
-  if (filters.q !== appliedQ) {
-    setAppliedQ(filters.q);
-    setSearchInput(filters.q);
-  }
-
-  const onSearchChange = (value: string) => {
-    setSearchInput(value);
-    if (searchTimer.current) clearTimeout(searchTimer.current);
-    searchTimer.current = setTimeout(() => {
-      onFiltersChange({ ...filters, q: value });
-    }, 300);
-  };
-  // A pending search is applied with whatever else changed, so clicking a chip
-  // a moment after typing does not throw the typed text away.
-  const applyFilters = (patch: Partial<AuditFilters>) => {
-    if (searchTimer.current) clearTimeout(searchTimer.current);
-    onFiltersChange({ ...filters, q: searchInput, ...patch });
-  };
+  const applyFilters = (patch: Partial<AuditFilters>) =>
+    onFiltersChange({ ...filters, ...patch });
   const filtersActive = hasActiveAuditFilters(filters);
-  const [exportingFormat, setExportingFormat] = useState<"csv" | "json" | null>(
-    null,
-  );
-
-  // AUDIT-010 admin-feature-gap: exports the FULL admin_audit_log table
-  // (not just the current page in `auditLogs`) via the server route, then
-  // triggers the browser download -- same fetch-blob-then-<a download>
-  // pattern used by ProfilePrivacyTab's data export and
-  // SystemSettingsManager's settings export. With a filter on, the file holds
-  // the rows that filter matches; with none, the route refuses unless it is
-  // asked for everything, so the menu says which of the two it is sending.
-  const handleExport = async (format: "csv" | "json") => {
-    setExportingFormat(format);
-    try {
-      const res = await fetch(
-        `${API.ADMIN}/audit-log/export?${auditExportParams(filters, format)}`,
-      );
-      if (!res.ok) {
-        // Said out loud. This returned silently, so a click that the server
-        // refused did nothing and explained nothing.
-        const body = await res.json().catch(() => null);
-        onNotify(
-          body?.error ||
-            (res.status === 403
-              ? "Your role cannot export the audit log."
-              : "Couldn't export the audit log."),
-          "error",
-        );
-        return;
-      }
-      const blob = await res.blob();
-      downloadBlob(
-        blob,
-        `${APP_SLUG}-audit-log-${new Date().toISOString().split("T")[0]}.${format}`,
-      );
-    } catch {
-      onNotify("Couldn't export the audit log.", "error");
-    } finally {
-      setExportingFormat(null);
-    }
-  };
 
   const tocItems: AdminTocItem[] = [
     { id: "audit-filters", label: "Filters" },
@@ -402,53 +268,7 @@ export function AuditLog({
           className="border-b-0 pb-5"
           actions={
             <>
-              {/* One export control, not two. Below sm the CSV and JSON
-                  buttons collapsed to two identical download icons sitting
-                  next to each other, which is a coin flip rather than a
-                  choice. Not drawn at all for a role without
-                  EXPORT_AUDIT_LOG: moderator and security_analyst can read
-                  the log and used to get a menu whose every item was a
-                  silent 403. */}
-              {exportMenu ??
-                (canExport && (
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="h-9 px-3 gap-2 border-border/40"
-                        disabled={exportingFormat !== null}
-                        aria-label={
-                          filtersActive
-                            ? "Export the filtered audit log"
-                            : "Export the full audit log"
-                        }
-                      >
-                        {exportingFormat !== null ? (
-                          <Loader2
-                            className="h-4 w-4 animate-spin"
-                            aria-hidden="true"
-                          />
-                        ) : (
-                          <Download className="h-4 w-4" aria-hidden="true" />
-                        )}
-                        <span className="hidden sm:inline">Export</span>
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-52">
-                      <DropdownMenuLabel className="text-xs font-medium text-muted-foreground">
-                        {filtersActive ? "This view" : "Full log, every page"}
-                      </DropdownMenuLabel>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem onSelect={() => handleExport("csv")}>
-                        CSV, for a spreadsheet
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onSelect={() => handleExport("json")}>
-                        JSON, for a script
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                ))}
+              {exportMenu}
               <Button
                 variant="outline"
                 size="sm"
@@ -465,54 +285,7 @@ export function AuditLog({
             </>
           }
         >
-          {filterBar ?? (
-            <>
-              {/* Category filters. Wraps rather than scrolling: the old
-              overflow-x-auto + scrollbar-hide strip hid seven of the ten
-              filters on a phone with no cue that more existed. Matches
-              components/admin/features/email-logs-manager.tsx. */}
-              <FilterChips
-                options={AUDIT_FILTER_CATEGORIES.map((cat) => ({
-                  id: cat.id,
-                  label: cat.label,
-                  icon: cat.icon,
-                }))}
-                value={filters.category}
-                onChange={(category) => applyFilters({ category })}
-                label="Filter the audit log by category"
-              />
-
-              {/* Search. Sent to the server, which matches the whole log across
-              details, action, IP and both people's name and email. */}
-              <ListSearchInput
-                value={searchInput}
-                onChange={onSearchChange}
-                placeholder="Search details, action, IP, admin or user"
-                label="Search the whole audit log by details, action, IP, admin or user"
-              />
-
-              {/* Who the log is narrowed to. A person chip is the answer to "what
-              has staff done to this account" and "what did this admin do". */}
-              {(filters.admin || filters.target) && (
-                <div className="flex flex-wrap items-center gap-2">
-                  {filters.admin && (
-                    <PersonFilterChip
-                      prefix="By"
-                      label={filters.admin.label}
-                      onClear={() => applyFilters({ admin: null })}
-                    />
-                  )}
-                  {filters.target && (
-                    <PersonFilterChip
-                      prefix="On"
-                      label={filters.target.label}
-                      onClear={() => applyFilters({ target: null })}
-                    />
-                  )}
-                </div>
-              )}
-            </>
-          )}
+          {filterBar}
         </AdminPanelHeader>
       </Card>
 

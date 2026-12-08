@@ -41,10 +41,10 @@ describe("audit log export query", () => {
 describe("audit log export menu", () => {
   it("uses the shared query and labels the scope it sends", () => {
     const src = readFileSync(
-      path.join(process.cwd(), "components/admin/audit/audit-log.tsx"),
+      path.join(process.cwd(), "components/admin/audit/audit-export-menu.tsx"),
       "utf8",
     );
-    expect(src).toContain("Full log, every page");
+    expect(src).toContain("Everything");
     expect(src).toContain("This view");
     expect(src).toContain("auditExportParams(filters, format)");
   });

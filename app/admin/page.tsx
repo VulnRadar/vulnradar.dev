@@ -1882,10 +1882,6 @@ function AdminContent() {
                   fetchAudit={fetchAudit}
                   filters={auditFilters}
                   onFiltersChange={applyAuditFilters}
-                  canExport={hasStaffPermission(
-                    callerRole,
-                    STAFF_PERMISSIONS.EXPORT_AUDIT_LOG,
-                  )}
                   canOpenUsers={canOpenUserRecords(callerRole)}
                   loadError={auditLoadError}
                   filterBar={
@@ -1918,7 +1914,6 @@ function AdminContent() {
                       replace: true,
                     })
                   }
-                  onNotify={showToast}
                 />
               )}
 

@@ -52,9 +52,9 @@ function renderLog(logs: AuditEntry[]) {
       auditTotal={logs.length}
       filters={EMPTY_AUDIT_FILTERS}
       onFiltersChange={() => {}}
-      canExport={false}
       canOpenUsers
-      onNotify={() => {}}
+      filterBar={null}
+      exportMenu={null}
     />,
   );
 }

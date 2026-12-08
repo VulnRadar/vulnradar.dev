@@ -136,9 +136,9 @@ function logProps(over: Record<string, unknown> = {}) {
     auditTotal: all.length,
     filters: EMPTY_AUDIT_FILTERS,
     onFiltersChange: () => {},
-    canExport: false,
     canOpenUsers: true,
-    onNotify: () => {},
+    filterBar: null,
+    exportMenu: null,
     ...over,
   };
 }
@@ -290,11 +290,10 @@ describe("the log around the rows", () => {
     expect(html).toContain("Narrow the filters to read further back.");
   });
 
-  it("lets the filter bar and export menu slots replace the built-in controls", () => {
+  it("draws the filter bar and export menu it is given, and no controls of its own", () => {
     const html = renderToStaticMarkup(
       <AuditLog
         {...logProps({
-          canExport: true,
           filterBar: <p>SLOT-FILTERS</p>,
           exportMenu: <p>SLOT-EXPORT</p>,
         })}

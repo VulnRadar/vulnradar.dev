@@ -35,10 +35,10 @@ function audit(over: { loadError?: string | null; paging?: boolean }) {
       auditTotal={0}
       filters={EMPTY_AUDIT_FILTERS}
       onFiltersChange={() => {}}
-      canExport={false}
       canOpenUsers={false}
       loadError={over.loadError}
-      onNotify={() => {}}
+      filterBar={null}
+      exportMenu={null}
     />,
   );
 }
