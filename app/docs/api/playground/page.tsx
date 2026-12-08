@@ -350,7 +350,7 @@ export default function ApiPlaygroundPage() {
                 placeholder="vr_live_..."
                 value={apiKey}
                 onChange={(e) => setApiKey(e.target.value)}
-                className="px-9 font-mono text-xs"
+                className="px-9 font-mono text-base sm:text-sm"
               />
               <PasswordToggle
                 shown={showKey}
@@ -634,7 +634,7 @@ function OperationCard({
                     onChange={(e) => setBody(e.target.value)}
                     spellCheck={false}
                     rows={Math.min(12, body.split("\n").length + 1)}
-                    className="rounded-md border border-input bg-background px-2.5 py-2 font-mono text-xs text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                    className="rounded-md border border-input bg-background px-2.5 py-2 font-mono text-base sm:text-sm text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                   />
                 </div>
               )}

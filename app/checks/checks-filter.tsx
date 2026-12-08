@@ -127,7 +127,7 @@ export function ChecksFilter({ children }: { children: React.ReactNode }) {
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Filter by name or check id"
-            className="h-9 w-full rounded-lg border border-border bg-card pl-9 pr-8 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+            className="h-9 w-full rounded-lg border border-border bg-card pl-9 pr-8 text-base sm:text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
           />
           {query && (
             <button
