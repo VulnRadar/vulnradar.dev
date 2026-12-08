@@ -133,6 +133,8 @@ const HOMES: Record<string, string> = {
     "the comment codemod names the route files whose mentions it rewrites",
   "scripts/ci/":
     "CI probes request the exact paths they prove, escaped spellings the API map cannot hold included, and fail loudly when a route moves",
+  "scripts/release/":
+    "the release checks request the exact URLs the live host must answer, old aliases and permalinks included",
 };
 
 /** Literals that predate this test. Delete a line when its file is clean. */

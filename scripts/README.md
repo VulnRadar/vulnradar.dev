@@ -86,11 +86,21 @@ scripts/
 │
 ├── ci/                            # Run by the workflows in .github/workflows, never by hand
 │   ├── next16-build-checks.mjs    # Build job: Edge middleware and its compiled matchers in .next
-│   ├── next16-runtime-probes.mjs  # Self-host job: script nonces, escaped API prefixes, route types
+│   ├── next16-runtime-probes.mjs  # Self-host job: script nonces, escaped API prefixes, route types, made-up slugs
+│   ├── smoke-api-aliases.mjs      # Self-host job: the v3 aliases, permalinks and v4 through the booted image
+│   ├── prune-glibc-natives.mjs    # Dockerfile: drops glibc builds of native packages; --check in the Self-host job
+│   ├── golden-replay.mjs          # Golden replay job (manual dispatch): 3.9.1 and this commit through the v3 aliases
 │   ├── site-checks/               # Self-host job: SEO and link checks over every sitemap page (check-site.mjs)
 │   ├── extract-action-script.mjs  # Pulls the scan-gate Action's script out for shellcheck (ci.yml)
 │   ├── audit-report.mjs           # The daily dependency audit report (scheduled.yml)
 │   └── outdated-report.mjs        # The weekly outdated packages and waiting pull requests report (scheduled.yml)
+│
+├── release/                       # The 4.0.0 release runbook (README.md) and its live-host checks, run by hand
+│   ├── verify-live-host.mjs       # Health, both OpenAPI documents, v3 dates and deprecation headers (GET only)
+│   ├── check-seo-live.mjs         # robots, sitemap, titles and canonicals on the live host against the built image
+│   ├── edge-rule-check.mjs        # The edge rate limit covers both sign-in paths
+│   ├── check-cli-published.mjs    # npm serves the v4-capable CLI; gates the T0 email
+│   └── _http.mjs                  # Request, reporter and argument helpers the four share
 │
 ├── spike/                         # Routing spike for the v4 alias design (.github/workflows/spike-api-rewrite.yml, or by hand)
 │   ├── run.mjs                    # Builds tests/spike/fixture and runs the checks of SPIKE 1 to 6 against dev, start and the image
