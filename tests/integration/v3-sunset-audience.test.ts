@@ -20,17 +20,20 @@ interface KeyOpts {
   usedDaysAgo?: number | null;
   version?: "v3" | "v4" | null;
   revoked?: boolean;
+  expiredDaysAgo?: number;
 }
 
 async function insertKey(userId: number, opts: KeyOpts = {}): Promise<string> {
   const prefix = unique("vr").slice(0, 40);
   await pool.query(
     `INSERT INTO api_keys (user_id, key_hash, key_prefix, name, last_used_at,
-                           last_used_api_version, revoked_at)
+                           last_used_api_version, revoked_at, expires_at)
      VALUES ($1, $2, $3, 'k',
              CASE WHEN $4::int IS NULL THEN NULL
                   ELSE NOW() - make_interval(days => $4::int) END,
-             $5::text, CASE WHEN $6::boolean THEN NOW() END)`,
+             $5::text, CASE WHEN $6::boolean THEN NOW() END,
+             CASE WHEN $7::int IS NULL THEN NULL
+                  ELSE NOW() - make_interval(days => $7::int) END)`,
     [
       userId,
       unique("hash"),
@@ -38,6 +41,7 @@ async function insertKey(userId: number, opts: KeyOpts = {}): Promise<string> {
       opts.usedDaysAgo === undefined ? 1 : opts.usedDaysAgo,
       opts.version ?? null,
       opts.revoked ?? false,
+      opts.expiredDaysAgo ?? null,
     ],
   );
   return prefix;
@@ -54,16 +58,25 @@ describeIntegration("API v3 sunset notice audience", () => {
     const neverUsed = await createUser();
     const revoked = await createUser();
     const disabled = await createUser();
+    const expired = await createUser();
     await insertKey(recent.id, { usedDaysAgo: 89, version: "v4" });
     await insertKey(stale.id, { usedDaysAgo: 91, version: "v3" });
     await insertKey(neverUsed.id, { usedDaysAgo: null });
     await insertKey(revoked.id, { usedDaysAgo: 1, revoked: true });
     await insertKey(disabled.id, { usedDaysAgo: 1 });
+    await insertKey(expired.id, { usedDaysAgo: 100, expiredDaysAgo: 5 });
     await pool.query("UPDATE users SET disabled_at = NOW() WHERE id = $1", [
       disabled.id,
     ]);
 
-    const ids = [recent.id, stale.id, neverUsed.id, revoked.id, disabled.id];
+    const ids = [
+      recent.id,
+      stale.id,
+      neverUsed.id,
+      revoked.id,
+      disabled.id,
+      expired.id,
+    ];
     expect(ownersIn(await selectV3SunsetAudience("recent"), ids)).toEqual([
       recent.id,
     ]);

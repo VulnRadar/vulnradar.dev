@@ -791,6 +791,7 @@ export async function listApiKeysByVersionUsage(
        FROM api_keys ak
        JOIN users u ON u.id = ak.user_id
       WHERE ak.revoked_at IS NULL
+        AND (ak.expires_at IS NULL OR ak.expires_at > NOW())
         AND ($3::text IS NULL
              OR ($3::text = 'v3' AND ak.last_used_api_version = 'v3')
              OR ($3::text = 'no-client' AND ak.last_used_client IS NULL))

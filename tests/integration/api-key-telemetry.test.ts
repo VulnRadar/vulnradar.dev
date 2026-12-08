@@ -237,4 +237,19 @@ describeIntegration("API key version and client telemetry", () => {
       .filter((id) => ours.has(id));
     expect(noClient).toEqual([onV3NoClient.id]);
   });
+
+  it("leaves out an expired key, which can no longer call anything", async () => {
+    const live = await createKey();
+    const expired = await createKey();
+    await pool.query(
+      "UPDATE api_keys SET expires_at = NOW() - INTERVAL '1 day' WHERE id = $1",
+      [expired.id],
+    );
+
+    const ids = (await listApiKeysByVersionUsage({ limit: 500 })).map(
+      (row) => row.keyId,
+    );
+    expect(ids).toContain(live.id);
+    expect(ids).not.toContain(expired.id);
+  });
 });

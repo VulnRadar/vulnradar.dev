@@ -26,10 +26,11 @@ export interface V3SunsetRecipient {
 }
 
 // Live keys on accounts that can still sign in. A disabled account cannot act
-// on the notice, and a revoked key will never call anything again.
+// on the notice, and a revoked or expired key will never call anything again.
 const LIVE_KEYS = `FROM api_keys ak
        JOIN users u ON u.id = ak.user_id
       WHERE ak.revoked_at IS NULL
+        AND (ak.expires_at IS NULL OR ak.expires_at > NOW())
         AND u.disabled_at IS NULL`;
 
 export async function selectV3SunsetAudience(
