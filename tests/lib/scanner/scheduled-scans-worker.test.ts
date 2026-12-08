@@ -641,6 +641,13 @@ describe("processSchedule", () => {
     expect(mockSendNotificationEmail).toHaveBeenCalledWith(
       expect.objectContaining({ type: "schedules" }),
     );
+    expect(mockEmitAuditEvent).toHaveBeenCalledTimes(1);
+    expect(mockEmitAuditEvent).toHaveBeenCalledWith({
+      event: "schedule.run_failed",
+      targetUserId: 42,
+      targetRef: 21,
+      metadata: { scheduleId: 21, failureKind: "scan_failed", streak: 1 },
+    });
   });
 
   it("stays quiet on the second and later failures in a row", async () => {
@@ -715,6 +722,12 @@ describe("processSchedule", () => {
       failures: "increment",
       reason: "The site did not answer.",
     });
+    expect(mockEmitAuditEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        event: "schedule.run_failed",
+        metadata: expect.objectContaining({ failureKind: "page_unreachable" }),
+      }),
+    );
   });
 
   it("tags the run as a scheduled scan", async () => {
@@ -1730,6 +1743,14 @@ describe("failure handling (bug-messaging-2, bug-scan-14, bug-messaging-13)", ()
     expect(write.nextRunAt.getTime()).toBeGreaterThan(Date.now());
     expect(mockScheduledScanFailedEmail).toHaveBeenCalledTimes(1);
     expect(mockScheduleDisabledEmail).not.toHaveBeenCalled();
+    expect(mockEmitAuditEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        event: "schedule.run_failed",
+        metadata: expect.objectContaining({
+          failureKind: "target_unreachable",
+        }),
+      }),
+    );
   });
 
   it("still deactivates a target that is blocked outright", async () => {

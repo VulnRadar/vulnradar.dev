@@ -154,9 +154,10 @@ export async function runDomainReverifyPass(): Promise<ReverifyPassStats> {
  * A downgrade takes a permission away from an account with nobody having
  * asked it to, and this worker is the only actor in it: there is no admin to
  * file a row under and no request to carry an error. So it is recorded as a
- * system event and also logged at error level, and the owner is told, because the only other sign is a badge on a page they
- * may not open for weeks. Both are best-effort: the downgrade itself already
- * happened and the pass must go on to the next domain.
+ * system event and also logged at error level, and the owner is told, because
+ * the only other sign is a badge on a page they may not open for weeks. The
+ * notification is best-effort: the downgrade itself already happened and the
+ * pass must go on to the next domain.
  */
 async function recordDowngrade(
   row: DueDomainRow,
