@@ -77,7 +77,9 @@ describe("every webhook endpoint is reachable from the UI", () => {
     // because that was the only place they existed.
     const docs = read("app/docs/webhooks/page.tsx");
     expect(docs).toContain("dtab=webhooks");
-    expect(docs).toMatch(/rotate and history buttons/);
+    expect(docs.replace(/\s+/g, " ")).toContain(
+      "rotate its secret and read its delivery history",
+    );
   });
 });
 

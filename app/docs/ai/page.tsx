@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { APP_NAME, APP_URL } from "@/lib/config/constants";
+import { apiPath } from "@/lib/api/api-path";
+import { InternalOnlyNote } from "../internal-only-note";
 import type { TocItem } from "@/components/docs/docs-types";
 import { DocsTocSpy } from "../docs-toc-spy";
 import {
@@ -211,87 +213,19 @@ export default function AiDocsPage() {
       </DocsSection>
 
       <DocsSection id="endpoints" title="AI endpoints">
-        <p className="max-w-[68ch] text-sm text-muted-foreground">
-          The HTTP surface behind the features, all under{" "}
-          <InlineCode>{APP_URL}/api/v3/</InlineCode>. Only{" "}
-          <InlineCode>/ai/info</InlineCode> is public; the chat route requires a
-          session.
-        </p>
-
-        <DocsTable
-          caption="AI-related endpoints, their auth, and what each does"
-          columns={[
-            {
-              key: "method",
-              header: "Method",
-              className: "font-mono whitespace-nowrap",
-            },
-            { key: "endpoint", header: "Endpoint", className: "font-mono" },
-            { key: "auth", header: "Auth" },
-            { key: "what", header: "What it does", className: "w-full" },
-          ]}
-          data={[
-            {
-              method: "POST",
-              endpoint: "/ai/chat",
-              auth: "Session",
-              what: "Streams Vera's reply as newline-delimited JSON events (text, tool, error, done). Slash commands are sent as typed and run on the server. Never refused for being over the token cap, and never spends purchased AI credits; capped instead at 60 messages per user per hour.",
-            },
-            {
-              method: "POST",
-              endpoint: "/ai/conversations",
-              auth: "Optional",
-              what: "Persists a chat transcript, linked to your account when you are signed in.",
-            },
-            {
-              method: "GET",
-              endpoint: "/ai/conversations",
-              auth: "Staff",
-              what: "List and read stored conversations, for staff who moderate content. Reading one is recorded in the audit log.",
-            },
-            {
-              method: "POST",
-              endpoint: "/ai/feedback",
-              auth: "Session",
-              what: "Rate one of Vera's replies helpful or not (rating 1 or -1, or 0 to take it back), on a conversation you own.",
-            },
-            {
-              method: "GET",
-              endpoint: "/ai/info",
-              auth: "Public",
-              what: "Whether AI is configured, the active model and provider name, and your AI-disabled flag.",
-            },
-            {
-              method: "POST",
-              endpoint: "/scan/verify",
-              auth: "Session or key (scan:write)",
-              what: "AI-verifies a scan's findings and writes the verdicts back onto the scan.",
-            },
-            {
-              method: "POST",
-              endpoint: "/history/{id}/summary",
-              auth: "Session or key (scan:write)",
-              what: "Generates and caches a plain-language summary of one scan.",
-            },
-            {
-              method: "GET / PUT / DELETE",
-              endpoint: "/account/ai-config",
-              auth: "Session",
-              what: "Read, save, or reset your per-user AI provider config (see Bring your own key).",
-            },
-          ]}
-        />
+        <InternalOnlyNote extra="That covers chat, feedback, saved conversations and your provider settings. Verification and summaries are the two AI calls an API key can make, and each has its own section below." />
       </DocsSection>
 
       <DocsSection id="verify" title="Finding verification">
         <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
-          <InlineCode>POST /api/v3/scan/verify</InlineCode> takes a scan you own
-          and re-checks its findings with the model. For each finding it makes a
-          fresh HTTP probe of the target (status code, final URL, response
-          headers, and a bounded body snippet) and asks the model whether the
-          finding is real given that live evidence. Each finding comes back with
-          one of three verdicts, plus a confidence score and a short reason, and
-          the enriched findings are written back onto the scan.
+          <InlineCode>POST {apiPath("/scan/verify")}</InlineCode> takes a scan
+          you own and re-checks its findings with the model. For each finding it
+          makes a fresh HTTP probe of the target (status code, final URL,
+          response headers, and a bounded body snippet) and asks the model
+          whether the finding is real given that live evidence. Each finding
+          comes back with one of three verdicts, plus a confidence score and a
+          short reason, and the enriched findings are written back onto the
+          scan.
         </p>
 
         <DocsTable
@@ -347,7 +281,7 @@ export default function AiDocsPage() {
         </ul>
 
         <CodeBlock
-          code={`curl -sS -X POST "${APP_URL}/api/v3/scan/verify" \\
+          code={`curl -sS -X POST "${APP_URL}${apiPath("/scan/verify")}" \\
   -H "Authorization: Bearer vr_live_YOUR_API_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{"scanHistoryId": "SCAN_PUBLIC_ID"}'`}
@@ -357,9 +291,9 @@ export default function AiDocsPage() {
 
       <DocsSection id="summary" title="Scan summaries">
         <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
-          <InlineCode>POST /api/v3/history/{"{id}"}/summary</InlineCode> is the
-          whole-scan counterpart to verification: one call that reads the stored
-          scan result and returns a short, plain-language write-up. It is
+          <InlineCode>POST {apiPath("/history/{id}/summary")}</InlineCode> is
+          the whole-scan counterpart to verification: one call that reads the
+          stored scan result and returns a short, plain-language write-up. It is
           owner-only and takes the same dual auth (session, or a key with{" "}
           <InlineCode>scan:write</InlineCode>).
         </p>
@@ -386,11 +320,11 @@ export default function AiDocsPage() {
           </li>
         </ul>
         <CodeBlock
-          code={`curl -sS -X POST "${APP_URL}/api/v3/history/SCAN_PUBLIC_ID/summary" \\
+          code={`curl -sS -X POST "${APP_URL}${apiPath("/history/SCAN_PUBLIC_ID/summary")}" \\
   -H "Authorization: Bearer vr_live_YOUR_API_KEY"
 
 # Force a regenerate instead of the cached summary
-curl -sS -X POST "${APP_URL}/api/v3/history/SCAN_PUBLIC_ID/summary?regenerate=true" \\
+curl -sS -X POST "${APP_URL}${apiPath("/history/SCAN_PUBLIC_ID/summary")}?regenerate=true" \\
   -H "Authorization: Bearer vr_live_YOUR_API_KEY"`}
           language="bash"
         />
@@ -482,8 +416,7 @@ curl -sS -X POST "${APP_URL}/api/v3/history/SCAN_PUBLIC_ID/summary?regenerate=tr
 
       <DocsSection id="byok" title="Bring your own key">
         <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
-          Profile &gt; AI settings offers three modes, backed by{" "}
-          <InlineCode>/api/v3/account/ai-config</InlineCode>: use {APP_NAME}
+          Profile &gt; AI settings offers three modes: use {APP_NAME}
           &rsquo;s managed AI (the default), bring your own provider key, or
           turn AI off entirely.
         </p>

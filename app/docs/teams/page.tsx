@@ -7,11 +7,12 @@ import {
   DocsSubSection,
   DocsCallout,
   DocsTable,
-  EndpointTable,
   CodeBlock,
   InlineCode,
 } from "@/components/docs";
 import { APP_NAME } from "@/lib/config/constants";
+import { apiPath, internalPath } from "@/lib/api/api-path";
+import { InternalOnlyNote } from "../internal-only-note";
 import { TEAM_ROLE_PERMISSIONS } from "@/lib/config/client-constants";
 
 /**
@@ -92,7 +93,7 @@ export default function TeamsPage() {
 
       <DocsSection id="creating" title="Creating a Team">
         <p className="max-w-[68ch] text-sm text-muted-foreground">
-          <InlineCode>POST /api/v3/teams</InlineCode> with a{" "}
+          <InlineCode>POST {internalPath("/teams")}</InlineCode> with a{" "}
           <InlineCode>name</InlineCode> (2 to{" "}
           <InlineCode>MAX_TEAM_NAME_LENGTH</InlineCode>, 255 by default). The
           creator is inserted as the sole <InlineCode>owner</InlineCode> in the
@@ -101,7 +102,7 @@ export default function TeamsPage() {
         </p>
         <CodeBlock
           language="json"
-          code={`// POST /api/v3/teams
+          code={`// POST ${internalPath("/teams")}
 { "name": "Platform Security" }
 
 // 200
@@ -119,14 +120,14 @@ export default function TeamsPage() {
         <ul className="list-disc pl-6 space-y-2 text-sm text-muted-foreground">
           <li>
             <strong className="text-foreground">Rename:</strong>{" "}
-            <InlineCode>PATCH /api/v3/teams</InlineCode> with{" "}
+            <InlineCode>PATCH {internalPath("/teams")}</InlineCode> with{" "}
             <InlineCode>{`{ teamId, name }`}</InlineCode>. Requires the{" "}
             <InlineCode>manage_team</InlineCode> permission (owner, admin,
             manager, operator).
           </li>
           <li>
             <strong className="text-foreground">Delete:</strong>{" "}
-            <InlineCode>DELETE /api/v3/teams</InlineCode> with{" "}
+            <InlineCode>DELETE {internalPath("/teams")}</InlineCode> with{" "}
             <InlineCode>{`{ teamId }`}</InlineCode>. Owner-only (
             <InlineCode>delete_team</InlineCode>). The delete cascades to{" "}
             <InlineCode>team_members</InlineCode> and{" "}
@@ -250,7 +251,7 @@ export default function TeamsPage() {
 
       <DocsSection id="invitations" title="Invitations">
         <p className="max-w-[68ch] text-sm text-muted-foreground">
-          <InlineCode>POST /api/v3/teams/members</InlineCode> with{" "}
+          <InlineCode>POST {internalPath("/teams/members")}</InlineCode> with{" "}
           <InlineCode>{`{ teamId, email, role }`}</InlineCode> sends an invite.{" "}
           <InlineCode>role</InlineCode> defaults to{" "}
           <InlineCode>viewer</InlineCode> and may be any role except owner. The
@@ -279,18 +280,18 @@ export default function TeamsPage() {
           </li>
           <li>
             <strong className="text-foreground">Manage members:</strong>{" "}
-            <InlineCode>PATCH /api/v3/teams/members</InlineCode> changes a role
-            (you cannot change your own),{" "}
-            <InlineCode>DELETE /api/v3/teams/members</InlineCode> removes a
-            member (by <InlineCode>userId</InlineCode>) or cancels a pending
-            invite (by <InlineCode>inviteId</InlineCode>). A non-owner removing
-            their own <InlineCode>userId</InlineCode> leaves the team. Leaving
-            or being removed stops sharing that member&apos;s verified domains,
-            scheduled scans and webhooks with the team in the same step, so
-            nobody on it keeps a scan grant through a domain whose owner has
-            gone. The owner cannot leave until they hand the team over: choose
-            Transfer ownership in the team&apos;s menu, or send{" "}
-            <InlineCode>PATCH /api/v3/teams</InlineCode> with{" "}
+            <InlineCode>PATCH {internalPath("/teams/members")}</InlineCode>{" "}
+            changes a role (you cannot change your own),{" "}
+            <InlineCode>DELETE {internalPath("/teams/members")}</InlineCode>{" "}
+            removes a member (by <InlineCode>userId</InlineCode>) or cancels a
+            pending invite (by <InlineCode>inviteId</InlineCode>). A non-owner
+            removing their own <InlineCode>userId</InlineCode> leaves the team.
+            Leaving or being removed stops sharing that member&apos;s verified
+            domains, scheduled scans and webhooks with the team in the same
+            step, so nobody on it keeps a scan grant through a domain whose
+            owner has gone. The owner cannot leave until they hand the team
+            over: choose Transfer ownership in the team&apos;s menu, or send{" "}
+            <InlineCode>PATCH {internalPath("/teams")}</InlineCode> with{" "}
             <InlineCode>teamId</InlineCode> and{" "}
             <InlineCode>newOwnerId</InlineCode>. The new owner has to be on the
             team already and their plan has to cover its members and pending
@@ -301,8 +302,8 @@ export default function TeamsPage() {
         <DocsSubSection id="accepting" title="Accepting an invite">
           <p className="max-w-[68ch] text-sm text-muted-foreground">
             Both accept paths go through{" "}
-            <InlineCode>POST /api/v3/teams/accept-invite</InlineCode> and both
-            require a signed-in session:
+            <InlineCode>POST {internalPath("/teams/accept-invite")}</InlineCode>{" "}
+            and both require a signed-in session:
           </p>
           <ul className="list-disc pl-6 space-y-2 text-sm text-muted-foreground">
             <li>
@@ -326,8 +327,9 @@ export default function TeamsPage() {
             <InlineCode>inviteId</InlineCode> is useless), that the invite has
             not expired (400), and that you are not already a member (400). List
             your own pending invites with{" "}
-            <InlineCode>GET /api/v3/teams/invitations</InlineCode>, and decline
-            one with <InlineCode>DELETE /api/v3/teams/invitations</InlineCode>{" "}
+            <InlineCode>GET {internalPath("/teams/invitations")}</InlineCode>,
+            and decline one with{" "}
+            <InlineCode>DELETE {internalPath("/teams/invitations")}</InlineCode>{" "}
             (scoped to your own email).
           </p>
         </DocsSubSection>
@@ -337,7 +339,7 @@ export default function TeamsPage() {
         <p className="max-w-[68ch] text-sm text-muted-foreground">
           A scan is personal by default: it belongs to no team and only its
           owner can see it, even between teammates. To share it, the owner sends{" "}
-          <InlineCode>PATCH /api/v3/history/{`{id}`}</InlineCode> with{" "}
+          <InlineCode>PATCH {apiPath("/history/{id}")}</InlineCode> with{" "}
           <InlineCode>teamIds</InlineCode>, an array that REPLACES the
           scan&apos;s current set, so one scan can be shared with several teams
           at once. The older <InlineCode>teamId</InlineCode> is still accepted
@@ -373,14 +375,14 @@ export default function TeamsPage() {
         </ul>
         <p className="max-w-[68ch] text-sm text-muted-foreground">
           <InlineCode>
-            GET /api/v3/teams/member-scans?teamId=&amp;userId=
+            GET {internalPath("/teams/member-scans")}?teamId=&amp;userId=
           </InlineCode>{" "}
           returns a member&apos;s scans assigned to{" "}
           <strong className="text-foreground">that team only</strong> (most
           recent 50), never their personal scans. Both the requester and the
           target must be members of the team.{" "}
-          <InlineCode>GET /api/v3/teams/teammates</InlineCode> returns everyone
-          you share any team with, deduped across your teams.
+          <InlineCode>GET {internalPath("/teams/teammates")}</InlineCode>{" "}
+          returns everyone you share any team with, deduped across your teams.
         </p>
         <p className="max-w-[68ch] text-sm text-muted-foreground">
           The assignee field on a finding suggests your teammates&apos; names as
@@ -407,92 +409,17 @@ export default function TeamsPage() {
           they use the same <InlineCode>getTeamResourceAccess</InlineCode> rule:
           a team-scoped webhook or domain is visible to every co-member and
           writable by those with <InlineCode>manage_scans</InlineCode>. The list
-          endpoints for both (<InlineCode>GET /api/v3/webhooks</InlineCode> and{" "}
-          <InlineCode>GET /api/v3/domains</InlineCode>) union your own rows with
-          any row whose team you belong to, so shared and personal resources
-          come back together. A teammate with read-only access sees a
+          endpoints for both (
+          <InlineCode>GET {internalPath("/webhooks")}</InlineCode> and{" "}
+          <InlineCode>GET {internalPath("/domains")}</InlineCode>) union your
+          own rows with any row whose team you belong to, so shared and personal
+          resources come back together. A teammate with read-only access sees a
           team-scoped webhook&apos;s host, never its full URL.
         </p>
       </DocsSection>
 
       <DocsSection id="endpoints" title="API Endpoints">
-        <p className="text-sm text-muted-foreground">
-          Every team route is session-authenticated. Bearer API keys are not
-          accepted: you must be a logged-in user, the same rule the webhooks API
-          uses.
-        </p>
-        <EndpointTable
-          caption="Team API endpoints"
-          endpoints={[
-            {
-              method: "GET",
-              endpoint: "/api/v3/teams",
-              description:
-                "List your teams, with your plan's team and seat caps.",
-            },
-            {
-              method: "POST",
-              endpoint: "/api/v3/teams",
-              description: "Create a team. You become its owner.",
-            },
-            {
-              method: "PATCH",
-              endpoint: "/api/v3/teams",
-              description: "Rename a team (needs manage_team).",
-            },
-            {
-              method: "DELETE",
-              endpoint: "/api/v3/teams",
-              description: "Delete a team (owner only).",
-            },
-            {
-              method: "GET",
-              endpoint: "/api/v3/teams/members?teamId=",
-              description: "Members, pending invites, and your own role.",
-            },
-            {
-              method: "POST",
-              endpoint: "/api/v3/teams/members",
-              description: "Invite a member by email (needs manage_members).",
-            },
-            {
-              method: "PATCH",
-              endpoint: "/api/v3/teams/members",
-              description: "Change a member's role (needs manage_members).",
-            },
-            {
-              method: "DELETE",
-              endpoint: "/api/v3/teams/members",
-              description:
-                "Remove a member, cancel an invite, or leave the team.",
-            },
-            {
-              method: "GET",
-              endpoint: "/api/v3/teams/invitations",
-              description: "Your own pending invitations.",
-            },
-            {
-              method: "DELETE",
-              endpoint: "/api/v3/teams/invitations",
-              description: "Decline one of your pending invitations.",
-            },
-            {
-              method: "POST",
-              endpoint: "/api/v3/teams/accept-invite",
-              description: "Accept an invite by token or by inviteId.",
-            },
-            {
-              method: "GET",
-              endpoint: "/api/v3/teams/teammates",
-              description: "Everyone you share a team with, deduped.",
-            },
-            {
-              method: "GET",
-              endpoint: "/api/v3/teams/member-scans?teamId=&userId=",
-              description: "A member's scans assigned to that team.",
-            },
-          ]}
-        />
+        <InternalOnlyNote />
       </DocsSection>
     </div>
   );

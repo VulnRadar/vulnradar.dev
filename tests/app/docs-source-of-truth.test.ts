@@ -256,9 +256,9 @@ describe("docs pages read their numbers from the code", () => {
    * one", which costs the reader their webhook id and their consumer's
    * configuration for what is a credential swap.
    */
-  it("points a lost webhook secret at rotate-secret, not delete-and-recreate", () => {
+  it("points a lost webhook secret at Rotate secret, not delete-and-recreate", () => {
     const src = source(WEBHOOKS);
-    expect(src).toContain("rotate-secret");
+    expect(src).toContain("Rotate secret");
     expect(src).not.toMatch(/Delete the\s*\n?\s*webhook and create a new one/);
   });
 

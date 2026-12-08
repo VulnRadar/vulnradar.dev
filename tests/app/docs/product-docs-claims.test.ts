@@ -133,7 +133,7 @@ describe("/docs home first scan", () => {
   it("shows the real response, the poll and the findings", () => {
     expect(page).toContain('"scanId": 12345');
     expect(page).toContain('"status": "running"');
-    expect(page).toContain("/api/v3/scan/status/12345");
+    expect(page).toContain('apiPath("/scan/status/12345")');
     expect(page).toContain("every 2 to 5 seconds");
     expect(page).toContain("hsts-missing--9f2c1a");
   });

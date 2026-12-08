@@ -17,7 +17,11 @@ import {
 import { AI_MODEL_CATALOG } from "@/lib/ai/model-catalog";
 import { KNOWN_PROVIDER_BASE_URLS } from "@/lib/ai/provider";
 import { APP_NAME, TOTAL_CHECKS_LABEL } from "@/lib/config/constants";
+import { apiPath, internalPath } from "@/lib/api/api-path";
+import { FROZEN } from "@/lib/api/frozen-paths";
 import {
+  CONFIG_API_CURRENT_VERSION,
+  CONFIG_API_SUPPORTED_VERSIONS,
   CONFIG_BILLING_FREE_RETENTION,
   CONFIG_BILLING_CORE_SUPPORTER_RETENTION,
   CONFIG_BILLING_PRO_SUPPORTER_RETENTION,
@@ -439,13 +443,18 @@ export default function ConfigPage() {
             </li>
             <li>
               <InlineCode>CONFIG_API_CURRENT_VERSION</InlineCode> (default:{" "}
-              <InlineCode>v3</InlineCode>)
+              <InlineCode>{CONFIG_API_CURRENT_VERSION}</InlineCode>): the public
+              version this server advertises. Documentation samples and default
+              base URLs are built from it
             </li>
             <li>
               <InlineCode>CONFIG_API_SUPPORTED_VERSIONS</InlineCode> (default:{" "}
-              <InlineCode>["v3"]</InlineCode>). This is the only version served:
-              there is no <InlineCode>/api/v1</InlineCode> or{" "}
-              <InlineCode>/api/v2</InlineCode> route tree in this build.
+              <InlineCode>
+                {JSON.stringify(CONFIG_API_SUPPORTED_VERSIONS)}
+              </InlineCode>
+              ): the versions the router answers. A version that is not listed
+              gets a 404 that names it, so listing one early cannot make an
+              unfinished version reachable
             </li>
           </ul>
         </DocsSubSection>
@@ -524,7 +533,7 @@ export default function ConfigPage() {
               {
                 constant: "CONFIG_FEATURE_DEMO_MODE",
                 default: "true",
-                what: "/demo page and /api/v3/demo-scan",
+                what: `/demo page and ${apiPath("/demo-scan")}`,
               },
               {
                 constant: "CONFIG_FEATURE_TEAMS",
@@ -544,12 +553,12 @@ export default function ConfigPage() {
               {
                 constant: "CONFIG_FEATURE_SCHEDULED_SCANS",
                 default: "true",
-                what: "Scheduled /api/v3/schedules",
+                what: `Scheduled ${internalPath("/schedules")}`,
               },
               {
                 constant: "CONFIG_FEATURE_BULK_SCANS",
                 default: "true",
-                what: "POST /api/v3/scan/bulk",
+                what: `POST ${apiPath("/scan/bulk")}`,
               },
               {
                 constant: "CONFIG_FEATURE_PDF_REPORTS",
@@ -1082,7 +1091,9 @@ export default function ConfigPage() {
             </li>
             <li>
               <InlineCode>STRIPE_WEBHOOK_SECRET</InlineCode>: set after running{" "}
-              <InlineCode>GET /api/v3/stripe/setup-webhook</InlineCode>
+              <InlineCode>
+                GET {internalPath("/stripe/setup-webhook")}
+              </InlineCode>
             </li>
           </ul>
           <p className="text-sm text-muted-foreground">
@@ -1096,10 +1107,11 @@ export default function ConfigPage() {
               <InlineCode>DISCORD_CLIENT_ID</InlineCode>,{" "}
               <InlineCode>DISCORD_CLIENT_SECRET</InlineCode>: required for both
               Discord flows. Signing in or up with Discord goes through{" "}
-              <InlineCode>/api/v3/auth/oauth/discord</InlineCode>, and Profile,
-              Connections, Discord goes through{" "}
-              <InlineCode>/api/v3/auth/discord</InlineCode>. One Discord
-              application serves both, with both redirect URIs registered.
+              <InlineCode>{internalPath("/auth/oauth/discord")}</InlineCode>,
+              and Profile, Connections, Discord goes through{" "}
+              <InlineCode>{internalPath("/auth/discord")}</InlineCode>. One
+              Discord application serves both, with both redirect URIs
+              registered.
             </li>
             <li>
               <InlineCode>DISCORD_BOT_TOKEN</InlineCode>,{" "}
@@ -1125,8 +1137,8 @@ export default function ConfigPage() {
           </ul>
           <p className="text-sm text-muted-foreground">
             All three providers (Google, GitHub, Discord) sign in through{" "}
-            <InlineCode>/api/v3/auth/oauth/[provider]</InlineCode>; each button
-            appears only when its client id and secret are present.
+            <InlineCode>{internalPath("/auth/oauth/[provider]")}</InlineCode>;
+            each button appears only when its client id and secret are present.
           </p>
         </DocsSubSection>
 
@@ -1153,27 +1165,27 @@ export default function ConfigPage() {
             data={[
               {
                 flow: "Google sign-in and sign-up",
-                uri: "/api/v3/auth/oauth/google/callback",
+                uri: FROZEN.OAUTH_CALLBACK("google"),
                 note: "Needs GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET.",
               },
               {
                 flow: "GitHub: sign-in, sign-up, linking, repository connect",
-                uri: "/api/v3/auth/oauth/github/callback",
+                uri: FROZEN.OAUTH_CALLBACK("github"),
                 note: "One URI for all four. A GitHub OAuth app accepts only one callback, so the repository scanner's connect flow returns through the sign-in callback and is told apart by its signed state.",
               },
               {
                 flow: "Discord sign-in and sign-up",
-                uri: "/api/v3/auth/oauth/discord/callback",
+                uri: FROZEN.OAUTH_CALLBACK("discord"),
                 note: "Creates an account on first use.",
               },
               {
                 flow: "Discord, Profile, Connections",
-                uri: "/api/v3/auth/discord/callback",
+                uri: FROZEN.DISCORD_CALLBACK,
                 note: "Attaches Discord to an account that already exists. Register this one in the same Discord application as the line above; leaving either out breaks just that flow.",
               },
               {
                 flow: "Staff SSO (OIDC)",
-                uri: "/api/v3/auth/staff-oidc/callback",
+                uri: FROZEN.STAFF_OIDC_CALLBACK,
                 note: "Registered with your own identity provider, not the three above. See Administration, Staff SSO.",
               },
             ]}
@@ -1345,10 +1357,10 @@ export default function ConfigPage() {
             auto-ends the session when it closes, so no history is retained
             server-side. See{" "}
             <a
-              href="/docs/api#post-browser-sessions"
+              href="/docs/scanning#panels"
               className="text-primary hover:underline"
             >
-              POST /browser/sessions
+              Scanning, What the result panels show
             </a>
             .
           </p>
@@ -1472,6 +1484,25 @@ export default function ConfigPage() {
               already holds them. Only the boot backfill reads the directory, to
               import leftover files into the database. Leave it unset unless
               yours are somewhere else.
+            </li>
+            <li>
+              <InlineCode>API_V3_SUNSET_ENFORCE</InlineCode>: exactly{" "}
+              <InlineCode>true</InlineCode>, nothing else, and off unless you
+              set it. API v3 stays reachable through its aliases for six months
+              after the 4.0.0 release, each answer carrying{" "}
+              <InlineCode>Deprecation</InlineCode>,{" "}
+              <InlineCode>Sunset</InlineCode> and <InlineCode>Link</InlineCode>{" "}
+              headers that name the date and the v4 successor. With this
+              variable set, a v3 call to a public operation answers{" "}
+              <InlineCode>410</InlineCode> with{" "}
+              <InlineCode>API_VERSION_SUNSET</InlineCode> during the scheduled
+              brownout windows before the Sunset date and for good after it, so
+              a client you control finds out early. Without it nothing is ever
+              switched off, whatever the date: a self-hosted instance keeps
+              answering v3 until you decide otherwise. The finding-types list,
+              the routes that moved to the internal space and the permanent URLs
+              are never retired. Set it in the environment and restart, the same
+              as <InlineCode>MAINTENANCE_MODE</InlineCode>.
             </li>
             <li>
               <InlineCode>SECURITY_ALLOW_NON_BROWSER_API</InlineCode>: exactly{" "}

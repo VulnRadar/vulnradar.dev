@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { APP_NAME, APP_URL } from "@/lib/config/constants";
+import { FROZEN } from "@/lib/api/frozen-paths";
 import { verificationRecordName } from "@/lib/domains/verification";
 import type { TocItem } from "@/components/docs/docs-types";
 import { DocsPublicByDefault } from "@/components/docs/docs-public-by-default";
@@ -492,16 +493,16 @@ export default function SharingDocsPage() {
           <CodeBlock
             filename="HTML"
             language="html"
-            code={`<a href="${APP_URL}/shared/YOUR_TOKEN" target="_blank" rel="noopener noreferrer" style="display: inline-block;"><img src="${APP_URL}/api/v3/badge/YOUR_TOKEN" alt="Secured by ${APP_NAME}" style="border: 0;"/></a>`}
+            code={`<a href="${APP_URL}/shared/YOUR_TOKEN" target="_blank" rel="noopener noreferrer" style="display: inline-block;"><img src="${APP_URL}${FROZEN.BADGE}/YOUR_TOKEN" alt="Secured by ${APP_NAME}" style="border: 0;"/></a>`}
           />
           <CodeBlock
             filename="Markdown"
             language="text"
-            code={`[![Secured by ${APP_NAME}](${APP_URL}/api/v3/badge/YOUR_TOKEN)](${APP_URL}/shared/YOUR_TOKEN)`}
+            code={`[![Secured by ${APP_NAME}](${APP_URL}${FROZEN.BADGE}/YOUR_TOKEN)](${APP_URL}/shared/YOUR_TOKEN)`}
           />
           <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
             The image lives at{" "}
-            <InlineCode>/api/v3/badge/&lt;token&gt;</InlineCode> and the
+            <InlineCode>{FROZEN.BADGE}/&lt;token&gt;</InlineCode> and the
             click-through goes to <InlineCode>/shared/&lt;token&gt;</InlineCode>
             . The image is cached for an hour, so a fresh scan may take up to
             that long to show through a CDN.

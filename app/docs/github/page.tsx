@@ -6,11 +6,11 @@ import {
   DocsSubSection,
   DocsCallout,
   DocsTable,
-  EndpointCard,
-  EndpointTable,
   InlineCode,
 } from "@/components/docs";
 import { APP_NAME } from "@/lib/config/constants";
+import { internalPath } from "@/lib/api/api-path";
+import { InternalOnlyNote } from "../internal-only-note";
 import { GITHUB_CREDIT_TIERS } from "@/lib/billing/github-credit-catalog";
 
 const tocItems: TocItem[] = [
@@ -71,14 +71,14 @@ export default function GithubScanningPage() {
 
       <DocsSection id="how-it-works" title="How a scan runs">
         <p className="max-w-[68ch] text-sm text-muted-foreground">
-          <InlineCode>POST /api/v3/scan/github</InlineCode> runs the pipeline in
-          order and stops at the first gate that fails. An empty repo, or one
-          with no scannable files, is rejected before any AI token is spent. An
-          oversized repo is not rejected: every file that fits the file caps
-          below is pattern-scanned, the AI review covers as much as the per-run
-          ceiling and your allowance admit, and the result says how much. The
-          free plan is the one exception, when no file fits a single AI batch
-          (see the planning step below).
+          <InlineCode>POST {internalPath("/scan/github")}</InlineCode> runs the
+          pipeline in order and stops at the first gate that fails. An empty
+          repo, or one with no scannable files, is rejected before any AI token
+          is spent. An oversized repo is not rejected: every file that fits the
+          file caps below is pattern-scanned, the AI review covers as much as
+          the per-run ceiling and your allowance admit, and the result says how
+          much. The free plan is the one exception, when no file fits a single
+          AI batch (see the planning step below).
         </p>
         <ol className="list-decimal space-y-2 pl-6 text-sm text-muted-foreground">
           <li>
@@ -271,12 +271,12 @@ export default function GithubScanningPage() {
         <p className="max-w-[68ch] text-sm text-muted-foreground">
           In the app this is <strong>Grant repo access</strong> under Profile
           &gt; Social.{" "}
-          <InlineCode>GET /api/v3/account/github/connect</InlineCode> starts an
-          OAuth flow for an already-logged-in user. There is no sign-in variant:
-          this always connects an account to an existing session. GitHub OAuth
-          Apps allow only one registered callback URL, so this reuses the same
-          callback the identity sign-in flow uses and disambiguates with a
-          signed state bound to your user id.
+          <InlineCode>GET {internalPath("/account/github/connect")}</InlineCode>{" "}
+          starts an OAuth flow for an already-logged-in user. There is no
+          sign-in variant: this always connects an account to an existing
+          session. GitHub OAuth Apps allow only one registered callback URL, so
+          this reuses the same callback the identity sign-in flow uses and
+          disambiguates with a signed state bound to your user id.
         </p>
         <DocsSubSection title="OAuth scope">
           <p className="max-w-[68ch] text-sm text-muted-foreground">
@@ -449,13 +449,14 @@ export default function GithubScanningPage() {
           repo&apos;s page, with the scanned repo filled in.
         </p>
         <p className="max-w-[68ch] text-sm text-muted-foreground">
-          <InlineCode>POST /api/v3/scan/github-issue</InlineCode> pushes a
-          scan&apos;s findings into a repo as a GitHub issue, using your
-          connected token. It is owner-initiated only: you must own the scan (a
-          teammate who can view it cannot file it), and you must have a GitHub
-          connection. The scan referenced by <InlineCode>scanId</InlineCode> can
-          be any scan you own, a URL scan as much as a repo scan, so this
-          doubles as a way to open a tracked issue from any {APP_NAME} result.
+          <InlineCode>POST {internalPath("/scan/github-issue")}</InlineCode>{" "}
+          pushes a scan&apos;s findings into a repo as a GitHub issue, using
+          your connected token. It is owner-initiated only: you must own the
+          scan (a teammate who can view it cannot file it), and you must have a
+          GitHub connection. The scan referenced by{" "}
+          <InlineCode>scanId</InlineCode> can be any scan you own, a URL scan as
+          much as a repo scan, so this doubles as a way to open a tracked issue
+          from any {APP_NAME} result.
         </p>
         <DocsSubSection title="What the issue contains">
           <ul className="list-disc space-y-2 pl-6 text-sm text-muted-foreground">
@@ -509,9 +510,9 @@ export default function GithubScanningPage() {
             <strong className="text-foreground">
               Separate history from URL scans.
             </strong>{" "}
-            <InlineCode>GET /api/v3/scan/github/history</InlineCode> is its own
-            list, excluded from the main history endpoint. With no query it
-            returns the latest scan per repo plus a count; with{" "}
+            <InlineCode>GET {internalPath("/scan/github/history")}</InlineCode>{" "}
+            is its own list, excluded from the main history endpoint. With no
+            query it returns the latest scan per repo plus a count; with{" "}
             <InlineCode>?repo=owner/name</InlineCode> it returns that
             repo&apos;s timeline. Both respect your plan&apos;s retention
             window.
@@ -533,183 +534,7 @@ export default function GithubScanningPage() {
       </DocsSection>
 
       <DocsSection id="endpoints" title="API endpoints">
-        <p className="text-sm text-muted-foreground">
-          Paths below drop the <InlineCode>/api/v3</InlineCode> prefix. Every
-          endpoint is session-authenticated; API keys are not accepted on any of
-          them.
-        </p>
-
-        <div className="space-y-6">
-          <EndpointCard
-            id="post-scan-github"
-            method="POST"
-            path="/scan/github"
-            title="Scan a repository"
-            description="Runs the secret scan and AI code review against a connected repo's source. Session only."
-            requestBody={`{
-  "repoFullName": "octocat/hello-world",
-  "ref": "main"
-}`}
-            responseExample={`{
-  "url": "octocat/hello-world",
-  "scannedAt": "2026-08-24T15:30:00.000Z",
-  "duration": 8421,
-  "summary": {
-    "critical": 0, "high": 1, "medium": 2, "low": 0, "info": 0, "total": 3
-  },
-  "findings": [ /* Vulnerability[] with location.file */ ],
-  "dangerScore": 34,
-  "engineConfidence": 78,
-  "scanHistoryId": 1234,
-  "ref": "main",
-  "filesScanned": 128,
-  "filesSkippedByCaps": 2,
-  "filesSkippedByRules": 41,
-  "treeTruncated": false,
-  "aiTokensUsed": 41200,
-  "aiReviewSkipped": false,
-  "aiReviewKeyUnreadable": false,
-  "aiReviewDisabled": false,
-  "aiReviewStoppedAtBudget": false,
-  "aiReviewStoppedAtRunCap": false,
-  "aiReviewCoverage": {
-    "filesReviewed": 128, "filesTotal": 128, "batchesReviewed": 4, "batchesFailed": 0, "batchesTotal": 4,
-    "filesSkippedOverRunCap": []
-  },
-  "aiReviewAllowanceMessage": null
-}`}
-            notes={[
-              "repoFullName is required and must look like owner/repo",
-              "ref is optional; it defaults to the repo's default branch and accepts a branch, tag, or commit SHA",
-              "The scan is saved to history as private (is_public = false)",
-              "aiReviewSkipped is true when no AI endpoint could be resolved",
-              "aiReviewKeyUnreadable is true, with aiReviewSkipped, when your saved AI key could not be read, so save it again in your profile's AI settings",
-              "aiReviewDisabled is true when AI is switched off in your settings; no file was sent to a model and nothing was charged",
-              "aiReviewStoppedAtBudget or aiReviewStoppedAtRunCap is true when the AI review stopped before every file; aiReviewCoverage says how many it covered, and the pattern scan always covers all of them",
-              "aiReviewCoverage.filesSkippedOverRunCap lists files over the per-run ceiling on their own, skipped while the review carried on; batchesFailed counts batches whose call failed",
-              "aiReviewAllowanceMessage explains why the AI review did not run when your allowance could not cover even the first batch",
-            ]}
-            errors={[
-              {
-                code: 400,
-                description:
-                  "No connection, an expired GitHub connection (reconnect it), a bad repo name or ref, or no scannable files",
-              },
-              { code: 401, description: "Unauthorized" },
-              {
-                code: 403,
-                description:
-                  "The free plan's trial is used and the GitHub review credits left do not cover one AI batch, or, on the free plan, no file in the repo fits one AI batch under the per-run ceiling, or AI is switched off on the free plan",
-              },
-              {
-                code: 404,
-                description:
-                  "The repository does not exist or your GitHub connection cannot access it",
-              },
-              {
-                code: 422,
-                description:
-                  "The repository is empty, or the ref names no branch, tag or commit in it",
-              },
-              {
-                code: 429,
-                description:
-                  "Too many requests, or GitHub's rate limit for your account is used up (Retry-After says how long to wait)",
-              },
-            ]}
-          />
-
-          <EndpointCard
-            id="post-github-issue"
-            method="POST"
-            path="/scan/github-issue"
-            title="File findings as a GitHub issue"
-            description="Opens an issue in a repo your connected account can write to, built from a scan you own. Owner-initiated only."
-            requestBody={`{
-  "scanId": "aB3xY7",
-  "repo": "octocat/hello-world"
-}`}
-            responseExample={`{
-  "url": "https://github.com/octocat/hello-world/issues/42",
-  "number": 42
-}`}
-            notes={[
-              "scanId is a scan's public id; you must own the scan",
-              "repo must be owner/name and issues must be enabled on it",
-              "Labels security and vulnradar are applied automatically",
-            ]}
-            errors={[
-              {
-                code: 400,
-                description: "Missing scanId/repo, or no GitHub connection",
-              },
-              { code: 401, description: "Unauthorized" },
-              {
-                code: 404,
-                description: "Scan not found, or not owned by the caller",
-              },
-              {
-                code: 502,
-                description:
-                  "GitHub rejected the issue (no write scope or issues disabled)",
-              },
-              {
-                code: 504,
-                description:
-                  "GitHub did not answer in time. The issue may have been created, so check the repo before retrying",
-              },
-            ]}
-          />
-        </div>
-
-        <DocsSubSection title="Account and history endpoints">
-          <EndpointTable
-            caption="GitHub account and repo-scan-history endpoints"
-            endpoints={[
-              {
-                method: "GET",
-                endpoint: "/account/github",
-                description:
-                  "Connection status: username, granted scopes, timestamps, and selected repos. Never returns the token.",
-              },
-              {
-                method: "GET",
-                endpoint: "/account/github?include=selected-repos",
-                description:
-                  "The same status, plus repos: the details of your selected repos, so the page needs no second request. If they cannot be loaded the answer is still 200, with workingSetError in place of repos.",
-              },
-              {
-                method: "GET",
-                endpoint: "/account/github/connect",
-                description:
-                  "Starts the OAuth connect flow and redirects to GitHub. Requires an existing session.",
-              },
-              {
-                method: "DELETE",
-                endpoint: "/account/github",
-                description: "Disconnects the GitHub account.",
-              },
-              {
-                method: "GET",
-                endpoint: "/account/github/repos",
-                description:
-                  "Lists repos the account can access, newest-updated first, up to 300. Answers 504 when GitHub does not respond in time.",
-              },
-              {
-                method: "PUT",
-                endpoint: "/account/github/repos",
-                description:
-                  "Saves the curated working set of repo full names, replacing the previous selection (max 300).",
-              },
-              {
-                method: "GET",
-                endpoint: "/scan/github/history",
-                description:
-                  "Repo scan history: latest per repo by default, or one repo's timeline with ?repo=owner/name.",
-              },
-            ]}
-          />
-        </DocsSubSection>
+        <InternalOnlyNote />
       </DocsSection>
     </div>
   );

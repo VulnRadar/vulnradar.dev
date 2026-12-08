@@ -13,6 +13,8 @@ import {
 } from "@/lib/config/constants";
 import type { TocItem } from "@/components/docs/docs-types";
 import { DocsTocSpy } from "../docs-toc-spy";
+import { apiPath } from "@/lib/api/api-path";
+import { FROZEN } from "@/lib/api/frozen-paths";
 import {
   DocsHero,
   DocsSection,
@@ -484,13 +486,13 @@ npm start`}
             <h3 className="text-base font-semibold mb-2">5. Run a scan</h3>
             <CodeBlock
               code={`# Your own instance: http://localhost:3000, or your NEXT_PUBLIC_APP_URL.
-curl -X POST "http://localhost:3000/api/v3/scan" \\
+curl -X POST "http://localhost:3000${apiPath("/scan")}" \\
   -H "Authorization: Bearer YOUR_API_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{"url":"https://example.com"}'
 
 # Answers with { "scanId": ..., "status": "running" }. Poll it, using that scanId:
-curl "http://localhost:3000/api/v3/scan/status/SCAN_ID" \\
+curl "http://localhost:3000${apiPath("/scan/status/SCAN_ID")}" \\
   -H "Authorization: Bearer YOUR_API_KEY"`}
               language="bash"
             />
@@ -506,7 +508,7 @@ curl "http://localhost:3000/api/v3/scan/status/SCAN_ID" \\
           <Card className="p-6 border-border/40">
             <h3 className="text-base font-semibold mb-4">Health check</h3>
             <CodeBlock
-              code="curl -i http://localhost:3000/api/v3/health"
+              code={`curl -i http://localhost:3000${FROZEN.HEALTH}`}
               language="bash"
             />
             <p className="max-w-[68ch] text-sm text-muted-foreground mt-3">

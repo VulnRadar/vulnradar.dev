@@ -74,7 +74,7 @@ describe("verification", () => {
   const verification = between(page, 'id="verification"', 'id="health"');
 
   it("targets the instance being verified, not the hosted one", () => {
-    expect(verification).toContain("http://localhost:3000/api/v3/scan");
+    expect(verification).toContain('http://localhost:3000${apiPath("/scan")}');
     expect(verification).toContain("or your NEXT_PUBLIC_APP_URL");
     expect(verification).not.toContain("${APP_URL}");
   });
@@ -109,7 +109,7 @@ describe("verification", () => {
   it("polls the route that exists and states the finished status", () => {
     expect(existsSync("app/api/v4/scan/status/[id]/route.ts")).toBe(true);
     expect(verification).toContain(
-      'curl "http://localhost:3000/api/v3/scan/status/SCAN_ID"',
+      'curl "http://localhost:3000${apiPath("/scan/status/SCAN_ID")}"',
     );
     expect(verification).toContain("status: completed");
   });

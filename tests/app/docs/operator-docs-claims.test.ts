@@ -4,6 +4,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { ADMIN_TAB_DESCRIPTIONS } from "@/app/docs/administration/admin-tab-descriptions";
 import { VALID_TABS } from "@/components/admin/nav";
+import { FROZEN } from "@/lib/api/frozen-paths";
 
 /**
  * Drift guards for the operator-facing docs pages.
@@ -551,10 +552,17 @@ describe("the maintenance break-glass list the operator pages describe", () => {
  */
 describe("the OAuth redirect URIs the config page lists are served", () => {
   const config = read("app/docs/config/page.tsx");
+  // The page builds each URI from FROZEN, so read the same names it does.
   const uris = [
     ...new Set(
-      [...config.matchAll(/"(\/api\/v3\/auth\/[a-z/-]+\/callback)"/g)].map(
-        (m) => m[1],
+      [
+        ...config.matchAll(
+          /FROZEN\.(?:OAUTH_CALLBACK\("(\w+)"\)|(DISCORD_CALLBACK|STAFF_OIDC_CALLBACK))/g,
+        ),
+      ].map((m) =>
+        m[1]
+          ? FROZEN.OAUTH_CALLBACK(m[1])
+          : FROZEN[m[2] as "DISCORD_CALLBACK" | "STAFF_OIDC_CALLBACK"],
       ),
     ),
   ];

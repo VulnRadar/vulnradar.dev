@@ -26,6 +26,11 @@ import {
   InlineCode,
 } from "@/components/docs";
 import { WHERE_THINGS_LIVE } from "./where-things-live";
+import { PERMANENT_URL_COLUMNS, PERMANENT_URL_ROWS } from "./permanent-urls";
+import { apiPath, internalPath } from "@/lib/api/api-path";
+import { FROZEN } from "@/lib/api/frozen-paths";
+import { PREFIX } from "@/lib/api/route-registry";
+import { API_VERSION_HEADER } from "@/lib/api/versions";
 
 const WHERE_COLUMNS = [
   { key: "dir", header: "Directory", className: "font-mono whitespace-nowrap" },
@@ -44,9 +49,11 @@ const tocItems: TocItem[] = [
   { id: "auth", label: "Authentication", level: 2 },
   { id: "scanner", label: "Scanner Engine", level: 2 },
   { id: "api", label: "API Layer", level: 2 },
+  { id: "permanent-urls", label: "URLs that never change", level: 2 },
   { id: "billing", label: "Billing", level: 2 },
   { id: "permissions", label: "Permissions", level: 2 },
   { id: "lifecycle", label: "Request Lifecycle" },
+  { id: "api-marker", label: "The API marker header", level: 2 },
   { id: "cicd", label: "CI/CD" },
 ];
 
@@ -311,7 +318,7 @@ export default function ArchitecturePage() {
               fix steps, code examples) for every legacy detector.{" "}
               {EXACT_LEGACY_CHECK_COUNT} entries across the per-category files;
               the live count is always{" "}
-              <InlineCode>GET /api/v3/finding-types</InlineCode>.
+              <InlineCode>GET {apiPath("/finding-types")}</InlineCode>.
             </li>
             <li>
               <InlineCode>lib/scanner/checks/page-checks/</InlineCode>:{" "}
@@ -338,7 +345,7 @@ export default function ArchitecturePage() {
             <li>
               <InlineCode>lib/scanner/auth/</InlineCode>: ephemeral
               authenticated scanning for{" "}
-              <InlineCode>POST /api/v3/scan/authenticated</InlineCode>.
+              <InlineCode>POST {apiPath("/scan/authenticated")}</InlineCode>.
               Credentials travel in that one request and are never persisted;
               form-based login opens a real, ephemeral BrowserBase browser
               session over CDP to render and submit the login page, and detects
@@ -349,15 +356,15 @@ export default function ArchitecturePage() {
             </li>
             <li>
               <InlineCode>lib/scanner/scan-jobs.ts</InlineCode>: background scan
-              jobs. <InlineCode>POST /api/v3/scan</InlineCode> and{" "}
-              <InlineCode>POST /api/v3/scan/crawl</InlineCode> insert a{" "}
+              jobs. <InlineCode>POST {apiPath("/scan")}</InlineCode> and{" "}
+              <InlineCode>POST {apiPath("/scan/crawl")}</InlineCode> insert a{" "}
               <InlineCode>scan_history</InlineCode> row and return{" "}
               <InlineCode>{`{ scanId, status: "running" }`}</InlineCode>{" "}
               immediately; the scan itself runs detached from that request (safe
               because this is a single persistent Node process, not a serverless
               function), reporting real per-category progress to the row as it
-              goes. <InlineCode>GET /api/v3/scan/status/[id]</InlineCode> is
-              polled for status, progress, and the final result; a watchdog
+              goes. <InlineCode>GET {apiPath("/scan/status/[id]")}</InlineCode>{" "}
+              is polled for status, progress, and the final result; a watchdog
               timer force-fails a job that runs past its time budget.
             </li>
             <li>
@@ -435,12 +442,89 @@ export default function ArchitecturePage() {
         </DocsSubSection>
 
         <DocsSubSection id="api" title="5. API Layer">
-          <p className="text-sm text-muted-foreground">
-            REST v3 is the only API this build serves. There is no{" "}
-            <InlineCode>/api/v1</InlineCode> or <InlineCode>/api/v2</InlineCode>{" "}
-            route tree. A route handler typically:
+          <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
+            Everything under <InlineCode>/api</InlineCode> belongs to one of
+            four URL spaces, and the space decides who may depend on the route,
+            what credential it takes and how long it has to keep its shape. The
+            route registry (<InlineCode>lib/api/route-registry.ts</InlineCode>)
+            is the one list of which path is in which space; the middleware
+            reads it and nothing else keeps a copy.
+          </p>
+          <DocsTable
+            caption="The four URL spaces under /api"
+            columns={[
+              {
+                key: "space",
+                header: "Space",
+                className: "font-mono whitespace-nowrap",
+              },
+              { key: "files", header: "Files", className: "font-mono" },
+              {
+                key: "promise",
+                header: "What it promises",
+                className: "w-1/3",
+              },
+              { key: "credential", header: "Credential" },
+            ]}
+            data={[
+              {
+                space: PREFIX.V4,
+                files: `app${PREFIX.V4}/`,
+                promise:
+                  "The public contract: the operations an integrator, the CLI, the extension or a CI job may depend on. A change that breaks a caller needs a new version.",
+                credential:
+                  "An API key as a Bearer token, or the session cookie.",
+              },
+              {
+                space: PREFIX.INTERNAL,
+                files: `app${PREFIX.INTERNAL}/`,
+                promise:
+                  "The web app's own routes. Internal, unsupported: they can change or disappear in any release, and nothing outside this repository should call them.",
+                credential:
+                  "The session cookie only. The Authorization header is removed before the handler runs.",
+              },
+              {
+                space: "Permanent URLs",
+                files: "one file at each URL",
+                promise:
+                  "Addresses that other people hold. They never move, whatever the API version is.",
+                credential: "Whatever the route needs, as before.",
+              },
+              {
+                space: PREFIX.V3,
+                files: "no files of its own",
+                promise:
+                  "The previous public version. Each old URL is an alias that the middleware rewrites to its v4 or internal route and answers in the v3 shape, with Deprecation, Sunset and Link headers once the retirement date is set. An instance that sets API_V3_SUNSET_ENFORCE answers 410 after the Sunset date; without it nothing is ever switched off.",
+                credential: "Same as the route it points at.",
+              },
+            ]}
+          />
+          <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
+            The first two spaces are the ones you write code in. A new route
+            that a third party should call goes under{" "}
+            <InlineCode>app/api/v4/</InlineCode> and gets a row in{" "}
+            <InlineCode>V4_ROUTES</InlineCode>; a route that only our own pages
+            call goes under <InlineCode>app/api/internal/</InlineCode> and needs
+            no row. The{" "}
+            <Link
+              href="/docs/developers#adding-an-api-route"
+              className="text-primary underline-offset-2 hover:underline"
+            >
+              developer guide
+            </Link>{" "}
+            has the full checklist.
+          </p>
+          <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
+            A route handler typically:
           </p>
           <ul className="list-disc pl-6 space-y-2 text-sm text-muted-foreground">
+            <li>
+              In the public space, is wrapped in{" "}
+              <InlineCode>versioned(op, handler)</InlineCode> (
+              <InlineCode>lib/api/v4/wrap.ts</InlineCode>), which reads the
+              marker header described under Request Lifecycle, so one handler
+              answers both its v4 URL and the v3 alias of it
+            </li>
             <li>
               Wraps the body in a try/catch via the{" "}
               <InlineCode>withErrorHandling</InlineCode> helper (
@@ -476,6 +560,24 @@ export default function ArchitecturePage() {
           </ul>
         </DocsSubSection>
 
+        <DocsSubSection id="permanent-urls" title="URLs that never change">
+          <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
+            {PERMANENT_URL_ROWS.length} URLs are registered, saved or printed
+            somewhere this repository cannot reach, so each stays a file at
+            exactly its address. The <InlineCode>v3</InlineCode> inside most of
+            them is history, not a version: they do not follow{" "}
+            <InlineCode>API_VERSION</InlineCode> and they are not retired with
+            API v3. Their paths are spelled once in{" "}
+            <InlineCode>lib/api/frozen-paths.ts</InlineCode>, and a new one
+            needs an owner decision, because it is a promise.
+          </p>
+          <DocsTable
+            caption="URLs that never move, and who holds each"
+            columns={PERMANENT_URL_COLUMNS}
+            data={PERMANENT_URL_ROWS}
+          />
+        </DocsSubSection>
+
         <DocsSubSection id="billing" title="6. Billing">
           <ul className="list-disc pl-6 space-y-2 text-sm text-muted-foreground">
             <li>
@@ -489,9 +591,13 @@ export default function ArchitecturePage() {
             </li>
             <li>
               Stripe products are auto-created on first call to{" "}
-              <InlineCode>GET /api/v3/stripe/setup-products</InlineCode>;
-              webhooks via{" "}
-              <InlineCode>GET /api/v3/stripe/setup-webhook</InlineCode>
+              <InlineCode>
+                GET {internalPath("/stripe/setup-products")}
+              </InlineCode>
+              ; webhooks via{" "}
+              <InlineCode>
+                GET {internalPath("/stripe/setup-webhook")}
+              </InlineCode>
             </li>
             <li>
               Subscription state lives on the <InlineCode>users</InlineCode>{" "}
@@ -504,7 +610,7 @@ export default function ArchitecturePage() {
             </li>
             <li>
               Webhook handler:{" "}
-              <InlineCode>app/api/v3/webhooks/stripe/route.ts</InlineCode> acts
+              <InlineCode>app{FROZEN.STRIPE_WEBHOOK}/route.ts</InlineCode> acts
               on the events in <InlineCode>REQUIRED_EVENTS</InlineCode> (
               <InlineCode>lib/billing/stripe-webhook-events.ts</InlineCode>),
               rendered here from that list:{" "}
@@ -561,8 +667,8 @@ export default function ArchitecturePage() {
               It is assigned to the first account created on a fresh install (
               <InlineCode>lib/auth/auth.ts</InlineCode>) and by the 5.5.0 to
               5.6.0 migration. No UI or API path can grant it:{" "}
-              <InlineCode>app/api/v3/admin/route.ts</InlineCode> filters it out
-              of the assignable roles before validating a{" "}
+              <InlineCode>app{internalPath("/admin")}/route.ts</InlineCode>{" "}
+              filters it out of the assignable roles before validating a{" "}
               <InlineCode>set_role</InlineCode> request.
             </li>
           </ul>
@@ -596,16 +702,27 @@ export default function ArchitecturePage() {
           code={`Browser / client
   │
   ▼
-middleware.ts
-  - Allow public paths (lib/config/public-paths.ts)
-  - For /api/v3/* with Authorization: Bearer … → pass through
-    (the route handler performs API-key validation)
-  - Otherwise: parse session cookie → look up session row
-    - Disabled / expired session → destroy cookie, redirect to /login
-  - Inject Cross-Origin-* security headers
+middleware.ts (the order matters: each step can answer and stop)
+  1. Mint a request id, expire a stale unprefixed session cookie
+  2. Classify the path with lib/api/route-registry.ts:
+     page, ${PREFIX.V4}, ${PREFIX.INTERNAL}, permalink, v3 alias,
+     unsupported version. An alias is judged as the route it points at
+  3. Refuse an API path hidden behind escaped slashes (404)
+  4. Plain HTTP behind a proxy: redirect a page, answer 403 to an API write
+  5. Set the trusted request headers (nonce, request id, pathname, and the
+     API marker below); drop Authorization outside the public space
+  6. Maintenance mode, then the request-body size cap (413)
+  7. Redirects for retired URLs
+  8. v3 retirement: 410 only where API_V3_SUNSET_ENFORCE is "true"
+  9. CSRF: Origin and Sec-Fetch-Site check on every API write
+  10. Pages: public path passes, otherwise a session cookie or /login.
+      API: an anonymous route passes, so does a Bearer key in the public
+      space or a session cookie; anything else is 401
+  11. Pass through (a v3 alias is rewritten to its target, and gets its
+      Deprecation, Sunset and Link headers), plus the security headers
   │
   ▼
-Route handler (app/api/v3/<resource>/route.ts)
+Route handler (app/api/<space>/<resource>/route.ts)
   1. withErrorHandling wrapper
   2. Auth check (getSession OR validateApiKey)
   3. Rate limit check (lib/rate-limiting/rate-limit.ts)
@@ -625,6 +742,29 @@ instrumentation.ts (server startup only)
       -> cleanup + workers -> safety nets. A failure in any of them
       exits rather than serving traffic against a half-built database.`}
         />
+        <DocsSubSection id="api-marker" title="The API marker header">
+          <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
+            Step 5 sets <InlineCode>{API_VERSION_HEADER}</InlineCode> on every
+            API request, overwriting whatever the client sent, and deletes it on
+            every page request. Its value is <InlineCode>v4</InlineCode> for a
+            direct public call, <InlineCode>v3</InlineCode> for a v3 alias of a
+            public operation, <InlineCode>internal</InlineCode> for the app's
+            own routes and <InlineCode>permalink</InlineCode> for the URLs that
+            never move. A handler reads it through{" "}
+            <InlineCode>apiVersionOf()</InlineCode> to choose the <em>shape</em>{" "}
+            of its answer, which is how one handler serves both the v4 URL and
+            the v3 alias of it. With no marker it falls back to the URL and
+            fails closed: anything under <InlineCode>{PREFIX.V4}</InlineCode>{" "}
+            projects as v4.
+          </p>
+          <DocsCallout variant="warning" title="Shape only">
+            The marker never decides who may do something. No authorisation,
+            scope, quota, terms or rate-limit check may read it, because a gate
+            that depends on the version is a gate one version does not have.{" "}
+            <InlineCode>tests/repo/api-registry-invariants.test.ts</InlineCode>{" "}
+            enforces that by file.
+          </DocsCallout>
+        </DocsSubSection>
       </DocsSection>
 
       <DocsSection id="cicd" title="CI/CD Pipeline">

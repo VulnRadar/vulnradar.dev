@@ -16,6 +16,7 @@ import {
   EXACT_CHECK_CATEGORY_COUNT,
 } from "@/lib/config/check-stats.generated";
 import { COMMON_PORT_COUNT } from "@/lib/scanner/port-scan";
+import { apiPath } from "@/lib/api/api-path";
 import { PLANS } from "@/lib/billing/catalog";
 import type { TocItem } from "@/components/docs/docs-types";
 import { DocsPublicByDefault } from "@/components/docs/docs-public-by-default";
@@ -69,14 +70,12 @@ const quickStartSteps: Step[] = [
   {
     step: 4,
     title: "Start the scan",
-    description:
-      "POST the target to /api/v3/scan with your key as a Bearer token. A bare hostname works: https:// is prepended for you. The answer comes straight back with a scanId and the status running, and the scan carries on in the background.",
+    description: `POST the target to ${apiPath("/scan")} with your key as a Bearer token. A bare hostname works: https:// is prepended for you. The answer comes straight back with a scanId and the status running, and the scan carries on in the background.`,
   },
   {
     step: 5,
     title: "Poll until it finishes",
-    description:
-      "GET /api/v3/scan/status/12345 with the same key every 2 to 5 seconds, using the scanId you got back. Stop when status is completed or failed.",
+    description: `GET ${apiPath("/scan/status/12345")} with the same key every 2 to 5 seconds, using the scanId you got back. Stop when status is completed or failed.`,
   },
   {
     step: 6,
@@ -94,7 +93,7 @@ const quickStartSteps: Step[] = [
 const CHECK_CATEGORIES = Object.keys(CHECK_CATEGORY_LAST_MODIFIED);
 
 export default function DocsPage() {
-  const curlExample = `curl -X POST "${APP_URL}/api/v3/scan" \\
+  const curlExample = `curl -X POST "${APP_URL}${apiPath("/scan")}" \\
   -H "Authorization: Bearer YOUR_API_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{"url": "example.com"}'`;
@@ -104,7 +103,7 @@ export default function DocsPage() {
   "status": "running"
 }`;
 
-  const pollExample = `curl "${APP_URL}/api/v3/scan/status/12345" \\
+  const pollExample = `curl "${APP_URL}${apiPath("/scan/status/12345")}" \\
   -H "Authorization: Bearer YOUR_API_KEY"`;
 
   const completedResponse = `{
@@ -276,8 +275,8 @@ export default function DocsPage() {
           </p>
           <p>
             The full catalogue is served, unauthenticated, from{" "}
-            <InlineCode>GET /api/v3/finding-types</InlineCode>. Use it if you
-            are building an SDK and want every id ahead of time. See{" "}
+            <InlineCode>GET {apiPath("/finding-types")}</InlineCode>. Use it if
+            you are building an SDK and want every id ahead of time. See{" "}
             <Link
               href="/docs/developers"
               className="text-primary underline-offset-2 hover:underline"

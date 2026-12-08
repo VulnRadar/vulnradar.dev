@@ -54,22 +54,17 @@ describe("docs: GitHub scanning", () => {
     expect(detail).toContain("File as GitHub issue");
   });
 
-  it("documents the skip counts as numbers and GitHub's own errors", () => {
-    expect(flat).not.toContain("filesSkippedByCaps: true");
-    expect(page).toContain('"filesSkippedByCaps": 2');
-    expect(page).toContain('"treeTruncated": false');
-    for (const code of [404, 422, 429]) expect(flat).toContain(`code: ${code}`);
+  it("leaves the session-only endpoints to the app", () => {
+    // Owner decision D6: v4 moves these routes under the internal prefix, so
+    // the guide stops tabulating them and says where to manage this instead.
+    expect(page).not.toContain("<EndpointCard");
+    expect(page).not.toContain("<EndpointTable");
+    expect(page).toContain("<InternalOnlyNote />");
+    expect(page).toContain('<DocsSection id="endpoints"');
   });
 
   it("says which issues carry a report link", () => {
     expect(flat).toContain("for public URL scans, a link to the host report");
     expect(flat).toContain("Repo scans and private scans carry no report link");
-  });
-
-  it("documents the selected-repos read and both timeouts", () => {
-    expect(flat).toContain("/account/github?include=selected-repos");
-    expect(flat).toContain("workingSetError");
-    expect(flat).toMatch(/code: 504/);
-    expect(flat).toContain("may have been created");
   });
 });

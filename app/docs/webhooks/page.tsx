@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Card } from "@/components/ui/card";
+import { InternalOnlyNote } from "../internal-only-note";
 import { APP_NAME, ROUTES } from "@/lib/config/constants";
 import { PLANS } from "@/lib/billing/catalog";
 import {
@@ -16,7 +17,6 @@ import {
   DocsSection,
   CodeBlock,
   DocsTable,
-  EndpointCard,
   InlineCode,
 } from "@/components/docs";
 
@@ -297,232 +297,24 @@ export default function WebhooksPage() {
       </DocsSection>
 
       <DocsSection id="endpoints" title="API Endpoints">
-        <p className="text-sm text-muted-foreground mb-6">
-          Manage webhooks through these session-authenticated endpoints (the{" "}
-          <InlineCode>/api/v3/webhooks</InlineCode> family requires a logged-in
-          user; API keys are not accepted). Two more exist and are documented in
-          full on the{" "}
-          <Link
-            href="/docs/api#post-webhooks-rotate-secret"
-            className="text-primary underline-offset-2 hover:underline"
-          >
-            API reference
-          </Link>
-          : <InlineCode>POST /webhooks/{"{id}"}/rotate-secret</InlineCode>{" "}
-          (issue a new signing secret in place, owner only) and{" "}
-          <InlineCode>GET /webhooks/{"{id}"}/deliveries</InlineCode> (the 50
-          most recent delivery attempts with their status). Both are also on the{" "}
+        <InternalOnlyNote />
+        <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
+          Create, test, pause, edit and delete a webhook, rotate its secret and
+          read its delivery history on the{" "}
           <Link
             href={`${ROUTES.PROFILE}?tab=developer&dtab=webhooks`}
             className="text-primary underline-offset-2 hover:underline"
           >
             Webhooks page
           </Link>
-          , as the rotate and history buttons on each row. The same rows carry
-          the team picker for <InlineCode>teamId</InlineCode>, so handing a
-          webhook to a team no longer needs a PATCH of your own.
+          . The same rows carry the team picker, so handing a webhook to a team
+          is one control there. Test sends are limited to{" "}
+          {TEST_SEND_USER_LIMIT.maxAttempts} per account in{" "}
+          {TEST_SEND_USER_LIMIT.windowSeconds / 60} minutes and{" "}
+          {TEST_SEND_TARGET_LIMIT.maxAttempts} per destination domain in{" "}
+          {TEST_SEND_TARGET_LIMIT.windowSeconds / 60} minutes; Discord and Slack
+          count per webhook, since every webhook there shares one domain.
         </p>
-
-        <div className="space-y-6">
-          <EndpointCard
-            id="get-webhooks"
-            method="GET"
-            path="/webhooks"
-            title="List Webhooks"
-            description="Your own webhooks plus any assigned to a team you belong to."
-            responseExample={`{
-  "webhooks": [
-    {
-      "id": 1,
-      "url": "https://discord.com/api/webhooks/xxx/yyy",
-      "url_host": "discord.com",
-      "name": "Security Alerts",
-      "type": "discord",
-      "active": true,
-      "created_at": "2026-03-10T15:30:00.000Z"
-    },
-    {
-      "id": 2,
-      "url": null,
-      "url_host": "hooks.slack.com",
-      "name": "Team alerts",
-      "type": "slack",
-      "active": true,
-      "created_at": "2026-03-11T09:12:00.000Z"
-    }
-  ]
-}`}
-            notes={[
-              "url is null, with only url_host to go on, for a teammate who cannot write to that webhook: a manager or viewer, or anyone on a webhook whose creator is a super admin.",
-            ]}
-            errors={[{ code: 401, description: "Unauthorized" }]}
-          />
-
-          <EndpointCard
-            id="post-webhooks"
-            method="POST"
-            path="/webhooks"
-            title="Create Webhook"
-            description="Create a new webhook. URL must be a public HTTPS endpoint. Type is auto-detected if not specified."
-            requestBody={`{
-  "url": "https://discord.com/api/webhooks/xxx/yyy",
-  "name": "Security Alerts",
-  "type": "auto",
-  "events": ["scan.regressed"],
-  "min_severity": "high"
-}`}
-            responseExample={`{
-  "id": 1,
-  "url": "https://discord.com/api/webhooks/xxx/yyy",
-  "name": "Security Alerts",
-  "type": "discord",
-  "active": true,
-  "created_at": "2026-03-10T15:30:00.000Z",
-  "secret": "b6f2e1...9c4a"
-}`}
-            notes={[
-              `Returns 201, not 200. Per-user limit is set by your plan: ${WEBHOOK_CAPS}`,
-              "URL must be HTTPS (no localhost, no private IPs, no link-local)",
-              "type defaults to auto-detect; allowed values are auto | discord | slack | generic, and anything else is a 400. auto means detect from the URL; the other three pin the payload format regardless of what the URL looks like, which is what you want for a proxy sitting in front of a Discord or Slack endpoint. The one exception is a discord type on a Discord /slack or /github URL, which always gets the format that endpoint reads.",
-              "events is optional: a non-empty list of scan.completed and scan.regressed. Without it a Discord or Slack webhook gets scan.regressed only, so a scheduled scan does not post every hour, and any other webhook gets both.",
-              "min_severity is optional: a severity name. scan.completed is then sent only for a scan with a finding at or above it, and scan.regressed only when a new finding is.",
-              "name must be text if sent; it is trimmed and cut to 100 characters, and a missing or blank name becomes Default.",
-              "secret is returned on this response and, if you ever have to replace it, on POST /webhooks/{id}/rotate-secret. Nothing else returns it, so save it now: it signs every delivery.",
-            ]}
-            errors={[
-              {
-                code: 400,
-                description: "Invalid URL, SSRF blocked, or plan limit reached",
-              },
-              { code: 401, description: "Unauthorized" },
-              {
-                code: 403,
-                description: "Webhooks are disabled on this deployment",
-              },
-            ]}
-          />
-
-          <EndpointCard
-            id="patch-webhooks"
-            method="PATCH"
-            path="/webhooks"
-            title="Test Webhook"
-            description="Sends a test payload to verify the webhook is reachable and accepts the format. A 200 means your endpoint answered with a 2xx; the response does not relay your endpoint's exact status code."
-            requestBody={`{
-  "id": 1
-}`}
-            responseExample={`{
-  "success": true,
-  "message": "Test webhook sent successfully"
-}`}
-            notes={[
-              "It is signed with the stored secret and carries the same headers as a real delivery, so a consumer that verifies signatures can be tested with it. It gets one attempt, no retry.",
-              `Limited to ${TEST_SEND_USER_LIMIT.maxAttempts} tests per account in ${TEST_SEND_USER_LIMIT.windowSeconds / 60} minutes and ${TEST_SEND_TARGET_LIMIT.maxAttempts} per destination domain in ${TEST_SEND_TARGET_LIMIT.windowSeconds / 60} minutes. Discord and Slack count per webhook, since every webhook there shares one domain.`,
-            ]}
-            errors={[
-              {
-                code: 400,
-                description: "Missing id, or the target is now SSRF-blocked",
-              },
-              { code: 401, description: "Unauthorized" },
-              {
-                code: 403,
-                description:
-                  "You can read this webhook but have no write access to it, or webhooks are disabled on this deployment",
-              },
-              { code: 404, description: "Webhook not found, or no access" },
-              {
-                code: 429,
-                description:
-                  "Too many tests. Retry-After says when to try again",
-              },
-              {
-                code: 502,
-                description:
-                  "Your endpoint answered with a non-2xx, or could not be reached",
-              },
-              {
-                code: 504,
-                description: `Your endpoint did not answer within ${DELIVERY_DEADLINE_SECONDS} seconds`,
-              },
-            ]}
-          />
-
-          <EndpointCard
-            id="patch-webhooks-id"
-            method="PATCH"
-            path="/webhooks/{id}"
-            title="Edit or Pause Webhook"
-            description="Update a webhook in place: pause/resume delivery, or change its name, URL, and type. Only fields you send are changed."
-            requestBody={`{
-  "active": false
-}`}
-            responseExample={`{
-  "id": 1,
-  "url": "https://discord.com/api/webhooks/xxx/yyy",
-  "name": "Security Alerts",
-  "type": "discord",
-  "active": false,
-  "created_at": "2026-03-10T15:30:00.000Z"
-}`}
-            notes={[
-              "Send { active: true|false } alone to pause or resume without touching the URL",
-              "url, name, type, teamId, events and min_severity are all optional and independent -- send only what changed. Send min_severity: null to clear the floor.",
-              "Changing active clears the failure streak and the paused-by-the-system mark, and so does a new url.",
-              "Changing the address, the type, the team or the paused state emails the webhook's creator, even when a teammate made the change. A rename, or a change of events or min_severity, does not.",
-              "A new url goes through the same HTTPS + SSRF checks as creation",
-              "The owner, or a team co-member with write access, may pause and rename. A read-only co-member gets 403 because they legitimately know it exists; anyone with no access at all gets 404.",
-              "Only this webhook's creator can change its URL, type or teamId, since every delivery is signed with their secret. A co-member who sends any of the three gets 403, even with the current value.",
-              "url: null is refused with a 400: it is the redacted form GET shows a read-only teammate, not a way to clear the address.",
-            ]}
-            errors={[
-              {
-                code: 400,
-                description: "Nothing to update, or the new URL was rejected",
-              },
-              { code: 401, description: "Unauthorized" },
-              {
-                code: 403,
-                description:
-                  "Read access but not write access, or not the creator when changing url, type or teamId",
-              },
-              { code: 404, description: "Webhook not found, or no access" },
-            ]}
-          />
-
-          <EndpointCard
-            id="delete-webhooks"
-            method="DELETE"
-            path="/webhooks"
-            title="Delete Webhook"
-            description="Permanently delete a webhook."
-            requestBody={`{
-  "id": 1
-}`}
-            responseExample={`{
-  "success": true
-}`}
-            notes={[
-              "An id that does not exist returns 404, the same answer as a webhook you have no access to, so a caller cannot tell the two apart.",
-            ]}
-            errors={[
-              {
-                code: 400,
-                description:
-                  "The body is not a JSON object, or id is missing or not a whole number",
-              },
-              { code: 401, description: "Unauthorized" },
-              {
-                code: 403,
-                description: "No write access to this webhook",
-              },
-              {
-                code: 404,
-                description: "No such webhook, or no access to it",
-              },
-            ]}
-          />
-        </div>
       </DocsSection>
 
       <DocsSection id="events" title="Events">
@@ -807,14 +599,12 @@ export default function WebhooksPage() {
             HMAC-SHA256 of the exact request body using that secret -- compute
             the same HMAC on your end and compare to verify a payload actually
             came from {APP_NAME}. Test deliveries are signed with the stored
-            secret too. Lost or leaked the secret? Call{" "}
-            <InlineCode>
-              POST /api/v3/webhooks/{"{id}"}/rotate-secret
-            </InlineCode>{" "}
-            (owner only) for a new one on the same row: the id and the URL
-            survive, so your consumer&rsquo;s configuration does not have to
-            change. There is no overlap: old signatures stop matching at once,
-            so update your consumer as soon as that returns.
+            secret too. Lost or leaked the secret? Use{" "}
+            <strong className="text-foreground">Rotate secret</strong> on the
+            Webhooks page (owner only) for a new one on the same row: the id and
+            the URL survive, so your consumer&rsquo;s configuration does not
+            have to change. There is no overlap: old signatures stop matching at
+            once, so update your consumer as soon as that returns.
           </li>
           <li>
             <strong className="text-foreground">Timeout:</strong> 10 seconds per

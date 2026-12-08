@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { APP_URL } from "@/lib/config/constants";
+import { internalPath } from "@/lib/api/api-path";
+import { InternalOnlyNote } from "../internal-only-note";
 import type { TocItem } from "@/components/docs/docs-types";
 import { DocsTocSpy } from "../docs-toc-spy";
 import {
@@ -8,10 +9,8 @@ import {
   DocsSubSection,
   DocsCallout,
   DocsTable,
-  EndpointCard,
   CodeBlock,
   InlineCode,
-  type Endpoint,
 } from "@/components/docs";
 import {
   REMEDIATION_STATUSES,
@@ -30,48 +29,6 @@ const STATUS_NOTES: Record<RemediationStatus, string> = {
   accepted_risk:
     "Muted badge (shown as Accepted). Dims in the list like Fixed.",
   wont_fix: "Muted badge. Dims in the list like Fixed.",
-};
-
-const remediationEndpoint: Endpoint = {
-  id: "remediation-post",
-  method: "POST",
-  path: "/scan/remediation",
-  title: "Set a finding's remediation status",
-  description:
-    "Record what you have done about one finding: its status, plus an optional note, assignee, and due date. Upserts on (user_id, finding_id, finding_url), so calling it again for the same finding updates the row rather than duplicating it. This is the owner's private tracking, separate from the accuracy feedback that feeds the global confidence model.",
-  requestBody: `{
-  "findingId": "hsts-missing--9f2c1a",
-  "findingUrl": "https://example.com",
-  "status": "in_progress",
-  "note": "patched in release 4.2, ticket VR-118",
-  "assignee": "alex",
-  "dueAt": "2026-09-01"
-}`,
-  responseExample: `{
-  "ok": true,
-  "remediation": {
-    "status": "in_progress",
-    "note": "patched in release 4.2, ticket VR-118",
-    "assignee": "alex",
-    "due_at": "2026-09-01",
-    "updated_at": "2026-08-24T12:00:00.000Z"
-  }
-}`,
-  notes: [
-    "Session-gated on the signed-in user's cookie. There is no Bearer-key equivalent: this is a UI-facing owner action, not part of the public API surface.",
-    "Owner-scoped by construction. Every row is keyed on (user_id, finding_id, finding_url) and every query filters on your own user id, so you can only ever read or write your own remediation state.",
-    'status "open" is special: it deletes the row instead of storing one, because Open is the absence of a record. DELETE /scan/remediation?url=...&findingId=... does the same thing.',
-    "note (max 2000), assignee (max 120), and dueAt are all optional. A field you leave out keeps its stored value; send null to clear it. dueAt takes a date-input value like 2026-09-01 or a full ISO datetime; an unparseable value is stored as null rather than erroring.",
-  ],
-  errors: [
-    { code: 400, description: "Invalid JSON, or a body that fails validation" },
-    { code: 401, description: "No session cookie" },
-    {
-      code: 503,
-      description:
-        "finding_remediation table not migrated yet (run the migration)",
-    },
-  ],
 };
 
 const tocItems: TocItem[] = [
@@ -126,9 +83,7 @@ export default function TriageDocsPage() {
             .
           </p>
           <p>
-            The HTTP endpoints below live under{" "}
-            <InlineCode>{APP_URL}/api/v3/</InlineCode>, the same base as the
-            rest of the app. Asking us for help is on{" "}
+            Asking us for help is on{" "}
             <Link
               href="/docs/support"
               className="text-primary underline-offset-2 hover:underline"
@@ -265,7 +220,7 @@ remediation key = (user_id, finding_id, finding_url)`}
           </p>
           <CodeBlock
             language="json"
-            code={`// POST /api/v3/scan/remediation/bulk
+            code={`// POST ${internalPath("/scan/remediation/bulk")}
 {
   "items": [
     { "findingId": "hsts-missing--9f2c1a", "findingUrl": "https://example.com" },
@@ -291,42 +246,7 @@ remediation key = (user_id, finding_id, finding_url)`}
         </DocsSubSection>
 
         <DocsSubSection id="remediation-api" title="Remediation API">
-          <p className="max-w-[68ch] text-sm text-muted-foreground">
-            One route handles the single-finding lifecycle, plus a bulk variant.
-            All of it is session-gated and owner-scoped: there is no way to read
-            or write another user&apos;s remediation state.
-          </p>
-          <DocsTable
-            caption="Remediation endpoints under /api/v3"
-            columns={[
-              { key: "method", header: "Method", className: "font-mono" },
-              { key: "endpoint", header: "Endpoint", className: "font-mono" },
-              { key: "what", header: "What it does", className: "w-full" },
-            ]}
-            data={[
-              {
-                method: "POST",
-                endpoint: "/scan/remediation",
-                what: 'Set or update one finding\'s status, note, assignee, and due date. status "open" clears the row.',
-              },
-              {
-                method: "GET",
-                endpoint: "/scan/remediation",
-                what: "List your remediation rows, optionally filtered by ?url= and/or ?findingId=. Up to 500, newest first.",
-              },
-              {
-                method: "DELETE",
-                endpoint: "/scan/remediation",
-                what: "Clear one finding's remediation (back to Open). Requires ?url= and ?findingId=.",
-              },
-              {
-                method: "POST",
-                endpoint: "/scan/remediation/bulk",
-                what: "Apply one status, plus an optional assignee and due date, to up to 200 findings at once.",
-              },
-            ]}
-          />
-          <EndpointCard {...remediationEndpoint} />
+          <InternalOnlyNote />
         </DocsSubSection>
       </DocsSection>
 

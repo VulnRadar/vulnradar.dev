@@ -11,6 +11,8 @@ import {
   CONFIG_SUBDOMAIN_CACHE_TTL_HOURS,
 } from "@/lib/config/config-values";
 import { REQUIRED_EVENTS } from "@/lib/billing/stripe-webhook-events";
+import { internalPath } from "@/lib/api/api-path";
+import { FROZEN } from "@/lib/api/frozen-paths";
 import type { TocItem } from "@/components/docs/docs-types";
 import { DocsTocSpy } from "../docs-toc-spy";
 import {
@@ -334,8 +336,8 @@ const TROUBLESHOOTING_ROWS: TroubleshootingRow[] = [
         <SectionLink anchor="locked-out">
           Locked out of your own instance
         </SectionLink>
-        . <InlineCode>/api/v3/auth/2fa/disable</InlineCode> needs a completed
-        login and cannot help here.
+        . <InlineCode>{internalPath("/auth/2fa/disable")}</InlineCode> needs a
+        completed login and cannot help here.
       </>
     ),
   },
@@ -805,7 +807,7 @@ docker compose logs -f app   # watch startup`}
 
         <DocsSubSection id="health" title="Health check">
           <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
-            <InlineCode>GET /api/v3/health</InlineCode> answers one question:
+            <InlineCode>GET {FROZEN.HEALTH}</InlineCode> answers one question:
             can this process serve traffic right now. It needs no credentials.
             The image&rsquo;s HEALTHCHECK and the compose healthcheck both call
             it, and it is the address to give a load balancer. Anything but a
@@ -813,7 +815,7 @@ docker compose logs -f app   # watch startup`}
           </p>
           <CodeBlock
             language="bash"
-            code={`curl -i http://127.0.0.1:3000/api/v3/health`}
+            code={`curl -i http://127.0.0.1:3000${FROZEN.HEALTH}`}
           />
           <CodeBlock
             language="json"
@@ -875,10 +877,31 @@ docker compose logs -f app   # watch startup`}
               It asks GitHub for the newest release and caches the answer for an
               hour, and it never touches the database. It answers 200 with the
               database up, down or half migrated, so it cannot tell you whether
-              the app works. Use <InlineCode>/api/v3/health</InlineCode> for
+              the app works. Use <InlineCode>{FROZEN.HEALTH}</InlineCode> for
               anything that restarts or reroutes.
             </p>
           </DocsCallout>
+        </DocsSubSection>
+
+        <DocsSubSection id="api-v3-sunset" title="Retiring API v3 (optional)">
+          <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
+            The move to API v4 keeps every v3 URL answering for six calendar
+            months after the release, so your own scripts and CI jobs have time
+            to move. During that window each v3 answer carries{" "}
+            <InlineCode>Deprecation</InlineCode>,{" "}
+            <InlineCode>Sunset</InlineCode> and <InlineCode>Link</InlineCode>{" "}
+            headers that name the date and the v4 address to use instead.
+          </p>
+          <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
+            Nothing on your instance is switched off unless you ask for it. Set{" "}
+            <InlineCode>API_V3_SUNSET_ENFORCE=true</InlineCode> in{" "}
+            <InlineCode>.env</InlineCode> and run{" "}
+            <InlineCode>docker compose up -d app</InlineCode>, and a v3 call to
+            a public operation answers <InlineCode>410</InlineCode> in the short
+            brownout windows before the Sunset date and for good after it. Leave
+            it out and v3 keeps answering. Either way the permanent URLs, such
+            as the health check above, never retire.
+          </p>
         </DocsSubSection>
 
         <DocsSubSection id="operations" title="Common operations">
@@ -1106,7 +1129,7 @@ TRUSTED_PROXY_CIDR=10.0.0.0/8,172.16.0.0/12,192.168.0.0/16`}
               <li>
                 URL:{" "}
                 <InlineCode>
-                  https://scanner.yourdomain.com/api/v3/webhooks/stripe
+                  https://scanner.yourdomain.com{FROZEN.STRIPE_WEBHOOK}
                 </InlineCode>
               </li>
               <li>
@@ -1140,9 +1163,9 @@ TRUSTED_PROXY_CIDR=10.0.0.0/8,172.16.0.0/12,192.168.0.0/16`}
           Option B: auto-setup endpoint
         </h4>
         <p className="max-w-[68ch] text-sm text-muted-foreground mb-2">
-          <InlineCode>GET /api/v3/stripe/setup-webhook</InlineCode> registers
-          the webhook in Stripe and returns the signing secret, but only when
-          the secret is not yet stored. After first run it returns{" "}
+          <InlineCode>GET {internalPath("/stripe/setup-webhook")}</InlineCode>{" "}
+          registers the webhook in Stripe and returns the signing secret, but
+          only when the secret is not yet stored. After first run it returns{" "}
           <InlineCode>{`{ success: true, configured: true }`}</InlineCode> with
           no secret. Every call needs an admin session, including after the
           webhook is configured, because even that answer tells a caller the
@@ -1157,7 +1180,7 @@ TRUSTED_PROXY_CIDR=10.0.0.0/8,172.16.0.0/12,192.168.0.0/16`}
         <CodeBlock
           language="bash"
           code={`# Log in via the web UI as an admin user, then export the cookie:
-curl -b cookies.txt https://scanner.yourdomain.com/api/v3/stripe/setup-webhook
+curl -b cookies.txt https://scanner.yourdomain.com${internalPath("/stripe/setup-webhook")}
 # First call: returns { success: true, webhookSecret: "whsec_..." }
 # Paste the secret into STRIPE_WEBHOOK_SECRET in .env, then:
 docker compose up -d app`}
@@ -1927,7 +1950,8 @@ docker compose build app && docker compose up -d`}
         <DocsSubSection id="locked-out" title="Locked out of your own instance">
           <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
             The app has no self-service escape from a second factor you cannot
-            receive. <InlineCode>POST /api/v3/auth/2fa/disable</InlineCode>{" "}
+            receive.{" "}
+            <InlineCode>POST {internalPath("/auth/2fa/disable")}</InlineCode>{" "}
             calls <InlineCode>getSession()</InlineCode> and 401s without one,
             and an account stopped at the 2FA prompt has no session yet: the
             interim state is a separate signed token, not a session cookie. The

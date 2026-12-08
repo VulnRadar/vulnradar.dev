@@ -176,7 +176,9 @@ describe("a shared resource says so on its row", () => {
   it("says in the docs that the UI can do it, not only the API", () => {
     // Both pages described teamId as a PATCH field and nothing else, which was
     // accurate right up until this shipped.
-    expect(read("app/docs/webhooks/page.tsx")).toContain("the team picker for");
+    expect(read("app/docs/webhooks/page.tsx").replace(/\s+/g, " ")).toContain(
+      "carry the team picker",
+    );
     expect(read("app/docs/scheduled-scans/page.tsx")).toMatch(
       /carries the same picker/,
     );

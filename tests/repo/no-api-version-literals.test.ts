@@ -26,8 +26,9 @@ import ts from "typescript";
  * strings that are not ours; they do not shrink. DEBT is every other file that
  * predates this test. It is keyed by file, so a literal added to a file that
  * is not listed fails even when its neighbours are listed. The one exception
- * is app/docs/ (a trailing slash means a directory), which the docs sweep
- * empties in one go. The last test fails when an entry no longer matches, so
+ * is app/docs/api/ (a trailing slash means a directory), which the API
+ * reference rewrite empties in one go; the rest of app/docs is clean and
+ * tests/app/docs/no-api-literals.test.ts keeps it so, prose included. The last test fails when an entry no longer matches, so
  * fixing a file means deleting its line and the list can only shrink. Nothing
  * is added to it to make a new literal pass: use the API map.
  */
@@ -121,6 +122,8 @@ const HOMES: Record<string, string> = {
   "lib/changelog/data.ts": "release notes quote the URLs of their time",
   "lib/ai/model-catalog.ts": "OpenRouter's API, not ours",
   "lib/ai/provider.ts": "OpenRouter's API, not ours",
+  "app/docs/reports/page.tsx":
+    "a DefectDojo import sample: that URL is DefectDojo's API, not ours",
   "lib/scanner/subdomain-discovery-engine.ts": "OTX and urlscan APIs, not ours",
   "scripts/spike/":
     "the routing spike drives a fixture app with the exact paths it proves",
@@ -134,8 +137,7 @@ const HOMES: Record<string, string> = {
 
 /** Literals that predate this test. Delete a line when its file is clean. */
 const DEBT: Record<string, string> = {
-  "app/docs/":
-    "documentation samples; the docs sweep moves them onto apiPath()",
+  "app/docs/api/": "the API reference samples; wave 8 rewrites them against v4",
   "components/admin/features/engine-feedback-manager.tsx":
     "an empty-state sentence naming a route",
   "components/landing/landing-api-example.tsx": "the marketing request sample",

@@ -9,6 +9,7 @@ import {
   FRAMEWORKS,
   type FrameworkKey,
 } from "@/lib/reports/compliance-mappings";
+import { apiPath } from "@/lib/api/api-path";
 import type { TocItem } from "@/components/docs/docs-types";
 import { DocsTocSpy } from "../docs-toc-spy";
 import {
@@ -153,7 +154,7 @@ const FRAMEWORK_MEANINGS: Record<FrameworkKey, string> = {
  * for, because it is the one the others cannot stand in for.
  *
  * Six, not the route's seven: `md` and `markdown` are two names for one
- * generator, so FORMATS in app/api/v3/history/[id]/report/route.ts has an
+ * generator, so FORMATS in app/api/v4/history/[id]/report/route.ts has an
  * entry this does not. Both numbers on this page now count this array.
  */
 const REPORT_FORMATS = [
@@ -239,13 +240,17 @@ export default function ReportsDocsPage() {
             report.
           </p>
           <p>
-            The endpoint lives under <InlineCode>{APP_URL}/api/v3/</InlineCode>{" "}
+            The endpoint lives under{" "}
+            <InlineCode>
+              {APP_URL}
+              {apiPath("/")}
+            </InlineCode>{" "}
             like the rest of the{" "}
             <Link
               href="/docs/api"
               className="text-primary underline-offset-2 hover:underline"
             >
-              v3 API
+              API
             </Link>
             . Pick a format with the <InlineCode>format</InlineCode> query
             parameter; the response is a file download, not a JSON envelope, so
@@ -420,7 +425,7 @@ export default function ReportsDocsPage() {
             <InlineCode>upload-sarif</InlineCode> takes it from there.
           </p>
           <CodeBlock
-            code={`curl -sS "${APP_URL}/api/v3/history/123/report?format=sarif" \\
+            code={`curl -sS "${APP_URL}${apiPath("/history/123/report")}?format=sarif" \\
   -H "Authorization: Bearer vr_live_YOUR_API_KEY" \\
   -o vulnradar.sarif`}
             language="bash"
@@ -456,7 +461,7 @@ export default function ReportsDocsPage() {
             API v2 token.
           </p>
           <CodeBlock
-            code={`curl -sS "${APP_URL}/api/v3/history/123/report?format=sarif" \\
+            code={`curl -sS "${APP_URL}${apiPath("/history/123/report")}?format=sarif" \\
   -H "Authorization: Bearer vr_live_YOUR_API_KEY" \\
   -o vulnradar.sarif
 
@@ -566,7 +571,7 @@ curl -sS -X POST "$DD_URL/api/v2/import-scan/" \\
 
         <DocsSubSection title="Fetch the compliance report">
           <CodeBlock
-            code={`curl -sS "${APP_URL}/api/v3/history/123/report?format=compliance" \\
+            code={`curl -sS "${APP_URL}${apiPath("/history/123/report")}?format=compliance" \\
   -H "Authorization: Bearer vr_live_YOUR_API_KEY" \\
   -o vulnradar-compliance.md`}
             language="bash"

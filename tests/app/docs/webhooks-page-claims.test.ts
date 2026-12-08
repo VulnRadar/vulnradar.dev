@@ -91,8 +91,7 @@ describe("/docs/webhooks", () => {
   it("states who can see and change what", () => {
     expect(PROSE).not.toContain("All team roles can read them");
     expect(PROSE).toContain("old signatures stop matching at once");
-    expect(PROSE).toContain("url_host");
-    expect(PROSE).toContain("Only this webhook's creator can change its URL");
+    expect(PROSE).toContain("changing the URL or type, rotating the secret");
   });
 
   it("names the roles the code gives the address, a manager included", () => {
@@ -106,9 +105,6 @@ describe("/docs/webhooks", () => {
       "Teammates whose role manages scans (owner, admin, operator, member)",
     );
     expect(PROSE).toContain("A manager or viewer sees the name and the host");
-    expect(PROSE).toContain(
-      "cannot write to that webhook: a manager or viewer, or anyone",
-    );
   });
 
   it("gives receivers something to deduplicate and date a delivery by", () => {

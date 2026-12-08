@@ -1,4 +1,5 @@
 import { RATE_LIMIT_DEFAULTS } from "@/lib/config/constants";
+import { apiPath } from "@/lib/api/api-path";
 import { DAILY_LIMIT_MESSAGE } from "@/lib/scanner/failure-messages";
 
 /**
@@ -96,24 +97,22 @@ export const NAMED_LIMIT_ROWS: NamedLimitRow[] = [
     keyedOn: "User, one bucket per action",
   },
   {
-    action: "POST /api/v3/scan/bulk",
+    action: `POST ${apiPath("/scan/bulk")}`,
     limit: "bulkScan",
     keyedOn: "User",
   },
   {
-    action: "GET /api/v3/scan/reputation",
+    action: `GET ${apiPath("/scan/reputation")}`,
     limit: "reputation",
     keyedOn: "User",
   },
   {
-    action:
-      "POST /api/v3/scan/verify and /api/v3/scan/verify-batch (one shared bucket)",
+    action: `POST ${apiPath("/scan/verify")} and ${apiPath("/scan/verify-batch")} (one shared bucket)`,
     limit: "aiVerify",
     keyedOn: "User",
   },
   {
-    action:
-      "POST /api/v3/history/{id}/summary, and translating a support ticket",
+    action: `POST ${apiPath("/history/{id}/summary")}, and translating a support ticket`,
     limit: "aiSummary",
     keyedOn: "User",
   },
@@ -123,7 +122,7 @@ export const NAMED_LIMIT_ROWS: NamedLimitRow[] = [
     keyedOn: "User, or IP when signed out",
   },
   {
-    action: "GET /api/v3/auth/me with an API key",
+    action: `GET ${apiPath("/auth/me")} with an API key`,
     limit: "authMe",
     keyedOn: "API key",
   },
@@ -166,21 +165,29 @@ export interface BudgetRow {
 
 /** Which calls spend which of the two daily counters. */
 export const BUDGET_ROWS: BudgetRow[] = [
-  { call: "POST /api/v3/scan", scans: "1", requests: "1" },
+  { call: `POST ${apiPath("/scan")}`, scans: "1", requests: "1" },
   {
-    call: "POST /api/v3/scan/crawl",
+    call: `POST ${apiPath("/scan/crawl")}`,
     scans: "1 per page scanned",
     requests: "1",
   },
-  { call: "POST /api/v3/scan/authenticated", scans: "1", requests: "1" },
-  { call: "POST /api/v3/scan/bulk", scans: "1 per URL", requests: "1 per URL" },
   {
-    call: "GET /api/v3/history, GET, PATCH and DELETE /api/v3/history/{id}, GET /api/v3/history/{id}/report",
+    call: `POST ${apiPath("/scan/authenticated")}`,
+    scans: "1",
+    requests: "1",
+  },
+  {
+    call: `POST ${apiPath("/scan/bulk")}`,
+    scans: "1 per URL",
+    requests: "1 per URL",
+  },
+  {
+    call: `GET ${apiPath("/history")}, GET, PATCH and DELETE ${apiPath("/history/{id}")}, GET ${apiPath("/history/{id}/report")}`,
     scans: "0",
     requests: "1",
   },
   {
-    call: "GET and DELETE /api/v3/scan/status/{id}",
+    call: `GET and DELETE ${apiPath("/scan/status/{id}")}`,
     scans: "0",
     requests: "0",
   },
@@ -311,7 +318,7 @@ export function backoffTypeScript(appUrl: string): string {
 
 async function scanWithRetry(url: string, maxRetries = 3) {
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
-    const res = await fetch('${appUrl}/api/v3/scan', {
+    const res = await fetch('${appUrl}${apiPath("/scan")}', {
       method: 'POST',
       headers: {
         Authorization: 'Bearer YOUR_API_KEY',
@@ -349,7 +356,7 @@ MAX_WAIT_SECONDS = 120
 def scan_with_retry(url, max_retries=3):
     for attempt in range(max_retries + 1):
         res = requests.post(
-            '${appUrl}/api/v3/scan',
+            '${appUrl}${apiPath("/scan")}',
             headers={'Authorization': 'Bearer YOUR_API_KEY'},
             json={'url': url},
         )

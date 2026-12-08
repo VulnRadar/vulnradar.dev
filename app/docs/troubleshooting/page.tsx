@@ -441,6 +441,11 @@ export default function TroubleshootingPage() {
               agent: SCANNER_UA,
             },
             {
+              request:
+                "The live probe of AI finding verification, which re-fetches the page the scan graded",
+              agent: SCANNER_UA,
+            },
+            {
               request: "Crawl discovery",
               agent: `${SCANNER_UA_PRODUCT} (Crawler)`,
             },

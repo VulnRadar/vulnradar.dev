@@ -1,5 +1,7 @@
 import Link from "next/link";
-import { APP_NAME, APP_URL } from "@/lib/config/constants";
+import { APP_NAME } from "@/lib/config/constants";
+import { apiPath } from "@/lib/api/api-path";
+import { InternalOnlyNote } from "../internal-only-note";
 import type { TocItem } from "@/components/docs/docs-types";
 import { DocsTocSpy } from "../docs-toc-spy";
 import {
@@ -8,155 +10,8 @@ import {
   DocsSubSection,
   DocsCallout,
   DocsTable,
-  EndpointCard,
   InlineCode,
-  type Endpoint,
 } from "@/components/docs";
-
-const scheduleRow = `{
-  "id": 42,
-  "url": "https://example.com",
-  "frequency": "daily",
-  "active": true,
-  "last_run_at": null,
-  "next_run_at": "2026-08-25T09:07:00.000Z",
-  "created_at": "2026-08-24T14:20:00.000Z",
-  "team_id": null,
-  "preferred_hour_utc": 9,
-  "preferred_day_of_week": 1,
-  "preferred_day_of_month": 1
-}`;
-
-const listEndpoint: Endpoint = {
-  id: "list",
-  method: "GET",
-  path: "/schedules",
-  title: "List your schedules",
-  description:
-    "Returns every schedule you own plus any schedule assigned to a team you belong to, newest first. Session-authenticated only: this route reads the logged-in user from the session cookie and does not accept a Bearer API key.",
-  responseExample: `{
-  "schedules": [
-${scheduleRow
-  .split("\n")
-  .map((l) => "    " + l)
-  .join("\n")}
-  ]
-}`,
-  notes: [
-    "Rows come back as stored under a schedules key: snake_case columns, times in UTC, next_run_at as an ISO-8601 instant.",
-    "You see your own schedules and any on a team you are a member of. There is no way to see another user's personal schedules.",
-  ],
-  errors: [{ code: 401, description: "No session cookie" }],
-};
-
-const createEndpoint: Endpoint = {
-  id: "create",
-  method: "POST",
-  path: "/schedules",
-  title: "Create a schedule",
-  description:
-    "Registers a recurring scan and returns the created row with a 201. The URL is validated the same way a live scan target is; the frequency and time-of-day preferences are stored in UTC and used to compute the first next_run_at.",
-  requestBody: `{
-  "url": "https://example.com",
-  "frequency": "daily",
-  "preferredHourUtc": 9,
-  "preferredDayOfWeek": 1,
-  "preferredDayOfMonth": 1
-}`,
-  responseExample: scheduleRow,
-  notes: [
-    "frequency accepts hourly | 6hourly | daily | weekly | monthly. Anything else, or a missing value, falls back to weekly.",
-    "hourly needs the Elite Supporter plan and 6hourly needs Pro Supporter or above. daily, weekly, and monthly carry no extra frequency gate, but every schedule counts against your per-plan schedule limit.",
-    "preferredHourUtc is a UTC hour (0-23). The web UI holds your local time and converts to UTC once at submit. Omitted or out of range, it clamps to the current UTC hour; the day fields clamp the same way.",
-    "preferredDayOfWeek (0-6, Sunday=0) is read only for weekly; preferredDayOfMonth (1-28) only for monthly. Day of month is capped at 28 so every month has that day.",
-    "The URL must parse, stay under MAX_URL_LENGTH, and pass the same SSRF safe-target check every scan route uses: a public HTTP(S) host, never localhost, a private or link-local range, or a cloud-metadata address.",
-    "Creating a schedule sends the Scheduled Scans notification email if you have it enabled.",
-  ],
-  errors: [
-    {
-      code: 400,
-      description:
-        "URL missing, unparseable, too long, SSRF-blocked, over your plan's schedule limit, or a frequency your plan does not unlock",
-    },
-    { code: 401, description: "No session cookie" },
-    {
-      code: 403,
-      description:
-        "Scheduled scans are disabled on this deployment (FEATURE_SCHEDULED_SCANS is off)",
-    },
-  ],
-};
-
-const patchEndpoint: Endpoint = {
-  id: "patch",
-  method: "PATCH",
-  path: "/schedules",
-  title: "Pause, resume, or reassign a schedule",
-  description:
-    "Toggle a schedule on or off, and/or move it to a different team. Send only what you want to change; the returned row reflects the update.",
-  requestBody: `{
-  "id": 42,
-  "active": false
-}`,
-  responseExample: scheduleRow.replace('"active": true', '"active": false'),
-  notes: [
-    "Send { id, active: false } to pause and { id, active: true } to resume. A paused schedule is skipped by the worker until you resume it.",
-    "teamId assigns or clears the team a schedule is shared with; pass null to unshare. Only the schedule's owner may change the team, and the target must be a team you can assign to.",
-    "active can be toggled by the owner or by a team co-member whose role grants scan management; reassigning teamId is owner-only.",
-    "At least one of active or teamId must be present, or you get a 400.",
-  ],
-  errors: [
-    {
-      code: 400,
-      description:
-        "Nothing to update, bad types, or a teamId you cannot assign",
-    },
-    { code: 401, description: "No session cookie" },
-    {
-      code: 403,
-      description:
-        "You can read this schedule but are not allowed to change it",
-    },
-    {
-      code: 404,
-      description:
-        "Schedule not found, or not visible to you (anti-enumeration)",
-    },
-  ],
-};
-
-const deleteEndpoint: Endpoint = {
-  id: "delete",
-  method: "DELETE",
-  path: "/schedules",
-  title: "Delete a schedule",
-  description:
-    "Permanently removes a schedule. Deleting one you cannot see returns success without touching anything, so the endpoint never confirms an id belongs to someone else.",
-  requestBody: `{
-  "id": 42
-}`,
-  responseExample: `{
-  "success": true
-}`,
-  notes: [
-    "The owner, or a team co-member with scan-management access, can delete.",
-    "A stranger's id returns { success: true } without deleting, the same anti-enumeration behaviour as the rest of the per-resource routes.",
-    "Deleting a schedule sends the Scheduled Scans notification email if you have it enabled.",
-  ],
-  errors: [
-    {
-      code: 400,
-      description:
-        "The body is not a JSON object, or id is missing or not a whole number",
-    },
-    { code: 401, description: "No session cookie" },
-    {
-      code: 403,
-      description:
-        "You can read this schedule but are not allowed to delete it",
-    },
-  ],
-};
 
 const tocItems: TocItem[] = [
   { id: "overview", label: "Overview" },
@@ -203,8 +58,7 @@ export default function ScheduledScansDocsPage() {
             or high finding appears, when a header you fixed comes back, or when
             the target starts failing safety checks, all without opening the
             app. Manage schedules in the app under{" "}
-            <InlineCode>/profile</InlineCode> in the Developer tab, or over the{" "}
-            <InlineCode>{APP_URL}/api/v3/schedules</InlineCode> endpoints below.
+            <InlineCode>/profile</InlineCode> in the Developer tab.
           </p>
         </div>
         <DocsCallout
@@ -520,20 +374,7 @@ export default function ScheduledScansDocsPage() {
       </DocsSection>
 
       <DocsSection id="api" title="The schedules API">
-        <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
-          Four methods on one path, all under{" "}
-          <InlineCode>{APP_URL}/api/v3</InlineCode>. Every one is
-          session-authenticated: a logged-in session cookie, not a Bearer API
-          key. Request bodies use camelCase (
-          <InlineCode>preferredHourUtc</InlineCode>); the rows you get back use
-          the stored snake_case column names.
-        </p>
-        <div className="space-y-6">
-          <EndpointCard {...listEndpoint} />
-          <EndpointCard {...createEndpoint} />
-          <EndpointCard {...patchEndpoint} />
-          <EndpointCard {...deleteEndpoint} />
-        </div>
+        <InternalOnlyNote />
       </DocsSection>
 
       <DocsSection id="worker" title="How runs are triggered">
@@ -591,10 +432,10 @@ export default function ScheduledScansDocsPage() {
         <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
           A schedule repeats one URL over time. A bulk scan is the other axis:
           many URLs, once. Paste a list into the scan form, or{" "}
-          <InlineCode>POST /api/v3/scan/bulk</InlineCode> with an array. Either
-          way you get a scan id per URL back immediately and the batch drains in
-          the background, so you can close the tab and read the results from
-          your history later.
+          <InlineCode>POST {apiPath("/scan/bulk")}</InlineCode> with an array.
+          Either way you get a scan id per URL back immediately and the batch
+          drains in the background, so you can close the tab and read the
+          results from your history later.
         </p>
 
         <DocsSubSection title="How many URLs">

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Card } from "@/components/ui/card";
 
 import { APP_NAME, APP_URL } from "@/lib/config/constants";
+import { apiPath } from "@/lib/api/api-path";
 import {
   CONFIG_DEMO_SCAN_LIMIT,
   CONFIG_DEMO_WINDOW_HOURS,
@@ -327,9 +328,10 @@ export default function RateLimitsPage() {
             A crawl spends one daily scan for each page it scans, with a session
             or with a key, so ten pages is ten. A Bearer crawl also spends one
             request from the key&rsquo;s budget for the call. Discovering URLs
-            first (<InlineCode>/api/v3/scan/crawl/discover</InlineCode>) spends
-            no daily scans and no key requests: it fetches and reads links, it
-            does not scan. It is still held to the scan burst limit above.
+            first (<InlineCode>{apiPath("/scan/crawl/discover")}</InlineCode>)
+            spends no daily scans and no key requests: it fetches and reads
+            links, it does not scan. It is still held to the scan burst limit
+            above.
           </p>
         </DocsCallout>
 
@@ -540,7 +542,7 @@ X-RateLimit-Reset: 2026-12-07T00:00:00.000Z`}
               },
               {
                 title: "Use the demo endpoint for testing",
-                desc: `/api/v3/demo-scan needs no account and is limited per IP to ${CONFIG_DEMO_SCAN_LIMIT} scans per ${CONFIG_DEMO_WINDOW_HOURS} hours.`,
+                desc: `${apiPath("/demo-scan")} needs no account and is limited per IP to ${CONFIG_DEMO_SCAN_LIMIT} scans per ${CONFIG_DEMO_WINDOW_HOURS} hours.`,
               },
             ].map((item, i) => (
               <li key={i} className="flex gap-3">

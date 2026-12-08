@@ -7,8 +7,11 @@ import {
   APP_NAME,
   APP_URL,
   APP_REPO,
+  API_CURRENT_VERSION,
   TOTAL_CHECKS_LABEL,
 } from "@/lib/config/constants";
+import { apiPath } from "@/lib/api/api-path";
+import { PREFIX } from "@/lib/api/route-registry";
 import { ALL_CATEGORIES } from "@/lib/scanner/types";
 import { CRAWL_PAGE_SELECTION_LIMITS } from "@/lib/billing/crawl-page-limits";
 import { PLANS } from "@/lib/billing/catalog";
@@ -55,6 +58,7 @@ const tocItems: TocItem[] = [
   { id: "commits", label: "Commit Conventions" },
   { id: "pull-requests", label: "Pull Request Process" },
   { id: "structure", label: "Project Structure" },
+  { id: "adding-an-api-route", label: "Adding a new API route" },
   { id: "pitfalls", label: "Common Pitfalls" },
   { id: "debugging", label: "Debugging" },
   { id: "contributing", label: "Contributing" },
@@ -162,7 +166,7 @@ const SETTINGS_RUNTIME = Object.values(SETTINGS_REGISTRY).filter(
 
 const sdkChecklist = [
   "Bearer-token authentication via vr_live_ prefix",
-  "Configurable base URL (defaults to APP_URL/api/v3)",
+  `Configurable base URL (defaults to APP_URL${apiPath("")})`,
   "Type-safe response models matching the Vulnerability type",
   "Typed exception classes for each HTTP status",
   "Rate-limit handling with exponential backoff",
@@ -185,7 +189,7 @@ export default function DevelopersPage() {
         stats={[
           { value: TOTAL_CHECKS_LABEL, label: "Detection Checks" },
           { value: "GPL-3.0", label: "License" },
-          { value: "v3", label: "API Version" },
+          { value: API_CURRENT_VERSION, label: "API Version" },
         ]}
       />
 
@@ -196,7 +200,7 @@ export default function DevelopersPage() {
         <ul className="list-disc pl-6 space-y-2 text-sm text-muted-foreground mt-3">
           <li>
             <strong className="text-foreground">SDK authors</strong> integrating
-            with <InlineCode>/api/v3/*</InlineCode> from another language.
+            with <InlineCode>{apiPath("/*")}</InlineCode> from another language.
           </li>
           <li>
             <strong className="text-foreground">Contributors</strong> working on
@@ -237,7 +241,9 @@ export default function DevelopersPage() {
             >
               GET
             </Badge>
-            <InlineCode className="text-sm">/api/v3/finding-types</InlineCode>
+            <InlineCode className="text-sm">
+              {apiPath("/finding-types")}
+            </InlineCode>
             <Badge variant="outline" className="text-xs ml-auto">
               Public
             </Badge>
@@ -249,7 +255,7 @@ export default function DevelopersPage() {
                 Request
               </h3>
               <CodeBlock
-                code={`curl ${APP_URL}/api/v3/finding-types`}
+                code={`curl ${APP_URL}${apiPath("/finding-types")}`}
                 language="bash"
               />
             </div>
@@ -338,7 +344,7 @@ export default function DevelopersPage() {
 
           <div>
             <h4 className="text-sm font-semibold mb-3">2. Base URL</h4>
-            <CodeBlock code={`${APP_URL}/api/v3`} language="text" />
+            <CodeBlock code={`${APP_URL}${apiPath("")}`} language="text" />
           </div>
 
           <div>
@@ -361,8 +367,8 @@ export default function DevelopersPage() {
             <p className="max-w-[68ch] text-sm text-muted-foreground">
               Each non-2xx response includes a JSON body with at minimum an{" "}
               <InlineCode>error</InlineCode> string. Map HTTP status to typed
-              exceptions. The v3 API uses 400, 401, 402, 403, 404, 409, 413,
-              422, 429, 500, 502 and 503; the{" "}
+              exceptions. The API uses 400, 401, 402, 403, 404, 409, 413, 422,
+              429, 500, 502 and 503; the{" "}
               <Link
                 href="/docs/api#error-handling"
                 className="text-primary underline-offset-2 hover:underline"
@@ -926,6 +932,101 @@ npm run lint:fix    # oxlint --fix, then eslint --fix`}
         </p>
       </DocsSection>
 
+      <DocsSection
+        id="adding-an-api-route"
+        title="Adding a new API route"
+        className="ml-0"
+      >
+        <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
+          Every route lives in one of three places, and the first question is
+          who will call it. The{" "}
+          <Link
+            href="/docs/architecture#api"
+            className="text-primary underline-offset-2 hover:underline"
+          >
+            Architecture page
+          </Link>{" "}
+          explains the spaces; this is the part you do.
+        </p>
+        <DocsTable
+          caption="Where a new route goes"
+          columns={[
+            { key: "who", header: "Who calls it", className: "w-1/4" },
+            { key: "folder", header: "Folder", className: "font-mono" },
+            { key: "registry", header: "Registry", className: "w-1/3" },
+          ]}
+          data={[
+            {
+              who: "An integrator, the CLI, the extension or a CI job",
+              folder: `app${PREFIX.V4}/<resource>/route.ts`,
+              registry:
+                "A V4_ROUTES row, and each method's name in OP_NAMES. A promise: it is documented, versioned and kept.",
+            },
+            {
+              who: "Only our own pages",
+              folder: `app${PREFIX.INTERNAL}/<resource>/route.ts`,
+              registry:
+                "Nothing, unless it must work without a session (INTERNAL_ANONYMOUS) or during maintenance (INTERNAL_MAINTENANCE). Not documented as an API, and free to change.",
+            },
+            {
+              who: "Somebody else's configuration holds the URL",
+              folder: `app${PREFIX.V3}/<path>/route.ts, or app/api/<path>/route.ts for an unversioned one`,
+              registry:
+                "A PERMALINKS row and a FROZEN entry. It never moves, so this needs the owner's say before it is written.",
+            },
+          ]}
+        />
+        <ol className="list-decimal pl-6 space-y-3 text-sm text-muted-foreground">
+          <li>
+            <strong className="text-foreground">Copy a neighbour.</strong> Wrap
+            the handler with <InlineCode>withErrorHandling</InlineCode>, read
+            input with <InlineCode>parseBody</InlineCode> and{" "}
+            <InlineCode>Validate</InlineCode>, and pick the rate-limit helper
+            from <InlineCode>lib/rate-limiting/</InlineCode>. A v4 handler is
+            also wrapped in <InlineCode>versioned(op, handler)</InlineCode> from{" "}
+            <InlineCode>lib/api/v4/wrap.ts</InlineCode>.
+          </li>
+          <li>
+            <strong className="text-foreground">
+              Add the registry rows from the table.
+            </strong>{" "}
+            They live in <InlineCode>lib/api/route-registry.ts</InlineCode>, the
+            one file the middleware reads. Nothing else keeps a list of paths.
+          </li>
+          <li>
+            <strong className="text-foreground">Never write the path.</strong>{" "}
+            Call it from the app through the API map in{" "}
+            <InlineCode>lib/config/client-constants.ts</InlineCode>, and from a
+            sample or a doc page through <InlineCode>apiPath()</InlineCode>,{" "}
+            <InlineCode>internalPath()</InlineCode> or{" "}
+            <InlineCode>FROZEN</InlineCode>. A test fails on a path spelled out
+            in a source file.
+          </li>
+          <li>
+            <strong className="text-foreground">
+              Update the counts the tests pin.
+            </strong>{" "}
+            <InlineCode>tests/repo/api-tree.test.ts</InlineCode> counts the
+            files in each space, and a new file with no registry row it expects
+            fails there on purpose.
+          </li>
+          <li>
+            <strong className="text-foreground">
+              Say it in the docs, if it is public.
+            </strong>{" "}
+            A v4 operation gets a card in the API reference and a line in the
+            OpenAPI document. An internal route gets none: it is listed as
+            internal and unsupported, and that is the point.
+          </li>
+          <li>
+            <strong className="text-foreground">Expect two reviewers.</strong>{" "}
+            <InlineCode>.github/CODEOWNERS</InlineCode> asks both owners for any
+            change to the registry, the middleware, or the auth, billing and
+            webhooks route folders.
+          </li>
+        </ol>
+      </DocsSection>
+
       <DocsSection id="pitfalls" title="Common Pitfalls" className="ml-0">
         <ol className="list-decimal pl-6 space-y-3 text-sm text-muted-foreground">
           <li>
@@ -954,12 +1055,15 @@ npm run lint:fix    # oxlint --fix, then eslint --fix`}
           </li>
           <li>
             <strong className="text-foreground">Adding a new API route:</strong>{" "}
-            copy an existing one in{" "}
-            <InlineCode>app/api/v3/.../route.ts</InlineCode>; wrap with{" "}
-            <InlineCode>withErrorHandling</InlineCode>, use{" "}
-            <InlineCode>parseBody</InlineCode> +{" "}
-            <InlineCode>Validate</InlineCode> for input, and pick the right
-            rate-limit helper from <InlineCode>lib/rate-limiting/</InlineCode>.
+            decide first which URL space it belongs in, because that decides the
+            folder and the registry rows. The{" "}
+            <a
+              href="#adding-an-api-route"
+              className="text-primary underline-offset-2 hover:underline"
+            >
+              checklist below
+            </a>{" "}
+            has it.
           </li>
           <li>
             <strong className="text-foreground">Adding a docs page:</strong>{" "}

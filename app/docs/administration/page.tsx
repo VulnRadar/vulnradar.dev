@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { APP_NAME } from "@/lib/config/constants";
+import { FROZEN } from "@/lib/api/frozen-paths";
 import { STAFF_ROLES } from "@/lib/config/client-constants";
 import { ADMIN_NAV_GROUPS, ALL_ADMIN_NAV_ITEMS } from "@/components/admin/nav";
 import { PASSWORD_GATED_ACTIONS } from "@/components/admin/config";
@@ -367,8 +368,8 @@ export default function AdministrationPage() {
             The panel is unreachable then, so no switch can be flipped. Set{" "}
             <InlineCode>MAINTENANCE_MODE=true</InlineCode> in the environment
             and restart. The middleware answers 503 on every path except{" "}
-            <InlineCode>/api/v3/health</InlineCode> (so an orchestrator does not
-            restart the container in a loop for as long as it lasts),{" "}
+            <InlineCode>{FROZEN.HEALTH}</InlineCode> (so an orchestrator does
+            not restart the container in a loop for as long as it lasts),{" "}
             <InlineCode>security.txt</InlineCode>,{" "}
             <InlineCode>robots.txt</InlineCode>, the web manifest,{" "}
             <InlineCode>/login</InlineCode>, <InlineCode>/admin</InlineCode>,
@@ -449,8 +450,7 @@ export default function AdministrationPage() {
           data={[
             {
               step: "Register the app",
-              detail:
-                "With your provider, add this redirect URI: your app URL followed by /api/v3/auth/staff-oidc/callback. It is fixed; releases do not move it. The app URL is resolved the way the Configuration page describes for OAuth redirect URIs, so behind a proxy set NEXT_PUBLIC_APP_URL.",
+              detail: `With your provider, add this redirect URI: your app URL followed by ${FROZEN.STAFF_OIDC_CALLBACK}. It is fixed; releases do not move it. The app URL is resolved the way the Configuration page describes for OAuth redirect URIs, so behind a proxy set NEXT_PUBLIC_APP_URL.`,
             },
             {
               step: "Enter three settings",
