@@ -102,7 +102,7 @@ describe("deleteUserAccountData", () => {
     await deleteUserAccountData(fakeClient, 11);
     const sqls = mockQuery.mock.calls.map(([sql]) => sql as string);
     const label = sqls.indexOf(
-      "UPDATE admin_audit_log SET actor_label = 'Former staff member' WHERE admin_id = $1 AND actor_kind = 'staff'",
+      "UPDATE admin_audit_log SET actor_label = 'Former staff member', ip_address = NULL WHERE admin_id = $1 AND actor_kind = 'staff'",
     );
     const savepoint = sqls.indexOf("SAVEPOINT audit_detach");
     const detach = sqls.indexOf(
@@ -120,7 +120,7 @@ describe("deleteUserAccountData", () => {
     // The account's own user-kind rows go before the detach, as the cascade
     // always took them: only staff rows are kept.
     const ownRows = sqls.indexOf(
-      "DELETE FROM admin_audit_log WHERE admin_id = $1 AND actor_kind = 'user'",
+      "DELETE FROM admin_audit_log WHERE admin_id = $1 AND actor_kind = 'user' AND action <> 'account.self_deleted'",
     );
     expect(ownRows).toBeGreaterThanOrEqual(0);
     expect(ownRows).toBeLessThan(detach);

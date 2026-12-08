@@ -280,13 +280,18 @@ export async function deleteUserAccountData(
   // What the account did as a user (a team invite, an authenticated scan, a
   // key change) is its own data, not a record of staff power, and the cascade
   // always erased it. Under SET NULL it would outlive the account with its IP
-  // address and nobody's name, so it goes here as it went before.
+  // address and nobody's name, so it goes here as it went before. The one
+  // exception is the account.self_deleted row the delete route writes in this
+  // same transaction: it is the record that the deletion happened, and it
+  // carries no address.
   await client.query(
-    "DELETE FROM admin_audit_log WHERE admin_id = $1 AND actor_kind = 'user'",
+    "DELETE FROM admin_audit_log WHERE admin_id = $1 AND actor_kind = 'user' AND action <> 'account.self_deleted'",
     [userId],
   );
+  // The staff rows lose the IP address too: the policy promises no name,
+  // address or id, and the address is the last thing that points at them.
   await client.query(
-    "UPDATE admin_audit_log SET actor_label = 'Former staff member' WHERE admin_id = $1 AND actor_kind = 'staff'",
+    "UPDATE admin_audit_log SET actor_label = 'Former staff member', ip_address = NULL WHERE admin_id = $1 AND actor_kind = 'staff'",
     [userId],
   );
   await client.query("SAVEPOINT audit_detach");

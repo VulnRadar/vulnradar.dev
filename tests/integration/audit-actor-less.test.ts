@@ -195,6 +195,54 @@ describeIntegration("admin_audit_log rows with no acting account", () => {
     expect(await rowsMarked(marker)).toEqual([]);
   });
 
+  it("keeps the account.self_deleted row the delete route writes in the same transaction", async () => {
+    const person = await createUser();
+    const marker = unique("self-deleted");
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+      await client.query(
+        `INSERT INTO admin_audit_log (admin_id, target_user_id, action, actor_kind, details)
+         VALUES ($1, $1, 'account.self_deleted', 'user', $2)`,
+        [person.id, marker],
+      );
+      await deleteUserAccountData(client, person.id);
+      await client.query("COMMIT");
+    } finally {
+      client.release();
+    }
+
+    expect(await rowsMarked(marker)).toEqual([
+      { admin_id: null, actor_label: null },
+    ]);
+    await pool.query("DELETE FROM admin_audit_log WHERE details = $1", [
+      marker,
+    ]);
+  });
+
+  it("clears the IP address on a deleted staff member's rows", async () => {
+    const staff = await createUser({ role: "admin" });
+    const member = await createUser();
+    const marker = unique("former-staff-ip");
+    await pool.query(
+      `INSERT INTO admin_audit_log (admin_id, target_user_id, action, actor_kind, details, ip_address)
+       VALUES ($1, $2, 'disable_user', 'staff', $3, '203.0.113.9')`,
+      [staff.id, member.id, marker],
+    );
+
+    await deleteAccount(staff.id);
+
+    const { rows } = await pool.query<{ ip_address: string | null }>(
+      "SELECT ip_address FROM admin_audit_log WHERE details = $1",
+      [marker],
+    );
+    expect(rows).toEqual([{ ip_address: null }]);
+    await pool.query("DELETE FROM admin_audit_log WHERE details = $1", [
+      marker,
+    ]);
+    await pool.query("DELETE FROM users WHERE id = $1", [member.id]);
+  });
+
   it("keeps the rows through the foreign key alone, for a path that bypasses the deletion code", async () => {
     const staff = await createUser({ role: "admin" });
     const member = await createUser();
