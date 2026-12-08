@@ -320,7 +320,7 @@ export function UpdaterManager() {
         </InlineAlert>
       )}
 
-      <Card className="border-border/50 bg-card/50 overflow-hidden">
+      <Card className="overflow-hidden">
         <AdminPanelHeader
           icon={DownloadCloud}
           tone={behind ? "warn" : "info"}
@@ -502,7 +502,7 @@ export function UpdaterManager() {
       </Card>
 
       {job && (
-        <Card className="border-border/50 bg-card/50 overflow-hidden">
+        <Card className="overflow-hidden">
           <AdminPanelHeader
             icon={Terminal}
             tone={jobStatusMeta(job.status).tone}
@@ -547,9 +547,8 @@ export function UpdaterManager() {
               >
                 <p className="mt-1 text-foreground/90">
                   cosign was not available and VULNRADAR_UPDATER_ALLOW_UNSIGNED
-                  is set, so only the checksum was compared, and that checksum
-                  came from the same unverified release. Nothing proves this
-                  release came from the project&apos;s release workflow.
+                  is set, so only a checksum from the same release was compared.
+                  Nothing proves it came from the project.
                 </p>
               </InlineAlert>
             )}
@@ -578,11 +577,9 @@ export function UpdaterManager() {
                   title="Do not restart the server: this install is half-updated"
                 >
                   <p className="mt-1 text-foreground/90">
-                    Files were already copied onto this app&apos;s directory
-                    before this step failed, so the on-disk source is now a mix
-                    of old and new. Run &quot;Update now&quot; again first
-                    (copying is safe to repeat) so the install actually
-                    finishes, rather than restarting into a half-updated build.
+                    Files were copied before this step failed, so the source on
+                    disk is part old, part new. Run &quot;Update now&quot; again
+                    (copying is safe to repeat) before any restart.
                   </p>
                 </InlineAlert>
               )}

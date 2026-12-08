@@ -79,7 +79,7 @@ export function PromotedRulesPanel({
   return (
     <>
       {/* Promoted rules */}
-      <div className="overflow-hidden rounded-xl border border-border/50 bg-card/50">
+      <div className="overflow-hidden rounded-xl border border-border bg-card">
         <AdminPanelHeader
           icon={ListChecks}
           title="Promoted rules"

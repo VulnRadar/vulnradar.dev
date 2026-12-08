@@ -284,11 +284,11 @@ export function TeamsList({
 
       <div className="space-y-4">
         {/* Teams table */}
-        <Card className="border-border/50 bg-card/50 overflow-hidden">
+        <Card className="overflow-hidden">
           <AdminPanelHeader
             icon={UsersRound}
             title="Team Directory"
-            subtitle="View and manage all platform teams"
+            subtitle="Owner, member count and creation date for each team"
             status={
               <Badge
                 variant="secondary"

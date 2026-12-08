@@ -785,7 +785,7 @@ export function EngineFeedbackManager() {
       </div>
 
       {/* Check accuracy */}
-      <div className="overflow-hidden rounded-xl border border-border/50 bg-card/50">
+      <div className="overflow-hidden rounded-xl border border-border bg-card">
         <AdminPanelHeader
           icon={Gauge}
           tone={attentionCheckCount > 0 ? "crit" : "info"}
@@ -1205,7 +1205,7 @@ export function EngineFeedbackManager() {
       </div>
 
       {/* Auto-tag dismissal rates */}
-      <div className="overflow-hidden rounded-xl border border-border/50 bg-card/50">
+      <div className="overflow-hidden rounded-xl border border-border bg-card">
         <AdminPanelHeader
           icon={Sparkles}
           tone={flaggedTagCount > 0 ? "crit" : "info"}
@@ -1360,7 +1360,7 @@ export function EngineFeedbackManager() {
       </div>
 
       {/* AI tag candidates */}
-      <div className="overflow-hidden rounded-xl border border-border/50 bg-card/50">
+      <div className="overflow-hidden rounded-xl border border-border bg-card">
         <AdminPanelHeader
           icon={ArrowUpCircle}
           title="AI Tag Candidates"
@@ -1486,7 +1486,7 @@ export function EngineFeedbackManager() {
                     </p>
                     <p className="mt-1 text-xs tabular-nums text-muted-foreground">
                       {c.scanCount} {c.scanCount === 1 ? "scan" : "scans"}
-                      {" · "}
+                      {", "}
                       {c.userCount} {c.userCount === 1 ? "user" : "users"}
                     </p>
                     <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1">

@@ -681,10 +681,7 @@ export function UserDetailPanel({
   return (
     <div className="flex flex-col gap-6">
       {/* Back + header card */}
-      <Card
-        id="profile-overview"
-        className="border-border/50 bg-card/50 overflow-hidden"
-      >
+      <Card id="profile-overview" className="overflow-hidden">
         <CardContent className="p-5">
           {/* Stacks below sm. This was one row at every width, and the
               action column is shrink-0, so on a phone the identity block was
@@ -962,9 +959,7 @@ export function UserDetailPanel({
                       <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-foreground/10 border border-foreground/25">
                         <FaGithub className="h-3 w-3" aria-hidden="true" />
                         {u.github_name ?? u.github_email ?? "GitHub sign-in"}
-                        <span className="opacity-70">
-                          &middot; id {u.github_id}
-                        </span>
+                        <span className="opacity-70">id {u.github_id}</span>
                       </div>
                     )
                   ) : (
@@ -977,7 +972,7 @@ export function UserDetailPanel({
                     <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-foreground/10 border border-foreground/25">
                       <FaGithub className="h-3 w-3" aria-hidden="true" />
                       {detail.githubRepoConnection.github_username}
-                      <span className="opacity-70">&middot; repo access</span>
+                      <span className="opacity-70">repo access</span>
                     </div>
                   ) : (
                     <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-muted/50 border border-border/50 text-muted-foreground">
@@ -990,7 +985,7 @@ export function UserDetailPanel({
                       <FaDiscord className="h-3 w-3" aria-hidden="true" />
                       {detail.discordConnection.discord_username}
                       {detail.discordConnection.guild_joined && (
-                        <span className="opacity-70">&middot; in server</span>
+                        <span className="opacity-70">in server</span>
                       )}
                     </div>
                   ) : u.discord_id ? (
@@ -1027,7 +1022,7 @@ export function UserDetailPanel({
 
       {/* Account Management - admin/mod can edit */}
       {!detailLoading && perms.canBanUsers && (
-        <Card id="account-management" className="border-border/50 bg-card/50">
+        <Card id="account-management">
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
@@ -1143,7 +1138,7 @@ export function UserDetailPanel({
         >
           {/* Staff Role */}
           {perms.canManageStaff && (
-            <Card className="border-border/50 bg-card/50">
+            <Card>
               <CardHeader className="pb-3">
                 <div className="flex items-center gap-2">
                   <Shield className="h-4 w-4 text-primary" aria-hidden="true" />
@@ -1176,7 +1171,7 @@ export function UserDetailPanel({
 
           {/* Badges */}
           {perms.canManageBadges && (
-            <Card className="border-border/50 bg-card/50">
+            <Card>
               <CardHeader className="pb-3">
                 <div className="flex items-center gap-2">
                   <Award className="h-4 w-4 text-primary" aria-hidden="true" />
@@ -1647,7 +1642,7 @@ export function UserDetailPanel({
 
       {/* Admin Notes */}
       {!detailLoading && (
-        <Card id="admin-notes" className="border-border/50 bg-card/50">
+        <Card id="admin-notes">
           <CardHeader className="pb-3">
             <div className="flex items-center gap-2">
               <StickyNote className="h-4 w-4 text-primary" aria-hidden="true" />
@@ -1784,7 +1779,7 @@ export function UserDetailPanel({
 
       {/* Support actions */}
       {!detailLoading && (
-        <Card id="support-actions" className="border-border/50 bg-card/50">
+        <Card id="support-actions">
           <CardHeader className="pb-3">
             <div className="flex items-center gap-2">
               <UserCog className="h-4 w-4 text-primary" aria-hidden="true" />
@@ -2012,11 +2007,9 @@ export function UserDetailPanel({
                         Password reset is unavailable for this user
                       </p>
                       <p className="text-xs text-muted-foreground leading-relaxed mt-1">
-                        This user has two-factor authentication enabled, so an
-                        admin can&apos;t reset their password. For account
-                        recovery, they need to use their own backup codes or
-                        their own account recovery flow. Admins can&apos;t
-                        remove a user&apos;s 2FA either, for the same reason.
+                        Two-factor is on, so an admin can&apos;t reset the
+                        password or remove 2FA. The user recovers with their own
+                        backup codes.
                       </p>
                     </div>
                   </div>
@@ -2488,7 +2481,7 @@ export function UserDetailPanel({
                         acting={acting}
                         icon={CrownIcon}
                         label="Edit Gift Subscription"
-                        description={`${getPlanById(u.gifted_plan)?.name || u.gifted_plan} · expires ${formatDate(u.gift_end_date)}`}
+                        description={`${getPlanById(u.gifted_plan)?.name || u.gifted_plan}, expires ${formatDate(u.gift_end_date)}`}
                         color="text-primary"
                         bg="bg-primary/10"
                         loading={
@@ -2752,7 +2745,7 @@ export function UserDetailPanel({
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           {/* Recent Scans */}
           {hasStaffPermission(callerRole, STAFF_PERMISSIONS.VIEW_ALL_SCANS) && (
-            <Card className="border-border/50 bg-card/50">
+            <Card>
               <CardHeader className="pb-3">
                 <div className="flex items-center gap-2">
                   <Activity
@@ -2819,7 +2812,6 @@ export function UserDetailPanel({
                                   findings
                                 </span>
                               )}
-                              <span aria-hidden="true">&middot;</span>
                               <span>{scan.source}</span>
                             </div>
                           </div>
@@ -2846,7 +2838,7 @@ export function UserDetailPanel({
             callerRole,
             STAFF_PERMISSIONS.VIEW_USER_API_KEYS,
           ) && (
-            <Card className="border-border/50 bg-card/50">
+            <Card>
               <CardHeader className="pb-3">
                 <div className="flex items-center gap-2">
                   <Key className="h-4 w-4 text-primary" aria-hidden="true" />
@@ -2938,7 +2930,7 @@ export function UserDetailPanel({
           )}
 
           {/* Webhooks */}
-          <Card className="border-border/50 bg-card/50">
+          <Card>
             <CardHeader className="pb-3">
               <div className="flex items-center gap-2">
                 <Webhook className="h-4 w-4 text-primary" aria-hidden="true" />
@@ -2995,7 +2987,7 @@ export function UserDetailPanel({
             callerRole,
             STAFF_PERMISSIONS.VIEW_USER_SESSIONS,
           ) && (
-            <Card className="border-border/50 bg-card/50">
+            <Card>
               <CardHeader className="pb-3">
                 <div className="flex items-center gap-2">
                   <Globe className="h-4 w-4 text-primary" aria-hidden="true" />
@@ -3027,8 +3019,8 @@ export function UserDetailPanel({
                           <p className="text-[11px] text-muted-foreground truncate">
                             <span className="font-mono">
                               {session.ip_address || "Unknown IP"}
-                            </span>{" "}
-                            &middot;{" "}
+                            </span>
+                            {", "}
                             {session.user_agent
                               ? session.user_agent.length > 40
                                 ? `${session.user_agent.slice(0, 40)}…`

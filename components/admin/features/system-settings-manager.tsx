@@ -668,10 +668,7 @@ export function SystemSettingsManager() {
         </InlineAlert>
       )}
 
-      <Card
-        id="settings-panel"
-        className="overflow-hidden border-border/50 bg-card/50"
-      >
+      <Card id="settings-panel" className="overflow-hidden">
         <AdminPanelHeader
           icon={Settings}
           title="System Settings"
@@ -895,15 +892,12 @@ export function SystemSettingsManager() {
         </CardContent>
       </Card>
 
-      <Card
-        id="settings-cleanup"
-        className="overflow-hidden border-border/50 bg-card/50"
-      >
+      <Card id="settings-cleanup" className="overflow-hidden">
         <AdminPanelHeader
           icon={Trash2}
           tone="crit"
           title="Database Cleanup"
-          subtitle="Removes expired tokens, old sessions, and stale data. Runs automatically every 5 minutes."
+          subtitle="Removes expired tokens, old sessions, and stale data. Also runs on a schedule."
           hint={
             <InfoHint label="About database cleanup" size="lg">
               Cleans up expired reset tokens, email codes, sessions, revoked API

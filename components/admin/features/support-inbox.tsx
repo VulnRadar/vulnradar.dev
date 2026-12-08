@@ -760,7 +760,7 @@ function TicketInbox() {
                         </span>
                       </span>
                       <span className="truncate text-xs text-muted-foreground">
-                        {t.owner_name ? `${t.owner_name} · ` : ""}
+                        {t.owner_name ? `${t.owner_name}, ` : ""}
                         {t.owner_email}
                       </span>
                       {/* The list query already selects the newest message body.
@@ -774,10 +774,10 @@ function TicketInbox() {
                       <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
                         {!filterPinsStatus && <StatusBadge status={t.status} />}
                         <span className="text-[11px] text-muted-foreground">
-                          {TICKET_CATEGORY_LABELS[t.category]} &middot;{" "}
+                          {TICKET_CATEGORY_LABELS[t.category]},{" "}
                           {t.message_count}{" "}
                           {t.message_count === 1 ? "message" : "messages"}
-                          {holder ? ` · ${holder}` : ""}
+                          {holder ? `, ${holder}` : ""}
                         </span>
                       </span>
                     </button>
@@ -878,10 +878,11 @@ function TicketInbox() {
                         </AdminLink>
                       ) : (
                         thread.ticket.ownerEmail
-                      )}{" "}
-                      &middot; {TICKET_CATEGORY_LABELS[thread.ticket.category]}
+                      )}
+                      {", "}
+                      {TICKET_CATEGORY_LABELS[thread.ticket.category]}
                       {thread.ticket.createdAt
-                        ? ` · opened ${formatRelativeTime(thread.ticket.createdAt)}`
+                        ? `, opened ${formatRelativeTime(thread.ticket.createdAt)}`
                         : ""}
                     </p>
                     <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
@@ -986,8 +987,9 @@ function TicketInbox() {
                     <span className="px-1 text-[11px] text-muted-foreground">
                       {m.isStaff
                         ? (m.authorName ?? "Staff")
-                        : (m.authorName ?? "User")}{" "}
-                      &middot; {formatRelativeTime(m.createdAt)}
+                        : (m.authorName ?? "User")}
+                      {", "}
+                      {formatRelativeTime(m.createdAt)}
                     </span>
                     {/* Tinted rather than a solid primary block: a saturated
                         fill behind a five-paragraph reply is hard to read, and

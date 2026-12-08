@@ -342,10 +342,7 @@ export function IPRulesManager() {
           field: "rule_type",
           label: "Action",
           oldValue: "",
-          newValue:
-            ruleType === "whitelist"
-              ? "Allow (Whitelist)"
-              : "Block (Blacklist)",
+          newValue: ruleType === "whitelist" ? "Allow list" : "Block list",
         },
         ...(description
           ? [
@@ -406,7 +403,7 @@ export function IPRulesManager() {
           onClose={() => setSelectedRule(null)}
           size="md"
           title="Rule Details"
-          description={`${selectedRule.rule_type === "whitelist" ? "Whitelist" : "Blacklist"} ${selectedRule.value_type === "ip" ? "IP" : "URL"}`}
+          description={`${selectedRule.rule_type === "whitelist" ? "Allow list" : "Block list"} ${selectedRule.value_type === "ip" ? "IP" : "URL"}`}
           icon={
             selectedRule.value_type === "url" ? (
               <Globe
@@ -457,8 +454,8 @@ export function IPRulesManager() {
                 )}
               >
                 {selectedRule.rule_type === "whitelist"
-                  ? "Allow (Whitelist)"
-                  : "Block (Blacklist)"}
+                  ? "Allow list"
+                  : "Block list"}
               </Badge>
             </div>
 
@@ -624,7 +621,7 @@ export function IPRulesManager() {
                 active: typeFilter === "all",
               },
               {
-                label: "Blocked (Blacklist)",
+                label: "Block list",
                 value: blacklistCount,
                 icon: Ban,
                 tone: "destructive",
@@ -632,7 +629,7 @@ export function IPRulesManager() {
                 active: typeFilter === "blacklist",
               },
               {
-                label: "Allowed (Whitelist)",
+                label: "Allow list",
                 value: whitelistCount,
                 icon: ShieldCheck,
                 tone: "success",
@@ -650,11 +647,11 @@ export function IPRulesManager() {
         )}
 
         {/* Add Rule Card */}
-        <Card className="border-border/50 bg-card/50">
+        <Card>
           <AdminPanelHeader
             icon={Plus}
             title="Add Access Rule"
-            subtitle="Create whitelist or blacklist rules for IP addresses or URLs"
+            subtitle="Give a rule an expiry date, or pause it later"
           />
           <CardContent className="pt-6">
             <form onSubmit={handleFormSubmit} className="space-y-4">
@@ -730,8 +727,8 @@ export function IPRulesManager() {
                     }
                     className="w-full rounded-md border border-border/40 bg-background/50 px-3 py-2 text-sm text-foreground focus:outline-hidden focus:ring-2 focus:ring-primary/20"
                   >
-                    <option value="whitelist">Whitelist (Allow)</option>
-                    <option value="blacklist">Blacklist (Block)</option>
+                    <option value="whitelist">Allow list</option>
+                    <option value="blacklist">Block list</option>
                   </select>
                 </div>
               </div>
@@ -809,11 +806,11 @@ export function IPRulesManager() {
         </Card>
 
         {/* Rules List */}
-        <Card className="border-border/50 bg-card/50 overflow-hidden">
+        <Card className="overflow-hidden">
           <AdminPanelHeader
             icon={Globe}
             title="Access Rules"
-            subtitle="Manage whitelist and blacklist rules for IPs and URLs"
+            subtitle="Hit counts show which rules are doing any work"
             status={
               // Hidden on a failed load: "0 active" next to the title would
               // be the same false all-clear the empty state below is careful
@@ -1181,12 +1178,6 @@ export function IPRulesManager() {
                           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
                             <span className="tabular-nums">
                               {pluralize(rule.hit_count, "hit")}
-                            </span>
-                            <span
-                              className="text-muted-foreground/40"
-                              aria-hidden="true"
-                            >
-                              &middot;
                             </span>
                             <span className="tabular-nums">
                               {formatMonthDay(rule.created_at)}

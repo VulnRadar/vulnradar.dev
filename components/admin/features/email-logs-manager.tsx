@@ -417,7 +417,7 @@ export function EmailLogsManager() {
 
   return (
     <div className="space-y-6">
-      <Card className="border-border/50 bg-card/50 overflow-hidden">
+      <Card className="overflow-hidden">
         <AdminPanelHeader
           icon={Mail}
           title="Email Logs"
@@ -505,12 +505,15 @@ export function EmailLogsManager() {
               retrying. Retrying belongs to whatever produced the message, so
               point at it instead. */}
           {status === "failed" && (
-            <p className="mt-2 text-xs text-muted-foreground">
-              These cannot be resent from here: the stored copy has its links
-              and codes redacted, so it would arrive broken. Resend a broadcast
-              from the Broadcasts panel, which retries only the addresses that
-              failed. Everything else is resent by the action that sent it, for
-              example asking for a new verification email.
+            <p className="mt-2 flex items-center gap-1 text-xs text-muted-foreground">
+              Failed messages cannot be resent from here.
+              <InfoHint label="Why failed messages cannot be resent" size="lg">
+                The stored copy has its links and codes redacted, so it would
+                arrive broken. Resend a broadcast from the Broadcasts panel,
+                which retries only the addresses that failed. Everything else is
+                resent by the action that sent it, for example asking for a new
+                verification email.
+              </InfoHint>
             </p>
           )}
         </AdminPanelHeader>
@@ -618,12 +621,6 @@ export function EmailLogsManager() {
                             hidden, which left the log with no times at all on
                             a phone. The relative age fills that gap and costs
                             no horizontal room. */}
-                        <span
-                          aria-hidden="true"
-                          className="text-muted-foreground/40 sm:hidden"
-                        >
-                          ·
-                        </span>
                         <time
                           dateTime={log.created_at}
                           title={formatTimestamp(log.created_at)}
@@ -908,12 +905,17 @@ export function EmailLogsManager() {
                     </>
                   ) : (
                     <div className="rounded-lg border border-border/50 bg-muted/20 p-4 space-y-3">
-                      <p className="text-xs text-muted-foreground">
-                        No rendered copy of this message was kept, so there is
-                        nothing to show the way its recipient saw it. What
-                        follows is the plain-text part, redacted and cut to its
-                        first 500 characters. Messages sent from this version
-                        onwards keep the rendered copy as well.
+                      <p className="flex items-center gap-1 text-xs text-muted-foreground">
+                        No rendered copy of this message was kept.
+                        <InfoHint
+                          label="About the plain-text preview"
+                          size="lg"
+                        >
+                          There is nothing to show the way its recipient saw it.
+                          What follows is the plain-text part, redacted and cut
+                          to its first 500 characters. Messages sent from this
+                          version onwards keep the rendered copy as well.
+                        </InfoHint>
                       </p>
                       <pre className="font-mono text-xs text-foreground whitespace-pre-wrap wrap-break-word">
                         {viewLog.redacted_preview ||

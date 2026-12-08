@@ -249,7 +249,7 @@ export function BackupManager() {
 
   return (
     <div className="space-y-6">
-      <Card className="border-border/50 bg-card/50 overflow-hidden">
+      <Card className="overflow-hidden">
         <AdminPanelHeader
           icon={DatabaseBackup}
           tone={panelTone}
@@ -381,7 +381,7 @@ export function BackupManager() {
         </CardContent>
       </Card>
 
-      <Card className="border-border/50 bg-card/50 overflow-hidden">
+      <Card className="overflow-hidden">
         <AdminPanelHeader
           icon={HardDrive}
           tone="neutral"

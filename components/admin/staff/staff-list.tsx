@@ -1076,11 +1076,11 @@ export function StaffList({
         )}
 
         {/* Staff table */}
-        <Card className="border-border/50 bg-card/50 overflow-hidden">
+        <Card className="overflow-hidden">
           <AdminPanelHeader
             icon={Shield}
             title="Staff Directory"
-            subtitle="All staff members and their current activity"
+            subtitle="Who is online, how much each has done, and when they joined"
             status={
               <>
                 <Badge
@@ -1353,15 +1353,12 @@ export function StaffList({
                                       today
                                     </span>
                                     {admin.recent_actions ? (
-                                      <>
-                                        <span aria-hidden="true">·</span>
-                                        <span>
-                                          <span className="font-medium tabular-nums text-foreground">
-                                            {admin.recent_actions}
-                                          </span>{" "}
-                                          recent
-                                        </span>
-                                      </>
+                                      <span>
+                                        <span className="font-medium tabular-nums text-foreground">
+                                          {admin.recent_actions}
+                                        </span>{" "}
+                                        recent
+                                      </span>
                                     ) : null}
                                   </span>
                                 </div>

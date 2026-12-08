@@ -610,11 +610,11 @@ export function BlockedDataManager() {
         )}
 
         {/* Free-form lookup: any host or URL, no blacklist rule required */}
-        <Card className="border-border/50 bg-card/50 overflow-hidden">
+        <Card className="overflow-hidden">
           <AdminPanelHeader
             icon={Search}
             title="Look Up Any Host or URL"
-            subtitle="For something that ended up public and shouldn't have. No blacklist rule needed first."
+            subtitle="For something that ended up public and shouldn't have. No block list rule needed first."
           >
             <div className="flex gap-2">
               <div className="relative flex-1">
@@ -741,7 +741,7 @@ export function BlockedDataManager() {
         </Card>
 
         {/* Blocked Rules List */}
-        <Card className="border-border/50 bg-card/50 overflow-hidden">
+        <Card className="overflow-hidden">
           {/* Default (blue) tile, not the destructive one this header used to
               carry: the header tone reports whether the panel's subject is in
               trouble, and a list of blocks that exist is the normal state. A
@@ -813,7 +813,7 @@ export function BlockedDataManager() {
                 description={
                   searchQuery
                     ? `No results for "${searchQuery}".`
-                    : "Add blacklist rules in Access Rules to see them here."
+                    : "Add block list rules in Access Rules to see them here."
                 }
               />
             ) : (

@@ -255,7 +255,7 @@ export function UsersTab({
         </div>
       )}
 
-      <Card className="border-border/50 bg-card/50 overflow-hidden">
+      <Card className="overflow-hidden">
         <AdminPanelHeader
           icon={Users}
           title="User Directory"
@@ -709,15 +709,11 @@ export function UsersTab({
                     <span className="font-mono tabular-nums">
                       {pluralize(u.scan_count, "scan")}
                     </span>
-                    <span aria-hidden="true">&middot;</span>
                     <span className="font-mono tabular-nums">
                       {formatMonthDay(u.created_at)}
                     </span>
                     {u.totp_enabled && (
-                      <>
-                        <span aria-hidden="true">&middot;</span>
-                        <span className="text-[hsl(var(--success))]">2FA</span>
-                      </>
+                      <span className="text-[hsl(var(--success))]">2FA</span>
                     )}
                     {(() => {
                       const effectivePlan = u.gifted_plan || u.plan;

@@ -303,7 +303,7 @@ export function QueueStatusManager() {
 
   return (
     <div className="space-y-6">
-      <Card className="border-border/50 bg-card/50 overflow-hidden">
+      <Card className="overflow-hidden">
         <AdminPanelHeader
           icon={ListOrdered}
           tone={backedUp ? "crit" : "info"}
@@ -552,14 +552,15 @@ export function QueueStatusManager() {
                                       ? ` in ${scan.currentCategory}`
                                       : ""}
                                     {scan.startedAt
-                                      ? ` · started ${formatRelativeTime(new Date(scan.startedAt))}`
-                                      : ""}{" "}
-                                    &middot;{" "}
+                                      ? `, started ${formatRelativeTime(new Date(scan.startedAt))}`
+                                      : ""}
+                                    {", "}
                                     <UserRef
                                       userId={scan.userId}
                                       linked={canOpenUsers}
-                                    />{" "}
-                                    &middot; {scan.source}
+                                    />
+                                    {", "}
+                                    {scan.source}
                                   </span>
                                 </div>
                                 {canIntervene && (
@@ -652,8 +653,8 @@ export function QueueStatusManager() {
                         : `No scanner failures in the last ${data.recentWindowHours}h`}
                       {otherEnded > 0 && (
                         <span className="font-normal text-muted-foreground">
-                          {" "}
-                          &middot; {otherEnded} more ended without a result
+                          {", "}
+                          {otherEnded} more ended without a result
                         </span>
                       )}
                     </span>
@@ -761,12 +762,13 @@ export function QueueStatusManager() {
                                               <UserRef
                                                 userId={scan.userId}
                                                 linked={canOpenUsers}
-                                              />{" "}
-                                              &middot; {scan.source}
+                                              />
+                                              {", "}
+                                              {scan.source}
                                               {scan.failedAt
-                                                ? ` · ${formatRelativeTime(new Date(scan.failedAt))}`
+                                                ? `, ${formatRelativeTime(new Date(scan.failedAt))}`
                                                 : ""}
-                                              {ran ? ` · ${ran}` : ""}
+                                              {ran ? `, ${ran}` : ""}
                                             </span>
                                           </li>
                                         );

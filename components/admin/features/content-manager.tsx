@@ -292,7 +292,7 @@ export function ContentManager() {
         {/* A hand-rolled rounded-xl pane rather than a <Card>: its CardHeader
             also inherited ui/card.tsx's p-6, so this panel's header padding
             was wider than every sibling's. */}
-        <div className="overflow-hidden rounded-xl border border-border/50 bg-card/50">
+        <div className="overflow-hidden rounded-xl border border-border bg-card">
           <AdminPanelHeader
             icon={tab === "hosts" ? Globe : Share2}
             title={tab === "hosts" ? "Public Host Directory" : "Public Shares"}
@@ -716,7 +716,7 @@ export function ContentManager() {
                         <p className="mt-1 text-[11px] tabular-nums text-muted-foreground">
                           {row.findings_count}{" "}
                           {row.findings_count === 1 ? "finding" : "findings"}
-                          {" · "}
+                          {", "}
                           scanned {formatTimestamp(row.scanned_at)}
                         </p>
                         <div className="mt-2 flex justify-end gap-1.5">

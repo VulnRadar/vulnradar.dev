@@ -152,7 +152,7 @@ export function ContactSubmissionsView() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <h2 className="text-lg font-semibold tracking-tight text-foreground">
+            <h2 className="text-base font-semibold tracking-tight text-foreground">
               Contact form
             </h2>
             <InfoHint label="About contact submissions">
@@ -280,7 +280,7 @@ export function ContactSubmissionsView() {
                         {row.subject || "(no subject)"}
                       </span>
                       <span className="flex shrink-0 items-center gap-1.5 font-mono text-[11px] tabular-nums text-muted-foreground">
-                        #{row.id} &middot; {formatRelativeTime(row.created_at)}
+                        #{row.id}, {formatRelativeTime(row.created_at)}
                         <ChevronDown
                           className={cn(
                             "h-3.5 w-3.5 transition-transform duration-200",
@@ -291,7 +291,7 @@ export function ContactSubmissionsView() {
                       </span>
                     </span>
                     <span className="truncate text-xs text-muted-foreground">
-                      {row.name} &middot; {row.email}
+                      {row.name}, {row.email}
                     </span>
                     {!open && (
                       <span className="line-clamp-2 text-xs leading-relaxed text-muted-foreground/80">

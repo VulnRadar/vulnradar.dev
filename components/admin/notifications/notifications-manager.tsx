@@ -530,7 +530,7 @@ export function NotificationsManager() {
       {/* Notifications list. A hand-rolled rounded-xl pane rather than a
           <Card>: the StatBar directly above is rounded-xl and the two are the
           same width, so a rounded-lg card under it visibly disagreed. */}
-      <div className="overflow-hidden rounded-xl border border-border/50 bg-card/50">
+      <div className="overflow-hidden rounded-xl border border-border bg-card">
         <AdminPanelHeader
           icon={Bell}
           tone={stats.expiring > 0 ? "warn" : "info"}

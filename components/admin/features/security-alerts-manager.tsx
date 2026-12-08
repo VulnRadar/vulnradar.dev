@@ -404,12 +404,12 @@ export function SecurityAlertsManager() {
       />
 
       {/* Alerts List Card */}
-      <Card className="border-border/50 bg-card/50 overflow-hidden">
+      <Card className="overflow-hidden">
         <AdminPanelHeader
           icon={ShieldAlert}
           tone={headerTone}
           title="Security Alerts"
-          subtitle="Monitor and respond to suspicious activity"
+          subtitle="Unresolved alerts, worst severity first"
           status={<StatusPill tone={headerTone}>{headerStatus}</StatusPill>}
           actions={
             <>

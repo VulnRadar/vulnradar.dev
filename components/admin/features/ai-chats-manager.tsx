@@ -250,7 +250,7 @@ export function AIChatsManager() {
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-lg font-semibold tracking-tight text-foreground">
+        <h2 className="text-base font-semibold tracking-tight text-foreground">
           AI Conversations
         </h2>
         <p className="text-sm text-muted-foreground mt-0.5">
@@ -331,7 +331,7 @@ export function AIChatsManager() {
 
       {loadError && <InlineAlert tone="error">{loadError}</InlineAlert>}
 
-      <div className="overflow-hidden rounded-xl border border-border/50 bg-card/50">
+      <div className="overflow-hidden rounded-xl border border-border bg-card">
         <AdminPanelHeader
           icon={MessageCircle}
           title="Conversations"
@@ -583,14 +583,13 @@ export function AIChatsManager() {
                           ? conv.userName || conv.userEmail
                           : "Guest"}
                       </p>
-                      {/* Was a literal ASCII pipe painted with a border token
-                          used as a text colour. Every sibling list in the
-                          panel separates with a middot. */}
-                      <div className="flex items-center gap-1.5 mt-0.5 text-[11px] text-muted-foreground">
+                      {/* The gap does the separating: a literal pipe painted
+                          with a border token was unreadable, and a middle dot
+                          is off the copy rules. */}
+                      <div className="flex items-center gap-2 mt-0.5 text-[11px] text-muted-foreground">
                         <span className="tabular-nums">
                           {pluralize(conv.messageCount, "message")}
                         </span>
-                        <span aria-hidden="true">&middot;</span>
                         <span className="tabular-nums">
                           {formatRelativeTime(new Date(conv.lastMessageAt))}
                         </span>

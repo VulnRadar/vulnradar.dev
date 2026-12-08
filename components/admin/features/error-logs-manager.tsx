@@ -233,7 +233,7 @@ export function ErrorLogsManager() {
 
   return (
     <div className="space-y-6">
-      <Card className="border-border/50 bg-card/50 overflow-hidden">
+      <Card className="overflow-hidden">
         <AdminPanelHeader
           icon={Bug}
           // Amber rather than the permanent red tile this panel used to
@@ -406,12 +406,6 @@ export function ErrorLogsManager() {
                         >
                           {formatRelativeTime(log.created_at)}
                         </time>
-                        <span
-                          aria-hidden="true"
-                          className="text-muted-foreground/40"
-                        >
-                          ·
-                        </span>
                         <span className="tabular-nums text-muted-foreground">
                           {formatTimestamp(log.created_at)}
                         </span>
