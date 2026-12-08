@@ -10,6 +10,7 @@ import { getRevenueReadModel } from "@/lib/admin/revenue/read-model";
 import { reconcileWithStripe } from "@/lib/admin/revenue/reconcile";
 import type { RevenueOverview } from "@/lib/admin/revenue/types";
 import { logError } from "@/lib/logging/log";
+import { pluralize } from "@/lib/ui/plural";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -108,7 +109,7 @@ export async function POST(request: NextRequest) {
   });
   if (!limit.allowed) {
     return ApiResponse.tooManyRequests(
-      `Stripe can be compared ${RECONCILE_PER_HOUR} times an hour. Try again in ${Math.ceil(limit.retryAfterSeconds / 60)} minute(s).`,
+      `Stripe can be compared ${RECONCILE_PER_HOUR} times an hour. Try again in ${pluralize(Math.ceil(limit.retryAfterSeconds / 60), "minute")}.`,
       limit.retryAfterSeconds,
     );
   }

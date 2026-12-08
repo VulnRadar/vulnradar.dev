@@ -179,9 +179,6 @@ export async function listStripeSubscriptions(
       {
         status: "all",
         limit: RECONCILE_PAGE_SIZE,
-        // The product carries the plan id, and expanding it here saves one
-        // products.retrieve per subscription in resolvePlanFromStripeSubscription.
-        expand: ["data.items.data.price.product"],
         ...(startingAfter ? { starting_after: startingAfter } : {}),
       },
       { timeout: RECONCILE_TIMEOUT_MS },
@@ -229,8 +226,32 @@ export async function reconcileWithStripe(
   stripeMode: StripeMode,
 ): Promise<ReconcileResult> {
   const { subscriptions, truncated } = await listStripeSubscriptions(stripe);
+  // Stripe refuses an expand deeper than four levels, so the list cannot
+  // carry data.items.data.price.product. Each product is read once here, with
+  // the same timeout, instead of once per subscription inside
+  // resolvePlanFromStripeSubscription.
+  const products = new Map<string, Promise<Stripe.Product | null>>();
   const facts: StripeSubscriptionFact[] = [];
   for (const subscription of subscriptions) {
+    const price = subscription.items.data[0]?.price;
+    if (price && typeof price.product === "string") {
+      const id = price.product;
+      if (!products.has(id)) {
+        products.set(
+          id,
+          stripe.products
+            .retrieve(id, undefined, { timeout: RECONCILE_TIMEOUT_MS })
+            .catch(() => null),
+        );
+      }
+      // A product that could not be read names no plan, rather than being
+      // fetched again without a timeout.
+      price.product = (await products.get(id)) ?? {
+        id,
+        object: "product",
+        deleted: true,
+      };
+    }
     // A plan that cannot be resolved only skips the plan comparison.
     const plan = await resolvePlanFromStripeSubscription(
       stripe,

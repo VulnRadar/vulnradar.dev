@@ -3,11 +3,15 @@ import type Stripe from "stripe";
 import fixture from "@/tests/fixtures/billing/stripe-subscriptions-list.json";
 
 vi.mock("server-only", () => ({}));
-vi.mock("@/lib/database/db", () => ({ default: { query: vi.fn() } }));
+const mockQuery = vi.fn();
+vi.mock("@/lib/database/db", () => ({
+  default: { query: (...args: unknown[]) => mockQuery(...args) },
+}));
 
 const {
   compareWithStripe,
   listStripeSubscriptions,
+  reconcileWithStripe,
   toStripeFact,
   RECONCILE_MAX_PAGES,
   RECONCILE_TIMEOUT_MS,
@@ -161,5 +165,56 @@ describe("listStripeSubscriptions", () => {
     expect(list).toHaveBeenCalledTimes(1);
     expect(truncated).toBe(false);
     expect(subscriptions).toHaveLength(5);
+  });
+});
+
+describe("reconcileWithStripe", () => {
+  it("lists without an expand Stripe refuses and reads each product once, with the timeout", async () => {
+    mockQuery.mockResolvedValue({ rows: [] });
+    const sub = (id: string, product: string) =>
+      ({
+        id,
+        customer: `cus_${id}`,
+        status: "active",
+        cancel_at_period_end: false,
+        metadata: {},
+        items: {
+          data: [
+            {
+              price: {
+                unit_amount: 500,
+                recurring: { interval: "month", interval_count: 1 },
+                metadata: {},
+                product,
+              },
+            },
+          ],
+        },
+      }) as unknown as Sub;
+    const list = vi.fn(async () => ({
+      data: [sub("a", "prod_1"), sub("b", "prod_1"), sub("c", "prod_gone")],
+      has_more: false,
+    }));
+    const retrieve = vi.fn(async (id: string) => {
+      if (id === "prod_gone") throw new Error("timeout");
+      return { id, metadata: { vulnradar_id: "core_supporter_monthly" } };
+    });
+    const stripe = {
+      subscriptions: { list },
+      products: { retrieve },
+    } as unknown as Stripe;
+
+    const result = await reconcileWithStripe(stripe, "test");
+
+    // Five segments (data.items.data.price.product) is past Stripe's limit of four.
+    for (const call of list.mock.calls as unknown[][]) {
+      expect(call[0]).not.toHaveProperty("expand");
+    }
+    expect(retrieve.mock.calls).toEqual([
+      ["prod_1", undefined, { timeout: RECONCILE_TIMEOUT_MS }],
+      ["prod_gone", undefined, { timeout: RECONCILE_TIMEOUT_MS }],
+    ]);
+    expect(result.subscriptionsChecked).toBe(3);
+    expect(result.stripeMrrCents).toBe(1500);
   });
 });
