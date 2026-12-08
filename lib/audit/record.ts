@@ -23,8 +23,8 @@
  * created, the event columns may be missing, and then a row with an account
  * is written in the five-column form every version understands and a row
  * without one is skipped. A row without an acting account is also skipped
- * while admin_id is still NOT NULL, which it stays until the admin panel can
- * show such a row.
+ * while admin_id is still NOT NULL, which is only the case on a database the
+ * fk-admin-audit-log-admin-id boot step has not reached yet.
  */
 import type { PoolClient } from "pg";
 import pool from "@/lib/database/db";
