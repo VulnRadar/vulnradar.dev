@@ -21,6 +21,7 @@ import {
   StripeLink,
 } from "./revenue-parts";
 import type {
+  Anomaly,
   AttentionItem,
   CancelledAccount,
   DunningAccount,
@@ -41,14 +42,22 @@ function extraItems(items: AttentionItem[]): Extra[] {
   );
 }
 
+function anomalyMessage(anomaly: Anomaly): string {
+  return anomaly.kind === "paid_plan_without_subscription"
+    ? `On ${planName(anomaly.plan)} with no live Stripe subscription`
+    : `Live Stripe subscription (${anomaly.subscriptionStatus ?? "unknown status"}) on ${planName(anomaly.plan)}`;
+}
+
 function DunningRow({
   account,
   policyAttempts,
   mode,
+  currency,
 }: {
   account: DunningAccount;
   policyAttempts: number;
   mode: RevenueOverview["stripeMode"];
+  currency: string;
 }) {
   return (
     <RevenueRow tone={account.pastLimit ? "crit" : undefined}>
@@ -58,9 +67,14 @@ function DunningRow({
           <span className="font-medium text-foreground">
             {planName(account.plan)}
           </span>{" "}
-          <span className="tabular-nums">
-            {formatMoney(account.amountCents, account.currency)}
-          </span>
+          {account.amountDueCents !== null && (
+            <span className="tabular-nums">
+              {formatMoney(
+                account.amountDueCents,
+                account.currency ?? currency,
+              )}
+            </span>
+          )}
         </p>
         <p className="text-xs text-muted-foreground">
           {dunningHeadline(account, policyAttempts)}.{" "}
@@ -92,49 +106,76 @@ function DunningRow({
 function ExtraRow({
   item,
   mode,
+  currency,
 }: {
   item: Extra;
   mode: RevenueOverview["stripeMode"];
+  currency: string;
 }) {
   switch (item.kind) {
-    case "dispute_open":
+    case "dispute_open": {
+      const { dispute } = item;
       return (
         <RevenueRow tone="crit">
           <div className="min-w-0 space-y-1">
-            <AccountCell account={item} />
+            {dispute.userId !== null || dispute.email ? (
+              <AccountCell account={dispute} />
+            ) : (
+              <p className="text-sm text-foreground">No matching account</p>
+            )}
             <p className="text-xs text-muted-foreground">
-              <span className="tabular-nums">
-                {formatMoney(item.amountCents, item.currency)}
-              </span>{" "}
-              disputed.{" "}
-              {item.respondBy
-                ? `Respond by ${formatDate(item.respondBy)}.`
+              {dispute.amountCents !== null && (
+                <>
+                  <span className="tabular-nums">
+                    {formatMoney(
+                      dispute.amountCents,
+                      dispute.currency ?? currency,
+                    )}
+                  </span>{" "}
+                </>
+              )}
+              disputed {formatDate(dispute.openedAt)}.{" "}
+              {dispute.dueBy
+                ? `Respond by ${formatDate(dispute.dueBy)}.`
                 : "No response deadline recorded."}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 sm:justify-end">
             <StatusPill tone="crit">Dispute open</StatusPill>
             <StripeLink
-              href={stripeDashboardUrl(mode, "disputes", item.stripeDisputeId)}
+              href={stripeDashboardUrl(
+                mode,
+                "payments",
+                dispute.stripeChargeId,
+              )}
             >
-              Dispute
+              Payment
             </StripeLink>
           </div>
         </RevenueRow>
       );
-    case "unmatched_payment":
+    }
+    case "unmatched_payment": {
+      const { payment } = item;
       return (
         <RevenueRow tone="crit">
           <div className="min-w-0 space-y-1">
             <p className="text-sm text-foreground">
               Paid{" "}
-              <span className="tabular-nums">
-                {formatMoney(item.amountCents, item.currency)}
-              </span>{" "}
+              {payment.amountCents !== null && (
+                <>
+                  <span className="tabular-nums">
+                    {formatMoney(
+                      payment.amountCents,
+                      payment.currency ?? currency,
+                    )}
+                  </span>{" "}
+                </>
+              )}
               with no matching account
             </p>
             <p className="text-xs text-muted-foreground">
-              {formatDate(item.occurredAt)}
+              {formatDate(payment.at)}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3 sm:justify-end">
@@ -142,25 +183,32 @@ function ExtraRow({
               href={stripeDashboardUrl(
                 mode,
                 "customers",
-                item.stripeCustomerId,
+                payment.stripeCustomerId,
               )}
             >
               Customer
             </StripeLink>
             <StripeLink
-              href={stripeDashboardUrl(mode, "invoices", item.stripeInvoiceId)}
+              href={stripeDashboardUrl(
+                mode,
+                "invoices",
+                payment.stripeInvoiceId,
+              )}
             >
               Invoice
             </StripeLink>
           </div>
         </RevenueRow>
       );
+    }
     case "anomaly":
       return (
         <RevenueRow>
           <div className="min-w-0 space-y-1">
-            <AccountCell account={item} />
-            <p className="text-xs text-muted-foreground">{item.message}</p>
+            <AccountCell account={item.anomaly} />
+            <p className="text-xs text-muted-foreground">
+              {anomalyMessage(item.anomaly)}
+            </p>
           </div>
           <StatusPill tone="warn">Plan and Stripe disagree</StatusPill>
         </RevenueRow>
@@ -180,7 +228,7 @@ function CancelledRow({
       <div className="min-w-0 space-y-1">
         <AccountCell account={account} />
         <p className="text-xs text-muted-foreground">
-          {planName(account.plan)}, cancelled {formatDate(account.occurredAt)}
+          {planName(account.plan)}, cancelled {formatDate(account.at)}
           {account.attempts !== null &&
             `, ${pluralize(account.attempts, "failed attempt")}`}
         </p>
@@ -208,7 +256,7 @@ export function AttentionPanel({ data }: { data: RevenueOverview }) {
 
   const extras = extraItems(attention);
   const total = dunning.accounts.length + extras.length;
-  const cancelled = dunning.cancelledForNonPayment30d;
+  const cancelled = dunning.cancelledForNonPayment30d ?? [];
 
   return (
     <RevenuePanel
@@ -236,10 +284,11 @@ export function AttentionPanel({ data }: { data: RevenueOverview }) {
         <RevenueList>
           {dunning.accounts.map((account) => (
             <DunningRow
-              key={`${account.userId ?? "gone"}-${account.stripeInvoiceId ?? account.lastFailedAt}`}
+              key={account.userId}
               account={account}
               policyAttempts={dunning.policyAttempts}
               mode={stripeMode}
+              currency={data.currency}
             />
           ))}
           {extras.map((item, index) => (
@@ -247,6 +296,7 @@ export function AttentionPanel({ data }: { data: RevenueOverview }) {
               key={`${item.kind}-${index}`}
               item={item}
               mode={stripeMode}
+              currency={data.currency}
             />
           ))}
         </RevenueList>
@@ -259,7 +309,7 @@ export function AttentionPanel({ data }: { data: RevenueOverview }) {
           <RevenueList>
             {cancelled.map((account, index) => (
               <CancelledRow
-                key={`${account.userId ?? "gone"}-${account.occurredAt}-${index}`}
+                key={`${account.userId ?? "gone"}-${account.at}-${index}`}
                 account={account}
                 currency={data.currency}
               />

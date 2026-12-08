@@ -4,7 +4,7 @@ import { formatRelativeTime } from "@/lib/ui/relative-time";
 import type {
   DunningAccount,
   MrrMovement,
-  PaymentStatus,
+  PaymentKind,
   RevenueAccount,
   StripeMode,
 } from "./types";
@@ -95,7 +95,7 @@ export function accountHref(account: Partial<RevenueAccount>): string | null {
     : `/admin?tab=users&user=${account.userId}`;
 }
 
-type StripeObject = "customers" | "invoices" | "disputes";
+type StripeObject = "customers" | "invoices" | "payments";
 
 /**
  * A Stripe dashboard link, only when the key's mode is known: a test-mode
@@ -125,12 +125,17 @@ export function movementLabel(
   return `${formatSignedMoney(delta, currency)} vs 30 days ago`;
 }
 
-/** "Attempt 1 of 2 failed 3d ago". */
+/** "Attempt 1 of 2 failed 3d ago". An account Stripe marked past due with
+ *  no failed renewal in the ledger says so rather than inventing an attempt. */
 export function dunningHeadline(
   account: Pick<DunningAccount, "attemptCount" | "lastFailedAt">,
   policyAttempts: number,
 ): string {
-  const ago = formatRelativeTime(account.lastFailedAt);
+  if (account.attemptCount === null)
+    return "Past due, no failed renewal recorded";
+  const ago = account.lastFailedAt
+    ? formatRelativeTime(account.lastFailedAt)
+    : "";
   const base = `Attempt ${account.attemptCount} of ${policyAttempts} failed`;
   return ago ? `${base} ${ago}` : base;
 }
@@ -150,21 +155,21 @@ export function ordinalWord(n: number): string {
   return ORDINAL_WORDS[n] || `${n}th`;
 }
 
-export const PAYMENT_STATUS_LABEL: Record<PaymentStatus, string> = {
-  paid: "Paid",
-  refunded: "Refunded",
-  disputed: "Disputed",
-  credit_pack: "Credit pack",
+export const PAYMENT_STATUS_LABEL: Record<PaymentKind, string> = {
+  payment_succeeded: "Paid",
+  credit_purchase: "Credit pack",
+  unmatched_payment: "No account",
+  refund: "Refunded",
 };
 
 export const PAYMENT_STATUS_TONE: Record<
-  PaymentStatus,
+  PaymentKind,
   "ok" | "warn" | "crit" | "info"
 > = {
-  paid: "ok",
-  refunded: "warn",
-  disputed: "crit",
-  credit_pack: "info",
+  payment_succeeded: "ok",
+  credit_purchase: "info",
+  unmatched_payment: "crit",
+  refund: "warn",
 };
 
 /** "Renews Dec 9, 2026" or "Ends Dec 9, 2026". */

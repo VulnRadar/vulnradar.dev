@@ -53,22 +53,20 @@ export function PaymentsPanel({ data }: { data: RevenueOverview }) {
       ) : (
         <RevenueList>
           {recent.map((row, index) => (
-            <RevenueRow
-              key={`${row.stripeInvoiceId ?? row.occurredAt}-${index}`}
-            >
+            <RevenueRow key={row.id}>
               <div className="min-w-0 space-y-1">
                 <AccountCell account={row} />
                 <p className="text-xs text-muted-foreground">
                   {row.plan ? `${planName(row.plan)}, ` : ""}
-                  {formatDateTime(row.occurredAt)}
+                  {formatDateTime(row.at)}
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 sm:justify-end">
                 <span className="text-sm font-medium tabular-nums text-foreground">
-                  {formatMoney(row.amountCents, row.currency || currency)}
+                  {formatMoney(row.amountCents, row.currency ?? currency)}
                 </span>
-                <StatusPill tone={PAYMENT_STATUS_TONE[row.status]}>
-                  {PAYMENT_STATUS_LABEL[row.status]}
+                <StatusPill tone={PAYMENT_STATUS_TONE[row.kind]}>
+                  {PAYMENT_STATUS_LABEL[row.kind]}
                 </StatusPill>
                 <StripeLink
                   href={stripeDashboardUrl(

@@ -119,9 +119,9 @@ describe("stripeDashboardUrl", () => {
     ],
     [
       "test",
-      "disputes",
-      "dp_1",
-      "https://dashboard.stripe.com/test/disputes/dp_1",
+      "payments",
+      "ch_1",
+      "https://dashboard.stripe.com/test/payments/ch_1",
     ],
   ] as const)("%s %s %s", (mode, kind, id, expected) => {
     expect(stripeDashboardUrl(mode, kind, id)).toBe(expected);
@@ -173,6 +173,12 @@ describe("dunning copy", () => {
         2,
       ),
     ).toBe("Attempt 1 of 2 failed 3d ago");
+  });
+
+  it("does not invent an attempt for a past-due account the ledger has no failure for", () => {
+    expect(dunningHeadline({ attemptCount: null, lastFailedAt: null }, 2)).toBe(
+      "Past due, no failed renewal recorded",
+    );
   });
 
   it("says plainly when Stripe has no retry booked", () => {

@@ -42,13 +42,13 @@ export function RevenueHeadline({ data }: { data: RevenueOverview }) {
           },
           {
             label: "At risk",
-            value: `${formatMoney(mrr.atRiskCents, currency)} (${formatCount(mrr.atRiskCount)})`,
+            value: `${formatMoney(mrr.atRiskCents, currency)} (${formatCount(mrr.pastDue)})`,
             icon: AlertTriangle,
             tone: mrr.atRiskCents > 0 ? "destructive" : "muted",
           },
           {
             label: "Leaving",
-            value: `${formatMoney(mrr.leavingCents, currency)} (${formatCount(mrr.leavingCount)})`,
+            value: `${formatMoney(mrr.leavingCents, currency)} (${formatCount(mrr.canceling)})`,
             icon: LogOut,
             tone: mrr.leavingCents > 0 ? "severity-medium" : "muted",
           },

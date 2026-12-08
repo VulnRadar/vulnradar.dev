@@ -19,8 +19,8 @@ function overview(patch: Partial<RevenueOverview> = {}): RevenueOverview {
       atRiskCents: 1000,
       leavingCents: 800,
       subscribers: 7,
-      atRiskCount: 1,
-      leavingCount: 1,
+      pastDue: 1,
+      canceling: 1,
       arpaCents: 886,
       estimatedRows: 7,
       trialing: 1,
@@ -53,13 +53,18 @@ function overview(patch: Partial<RevenueOverview> = {}): RevenueOverview {
     },
     planMix: [],
     trend: [],
+    unavailable: [],
     aiUsage: null,
     ...patch,
   };
 }
 
 const person = { userId: 6, email: "late@x.dev", name: null };
-const gone = { userId: null, email: null, name: null };
+const gone = { userId: null, email: null };
+const dunningFacts = {
+  stripeCustomerId: "cus_1",
+  firstFailedAt: "2026-10-27T10:00:00Z",
+};
 
 describe("RevenueHeadline", () => {
   it("prints the five numbers, the movement and the catalog-priced hint", () => {
@@ -116,8 +121,9 @@ describe("AttentionPanel", () => {
             accounts: [
               {
                 ...person,
+                ...dunningFacts,
                 plan: "pro_supporter",
-                amountCents: 1000,
+                amountDueCents: 1000,
                 currency: "usd",
                 stripeInvoiceId: "in_1",
                 attemptCount: 1,
@@ -150,8 +156,9 @@ describe("AttentionPanel", () => {
             accounts: [
               {
                 ...person,
+                ...dunningFacts,
                 plan: "pro_supporter",
-                amountCents: 1000,
+                amountDueCents: 1000,
                 currency: "usd",
                 stripeInvoiceId: null,
                 attemptCount: 2,
@@ -180,7 +187,7 @@ describe("AttentionPanel", () => {
             cancelledForNonPayment30d: [
               {
                 ...gone,
-                occurredAt: "2026-10-23T10:00:00Z",
+                at: "2026-10-23T10:00:00Z",
                 plan: "core_supporter",
                 mrrLostCents: -500,
                 attempts: 2,
@@ -199,7 +206,28 @@ describe("AttentionPanel", () => {
 
   it("does not draw a past-due attention item a second time", () => {
     const html = renderToStaticMarkup(
-      <AttentionPanel data={overview({ attention: [{ kind: "past_due" }] })} />,
+      <AttentionPanel
+        data={overview({
+          attention: [
+            {
+              kind: "past_due",
+              account: {
+                ...person,
+                ...dunningFacts,
+                plan: "pro_supporter",
+                stripeInvoiceId: null,
+                attemptCount: null,
+                nextAttemptAt: null,
+                amountDueCents: null,
+                currency: null,
+                lastFailedAt: null,
+                cancelsOnNextFailure: false,
+                pastLimit: false,
+              },
+            },
+          ],
+        })}
+      />,
     );
     expect(html).toContain("Nothing needs attention.");
   });
@@ -212,11 +240,15 @@ describe("AttentionPanel", () => {
           attention: [
             {
               kind: "dispute_open",
-              ...person,
-              stripeDisputeId: "dp_1",
-              amountCents: 2000,
-              currency: "usd",
-              respondBy: "2026-11-05T12:00:00Z",
+              dispute: {
+                ...person,
+                stripeChargeId: "ch_1",
+                amountCents: 2000,
+                currency: "usd",
+                reason: "fraudulent",
+                openedAt: "2026-10-29T12:00:00Z",
+                dueBy: "2026-11-05T12:00:00Z",
+              },
             },
           ],
         })}
@@ -224,7 +256,43 @@ describe("AttentionPanel", () => {
     );
     expect(html).toContain("Dispute open");
     expect(html).toContain("Respond by Nov 5, 2026");
-    expect(html).toContain("dashboard.stripe.com/test/disputes/dp_1");
+    expect(html).toContain("dashboard.stripe.com/test/payments/ch_1");
+  });
+  it("draws an unmatched payment and an anomaly from the read model's items", () => {
+    const html = renderToStaticMarkup(
+      <AttentionPanel
+        data={overview({
+          attention: [
+            {
+              kind: "unmatched_payment",
+              payment: {
+                stripeEventId: "evt_1",
+                stripeCustomerId: "cus_9",
+                stripeInvoiceId: "in_9",
+                amountCents: 1500,
+                currency: "usd",
+                at: "2026-10-29T12:00:00Z",
+              },
+            },
+            {
+              kind: "anomaly",
+              anomaly: {
+                kind: "paid_plan_without_subscription",
+                userId: 7,
+                email: "comp@x.dev",
+                plan: "pro_supporter",
+                subscriptionStatus: null,
+              },
+            },
+          ],
+        })}
+      />,
+    );
+    expect(html).toContain("with no matching account");
+    expect(html).toContain("$15");
+    expect(html).toContain("dashboard.stripe.com/customers/cus_9");
+    expect(html).toContain("with no live Stripe subscription");
+    expect(html).toContain("2 open");
   });
 });
 
@@ -238,11 +306,13 @@ describe("PaymentsPanel", () => {
             recent: [
               {
                 ...gone,
-                occurredAt: "2026-10-30T09:00:00Z",
+                id: 1,
+                kind: "payment_succeeded",
+                at: "2026-10-30T09:00:00Z",
                 plan: "pro_supporter",
                 amountCents: 1000,
                 currency: "usd",
-                status: "paid",
+                stripeCustomerId: null,
                 stripeInvoiceId: "in_9",
               },
             ],
@@ -278,7 +348,7 @@ describe("RenewalsPanel", () => {
               ...person,
               plan: "pro_supporter",
               amountCents: 1000,
-              currency: "usd",
+              billingInterval: "month",
               at: "2026-11-05T12:00:00Z",
               ends: true,
             },
@@ -287,7 +357,7 @@ describe("RenewalsPanel", () => {
               userId: 8,
               plan: "core_supporter",
               amountCents: 500,
-              currency: "usd",
+              billingInterval: "month",
               at: "2026-11-06T12:00:00Z",
               ends: false,
             },

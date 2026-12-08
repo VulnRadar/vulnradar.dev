@@ -49,7 +49,7 @@ export function RenewalsPanel({ data }: { data: RevenueOverview }) {
               </div>
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 sm:justify-end">
                 <span className="text-sm font-medium tabular-nums text-foreground">
-                  {formatMoney(row.amountCents, row.currency || currency)}
+                  {formatMoney(row.amountCents, currency)}
                 </span>
                 <StatusPill tone={row.ends ? "warn" : "neutral"}>
                   {renewalLabel(row.at, row.ends)}
