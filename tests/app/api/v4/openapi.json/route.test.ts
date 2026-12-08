@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { NextRequest } from "next/server";
+import { inSpace } from "../_contract";
 
 import * as route from "@/app/api/v4/openapi.json/route";
 import { V4_ROUTES } from "@/lib/api/route-registry";
@@ -45,5 +46,17 @@ describe("GET /api/v4/openapi.json", () => {
     expect(doc.paths["/scan"]?.post).toBeTruthy();
     expect(doc.paths["/keys"]).toBeUndefined();
     expect(doc.paths["/webhooks"]).toBeUndefined();
+  });
+});
+
+describe("GET /api/v4/openapi.json - the v4 contract", () => {
+  it("serves the document as it is built, with or without the marker", async () => {
+    const request = new NextRequest("http://localhost/api/v4/openapi.json");
+    const marked = await route.GET(await inSpace(request, "v4"));
+    const unmarked = await route.GET(
+      await inSpace(request, "v4 without marker"),
+    );
+    expect(marked.status).toBe(200);
+    expect(await marked.text()).toBe(await unmarked.text());
   });
 });

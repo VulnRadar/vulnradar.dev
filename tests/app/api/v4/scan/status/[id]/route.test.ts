@@ -8,6 +8,7 @@
  */
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { NextRequest } from "next/server";
+import { expectSchema, inSpace } from "../../../_contract";
 
 const mockQuery = vi.fn();
 vi.mock("@/lib/database/db", () => ({
@@ -590,5 +591,122 @@ describe("DELETE /api/v3/scan/status/:id", () => {
     expect(res.status).toBe(409);
     const json = await res.json();
     expect(json.error).toMatch(/finished just before/);
+  });
+});
+
+describe("/api/v4/scan/status/:id - the v4 contract", () => {
+  const HEX = "b".repeat(32);
+
+  function completed() {
+    mockQuery.mockResolvedValueOnce({
+      rows: [
+        row({
+          status: "completed",
+          current_category: null,
+          categories_completed: 5,
+          duration: 4321,
+          summary: {
+            critical: 0,
+            high: 1,
+            medium: 0,
+            low: 0,
+            info: 0,
+            total: 1,
+          },
+          findings: [],
+          response_headers: { "x-test": "1" },
+          result_meta: { checksRun: 40, dangerScore: 3, erroredChecks: 2 },
+        }),
+      ],
+    });
+    mockQuery.mockResolvedValueOnce({
+      rows: [{ tag: "XSS Risk", source: "auto" }],
+    });
+    mockQuery.mockResolvedValueOnce({ rows: [] });
+    mockQuery.mockResolvedValueOnce({ rows: [] });
+  }
+
+  it("answers a running scan as a ScanStatus named by its hex id", async () => {
+    mockQuery.mockResolvedValueOnce({ rows: [row({ status: "running" })] });
+    const res = await GET(await inSpace(req(), "v4"), ctx(HEX));
+    expect(res.status).toBe(200);
+    const json = await expectSchema(res, "ScanStatus");
+    expect(json).toMatchObject({ id: HEX, status: "running" });
+  });
+
+  it("answers a finished scan with a closed Scan as its result", async () => {
+    completed();
+    const res = await GET(await inSpace(req(), "v4"), ctx(HEX));
+    const json = await expectSchema(res, "ScanStatus");
+    const result = json.result as Record<string, unknown>;
+    expect(result.id).toBe(HEX);
+    expect(result).not.toHaveProperty("scanHistoryId");
+    expect(result).not.toHaveProperty("erroredChecks");
+  });
+
+  it("answers a failed scan with errorMessage and no error key", async () => {
+    mockQuery.mockResolvedValueOnce({
+      rows: [
+        row({
+          status: "failed",
+          error_message: "Scan exceeded the 120s time limit.",
+          failure_kind: "timeout",
+        }),
+      ],
+    });
+    const res = await GET(await inSpace(req(), "v4"), ctx(HEX));
+    expect(res.status).toBe(200);
+    const json = await expectSchema(res, "ScanStatus");
+    expect(json.errorMessage).toBe("Scan exceeded the 120s time limit.");
+    expect(json).not.toHaveProperty("error");
+  });
+
+  it("projects a /api/v4 request that arrives without the marker", async () => {
+    mockQuery.mockResolvedValueOnce({ rows: [row({ status: "running" })] });
+    const res = await GET(await inSpace(req(), "v4 without marker"), ctx(HEX));
+    expect((await expectSchema(res, "ScanStatus")).id).toBe(HEX);
+  });
+
+  it("refuses the old numeric id with INVALID_ID, without a query", async () => {
+    const res = await GET(await inSpace(req(), "v4"), ctx("1"));
+    expect(res.status).toBe(400);
+    expect((await expectSchema(res, "Error")).code).toBe("INVALID_ID");
+    expect(mockQuery).not.toHaveBeenCalled();
+  });
+
+  it("answers a missing scan in the envelope", async () => {
+    mockQuery.mockResolvedValueOnce({ rows: [] });
+    const res = await GET(await inSpace(req(), "v4"), ctx(HEX));
+    expect(res.status).toBe(404);
+    await expectSchema(res, "Error");
+  });
+
+  it("answers the v3 alias as v3 always did, numeric id and all", async () => {
+    completed();
+    const res = await GET(await inSpace(req(), "v3 alias"), ctx("1"));
+    const json = await res.json();
+    expect(json.publicId).toBe(HEX);
+    expect(json.result.scanHistoryId).toBe(1);
+  });
+
+  it("answers a cancel as a ScanCancelled", async () => {
+    mockQuery.mockResolvedValueOnce({ rows: [row({ status: "running" })] });
+    mockQuery.mockResolvedValueOnce({ rows: [{ id: 1 }], rowCount: 1 });
+    const res = await DELETE(await inSpace(req("DELETE"), "v4"), ctx(HEX));
+    expect(res.status).toBe(200);
+    expect(await expectSchema(res, "ScanCancelled")).toEqual({
+      id: HEX,
+      status: "failed",
+      failureKind: "cancelled",
+    });
+  });
+
+  it("answers a cancel of a finished scan with SCAN_NOT_CANCELLABLE", async () => {
+    mockQuery.mockResolvedValueOnce({ rows: [row({ status: "completed" })] });
+    const res = await DELETE(await inSpace(req("DELETE"), "v4"), ctx(HEX));
+    expect(res.status).toBe(409);
+    expect((await expectSchema(res, "Error")).code).toBe(
+      "SCAN_NOT_CANCELLABLE",
+    );
   });
 });

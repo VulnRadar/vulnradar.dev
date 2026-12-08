@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
+import { expectSchema, inSpace } from "../../../../_contract";
 
 /**
  * GET /api/v3/scan/discover/progress/{token}: the poll a client runs while
@@ -100,5 +101,40 @@ describe("GET /api/v3/scan/discover/progress/[requestId]", () => {
     expect(res.status).toBe(200);
     expect((await res.json()).stage).toBe("queued");
     expect(mockValidateApiKey).not.toHaveBeenCalled();
+  });
+});
+
+describe("GET /api/v4/scan/discover/progress/:token - the v4 contract", () => {
+  const request = (token: string) =>
+    new NextRequest(`http://localhost/api/v3/scan/discover/progress/${token}`);
+  const ctx = (token: string) => ({
+    params: Promise.resolve({ requestId: token }),
+  });
+
+  it("takes a client-chosen token that is not a scan id, and answers the stage as v3 does", async () => {
+    mockGetSession.mockResolvedValue({ userId: 42 });
+    setDiscoveryStage("my-token", "done");
+    const v4 = await GET(
+      await inSpace(request("my-token"), "v4"),
+      ctx("my-token"),
+    );
+    const v3 = await GET(
+      await inSpace(request("my-token"), "v3 alias"),
+      ctx("my-token"),
+    );
+    expect(v4.status).toBe(200);
+    expect(await v4.text()).toBe(await v3.text());
+  });
+
+  it("answers an anonymous poll in the envelope, without the marker too", async () => {
+    const res = await GET(
+      await inSpace(request("tok-anon"), "v4 without marker"),
+      ctx("tok-anon"),
+    );
+    expect(res.status).toBe(401);
+    expect(res.headers.get("WWW-Authenticate")).toBe(
+      'Bearer realm="VulnRadar"',
+    );
+    await expectSchema(res, "Error");
   });
 });

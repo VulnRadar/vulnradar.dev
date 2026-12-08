@@ -19,6 +19,7 @@
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { NextRequest } from "next/server";
+import { expectSchema, inSpace } from "../../_contract";
 
 const mockQuery = vi.fn();
 vi.mock("@/lib/database/db", () => ({
@@ -991,5 +992,42 @@ describe("POST /api/v3/scan/discover - error handling", () => {
     expect(res.status).toBe(500);
     const json = await res.json();
     expect(json.error).toBe("Subdomain discovery failed");
+  });
+});
+
+describe("POST /api/v4/scan/discover - the v4 contract", () => {
+  const cached = () =>
+    mockQuery.mockResolvedValueOnce({
+      rows: [
+        {
+          subdomains: [],
+          cached_at: "2026-01-01T00:00:00Z",
+          expires_at: "2026-01-01T04:00:00Z",
+        },
+      ],
+    });
+
+  it("reports progress under progressToken, the v4 name, and answers what v3 does", async () => {
+    const token = `tok-v4-${Math.random().toString(36).slice(2)}`;
+    cached();
+    const v4 = await POST(
+      await inSpace(
+        postRequest({ url: "https://example.com", progressToken: token }),
+        "v4",
+      ),
+    );
+    cached();
+    const v3 = await POST(
+      await inSpace(postRequest({ url: "https://example.com" }), "v3 alias"),
+    );
+    expect(v4.status).toBe(200);
+    expect(getDiscoveryStage(token)).toBe("done");
+    expect(await v4.text()).toBe(await v3.text());
+  });
+
+  it("answers a missing url in the envelope, without the marker too", async () => {
+    const res = await POST(await inSpace(postRequest({}), "v4 without marker"));
+    expect(res.status).toBe(400);
+    expect((await expectSchema(res, "Error")).code).toBe("INVALID_REQUEST");
   });
 });

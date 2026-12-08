@@ -17,6 +17,7 @@
  */
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { NextRequest } from "next/server";
+import { expectSchema, inSpace } from "../_contract";
 import { DEMO_SCAN_LIMIT } from "@/lib/config/constants";
 
 const mockQuery = vi.fn();
@@ -472,5 +473,46 @@ describe("POST /api/v3/demo-scan - IP rate limiting (real checkRateLimit against
     }
     const bBlocked = await POST(postRequest({}));
     expect(bBlocked.status).toBe(429);
+  });
+});
+
+describe("POST /api/v4/demo-scan - the v4 contract", () => {
+  it("answers a scan with the same success body as v3: only errors change", async () => {
+    const res = await POST(
+      await inSpace(postRequest({ url: DEAD_HOST }), "v4"),
+    );
+    expect(res.status).toBe(200);
+    const json = await res.json();
+    expect(json.limit).toBe(DEMO_SCAN_LIMIT);
+    expect(json.remaining).toBe(DEMO_SCAN_LIMIT - 1);
+    expect(json).not.toHaveProperty("error");
+  }, 20000);
+
+  it("answers a blocked target in the envelope, its reason in details", async () => {
+    mockCheckAccessRules.mockResolvedValue({ allowed: false });
+    const res = await POST(
+      await inSpace(postRequest({ url: "https://blocked.example.com" }), "v4"),
+    );
+    expect(res.status).toBe(403);
+    const json = await expectSchema(res, "Error");
+    expect(json.code).toBe("BLOCKED");
+    expect(json).not.toHaveProperty("statusCode");
+  });
+
+  it("projects a /api/v4 request that arrives without the marker", async () => {
+    const res = await POST(await inSpace(postRequest({}), "v4 without marker"));
+    expect(res.status).toBe(400);
+    expect((await expectSchema(res, "Error")).code).toBe("INVALID_REQUEST");
+  });
+
+  it("answers the v3 alias with the body v3 always sent", async () => {
+    mockCheckAccessRules.mockResolvedValue({ allowed: false });
+    const res = await POST(
+      await inSpace(
+        postRequest({ url: "https://blocked.example.com" }),
+        "v3 alias",
+      ),
+    );
+    expect((await res.json()).statusCode).toBe("BLOCKED");
   });
 });

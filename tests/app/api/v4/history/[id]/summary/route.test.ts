@@ -11,6 +11,7 @@
  */
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { NextRequest } from "next/server";
+import { SCAN_ID, expectSchema, idParams, inSpace } from "../../../_contract";
 
 const mockQuery = vi.fn();
 vi.mock("@/lib/database/db", () => ({
@@ -530,5 +531,47 @@ describe("POST /api/v3/history/[id]/summary: unified AI usage quota", () => {
     expect((await res.json()).error).toBe(UNREADABLE_AI_KEY_MESSAGE);
     expect(mockGenerateScanSummary).not.toHaveBeenCalled();
     expect(mockResolveUserEndpoint).toHaveBeenCalledWith(42);
+  });
+});
+
+describe("POST /api/v4/history/:id/summary - the v4 contract", () => {
+  function cached() {
+    mockQuery
+      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({ rows: [scanRowWithCachedSummary] });
+  }
+
+  it("answers with the same body as the v3 alias: only errors change", async () => {
+    cached();
+    const v4 = await POST(
+      await inSpace(postRequest(SCAN_ID), "v4"),
+      idParams(SCAN_ID),
+    );
+    cached();
+    const v3 = await POST(
+      await inSpace(postRequest(SCAN_ID), "v3 alias"),
+      idParams(SCAN_ID),
+    );
+    expect(v4.status).toBe(200);
+    expect(await v4.text()).toBe(await v3.text());
+  });
+
+  it("answers a scan the caller does not have in the envelope, without the marker too", async () => {
+    mockQuery
+      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({ rows: [] });
+    const res = await POST(
+      await inSpace(postRequest(SCAN_ID), "v4 without marker"),
+      idParams(SCAN_ID),
+    );
+    expect(res.status).toBe(404);
+    await expectSchema(res, "Error");
+  });
+
+  it("refuses the old number with INVALID_ID before any query", async () => {
+    const res = await POST(await inSpace(postRequest(), "v4"), params());
+    expect(res.status).toBe(400);
+    expect((await expectSchema(res, "Error")).code).toBe("INVALID_ID");
+    expect(mockQuery).not.toHaveBeenCalled();
   });
 });

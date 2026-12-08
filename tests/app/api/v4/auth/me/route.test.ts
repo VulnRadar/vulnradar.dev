@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { NextRequest } from "next/server";
+import { expectSchema, inSpace } from "../../_contract";
 import {
   makeCookieStore,
   makeHeaderStore,
@@ -269,5 +270,70 @@ describe("GET /api/v4/auth/me, and /api/v3/auth/me with a key", () => {
       expect(res.status).toBe(200);
       expect(json.plan).toBe("elite_supporter");
     });
+  });
+});
+
+describe("GET /api/v4/auth/me - the v4 contract", () => {
+  const UNLIMITED = {
+    ...QUOTA,
+    requests: {
+      limit: 999999,
+      used: 7,
+      remaining: 999992,
+      resetsAt: QUOTA.requests.resetsAt,
+    },
+  };
+
+  function goodKey() {
+    mockValidateApiKey.mockResolvedValue(keyFor());
+    bearerUserRow = { role: "user", plan: "free" };
+    mockBuildQuotaBlock.mockResolvedValue(UNLIMITED);
+  }
+
+  it("answers the closed Me, unlimited spelled null", async () => {
+    goodKey();
+    const res = await GET(
+      await inSpace(meRequest({ authorization: "Bearer vr_good_key" }), "v4"),
+    );
+    expect(res.status).toBe(200);
+    const json = await expectSchema(res, "Me");
+    expect((json.quota as typeof QUOTA).requests).toMatchObject({
+      limit: null,
+      remaining: null,
+    });
+  });
+
+  it("projects a /api/v4 request that arrives without the marker", async () => {
+    goodKey();
+    const res = await GET(
+      await inSpace(
+        meRequest({ authorization: "Bearer vr_good_key" }),
+        "v4 without marker",
+      ),
+    );
+    await expectSchema(res, "Me");
+  });
+
+  it("answers the v3 alias with the figures v3 always sent", async () => {
+    goodKey();
+    const res = await GET(
+      await inSpace(
+        meRequest({ authorization: "Bearer vr_good_key" }),
+        "v3 alias",
+      ),
+    );
+    expect((await res.json()).quota.requests.limit).toBe(999999);
+  });
+
+  it("answers a bad key in the envelope with the Bearer challenge", async () => {
+    mockValidateApiKey.mockResolvedValue(null);
+    const res = await GET(
+      await inSpace(meRequest({ authorization: "Bearer vr_bad_key" }), "v4"),
+    );
+    expect(res.status).toBe(401);
+    expect(res.headers.get("WWW-Authenticate")).toBe(
+      'Bearer realm="VulnRadar"',
+    );
+    expect((await expectSchema(res, "Error")).code).toBe("INVALID_API_KEY");
   });
 });

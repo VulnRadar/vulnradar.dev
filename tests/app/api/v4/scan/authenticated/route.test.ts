@@ -9,6 +9,7 @@
  */
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { NextRequest } from "next/server";
+import { SCAN_ID, expectSchema, inSpace } from "../../_contract";
 
 const mockQuery = vi.fn();
 vi.mock("@/lib/database/db", () => ({
@@ -1422,5 +1423,53 @@ describe("POST /api/v3/scan/authenticated - notifications", () => {
     await POST(postRequest(FORM_AUTH_BODY));
 
     expect(mockNotifyScanComplete).not.toHaveBeenCalled();
+  });
+});
+
+describe("POST /api/v4/scan/authenticated - the v4 contract", () => {
+  function signedIn() {
+    mockEstablishScanSession.mockResolvedValue({
+      ok: true,
+      session: { lost: false, reason: null },
+    });
+    mockQuery.mockResolvedValueOnce({
+      rows: [{ id: 992, public_id: SCAN_ID }],
+    });
+  }
+
+  it("stays synchronous: 200 with the closed Scan and persisted", async () => {
+    signedIn();
+    const res = await POST(await inSpace(postRequest(HEADER_AUTH_BODY), "v4"));
+    expect(res.status).toBe(200);
+    const json = await expectSchema(res, "AuthenticatedScan");
+    expect(json).toMatchObject({ id: SCAN_ID, persisted: true });
+    expect(json).not.toHaveProperty("scanHistoryId");
+  });
+
+  it("projects a /api/v4 request that arrives without the marker", async () => {
+    signedIn();
+    const res = await POST(
+      await inSpace(postRequest(HEADER_AUTH_BODY), "v4 without marker"),
+    );
+    expect((await expectSchema(res, "AuthenticatedScan")).id).toBe(SCAN_ID);
+  });
+
+  it("answers the v3 alias with both ids, as v3 always did", async () => {
+    signedIn();
+    const res = await POST(
+      await inSpace(postRequest(HEADER_AUTH_BODY), "v3 alias"),
+    );
+    const json = await res.json();
+    expect(json.scanHistoryId).toBe(992);
+  });
+
+  it("answers an anonymous caller in the envelope with the Bearer challenge", async () => {
+    mockGetSession.mockResolvedValue(null);
+    const res = await POST(await inSpace(postRequest(HEADER_AUTH_BODY), "v4"));
+    expect(res.status).toBe(401);
+    expect(res.headers.get("WWW-Authenticate")).toBe(
+      'Bearer realm="VulnRadar"',
+    );
+    await expectSchema(res, "Error");
   });
 });

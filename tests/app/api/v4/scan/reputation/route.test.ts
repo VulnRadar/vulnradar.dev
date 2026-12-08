@@ -9,6 +9,7 @@
  */
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { NextRequest } from "next/server";
+import { expectSchema, inSpace } from "../../_contract";
 
 const mockQuery = vi.fn();
 vi.mock("@/lib/database/db", () => ({
@@ -287,5 +288,58 @@ describe("GET /api/v3/scan/reputation", () => {
     expect(res.status).toBe(500);
     const body = await res.json();
     expect(body.error).not.toContain("db exploded");
+  });
+});
+
+describe("GET /api/v4/scan/reputation - the v4 contract", () => {
+  const PUBLIC_ID = "0123456789abcdef0123456789abcdef";
+
+  function known() {
+    mockQuery.mockResolvedValue({
+      rows: [
+        {
+          danger_score: 8,
+          severity_counts: { critical: 1, high: 2, medium: 0, low: 3, info: 5 },
+          last_scanned_at: "2026-01-01T00:00:00.000Z",
+          source_scan_id: 42,
+          source_scan_public_id: PUBLIC_ID,
+          scanned_url: "https://bad-site.com/some/page",
+          findings: [{ severity: "critical", title: "SQL Injection" }],
+        },
+      ],
+      rowCount: 1,
+    });
+  }
+
+  it("names the source scan by its public id, under scanId", async () => {
+    known();
+    const res = await GET(await inSpace(getRequest("bad-site.com"), "v4"));
+    expect(res.status).toBe(200);
+    const json = await expectSchema(res, "Reputation");
+    expect(json.scanId).toBe(PUBLIC_ID);
+    expect(json).not.toHaveProperty("scanPublicId");
+  });
+
+  it("answers a host never scanned", async () => {
+    const res = await GET(
+      await inSpace(getRequest("never.example"), "v4 without marker"),
+    );
+    expect((await expectSchema(res, "Reputation")).known).toBe(false);
+  });
+
+  it("answers the v3 alias with both ids, as v3 always did", async () => {
+    known();
+    const res = await GET(
+      await inSpace(getRequest("bad-site.com"), "v3 alias"),
+    );
+    const json = await res.json();
+    expect(json.scanId).toBe(42);
+    expect(json.scanPublicId).toBe(PUBLIC_ID);
+  });
+
+  it("answers a missing host in the envelope", async () => {
+    const res = await GET(await inSpace(getRequest(), "v4"));
+    expect(res.status).toBe(400);
+    expect((await expectSchema(res, "Error")).code).toBe("INVALID_REQUEST");
   });
 });

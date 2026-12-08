@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { NextRequest } from "next/server";
+import { inSpace } from "../_contract";
 import { allCheckDefs } from "@/lib/scanner/registry";
 import {
   ASYNC_CHECKS,
@@ -156,4 +157,22 @@ describe("GET /api/v3/finding-types", () => {
       expect("emitted" in (row ?? {})).toBe(false);
     });
   });
+});
+
+describe("GET /api/v4/finding-types - the v4 contract", () => {
+  const request = () =>
+    new NextRequest("http://localhost/api/v3/finding-types", { method: "GET" });
+
+  it.each(["v4", "v4 without marker"] as const)(
+    "answers %s with the bytes the v3 alias gets, cache header included",
+    async (space) => {
+      const v4 = await route.GET(await inSpace(request(), space));
+      const v3 = await route.GET(await inSpace(request(), "v3 alias"));
+      expect(v4.status).toBe(200);
+      expect(v4.headers.get("Cache-Control")).toBe(
+        v3.headers.get("Cache-Control"),
+      );
+      expect(await v4.text()).toBe(await v3.text());
+    },
+  );
 });

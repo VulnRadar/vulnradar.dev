@@ -14,6 +14,7 @@
  */
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { NextRequest } from "next/server";
+import { expectSchema, inSpace } from "../../_contract";
 
 const mockQuery = vi.fn();
 vi.mock("@/lib/database/db", () => ({
@@ -596,5 +597,72 @@ describe("POST /api/v3/scan/verify: the AI credit reservation", () => {
 
     expect(res.status).toBe(429);
     expect(mockRunAiVerification).not.toHaveBeenCalled();
+  });
+});
+
+describe("POST /api/v4/scan/verify - the v4 contract", () => {
+  const PUBLIC_ID = "a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4";
+
+  function verified() {
+    mockRunAiVerification.mockResolvedValueOnce({
+      configured: true,
+      verdicts: 1,
+      attempted: 1,
+    });
+    mockQuery
+      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({
+        rows: [
+          {
+            id: 10,
+            url: "https://example.com",
+            findings: [{ id: "f1", title: "Missing CSP" }],
+          },
+        ],
+      })
+      .mockResolvedValueOnce({
+        rows: [
+          {
+            findings: [
+              { id: "f1", title: "Missing CSP", aiVerdict: "confirmed" },
+            ],
+          },
+        ],
+      });
+  }
+
+  it("takes the scan as scanId and answers findings and ai, without success", async () => {
+    verified();
+    const res = await POST(
+      await inSpace(postRequest({ scanId: PUBLIC_ID }), "v4"),
+    );
+    expect(res.status).toBe(200);
+    const json = await expectSchema(res, "VerifyResult");
+    expect(json).not.toHaveProperty("success");
+    expect(mockQuery.mock.calls[1][1]).toEqual([PUBLIC_ID, null, 42]);
+  });
+
+  it("projects a /api/v4 request that arrives without the marker", async () => {
+    verified();
+    const res = await POST(
+      await inSpace(postRequest({ scanId: PUBLIC_ID }), "v4 without marker"),
+    );
+    expect(await expectSchema(res, "VerifyResult")).not.toHaveProperty(
+      "success",
+    );
+  });
+
+  it("answers the v3 alias as v3 always did", async () => {
+    verified();
+    const res = await POST(
+      await inSpace(postRequest({ scanHistoryId: 10 }), "v3 alias"),
+    );
+    expect((await res.json()).success).toBe(true);
+  });
+
+  it("answers a body with no scan in the envelope", async () => {
+    const res = await POST(await inSpace(postRequest({}), "v4"));
+    expect(res.status).toBe(400);
+    expect((await expectSchema(res, "Error")).code).toBe("INVALID_REQUEST");
   });
 });

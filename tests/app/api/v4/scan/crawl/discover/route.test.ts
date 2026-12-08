@@ -7,6 +7,7 @@
  */
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { NextRequest } from "next/server";
+import { expectSchema, inSpace } from "../../../_contract";
 import { SCANNING } from "@/lib/config/constants";
 
 const mockGetSession = vi.fn();
@@ -716,5 +717,32 @@ describe("POST /api/v3/scan/crawl/discover: sitemap as a URL source", () => {
     expect(json.urls.some((u: string) => u.startsWith("ftp:"))).toBe(false);
     // The sitemap file itself is a URL SOURCE, never a listed scan target.
     expect(json.urls).not.toContain("https://example.com/sitemap-other.xml");
+  });
+});
+
+describe("POST /api/v4/scan/crawl/discover - the v4 contract", () => {
+  it("answers the pages it found with the body the v3 alias gets", async () => {
+    const v4 = await POST(
+      await inSpace(postRequest({ url: "https://example.com/" }), "v4"),
+    );
+    const v3 = await POST(
+      await inSpace(postRequest({ url: "https://example.com/" }), "v3 alias"),
+    );
+    expect(v4.status).toBe(200);
+    expect(await v4.text()).toBe(await v3.text());
+  });
+
+  it("answers a blocked target in the envelope, without the marker too", async () => {
+    mockCheckAccessRules.mockResolvedValue({ allowed: false });
+    const res = await POST(
+      await inSpace(
+        postRequest({ url: "https://example.com/" }),
+        "v4 without marker",
+      ),
+    );
+    expect(res.status).toBe(403);
+    const json = await expectSchema(res, "Error");
+    expect(json.code).toBe("BLOCKED");
+    expect(json).not.toHaveProperty("statusCode");
   });
 });

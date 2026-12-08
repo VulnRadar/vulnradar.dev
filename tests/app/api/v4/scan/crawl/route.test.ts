@@ -9,6 +9,7 @@
  */
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { NextRequest } from "next/server";
+import { SCAN_ID, expectSchema, inSpace } from "../../_contract";
 import { SETTINGS_REGISTRY } from "@/lib/config/registry";
 
 const mockQuery = vi.fn();
@@ -1300,5 +1301,69 @@ describe("POST /api/v3/scan/crawl - a failure after the slot was reserved", () =
     expect(res.status).toBe(500);
     expect(await failedWrite()).toBeUndefined();
     errSpy.mockRestore();
+  });
+});
+
+describe("POST /api/v4/scan/crawl - the v4 contract", () => {
+  function created() {
+    mockReserveConcurrentScanSlot.mockImplementationOnce(
+      async (_userId, insertRow) => {
+        const scanId = await insertRow({
+          query: (...a: unknown[]) => mockQuery(...a),
+        });
+        return { ok: true as const, scanId, publicId: SCAN_ID };
+      },
+    );
+    mockQuery.mockResolvedValueOnce({
+      rows: [{ scans_private_by_default: false }],
+    });
+    mockQuery.mockResolvedValueOnce({ rows: [{ id: 301 }] });
+  }
+
+  it("answers 202 with Location and the ScanCreated body", async () => {
+    created();
+    const res = await POST(
+      await inSpace(postRequest({ url: "https://example.com" }), "v4"),
+    );
+    expect(res.status).toBe(202);
+    expect(res.headers.get("Location")).toBe(`/api/v4/scan/status/${SCAN_ID}`);
+    const json = await expectSchema(res, "ScanCreated");
+    expect(json).toMatchObject({ id: SCAN_ID, status: "pending" });
+  });
+
+  it("projects a /api/v4 request that arrives without the marker", async () => {
+    created();
+    const res = await POST(
+      await inSpace(
+        postRequest({ url: "https://example.com" }),
+        "v4 without marker",
+      ),
+    );
+    expect(res.status).toBe(202);
+    expect(await expectSchema(res, "ScanCreated")).not.toHaveProperty("scanId");
+  });
+
+  it("answers the v3 alias as v3 always did", async () => {
+    created();
+    const res = await POST(
+      await inSpace(postRequest({ url: "https://example.com" }), "v3 alias"),
+    );
+    expect(res.status).toBe(200);
+    const json = await res.json();
+    expect(json.scanId).toBe(301);
+    expect(json.publicId).toBe(SCAN_ID);
+    expect(json.status).toBe("running");
+  });
+
+  it("puts a refusal in the envelope with the Bearer challenge", async () => {
+    mockGetSession.mockResolvedValue(null);
+    const res = await POST(
+      await inSpace(postRequest({ url: "https://example.com" }), "v4"),
+    );
+    expect(res.status).toBe(401);
+    expect(res.headers.get("WWW-Authenticate")).toBe(
+      'Bearer realm="VulnRadar"',
+    );
+    expect((await expectSchema(res, "Error")).code).toBe("UNAUTHENTICATED");
   });
 });

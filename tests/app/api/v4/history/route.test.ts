@@ -11,6 +11,7 @@
  */
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { NextRequest } from "next/server";
+import { SCAN_ID, expectSchema, inSpace } from "../_contract";
 import { SUCCESS_MESSAGES } from "@/lib/config/constants";
 import { publicScanErrorMessage } from "@/lib/api/scan-error-message";
 import { MAX_OFFSET } from "@/lib/history/paging";
@@ -952,5 +953,73 @@ describe("DELETE /api/v3/history", () => {
     );
 
     expect(res.status).toBe(200);
+  });
+});
+
+describe("/api/v4/history - the v4 contract", () => {
+  const ROW = {
+    id: SCAN_ID,
+    url: "https://a.test",
+    summary: { critical: 0, high: 1, medium: 0, low: 0, info: 0, total: 1 },
+    findings_count: 1,
+    duration: 1200,
+    scanned_at: "2026-12-01T10:00:00.000Z",
+    source: "web",
+    status: "completed",
+    incomplete: false,
+  };
+
+  function onePage() {
+    mockBusinessQuery.mockResolvedValueOnce({
+      rows: [{ plan: "free", role: "user" }],
+    });
+    mockBusinessQuery.mockResolvedValueOnce({ rows: [ROW] });
+    mockBusinessQuery.mockResolvedValueOnce({
+      rows: [{ total: 1, matched: 1 }],
+    });
+  }
+
+  it("answers a page of camelCase rows", async () => {
+    onePage();
+    const res = await GET(await inSpace(getRequest(), "v4"));
+    expect(res.status).toBe(200);
+    const json = await expectSchema(res, "HistoryPage");
+    expect((json.scans as Record<string, unknown>[])[0]).toMatchObject({
+      id: SCAN_ID,
+      findingsCount: 1,
+      scannedAt: "2026-12-01T10:00:00.000Z",
+      errorMessage: null,
+    });
+  });
+
+  it("projects a /api/v4 request that arrives without the marker", async () => {
+    onePage();
+    const res = await GET(await inSpace(getRequest(), "v4 without marker"));
+    await expectSchema(res, "HistoryPage");
+  });
+
+  it("answers the v3 alias with the rows as v3 always named them", async () => {
+    onePage();
+    const res = await GET(await inSpace(getRequest(), "v3 alias"));
+    const json = await res.json();
+    expect(json.scans[0].findings_count).toBe(1);
+    expect(json.scans[0]).not.toHaveProperty("findingsCount");
+  });
+
+  it("answers an anonymous read with the Bearer challenge", async () => {
+    mockGetSession.mockResolvedValue(null);
+    const res = await GET(await inSpace(getRequest(), "v4"));
+    expect(res.status).toBe(401);
+    expect(res.headers.get("WWW-Authenticate")).toBe(
+      'Bearer realm="VulnRadar"',
+    );
+    expect((await expectSchema(res, "Error")).code).toBe("UNAUTHENTICATED");
+  });
+
+  it("clears history with the handler's own success body", async () => {
+    mockBusinessQuery.mockResolvedValue({ rows: [] });
+    const res = await DELETE(await inSpace(deleteRequest(), "v4"));
+    expect(res.status).toBe(200);
+    expect((await res.json()).message).toBe(SUCCESS_MESSAGES.DELETED);
   });
 });

@@ -5,6 +5,7 @@
  */
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { NextRequest } from "next/server";
+import { SCAN_ID, expectSchema, idParams, inSpace } from "../../../_contract";
 
 // api-utils (ApiResponse.fail) pulls in the session helpers, which open the
 // pg pool at module load.
@@ -461,5 +462,51 @@ describe("GET /api/v3/history/[id]/report", () => {
 
     expect(res.status).toBe(403);
     expect(json.code).toBe("TERMS_ACCEPTANCE_REQUIRED");
+  });
+});
+
+describe("GET /api/v4/history/:id/report - the v4 contract", () => {
+  it.each(["sarif", "md", "pdf"])(
+    "hands the %s file over exactly as the v3 alias gets it",
+    async (format) => {
+      const v4 = await GET(await inSpace(req(format), "v4"), idParams(SCAN_ID));
+      const v3 = await GET(
+        await inSpace(req(format), "v3 alias"),
+        idParams(SCAN_ID),
+      );
+      expect(v4.status).toBe(200);
+      expect(v4.headers.get("content-type")).toBe(
+        v3.headers.get("content-type"),
+      );
+      expect(Buffer.from(await v4.arrayBuffer())).toEqual(
+        Buffer.from(await v3.arrayBuffer()),
+      );
+    },
+  );
+
+  it("hands the JSON report over byte for byte as well", async () => {
+    const v4 = await GET(await inSpace(req("json"), "v4"), idParams(SCAN_ID));
+    const v3 = await GET(
+      await inSpace(req("json"), "v3 alias"),
+      idParams(SCAN_ID),
+    );
+    expect(await v4.text()).toBe(await v3.text());
+  });
+
+  it("refuses the old number with INVALID_ID before looking the scan up", async () => {
+    const res = await GET(await inSpace(req("sarif"), "v4"), params);
+    expect(res.status).toBe(400);
+    expect((await expectSchema(res, "Error")).code).toBe("INVALID_ID");
+    expect(mockResolveScanRow).not.toHaveBeenCalled();
+  });
+
+  it("puts a refusal in the envelope, including without the marker", async () => {
+    mockGetSession.mockResolvedValue(null);
+    const res = await GET(
+      await inSpace(req("sarif"), "v4 without marker"),
+      idParams(SCAN_ID),
+    );
+    expect(res.status).toBe(401);
+    expect((await expectSchema(res, "Error")).code).toBe("UNAUTHENTICATED");
   });
 });

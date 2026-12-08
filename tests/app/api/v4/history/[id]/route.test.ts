@@ -14,6 +14,7 @@
  */
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { NextRequest } from "next/server";
+import { SCAN_ID, expectSchema, idParams, inSpace } from "../../_contract";
 
 const mockQuery = vi.fn();
 vi.mock("@/lib/database/db", () => ({
@@ -1084,5 +1085,100 @@ describe("the public id, the error envelope and the key budget", () => {
       success: true,
       message: "Resource deleted successfully",
     });
+  });
+});
+
+describe("/api/v4/history/:id - the v4 contract", () => {
+  const SUMMARY = {
+    critical: 0,
+    high: 0,
+    medium: 1,
+    low: 0,
+    info: 0,
+    total: 1,
+  };
+
+  function owned() {
+    mockQuery.mockResolvedValueOnce({
+      rows: [scanRow({ user_id: 7, public_id: SCAN_ID, summary: SUMMARY })],
+    });
+    mockQuery.mockResolvedValueOnce({
+      rows: [{ tag: "Clean", source: "auto" }],
+    });
+  }
+
+  it("answers a read as a closed Scan named by its hex id", async () => {
+    owned();
+    const res = await GET(await inSpace(getRequest(), "v4"), idParams(SCAN_ID));
+    expect(res.status).toBe(200);
+    const json = await expectSchema(res, "Scan");
+    expect(json.id).toBe(SCAN_ID);
+    expect(json).not.toHaveProperty("userId");
+    expect(json).not.toHaveProperty("publicId");
+  });
+
+  it("projects a /api/v4 request that arrives without the marker", async () => {
+    owned();
+    const res = await GET(
+      await inSpace(getRequest(), "v4 without marker"),
+      idParams(SCAN_ID),
+    );
+    expect((await expectSchema(res, "Scan")).id).toBe(SCAN_ID);
+  });
+
+  it("answers the v3 alias as v3 always did, the old number still opening the scan", async () => {
+    mockQuery.mockResolvedValueOnce({ rows: [scanRow({ user_id: 7 })] });
+    mockQuery.mockResolvedValueOnce({ rows: [] });
+    const res = await GET(await inSpace(getRequest(), "v3 alias"), params());
+    expect(res.status).toBe(200);
+    const json = await res.json();
+    expect(json.id).toBe(55);
+    expect(json.userId).toBe(7);
+  });
+
+  it("refuses the old number with INVALID_ID before any query", async () => {
+    const res = await GET(await inSpace(getRequest(), "v4"), params("55"));
+    expect(res.status).toBe(400);
+    expect((await expectSchema(res, "Error")).code).toBe("INVALID_ID");
+    expect(mockQuery).not.toHaveBeenCalled();
+  });
+
+  it("answers an update with notes, isPublic and teamIds only", async () => {
+    mockQuery.mockResolvedValueOnce({
+      rows: [{ id: 55, user_id: 7, team_id: null }],
+    });
+    mockQuery.mockResolvedValueOnce({
+      rows: [{ id: 55, notes: "updated", is_public: true, team_id: null }],
+    });
+    const res = await PATCH(
+      await inSpace(patchRequest({ notes: "updated" }), "v4"),
+      idParams(SCAN_ID),
+    );
+    expect(res.status).toBe(200);
+    expect(await expectSchema(res, "HistoryUpdate")).toEqual({
+      notes: "updated",
+      isPublic: true,
+      teamIds: [],
+    });
+  });
+
+  it("answers a delete of a missing scan in the envelope", async () => {
+    mockQuery.mockResolvedValueOnce({ rows: [] });
+    const res = await DELETE(
+      await inSpace(deleteRequest(), "v4"),
+      idParams(SCAN_ID),
+    );
+    expect(res.status).toBe(404);
+    await expectSchema(res, "Error");
+  });
+
+  it("answers an anonymous read with the Bearer challenge", async () => {
+    mockGetSession.mockResolvedValue(null);
+    const res = await GET(await inSpace(getRequest(), "v4"), idParams(SCAN_ID));
+    expect(res.status).toBe(401);
+    expect(res.headers.get("WWW-Authenticate")).toBe(
+      'Bearer realm="VulnRadar"',
+    );
+    expect((await expectSchema(res, "Error")).code).toBe("UNAUTHENTICATED");
   });
 });
