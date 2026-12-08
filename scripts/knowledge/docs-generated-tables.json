@@ -122,6 +122,54 @@
       ]
     },
     {
+      "route": "/docs/administration",
+      "caption": "The four kinds of actor an audit row can name",
+      "headers": [
+        "Actor",
+        "What it means"
+      ],
+      "rows": [
+        [
+          "staff",
+          "A staff member acting through the admin panel."
+        ],
+        [
+          "user",
+          "An account acting on its own things: a team, an API key, a domain."
+        ],
+        [
+          "system",
+          "The app's own workers, schedulers and boot."
+        ],
+        [
+          "integration",
+          "An outside service whose report the app acted on, such as Stripe or an AI provider."
+        ]
+      ]
+    },
+    {
+      "route": "/docs/administration",
+      "caption": "The three severities and how long each is kept",
+      "headers": [
+        "Severity",
+        "What it means"
+      ],
+      "rows": [
+        [
+          "info",
+          "Routine. A system, user or integration event at this level is kept 90 days."
+        ],
+        [
+          "warning",
+          "Something needed attention or was refused. Kept 365 days."
+        ],
+        [
+          "critical",
+          "Something broke or was attacked. Kept 365 days."
+        ]
+      ]
+    },
+    {
       "route": "/docs/ai",
       "caption": "AI providers available for bring-your-own-key",
       "headers": [
