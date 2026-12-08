@@ -238,7 +238,7 @@ export const PREFERENCE_COPY: Readonly<
   email_api_keys: {
     label: "API key activity",
     description:
-      "A key was created or revoked, or one of yours is close to expiring.",
+      "A key was created or revoked, or one of yours is close to expiring. Also the notice that API v3 is being retired, when a key of yours still calls it.",
   },
   email_api_limit_warning: {
     label: "Approaching API limits",

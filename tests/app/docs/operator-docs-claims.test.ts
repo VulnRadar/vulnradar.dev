@@ -634,6 +634,15 @@ describe("the admin tab descriptions", () => {
     );
   });
 
+  it("say Admin only on the tabs the maintenance permission gates", () => {
+    for (const tab of ["blocked-data", "api-key-versions"]) {
+      expect(
+        ADMIN_TAB_DESCRIPTIONS[tab as keyof typeof ADMIN_TAB_DESCRIPTIONS],
+        tab,
+      ).toMatch(/Admin only\.$/);
+    }
+  });
+
   it("are a sentence each, not an empty cell or a paragraph", () => {
     for (const [tab, text] of Object.entries(ADMIN_TAB_DESCRIPTIONS)) {
       expect(text.trim().length, tab).toBeGreaterThan(40);

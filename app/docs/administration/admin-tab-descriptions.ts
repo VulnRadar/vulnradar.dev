@@ -59,5 +59,5 @@ export const ADMIN_TAB_DESCRIPTIONS: Record<AdminTabKey, string> = {
   settings:
     "Every runtime setting from the registry, grouped by tab, with Customized and Default badges, reset and export. The incident switches live under Operations, and the manual database cleanup is in the same tab.",
   "api-key-versions":
-    "Every live API key with the API version and client it last called with, owner and last use, keys still on v3 first. Below it, the v3 sunset notice: four stages, each emailed to the key owners in its audience only when an admin sends it.",
+    "Every live API key with the API version and client it last called with, owner and last use, keys still on v3 first. Below it, the v3 sunset notice: four stages, each emailed to the key owners in its audience only when an admin sends it. Admin only.",
 };

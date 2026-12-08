@@ -8,6 +8,7 @@
  */
 import pool from "@/lib/database/db";
 import { logError } from "@/lib/logging/log";
+import { pluralize } from "@/lib/ui/plural";
 import { sendNotificationEmail } from "@/lib/notifications/notifications";
 import {
   V3_SUNSET_RECENT_DAYS,
@@ -99,7 +100,7 @@ export function v3SunsetSendDetails(
   stage: V3SunsetStageId,
   owners: number,
 ): string {
-  return `stage ${stage}, ${owners} key ${owners === 1 ? "owner" : "owners"}`;
+  return `stage ${stage}, ${pluralize(owners, "key owner")}`;
 }
 
 /** When each stage last went out, newest first per stage. */

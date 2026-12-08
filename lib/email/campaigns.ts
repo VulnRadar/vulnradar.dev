@@ -47,6 +47,7 @@ import { htmlToText } from "@/lib/email/html-to-text";
 import { MIGRATION_GUIDE_PATH } from "@/lib/api/deprecation";
 import { PREFIX } from "@/lib/api/route-registry";
 import { formatDate } from "@/lib/ui/format-date";
+import { plural } from "@/lib/ui/plural";
 
 /**
  * The preference column a campaign is gated on.
@@ -687,13 +688,13 @@ export function v3SunsetNotice(
     ? "Your API key still calls v3"
     : "API v3 is being retired";
   const lead = reminder
-    ? `The last call from the ${keys.length === 1 ? "key" : "keys"} below went to API v3, which stops answering on ${date}. After that, a v3 request gets an error instead of a result.`
+    ? `The last call from the ${plural(keys.length, "key")} below went to API v3, which stops answering on ${date}. After that, a v3 request gets an error instead of a result.`
     : `API v4 is out. API v3 keeps answering until ${date}, and after that a v3 request gets an error instead of a result.`;
 
   const html = `
       ${emailHeading(heading)}
       ${emailLead(lead)}
-      ${emailPanel(keys.length === 1 ? "Your key" : "Your keys", emailBulletList(keys.map(sunsetKeyLine)))}
+      ${emailPanel(`Your ${plural(keys.length, "key")}`, emailBulletList(keys.map(sunsetKeyLine)))}
       ${reminder ? "" : emailParagraph("If every key above is already on v4, there is nothing to do.")}
       ${emailParagraph(
         "The CLI, the GitHub Action and the browser extension each speak v4 in their latest release, so updating them is the whole change.",

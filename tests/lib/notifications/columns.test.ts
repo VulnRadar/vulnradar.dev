@@ -175,6 +175,10 @@ describe("PREFERENCE_COPY", () => {
     }
   });
 
+  it("says the v3 retirement notice goes out under API key activity", () => {
+    expect(PREFERENCE_COPY.email_api_keys.description).toMatch(/v3/);
+  });
+
   it("describes the regression alert as what it is", () => {
     const { label, description } = PREFERENCE_COPY.email_regression_alert;
     expect(label).toBe("New critical or high findings");

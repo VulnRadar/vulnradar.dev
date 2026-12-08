@@ -58,6 +58,17 @@ describe("v3SunsetNotice", () => {
     expect(subject).not.toContain("<");
   });
 
+  it("says key or keys to match how many the owner has", () => {
+    const one = v3SunsetNotice("t+2m", { sunset: SUNSET, keys: [key()] }).html;
+    const two = v3SunsetNotice("t+2m", {
+      sunset: SUNSET,
+      keys: [key(), key({ keyPrefix: "vr_def456" })],
+    }).html;
+    expect(one).toContain("Your key<");
+    expect(one).not.toContain("Your keys");
+    expect(two).toContain("Your keys");
+  });
+
   it("names the sunset date in the subject of every stage", () => {
     for (const id of V3_SUNSET_STAGE_IDS) {
       const { subject } = v3SunsetNotice(id, { sunset: SUNSET, keys: [key()] });
