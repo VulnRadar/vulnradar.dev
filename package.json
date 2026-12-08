@@ -117,6 +117,7 @@
     "swr": "2.5.1",
     "tailwind-merge": "3.7.1",
     "tailwindcss-animate": "1.0.7",
+    "tldts": "7.5.4",
     "tslib": "2.9.1",
     "vaul": "1.1.2",
     "zod": "4.6.7"

@@ -122,12 +122,12 @@ describe("the per-target limit", () => {
     );
   });
 
-  it("is keyed on a domain worked out without the Public Suffix List", () => {
+  it("is keyed on the registrable domain from the Public Suffix List", () => {
     expect(source).toContain("extractRootDomain");
     expect(read("lib/scanner/root-domain.ts")).toContain(
-      "Real registrable-domain\n * detection needs the full Public Suffix List",
+      'import { getDomain } from "tldts"',
     );
-    expect(text).toContain("not the full Public Suffix List");
+    expect(text).toContain("ICANN section of the Public Suffix List");
     expect(text).toContain("120 scans per 60 minutes");
   });
 });

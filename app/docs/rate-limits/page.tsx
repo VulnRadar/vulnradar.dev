@@ -372,10 +372,11 @@ export default function RateLimitsPage() {
             <InlineCode>b.example.com</InlineCode> share one bucket.
           </li>
           <li>
-            The domain is worked out from a built-in list of common suffixes,
-            not the full Public Suffix List. A site under a suffix the list does
-            not know, such as <InlineCode>com.sg</InlineCode>, can end up
-            sharing a bucket with every other site under it.
+            The domain is worked out from the ICANN section of the Public Suffix
+            List, so <InlineCode>example.com.sg</InlineCode> and{" "}
+            <InlineCode>example.co.uk</InlineCode> are each their own bucket.
+            Hosting platforms such as <InlineCode>github.io</InlineCode> are not
+            split per tenant here.
           </li>
           <li>
             An account that has verified the domain is exempt. The scan still
