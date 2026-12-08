@@ -68,7 +68,7 @@ export function ConversationSkeleton() {
       aria-live="polite"
       aria-label="Loading conversation"
     >
-      <div className="flex flex-col sm:flex-row sm:items-center gap-4 p-4 rounded-xl border border-border/50 bg-card/50">
+      <div className="flex flex-col sm:flex-row sm:items-center gap-4 p-4 rounded-xl border border-border bg-card">
         <div className="flex items-center gap-3 flex-1 min-w-0">
           <Skeleton className="h-9 w-9 rounded-full shrink-0" />
           {/* Two adjacent <p> with no gap between them, not a space-y stack. */}

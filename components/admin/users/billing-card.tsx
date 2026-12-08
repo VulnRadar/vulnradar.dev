@@ -80,7 +80,7 @@ export function BillingCard({
   const attempts = dunning?.attemptCount ?? null;
 
   return (
-    <Card id="billing" className="border-border/50 bg-card/50">
+    <Card id="billing">
       <CardHeader className="pb-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">

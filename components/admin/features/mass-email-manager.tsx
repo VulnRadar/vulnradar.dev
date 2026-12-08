@@ -754,7 +754,7 @@ export function MassEmailManager() {
       />
 
       {/* Compose */}
-      <div className="overflow-hidden rounded-xl border border-border/50 bg-card/50">
+      <div className="overflow-hidden rounded-xl border border-border bg-card">
         <AdminPanelHeader
           icon={Mail}
           title="Compose Broadcast"
@@ -1083,7 +1083,7 @@ export function MassEmailManager() {
       </div>
 
       {/* Broadcasts list */}
-      <div className="overflow-hidden rounded-xl border border-border/50 bg-card/50">
+      <div className="overflow-hidden rounded-xl border border-border bg-card">
         <AdminPanelHeader
           icon={Send}
           title="Broadcasts"

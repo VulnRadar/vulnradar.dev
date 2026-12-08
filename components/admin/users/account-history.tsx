@@ -69,7 +69,7 @@ export function AccountHistory({ userId }: { userId: number }) {
   }, [userId]);
 
   return (
-    <Card id="account-history" className="border-border/50 bg-card/50">
+    <Card id="account-history">
       <CardHeader className="pb-3">
         <div className="flex items-center gap-2">
           <History className="h-4 w-4 text-primary" aria-hidden="true" />

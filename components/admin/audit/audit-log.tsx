@@ -249,7 +249,7 @@ export function AuditLog({
       )}
 
       {/* Filters */}
-      <Card id="audit-filters" className="border-border/50 bg-card/50">
+      <Card id="audit-filters">
         {/* border-b-0: this card is the header, so the grammar's own divider
             would draw a stray line just above the card border. */}
         <AdminPanelHeader
@@ -290,10 +290,7 @@ export function AuditLog({
       </Card>
 
       {/* Log entries */}
-      <Card
-        id="audit-log-entries"
-        className="border-border/50 bg-card/50 overflow-hidden"
-      >
+      <Card id="audit-log-entries" className="overflow-hidden">
         {view === "loading" ? (
           // auditPageSize, not a literal six: this panel's page size is a
           // control, so a fixed six was wrong for every setting but one.
