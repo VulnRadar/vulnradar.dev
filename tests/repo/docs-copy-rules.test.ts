@@ -62,9 +62,8 @@ const ALLOWED: Partial<Record<`${Rule}:${string}`, number>> = {
   "address:app/docs/self-hosting/page.tsx": 8,
   "revisionNarration:app/docs/self-hosting/page.tsx": 1,
   "address:app/docs/setup/page.tsx": 1,
-  "typedUiPath:app/docs/webhooks/page.tsx": 1,
 };
-const ALLOWED_TOTAL = 32;
+const ALLOWED_TOTAL = 31;
 
 const files = walk("app/docs");
 
