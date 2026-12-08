@@ -166,3 +166,20 @@ describe("the areas the app reports and the ones the CLI can name", () => {
     ).toEqual([...CLI_FACTS.incompleteLabelKeys].sort());
   });
 });
+
+describe("the CI section", () => {
+  const section = page.slice(page.indexOf('<DocsSection id="ci"'));
+  const flat = section.replace(/\s+/g, " ");
+
+  it("is one paragraph and a link to the CI guide", () => {
+    expect(section.match(/<p[ >]/g)).toHaveLength(1);
+    expect(section).not.toContain("<CodeBlock");
+    expect(section).toContain('href="/docs/ci"');
+  });
+
+  it("no longer sends the reader to a plain curl script in the API reference", () => {
+    expect(flat).not.toMatch(/plain curl script/);
+    expect(page).not.toContain('href="/docs/api"');
+    expect(page).not.toContain("upload-sarif");
+  });
+});

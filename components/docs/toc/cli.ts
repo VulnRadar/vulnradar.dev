@@ -11,5 +11,5 @@ export const toc: TocItem[] = [
   { id: "incomplete", label: "Incomplete scans" },
   { id: "json", label: "JSON output" },
   { id: "limits", label: "Rate limits and stopping" },
-  { id: "ci", label: "CI example" },
+  { id: "ci", label: "In CI" },
 ];

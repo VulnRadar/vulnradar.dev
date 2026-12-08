@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { TocItem } from "@/components/docs/docs-types";
 import { DocsTocSpy } from "../docs-toc-spy";
 import {
@@ -33,7 +34,7 @@ const tocItems: TocItem[] = [
   { id: "incomplete", label: "Incomplete scans" },
   { id: "json", label: "JSON output" },
   { id: "limits", label: "Rate limits and stopping" },
-  { id: "ci", label: "CI example" },
+  { id: "ci", label: "In CI" },
 ];
 
 export default function CliPage() {
@@ -421,45 +422,19 @@ exit $status`}
         </p>
       </DocsSection>
 
-      <DocsSection id="ci" title="CI example">
-        <p className="text-sm text-muted-foreground">
-          Once the CLI is on the runner (see Install), a GitHub Actions step
-          fails the build on any new critical or high:
-        </p>
-        <CodeBlock
-          language="yaml"
-          code={`- name: VulnRadar scan
-  env:
-    VULNRADAR_TOKEN: \${{ secrets.VULNRADAR_TOKEN }}
-  run: vulnradar scan https://staging.example.com --max-critical 0 --max-high 0`}
-        />
-        <p className="text-sm text-muted-foreground">
-          A report is downloaded before the thresholds are judged, so the run
-          that fails the build still leaves the file behind for the step that
-          uploads it:
-        </p>
-        <CodeBlock
-          language="yaml"
-          code={`- name: VulnRadar scan
-  env:
-    VULNRADAR_TOKEN: \${{ secrets.VULNRADAR_TOKEN }}
-  run: vulnradar scan https://staging.example.com --report sarif --out results.sarif
-- name: Upload to code scanning
-  if: always()
-  uses: github/codeql-action/upload-sarif@v3
-  with:
-    sarif_file: results.sarif`}
-        />
-        <p className="text-sm text-muted-foreground">
-          Want a gate with nothing to install? The{" "}
-          <a
-            href="/docs/api"
+      <DocsSection id="ci" title="In CI">
+        <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
+          The exit codes above are all a pipeline needs: run{" "}
+          <InlineCode>npx vulnradar scan</InlineCode> with the limits you want
+          and the step fails when they are crossed. The GitHub Action, the
+          GitLab job, SARIF upload and the pinned install are on{" "}
+          <Link
+            href="/docs/ci"
             className="text-primary underline-offset-2 hover:underline"
           >
-            API docs
-          </a>{" "}
-          cover a GitHub Action, a GitLab template, and a plain curl script that
-          hit the same API.
+            Fail a build on findings
+          </Link>
+          .
         </p>
       </DocsSection>
     </div>
