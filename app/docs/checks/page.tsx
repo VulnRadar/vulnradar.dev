@@ -86,7 +86,7 @@ export default function ChecksDocsPage() {
             scanner engine
           </Link>
           , and the full catalogue is served, without authentication, by the{" "}
-          <Link href="/docs/developers#finding-types" className={LINK}>
+          <Link href="/docs/sdk#finding-types" className={LINK}>
             finding types endpoint
           </Link>{" "}
           for anyone building an SDK.
