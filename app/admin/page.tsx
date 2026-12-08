@@ -385,6 +385,10 @@ function AdminContent() {
   const [auditFilters, setAuditFilters] =
     useState<AuditFilters>(EMPTY_AUDIT_FILTERS);
   const auditFiltersRef = useRef<AuditFilters>(EMPTY_AUDIT_FILTERS);
+  // The newest audit request. Typing in the search box and clicking a chip
+  // each start one, and an older answer landing late would show the rows of a
+  // filter that is no longer on screen.
+  const auditRequestRef = useRef(0);
   const [teams, setTeams] = useState<
     {
       id: number;
@@ -622,6 +626,7 @@ function AdminContent() {
       limit = auditPageSize,
       filters: AuditFilters = auditFiltersRef.current,
     ) => {
+      const requestId = ++auditRequestRef.current;
       setAuditPaging(true);
       setAuditLoadError(null);
       try {
@@ -634,6 +639,7 @@ function AdminContent() {
         const data: AdminAuditResponse = await res
           .json()
           .catch(() => ({}) as AdminAuditResponse);
+        if (requestId !== auditRequestRef.current) return;
         // res.ok, and an array check on what came back.
         //
         // Without them an error body (403, 500) left data.logs undefined,
@@ -660,6 +666,7 @@ function AdminContent() {
         setAuditTotalCapped(data.totalCapped === true);
         setAuditStats(data.stats ?? null);
       } catch (error) {
+        if (requestId !== auditRequestRef.current) return;
         console.error("Failed to fetch audit logs", error);
         setAuditLogs([]);
         setAuditTotal(0);
@@ -667,8 +674,10 @@ function AdminContent() {
         setAuditLoadError("The audit log request failed.");
       } finally {
         // In finally: the rejected-response early return above skipped it, so
-        // a failed load left the table dimmed and unclickable for good.
-        setAuditPaging(false);
+        // a failed load left the table dimmed and unclickable for good. Only
+        // the newest request clears it: an older one finishing first must not
+        // un-dim a table still waiting on the newer answer.
+        if (requestId === auditRequestRef.current) setAuditPaging(false);
       }
     },
     [auditPageSize],
