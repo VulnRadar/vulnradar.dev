@@ -1037,7 +1037,7 @@ describe("what the server says stays on one line of the gate's output", () => {
       "a start with no scan id",
       { FAKE_CREATE_BODY: FORGED_JSON, FAKE_SCAN_ID: "null" },
       EXIT.ERROR,
-      ["E:No scanId in response: {"],
+      ["E:No scan id in response: {"],
       "both",
     ],
     [
@@ -1918,16 +1918,20 @@ function redactionOf(script: string): string[] {
  * function and its url_shown commands, run by `shell` in one process, one
  * output line per input.
  */
-function shownBy(script: string, shell: string, inputs: string[]): string[] {
+function shownScript(
+  script: string,
+  inputs: string[],
+  standInJq: boolean,
+): string {
   const filter = /^\s*(log_safe\(\) \{.*\})\s*$/m.exec(script);
   expect(filter, "a log_safe function").not.toBeNull();
   // Single-quoted, so the shell reads each input as it is, a line break
   // included.
   const quote = (s: string) => `'${s.split("'").join(`'"'"'`)}'`;
-  const body = [
+  return [
     // Without jq, log_safe's jq stage passes the text through. None of these
     // inputs holds anything that stage changes.
-    jqAvailable ? "" : STAND_IN_JQ,
+    standInJq ? STAND_IN_JQ : "",
     filter![1],
     ...inputs.flatMap((input) => [
       `VR_URL=${quote(input)}`,
@@ -1935,6 +1939,39 @@ function shownBy(script: string, shell: string, inputs: string[]): string[] {
       `printf '%s' "$url_shown"; echo`,
     ]),
   ].join(NL);
+}
+
+/**
+ * The template's job runs on alpine:3.20, whose sed, tr and head are
+ * busybox's, and every run above is GNU. The same commands, run by the
+ * busybox sh of the node Alpine image the Dockerfile pins (by digest), with
+ * the script on stdin. That image has no jq, so log_safe's jq stage is the
+ * stand-in, which passes the text through as the real one does for these
+ * inputs.
+ */
+const dockerAvailable =
+  spawnSync("docker", ["info"], { timeout: 30_000 }).status === 0;
+const ALPINE_IMAGE = /^FROM (node:\S+-alpine@sha256:[0-9a-f]{64})/m.exec(
+  read("Dockerfile"),
+)?.[1];
+
+function shownInAlpine(script: string, inputs: string[]): string[] {
+  expect(ALPINE_IMAGE, "the Dockerfile pins a node Alpine image").toBeDefined();
+  const run = spawnSync(
+    "docker",
+    ["run", "--rm", "-i", ALPINE_IMAGE as string, "sh", "-s"],
+    {
+      input: `${shownScript(script, inputs, true)}${NL}`,
+      encoding: "utf8",
+      timeout: 240_000,
+    },
+  );
+  expect(run.status, run.stderr).toBe(0);
+  return run.stdout.split(NL).slice(0, inputs.length);
+}
+
+function shownBy(script: string, shell: string, inputs: string[]): string[] {
+  const body = shownScript(script, inputs, !jqAvailable);
   const dir = mkdtempSync(path.join(tmpdir(), "scan-gate-url-"));
   try {
     const file = path
@@ -2115,6 +2152,30 @@ describe.skipIf(!shellAvailable)("the address the log shows", () => {
       },
     );
   });
+
+  // CI has docker. Where it is missing the busybox run is skipped, and the
+  // title says why.
+  describe.skipIf(!dockerAvailable)(
+    "the GitLab template's redaction on the busybox sed of the node Alpine image (needs docker)",
+    () => {
+      let alpine: string[] = [];
+      let gnu: string[] = [];
+      beforeAll(() => {
+        const inputs = CASES.map((c) => c.input);
+        gnu = shownBy(GITLAB_SH, "sh", inputs);
+        // The first run pulls the image.
+        alpine = shownInAlpine(GITLAB_SH, inputs);
+      }, 300_000);
+
+      it.each(CASES.map((c, i) => [JSON.stringify(c.input), c, i] as const))(
+        "shows %s as the GNU run does",
+        (_label, c, i) => {
+          expect(alpine[i]).toBe(gnu[i]);
+          expect(alpine[i]).toBe(c.shown);
+        },
+      );
+    },
+  );
 });
 
 it("action.yml masks the key before anything can print it", () => {
@@ -2253,4 +2314,365 @@ describe.skipIf(!shellAvailable)("what the runs send and print", () => {
     expect(run.out).not.toContain("firsthalf");
     expect(run.out).not.toContain("secondhalf");
   });
+});
+
+/* ------------------------------------------------------------------------ */
+/* API v4 replies, the client header, the deprecation notice, the SARIF      */
+/* download and the medium threshold.                                        */
+/* ------------------------------------------------------------------------ */
+
+describe("which API the two files call by default", () => {
+  it("action.yml defaults to /api/v4", () => {
+    expect(ACTION).toMatch(
+      /api-base-url:[\s\S]*?default: "https:\/\/vulnradar\.dev\/api\/v4"/,
+    );
+  });
+
+  it("the GitLab template stays on /api/v3 until the release cut flips it", () => {
+    // It is a floating include: each instance serves the template that
+    // matches its own version, so a 3.x instance must keep a base it answers.
+    expect(GITLAB).toMatch(/VR_API_BASE: "https:\/\/vulnradar\.dev\/api\/v3"/);
+  });
+
+  it.each([
+    ["action.yml", ACTION_SH],
+    ["the GitLab template", GITLAB_SH],
+  ])("%s reads both the v4 and the v3 field names", (_name, script) => {
+    expect(script).toContain(".id // .scanId");
+    expect(script).toContain(".errorMessage // .error");
+  });
+
+  it.each([
+    ["action.yml", ACTION_SH, /X-VulnRadar-Client: action\//],
+    ["the GitLab template", GITLAB_SH, /X-VulnRadar-Client: gitlab-template/],
+  ])("%s names itself and watches for Deprecation", (_n, script, client) => {
+    expect(script).toMatch(client);
+    expect(script).toMatch(/\^\(deprecation\|sunset\):/);
+  });
+});
+
+const COMPLETED_CLEAN =
+  '{"status":"completed","result":{"summary":{"critical":0,"high":0,"medium":0,"low":0,"total":0}}}';
+
+// The stand-in curl never writes the headers file a call asks for with -D.
+// This one does, from FAKE_RESPONSE_HEADERS, and hands the rest to it.
+const STAND_IN_CURL_RENAMED = STAND_IN_CURL.replace(
+  "curl() {",
+  "stand_in_curl() {",
+);
+const HEADER_WRITING_CURL = [
+  STAND_IN_CURL_RENAMED,
+  "curl() {",
+  "  hdr=''; prev=''",
+  '  for arg in "$@"; do case "$prev" in -D) hdr="$arg" ;; esac; prev="$arg"; done',
+  '  if [ -n "$hdr" ] && [ -n "${FAKE_RESPONSE_HEADERS:-}" ]; then printf \'%b\' "$FAKE_RESPONSE_HEADERS" > "$hdr"; fi',
+  '  stand_in_curl "$@"',
+  "}",
+].join(NL);
+
+/** Run a whole gate against the stand-in curl, with the stand-in jq or the real one. */
+function runWholeGate(
+  script: string,
+  shell: "bash" | "sh",
+  standInJq: boolean,
+  env: Record<string, string>,
+) {
+  const dir = mkdtempSync(path.join(tmpdir(), "scan-gate-v4-"));
+  try {
+    const slash = (p: string) => p.replace(/\\/g, "/");
+    const argv = slash(path.join(dir, "argv.log"));
+    const file = slash(path.join(dir, "gate.sh"));
+    writeFileSync(
+      file,
+      [HEADER_WRITING_CURL, standInJq ? STAND_IN_JQ : "", script].join(NL),
+    );
+    const result = spawnSync(shell, [file], {
+      cwd: dir,
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        ...GATE_DEFAULTS,
+        VR_POLL_INTERVAL: "0",
+        VR_SARIF_FILE: "report.sarif",
+        FAKE_STATUS_BODY: COMPLETED_CLEAN,
+        FAKE_CURL_ARGV: argv,
+        GITHUB_OUTPUT: slash(path.join(dir, "output.txt")),
+        GITHUB_STEP_SUMMARY: slash(path.join(dir, "summary.md")),
+        ...env,
+      },
+    });
+    return {
+      status: result.status,
+      out: `${result.stdout}${result.stderr}`,
+      argv: (existsSync(argv) ? readFileSync(argv, "utf8") : "").split(NL),
+    };
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+it("renames the stand-in curl's own function to put its header writer in front", () => {
+  expect(STAND_IN_CURL_RENAMED).not.toBe(STAND_IN_CURL);
+});
+
+describe.skipIf(!shellAvailable)("the client header", () => {
+  const clientLines = (argv: string[]) =>
+    argv.filter((line) => line.startsWith("X-VulnRadar-Client:"));
+
+  it(
+    "names the pinned tag on every request the Action makes",
+    () => {
+      const run = runWholeGate(ACTION_SH, "bash", true, {
+        VR_ACTION_REF: "v4.0.0",
+      });
+      expect(run.status, run.out).toBe(EXIT.OK);
+      expect(clientLines(run.argv)).toEqual([
+        "X-VulnRadar-Client: action/v4.0.0",
+        "X-VulnRadar-Client: action/v4.0.0",
+        "X-VulnRadar-Client: action/v4.0.0",
+      ]);
+    },
+    FULL_RUN_MS,
+  );
+
+  it.each([
+    ["no ref at all (a local use of the action)", "", "action/unknown"],
+    [
+      "a ref with a line break and a forged header in it",
+      `v4.0.0${NL}X-Evil: 1`,
+      "action/v4.0.0X-Evil1",
+    ],
+    ["a very long ref", `v${"1".repeat(100)}`, `action/v${"1".repeat(47)}`],
+    ["a branch name", "feature/scan-gate", "action/feature/scan-gate"],
+  ])(
+    "sends %s as a header the server accepts",
+    (_label, ref, expected) => {
+      const run = runWholeGate(ACTION_SH, "bash", true, {
+        VR_ACTION_REF: ref,
+      });
+      expect(run.status, run.out).toBe(EXIT.OK);
+      const lines = clientLines(run.argv);
+      expect(lines.length).toBeGreaterThan(0);
+      for (const line of lines) {
+        expect(line).toBe(`X-VulnRadar-Client: ${expected}`);
+        expect(line.slice("X-VulnRadar-Client: ".length)).toMatch(
+          /^[A-Za-z0-9._/-]{1,64}$/,
+        );
+      }
+      expect(run.argv.some((line) => line.startsWith("X-Evil"))).toBe(false);
+    },
+    FULL_RUN_MS,
+  );
+
+  it(
+    "names the GitLab template on both of its requests",
+    () => {
+      const run = runWholeGate(GITLAB_SH, "sh", true, {});
+      expect(run.status, run.out).toBe(EXIT.OK);
+      expect(clientLines(run.argv)).toEqual([
+        "X-VulnRadar-Client: gitlab-template",
+        "X-VulnRadar-Client: gitlab-template",
+      ]);
+    },
+    FULL_RUN_MS,
+  );
+});
+
+describe.skipIf(!shellAvailable)("the deprecation notice", () => {
+  const DEPRECATED =
+    "HTTP/1.1 201 Created\\r\\nDeprecation: @1790000000\\r\\nSunset: Thu, 01 Jul 2027 00:00:00 GMT\\r\\n\\r\\n";
+  const SUNSET_ONLY =
+    "HTTP/1.1 201 Created\\r\\nsunset: Thu, 01 Jul 2027 00:00:00 GMT\\r\\n\\r\\n";
+  const PLAIN =
+    "HTTP/1.1 202 Accepted\\r\\nContent-Type: application/json\\r\\n\\r\\n";
+
+  it.each([
+    ["Deprecation and Sunset", DEPRECATED],
+    ["Sunset alone, in lower case", SUNSET_ONLY],
+  ])(
+    "warns once when a reply carries %s, and still passes",
+    (_label, headers) => {
+      const action = runWholeGate(ACTION_SH, "bash", true, {
+        FAKE_RESPONSE_HEADERS: headers,
+      });
+      expect(action.status, action.out).toBe(EXIT.OK);
+      expect(
+        action.out.match(
+          /^::warning::The API at .* says this version is deprecated/gm,
+        ),
+      ).toHaveLength(1);
+      const gitlab = runWholeGate(GITLAB_SH, "sh", true, {
+        FAKE_RESPONSE_HEADERS: headers,
+      });
+      expect(gitlab.status, gitlab.out).toBe(EXIT.OK);
+      expect(gitlab.out.match(/^Deprecated: the API at /gm)).toHaveLength(1);
+    },
+    2 * FULL_RUN_MS,
+  );
+
+  it(
+    "says nothing when the reply is not deprecated",
+    () => {
+      for (const [script, shell] of [
+        [ACTION_SH, "bash"],
+        [GITLAB_SH, "sh"],
+      ] as const) {
+        const run = runWholeGate(script, shell, true, {
+          FAKE_RESPONSE_HEADERS: PLAIN,
+        });
+        expect(run.status, run.out).toBe(EXIT.OK);
+        expect(run.out).not.toMatch(/deprecated|Deprecated/);
+      }
+    },
+    2 * FULL_RUN_MS,
+  );
+});
+
+describe.skipIf(!shellAvailable)("the SARIF download", () => {
+  const sarifRequests = (argv: string[]) =>
+    argv.filter((line) => line.includes("/report?format=sarif"));
+
+  it(
+    "asks for the suppressed findings when the gate counts them",
+    () => {
+      const run = runWholeGate(ACTION_SH, "bash", true, {
+        VR_INCLUDE_SUPPRESSED: "true",
+      });
+      expect(run.status, run.out).toBe(EXIT.OK);
+      expect(sarifRequests(run.argv)).toEqual([
+        `${GATE_DEFAULTS.VR_API_BASE}/history/abc123/report?format=sarif&includeSuppressed=true`,
+      ]);
+    },
+    FULL_RUN_MS,
+  );
+
+  it(
+    "leaves them out when the gate does",
+    () => {
+      const run = runWholeGate(ACTION_SH, "bash", true, {
+        VR_INCLUDE_SUPPRESSED: "false",
+      });
+      expect(run.status, run.out).toBe(EXIT.OK);
+      expect(sarifRequests(run.argv)).toEqual([
+        `${GATE_DEFAULTS.VR_API_BASE}/history/abc123/report?format=sarif`,
+      ]);
+    },
+    FULL_RUN_MS,
+  );
+});
+
+describe.skipIf(!shellAvailable).each([
+  ["action.yml", ACTION_SH, "bash" as const],
+  ["the GitLab template", GITLAB_SH, "sh" as const],
+])("%s and the medium threshold", (_name, script, shell) => {
+  // Unlike the critical and high thresholds, a medium one may be negative: any
+  // negative number, and an empty value, switch the check off. Only text that
+  // is not a number is refused.
+  it("refuses a threshold that is not a number, before the scan starts", () => {
+    const run = runGateInputs(script, shell, {
+      ...GATE_DEFAULTS,
+      VR_MAX_MEDIUM: "abc",
+    });
+    expect(run.status, run.out).toBe(EXIT.ERROR);
+    expect(run.startedScan, run.out).toBe(false);
+  });
+
+  it.each([["-1"], [""], ["-7"]])(
+    "%j runs the scan and does not compare the mediums",
+    (value) => {
+      const started = runGateInputs(script, shell, {
+        ...GATE_DEFAULTS,
+        VR_MAX_MEDIUM: value,
+      });
+      expect(started.startedScan, started.out).toBe(true);
+      const run = runWholeGate(script, shell, true, {
+        VR_MAX_MEDIUM: value,
+        FAKE_COUNT_medium: "40",
+      });
+      expect(run.status, run.out).toBe(EXIT.OK);
+    },
+    FULL_RUN_MS,
+  );
+
+  it.each([
+    ["0", EXIT.GATE_FAILED],
+    ["39", EXIT.GATE_FAILED],
+    ["40", EXIT.OK],
+  ])(
+    "a limit of %s with 40 mediums exits %i",
+    (value, exit) => {
+      const run = runWholeGate(script, shell, true, {
+        VR_MAX_MEDIUM: value,
+        FAKE_COUNT_medium: "40",
+      });
+      expect(run.status, run.out).toBe(exit);
+    },
+    FULL_RUN_MS,
+  );
+});
+
+describe.skipIf(!shellAvailable || !jqAvailable).each([
+  ["action.yml", ACTION_SH, "bash" as const],
+  ["the GitLab template", GITLAB_SH, "sh" as const],
+])("%s against v4 and v3 replies, read by jq", (_name, script, shell) => {
+  const HEX = "0123456789abcdef0123456789abcdef";
+
+  it.each([
+    ["a v4 start, {id}", `{"id":"${HEX}","status":"pending"}`, HEX],
+    ["a v3 start, {scanId}", '{"scanId":4821,"status":"pending"}', "4821"],
+  ])(
+    "starts the scan from %s",
+    (_label, createBody, id) => {
+      const run = runWholeGate(script, shell, false, {
+        FAKE_CREATE_BODY: createBody,
+      });
+      expect(run.status, run.out).toBe(EXIT.OK);
+      expect(run.out).toContain(`Started scan ${id} for https://example.com`);
+      expect(run.argv.some((line) => line.endsWith(`/scan/status/${id}`))).toBe(
+        true,
+      );
+    },
+    FULL_RUN_MS,
+  );
+
+  it(
+    "fails closed when the start has neither an id nor a scanId",
+    () => {
+      const run = runWholeGate(script, shell, false, {
+        FAKE_CREATE_BODY: '{"status":"pending"}',
+      });
+      expect(run.status, run.out).toBe(EXIT.ERROR);
+      expect(run.out).toContain("No scan id in response");
+    },
+    FULL_RUN_MS,
+  );
+
+  it.each([
+    [
+      "v4's errorMessage",
+      '{"status":"failed","errorMessage":"Could not reach the target.","failureKind":"target_unreachable"}',
+      "Scan failed: Could not reach the target. [target_unreachable]",
+    ],
+    [
+      "v3's error",
+      '{"status":"failed","error":"Could not reach the target."}',
+      "Scan failed: Could not reach the target.",
+    ],
+    [
+      "errorMessage before error when a reply has both",
+      '{"status":"failed","errorMessage":"new","error":"old"}',
+      "Scan failed: new",
+    ],
+    ["neither", '{"status":"failed"}', "Scan failed: unknown error"],
+  ])(
+    "reports a failed scan from %s",
+    (_label, statusBody, line) => {
+      const run = runWholeGate(script, shell, false, {
+        FAKE_STATUS_BODY: statusBody,
+      });
+      expect(run.status, run.out).toBe(EXIT.ERROR);
+      expect(run.out).toContain(line);
+    },
+    FULL_RUN_MS,
+  );
 });

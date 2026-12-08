@@ -140,16 +140,24 @@ vulnradar_scan:
       # nothing cannot hold the job until GitLab's timeout.
       body=$(jq -n --arg url "$VR_URL" '{url: $url}')
       code=$(printf 'Authorization: Bearer %s\n' "$VULNRADAR_TOKEN" |
-        curl -sS --connect-timeout 10 --max-time 60 -o resp.json -w '%{http_code}' -X POST "$endpoint" \
+        curl -sS --connect-timeout 10 --max-time 60 -o resp.json -D resp.hdr -w '%{http_code}' -X POST "$endpoint" \
         -H @- \
+        -H "X-VulnRadar-Client: gitlab-template" \
         -H "Content-Type: application/json" \
         -d "$body" || echo 000)
+      # A 3.x server answers v3 with Deprecation and Sunset. The gate keeps
+      # working until the sunset, so this is a log line, not a failure.
+      if grep -qiE '^(deprecation|sunset):' resp.hdr 2>/dev/null; then
+        echo "Deprecated: the API at $VR_API_BASE says this version is retiring. Set VR_API_BASE to the /api/v4 URL once your VulnRadar is on 4.0 or later."
+      fi
       if [ "$code" -ge 300 ] || [ "$code" = "000" ]; then
         printf '%s\n' "Failed to start scan (HTTP $code): $(log_safe "$(cat resp.json 2>/dev/null)")"; exit 2
       fi
-      scan_id=$(jq -r '.scanId' resp.json)
+      # v4 answers {id}, v3 {scanId}: both are read, so a server on either
+      # version works.
+      scan_id=$(jq -r '.id // .scanId' resp.json)
       if [ -z "$scan_id" ] || [ "$scan_id" = "null" ]; then
-        printf '%s\n' "No scanId in response: $(log_safe "$(cat resp.json)")"; exit 2
+        printf '%s\n' "No scan id in response: $(log_safe "$(cat resp.json)")"; exit 2
       fi
       # The id goes into the status path. A reply with a slash or a dot
       # segment in it sent the polls, token and all, to another path on the
@@ -185,6 +193,7 @@ vulnradar_scan:
         code=$(printf 'Authorization: Bearer %s\n' "$VULNRADAR_TOKEN" |
           curl -sS --connect-timeout 10 --max-time 60 -o status.json -w '%{http_code}' \
           -H @- \
+          -H "X-VulnRadar-Client: gitlab-template" \
           "$VR_API_BASE/scan/status/$scan_id" || echo 000)
         if [ "$code" = "401" ] || [ "$code" = "403" ]; then
           echo "Not authorized to read scan $scan_id (HTTP $code)."; exit 2
@@ -205,7 +214,7 @@ vulnradar_scan:
         status=$(jq -r '.status' status.json)
         if [ "$status" = "completed" ]; then done=true; break; fi
         if [ "$status" = "failed" ]; then
-          reason=$(jq -r '.error // "unknown error"' status.json)
+          reason=$(jq -r '.errorMessage // .error // "unknown error"' status.json)
           # Why it failed, when the API says. Appended last so the
           # "Scan failed: " prefix is unchanged, and an older server that
           # sends no kind adds nothing.

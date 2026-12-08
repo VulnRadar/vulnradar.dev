@@ -63,7 +63,12 @@ describe("the example run", () => {
   })();
 
   it("uses the lines the CLI prints", () => {
-    expect(block).toContain(CLI_FACTS.startedLine(4821, "https://example.com"));
+    expect(block).toContain(
+      CLI_FACTS.startedLine(
+        "3f9a1c07b2d84e65a0c1d9e8f7b6a523",
+        "https://example.com",
+      ),
+    );
     expect(block.some((l) => l.startsWith("Scanning: "))).toBe(true);
     expect(block).toContain(CLI_FACTS.completeLine(counts));
   });

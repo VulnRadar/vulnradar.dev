@@ -10,6 +10,7 @@ import {
   CodeBlock,
   InlineCode,
 } from "@/components/docs";
+import { apiPath } from "@/lib/api/api-path";
 import {
   API_VERSION,
   APP_NAME,
@@ -57,9 +58,10 @@ export default function CliPage() {
           fails the build.
         </p>
         <DocsCallout variant="info" title="It is the scan API underneath">
-          Every flag maps to the same <InlineCode>POST /api/v3/scan</InlineCode>{" "}
-          the rest of these docs cover, so anything the CLI does you can also do
-          with a raw request. Authentication is the same Bearer API key.
+          Every flag maps to the same{" "}
+          <InlineCode>POST {apiPath("/scan")}</InlineCode> the rest of these
+          docs cover, so anything the CLI does you can also do with a raw
+          request. Authentication is the same Bearer API key.
         </DocsCallout>
       </DocsSection>
 
@@ -117,7 +119,11 @@ npm install -g .`}
           <InlineCode>--api-base</InlineCode> has the same env form,{" "}
           <InlineCode>VULNRADAR_API_BASE</InlineCode>, so a self-hosted CI does
           not repeat the flag on every invocation. An explicit flag beats the
-          variable in both cases.
+          variable in both cases. A self-hosted server older than 4.0 serves the
+          API under <InlineCode>/api/v3</InlineCode>: pass that as{" "}
+          <InlineCode>--api-base</InlineCode> and the CLI reads its replies too.
+          When a server says the API version you are calling is deprecated, the
+          CLI prints one notice on stderr and carries on.
         </p>
         <DocsSubSection id="example-run" title="Example run">
           <p className="max-w-[68ch] text-sm text-muted-foreground">
@@ -128,7 +134,7 @@ npm install -g .`}
           <CodeBlock
             language="text"
             code={`$ VULNRADAR_TOKEN=vr_live_... npx vulnradar scan https://example.com --max-high 0
-Started scan 4821 for https://example.com
+Started scan 3f9a1c07b2d84e65a0c1d9e8f7b6a523 for https://example.com
 Scanning: headers (3/18)
 Scanning: dns (11/18)
 Scan complete: critical=0 high=2 medium=1 low=0 total=3
@@ -364,7 +370,7 @@ Page unreachable: <the reason>`}
           code={`{
   "ok": false,
   "error": "Scan failed: Could not reach the target. [target_unreachable]",
-  "scanId": 4821,
+  "scanId": "3f9a1c07b2d84e65a0c1d9e8f7b6a523",
   "failureKind": "target_unreachable"
 }`}
         />
