@@ -178,9 +178,14 @@ describe("searchKnowledge", () => {
   });
 
   it("honours the limit", () => {
-    const out = tools.searchKnowledge("scan", undefined, 2);
+    // A word in more than half the sections (such as "scan") weighs nothing
+    // and matches nothing, so the query is one that has more than two hits.
+    const all = tools.searchKnowledge("webhook");
+    if (!all.found) throw new Error("nothing matched");
+    expect(all.hits.length).toBeGreaterThan(2);
+    const out = tools.searchKnowledge("webhook", undefined, 2);
     if (!out.found) throw new Error("nothing matched");
-    expect(out.hits.length).toBeLessThanOrEqual(2);
+    expect(out.hits.length).toBe(2);
   });
 
   it("says nothing matched rather than returning noise", () => {
