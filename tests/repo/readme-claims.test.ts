@@ -158,6 +158,19 @@ describe("README.md", () => {
     expect(pkg.scripts.lint).toMatch(/^oxlint\b.*\beslint\b/);
     expect(readme).toMatch(/`npm run lint`\s*\|\s*Oxlint, then ESLint/);
   });
+
+  it("points a new reader at /api/v4, and at /api/v3 only for the badge", () => {
+    // The badge image is a permalink the user's own embeds depend on, so it
+    // keeps its v3 address. Every other /api/ path a reader is sent to is the
+    // current API: v3 is on its way out and the README is where people copy
+    // from.
+    const v3 = readme.match(/\S*\/api\/v3\S*/g) ?? [];
+    expect(v3.length, "the badge image").toBeGreaterThan(0);
+    for (const hit of v3) expect(hit).toContain("/api/v3/badge/");
+    expect(readme).toContain("/api/v4");
+    expect(readme).not.toMatch(/REST API \(v3\)/);
+    expect(readme).toContain("/docs/api/versioning");
+  });
 });
 
 describe("the architecture page", () => {
@@ -402,11 +415,79 @@ describe("scripts/README.md", () => {
     }
   });
 
+  it("names every maintenance script, the route-move ones included", () => {
+    const files = trackedUnder("scripts/maintenance");
+    expect(files).toContain("move-api-routes.mjs");
+    for (const file of files) {
+      expect(readme, `scripts/maintenance/${file}`).toContain(file);
+    }
+  });
+
   it("states the table count the schema registry derives", () => {
     const row = readme.match(/\*\*3\.0\.0\*\*\s*\|\s*(\d+)\s*\|/);
     expect(row, "the 3.0.0 row").not.toBeNull();
     const v3 = VERSIONS.find((v) => v.name === "3.0.0");
     expect(Number(row?.[1])).toBe(v3?.fingerprint.tables.size);
+  });
+});
+
+describe("SECURITY-POSTURE.md", () => {
+  const posture = read("SECURITY-POSTURE.md");
+
+  it("writes edge rules against /api/*, and keeps the permalink the ip4 host serves", () => {
+    expect(posture).toMatch(/against\s+`\/api\/\*`, never against a version/);
+    // The IPv4 echo is a permalink (lib/api/route-registry.ts), so the nginx
+    // block and the build variable keep the /api/v3 spelling.
+    expect(posture).toContain("location = /api/v3/whoami-ip");
+    expect(posture).toContain(
+      "NEXT_PUBLIC_IPV4_ECHO_URL=https://ip4.vulnradar.dev/api/v3/whoami-ip",
+    );
+    expect(read("lib/api/route-registry.ts")).toContain('"/api/v3/whoami-ip"');
+  });
+
+  it("points every control in the enforced-by-the-app table at a file that exists", () => {
+    const section = posture.slice(
+      posture.indexOf("## A. Enforced by the application"),
+      posture.indexOf("## B. DNS"),
+    );
+    // `lib/…`, `server.mjs`, `middleware.ts` and `public/…` in backticks. A
+    // path with a placeholder or a glob is not a file.
+    const paths = [
+      ...section.matchAll(
+        /`((?:lib|app|public|tests)\/[^`\s*<>]+|[a-z-]+\.(?:mjs|ts))`/g,
+      ),
+    ].map((m) => m[1]);
+    expect(paths.length).toBeGreaterThan(10);
+    expect(missing(paths)).toEqual([]);
+  });
+
+  it("describes the second-factor, sealing and digest controls the code has", () => {
+    expect(posture).toContain("`__Host-`");
+    expect(read("lib/auth/cookie-names.ts")).toContain('"__Host-"');
+    expect(read("lib/config/config-values.ts")).toMatch(
+      /CONFIG_ENFORCE_STAFF_2FA = true/,
+    );
+    expect(read("lib/api/api-key-digest.ts")).toMatch(/hash\("sha256"/);
+    expect(posture).toContain("DATABASE_SSL_REQUIRED=true");
+    expect(read("lib/config/env.ts")).toContain("DATABASE_SSL_REQUIRED");
+  });
+});
+
+describe("STYLE.md", () => {
+  const style = read("STYLE.md");
+
+  it("explains info hints against the component that exists", () => {
+    expect(style).toMatch(/### Info hints/);
+    expect(style).toContain("components/shared/info-hint.tsx");
+    expect(existsSync(path.join(ROOT, "components/shared/info-hint.tsx"))).toBe(
+      true,
+    );
+    expect(read("components/shared/info-hint.tsx")).toMatch(/label: string;/);
+  });
+
+  it("sends API paths through the API map without naming one version", () => {
+    expect(style).toContain("`/api/internal/...`");
+    expect(style).not.toMatch(/never a literal `\/api\/v3/);
   });
 });
 

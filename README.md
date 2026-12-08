@@ -161,8 +161,14 @@ See [docs/architecture](https://vulnradar.dev/docs/architecture) for:
 - Database layer (PostgreSQL via the `pg` driver)
 - Authentication flow (sessions, 2FA, API keys)
 - Scanner engine and how to add a check category
-- REST API (v3)
+- REST API (v4)
 - CI/CD pipeline (GitHub Actions + Dependabot)
+
+The public API lives under `/api/v4`. API v3 keeps answering its public
+operations for six months after 4.0.0, with `Deprecation`, `Sunset` and `Link`
+headers pointing at the v4 replacement; the dates and how to pin a version are
+at [/docs/api/versioning](https://vulnradar.dev/docs/api/versioning). The badge
+URL above is a permalink and does not change.
 
 ## Development
 

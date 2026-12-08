@@ -70,6 +70,25 @@ count toward the branch's required-signing-checks status (if enabled).
 - **Prettier** for formatting
 - Avoid disable comments unless absolutely necessary, and give the reason after `--`. Use `oxlint-disable` for a rule Oxlint owns and `eslint-disable` for one ESLint owns
 
+## Adding an API route
+
+Pick the kind before you write the file, because the kind decides where it
+lives and what you may change later. `lib/api/route-registry.ts` is the one
+list of all three:
+
+| Kind      | Where the file goes | What it promises                                                                                       |
+| --------- | ------------------- | ------------------------------------------------------------------------------------------------------ |
+| Public    | `app/api/v4/`       | A third party may depend on it, so it needs an entry in `V4_ROUTES` and stays additive within v4.      |
+| Internal  | `app/api/internal/` | The web app's own route. It may change in any release, and an API key is not a way to call it.         |
+| Permalink | `app/api/v3/`       | A URL held outside this repository (an OAuth callback, the Stripe webhook, the badge). It never moves. |
+
+Write the path once, in the `API` map in `lib/config/client-constants.ts`, and
+call it from there: a literal `/api/v<n>/...` anywhere else fails
+`tests/repo/no-api-version-literals.test.ts`. Every handler also has to reach an
+authentication gate or sit on the reviewed anonymous list
+(`tests/repo/route-auth-guard.test.ts`). The scripts that moved the 4.0.0 route
+tree are described in `scripts/README.md`; a new route does not need them.
+
 ## Before you open a PR
 
 CI gates on more than a build and a lint. Run the local equivalent of the

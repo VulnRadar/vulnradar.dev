@@ -298,7 +298,7 @@ writes its own version is the drift coming back.
 | List search box                                | `ListSearchInput` from `components/shared/list-filter-bar.tsx`                                                                                                                                                             |
 | Icon beside text that may wrap                 | `LeadingIcon` (never inside a `Button`: the primitive already centres its icon)                                                                                                                                            |
 | Error / warning / success box                  | `InlineAlert` from `components/shared/inline-alert.tsx`                                                                                                                                                                    |
-| API path                                       | the `API` map in `lib/config/client-constants.ts`, never a literal `/api/v3/...`                                                                                                                                           |
+| API path                                       | the `API` map in `lib/config/client-constants.ts`, never a literal `/api/v4/...` or `/api/internal/...`                                                                                                                    |
 | An explanation the reader can skip             | `InfoHint` from `components/shared/info-hint.tsx`, beside the heading, never inside it. Text only, and `label` names the subject. Never for a warning, an error, a consequence or anything that must be read before acting |
 
 Base-layer rules in `app/globals.css` set plain `line-height`, never

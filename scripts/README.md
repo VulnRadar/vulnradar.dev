@@ -49,6 +49,9 @@ scripts/
 │   ├── db-rotate-key.mjs          # Re-encrypt what is still on the previous key (dry run by default)
 │   ├── privatize-extension-scans.mjs # One-off: public API-key scans -> private (dry run first)
 │   ├── find-duplicate-ids.mjs     # Repo check: duplicate check IDs (run by hand)
+│   ├── move-api-routes.mjs        # 4.0 route move: git mv a batch out of app/api/v3 and rewrite every reference (--dry-run, --verify)
+│   ├── rewrite-api-comments.mjs   # 4.0 route move: update the app/api/v3 paths left in comments (counts, --write applies)
+│   ├── sanitize-inventory-fixture.mjs # Turn a raw response capture into a software-inventory fixture safe to commit (tests/fixtures/inventory/README.md)
 │   ├── snapshot-api-routes.mjs    # Freeze the route inventory the 4.0 move is proved against (refuses to overwrite)
 │   └── snapshot-openapi-v3.mjs    # Freeze the v3 OpenAPI document before the move (run once, by hand)
 │
@@ -192,6 +195,27 @@ icon is the round mark on a transparent square; the sizes, the clear space and
 the colours come from `lib/brand/kit.ts`. It needs Node 22.18 or later, because
 it imports that module directly. Both scripts need `sharp`, which this repo does
 not declare: install it for the run with `npm i --no-save sharp`.
+
+### The 4.0.0 route move
+
+Four scripts in `scripts/maintenance/` carried the API from `app/api/v3` to
+`app/api/v4` and `app/api/internal`. None has an npm alias, and none is needed
+for ordinary work: a new route is written where it belongs from the start (see
+"Adding an API route" in CONTRIBUTING.md).
+
+- `snapshot-api-routes.mjs` and `snapshot-openapi-v3.mjs` freeze what the API
+  looked like before the move: every route file with its methods
+  (`tests/fixtures/api-routes-pre-4.0.json`) and the OpenAPI document v3
+  publishes (`lib/api/openapi-v3.snapshot.json`). Both refuse to overwrite an
+  existing file, because the tests prove the new tree against the old one and
+  regenerating either from the new tree would make that proof meaningless.
+- `move-api-routes.mjs <batch>` moves one batch of route files with `git mv`,
+  moves their tests, rewrites every import and path that named them, and records
+  each move in `tests/fixtures/api-route-moves.json`. `--dry-run` prints the
+  plan; `--verify` fails on a string that still names a moved file.
+- `rewrite-api-comments.mjs` is the prose pass after the last batch: it updates
+  the old `app/api/v3/<route>` mentions in comments and descriptive strings and
+  touches no code. Run without `--write` it only counts.
 
 ### Restoring a backup
 

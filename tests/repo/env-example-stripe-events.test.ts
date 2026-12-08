@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { REQUIRED_EVENTS } from "@/lib/billing/stripe-webhook-events";
 
@@ -31,6 +31,24 @@ function stripeEventBlock(): string {
 describe(".env.example lists the Stripe events the webhook handler needs", () => {
   it("finds the event block at all", () => {
     expect(stripeEventBlock()).toContain("/api/v3/webhooks/stripe");
+  });
+
+  it("points the setup shortcut at the internal route, which is where it lives", () => {
+    // The webhook URL is a permalink that stays under /api/v3 because Stripe
+    // holds it; the admin setup route is internal and moved in 4.0.0.
+    expect(envExample).toContain("/api/internal/stripe/setup-webhook");
+    expect(envExample).not.toMatch(/\/api\/v3\/stripe\//);
+    expect(
+      existsSync(
+        path.join(ROOT, "app/api/internal/stripe/setup-webhook/route.ts"),
+      ),
+    ).toBe(true);
+    expect(
+      readFileSync(
+        path.join(ROOT, "lib/billing/stripe-webhook-events.ts"),
+        "utf8",
+      ),
+    ).not.toMatch(/\/api\/v3\/stripe\//);
   });
 
   it.each([...REQUIRED_EVENTS])("names %s", (event) => {
@@ -98,5 +116,41 @@ describe("nothing re-checks the Stripe event subscription at boot", () => {
       expect(text, rel).not.toMatch(/re-?check[a-z]*[^.]{0,80}every boot/i);
       expect(text, rel).not.toMatch(/re-?appl[a-z]*[^.]{0,80}every boot/i);
     }
+  });
+});
+
+/**
+ * Three other comments in the template named a runtime that no longer exists
+ * or a switch that does less than it sounded like. Each is held against the
+ * file that decides it.
+ */
+describe(".env.example describes the runtime that actually starts", () => {
+  const settingBlock = (name: string) => {
+    const at = envExample.search(new RegExp(`^# ${name}=`, "m"));
+    return at === -1 ? "" : envExample.slice(Math.max(0, at - 900), at);
+  };
+
+  it("says server.mjs reads PORT, before .env is loaded", () => {
+    const block = settingBlock("PORT");
+    expect(block).toContain("server.mjs");
+    expect(block).not.toMatch(/`next start` reads PORT natively/);
+    expect(block).toMatch(/BEFORE Next loads \.env/);
+    expect(readFileSync(path.join(ROOT, "server.mjs"), "utf8")).toMatch(
+      /values\.port \?\? process\.env\.PORT/,
+    );
+  });
+
+  it("says SECURITY_ALLOW_NON_BROWSER_API is a development switch for the Origin check", () => {
+    const block = settingBlock("SECURITY_ALLOW_NON_BROWSER_API");
+    expect(block).toMatch(/CSRF Origin check/);
+    expect(block).toMatch(/NODE_ENV=production/);
+    expect(readFileSync(path.join(ROOT, "middleware.ts"), "utf8")).toMatch(
+      /NODE_ENV !== "production" &&\s+process\.env\.SECURITY_ALLOW_NON_BROWSER_API === "1"/,
+    );
+  });
+
+  it("keeps API_V3_SUNSET_ENFORCE as a comment, never a live line", () => {
+    expect(envExample).toMatch(/^# API_V3_SUNSET_ENFORCE=true$/m);
+    expect(envExample).not.toMatch(/^API_V3_SUNSET_ENFORCE=/m);
   });
 });

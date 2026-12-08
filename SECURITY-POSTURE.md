@@ -18,19 +18,25 @@ itself (dogfood it) and read the `dns`, `email`, `headers`, `ssl`, `tls`, and
 
 ## A. Enforced by the application (already in the repo)
 
-| Control                                             | Where                                | Notes                                                                                                                                               |
-| --------------------------------------------------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| HSTS (2y, includeSubDomains, preload)               | `middleware.ts`                      | Submit the apex to https://hstspreload.org once you are sure every subdomain is HTTPS-only.                                                         |
-| Content-Security-Policy (nonce, strict-dynamic)     | `middleware.ts`                      | Report-Only Trusted-Types is also set; promote it to enforcing once devtools shows zero violations across the app.                                  |
-| X-Frame-Options: DENY + `frame-ancestors 'none'`    | `middleware.ts`                      | Clickjacking.                                                                                                                                       |
-| X-Content-Type-Options: nosniff                     | `middleware.ts`                      | MIME sniffing.                                                                                                                                      |
-| Referrer-Policy: strict-origin-when-cross-origin    | `middleware.ts`                      |                                                                                                                                                     |
-| Permissions-Policy (camera/mic/geo/payment/usb off) | `middleware.ts`                      |                                                                                                                                                     |
-| COOP: same-origin, CORP: same-origin                | `middleware.ts`                      | COEP is deliberately `unsafe-none` (the BrowserBase live-view iframe breaks under `require-corp`).                                                  |
-| Cookies: Secure + HttpOnly + SameSite=Lax           | `lib/auth/auth.ts` (`createSession`) | Secure is gated on production.                                                                                                                      |
-| security.txt                                        | `public/.well-known/security.txt`    | Keep `Expires` in the future; it currently expires 2028-06-18.                                                                                      |
-| MTA-STS policy file                                 | `public/.well-known/mta-sts.txt`     | Served, but **not yet effective** until the DNS record + subdomain in part B exist. Currently `mode: testing`; flip to `enforce` once you trust it. |
-| robots.txt, canonical URLs, no secrets in responses | `app/robots.ts`, `lib/seo/`          |                                                                                                                                                     |
+| Control                                             | Where                                                     | Notes                                                                                                                                                                     |
+| --------------------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| HSTS (2y, includeSubDomains, preload)               | `middleware.ts`                                           | Submit the apex to https://hstspreload.org once you are sure every subdomain is HTTPS-only.                                                                               |
+| Content-Security-Policy (nonce, strict-dynamic)     | `middleware.ts`                                           | Report-Only Trusted-Types is also set; promote it to enforcing once devtools shows zero violations across the app.                                                        |
+| X-Frame-Options: DENY + `frame-ancestors 'none'`    | `middleware.ts`                                           | Clickjacking.                                                                                                                                                             |
+| X-Content-Type-Options: nosniff                     | `middleware.ts`                                           | MIME sniffing.                                                                                                                                                            |
+| Referrer-Policy: strict-origin-when-cross-origin    | `middleware.ts`                                           |                                                                                                                                                                           |
+| Permissions-Policy (camera/mic/geo/payment/usb off) | `middleware.ts`                                           |                                                                                                                                                                           |
+| COOP: same-origin, CORP: same-origin                | `middleware.ts`                                           | COEP is deliberately `unsafe-none` (the BrowserBase live-view iframe breaks under `require-corp`).                                                                        |
+| Cookies: Secure + HttpOnly + SameSite=Lax           | `lib/auth/auth.ts` (`createSession`)                      | Secure is gated on production.                                                                                                                                            |
+| Session cookie under `__Host-`                      | `lib/auth/cookie-names.ts`                                | Over HTTPS the session, impersonation-return and sign-in flow cookies carry the prefix, so a sibling subdomain cannot plant one. Without HTTPS they keep the plain names. |
+| Second factor before an update or impersonation     | `lib/auth/staff-step-up.ts`                               | Asked after the password, whatever `ENFORCE_STAFF_2FA` says. That setting is on by default for new installs and decides who reaches the admin panel at all.               |
+| Secret settings and webhook URLs encrypted at rest  | `lib/config/secret-settings.ts`, `lib/webhooks/secret.ts` | The alert webhook URL and secret, the staff SSO client secret and each customer webhook URL are stored as AES-256-GCM under `API_KEY_ENCRYPTION_KEY`.                     |
+| API keys kept as a one-way digest                   | `lib/api/api-key-digest.ts`                               | SHA-256 only. A database read cannot recover a key.                                                                                                                       |
+| Request body cap for chunked uploads                | `server.mjs`, `lib/server/http-front.mjs`                 | Middleware caps a declared `Content-Length`; a chunked `/api/` body declares none, so the front server counts it and answers 413 at `MAX_REQUEST_BODY_BYTES`.             |
+| Warning for a plaintext remote database             | `lib/database/pg-ssl.mjs`                                 | A remote Postgres reached without TLS is logged at boot and shown in the admin overview. `DATABASE_SSL_REQUIRED=true` refuses to boot instead.                            |
+| security.txt                                        | `app/api/security-txt/route.ts`                           | Served at `/.well-known/security.txt` and `/security.txt`. `Expires` is computed, a day short of a year ahead, so it never lapses.                                        |
+| MTA-STS policy file                                 | `public/.well-known/mta-sts.txt`                          | Served, but **not yet effective** until the DNS record + subdomain in part B exist. Currently `mode: testing`; flip to `enforce` once you trust it.                       |
+| robots.txt, canonical URLs, no secrets in responses | `app/robots.ts`, `lib/seo/`                               |                                                                                                                                                                           |
 
 TLS itself (1.2/1.3 only, valid chain) is handled by the hosting platform and
 Cloudflare, not this repo. Confirm Cloudflare SSL/TLS mode is **Full (strict)**
@@ -41,6 +47,21 @@ titled "Scheduled report: Live headers and TLS (vulnradar.dev)". It does not
 probe older protocol versions, so the minimum-version setting is confirmed by
 hand at Cloudflare. Let's Encrypt ended OCSP, and the current certificate names
 no OCSP responder, so there is no stapling to check.
+
+The controls above are held in place by guards that fail a pull request:
+
+- `tests/integration/security/cross-tenant.test.ts` calls every per-user route
+  as its owner, as no one, as a stranger and as a viewer on the owner's team,
+  against the real boot schema. A faked database cannot notice a missing
+  `WHERE user_id`; this can.
+- `tests/repo/route-auth-guard.test.ts` requires every API handler to reach an
+  authentication gate or to sit on a reviewed anonymous list with a reason.
+- `tests/repo/raw-socket-guard.test.ts` requires any file that opens a raw TCP
+  or TLS socket to ask the private-address guard about the address it dials.
+- The "Dependency review" job in `ci.yml` fails a pull request that adds a
+  dependency with a known high-severity advisory.
+- `tests/repo/no-committed-secrets.test.ts` looks for VulnRadar's own key and
+  secret shapes in every tracked file, the scanner's fixtures included.
 
 ---
 
@@ -78,6 +99,15 @@ if the provider ever changes.
   history). This is a known foot-gun for us.
 - **SSL/TLS**: Full (strict), minimum TLS 1.2, Always Use HTTPS, HSTS enabled at
   the edge to match the app header.
+- **WAF, bot and rate-limit rules, and Access policies**: write every one
+  against `/api/*`, never against a version prefix. The API is served under
+  `/api/v4`, `/api/internal` and the permanent `/api/v3` addresses (OAuth and
+  Stripe callbacks, the badge, avatars, `whoami-ip`), and `/api/v3` still
+  answers the old public operations until its Sunset date. A rule on
+  `/api/v3/*` alone stops covering most of the API the day a client moves. The
+  `ip4` host's nginx block (`location = /api/v3/whoami-ip`) and
+  `NEXT_PUBLIC_IPV4_ECHO_URL` are exactly as written in D below: that address
+  is a permalink and does not change.
 - **Email Address Obfuscation (Scrape Shield)**: injecting the decode script
   trips our own CSP; turn it off for this zone (noted in `middleware.ts`).
 
