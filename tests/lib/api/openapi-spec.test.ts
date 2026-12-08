@@ -2,10 +2,10 @@ import { describe, it, expect } from "vitest";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { buildOpenApiSpec } from "@/lib/api/openapi-spec";
+import { resolveApiPath } from "@/lib/api/route-registry";
 import {
   REPO_ROOT,
   listApiRouteFiles,
-  pre40FileOf,
   routeFile,
   spaceFloors,
 } from "../../_helpers/api-routes";
@@ -167,60 +167,46 @@ describe("buildOpenApiSpec", () => {
   // KEY can reach is by definition part of the integrator surface, so it has to
   // be in the machine-readable description. A route that authenticates a Bearer
   // key and is absent from the spec is an endpoint no generated client knows
-  // exists. ref: AUDIT-015#api-03
-  it("documents every non-admin route an API key can authenticate against", () => {
-    // GET /auth/me accepts a key so the browser extension can identify the
-    // account behind one, but it is an identity read rather than part of the
-    // scan surface and the spec is deliberately a subset.
-    const EXEMPT = new Set(["/auth/me"]);
+  // exists. Since 4.0.0 that description is the v4 document, and a key reaches
+  // nothing outside /api/v4. GET /auth/me used to be exempt as an identity
+  // read; the v4 document lists it. ref: AUDIT-015#api-03
+  it("documents in the v4 document every route an API key can authenticate against", () => {
+    const v4 = buildOpenApiSpec("https://example.com", "v4") as any;
+    const shape = (template: string) => template.replace(/:\w+|\{\w+\}/g, "*");
+    const documented = new Set(Object.keys(v4.paths).map(shape));
 
-    // Every route in the three versioned spaces, by the v3 tail it had before
-    // the files moved (or, for a route new in 4.0.0, its tail in its space).
-    const SPACES = ["v3", "v4", "internal"] as const;
+    const SPACES = ["v3", "v4", "internal", "root"] as const;
     const routes = listApiRouteFiles({ spaces: SPACES });
     const floors = spaceFloors();
-    for (const space of SPACES) {
+    for (const space of ["v3", "v4", "internal"] as const) {
       expect(
         routes.filter((route) => route.space === space).length,
         space,
       ).toBeGreaterThanOrEqual(floors[space]);
     }
-    const tailOf = (route: (typeof routes)[number]) => {
-      const before = pre40FileOf(route.file);
-      return before.startsWith("app/api/v3/")
-        ? before.slice("app/api/v3".length).replace(/\/route\.ts$/, "")
-        : route.template.slice(`/api/${route.space}`.length);
-    };
 
     const missing: string[] = [];
     let keyRoutes = 0;
     for (const route of routes) {
-      const tail = tailOf(route);
-      if (tail === "/admin" || tail.startsWith("/admin/")) continue;
-      const file = route.abs;
-      // Comments stripped first. This was a bare substring test against the
-      // raw file, so a route that merely NAMED validateApiKey in a comment
-      // counted as authenticating with one, and the fix was to reword the
-      // prose. Two auth routes explaining why they revoke API keys tripped it
-      // that way. What the test means is a call, so it looks for one.
-      // Comments stripped first. This was a bare substring test against the
-      // raw file, so a route that merely NAMED validateApiKey in a comment
-      // counted as authenticating with one, and the only way to pass was to
-      // reword the prose. Two auth routes explaining why they now revoke API
-      // keys tripped it exactly that way. What the test means is a call, so
-      // it looks for a call.
-      const source = readFileSync(file, "utf8")
+      // Comments stripped first, so a route that merely names validateApiKey
+      // in prose does not count as authenticating with one. The history and
+      // auth/me helpers authenticate the key for the routes that call them.
+      const source = readFileSync(route.abs, "utf8")
         .replace(/\/\*[\s\S]*?\*\//g, "")
         .replace(/^\s*\/\/.*$/gm, "");
-      if (!/\b(?:validateApiKey|authenticateApiKey)\s*\(/.test(source))
+      if (
+        !/\b(?:validateApiKey|authenticateApiKey|authenticateHistoryCaller|meForApiKey)\s*\(/.test(
+          source,
+        )
+      )
         continue;
       keyRoutes++;
-      const specPath = tail
-        .replace(/\[(\w+)\]/g, "{$1}")
-        .replace(/:(\w+)/g, "{$1}");
-      if (EXEMPT.has(specPath)) continue;
-      if (!(spec.paths as Record<string, any>)[specPath]) {
-        missing.push(specPath);
+      if (route.space !== "v4") {
+        missing.push(`${route.file}: takes an API key outside /api/v4`);
+      } else if (
+        !documented.has(shape(route.template.slice("/api/v4".length)))
+      ) {
+        missing.push(route.file);
       }
     }
 
@@ -229,6 +215,7 @@ describe("buildOpenApiSpec", () => {
     // most needs to be immune to.
     expect(keyRoutes).toBeGreaterThan(10);
     expect(missing).toEqual([]);
+    expect(v4.paths["/auth/me"]?.get?.operationId).toBe("auth.me");
   });
 
   it("declares the bearer API-key security scheme", () => {
@@ -266,5 +253,40 @@ describe("buildOpenApiSpec", () => {
       for (const seg of path) node = node?.[seg];
       expect(node, `broken $ref: ${ref}`).toBeTruthy();
     }
+  });
+});
+
+// /api/v3/openapi.json now serves the snapshot of this builder's document, so
+// the paths a v3 client generated from it must keep reaching a route file
+// after the move, through the alias or permalink middleware resolves.
+describe("the frozen v3 document", () => {
+  const snapshot = JSON.parse(
+    readFileSync(join(REPO_ROOT, "lib/api/openapi-v3.snapshot.json"), "utf8"),
+  ) as { paths: Record<string, unknown> };
+
+  it("is served from a permalink, which is never retired", () => {
+    expect(resolveApiPath("/api/v3/openapi.json", false).kind).toBe(
+      "permalink",
+    );
+  });
+
+  it("resolves every path to an existing route file", () => {
+    const unresolved: string[] = [];
+    for (const path of Object.keys(snapshot.paths)) {
+      const raw = `/api/v3${path.replace(/\{(\w+)\}/g, ":$1")}`;
+      const resolved = resolveApiPath(raw, true);
+      const target =
+        resolved.kind === "alias"
+          ? resolved.to
+          : resolved.kind === "permalink"
+            ? resolved.link.template
+            : null;
+      const file = target && `app${target.replace(/:(\w+)/g, "[$1]")}/route.ts`;
+      if (!file || !existsSync(join(REPO_ROOT, file))) {
+        unresolved.push(`${path} -> ${resolved.kind} ${file ?? ""}`);
+      }
+    }
+    expect(Object.keys(snapshot.paths).length).toBeGreaterThan(30);
+    expect(unresolved).toEqual([]);
   });
 });

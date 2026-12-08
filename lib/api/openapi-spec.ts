@@ -5,70 +5,36 @@ import {
 } from "@/lib/config/constants";
 import { CONFIG_SUBDOMAIN_CACHE_TTL_HOURS } from "@/lib/config/config-values";
 import { HOST_COOKIE_PREFIX } from "@/lib/auth/cookie-names";
-import { FROZEN } from "@/lib/api/frozen-paths";
-import { PREFIX, matchV4 } from "@/lib/api/route-registry";
+import { buildV4Document } from "@/lib/api/openapi-v4";
 import { FAILURE_KINDS } from "@/lib/scanner/failure-kinds";
 
 /**
  * A machine-readable OpenAPI 3.1 description of the core public v3 API: the
- * scan lifecycle, history reads, and report export. Served at
- * /api/v3/openapi.json (see the route) so it can be imported into Postman /
- * Insomnia / Bruno, rendered by an interactive explorer, and dogfooded by the
- * planned spec-import scanning feature.
+ * scan lifecycle, history reads, and report export. /api/v3/openapi.json
+ * served it until 4.0.0 and now serves the copy frozen then
+ * (lib/api/openapi-v3-snapshot.ts), so a change here no longer reaches that
+ * URL.
  *
  * This is a hand-maintained subset focused on what an integrator actually
  * calls, not every internal endpoint. Keep it in step with app/docs/api when
  * an endpoint's shape changes. `baseUrl` is whatever origin this build was
  * compiled with; see the note on `servers` for why it is not the first entry.
  *
- * `version` "v4" is the interim v4 document /api/v4/openapi.json serves
- * until the v4 schemas land: the same operations, cut down to the routes
- * that live under /api/v4, plus /health, which keeps its permanent v3 URL
- * through a path-level server.
+ * `version` "v4" is the v4 document /api/v4/openapi.json serves
+ * (lib/api/openapi-v4.ts). The default stays "v3" until the docs move to v4:
+ * the docs page and the playground still describe v3 from this builder, and
+ * /api/v3/openapi.json serves the frozen snapshot this builder produced.
  */
 export function buildOpenApiSpec(
   baseUrl: string,
   version: "v3" | "v4" = "v3",
 ): Record<string, unknown> {
-  const document = buildV3Document(baseUrl);
-  return version === "v4" ? interimV4Document(document, baseUrl) : document;
-}
-
-function interimV4Document(
-  document: Record<string, unknown>,
-  baseUrl: string,
-): Record<string, unknown> {
-  const paths = document.paths as Record<string, Record<string, unknown>>;
-  const v4Paths: Record<string, Record<string, unknown>> = {};
-  for (const [path, item] of Object.entries(paths)) {
-    if (path === "/health") {
-      v4Paths[path] = {
-        ...item,
-        servers: [
-          {
-            url: FROZEN.HEALTH.slice(0, -"/health".length),
-            description: "Permanent URL, not versioned",
-          },
-        ],
-      };
-    } else if (matchV4(path.replace(/\{(\w+)\}/g, ":$1"))) {
-      v4Paths[path] = item;
-    }
-  }
-  return {
-    ...document,
-    servers: [
-      {
-        url: PREFIX.V4,
-        description: "This deployment, relative to where this spec is served",
-      },
-      {
-        url: `${baseUrl}${PREFIX.V4}`,
-        description: "The absolute origin this build was compiled with",
-      },
-    ],
-    paths: v4Paths,
-  };
+  if (version === "v3") return buildV3Document(baseUrl);
+  // The documents describe the hosted service, which runs over HTTPS.
+  return buildV4Document(baseUrl, {
+    name: `${HOST_COOKIE_PREFIX}${AUTH_SESSION_COOKIE_NAME}`,
+    plainName: AUTH_SESSION_COOKIE_NAME,
+  });
 }
 
 function buildV3Document(baseUrl: string): Record<string, unknown> {

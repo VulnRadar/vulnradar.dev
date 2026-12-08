@@ -33,15 +33,17 @@ describe("GET /api/v4/openapi.json", () => {
     expect(doc.servers[1].url).toMatch(/\/api\/v4$/);
   });
 
-  it("lists only operations that live under /api/v4, plus the permanent health URL", async () => {
+  it("lists only operations that live under /api/v4, plus the two permanent health URLs", async () => {
     const doc = await document();
-    const templates = new Set(V4_ROUTES.map((r) => r.template));
+    // Parameter names are the document's to choose: the discovery progress
+    // segment is a progressToken there and :requestId in the route file.
+    const shape = (template: string) => template.replace(/:\w+|\{\w+\}/g, "*");
+    const templates = new Set(V4_ROUTES.map((r) => shape(r.template)));
+    expect(doc.paths["/health"].servers[0].url).toBe("/api/v3");
+    expect(doc.paths["/api/health"].servers[0].url).toBe("/");
     for (const path of Object.keys(doc.paths)) {
-      if (path === "/health") {
-        expect(doc.paths[path].servers[0].url).toBe("/api/v3");
-        continue;
-      }
-      expect(templates.has(path.replace(/\{(\w+)\}/g, ":$1")), path).toBe(true);
+      if (path === "/health" || path === "/api/health") continue;
+      expect(templates.has(shape(path)), path).toBe(true);
     }
     expect(doc.paths["/scan"]?.post).toBeTruthy();
     expect(doc.paths["/keys"]).toBeUndefined();
