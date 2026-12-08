@@ -18,6 +18,21 @@ export const MOVED_ANCHORS: Record<string, Record<string, string>> = {
     notifications: "/docs/support#notifications",
     "tickets-api": "/docs/support#tickets",
   },
+  // Comparing two scans is part of tracking findings, so it left sharing.
+  // overview and redaction folded into the one table that says who sees what.
+  "/docs/sharing": {
+    compare: "/docs/triage#compare",
+    overview: "/docs/sharing#who-can-see",
+    redaction: "/docs/sharing#who-can-see",
+  },
+  // Bulk scanning is a way to scan, so it moved to the scanning guide.
+  "/docs/scheduled-scans": {
+    bulk: "/docs/scanning#bulk",
+    overview: "/docs/scheduled-scans#create",
+  },
+  "/docs/teams": {
+    overview: "/docs/teams#creating",
+  },
 };
 
 /** Where this path and location hash should forward to, if anywhere. */

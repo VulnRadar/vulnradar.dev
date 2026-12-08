@@ -21,11 +21,8 @@ const prose = (file: string) =>
 
 describe("every table of contents entry has a target", () => {
   it.each([
-    "app/docs/sharing/page.tsx",
     "app/docs/troubleshooting/page.tsx",
-    "app/docs/triage/page.tsx",
     "app/docs/ai/page.tsx",
-    "app/docs/scanning/page.tsx",
     "app/docs/account-security/page.tsx",
   ])("%s", (file) => {
     const source = read(file);

@@ -214,6 +214,78 @@
       ]
     },
     {
+      "route": "/docs/alerts",
+      "caption": "The scan emails, when each one is sent and whether it starts on",
+      "headers": [
+        "Category",
+        "When you get it",
+        "Starts"
+      ],
+      "rows": [
+        [
+          "Scan finished",
+          "Every scan, as soon as it has a result.",
+          "On"
+        ],
+        [
+          "Critical findings",
+          "A finished scan found something rated critical. If that scan also sends the new critical or high findings alert, you only get the alert. Scheduled runs send this only for a new finding.",
+          "On"
+        ],
+        [
+          "New critical or high findings",
+          "A critical or high finding on a target that did not have it on the last scan, including the first scan of a target.",
+          "On"
+        ],
+        [
+          "Scheduled scans",
+          "Results from the scans you set to run on a schedule.",
+          "On"
+        ],
+        [
+          "Posture digest",
+          "A periodic summary across every site you have scanned: new critical and high findings, and whether your open count is going up or down.",
+          "Off until you turn it on"
+        ]
+      ]
+    },
+    {
+      "route": "/docs/alerts",
+      "caption": "Alert limits, their values and what happens when you reach one",
+      "headers": [
+        "Limit",
+        "Value",
+        "What happens"
+      ],
+      "rows": [
+        [
+          "Webhooks per account",
+          "1 on Free, 1 on Core Supporter, 5 on Pro Supporter, Unlimited on Elite Supporter",
+          "Adding another is refused until you delete one or move to a plan with more."
+        ],
+        [
+          "Answer deadline",
+          "10 seconds",
+          "A timeout, a 408, a 429 or a 5xx is tried once more after 5 seconds. Any other answer is final."
+        ],
+        [
+          "Failed events in a row",
+          "5",
+          "The webhook pauses itself, or at once if the endpoint answers 410 Gone. The first failure of a streak emails you, and a good delivery resets the count. Resume it from its row."
+        ],
+        [
+          "Test sends",
+          "10 per 10 minutes per account, 30 per 60 minutes per destination",
+          "The test is refused for a while. Discord and Slack count per webhook, since every webhook there shares one domain."
+        ],
+        [
+          "Who can see the address",
+          "Teams",
+          "A webhook can be handed to a team. Members who manage scans see the full address. Others see its host only, because the address is what lets someone post to your channel."
+        ]
+      ]
+    },
+    {
       "route": "/docs/api/errors",
       "caption": "Every error code, its HTTP status, whether to retry, where it comes from and what to do",
       "headers": [
@@ -2225,6 +2297,109 @@
       ]
     },
     {
+      "route": "/docs/scheduled-scans",
+      "caption": "Schedule frequency and the minimum plan it needs",
+      "headers": [
+        "Frequency",
+        "Minimum plan",
+        "Notes"
+      ],
+      "rows": [
+        [
+          "Hourly",
+          "Elite Supporter",
+          "Fires at the top of every hour, so the time of day has no effect. The heaviest option."
+        ],
+        [
+          "Every 6 hours",
+          "Pro Supporter",
+          "Four runs a day, anchored to your time of day plus the interval."
+        ],
+        [
+          "Daily",
+          "Any plan that can schedule",
+          "Once a day at your time of day."
+        ],
+        [
+          "Weekly",
+          "Any plan that can schedule",
+          "Once a week on your day and time."
+        ],
+        [
+          "Monthly",
+          "Any plan that can schedule",
+          "Once a month on your day (1 to 28) and time. Every month has a 28th, so February never needs a guess."
+        ]
+      ]
+    },
+    {
+      "route": "/docs/scheduled-scans",
+      "caption": "Scheduled scan limits, their values and what happens when you reach one",
+      "headers": [
+        "Limit",
+        "Value",
+        "What happens"
+      ],
+      "rows": [
+        [
+          "Schedules you can keep",
+          "3 on Free, 5 on Core Supporter, 10 on Pro Supporter, Unlimited on Elite Supporter",
+          "Adding another is refused. 0 would mean your plan cannot schedule at all, and an admin can retune these numbers."
+        ],
+        [
+          "Cadences",
+          "Hourly and every 6 hours need a higher plan",
+          "The lock and an Upgrade link show in the add form. A run on a plan that dropped below it is deferred, not deleted."
+        ],
+        [
+          "Daily scans",
+          "Shared with your manual scans",
+          "A run over your quota is skipped, and the first skip in a row is emailed."
+        ],
+        [
+          "Day of month",
+          "1 to 28",
+          "A later day is not offered."
+        ]
+      ]
+    },
+    {
+      "route": "/docs/sharing",
+      "caption": "Sharing limits and what happens when you reach one",
+      "headers": [
+        "Limit",
+        "Value",
+        "What happens"
+      ],
+      "rows": [
+        [
+          "Link expiry",
+          "7 days, 30 days, 90 days, Never",
+          "After it the link answers like a revoked one."
+        ],
+        [
+          "Who can publish",
+          "The person who ran the scan",
+          "A teammate can revoke and edit notes, but cannot create, list or publish."
+        ],
+        [
+          "Directory requests",
+          "60 per 1 minute per IP",
+          "429 with a Retry-After header."
+        ],
+        [
+          "Hosts in the public browse",
+          "500",
+          "The list stops there. It is a browse, not an export."
+        ],
+        [
+          "Badge image cache",
+          "1 hour",
+          "A fresh scan can take that long to show through a CDN."
+        ]
+      ]
+    },
+    {
       "route": "/docs/support",
       "caption": "The contact form compared with a support ticket",
       "headers": [
@@ -2314,7 +2489,34 @@
     },
     {
       "route": "/docs/teams",
-      "caption": "Team role capability matrix, from TEAM_ROLE_PERMISSIONS in lib/config/client-constants.ts",
+      "caption": "Team ownership and seat limits per plan",
+      "headers": [
+        "Limit",
+        "Free",
+        "Core Supporter",
+        "Pro Supporter",
+        "Elite Supporter"
+      ],
+      "rows": [
+        [
+          "Teams you can own",
+          "Not included",
+          "Not included",
+          "1",
+          "3"
+        ],
+        [
+          "Seats per team",
+          "Not included",
+          "Not included",
+          "3",
+          "10"
+        ]
+      ]
+    },
+    {
+      "route": "/docs/teams",
+      "caption": "Team role capability matrix",
       "headers": [
         "Role",
         "Rename team",
@@ -2376,35 +2578,29 @@
     },
     {
       "route": "/docs/triage",
-      "caption": "Remediation statuses, from lib/scanner/remediation.ts",
+      "caption": "The five remediation statuses and how each shows in the list",
       "headers": [
-        "Stored value",
         "Control label",
         "In the list"
       ],
       "rows": [
         [
-          "open",
           "Open",
-          "No badge. Open is the implicit default, so no row is stored: setting a finding back to Open deletes any row it had."
+          "No badge. Open is the default, so setting a finding back to Open clears everything you saved on it."
         ],
         [
-          "in_progress",
           "In progress",
           "Brand-coloured badge. Counts as active work, so the row keeps full opacity in the list."
         ],
         [
-          "fixed",
           "Fixed",
           "Success-coloured badge. The row dims slightly so still-open findings stand out."
         ],
         [
-          "accepted_risk",
           "Accepted risk",
           "Muted badge (shown as Accepted). Dims in the list like Fixed."
         ],
         [
-          "wont_fix",
           "Won't fix",
           "Muted badge. Dims in the list like Fixed."
         ]
