@@ -528,6 +528,268 @@
       ]
     },
     {
+      "route": "/docs/api/migrate-v4",
+      "caption": "Each operation, its method, and its path in v3 and v4",
+      "headers": [
+        "Operation",
+        "Method",
+        "v3 path",
+        "v4 path"
+      ],
+      "rows": [
+        [
+          "auth.me",
+          "GET",
+          "/api/v3/auth/me",
+          "/api/v4/auth/me"
+        ],
+        [
+          "demoScan.create",
+          "POST",
+          "/api/v3/demo-scan",
+          "/api/v4/demo-scan"
+        ],
+        [
+          "findingTypes.list",
+          "GET",
+          "/api/v3/finding-types",
+          "/api/v4/finding-types"
+        ],
+        [
+          "openapi.get",
+          "GET",
+          "/api/v3/openapi.json",
+          "/api/v4/openapi.json"
+        ],
+        [
+          "history.list",
+          "GET",
+          "/api/v3/history",
+          "/api/v4/history"
+        ],
+        [
+          "history.clear",
+          "DELETE",
+          "/api/v3/history",
+          "/api/v4/history"
+        ],
+        [
+          "history.get",
+          "GET",
+          "/api/v3/history/:id",
+          "/api/v4/history/:id"
+        ],
+        [
+          "history.update",
+          "PATCH",
+          "/api/v3/history/:id",
+          "/api/v4/history/:id"
+        ],
+        [
+          "history.delete",
+          "DELETE",
+          "/api/v3/history/:id",
+          "/api/v4/history/:id"
+        ],
+        [
+          "history.report",
+          "GET",
+          "/api/v3/history/:id/report",
+          "/api/v4/history/:id/report"
+        ],
+        [
+          "history.summarize",
+          "POST",
+          "/api/v3/history/:id/summary",
+          "/api/v4/history/:id/summary"
+        ],
+        [
+          "scan.create",
+          "POST",
+          "/api/v3/scan",
+          "/api/v4/scan"
+        ],
+        [
+          "scan.createAuthenticated",
+          "POST",
+          "/api/v3/scan/authenticated",
+          "/api/v4/scan/authenticated"
+        ],
+        [
+          "scan.createBulk",
+          "POST",
+          "/api/v3/scan/bulk",
+          "/api/v4/scan/bulk"
+        ],
+        [
+          "scan.createCrawl",
+          "POST",
+          "/api/v3/scan/crawl",
+          "/api/v4/scan/crawl"
+        ],
+        [
+          "scan.discoverCrawl",
+          "POST",
+          "/api/v3/scan/crawl/discover",
+          "/api/v4/scan/crawl/discover"
+        ],
+        [
+          "scan.discover",
+          "POST",
+          "/api/v3/scan/discover",
+          "/api/v4/scan/discover"
+        ],
+        [
+          "scan.discoverProgress",
+          "GET",
+          "/api/v3/scan/discover/progress/:requestId",
+          "/api/v4/scan/discover/progress/:requestId"
+        ],
+        [
+          "scan.reputation",
+          "GET",
+          "/api/v3/scan/reputation",
+          "/api/v4/scan/reputation"
+        ],
+        [
+          "scan.status",
+          "GET",
+          "/api/v3/scan/status/:id",
+          "/api/v4/scan/status/:id"
+        ],
+        [
+          "scan.cancel",
+          "DELETE",
+          "/api/v3/scan/status/:id",
+          "/api/v4/scan/status/:id"
+        ],
+        [
+          "scan.verify",
+          "POST",
+          "/api/v3/scan/verify",
+          "/api/v4/scan/verify"
+        ],
+        [
+          "scan.verifyBatch",
+          "POST",
+          "/api/v3/scan/verify-batch",
+          "/api/v4/scan/verify-batch"
+        ]
+      ]
+    },
+    {
+      "route": "/docs/api/migrate-v4",
+      "caption": "What you see, why, and what to do",
+      "headers": [
+        "What you see",
+        "Why",
+        "What to do"
+      ],
+      "rows": [
+        [
+          "A pinned scan-gate Action, pointed at the v4 base, fails with no scan id in the reply.",
+          "The v4 create answer has id, and an Action built for v3 reads scanId.",
+          "Update the Action to the latest release. Changing only the base URL is not enough."
+        ],
+        [
+          "A client prints the 410 message and stops.",
+          "The instance enforces the Sunset and the client still calls a v3 path.",
+          "Update the first-party client, or move your own code to the v4 path in the table above."
+        ],
+        [
+          "A 400 INVALID_ID on a path you used to call.",
+          "The path carried a numeric scan id. v4 takes only the 32 character hex id.",
+          "Read id from the create answer or the history list, and store that."
+        ]
+      ]
+    },
+    {
+      "route": "/docs/api/versioning",
+      "caption": "Each API version, its status and how long it is supported",
+      "headers": [
+        "Version",
+        "Status",
+        "Deprecated on",
+        "Support ends"
+      ],
+      "rows": [
+        [
+          "/api/v4",
+          "Current",
+          "Not deprecated",
+          "Supported until a successor exists, then for at least 6 months after that successor launches."
+        ],
+        [
+          "/api/v3",
+          "Deprecated",
+          "Set by the 4.0.0 release",
+          "6 calendar months after it is deprecated."
+        ]
+      ]
+    },
+    {
+      "route": "/docs/api/versioning",
+      "caption": "The 13 URLs that never move",
+      "headers": [
+        "URL",
+        "What it is for"
+      ],
+      "rows": [
+        [
+          "/api/v3/health",
+          "Liveness and readiness for load balancers and containers."
+        ],
+        [
+          "/api/v3/webhooks/stripe",
+          "The endpoint registered with Stripe."
+        ],
+        [
+          "/api/v3/account/unsubscribe",
+          "The unsubscribe link in mail that has already been delivered."
+        ],
+        [
+          "/api/v3/auth/discord/callback",
+          "The redirect address registered with Discord."
+        ],
+        [
+          "/api/v3/auth/oauth/:provider/callback",
+          "The redirect address registered with each sign-in provider."
+        ],
+        [
+          "/api/v3/auth/staff-oidc/callback",
+          "The redirect address registered with a staff single sign-on provider."
+        ],
+        [
+          "/api/v3/whoami-ip",
+          "The address the server sees you coming from."
+        ],
+        [
+          "/api/v3/avatar/:userId",
+          "Avatar image addresses saved in profiles."
+        ],
+        [
+          "/api/v3/badge/:token",
+          "Badge images embedded in READMEs and pages."
+        ],
+        [
+          "/api/v3/openapi.json",
+          "The description of API v3, kept as a snapshot. The v4 document is a separate address."
+        ],
+        [
+          "/api/version",
+          "The API versions this server answers."
+        ],
+        [
+          "/api/security-txt",
+          "Served at the well-known security.txt address."
+        ],
+        [
+          "/api/health",
+          "The API versions in service, the retirement date of v3 and the current client releases."
+        ]
+      ]
+    },
+    {
       "route": "/docs/architecture",
       "caption": "Top-level directories",
       "headers": [
