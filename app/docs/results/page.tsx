@@ -149,11 +149,11 @@ export default function ResultsDocsPage() {
         <p>
           The scanner sorts findings into two kinds by what they are, and
           severity does not decide it. An <strong>exploitable</strong> finding
-          is evidence the site can be attacked: an{" "}
+          is evidence the site can be attacked: a{" "}
           <InlineCode>{EXPLOITABLE_EXAMPLE}</InlineCode>, credentials in a URL,
           a SQL injection. A <strong>hardening</strong> finding is a missing
-          precaution: a missing <InlineCode>{HARDENING_EXAMPLE}</InlineCode>{" "}
-          header can be High and is still hardening.
+          precaution: a <InlineCode>{HARDENING_EXAMPLE}</InlineCode> finding can
+          be High and is still hardening.
         </p>
         <p>
           Only exploitable findings can make a site Exploitable. A finding that

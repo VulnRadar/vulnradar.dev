@@ -3,11 +3,7 @@ import {
   getSafetyRating,
   getDangerScore,
   getEngineConfidence,
-  compilePatterns,
   SAFETY_THRESHOLDS,
-  EXPLOITABLE_TITLE_PATTERNS,
-  HARDENING_TITLE_PATTERNS,
-  INFORMATIONAL_TITLE_PATTERNS,
   type SafetyRating,
 } from "@/lib/scanner/safety-rating";
 import {
@@ -23,43 +19,49 @@ import { getCheckDef } from "@/lib/scanner/registry";
 
 /**
  * Minimal finding shape getSafetyRating/getDangerScore/getEngineConfidence
- * accept -- a structural subset of Vulnerability, not the full shape, so
- * tests don't need to fabricate every required Vulnerability field.
+ * accept: a structural subset of Vulnerability. The tier comes from the check
+ * id; the title is carried only to prove it is never read.
  */
 interface TestFinding {
+  id: string;
   severity: string;
-  title: string;
+  title?: string;
   confidence?: number;
   aiVerdict?: "confirmed" | "possible_fp" | "uncertain";
   aiConfidence?: number;
 }
 
+/** A finding of check `checkId`, id'd the way generateId does (`<check>--<hash>`). */
+function of(
+  checkId: string,
+  severity: string,
+  overrides: Partial<TestFinding> = {},
+): TestFinding {
+  return { id: `${checkId}--a1b2c3`, severity, ...overrides };
+}
+
+// Listed exploitable, hardening and informational checks, and one nobody listed.
+const EXPLOIT = "sql-injection-error-based";
+const REDIRECT = "open-redirect-location-confirmed";
+const MIXED = "confirmed-open-redirect";
+const HARDENING = "csp-missing";
+const INFORMATIONAL = "server-header-disclosure";
+const UNLISTED = "zz-check-nobody-classified";
+
 function critical(overrides: Partial<TestFinding> = {}): TestFinding {
-  return {
-    severity: "critical",
-    title: "SQL Injection in /search",
-    ...overrides,
-  };
+  return of(EXPLOIT, "critical", overrides);
 }
 
 function high(overrides: Partial<TestFinding> = {}): TestFinding {
-  return {
-    severity: "high",
-    title: "Open Redirect via redirect_uri",
-    ...overrides,
-  };
+  return of(REDIRECT, "high", overrides);
 }
 
 function medium(overrides: Partial<TestFinding> = {}): TestFinding {
-  return {
-    severity: "medium",
-    title: "Mixed Content on checkout page",
-    ...overrides,
-  };
+  return of(MIXED, "medium", overrides);
 }
 
 function hardeningHigh(overrides: Partial<TestFinding> = {}): TestFinding {
-  return { severity: "high", title: "Missing HSTS Header", ...overrides };
+  return of(HARDENING, "high", overrides);
 }
 
 describe("getSafetyRating — regression (no AI verdict at all)", () => {
@@ -99,26 +101,25 @@ describe("getSafetyRating — regression (no AI verdict at all)", () => {
 
   it("ignores info-severity and always-informational findings", () => {
     expect(
-      getSafetyRating([
-        { severity: "info", title: "Server Technology Detected" },
-        { severity: "high", title: "Server Header Discloses Version" },
-      ]),
+      getSafetyRating([of(INFORMATIONAL, "info"), of(INFORMATIONAL, "high")]),
     ).toBe("safe");
   });
 
-  it("buckets an unmatched-title HIGH severity finding as hardening (below the 5+ bar alone)", () => {
+  it("buckets an unlisted HIGH severity finding as hardening (below the 5+ bar alone)", () => {
+    expect(getSafetyRating([of(UNLISTED, "high")])).toBe("safe");
     expect(
-      getSafetyRating([
-        { severity: "high", title: "Some Unrelated High-Severity Finding" },
-      ]),
-    ).toBe("safe");
+      getSafetyRating(Array.from({ length: 5 }, () => of(UNLISTED, "high"))),
+    ).toBe("caution");
   });
 
-  it("drops an unmatched-title medium/low severity finding from both buckets entirely", () => {
+  it("buckets an unlisted CRITICAL finding as exploitable", () => {
+    expect(getSafetyRating([of(UNLISTED, "critical")])).toBe("unsafe");
+  });
+
+  it("drops an unlisted medium/low severity finding from both buckets entirely", () => {
+    expect(getSafetyRating([of(UNLISTED, "medium")])).toBe("safe");
     expect(
-      getSafetyRating([
-        { severity: "medium", title: "Some Unrelated Medium Finding" },
-      ]),
+      getSafetyRating(Array.from({ length: 9 }, () => of(UNLISTED, "medium"))),
     ).toBe("safe");
   });
 });
@@ -151,9 +152,9 @@ describe("getSafetyRating and getDangerScore ignore AI verdicts", () => {
 
   it("does not let possible_fp verdicts lower a public score", () => {
     const findings = [
-      high({ title: "Open Redirect A" }),
-      high({ title: "Open Redirect B" }),
-      high({ title: "Open Redirect C" }),
+      high({ id: "open-redirect-location-confirmed--a" }),
+      high({ id: "open-redirect-location-confirmed--b" }),
+      high({ id: "open-redirect-location-confirmed--c" }),
     ];
     const dismissed = findings.map((f) => ({
       ...f,
@@ -162,17 +163,6 @@ describe("getSafetyRating and getDangerScore ignore AI verdicts", () => {
     }));
     expect(getSafetyRating(dismissed)).toBe(getSafetyRating(findings));
     expect(getDangerScore(dismissed)).toBe(getDangerScore(findings));
-  });
-});
-
-describe("compilePatterns", () => {
-  it("leaves out a pattern that does not compile instead of carrying a null", () => {
-    expect(compilePatterns(["("])).toEqual([]);
-    expect(compilePatterns(["(", "a+"]).map((r) => r.source)).toEqual(["a+"]);
-  });
-
-  it("still rates with every shipped pattern compiled", () => {
-    expect(getSafetyRating([critical()])).toBe("unsafe");
   });
 });
 
@@ -185,12 +175,6 @@ describe("the thresholds the verdict reads, for the docs", () => {
       cautionHighHardeningWeight: CONFIG_SAFETY_CAUTION_HIGH_HARDENING_WEIGHT,
     });
   });
-
-  it("export the title patterns that sort a finding into a tier", () => {
-    expect(EXPLOITABLE_TITLE_PATTERNS).toContain("SQL Injection");
-    expect(HARDENING_TITLE_PATTERNS).toContain("Missing HSTS");
-    expect(INFORMATIONAL_TITLE_PATTERNS).toContain("Server Header");
-  });
 });
 
 describe("getDangerScore — regression (no AI verdict at all)", () => {
@@ -201,7 +185,7 @@ describe("getDangerScore — regression (no AI verdict at all)", () => {
   it("caps a hardening-only scan at 4 (safe tier ceiling) no matter how many findings", () => {
     const findings = Array.from({ length: 20 }, () => hardeningHigh());
     // 20 high hardening findings would trip the "5+ = caution" rule, so use
-    // a title that only ever buckets as hardening and stays under it.
+    // a check that only ever buckets as hardening and stays under it.
     const fourFindings = findings.slice(0, 4);
     expect(getSafetyRating(fourFindings)).toBe("safe");
     expect(getDangerScore(fourFindings)).toBeLessThanOrEqual(4);
@@ -222,13 +206,10 @@ describe("getDangerScore — regression (no AI verdict at all)", () => {
     // them for the weights to separate: at 400 findings the shipped 0.1
     // fallback lands strictly between info (0.05) and low (0.3), which is
     // exactly what "a sensible default for something we do not recognise"
-    // means. Every title here is deliberately unremarkable so none of them
-    // match the exploitable or hardening pattern lists.
+    // means. Every id here is unlisted, so none of them is exploitable or
+    // hardening unless its severity says so.
     const many = (severity: string) =>
-      Array.from({ length: 400 }, (_, i) => ({
-        severity,
-        title: `Something Odd ${i}`,
-      }));
+      Array.from({ length: 400 }, (_, i) => of(`${UNLISTED}-${i}`, severity));
 
     const unknown = getDangerScore(many("unknown"));
     const info = getDangerScore(many("info"));
@@ -236,67 +217,38 @@ describe("getDangerScore — regression (no AI verdict at all)", () => {
 
     expect(unknown).toBeGreaterThan(info);
     expect(unknown).toBeLessThan(low);
-    expect(
-      getDangerScore([{ severity: "unknown", title: "Something Odd" }]),
-    ).toBe(0);
+    expect(getDangerScore([of(UNLISTED, "unknown")])).toBe(0);
   });
 });
 
-describe("exploitablePatterns wording match for the hardcoded-secrets check", () => {
-  it("classifies the current check title as exploitable (full weight), not informational", () => {
-    const matchedTitle = critical({
-      title: "Hard-coded secret values in source",
-    });
-    const unmatchedTitle = critical({
-      title: "Some Unrelated Critical Finding",
-    });
+describe("the hardcoded-secrets family, by check id", () => {
+  it("scores the dangerous tier at full weight", () => {
+    const secret = of("hardcoded-secrets", "critical");
 
-    // Both are bucketed as "exploitable" in the tier classification via the
-    // critical-severity fallback, so both rate unsafe either way...
-    expect(getSafetyRating([matchedTitle])).toBe("unsafe");
-    expect(getSafetyRating([unmatchedTitle])).toBe("unsafe");
-
-    // ...but getDangerScore's per-finding multiplier depends on the title
-    // pattern match directly. The real check title must score at the full
-    // "exploitable" multiplier (10/10), not fall through to the
-    // "informational" 5% multiplier the old "Hardcoded API Keys" string
-    // never matched.
-    expect(getDangerScore([matchedTitle])).toBe(10);
-    expect(getDangerScore([unmatchedTitle])).toBeLessThan(
-      getDangerScore([matchedTitle]),
-    );
+    expect(getSafetyRating([secret])).toBe("unsafe");
+    expect(getDangerScore([secret])).toBe(10);
   });
 
-  it("also matches the legacy pre-rename title for old stored scans", () => {
-    const legacyTitle = critical({
-      title: "Hardcoded API Keys or Secrets Detected",
-    });
-    expect(getDangerScore([legacyTitle])).toBe(10);
+  it("classifies a scan stored before the title was reworded the same way", () => {
+    // The title used to be "Hardcoded API Keys or Secrets Detected". Stored
+    // rows keep the id, which never changed, so they need no second entry.
+    expect(
+      getDangerScore([
+        of("hardcoded-secrets", "critical", {
+          title: "Hardcoded API Keys or Secrets Detected",
+        }),
+      ]),
+    ).toBe(10);
   });
 
-  it("only the two genuinely dangerous severity-tier siblings count as exploitable -- client-exposed and low-risk must not, no matter how many pile up", () => {
-    // lib/scanner/checks/code.ts split hardcoded-secrets into four severity
-    // tiers. hardcoded-secrets-high-risk is a real, narrow-blast-radius
-    // secret and should count as exploitable. hardcoded-secrets-client-exposed
-    // (Discord webhooks, Sentry DSNs -- vendor-documented as safe to expose)
-    // and hardcoded-secrets-low-risk (bare identifiers, no credential
-    // material) exist specifically because they are NOT exploitable, and
-    // must never be reclassified into the exploitable tier by an
-    // over-broad title match -- regression test for a real bug: three
-    // harmless client-exposed keys alone used to push a scan from "safe"
-    // to "caution".
-    const highRisk: TestFinding = {
-      severity: "high",
-      title: "Hard-coded secret in source (elevated-risk key)",
-    };
-    const clientExposed: TestFinding = {
-      severity: "medium",
-      title: "Hard-coded secret in source (client-exposed key)",
-    };
-    const lowRisk: TestFinding = {
-      severity: "low",
-      title: "Hard-coded secret in source (low-risk identifier)",
-    };
+  it("only the two genuinely dangerous siblings count as exploitable, however many pile up", () => {
+    // hardcoded-secrets-client-exposed (Discord webhooks, Sentry DSNs) and
+    // hardcoded-secrets-low-risk exist because they are NOT exploitable: three
+    // harmless client-exposed keys alone once pushed a scan from "safe" to
+    // "caution".
+    const highRisk = of("hardcoded-secrets-high-risk", "high");
+    const clientExposed = of("hardcoded-secrets-client-exposed", "medium");
+    const lowRisk = of("hardcoded-secrets-low-risk", "low");
 
     expect(getSafetyRating([highRisk])).toBe("caution");
     expect(getSafetyRating([clientExposed])).toBe("safe");
@@ -305,21 +257,44 @@ describe("exploitablePatterns wording match for the hardcoded-secrets check", ()
     );
     expect(getSafetyRating([lowRisk])).toBe("safe");
   });
+});
 
-  it("does not accidentally catch an unrelated 'hard-coded secret' mention (JWT weak-signing-key finding)", () => {
-    // "JWT HS256 signed with weak or hard-coded secret" (api.json) also
-    // contains "hard-coded secret", and this pattern is intentionally
-    // unanchored (see safety-rating.ts) so it matches "Hardcoded API Keys
-    // or Secrets Detected" for old stored scans too. A weak/predictable
-    // JWT signing key is itself a real, actively exploitable issue, so
-    // sweeping it into the same bucket is a reasonable side effect, not a
-    // bug -- this test just pins the current behavior down.
-    const findings: TestFinding[] = [
-      {
-        severity: "medium",
-        title: "JWT HS256 signed with weak or hard-coded secret",
-      },
-    ];
+describe("the tier comes from the check id, never the title", () => {
+  it("rates the same id the same whatever its title says", () => {
+    const retitled = of(EXPLOIT, "critical", { title: "Server Header" });
+    const nonsense = of(EXPLOIT, "critical", { title: "Totally Unrelated" });
+    expect(getSafetyRating([retitled])).toBe("unsafe");
+    expect(getSafetyRating([nonsense])).toBe("unsafe");
+    expect(getDangerScore([retitled])).toBe(getDangerScore([nonsense]));
+  });
+
+  it("does not let a title that looks informational hide a critical finding", () => {
+    // "document.write" and "Directory Listing" used to switch the whole
+    // finding off, whatever its severity.
+    expect(
+      getSafetyRating([
+        of("code-xss-documentwrite-jsonparse", "critical", {
+          title: "document.write with JSON.parse(userInput)",
+        }),
+      ]),
+    ).toBe("unsafe");
+  });
+
+  it("no longer rates three high known-vulnerable-library findings safe", () => {
+    const outdated = ["a", "b", "c"].map((hash) => ({
+      id: `page-outdated-vulnerable-library--${hash}`,
+      severity: "high",
+      title: "Outdated JavaScript library with a known vulnerability",
+    }));
+    expect(getSafetyRating(outdated)).toBe("unsafe");
+    expect(getSafetyRating(outdated.slice(0, 1))).toBe("caution");
+    expect(getDangerScore(outdated)).toBeGreaterThanOrEqual(8);
+  });
+
+  it("keeps a merely 'potentially outdated' library list hardening, not exploitable", () => {
+    const findings = ["a", "b", "c"].map((hash) =>
+      of("outdated-js-libs", "high", { id: `outdated-js-libs--${hash}` }),
+    );
     expect(getSafetyRating(findings)).toBe("safe");
   });
 });
@@ -335,15 +310,15 @@ describe("getEngineConfidence", () => {
 
   it("averages per-finding confidence weighted by severity", () => {
     const value = getEngineConfidence([
-      { severity: "critical", title: "x", confidence: 95 },
-      { severity: "low", title: "y", confidence: 50 },
+      of(UNLISTED, "critical", { confidence: 95 }),
+      of(UNLISTED, "low", { confidence: 50 }),
     ]);
     expect(value).toBeGreaterThan(50);
     expect(value).toBeLessThanOrEqual(100);
   });
 
   it("falls back to a default confidence and severity weight when either is missing", () => {
-    const value = getEngineConfidence([{ severity: "unknown", title: "x" }]);
+    const value = getEngineConfidence([of(UNLISTED, "unknown")]);
     expect(value).toBeGreaterThanOrEqual(50);
     expect(value).toBeLessThanOrEqual(100);
   });
@@ -432,7 +407,7 @@ describe("regression: a page with only a Google API key must not read as unsafe"
       if (!evidence) continue;
       const def = getCheckDef(id);
       expect(def, `checks-data entry for "${id}" should exist`).toBeDefined();
-      findings.push({ severity: def!.severity as string, title: def!.title });
+      findings.push(of(id, def!.severity as string));
     }
 
     // The two dedicated Google-key checks fire (medium); the

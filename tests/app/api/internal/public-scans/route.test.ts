@@ -128,7 +128,7 @@ describe("GET /api/v3/public-scans", () => {
     // only inside the jsonb_array_elements subquery below).
     expect(rowsSql).not.toContain("sh.summary, sh.findings,");
     expect(rowsSql).toContain("jsonb_array_elements");
-    expect(rowsSql).toContain("'title', e->>'title'");
+    expect(rowsSql).toContain("'id', e->>'id'");
     expect(rowsSql).toContain("'severity', e->>'severity'");
     expect(rowsSql).toContain("'aiVerdict', e->'aiVerdict'");
     expect(rowsSql).toContain("'aiConfidence', e->'aiConfidence'");

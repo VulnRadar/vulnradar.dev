@@ -116,11 +116,11 @@ describe("the verdict wording", () => {
   });
 
   it("classes the example titles the way the page says", () => {
+    const sample = (title: string) =>
+      WORKED_EXAMPLE.find((f) => f.title === title)!;
+    expect(getSafetyRating([sample(EXPLOITABLE_EXAMPLE)])).toBe("caution");
     expect(
-      getSafetyRating([{ severity: "high", title: EXPLOITABLE_EXAMPLE }]),
-    ).toBe("caution");
-    expect(
-      getSafetyRating([{ severity: "high", title: HARDENING_EXAMPLE }]),
+      getSafetyRating([{ ...sample(HARDENING_EXAMPLE), severity: "high" }]),
     ).toBe("safe");
   });
 });

@@ -41,8 +41,8 @@ import type { Vulnerability } from "@/lib/scanner/types";
 export type SiteGrade = "A+" | "A" | "B" | "C" | "D" | "F";
 
 type GradeableFinding = Pick<Vulnerability, "aiVerdict" | "aiConfidence"> & {
+  id: string;
   severity: string;
-  title: string;
   confidence?: number;
 };
 

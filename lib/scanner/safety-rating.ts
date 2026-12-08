@@ -5,6 +5,7 @@ import {
   CONFIG_SAFETY_CAUTION_HIGH_HARDENING_WEIGHT,
 } from "@/lib/config/config-values";
 import { SEVERITY_LEVELS } from "@/lib/config/client-constants";
+import { tierOf, type FindingTier } from "./finding-tier";
 
 // ════════════════════════════════════════════════════════════════════════════
 // SMART SAFETY RATING ENGINE
@@ -31,8 +32,9 @@ export type SafetyRating = "safe" | "caution" | "unsafe";
 // discounts or scores reads a person's verdict only. The AI's verdict stays on
 // the finding as a suggestion.
 interface Finding {
+  /** The finding id (`<checkId>--<hash>`): the tier is read from its check id, never from the title. */
+  id: string;
   severity: string;
-  title: string;
   confidence?: number;
 }
 
@@ -44,136 +46,15 @@ export const SAFETY_THRESHOLDS = {
   cautionHighHardeningWeight: CONFIG_SAFETY_CAUTION_HIGH_HARDENING_WEIGHT,
 } as const;
 
-// ── TIER 1: Actively Exploitable Vulnerabilities ──────────────────────────
-export const EXPLOITABLE_TITLE_PATTERNS = [
-  "SQL Injection",
-  "Command Injection",
-  "XXE Vulnerability",
-  "SSRF Vulnerability",
-  "Path Traversal",
-  "Insecure Deserialization",
-  "DOM-Based XSS",
-  "Prototype Pollution",
-  // Was "Hardcoded API Keys", which never matched any real check title
-  // (the actual check is "Hard-coded secret values in source" — different
-  // wording entirely, so this pattern was dead). A later fix broadened it
-  // to "Hard-?coded (API Keys?|Secrets?)" to actually catch that title, but
-  // overshot: hardcoded-secrets was since split into four severity tiers
-  // (lib/scanner/checks/code.ts) whose titles all read "Hard-coded secret
-  // in source (...)", so the broad pattern also matched
-  // hardcoded-secrets-client-exposed ("... (client-exposed key)", medium —
-  // Discord webhooks, Sentry DSNs, vendor-documented as safe to expose) and
-  // hardcoded-secrets-low-risk ("... (low-risk identifier)", low), pulling
-  // both into the 1.5x "actively exploitable" score multiplier below even
-  // though those two tiers exist specifically because the codebase already
-  // knows they are NOT exploitable. Three harmless client-exposed keys
-  // alone were enough to push a scan from "safe" to "caution". Only the
-  // two genuinely dangerous titles are listed explicitly now — the
-  // parenthetical suffix is what distinguishes the safe tiers, so matching
-  // full title text is required.
-  "Hard-?coded secret values in source",
-  "Hard-?coded secret in source \\(elevated-risk key\\)",
-  // Pre-rename title, unambiguous (no risk-tier qualifier existed yet) --
-  // kept so scan_history rows stored before the tiering split still
-  // classify correctly.
-  "Hardcoded API Keys or Secrets Detected",
-  "Authentication Tokens Exposed",
-  "Credentials in URL",
-  "JWT in URL",
-  "Unencrypted HTTP",
-  "Mixed Content",
-  "CORS Allows Any Origin with Credentials",
-  "Open Redirect",
-];
-
-// ── TIER 2: Hardening Recommendations ─────────────────────────────────────
-export const HARDENING_TITLE_PATTERNS = [
-  "Missing HSTS",
-  "Missing Content Security Policy",
-  "Missing X-Frame-Options",
-  "Missing X-Content-Type-Options",
-  "Missing Referrer Policy",
-  "Missing Permissions Policy",
-  "Clickjacking Protection",
-  "Missing Cross-Origin",
-  "Weak CSP",
-  "Weak Crypto",
-  "Cache-Control",
-  "X-XSS-Protection",
-  "DNS Prefetch",
-  "Missing security.txt",
-  "Report-Only",
-  "CSP Contains",
-  "Missing Subresource",
-  "Insecure Form Submission",
-  "Excessive Permissions",
-  "Cookie",
-  "Autocomplete",
-];
-
-// ── TIER 3: Always Informational ──────────────────────────────────────────
-export const INFORMATIONAL_TITLE_PATTERNS = [
-  "Framework-Required",
-  "Server Technology",
-  "Server Header",
-  "CMS Detected",
-  "Robots.txt",
-  "Source Maps",
-  "HTML Comments",
-  "Inline JavaScript",
-  "Sensitive File",
-  "Outdated JavaScript",
-  "Directory Listing",
-  "Security.txt",
-  "OpenGraph",
-  "Meta Refresh",
-  "Base Tag",
-  "Form Target",
-  "Lazy Loading",
-  "HTML Lang",
-  "Viewport",
-  "document.write",
-  "Preconnect",
-  "Input.*maxlength",
-];
-
-/** Case-insensitive regexps for `patterns`, leaving out any that do not compile. */
-export function compilePatterns(patterns: readonly string[]): RegExp[] {
-  return patterns.flatMap((p) => {
-    try {
-      return [new RegExp(p, "i")];
-    } catch {
-      return [];
-    }
-  });
-}
-
-const exploitableRegexps = compilePatterns(EXPLOITABLE_TITLE_PATTERNS);
-const hardeningRegexps = compilePatterns(HARDENING_TITLE_PATTERNS);
-const informationalRegexps = compilePatterns(INFORMATIONAL_TITLE_PATTERNS);
-
-const matchesAny = (title: string, regexps: RegExp[]): boolean =>
-  regexps.some((re) => re.test(title));
-
 export function getSafetyRating(findings: Finding[]): SafetyRating {
   const exploitable: Finding[] = [];
   const hardening: Finding[] = [];
 
   for (const f of findings) {
     if (f.severity === SEVERITY_LEVELS.INFO) continue;
-    if (matchesAny(f.title, informationalRegexps)) continue;
-
-    if (matchesAny(f.title, exploitableRegexps)) {
-      exploitable.push(f);
-    } else if (matchesAny(f.title, hardeningRegexps)) {
-      hardening.push(f);
-    } else {
-      if (f.severity === SEVERITY_LEVELS.CRITICAL) {
-        exploitable.push(f);
-      } else if (f.severity === SEVERITY_LEVELS.HIGH) {
-        hardening.push(f);
-      }
-    }
+    const tier = tierOf(f);
+    if (tier === "exploitable") exploitable.push(f);
+    else if (tier === "hardening") hardening.push(f);
   }
 
   const count = (arr: Finding[], severity: string): number =>
@@ -237,6 +118,14 @@ const SEVERITY_WEIGHTS: Record<string, number> = {
   info: 0.05,
 };
 
+// Exploitable: full weight. Hardening: 15%. Informational and the rest: 5%.
+const TIER_MULTIPLIER: Record<FindingTier, number> = {
+  exploitable: 1.5,
+  hardening: 0.15,
+  informational: 0.05,
+  other: 0.05,
+};
+
 export function getDangerScore(findings: Finding[]): number {
   if (findings.length === 0) return 0;
 
@@ -260,16 +149,7 @@ export function getDangerScore(findings: Finding[]): number {
     const sev = f.severity.toLowerCase();
     const baseWeight = SEVERITY_WEIGHTS[sev] ?? 0.1;
 
-    const isExploitable = matchesAny(f.title, exploitableRegexps);
-    const isHardening = !isExploitable && matchesAny(f.title, hardeningRegexps);
-
-    // Exploitable: full weight. Hardening: 15%. Info/other: 5%.
-    let multiplier: number;
-    if (isExploitable) multiplier = 1.5;
-    else if (isHardening) multiplier = 0.15;
-    else multiplier = 0.05;
-
-    score += baseWeight * multiplier;
+    score += baseWeight * TIER_MULTIPLIER[tierOf(f)];
   }
 
   return Math.min(tierCap[rating], Math.round(score));

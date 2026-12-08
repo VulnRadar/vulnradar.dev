@@ -14,8 +14,8 @@ import {
 } from "@/lib/scanner/site-grade";
 import { getSafetyRating, getDangerScore } from "@/lib/scanner/safety-rating";
 
-function finding(severity: string, title: string) {
-  return { severity, title };
+function finding(severity: string, checkId: string) {
+  return { id: `${checkId}--t`, severity };
 }
 
 describe("getSiteGrade", () => {
@@ -26,17 +26,15 @@ describe("getSiteGrade", () => {
   it("keeps a scan with only informational findings in the A band", () => {
     // The danger score rounds a lone info finding back to 0, so this is A+ in
     // practice; what the grade must never do is drop it below A.
-    const findings = [
-      finding("info", "Server header discloses software version"),
-    ];
+    const findings = [finding("info", "server-header-disclosure")];
     expect(getSafetyRating(findings)).toBe("safe");
     expect(["A+", "A"]).toContain(getSiteGrade(findings));
   });
 
   it("grades a scan with critical exploitable findings F", () => {
     const findings = [
-      finding("critical", "SQL Injection vulnerability detected"),
-      finding("critical", "Remote Code Execution possible"),
+      finding("critical", "sql-injection-error-based"),
+      finding("critical", "os-command-injection"),
     ];
     expect(getSafetyRating(findings)).toBe("unsafe");
     expect(getSiteGrade(findings)).toBe("F");
@@ -46,11 +44,11 @@ describe("getSiteGrade", () => {
     // A pile of pure hardening gaps: real advice, but not a dangerous site,
     // and the danger score caps a safe site at 4 for exactly this reason.
     const findings = [
-      finding("high", "Missing Content-Security-Policy header"),
-      finding("high", "Missing Strict-Transport-Security header"),
-      finding("medium", "Missing X-Frame-Options header"),
-      finding("medium", "Missing Referrer-Policy header"),
-      finding("low", "Missing Permissions-Policy header"),
+      finding("high", "csp-missing"),
+      finding("high", "hsts-missing"),
+      finding("medium", "clickjack-missing"),
+      finding("medium", "referrer-policy-missing"),
+      finding("low", "permissions-policy-missing"),
     ];
     if (getSafetyRating(findings) === "safe") {
       expect(["A+", "A", "B"]).toContain(getSiteGrade(findings));
@@ -58,7 +56,7 @@ describe("getSiteGrade", () => {
   });
 
   it("never grades an unsafe site better than D", () => {
-    const findings = [finding("critical", "SQL Injection vulnerability found")];
+    const findings = [finding("critical", "sql-injection-error-based")];
     expect(getSafetyRating(findings)).toBe("unsafe");
     expect(["D", "F"]).toContain(getSiteGrade(findings));
   });
@@ -81,10 +79,10 @@ describe("getSiteGrade", () => {
     };
     for (const findings of [
       [],
-      [finding("info", "Server header discloses software version")],
-      [finding("critical", "SQL Injection vulnerability detected")],
-      [finding("high", "Missing Content-Security-Policy header")],
-      [finding("medium", "Reflected XSS detected in query parameter")],
+      [finding("info", "server-header-disclosure")],
+      [finding("critical", "sql-injection-error-based")],
+      [finding("high", "csp-missing")],
+      [finding("medium", "reflected-xss-query-parameter")],
     ]) {
       const score = getDangerScore(findings);
       expect(getSiteGrade(findings)).toBe(expected[score]);

@@ -62,7 +62,7 @@ function allRequest() {
 }
 
 const CRITICAL_EXPLOIT_FINDINGS = [
-  { title: "SQL Injection Vulnerability", severity: "critical" },
+  { id: "sql-injection-error-based--t", severity: "critical" },
 ];
 
 function hostRow(overrides: Record<string, unknown> = {}) {

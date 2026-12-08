@@ -3,7 +3,7 @@ import type { Vulnerability } from "./types";
 /** The part of a finding that getSafetyRating and getDangerScore read. */
 export type RatingFinding = Pick<
   Vulnerability,
-  "title" | "severity" | "aiVerdict" | "aiConfidence"
+  "id" | "severity" | "aiVerdict" | "aiConfidence"
 >;
 
 /**
@@ -19,7 +19,7 @@ export type RatingFinding = Pick<
  * code starts reading a field this leaves out.
  */
 export const RATING_FINDINGS_SQL = `(SELECT COALESCE(jsonb_agg(jsonb_build_object(
-    'title', e->>'title',
+    'id', e->>'id',
     'severity', e->>'severity',
     'aiVerdict', e->'aiVerdict',
     'aiConfidence', e->'aiConfidence')), '[]'::jsonb)

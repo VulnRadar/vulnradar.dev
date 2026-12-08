@@ -83,26 +83,36 @@ export function gradeRows(): {
 }
 
 interface SampleFinding {
+  id: string;
   severity: string;
   title: string;
 }
+
+/** The check each example title belongs to: the rating reads the id, not the title. */
+const EXAMPLE_CHECK_ID: Record<string, string> = {
+  "Confirmed Open Redirect via Location Header":
+    "open-redirect-location-confirmed",
+  "Missing Content Security Policy (CSP)": "csp-missing",
+};
 
 function repeat(
   count: number,
   severity: string,
   title: string,
 ): SampleFinding[] {
-  return Array.from({ length: count }, () => ({ severity, title }));
+  const id = `${EXAMPLE_CHECK_ID[title]}--sample`;
+  return Array.from({ length: count }, () => ({ id, severity, title }));
 }
 
 /**
  * Scans the page scores for the reader, through the same three functions the
  * scanner uses, so every row is what a real scan of that shape produces. Titles
- * are real check titles: an exploitable one is judged by its title, not its
- * severity.
+ * are real check titles and each one has its real check id: an exploitable one
+ * is judged by its check, not its severity.
  */
-export const EXPLOITABLE_EXAMPLE = "Open Redirect";
-export const HARDENING_EXAMPLE = "Missing HSTS";
+export const EXPLOITABLE_EXAMPLE =
+  "Confirmed Open Redirect via Location Header";
+export const HARDENING_EXAMPLE = "Missing Content Security Policy (CSP)";
 
 const HARDENING_GAPS = 4;
 /** Enough low findings that only the verdict's ceiling can stop the score. */

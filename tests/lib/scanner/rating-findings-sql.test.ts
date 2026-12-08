@@ -3,7 +3,7 @@ import { RATING_FINDINGS_SQL } from "@/lib/scanner/rating-findings-sql";
 import { getDangerScore, getSafetyRating } from "@/lib/scanner/safety-rating";
 import type { Vulnerability } from "@/lib/scanner/types";
 
-const PROJECTED = ["title", "severity", "aiVerdict", "aiConfidence"];
+const PROJECTED = ["id", "severity", "aiVerdict", "aiConfidence"];
 
 /** A finding that records every property the code under test reads off it. */
 function spyFinding(fields: Record<string, unknown>, reads: Set<string>) {
@@ -33,17 +33,17 @@ describe("RATING_FINDINGS_SQL", () => {
   // list that rates from these rows, while the owner's own view, which reads
   // the full finding, kept giving a different answer.
   it.each([
-    ["exploitable", "SQL Injection Vulnerability", "critical"],
-    ["hardening", "Missing Content-Security-Policy", "high"],
-    ["other", "Some unclassified finding", "critical"],
-    ["informational", "Some unclassified finding", "info"],
+    ["exploitable", "sql-injection-error-based--a", "critical"],
+    ["hardening", "csp-missing--a", "high"],
+    ["other", "some-unlisted-check--a", "critical"],
+    ["informational", "some-unlisted-check--a", "info"],
   ])(
     "covers every field the rating reads off a %s finding",
-    (_name, title, severity) => {
+    (_name, id, severity) => {
       const reads = new Set<string>();
       const findings = [
         spyFinding(
-          { title, severity, aiVerdict: "confirmed", aiConfidence: 90 },
+          { id, severity, aiVerdict: "confirmed", aiConfidence: 90 },
           reads,
         ),
       ];

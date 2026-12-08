@@ -138,9 +138,7 @@ function resolveShareTo(row: Record<string, unknown>, findings?: unknown) {
   }
 }
 
-const CRITICAL = [
-  { severity: "critical", title: "SQL Injection in login form" },
-];
+const CRITICAL = [{ severity: "critical", id: "sql-injection-error-based--t" }];
 
 describe("GET /api/v3/badge/[token]", () => {
   beforeEach(() => {
@@ -389,7 +387,7 @@ describe("GET /api/v3/badge/[token]", () => {
 
   it("keeps the caution colour while grading a single high-severity exploitable finding D", async () => {
     resolveShareTo(scanRow({}), [
-      { severity: "high", title: "SQL Injection in search field" },
+      { severity: "high", id: "sql-injection-error-based--t" },
     ]);
 
     const body = await (await callGet("e".repeat(64))).text();
@@ -418,7 +416,9 @@ describe("GET /api/v3/badge/[token]", () => {
   it("parses findings stored as a JSON string", async () => {
     resolveShareTo(
       scanRow({}),
-      JSON.stringify([{ severity: "critical", title: "SQL Injection" }]),
+      JSON.stringify([
+        { severity: "critical", id: "sql-injection-error-based--t" },
+      ]),
     );
 
     const body = await (await callGet("1".repeat(64))).text();

@@ -16,7 +16,10 @@ import { APP_REPO } from "@/lib/config/constants";
 
 const read = (...path: string[]) =>
   readFileSync(join(process.cwd(), ...path), "utf8");
-const finding = (severity: string, title: string) => ({ severity, title });
+const finding = (severity: string, checkId: string) => ({
+  id: `${checkId}--t`,
+  severity,
+});
 
 describe("every topic", () => {
   it.each(PRODUCT_FACT_TOPICS)("%s fits the per-topic budget", (topic) => {
@@ -58,20 +61,24 @@ describe("scan-results", () => {
     // had the single high as the unsafe bar.
     expect(
       getSafetyRating([
-        finding("high", "SQL Injection"),
-        finding("high", "Path Traversal"),
+        finding("high", "sql-injection-patterns"),
+        finding("high", "path-traversal"),
       ]),
     ).toBe("unsafe");
-    expect(getSafetyRating([finding("high", "SQL Injection")])).toBe("caution");
+    expect(getSafetyRating([finding("high", "sql-injection-patterns")])).toBe(
+      "caution",
+    );
     expect(text).toContain(
       "Unsafe: 1+ exploitable critical or 2+ exploitable high",
     );
   });
 
   it("describes the danger score bands the engine produces", () => {
-    const safe = getDangerScore([finding("low", "Missing header")]);
-    const caution = getDangerScore([finding("high", "SQL Injection")]);
-    const unsafe = getDangerScore([finding("critical", "SQL Injection")]);
+    const safe = getDangerScore([finding("low", "xcto-missing")]);
+    const caution = getDangerScore([finding("high", "sql-injection-patterns")]);
+    const unsafe = getDangerScore([
+      finding("critical", "sql-injection-error-based"),
+    ]);
     expect(safe).toBeLessThanOrEqual(4);
     expect(caution).toBeGreaterThanOrEqual(5);
     expect(caution).toBeLessThanOrEqual(7);
