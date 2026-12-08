@@ -195,6 +195,27 @@ describe("/docs/ai", () => {
     expect(CREDIT_KINDS.ai.name).toBe("AI credits");
   });
 
+  it("says Vera runs on the operator's key, never the reader's (decision T9)", () => {
+    const page = flat("app/docs/ai/page.tsx");
+    expect(page).not.toContain("your own key first,");
+    expect(page).not.toContain("They all resolve a provider the same way");
+    expect(page).not.toContain("every AI feature bypasses");
+    expect(page).toContain("Vera always runs on the");
+    expect(read("app/api/internal/ai/chat/route.ts")).toContain(
+      "process.env.AI_API_KEY",
+    );
+  });
+
+  it("does not say chat or summaries reduce the verification allowance", () => {
+    const page = flat("app/docs/ai/page.tsx");
+    expect(page).not.toContain("same per-window counter");
+    expect(page).not.toContain("reduce what is left for verification");
+    expect(page).toContain("none of them reduces the verification allowance");
+    expect(read("lib/billing/ai-usage.ts")).toContain(
+      'METERED_AI_KIND = "verify"',
+    );
+  });
+
   it("is right that an admin can promote a recurring AI tag (and take it back)", () => {
     expect(
       read("app/api/internal/admin/engine-feedback/ai-tag-candidates/route.ts"),

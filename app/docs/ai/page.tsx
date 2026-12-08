@@ -40,7 +40,7 @@ export default function AiDocsPage() {
         id="top"
         badge="AI"
         title="AI Features"
-        description={`${APP_NAME}'s AI is optional and layered on top of a scanner whose URL scans are deterministic. Five things use it: per-finding verification, whole-scan summaries, auto-tags, GitHub repo review, and the Vera chat assistant. Every one resolves the same provider (your own key first, ${APP_NAME}'s managed AI otherwise) and every one degrades to a clean no-op when no AI endpoint is configured.`}
+        description={`${APP_NAME}'s AI is optional and layered on top of a scanner whose URL scans are deterministic. Five things use it: per-finding verification, whole-scan summaries, auto-tags, GitHub repo review, and the Vera chat assistant. Verification, summaries, auto-tags and repo review use your own key first and ${APP_NAME}'s managed AI otherwise. Vera always runs on the instance's own provider and key. Every one degrades to a clean no-op when no AI endpoint is configured.`}
         stats={[
           {
             value: String(AI_MODEL_CATALOG.length),
@@ -104,10 +104,12 @@ export default function AiDocsPage() {
           <a href="#vera" className={LINK}>
             Vera
           </a>{" "}
-          (the support chat widget). They all resolve a provider the same way: a
-          user&rsquo;s own key if one is configured, otherwise the
-          deployment&rsquo;s managed AI. On a self-hosted instance with no AI
-          provider set, each feature simply does nothing rather than erroring.
+          (the support chat widget). Verification, summaries, auto-tags and repo
+          review use a user&rsquo;s own key if one is configured, otherwise the
+          deployment&rsquo;s managed AI. Vera always runs on the
+          deployment&rsquo;s configured provider and key, whatever the reader
+          has set. On a self-hosted instance with no AI provider set, each
+          feature simply does nothing rather than erroring.
         </p>
         <DocsCallout variant="info" title="The off switch">
           <p>
@@ -226,9 +228,9 @@ export default function AiDocsPage() {
           <li>
             <strong className="text-foreground">Never refused</strong>: like
             chat, it is not gated on the token budget, so a spent budget does
-            not block a summary. Its tokens are still recorded into the window
-            counter, and like chat it never spends a purchased AI credit
-            balance.
+            not block a summary. Its tokens are recorded under their own kind so
+            the operator can see the cost, and like chat it never spends a
+            purchased AI credit balance.
           </li>
           <li>
             <strong className="text-foreground">Ask about this</strong>: the
@@ -417,8 +419,10 @@ export default function AiDocsPage() {
             <strong className="text-foreground">
               Own key means no metering.
             </strong>{" "}
-            When you use your own provider, every AI feature bypasses {APP_NAME}
-            &rsquo;s token budget, and calls go straight to your provider.
+            When you use your own provider, verification, summaries, auto-tags
+            and repo review bypass {APP_NAME}&rsquo;s token budget, and those
+            calls go straight to your provider. Vera is the exception: it always
+            runs on the instance&rsquo;s own provider and key.
           </li>
         </ul>
 
@@ -456,10 +460,12 @@ export default function AiDocsPage() {
           verification (and GitHub repo review) are <em>gated</em> on it: over
           the cap, the call is refused. Chat, scan summaries, and auto-tags are
           free in the sense that matters most, which is that they are never
-          refused. They are not invisible, though: every one of them records its
-          tokens into the same per-window counter, so a long chat session does
-          reduce what is left for verification later in that window. Bringing
-          your own key removes the cap entirely.
+          refused. They are not invisible to the operator, though: each records
+          its tokens under its own kind (chat, summary, tag) so the cost is
+          visible, but none of them reduces the verification allowance or spends
+          credits, so a long chat session leaves what is left for verification
+          untouched. Bringing your own key removes the verification cap
+          entirely.
         </p>
 
         <DocsTable
@@ -596,8 +602,10 @@ export default function AiDocsPage() {
           <li>
             <strong className="text-foreground">Where it goes</strong>: with the
             managed AI, calls go to the deployment&rsquo;s configured provider.
-            With your own key, calls go directly to your chosen provider and
-            nothing is metered against your plan.
+            For verification, summaries, auto-tags and repo review, your own key
+            sends calls directly to your chosen provider and nothing is metered
+            against your plan. Vera always goes to the deployment&rsquo;s
+            provider.
           </li>
           <li>
             <strong className="text-foreground">Your key</strong> is encrypted
