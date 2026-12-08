@@ -55,7 +55,7 @@ export const ADMIN_TAB_DESCRIPTIONS: Record<AdminTabKey, string> = {
   broadcast:
     "Compose and send email to verified accounts: everyone, a plan, all paid users or one address. Saving stores a draft, sending is immediate, and a resend retries the recipients that failed and reaches anyone who joined the audience since.",
   "billing-overview":
-    "Plan mix, accounts past due with their failed payments, and AI spend. Everything comes from data already synced into the app, so there are no live Stripe calls behind the page.",
+    "Monthly recurring revenue at the amount Stripe bills, what needs attention (failed renewals, open disputes, payments that matched no account), recent payments, upcoming renewals, plan mix and AI spend. Everything comes from what the Stripe webhook already recorded, so there are no live Stripe calls behind the page.",
   settings:
     "Every runtime setting from the registry, grouped by tab, with Customized and Default badges, reset and export. The incident switches live under Operations, and the manual database cleanup is in the same tab.",
 };
