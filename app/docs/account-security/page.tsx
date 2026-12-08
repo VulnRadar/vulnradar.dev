@@ -460,7 +460,10 @@ export default function AccountSecurityDocsPage() {
               <InlineCode>Scans are public by default</InlineCode> to keep new
               scans private unless you say otherwise, either with{" "}
               <InlineCode>Keep this scan private</InlineCode> on the scan form
-              or from a scan&apos;s own menu afterwards.
+              or from a scan&apos;s own menu afterwards. A scan with a login
+              attached, and a scheduled run, are the exceptions: neither follows
+              this default. They stay private unless you make that one scan
+              public.
             </li>
             <li>
               <strong className="text-foreground">
