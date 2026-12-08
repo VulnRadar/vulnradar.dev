@@ -15,7 +15,11 @@ describe("untrustedBlock", () => {
       count: 3,
     });
     expect(block).toContain("okfine!");
-    expect(block).not.toMatch(/[\u{e0000}-\u{e007f}\u202e\u200b\u001b]/u);
+    for (const ch of block) {
+      const code = ch.codePointAt(0)!;
+      expect(code >= 0xe0000 && code <= 0xe007f).toBe(false);
+      expect([0x202e, 0x200b, 0x1b]).not.toContain(code);
+    }
     expect(block).toContain('"count": 3');
   });
 
