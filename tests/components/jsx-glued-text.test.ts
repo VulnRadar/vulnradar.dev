@@ -58,7 +58,7 @@ describe("no prose glued to an interpolation", () => {
     // inside one (a code sample's source) is not JSX text.
     let inTemplate = false;
     for (let i = 0; i < lines.length - 1; i++) {
-      const before = inTemplate;
+      const before: boolean = inTemplate;
       const ticks = lines[i].match(/(?<!\\)`/g)?.length ?? 0;
       inTemplate = before !== (ticks % 2 === 1);
       if (before || inTemplate) continue;
