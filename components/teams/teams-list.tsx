@@ -66,8 +66,8 @@ export function TeamsList({
               Teams
             </h1>
             <InfoHint label="About teams">
-              Everyone in one can open every report run under it, and the role
-              you give someone decides whether they can also start scans or
+              Everyone on a team can open every report run under it, and the
+              role you give someone decides whether they can also start scans or
               invite people.
             </InfoHint>
           </div>

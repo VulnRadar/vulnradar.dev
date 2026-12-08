@@ -137,9 +137,9 @@ export default function BadgePage() {
             Badge
           </h1>
           <InfoHint label="About badge updates">
-            The badge is tied to that URL, not that one scan: every time you
-            scan it again, the badge updates on its own. Paste the embed code
-            once and forget it.
+            The badge is tied to the scanned URL, not to one scan: every time
+            you scan it again, the badge updates on its own. Paste the embed
+            code once and forget it.
           </InfoHint>
         </div>
         <p className="text-muted-foreground mt-2 leading-relaxed">

@@ -149,8 +149,9 @@ export default function PublicScansPage() {
               Public Scans
             </h1>
             <InfoHint label="About public scans">
-              Each one links to the full read-only report. Sharing a scan lists
-              it by default, unless you or your account settings say otherwise.
+              Every listed scan links to the full read-only report. Sharing a
+              scan lists it by default, unless you or your account settings say
+              otherwise.
             </InfoHint>
           </div>
           <p className="mt-1 max-w-2xl text-sm text-muted-foreground">

@@ -85,7 +85,7 @@ const ROWS: Row[] = [
     id: "UP-06",
     file: BADGE_PAGE,
     label: "About badge updates",
-    moved: ["The badge is tied to that URL"],
+    moved: ["The badge is tied to the scanned URL"],
     kept: ["Pick a scan and get an image that links back to the full report."],
   },
   {
@@ -116,14 +116,14 @@ const ROWS: Row[] = [
     id: "UP-10",
     file: PUBLIC_SCANS,
     label: "About public scans",
-    moved: ["Each one links to the full read-only report"],
+    moved: ["Every listed scan links to the full read-only report"],
     kept: ["Every scan someone chose to list here, most recent first."],
   },
   {
     id: "UP-11",
     file: TEAMS,
     label: "About teams",
-    moved: ["Everyone in one can open every report"],
+    moved: ["Everyone on a team can open every report"],
     kept: ["A team shares its scans."],
   },
   {
