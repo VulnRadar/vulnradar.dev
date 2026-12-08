@@ -119,8 +119,10 @@ describe("ApiKeysSection new-key panel CI step (ux-flows-11)", () => {
   });
 
   it("links to the CI docs", () => {
-    expect(html).toContain('href="/docs/api#ci-cd"');
-    expect(html).toContain('href="/docs/cli#ci"');
+    expect(html).toContain('href="/docs/ci"');
+    expect(html).toContain('href="/docs/ci#sarif"');
+    expect(html).not.toContain("/docs/cli#ci");
+    expect(html).not.toContain("/docs/api#ci-cd");
   });
 
   it("never puts the key itself into a snippet", () => {

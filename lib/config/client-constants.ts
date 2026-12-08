@@ -541,6 +541,7 @@ export const ROUTES = {
   DOCS: "/docs",
   CHECKS: "/checks",
   DOCS_API: "/docs/api",
+  DOCS_CI: "/docs/ci",
   /** Interactive API explorer (app/docs/api/playground). */
   API_PLAYGROUND: "/docs/api/playground",
   DOCS_SETUP: "/docs/setup",

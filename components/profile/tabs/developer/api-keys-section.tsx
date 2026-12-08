@@ -88,19 +88,19 @@ function CiNextStep() {
         <code className="font-mono text-foreground">{CI_SECRET_NAME}</code>,
         then add the step. The{" "}
         <a
-          href={`${ROUTES.DOCS_API}#ci-cd`}
+          href={ROUTES.DOCS_CI}
           className="rounded-sm text-primary underline-offset-2 hover:underline"
         >
-          CI/CD gating docs
+          Fail a build on findings guide
         </a>{" "}
-        cover thresholds and pinning, and the{" "}
+        covers thresholds and pinning, and has a section on{" "}
         <a
-          href={`${ROUTES.DOCS}/cli#ci`}
+          href={`${ROUTES.DOCS_CI}#sarif`}
           className="rounded-sm text-primary underline-offset-2 hover:underline"
         >
-          CLI docs
+          uploading SARIF
         </a>{" "}
-        cover SARIF upload.
+        to code scanning.
       </p>
       <Tabs defaultValue={CI_SNIPPETS[0].id}>
         <TabsList>
