@@ -35,7 +35,11 @@ vi.mock("@/lib/api/request-utils", async (importOriginal) => ({
   getClientIp: async () => "203.0.113.77",
 }));
 
-const SQLI = { title: "SQL Injection Vulnerability", severity: "critical" };
+const SQLI = {
+  id: "sql-injection-error-based",
+  title: "SQL Injection Vulnerability",
+  severity: "critical",
+};
 const CSP = { title: "Missing CSP", severity: "high" };
 const NOISE = {
   description: "x".repeat(200),
@@ -454,8 +458,15 @@ describeIntegration("read paths against real SQL", () => {
       // Newest first, and the row past the cap is the oldest.
       expect(over.shares[0].url).toBe("https://share-1.example.test/");
       expect(over.shares[499].url).toBe("https://share-500.example.test/");
+      // The rating projection: the check id, never the title (the rating
+      // tiers a finding by its check).
       expect(over.shares[0].findings).toEqual([
-        { ...SQLI, aiVerdict: null, aiConfidence: null },
+        {
+          id: SQLI.id,
+          severity: SQLI.severity,
+          aiVerdict: null,
+          aiConfidence: null,
+        },
       ]);
 
       await pool.query(
