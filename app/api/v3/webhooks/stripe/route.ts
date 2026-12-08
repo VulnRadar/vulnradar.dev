@@ -67,6 +67,9 @@ import {
 } from "@/lib/billing/credit-reversal-ledger";
 import { recordBillingEvent } from "@/lib/billing/billing-ledger";
 import { computeMrr, upsertTodaySnapshot } from "@/lib/billing/mrr";
+// The failed renewal attempt that cancels (owner decision T10), shared with the
+// Revenue page so its "next failure cancels" warning reads the same number.
+import { DUNNING_POLICY_ATTEMPTS } from "@/lib/admin/revenue/types";
 import { subscriptionBillingStamp } from "@/lib/billing/subscription-amount";
 import {
   cancellationReason,
@@ -116,12 +119,6 @@ async function retrieveLiveSubscription(
 }
 
 const PAID_PLAN_IDS: readonly PlanId[] = getPaidPlans().map((p) => p.id);
-
-/**
- * The failed attempt at a renewal that cancels the subscription (owner
- * decision T10). Stripe's own retry schedule decides when attempt two comes.
- */
-const TWO_STRIKE_ATTEMPTS = 2;
 
 /**
  * Stamped on a subscription the two-strike rule cancelled, so the deleted
@@ -1440,7 +1437,7 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
           dunnedUserId &&
           failedSubscriptionId &&
           liveFailed?.status === "past_due" &&
-          (invoice.attempt_count ?? 0) >= TWO_STRIKE_ATTEMPTS
+          (invoice.attempt_count ?? 0) >= DUNNING_POLICY_ATTEMPTS
         ) {
           if (exempt) {
             console.log(
