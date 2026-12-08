@@ -2,20 +2,14 @@
 
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import {
-  ExternalLink,
-  Check,
-  ShieldCheck,
-  AlertCircle,
-  Loader2,
-} from "lucide-react";
+import { ExternalLink, Check, ShieldCheck, Loader2 } from "lucide-react";
 import { APP_NAME, API } from "@/lib/config/client-constants";
 import { refreshAuthCache } from "@/components/providers/auth-provider";
 import { useModalA11y } from "@/lib/hooks/use-modal-a11y";
 import { cn } from "@/lib/ui/utils";
 import { focus } from "@/lib/ui/animations";
 import { modalBand, modalPanel } from "@/components/ui/modal-grammar";
-import { LeadingIcon } from "@/components/shared/leading-icon";
+import { InlineAlert } from "@/components/shared/inline-alert";
 
 interface TosModalProps {
   onAccept: () => void;
@@ -284,7 +278,7 @@ export function TosModal({
                   isUpdate ? "text-[hsl(var(--warning))]" : "text-primary/70",
                 )}
               >
-                {isUpdate ? "terms · updated" : "terms of service"}
+                {isUpdate ? "terms updated" : "terms of service"}
               </span>
               {/* Five discrete ticks, one per checkbox below -- not an
                   abstract percentage, exactly what's left to confirm. */}
@@ -307,7 +301,7 @@ export function TosModal({
 
             <h2
               {...titleProps}
-              className="text-xl font-bold text-foreground mt-2"
+              className="text-base font-semibold tracking-tight text-foreground mt-2"
             >
               {isUpdate ? "We updated the terms" : "Before you start scanning"}
             </h2>
@@ -325,21 +319,16 @@ export function TosModal({
                 right above a checkbox that says the same thing -- that
                 checkbox (below) now carries the weight instead. */}
             {isUpdate && termsChangeSummary && (
-              <div className="mt-4 p-3 rounded-lg border border-[hsl(var(--warning))]/30 bg-[hsl(var(--warning))]/10 flex gap-3">
-                <LeadingIcon
-                  icon={AlertCircle}
-                  line="xs"
-                  className="text-[hsl(var(--warning))]"
-                />
-                <div className="flex-1">
-                  <p className="text-xs text-foreground font-medium mb-1">
-                    What changed
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    {termsChangeSummary}
-                  </p>
-                </div>
-              </div>
+              <InlineAlert
+                tone="warning"
+                title="What changed"
+                live="off"
+                className="mt-4"
+              >
+                <p className="text-xs text-muted-foreground">
+                  {termsChangeSummary}
+                </p>
+              </InlineAlert>
             )}
           </div>
 

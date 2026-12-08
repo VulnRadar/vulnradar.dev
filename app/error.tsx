@@ -4,11 +4,14 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { AlertTriangle, Home, RotateCcw, Copy, Check } from "lucide-react";
 import { ThemedLogo } from "@/components/shared/themed-logo";
+import {
+  CopiedAnnouncement,
+  useCopyFeedback,
+} from "@/components/shared/copy-feedback";
 import { hasCachedSignIn } from "@/components/shared/auth-cache-client";
 import { Button } from "@/components/ui/button";
 import { APP_NAME, ROUTES } from "@/lib/config/client-constants";
 import { focus } from "@/lib/ui/animations";
-import { copyToClipboard } from "@/lib/ui/clipboard";
 import { reloadOnceForStaleChunk } from "@/lib/ui/stale-chunk";
 
 /**
@@ -25,7 +28,7 @@ export default function Error({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
-  const [copied, setCopied] = useState(false);
+  const { copied, copy } = useCopyFeedback();
   // Resolved after mount so the server-rendered HTML and the first client
   // render agree (localStorage does not exist on the server).
   const [isLoggedIn, setIsLoggedIn] = useState(false);
@@ -39,13 +42,6 @@ export default function Error({
     if (reloadOnceForStaleChunk(error)) return;
     console.error(`[${APP_NAME}] Unhandled error:`, error);
   }, [error]);
-
-  async function copyErrorId() {
-    if (error.digest && (await copyToClipboard(error.digest))) {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    }
-  }
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-background px-4">
@@ -92,8 +88,8 @@ export default function Error({
                 </span>
                 <button
                   type="button"
-                  onClick={copyErrorId}
-                  aria-label={copied ? "Error ID copied" : "Copy error ID"}
+                  onClick={() => error.digest && copy(error.digest)}
+                  aria-label="Copy error ID"
                   className={`flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors rounded-sm ${focus.ring}`}
                 >
                   {copied ? (
@@ -108,6 +104,7 @@ export default function Error({
                     {copied ? "Copied" : "Copy"}
                   </span>
                 </button>
+                <CopiedAnnouncement copied={copied} noun="error ID" />
               </div>
               <p className="px-3 py-2.5 text-xs font-mono text-foreground break-all">
                 {error.digest}
