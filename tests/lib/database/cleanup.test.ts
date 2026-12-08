@@ -276,8 +276,12 @@ describe("performDatabaseCleanup", () => {
     expect(stats.expired2FACodes).toBe(1);
     expect(stats.expiredBillingCodes).toBe(1);
     expect(stats.expiredDeviceTrust).toBe(1);
-    // admin_notifications(1) + security_alerts(1) + access_rules(1)
-    expect(stats.expiredNotifications).toBe(3);
+    // F17: security_alerts and access_rules used to be added to this one,
+    // so a cleanup run reported deleted alerts and reset counters as
+    // "notifications". Each has its own field now.
+    expect(stats.expiredNotifications).toBe(1);
+    expect(stats.oldSecurityAlerts).toBe(1);
+    expect(stats.resetAccessRules).toBe(1);
     expect(stats.expiredGiftedSubs).toBe(1);
     expect(stats.oldAuditLogs).toBe(1);
     expect(stats.oldAdminNotes).toBe(1);
@@ -305,9 +309,14 @@ describe("performDatabaseCleanup", () => {
     const stats = await performDatabaseCleanup();
 
     const statements = calls.filter((c) => c.sql.includes("admin_audit_log"));
-    expect(statements).toHaveLength(1);
+    expect(statements).toHaveLength(2);
     expect(statements[0].sql).toMatch(/^WITH purged AS/);
-    expect(statements[0].params).toEqual([365]);
+    expect(statements[0].params?.[0]).toBe(365);
+    // Then the events that are never archived: info after 90 days, warning
+    // and critical on the staff window (owner decision D4).
+    expect(statements[1].sql).toMatch(/^DELETE FROM admin_audit_log/);
+    expect(statements[1].params?.slice(1, 3)).toEqual([90, 365]);
+    expect(stats.oldSystemEvents).toBe(0);
 
     expect(stats.archivedAuditLogs).toBe(2);
     expect(stats.oldAuditLogs).toBe(2);
@@ -947,6 +956,9 @@ describe("formatCleanupStats", () => {
       expiredNotifications: 0,
       expiredGiftedSubs: 0,
       oldAuditLogs: 0,
+      oldSystemEvents: 0,
+      oldSecurityAlerts: 0,
+      resetAccessRules: 0,
       oldAdminNotes: 0,
       oldStaffActivity: 0,
       oldSubdomainCache: 0,
@@ -983,6 +995,9 @@ describe("formatCleanupStats", () => {
       expiredNotifications: 0,
       expiredGiftedSubs: 0,
       oldAuditLogs: 0,
+      oldSystemEvents: 0,
+      oldSecurityAlerts: 0,
+      resetAccessRules: 0,
       oldAdminNotes: 0,
       oldStaffActivity: 0,
       oldSubdomainCache: 0,
@@ -1023,6 +1038,9 @@ describe("formatCleanupStats", () => {
       expiredNotifications: 0,
       expiredGiftedSubs: 0,
       oldAuditLogs: 0,
+      oldSystemEvents: 0,
+      oldSecurityAlerts: 0,
+      resetAccessRules: 0,
       oldAdminNotes: 0,
       oldStaffActivity: 0,
       oldSubdomainCache: 0,
@@ -1061,6 +1079,9 @@ describe("formatCleanupStats", () => {
       expiredNotifications: 0,
       expiredGiftedSubs: 0,
       oldAuditLogs: 0,
+      oldSystemEvents: 0,
+      oldSecurityAlerts: 0,
+      resetAccessRules: 0,
       oldAdminNotes: 0,
       oldStaffActivity: 0,
       oldSubdomainCache: 0,
@@ -1099,6 +1120,9 @@ describe("formatCleanupStats", () => {
       expiredNotifications: 0,
       expiredGiftedSubs: 0,
       oldAuditLogs: 6,
+      oldSystemEvents: 0,
+      oldSecurityAlerts: 0,
+      resetAccessRules: 0,
       oldAdminNotes: 0,
       oldStaffActivity: 0,
       oldSubdomainCache: 0,
@@ -1140,6 +1164,9 @@ describe("formatCleanupStats", () => {
       expiredNotifications: 0,
       expiredGiftedSubs: 0,
       oldAuditLogs: 0,
+      oldSystemEvents: 0,
+      oldSecurityAlerts: 0,
+      resetAccessRules: 0,
       oldAdminNotes: 0,
       oldStaffActivity: 0,
       oldSubdomainCache: 0,
@@ -1182,6 +1209,9 @@ describe("formatCleanupStats", () => {
       expiredNotifications: 0,
       expiredGiftedSubs: 0,
       oldAuditLogs: 0,
+      oldSystemEvents: 0,
+      oldSecurityAlerts: 0,
+      resetAccessRules: 0,
       oldAdminNotes: 0,
       oldStaffActivity: 0,
       oldSubdomainCache: 0,

@@ -6,7 +6,10 @@ import pool from "@/lib/database/db";
 import { DB_CLEANUP_INTERVAL } from "@/lib/config/constants";
 import { getSetting, getSettings } from "@/lib/config/runtime-config";
 import { RATE_LIMIT_MAX_WINDOW_SECONDS } from "@/lib/config/registry";
-import { purgeExpiredAdminAuditLog } from "@/lib/database/audit-log-archive";
+import {
+  purgeExpiredAdminAuditLog,
+  pruneExpiredAuditEvents,
+} from "@/lib/database/audit-log-archive";
 import { createFailureEscalator } from "@/lib/admin/failure-escalation";
 import { AI_USAGE_WINDOWS_SHOWN } from "@/lib/admin/ai-usage-report";
 import { recordBrowserbaseSeconds } from "@/lib/billing/browserbase-usage";
@@ -70,6 +73,11 @@ export interface CleanupStats {
   expiredNotifications: number;
   expiredGiftedSubs: number;
   oldAuditLogs: number;
+  /** System, user and integration audit events, deleted without an archive. */
+  oldSystemEvents: number;
+  oldSecurityAlerts: number;
+  /** access_rules rows whose hit counters were reset, not deleted. */
+  resetAccessRules: number;
   oldAdminNotes: number;
   oldStaffActivity: number;
   oldSubdomainCache: number;
@@ -270,6 +278,9 @@ export async function performDatabaseCleanup(): Promise<CleanupStats> {
     expiredNotifications: 0,
     expiredGiftedSubs: 0,
     oldAuditLogs: 0,
+    oldSystemEvents: 0,
+    oldSecurityAlerts: 0,
+    resetAccessRules: 0,
     oldAdminNotes: 0,
     oldStaffActivity: 0,
     oldSubdomainCache: 0,
@@ -303,6 +314,7 @@ export async function performDatabaseCleanup(): Promise<CleanupStats> {
     "CLEANUP_REVOKED_API_KEYS_RETENTION_DAYS",
     "CLEANUP_DATA_REQUESTS_RETENTION_DAYS",
     "CLEANUP_ADMIN_AUDIT_LOG_RETENTION_DAYS",
+    "CLEANUP_SYSTEM_EVENTS_RETENTION_DAYS",
     "CLEANUP_ADMIN_USER_NOTES_RETENTION_DAYS",
     "CLEANUP_SECURITY_ALERTS_RETENTION_DAYS",
     "CLEANUP_SYSTEM_ERROR_LOGS_RETENTION_DAYS",
@@ -536,11 +548,11 @@ export async function performDatabaseCleanup(): Promise<CleanupStats> {
   });
 
   // AUDIT-010 admin-feature-gap: admin_audit_log is the one table whose
-  // expired rows are copied somewhere before they go. One statement deletes
-  // them and writes the archive batch from what that delete returned, so a row
-  // cannot be purged unarchived, and two overlapping passes (the timer and the
-  // admin's on-demand run) cannot both archive it. See
-  // lib/database/audit-log-archive.ts.
+  // expired rows are copied somewhere before they go. Each statement deletes
+  // a batch and writes the archive batch from what that delete returned, so a
+  // row cannot be purged unarchived, and two overlapping passes (the timer and
+  // the admin's on-demand run) cannot both archive it. Only staff actions are
+  // archived (owner decision D4); see lib/database/audit-log-archive.ts.
   await runPrune("admin_audit_log", async () => {
     const purged = await purgeExpiredAdminAuditLog(
       pool,
@@ -548,6 +560,17 @@ export async function performDatabaseCleanup(): Promise<CleanupStats> {
     );
     stats.archivedAuditLogs = purged;
     stats.oldAuditLogs = purged;
+  });
+
+  // The rest of the audit log: what the system, users and integrations did.
+  // Never archived, and routine (info) rows go much sooner than the ones that
+  // needed attention, which keep the staff window.
+  await runPrune("admin_audit_log events", async () => {
+    stats.oldSystemEvents = await pruneExpiredAuditEvents(
+      pool,
+      cleanupRetention.CLEANUP_SYSTEM_EVENTS_RETENTION_DAYS,
+      cleanupRetention.CLEANUP_ADMIN_AUDIT_LOG_RETENTION_DAYS,
+    );
   });
 
   // Delete old admin user notes (admin-configurable retention)
@@ -604,7 +627,7 @@ export async function performDatabaseCleanup(): Promise<CleanupStats> {
       "DELETE FROM security_alerts WHERE created_at < NOW() - ($1 * INTERVAL '1 day')",
       [cleanupRetention.CLEANUP_SECURITY_ALERTS_RETENTION_DAYS],
     );
-    stats.expiredNotifications += res.rowCount || 0;
+    stats.oldSecurityAlerts = res.rowCount || 0;
   });
 
   // access_rules: drop hit_count and last_hit_at on stale rows so
@@ -615,7 +638,7 @@ export async function performDatabaseCleanup(): Promise<CleanupStats> {
        SET hit_count = 0, last_hit_at = NULL
        WHERE last_hit_at < NOW() - INTERVAL '90 days'`,
     );
-    stats.expiredNotifications += res.rowCount || 0;
+    stats.resetAccessRules = res.rowCount || 0;
   });
 
   // scan_finding_feedback: admin-configurable retention, defaulting to
@@ -841,6 +864,12 @@ export function formatCleanupStats(stats: CleanupStats): string {
   if (stats.expiredGiftedSubs > 0)
     items.push(`${stats.expiredGiftedSubs} gifted subs`);
   if (stats.oldAuditLogs > 0) items.push(`${stats.oldAuditLogs} audit logs`);
+  if (stats.oldSystemEvents > 0)
+    items.push(`${stats.oldSystemEvents} system events`);
+  if (stats.oldSecurityAlerts > 0)
+    items.push(`${stats.oldSecurityAlerts} security alerts`);
+  if (stats.resetAccessRules > 0)
+    items.push(`${stats.resetAccessRules} access rule counters reset`);
   if (stats.oldAdminNotes > 0) items.push(`${stats.oldAdminNotes} admin notes`);
   if (stats.oldStaffActivity > 0)
     items.push(`${stats.oldStaffActivity} staff activity`);

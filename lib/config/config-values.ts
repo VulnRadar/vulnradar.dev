@@ -1818,6 +1818,11 @@ export const CONFIG_CLEANUP_API_USAGE_RETENTION_DAYS = 90;
 export const CONFIG_CLEANUP_REVOKED_API_KEYS_RETENTION_DAYS = 30;
 export const CONFIG_CLEANUP_DATA_REQUESTS_RETENTION_DAYS = 60;
 export const CONFIG_CLEANUP_ADMIN_AUDIT_LOG_RETENTION_DAYS = 365;
+// Routine (info) system, user and integration events in the audit log: worker
+// failures that recovered, plan changes, key rotations. Never archived. Their
+// warning and critical rows keep CLEANUP_ADMIN_AUDIT_LOG_RETENTION_DAYS above
+// (owner decision D4).
+export const CONFIG_CLEANUP_SYSTEM_EVENTS_RETENTION_DAYS = 90;
 export const CONFIG_CLEANUP_ADMIN_USER_NOTES_RETENTION_DAYS = 365;
 export const CONFIG_CLEANUP_SECURITY_ALERTS_RETENTION_DAYS = 180;
 export const CONFIG_CLEANUP_SYSTEM_ERROR_LOGS_RETENTION_DAYS = 30;
