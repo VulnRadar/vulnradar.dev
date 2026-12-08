@@ -4013,6 +4013,26 @@ describe("POST /api/v3/webhooks/stripe: the billing ledger", () => {
     });
   });
 
+  it("counts no churn for an abandoned checkout that expired", async () => {
+    withIdempotency("evt_led_expired");
+    mockQuery.mockResolvedValueOnce({ rowCount: 1, rows: [{ id: 77 }] });
+    mockQuery.mockResolvedValue({ rows: [] });
+
+    await send("evt_led_expired", "customer.subscription.deleted", {
+      ...monthlyElite,
+      status: "incomplete_expired",
+    });
+
+    const movement = mockRecordSubscriptionMovement.mock.calls[0][0] as {
+      after: Parameters<typeof subscriptionMovementKind>[0];
+      fallbackBefore: Parameters<typeof subscriptionMovementKind>[0];
+    };
+    expect(movement.fallbackBefore.mrrCents).toBe(0);
+    expect(
+      subscriptionMovementKind(movement.fallbackBefore, movement.after, true),
+    ).toBeNull();
+  });
+
   it("tags the two-strike cancel as non-payment", async () => {
     withIdempotency("evt_led_two_strike");
     mockQuery.mockResolvedValueOnce({ rowCount: 1, rows: [{ id: 77 }] });

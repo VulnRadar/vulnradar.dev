@@ -178,12 +178,16 @@ async function recordSubscriptionEnded(
     customerId,
     subscriptionId: subscription.id,
     after: none,
-    fallbackBefore: mrrState(
-      plan,
-      "active",
-      subscription.items?.data?.[0]?.price?.recurring?.interval ?? null,
-      subscriptionBillingStamp(subscription).amountCents,
-    ),
+    // An abandoned checkout expires without ever paying, so it ends no MRR.
+    fallbackBefore:
+      subscription.status === "incomplete_expired"
+        ? none
+        : mrrState(
+            plan,
+            "active",
+            subscription.items?.data?.[0]?.price?.recurring?.interval ?? null,
+            subscriptionBillingStamp(subscription).amountCents,
+          ),
     ended: true,
     reason: cancellationReason(
       subscription.cancellation_details,
