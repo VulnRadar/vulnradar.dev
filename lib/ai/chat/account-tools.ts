@@ -30,9 +30,10 @@ import type { ScanJobStatus, Vulnerability } from "@/lib/scanner/types";
  * identity argument, so a model that is talked into asking for someone else's
  * data has nowhere to put the id (tests/repo/ai-chat-tools-guard.test.ts).
  *
- * Every function is also what the matching slash command calls on the server
- * (lib/ai/chat/slash.ts), so "/history abc" and "show me scan abc" read the
- * same rows through the same ownership check.
+ * The chat route no longer runs slash commands (owner decision D36): "/history
+ * abc" reaches the model as typed, and it answers through these same tools, so
+ * a slash command and "show me scan abc" read the same rows through the same
+ * ownership check.
  *
  * Text a scan brought back from a target, or that another person typed, goes
  * through untrusted() before the model sees it, and every result reaches the

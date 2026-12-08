@@ -1316,9 +1316,9 @@ export function ChatWidget({
       return;
     }
 
-    // Every other slash command goes to the server as typed, which runs it
-    // for this turn (lib/ai/chat/slash.ts). The reader sees what they typed,
-    // the same as any other message.
+    // Every other slash command goes to the server as typed, where the model
+    // reads it like any message and answers with its own lookups. The reader
+    // sees what they typed, the same as any other message.
     const userMsg: ChatMessage = {
       id: uid(),
       role: "user",
