@@ -33,7 +33,10 @@ import {
   attachNewScanTeams,
 } from "@/lib/teams/scan-teams";
 import { attachCvssScores } from "@/lib/scanner/cvss";
-import { applyCheckOverrides } from "@/lib/scanner/check-overrides";
+import {
+  applyCheckOverrides,
+  snapshotCheckOverrides,
+} from "@/lib/scanner/check-overrides";
 import {
   checkGithubReviewQuota,
   releaseFreeGithubReviewTrial,
@@ -338,6 +341,7 @@ export async function POST(request: Request) {
       await releaseFreeGithubReviewTrial(userId).catch(() => {});
     }
 
+    const checkOverrides = await snapshotCheckOverrides();
     const findings: Vulnerability[] = attachCvssScores(
       await applyCheckOverrides([...secretFindings, ...aiResult.findings]),
     );
@@ -435,7 +439,12 @@ export async function POST(request: Request) {
           result.scannedAt,
           DEFAULT_SCAN_NOTE,
           teamAssignment.primaryTeamId,
-          JSON.stringify(aiReview),
+          JSON.stringify({
+            ...aiReview,
+            ...(Object.keys(checkOverrides).length > 0
+              ? { checkOverrides }
+              : {}),
+          }),
         ],
       );
       scanHistoryId = insertResult.rows[0]?.id ?? null;
@@ -474,6 +483,7 @@ export async function POST(request: Request) {
         findings,
         duration,
         scannedAt: result.scannedAt,
+        checkOverrides,
       });
     }
 

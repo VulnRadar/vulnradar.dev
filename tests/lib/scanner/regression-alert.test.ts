@@ -56,6 +56,7 @@ function installQueryMock({
   suppressedFindingIds = [] as string[],
   triagedFindingIds = [] as string[],
   triageQueryThrows = false,
+  previousResultMeta = undefined as unknown,
 } = {}) {
   mockQuery.mockImplementation(async (sql: string) => {
     if (sql.includes("FROM scan_history")) {
@@ -68,6 +69,9 @@ function installQueryMock({
                   id: 1,
                   ...(previousUrl === undefined ? {} : { url: previousUrl }),
                   findings: JSON.stringify(previousFindings),
+                  ...(previousResultMeta === undefined
+                    ? {}
+                    : { result_meta: previousResultMeta }),
                 },
               ],
       };
@@ -522,5 +526,89 @@ describe("checkForNewCriticalOrHighFindings", () => {
         generateId("csp-missing", NEW_URL),
       ]);
     });
+  });
+});
+
+describe("checkForNewCriticalOrHighFindings: admin check overrides", () => {
+  const params = {
+    userId: 1,
+    url: "https://example.com/",
+    scanId: 99,
+  };
+
+  it("does not report a finding as new when an override that hid it has ended", async () => {
+    installQueryMock({
+      previousFindings: [],
+      previousResultMeta: { checkOverrides: { "missing-hsts": "suppress" } },
+    });
+    const back = finding({ id: "missing-hsts--abc", severity: "critical" });
+    const real = finding({ id: "cors-wildcard--def", severity: "high" });
+
+    const result = await checkForNewCriticalOrHighFindings({
+      ...params,
+      currentFindings: [back, real],
+    });
+
+    expect(result.newFindings).toEqual([real]);
+    expect(result.outstandingFindings).toEqual([back]);
+  });
+
+  it("does not report a finding as escalated when an override that demoted it has ended", async () => {
+    installQueryMock({
+      previousFindings: [
+        finding({ id: "missing-hsts--abc", severity: "info" }),
+      ],
+      previousResultMeta: { checkOverrides: { "missing-hsts": "info" } },
+    });
+
+    const result = await checkForNewCriticalOrHighFindings({
+      ...params,
+      currentFindings: [
+        finding({ id: "missing-hsts--abc", severity: "critical" }),
+      ],
+    });
+
+    expect(result.hasNewCriticalOrHigh).toBe(false);
+    expect(result.newFindings).toEqual([]);
+    expect(result.outstandingFindings).toHaveLength(1);
+  });
+
+  it("does not report a finding as escalated when an override on this scan changed it", async () => {
+    installQueryMock({
+      previousFindings: [finding({ id: "x-check--1", severity: "low" })],
+    });
+
+    const result = await checkForNewCriticalOrHighFindings({
+      ...params,
+      currentFindings: [finding({ id: "x-check--1", severity: "high" })],
+      checkOverrides: { "x-check": "info" },
+    });
+
+    expect(result.hasNewCriticalOrHigh).toBe(false);
+  });
+
+  it("still reports a new finding of a check nobody overrode", async () => {
+    installQueryMock({
+      previousFindings: [],
+      previousResultMeta: { checkOverrides: { "missing-hsts": "suppress" } },
+    });
+
+    const result = await checkForNewCriticalOrHighFindings({
+      ...params,
+      currentFindings: [finding({ id: "cors-wildcard--def" })],
+    });
+
+    expect(result.hasNewCriticalOrHigh).toBe(true);
+  });
+
+  it("reports the same finding as new without the recorded override", async () => {
+    installQueryMock({ previousFindings: [] });
+
+    const result = await checkForNewCriticalOrHighFindings({
+      ...params,
+      currentFindings: [finding({ id: "missing-hsts--abc" })],
+    });
+
+    expect(result.hasNewCriticalOrHigh).toBe(true);
   });
 });

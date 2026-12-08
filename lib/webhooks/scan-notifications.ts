@@ -48,6 +48,7 @@ import {
   getSafetyRating,
   type SafetyRating,
 } from "@/lib/scanner/safety-rating";
+import type { CheckOverrideSnapshot } from "@/lib/scanner/check-overrides";
 import type { Vulnerability } from "@/lib/scanner/types";
 import { deliverWebhook } from "@/lib/webhooks/delivery";
 import {
@@ -121,6 +122,11 @@ export interface ScanNotificationParams {
    * that finds something new must still notify.
    */
   silenceRoutineEmail?: boolean;
+  /**
+   * The admin check overrides this scan ran under, for the regression diff
+   * (see RegressionCheckParams.checkOverrides).
+   */
+  checkOverrides?: CheckOverrideSnapshot;
 }
 
 /**
@@ -440,6 +446,7 @@ async function runRegressionCheck(
       url: params.target.value,
       scanId: params.scanId,
       currentFindings: params.findings,
+      checkOverrides: params.checkOverrides,
     });
   } catch (error) {
     console.error(`[${APP_NAME}] Regression check failed:`, {

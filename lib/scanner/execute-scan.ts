@@ -54,6 +54,7 @@ import { scoreFindings, scoreMeta } from "./score-findings";
 import { getFalsePositiveIds } from "./remediation-store";
 import { diffFindingsByKey } from "./finding-diff";
 import { getPreviousCompletedScan } from "./previous-scan";
+import { extractCheckId } from "./check-id";
 import { getSettings } from "@/lib/config/runtime-config";
 import { logError } from "@/lib/logging/log";
 import { runWithScanId } from "@/lib/database/request-context";
@@ -83,6 +84,11 @@ import { checkSourceMapSourcesExposed } from "./checks/content";
 import { getCheckDef, buildVulnerabilityFromEvidence } from "./registry";
 import { enrichFindingsWithExploitIntel } from "./cve-enrichment";
 import { applyAdaptiveConfidence } from "./adaptive-confidence";
+import {
+  overriddenCheckIds,
+  snapshotCheckOverrides,
+  type CheckOverrideSnapshot,
+} from "./check-overrides";
 import { attachCvssScores } from "./cvss";
 import { notifyScanComplete } from "@/lib/webhooks/scan-notifications";
 import {
@@ -280,6 +286,7 @@ async function diffAgainstPreviousScan(
   url: string,
   scanId: number,
   findings: Vulnerability[],
+  checkOverrides: CheckOverrideSnapshot,
 ): Promise<{
   previousScanId: number;
   previousScannedAt?: string;
@@ -294,11 +301,18 @@ async function diffAgainstPreviousScan(
       findings,
       (f) => String(f.id),
     );
+    // A check hidden or shown by an admin override on either scan came or went
+    // because of the override, not because the site changed.
+    const overridden = overriddenCheckIds(
+      checkOverrides,
+      previous.checkOverrides,
+    );
+    const changed = (f: Vulnerability) => !overridden.has(extractCheckId(f.id));
     return {
       previousScanId: previous.id,
       ...(previous.scannedAt ? { previousScannedAt: previous.scannedAt } : {}),
-      newIds: added.map((f) => f.id),
-      fixedIds: removed.map((f) => f.id),
+      newIds: added.filter(changed).map((f) => f.id),
+      fixedIds: removed.filter(changed).map((f) => f.id),
     };
   } catch (err) {
     logError("scan", "could not diff against the previous scan", err, {
@@ -897,6 +911,7 @@ async function runScan(params: ExecuteScanParams): Promise<void> {
     // feedback (see adaptive-confidence.ts). Fail-open, same as the pass
     // above -- never fails the scan.
     findings = await applyAdaptiveConfidence(findings);
+    const checkOverrides = await snapshotCheckOverrides();
 
     // Safety-net pass: every finding in the response carries a CVSS 3.1
     // vector/score regardless of which check constructed it (see
@@ -930,6 +945,7 @@ async function runScan(params: ExecuteScanParams): Promise<void> {
       normalizedUrl,
       scanId,
       findings,
+      checkOverrides,
     );
 
     // SSL/TLS letter grade, computed inside checkTLSCert during the TLS branch
@@ -1028,6 +1044,9 @@ async function runScan(params: ExecuteScanParams): Promise<void> {
         ...scoreMeta(score),
         ...(pageInfo ? { page: pageInfo } : {}),
         ...(diffAgainst ? { diffAgainst } : {}),
+        // Stored so the next scan's diff and regression alert can tell a check
+        // an admin hid or showed as info from one the site fixed or broke.
+        ...(Object.keys(checkOverrides).length > 0 ? { checkOverrides } : {}),
         ...(sslGrade ? { sslGrade } : {}),
         ...(dnsRecords ? { dnsRecords } : {}),
         ...(subdomains ? { subdomains } : {}),
@@ -1136,6 +1155,7 @@ async function runScan(params: ExecuteScanParams): Promise<void> {
       scannedAt,
       incomplete,
       silenceRoutineEmail,
+      checkOverrides,
     });
   } catch (error) {
     if (timedOut) {

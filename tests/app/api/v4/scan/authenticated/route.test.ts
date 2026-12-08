@@ -158,8 +158,11 @@ vi.mock("@/lib/scanner/async-checks", () => ({
 // their own suite (tests/lib/scanner/check-overrides.test.ts); here it is the
 // wiring that matters, so it is a pass-through a test can replace.
 const mockApplyCheckOverrides = vi.fn();
+const mockSnapshotCheckOverrides = vi.fn();
 vi.mock("@/lib/scanner/check-overrides", () => ({
   applyCheckOverrides: (...args: unknown[]) => mockApplyCheckOverrides(...args),
+  snapshotCheckOverrides: (...args: unknown[]) =>
+    mockSnapshotCheckOverrides(...args),
 }));
 
 const mockEstablishScanSession = vi.fn();
@@ -228,6 +231,8 @@ beforeEach(() => {
   mockEstablishScanSession.mockReset();
   mockApplyCheckOverrides.mockReset();
   mockApplyCheckOverrides.mockImplementation(async (found: unknown) => found);
+  mockSnapshotCheckOverrides.mockReset();
+  mockSnapshotCheckOverrides.mockResolvedValue({});
   mockNotifyScanComplete.mockClear();
   mockLogAction.mockClear();
   mockIsUrlOwnedByUser.mockReset();
@@ -1275,6 +1280,9 @@ describe("POST /api/v3/scan/authenticated - admin check overrides", () => {
       async (found: { id: string }[]) =>
         found.filter((f) => !f.id.startsWith("xss-reflected--")),
     );
+    mockSnapshotCheckOverrides.mockResolvedValue({
+      "xss-reflected": "suppress",
+    });
     mockQuery.mockResolvedValueOnce({ rows: [{ id: 971 }] });
 
     const res = await POST(postRequest(FORM_AUTH_BODY));
@@ -1293,6 +1301,14 @@ describe("POST /api/v3/scan/authenticated - admin check overrides", () => {
     expect(persistedResultMeta(mockQuery.mock.calls).dangerScore).toBe(
       json.dangerScore,
     );
+    // Recorded on the row and handed to the notification tail, so the next
+    // scan's diff and the regression alert can tell hidden from fixed.
+    expect(persistedResultMeta(mockQuery.mock.calls).checkOverrides).toEqual({
+      "xss-reflected": "suppress",
+    });
+    expect(mockNotifyScanComplete.mock.calls[0][0]).toMatchObject({
+      checkOverrides: { "xss-reflected": "suppress" },
+    });
   });
 });
 

@@ -119,7 +119,9 @@ function installQueryMock(
     // The previous-scan lookup the alert and the stored diff share
     // (lib/scanner/previous-scan.ts).
     if (
-      sql.includes("SELECT id, url, findings, scanned_at FROM scan_history")
+      sql.includes(
+        "SELECT id, url, findings, scanned_at, result_meta FROM scan_history",
+      )
     ) {
       return previousFindings === null
         ? { rows: [] }

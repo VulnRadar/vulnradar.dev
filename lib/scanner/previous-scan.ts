@@ -19,6 +19,10 @@ import pool from "@/lib/database/db";
 import type { Vulnerability } from "./types";
 import { remapFindingKey } from "./finding-id-remap";
 import { scanUrlLookupForms } from "./scan-identity";
+import {
+  readCheckOverrides,
+  type CheckOverrideSnapshot,
+} from "./check-overrides";
 
 export interface PreviousScan {
   id: number;
@@ -28,6 +32,8 @@ export interface PreviousScan {
   findings: Vulnerability[];
   /** ISO time it ran, so a "since" line can name the day. */
   scannedAt?: string;
+  /** The admin check overrides it ran under (result_meta.checkOverrides). */
+  checkOverrides: CheckOverrideSnapshot;
 }
 
 /**
@@ -83,8 +89,9 @@ export async function getPreviousCompletedScan(
     url: string;
     findings: unknown;
     scanned_at: Date | string | null;
+    result_meta: unknown;
   }>(
-    `SELECT id, url, findings, scanned_at FROM scan_history
+    `SELECT id, url, findings, scanned_at, result_meta FROM scan_history
      WHERE user_id = $1 AND url = ANY($2::text[]) AND id != $3
        AND status = 'completed' AND crawl_parent_id IS NULL
      ORDER BY scanned_at DESC, id DESC
@@ -107,10 +114,23 @@ export async function getPreviousCompletedScan(
     id: row.id,
     url: storedUrl,
     ...(scannedAt ? { scannedAt } : {}),
+    checkOverrides: readCheckOverrides(
+      typeof row.result_meta === "string"
+        ? safeParse(row.result_meta)
+        : row.result_meta,
+    ),
     findings: stored.map((f) => {
       if (!f || typeof f !== "object") return f;
       const id = currentFindingId(f, storedUrl);
       return id === f.id ? f : { ...f, id };
     }),
   };
+}
+
+function safeParse(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
 }

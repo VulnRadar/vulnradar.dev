@@ -72,6 +72,20 @@ describe("CheckOverrideControls", () => {
     expect(text).toContain("until the date below");
   });
 
+  it("warns, before hiding or clearing, how scan comparisons and alerts treat the change", () => {
+    renderControls(ACTIVE);
+    fireEvent.click(screen.getByRole("button", { name: "Replace with hide" }));
+    expect(screen.getByRole("alertdialog").textContent).toContain(
+      "nothing is emailed when the override starts or ends",
+    );
+    fireEvent.click(dialog().getByRole("button", { name: "Cancel" }));
+
+    fireEvent.click(screen.getByRole("button", { name: "Clear override" }));
+    expect(screen.getByRole("alertdialog").textContent).toContain(
+      "no regression email or webhook is sent",
+    );
+  });
+
   it("sends nothing when the confirm is cancelled", () => {
     renderControls();
     fireEvent.click(screen.getByRole("button", { name: "Show as info" }));

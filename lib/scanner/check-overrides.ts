@@ -96,3 +96,41 @@ export async function applyCheckOverrides(
   }
   return out;
 }
+
+/** The overrides a scan ran under, as stored in its result_meta. */
+export type CheckOverrideSnapshot = Record<string, CheckOverrideAction>;
+
+/**
+ * The overrides in force now, to store on the scan they were applied to. Two
+ * scans compared across a change of override differ only because a check was
+ * hidden or shown, and the diff needs that record to say so.
+ */
+export async function snapshotCheckOverrides(): Promise<CheckOverrideSnapshot> {
+  return Object.fromEntries(await getActiveCheckOverrides());
+}
+
+/** The checkOverrides of a stored result_meta; empty when it has none or it is malformed. */
+export function readCheckOverrides(meta: unknown): CheckOverrideSnapshot {
+  const raw =
+    meta && typeof meta === "object"
+      ? (meta as { checkOverrides?: unknown }).checkOverrides
+      : undefined;
+  const out: CheckOverrideSnapshot = {};
+  if (!raw || typeof raw !== "object") return out;
+  for (const [checkId, action] of Object.entries(raw)) {
+    if (isCheckOverrideAction(action)) out[checkId] = action;
+  }
+  return out;
+}
+
+/**
+ * Check ids that had an override on any of the scans being compared. A
+ * finding of one of them that appears, disappears or changes severity between
+ * the scans did so because of the override, not because the site changed, so
+ * a diff leaves it out of "new", "fixed" and "escalated".
+ */
+export function overriddenCheckIds(
+  ...snapshots: (CheckOverrideSnapshot | null | undefined)[]
+): Set<string> {
+  return new Set(snapshots.flatMap((s) => (s ? Object.keys(s) : [])));
+}

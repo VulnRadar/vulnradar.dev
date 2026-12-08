@@ -141,8 +141,8 @@ export function CheckOverrideControls({
         ? `Hide "${title}" for everyone?`
         : `Show "${title}" as info?`,
       description: hide
-        ? "Its findings are hidden from scan results for every user of this instance until the date below, then come back. Nothing is deleted, and scans already stored keep what they found."
-        : "Its findings stay in scan results but are shown as info for every user of this instance until the date below, then go back to their usual severity. Scans already stored keep what they found.",
+        ? "Its findings are hidden from scan results for every user of this instance until the date below, then come back. Nothing is deleted, and scans already stored keep what they found. A scan compared with one made under a different override does not call that check's findings new, escalated or fixed, so nothing is emailed when the override starts or ends."
+        : "Its findings stay in scan results but are shown as info for every user of this instance until the date below, then go back to their usual severity. Scans already stored keep what they found. A scan compared with one made under a different override does not call that check's findings new, escalated or fixed, so nothing is emailed when the override starts or ends.",
       confirmLabel: hide ? "Hide check" : "Show as info",
       danger: hide,
       children: (
@@ -181,7 +181,7 @@ export function CheckOverrideControls({
     confirm({
       title: `Clear the override on "${title}"?`,
       description:
-        "Its findings go back to being reported as the engine grades them, for every user of this instance, from the next scan.",
+        "Its findings go back to being reported as the engine grades them, for every user of this instance, from the next scan. That scan does not report them as new, so no regression email or webhook is sent for them.",
       confirmLabel: "Clear override",
       onConfirm: async () => {
         await clearCheckOverride(checkId);

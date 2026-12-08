@@ -465,6 +465,12 @@ describe("POST /api/v3/scan/github", () => {
       expect(
         JSON.parse(String(insert[1][3])).map((f: { id: string }) => f.id),
       ).toEqual(["other-secret--2"]);
+      expect(JSON.parse(String(insert[1][9])).checkOverrides).toEqual({
+        "hidden-secret": "suppress",
+      });
+      expect(mockNotifyScanComplete.mock.calls[0][0]).toMatchObject({
+        checkOverrides: { "hidden-secret": "suppress" },
+      });
     } finally {
       invalidateCheckOverridesCache();
     }

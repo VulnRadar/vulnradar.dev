@@ -618,6 +618,18 @@ describe("executeCrawlScan: admin check overrides", () => {
     }
   });
 
+  it("records the overrides the crawl ran under on the tracker row", async () => {
+    await crawlWithOverride("suppress");
+
+    const completedCall = mockQuery.mock.calls.find(
+      ([sql, params]) =>
+        (sql as string).includes("status = 'completed'") &&
+        (params as unknown[])[7] === 77,
+    );
+    const meta = JSON.parse((completedCall![1] as unknown[])[6] as string);
+    expect(meta.checkOverrides).toEqual({ "missing-hsts": "suppress" });
+  });
+
   it("shows an info-override check as info on each page's row and in its summary", async () => {
     await crawlWithOverride("info");
 
@@ -977,7 +989,9 @@ describe("executeCrawlScan: notifications", () => {
       }
       // No previous scan (lib/scanner/previous-scan.ts's lookup).
       if (
-        sql.includes("SELECT id, url, findings, scanned_at FROM scan_history")
+        sql.includes(
+          "SELECT id, url, findings, scanned_at, result_meta FROM scan_history",
+        )
       ) {
         return { rows: [] };
       }

@@ -118,6 +118,8 @@ vi.mock("@/lib/scanner/cve-enrichment", () => ({
 
 const { executeScan, normalizeUrl } =
   await import("@/lib/scanner/execute-scan");
+const { invalidateCheckOverridesCache } =
+  await import("@/lib/scanner/check-overrides");
 const { canonicalScanUrl } = await import("@/lib/scanner/scan-identity");
 const { generateId, legacyFindingId } = await import("@/lib/scanner/_helpers");
 const { REFUSED_RESPONSES } = await import("./refused-page-fixtures");
@@ -1142,26 +1144,41 @@ describe("executeScan scores what the owner has not ruled out", () => {
   function installTriagedScan(
     previous: Vulnerability[] | null,
     previousUrl = "https://example.com/",
+    previousResultMeta: unknown = undefined,
+    activeOverrides: { check_id: string; action: string }[] = [],
   ) {
     mockQuery.mockImplementation(async (sql: string, params?: unknown[]) => {
       if (sql.includes("FROM scan_finding_feedback")) {
         return { rows: [{ finding_id: X.id }], rowCount: 1 };
       }
       if (
-        sql.includes("SELECT id, url, findings, scanned_at FROM scan_history")
+        sql.includes(
+          "SELECT id, url, findings, scanned_at, result_meta FROM scan_history",
+        )
       ) {
         return previous
           ? {
-              rows: [{ id: 77, url: previousUrl, findings: previous }],
+              rows: [
+                {
+                  id: 77,
+                  url: previousUrl,
+                  findings: previous,
+                  result_meta: previousResultMeta,
+                },
+              ],
               rowCount: 1,
             }
           : { rows: [], rowCount: 0 };
+      }
+      if (sql.includes("FROM check_overrides")) {
+        return { rows: activeOverrides };
       }
       if (sql.includes("SELECT email FROM users")) return { rows: [] };
       if (sql.includes("FROM webhooks w")) return { rows: [] };
       const last = Array.isArray(params) ? params[params.length - 1] : 1;
       return { rows: [{ id: last }], rowCount: 1 };
     });
+    invalidateCheckOverridesCache();
     mockSafeFetch.mockResolvedValue(
       new Response("<html></html>", {
         status: 200,
@@ -1246,7 +1263,7 @@ describe("executeScan scores what the owner has not ruled out", () => {
     });
     const lookup = mockQuery.mock.calls.find(([sql]) =>
       (sql as string).includes(
-        "SELECT id, url, findings, scanned_at FROM scan_history",
+        "SELECT id, url, findings, scanned_at, result_meta FROM scan_history",
       ),
     );
     expect(lookup?.[0]).toContain("status = 'completed'");
@@ -1293,6 +1310,47 @@ describe("executeScan scores what the owner has not ruled out", () => {
       newIds: [],
       fixedIds: [],
     });
+  });
+
+  it("records the overrides a scan ran under, and leaves the key out when there are none", async () => {
+    installTriagedScan(null, undefined, undefined, [
+      { check_id: "csp-missing", action: "suppress" },
+    ]);
+    await executeScan(baseParams({ scanId: 46 }));
+    expect(JSON.parse(completedParams()[6] as string).checkOverrides).toEqual({
+      "csp-missing": "suppress",
+    });
+
+    mockQuery.mockReset();
+    installTriagedScan(null);
+    await executeScan(baseParams({ scanId: 47 }));
+    expect(JSON.parse(completedParams()[6] as string)).not.toHaveProperty(
+      "checkOverrides",
+    );
+  });
+
+  it("does not call a finding fixed because an admin hid its check since the previous scan", async () => {
+    installTriagedScan([X, Z], undefined, undefined, [
+      { check_id: "csp-missing", action: "suppress" },
+    ]);
+
+    await executeScan(baseParams({ scanId: 48 }));
+
+    const meta = JSON.parse(completedParams()[6] as string);
+    expect(meta.diffAgainst.fixedIds).toEqual([]);
+    expect(meta.diffAgainst.newIds).toEqual([Y.id]);
+  });
+
+  it("does not call a finding new because an override on the previous scan hid its check", async () => {
+    installTriagedScan([X], undefined, {
+      checkOverrides: { "hsts-missing": "suppress" },
+    });
+
+    await executeScan(baseParams({ scanId: 49 }));
+
+    const meta = JSON.parse(completedParams()[6] as string);
+    expect(meta.diffAgainst.newIds).toEqual([]);
+    expect(meta.diffAgainst.fixedIds).toEqual([]);
   });
 
   it("stores no diff for the first scan of a URL", async () => {

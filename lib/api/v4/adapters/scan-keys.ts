@@ -68,6 +68,10 @@ export const SCAN_KEYS = {
     v4: "kept",
     readBy: "Spec 7.3 lists it: a count, with no detail about which checks",
   },
+  checkOverrides: {
+    v4: "dropped",
+    why: "Which admin check overrides the scan ran under, kept so a later diff can tell a hidden check from a fixed one. Operator-only",
+  },
   erroredChecks: {
     v4: "dropped",
     why: "Operator-only: names the checks that threw. Staff read it in the admin scan view",

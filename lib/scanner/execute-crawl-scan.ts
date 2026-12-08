@@ -72,7 +72,7 @@ import type { ScanSessionBinding, ScanAuthReport } from "./auth/types";
 import { redactSensitiveResponseHeaders } from "./response-headers";
 import { enrichFindingsWithExploitIntel } from "./cve-enrichment";
 import { applyAdaptiveConfidence } from "./adaptive-confidence";
-import { applyCheckOverrides } from "./check-overrides";
+import { applyCheckOverrides, snapshotCheckOverrides } from "./check-overrides";
 import { attachCvssScores } from "./cvss";
 import { getDangerScore, getEngineConfidence } from "./safety-rating";
 import { getSiteGrade } from "./site-grade";
@@ -1036,6 +1036,7 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
     // for a check with a real, statistically meaningful false-positive
     // rate from user feedback. Fail-open, applied to the merged array only.
     allFindings = await applyAdaptiveConfidence(allFindings);
+    const checkOverrides = await snapshotCheckOverrides();
 
     // The admin's check overrides reach each page's own row too. Those rows
     // and result_meta.crawl.pages are built from the page results, which never
@@ -1270,6 +1271,9 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
         // over the merged, deduped findings across every crawled page.
         ...scoreMeta(score),
         ...(authReport ? { authReport } : {}),
+        // See execute-scan.ts: what the next diff needs to tell a hidden check
+        // from a fixed one.
+        ...(Object.keys(checkOverrides).length > 0 ? { checkOverrides } : {}),
         ...(incomplete.length > 0 ? { incomplete } : {}),
         ...(erroredChecks.length > 0 ? { erroredChecks } : {}),
         ...(sslGrade ? { sslGrade } : {}),
@@ -1372,6 +1376,7 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
       // visited; the same list result_meta.incomplete stores.
       incomplete,
       silenceRoutineEmail,
+      checkOverrides,
     });
   } catch (error) {
     // The flag is the cancel's own record, so it is asked before the error is

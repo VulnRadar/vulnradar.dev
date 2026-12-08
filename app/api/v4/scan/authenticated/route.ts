@@ -70,7 +70,10 @@ import { redactSensitiveResponseHeaders } from "@/lib/scanner/response-headers";
 import { upsertHostReputation } from "@/lib/scanner/host-reputation";
 import { saveAutoTags, maybeSuggestAiTag } from "@/lib/tags/auto-tags";
 import { establishScanSession, readCappedBody } from "@/lib/scanner/auth/login";
-import { applyCheckOverrides } from "@/lib/scanner/check-overrides";
+import {
+  applyCheckOverrides,
+  snapshotCheckOverrides,
+} from "@/lib/scanner/check-overrides";
 import {
   buildAuthRequestSchema,
   toEphemeralAuth,
@@ -613,6 +616,7 @@ async function createAuthenticatedScan(
         checksTimeoutMs: asyncChecksTimeoutMs,
       });
 
+    const checkOverrides = await snapshotCheckOverrides();
     const findings = (
       await applyCheckOverrides(
         dedupeScanFindings([...syncFindings, ...asyncFindings]),
@@ -676,6 +680,7 @@ async function createAuthenticatedScan(
       // What answered in place of the signed-in page, as the single-page
       // executor records it.
       ...(pageBlocked ? { pageBlocked } : {}),
+      ...(Object.keys(checkOverrides).length > 0 ? { checkOverrides } : {}),
     };
 
     let scanHistoryId: number | null = null;
@@ -792,6 +797,7 @@ async function createAuthenticatedScan(
         duration,
         scannedAt: new Date().toISOString(),
         incomplete,
+        checkOverrides,
       });
     }
 

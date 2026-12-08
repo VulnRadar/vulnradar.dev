@@ -6,8 +6,13 @@ vi.mock("@/lib/database/db", () => ({
   default: { query: (...args: unknown[]) => mockQuery(...args) },
 }));
 
-const { applyCheckOverrides, invalidateCheckOverridesCache } =
-  await import("@/lib/scanner/check-overrides");
+const {
+  applyCheckOverrides,
+  invalidateCheckOverridesCache,
+  overriddenCheckIds,
+  readCheckOverrides,
+  snapshotCheckOverrides,
+} = await import("@/lib/scanner/check-overrides");
 
 function finding(overrides: Partial<Vulnerability> = {}): Vulnerability {
   return {
@@ -138,5 +143,45 @@ describe("applyCheckOverrides", () => {
     const empty: Vulnerability[] = [];
     expect(await applyCheckOverrides(empty)).toBe(empty);
     expect(mockQuery).not.toHaveBeenCalled();
+  });
+});
+
+describe("the stored snapshot of the overrides a scan ran under", () => {
+  it("snapshots the active overrides by check id", async () => {
+    active([
+      { check_id: "missing-hsts", action: "suppress" },
+      { check_id: "cors-wildcard", action: "info" },
+    ]);
+    expect(await snapshotCheckOverrides()).toEqual({
+      "missing-hsts": "suppress",
+      "cors-wildcard": "info",
+    });
+  });
+
+  it("snapshots nothing when the read fails", async () => {
+    mockQuery.mockRejectedValue(new Error("no such table"));
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      expect(await snapshotCheckOverrides()).toEqual({});
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it("reads a stored result_meta, ignoring anything malformed", () => {
+    expect(
+      readCheckOverrides({
+        checkOverrides: { a: "suppress", b: "info", c: "delete" },
+      }),
+    ).toEqual({ a: "suppress", b: "info" });
+    expect(readCheckOverrides(null)).toEqual({});
+    expect(readCheckOverrides({ checkOverrides: "x" })).toEqual({});
+    expect(readCheckOverrides({})).toEqual({});
+  });
+
+  it("unions the check ids of the scans being compared", () => {
+    expect([
+      ...overriddenCheckIds({ a: "info" }, undefined, { b: "suppress" }),
+    ]).toEqual(["a", "b"]);
   });
 });

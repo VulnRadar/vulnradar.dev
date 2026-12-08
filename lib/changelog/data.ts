@@ -5604,13 +5604,13 @@ const CHANGELOG: Release[] = [
       {
         icon: Flag,
         label: "Hide or Downgrade a Noisy Check From the Admin Panel",
-        desc: "Admins can now hide a scanner check, or show its findings as info, for everyone on the instance until a date they choose. Each override needs a reason and ends within 90 days, and nothing sets one automatically. Every change asks for confirmation and is written to the audit log.",
+        desc: "Admins can now hide a scanner check, or show its findings as info, for everyone on the instance until a date they choose. Only admin and super admin accounts can set or clear one; other staff see it read-only. Each override needs a reason and ends within 90 days, and nothing sets one automatically. Every change asks for confirmation and is written to the audit log.",
         category: "admin",
       },
       {
         icon: ScanSearch,
         label: "Check Overrides Apply on the Next Scan",
-        desc: "A hidden check's findings are left out of new scans, and an info override lowers them to info severity. Scans already stored keep what they found. When an override expires, the check goes back to normal.",
+        desc: "A hidden check's findings are left out of new scans of every kind (single page, each page of a crawl, signed-in scans, the demo and GitHub repository scans), and an info override lowers them to info severity. Scans already stored keep what they found. Each scan records the overrides it ran under, so when one starts or ends, the comparison with the previous scan, the regression email and the scan.regressed webhook treat that check as unchanged instead of reporting its findings as new, escalated or fixed.",
         category: "engine",
       },
       {
