@@ -10,6 +10,8 @@ import {
   matchTemplate,
   resolveApiPath,
 } from "@/lib/api/route-registry";
+import { VERSION_MARKER_USES, routeFileOf } from "@/lib/api/v4/operations";
+import type { OpName } from "@/lib/api/v4/types";
 import { REPO_ROOT, readPre40Routes } from "../_helpers/api-routes";
 
 /**
@@ -353,10 +355,16 @@ describe("limiter keys are built from a principal, never from a path (spec 5.2)"
 
 describe("S4: apiVersionOf selects a response shape and nothing else", () => {
   /**
-   * File and handler pairs that may call apiVersionOf outside lib/api/v4. Empty
-   * today. Adding one needs an owner-approved entry in lib/api/v4/operations.ts.
+   * File and handler pairs that may call apiVersionOf outside lib/api/v4: the
+   * owner-approved allow-list in lib/api/v4/operations.ts.
    */
-  const RESPONSE_SHAPE_USES: Record<string, string[]> = {};
+  const RESPONSE_SHAPE_USES: Record<string, readonly string[]> =
+    Object.fromEntries(
+      Object.entries(VERSION_MARKER_USES).map(([op, use]) => [
+        routeFileOf(op as OpName),
+        use!.handlers,
+      ]),
+    );
   const ALLOWED_PREFIXES = ["lib/api/v4/"];
   const FORBIDDEN_PLACES = [
     "lib/auth/",
