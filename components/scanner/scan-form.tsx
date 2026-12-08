@@ -22,6 +22,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
+import { InfoHint } from "@/components/shared/info-hint";
 import {
   Popover,
   PopoverContent,
@@ -182,6 +183,7 @@ export function ScanForm({
       : me.bulkScanUrls;
   const t = useTranslations("scan");
   const tf = useTranslations("scanForm");
+  const tc = useTranslations("common");
   const [url, setUrl] = useState(initialUrl ?? "");
   const [error, setError] = useState("");
   // Set when the entered URL isn't a useful target (a search engine / results
@@ -580,6 +582,31 @@ export function ScanForm({
   const isHttpScheme = /^http:\/\//i.test(trimmedUrl);
   const bulkCount = bulkUrls.split("\n").filter((u) => u.trim()).length;
 
+  const privacyHint = privacy.forcedByLogin
+    ? tf("privacyLogin")
+    : privacyPending
+      ? tf("privacyPending")
+      : privacy.keepPrivate === null
+        ? tf("privacyDefault")
+        : privacy.keepPrivate
+          ? tf("privacyPrivate")
+          : t("keepPrivateHint");
+
+  const modeHint =
+    mode === "quick"
+      ? t("modeQuickHint")
+      : mode === "deep"
+        ? t("modeDeepHint")
+        : bulkLimitKnown
+          ? tf("bulkHintLimit", { limit: bulkUrlLimit })
+          : tf("bulkHintNoLimit");
+  const modeName =
+    mode === "quick"
+      ? t("modeQuick")
+      : mode === "deep"
+        ? t("modeDeep")
+        : t("modeBulk");
+
   let targetNote: string | null = null;
   if (probeOnly) {
     targetNote = tf("noteIp");
@@ -643,13 +670,17 @@ export function ScanForm({
             );
           })}
           <span className="ml-auto hidden pr-1 text-[11px] text-muted-foreground sm:block">
-            {mode === "quick" && t("modeQuickHint")}
-            {mode === "deep" && t("modeDeepHint")}
-            {mode === "bulk" &&
-              (bulkLimitKnown
-                ? tf("bulkHintLimit", { limit: bulkUrlLimit })
-                : tf("bulkHintNoLimit"))}
+            {modeHint}
           </span>
+          {/* The line above is hidden below sm; a phone gets the same words
+              behind a button instead of losing them. */}
+          <InfoHint
+            label={tc("aboutLabel", { topic: modeName })}
+            align="end"
+            className="ml-auto sm:hidden"
+          >
+            {modeHint}
+          </InfoHint>
         </div>
 
         {/* Privacy toggle -- applies to whichever mode is active (quick,
@@ -676,16 +707,14 @@ export function ScanForm({
               where this scan's results end up, and it was the wrong one for
               every private-by-default account. */}
           <span className="hidden text-[11px] text-muted-foreground sm:block">
-            {privacy.forcedByLogin
-              ? tf("privacyLogin")
-              : privacyPending
-                ? tf("privacyPending")
-                : privacy.keepPrivate === null
-                  ? tf("privacyDefault")
-                  : privacy.keepPrivate
-                    ? tf("privacyPrivate")
-                    : t("keepPrivateHint")}
+            {privacyHint}
           </span>
+          <InfoHint
+            label={tc("aboutLabel", { topic: t("keepPrivate") })}
+            className="sm:hidden"
+          >
+            {privacyHint}
+          </InfoHint>
           <Switch
             id="scan-keep-private"
             checked={privacy.keepPrivate ?? false}
@@ -1034,6 +1063,17 @@ export function ScanForm({
                 ? tf("notWithLogin")
                 : t("captureScreenshotHint")}
             </span>
+            {/* The cost disclosure stays printed from sm up; below it the same
+                sentence is behind a button. The disabled reason is plain text
+                under the row instead, because it is why the switch is dead. */}
+            {!authScanDropsExtras && (
+              <InfoHint
+                label={tc("aboutLabel", { topic: t("captureScreenshot") })}
+                className="sm:hidden"
+              >
+                {t("captureScreenshotHint")}
+              </InfoHint>
+            )}
             <Switch
               id="scan-capture-screenshot"
               checked={captureScreenshot && !authScanDropsExtras}
@@ -1048,6 +1088,12 @@ export function ScanForm({
               className="ml-auto"
             />
           </div>
+
+          {authScanDropsExtras && (
+            <p className="border-t border-border px-3 py-2 text-[11px] leading-snug text-muted-foreground sm:hidden">
+              {tf("notWithLogin")}
+            </p>
+          )}
 
           {/* Opt-in port sweep. Its own row like the screenshot toggle. A port
               sweep makes the server a scan source, so it needs a verified
@@ -1097,6 +1143,16 @@ export function ScanForm({
                 tf("portSweepHint", { count: COMMON_PORT_COUNT })
               )}
             </span>
+            {/* Only the default sentence: the two blocked states carry a link
+                or a reason, and have their own phone paragraph below. */}
+            {!authScanDropsExtras && !portScanBlocked && (
+              <InfoHint
+                label={tc("aboutLabel", { topic: t("scanPorts") })}
+                className="sm:hidden"
+              >
+                {tf("portSweepHint", { count: COMMON_PORT_COUNT })}
+              </InfoHint>
+            )}
             <Switch
               id="scan-port-scan"
               checked={portScan && !portScanBlocked}

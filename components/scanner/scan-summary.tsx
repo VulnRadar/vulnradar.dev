@@ -5,7 +5,6 @@ import {
   AlertTriangle,
   Check,
   Copy,
-  HelpCircle,
   MessageCircle,
   ShieldAlert,
   ShieldCheck,
@@ -19,11 +18,7 @@ import type { ScanResult } from "@/lib/scanner/types";
 import type { SiteGrade } from "@/lib/scanner/site-grade";
 import { cn } from "@/lib/ui/utils";
 import { tourAnchor } from "@/lib/tour/anchors";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
+import { InfoHint } from "@/components/shared/info-hint";
 import { ROUTES } from "@/lib/config/client-constants";
 import { useFormatters } from "@/lib/i18n/hooks";
 import { useNow } from "@/lib/ui/clock";
@@ -284,54 +279,38 @@ function SiteGradeStat({ grade }: { grade: SiteGrade }) {
       value={grade}
       valueClass={letterGradeValueClass(grade)}
     >
-      <Popover>
-        <PopoverTrigger asChild>
-          <button
-            type="button"
-            aria-label={t("siteGradeHelp")}
-            className={cn(
-              "ml-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-muted-foreground/60 transition-colors hover:text-foreground",
-              "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
-            )}
-          >
-            <HelpCircle aria-hidden className="h-3.5 w-3.5" />
-          </button>
-        </PopoverTrigger>
-        <PopoverContent align="start" className="w-72 text-left">
-          <p className="text-xs font-semibold text-foreground">
-            {t("siteGrade")}
-          </p>
-          <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
-            {t("siteGradeBody")}
-          </p>
-          <div className="mt-2.5 grid grid-cols-[auto_1fr] gap-x-2.5 gap-y-1 text-[11px]">
-            {(Object.keys(SITE_GRADE_SUMMARY_KEY) as SiteGrade[]).map(
-              (letter) => (
-                <Fragment key={letter}>
-                  <span
-                    className={cn(
-                      "font-semibold",
-                      letterGradeValueClass(letter),
-                    )}
-                  >
-                    {letter}
-                  </span>
-                  <span className="text-muted-foreground">
-                    {t(SITE_GRADE_SUMMARY_KEY[letter])}
-                  </span>
-                </Fragment>
-              ),
-            )}
-          </div>
-        </PopoverContent>
-      </Popover>
+      <InfoHint
+        label={t("siteGradeHelp")}
+        size="lg"
+        align="start"
+        className="ml-0.5"
+      >
+        <span className="block font-semibold text-foreground">
+          {t("siteGrade")}
+        </span>
+        <span className="mt-1 block">{t("siteGradeBody")}</span>
+        <span className="mt-2.5 grid grid-cols-[auto_1fr] gap-x-2.5 gap-y-1">
+          {(Object.keys(SITE_GRADE_SUMMARY_KEY) as SiteGrade[]).map(
+            (letter) => (
+              <Fragment key={letter}>
+                <span
+                  className={cn("font-semibold", letterGradeValueClass(letter))}
+                >
+                  {letter}
+                </span>
+                <span>{t(SITE_GRADE_SUMMARY_KEY[letter])}</span>
+              </Fragment>
+            ),
+          )}
+        </span>
+      </InfoHint>
     </Readout>
   );
 }
 
 /** SSL/TLS letter-grade cell. The grade's colour is the one piece of tier
  * information in the readout strip, so it keeps its colour while the other
- * cells stay neutral. The "?" opens a plain-language explainer. */
+ * cells stay neutral. The (i) opens a plain-language explainer. */
 function SslGradeStat({ grade }: { grade: string }) {
   const t = useTranslations("result");
   return (
@@ -340,45 +319,31 @@ function SslGradeStat({ grade }: { grade: string }) {
       value={grade}
       valueClass={letterGradeValueClass(grade)}
     >
-      <Popover>
-        <PopoverTrigger asChild>
-          <button
-            type="button"
-            aria-label={t("sslGradeHelp")}
-            className={cn(
-              // a11y (target size): p-0.5 around a 14px icon was an 18x18
-              // target on a control that sits inline with body text, where
-              // there is nothing to aim at but the icon itself.
-              "ml-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-muted-foreground/60 transition-colors hover:text-foreground",
-              "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
-            )}
-          >
-            <HelpCircle aria-hidden className="h-3.5 w-3.5" />
-          </button>
-        </PopoverTrigger>
-        <PopoverContent align="start" className="w-72 text-left">
-          <p className="text-xs font-semibold text-foreground">
-            {t("sslGradeTitle")}
-          </p>
-          <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
-            {t("sslGradeBody")}
-          </p>
-          <div className="mt-2.5 grid grid-cols-[auto_1fr] gap-x-2.5 gap-y-1 text-[11px]">
-            <span className="font-semibold text-[hsl(var(--success))]">
-              A+ / A
-            </span>
-            <span className="text-muted-foreground">{t("sslTierStrong")}</span>
-            <span className="font-semibold text-primary">B</span>
-            <span className="text-muted-foreground">{t("sslTierSolid")}</span>
-            <span className="font-semibold text-[hsl(var(--severity-medium))]">
-              C
-            </span>
-            <span className="text-muted-foreground">{t("sslTierDated")}</span>
-            <span className="font-semibold text-destructive">D / F</span>
-            <span className="text-muted-foreground">{t("sslTierWeak")}</span>
-          </div>
-        </PopoverContent>
-      </Popover>
+      <InfoHint
+        label={t("sslGradeHelp")}
+        size="lg"
+        align="start"
+        className="ml-0.5"
+      >
+        <span className="block font-semibold text-foreground">
+          {t("sslGradeTitle")}
+        </span>
+        <span className="mt-1 block">{t("sslGradeBody")}</span>
+        <span className="mt-2.5 grid grid-cols-[auto_1fr] gap-x-2.5 gap-y-1">
+          <span className="font-semibold text-[hsl(var(--success))]">
+            A+ / A
+          </span>
+          <span>{t("sslTierStrong")}</span>
+          <span className="font-semibold text-primary">B</span>
+          <span>{t("sslTierSolid")}</span>
+          <span className="font-semibold text-[hsl(var(--severity-medium))]">
+            C
+          </span>
+          <span>{t("sslTierDated")}</span>
+          <span className="font-semibold text-destructive">D / F</span>
+          <span>{t("sslTierWeak")}</span>
+        </span>
+      </InfoHint>
     </Readout>
   );
 }

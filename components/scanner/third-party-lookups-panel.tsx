@@ -131,10 +131,7 @@ function LookupLink({ service }: { service: ResolvedLookup }) {
           <span className="flex items-center gap-1.5 text-sm font-medium text-foreground">
             {service.name}
             {service.visitsTarget && (
-              <span
-                title="This service fetches the target itself"
-                className="rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-normal text-muted-foreground"
-              >
+              <span className="rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-normal text-muted-foreground">
                 visits
               </span>
             )}

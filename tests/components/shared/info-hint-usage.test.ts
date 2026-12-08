@@ -226,11 +226,10 @@ describe("InfoHint usage rules: every call site in app/ and components/", () => 
 });
 
 /**
- * Hand-rolled "icon opens a popover" buttons that predate InfoHint. The three
- * call sites in scan-summary.tsx are replaced by hint-scanner-ui; that cluster
- * deletes this entry in its last commit.
+ * Hand-rolled "icon opens a popover" buttons that predate InfoHint. Empty: the
+ * last two (scan-summary.tsx) moved to InfoHint, so any new one fails.
  */
-const HAND_ROLLED: string[] = ["components/scanner/scan-summary.tsx"];
+const HAND_ROLLED: string[] = [];
 
 /**
  * A `title` of 40 characters or more on an element that is not a control.

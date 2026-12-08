@@ -12,6 +12,7 @@ import { ChevronDown, KeyRound, Plus, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PasswordToggle } from "@/components/auth/password-toggle";
+import { InfoHint } from "@/components/shared/info-hint";
 import { cn } from "@/lib/ui/utils";
 import { SCAN_AUTH } from "@/lib/config/client-constants";
 import type { EphemeralAuthInput } from "@/lib/scanner/auth/types";
@@ -285,14 +286,27 @@ export const InlineAuthForm = forwardRef<
                 lib/scanner/auth/types.ts and the two scan routes, which hold
                 login material in a request-scoped local and write only the
                 origin, method and outcome to the audit record. */}
-            <p className="text-xs leading-relaxed text-muted-foreground">
-              Used once, for this scan only. It is never saved: not to this
-              page, not to a draft, not anywhere, once you collapse this section
-              or hit Scan. Nothing is stored on our side either. What you type
-              here travels with this one request, stays in memory while the scan
-              runs, and never reaches a database, a log line, or the saved
-              result.
-            </p>
+            <div className="flex items-center gap-1.5">
+              <p className="min-w-0 flex-1 text-xs leading-relaxed text-muted-foreground">
+                Used once, for this scan only, and never saved.
+              </p>
+              <InfoHint
+                label="About how sign-in details are handled"
+                size="lg"
+                align="end"
+              >
+                <span className="block">
+                  Not to this page, not to a draft, not anywhere, once you
+                  collapse this section or hit Scan.
+                </span>
+                <span className="mt-2 block">
+                  Nothing is stored on our side either. What you type here
+                  travels with this one request, stays in memory while the scan
+                  runs, and never reaches a database, a log line, or the saved
+                  result.
+                </span>
+              </InfoHint>
+            </div>
 
             <div className="flex flex-wrap gap-1.5">
               {METHODS.map((m) => {

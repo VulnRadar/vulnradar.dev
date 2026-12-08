@@ -7,6 +7,7 @@ import type {
   SoftwareInventorySummary,
 } from "@/lib/scanner/software-inventory";
 import type { SoftwareCategory } from "@/lib/scanner/inventory/types";
+import { InfoHint } from "@/components/shared/info-hint";
 import { cn } from "@/lib/ui/utils";
 import { SEVERITY_TONE } from "@/components/scanner/severity-badge";
 import { TechIcon } from "./tech-icon";
@@ -104,6 +105,23 @@ export function SoftwareInventoryPanel({
                 ? `${vulnerableCount} component(s) run a version with known CVEs`
                 : "no version-to-CVE match on the components checked"}
             </span>
+            <InfoHint
+              label="About this inventory"
+              size="lg"
+              align="end"
+              className="ml-auto"
+            >
+              <span className="block">
+                Fingerprinted from the response headers and page markup this
+                scan already had. Only version-bearing components in a known
+                catalog are correlated to CVEs; a component shown without a CVE
+                verdict was listed but not looked up.
+              </span>
+              <span className="mt-2 block">
+                Confirm each CVE applies to your build: some vendors backport
+                fixes without changing the version string.
+              </span>
+            </InfoHint>
           </div>
 
           <div className="divide-y divide-border/50">
@@ -114,14 +132,6 @@ export function SoftwareInventoryPanel({
               />
             ))}
           </div>
-
-          <p className="border-t border-border px-4 py-2 text-[11px] leading-relaxed text-muted-foreground">
-            Fingerprinted from the response headers and page markup this scan
-            already had. Only version-bearing components in a known catalog are
-            correlated to CVEs; a component shown without a CVE verdict was
-            listed but not looked up. Confirm each CVE applies to your build:
-            some vendors backport fixes without changing the version string.
-          </p>
         </div>
       )}
     </div>
