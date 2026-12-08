@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import { stripHiddenText } from "@/lib/ai/chat/untrusted";
 
 /**
  * Text the scanned site (or a repository, or whoever ran the scan) chose,
@@ -10,8 +11,12 @@ import { randomBytes } from "node:crypto";
  * Here it is one JSON value, which has no raw line breaks, between marker
  * lines carrying an id drawn per call: the text cannot end the block, because
  * it cannot know the id. The system prompt says what the markers mean.
+ *
+ * JSON.stringify keeps tag characters and bidi overrides as they are, so every
+ * string is stripped of those first, the same way the chat's own tool results
+ * are.
  */
 export function untrustedBlock(data: unknown): string {
   const id = randomBytes(8).toString("hex");
-  return `<<<SCAN_DATA ${id}>>>\n${JSON.stringify(data, null, 2)}\n<<<END_SCAN_DATA ${id}>>>`;
+  return `<<<SCAN_DATA ${id}>>>\n${JSON.stringify(data, (_key, value) => (typeof value === "string" ? stripHiddenText(value) : value), 2)}\n<<<END_SCAN_DATA ${id}>>>`;
 }

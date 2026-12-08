@@ -51,18 +51,21 @@ export function neutraliseFence(text: string): string {
   return text.replace(FENCE, `($1${FENCE_TAG}`);
 }
 
+/** Escape sequences and the characters that hide or reorder text, removed. */
+export function stripHiddenText(text: string): string {
+  return text
+    .replace(ESCAPE_SEQUENCE, "")
+    .replace(INVISIBLE, "")
+    .replace(TAG_CHARACTERS, "");
+}
+
 /**
  * Untrusted text as the model should see it: escapes and invisible
  * characters removed, runs of blank lines collapsed to one, the envelope tag
  * neutralised, and at most `max` characters.
  */
 export function untrusted(text: unknown, max: number): string {
-  const clean = neutraliseFence(
-    String(text ?? "")
-      .replace(ESCAPE_SEQUENCE, "")
-      .replace(INVISIBLE, "")
-      .replace(TAG_CHARACTERS, ""),
-  )
+  const clean = neutraliseFence(stripHiddenText(String(text ?? "")))
     .replace(/(?:[ \t]*\n){3,}/g, "\n\n")
     .trim();
   if (clean.length <= max) return clean;
