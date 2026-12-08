@@ -347,6 +347,11 @@ function AdminContent() {
   const [auditPageSize, setAuditPageSize] = useState(10);
   const [auditTotal, setAuditTotal] = useState(0);
   const [auditStats, setAuditStats] = useState<AuditStats | null>(null);
+  // ?entry= from the audit drawer's Copy link. Read once: the drawer owns the
+  // open row after that and reports changes back through onEntryChange.
+  const [initialAuditEntry] = useState(
+    () => Number(getAllQueryParams().entry) || null,
+  );
   // The applied filters live here because this page owns the fetch. The ref
   // is what fetchAudit reads, so a page change or a refresh keeps them without
   // every caller passing them along.
@@ -1843,6 +1848,12 @@ function AdminContent() {
                   )}
                   canOpenUsers={canOpenUserRecords(callerRole)}
                   loadError={auditLoadError}
+                  initialEntryId={initialAuditEntry}
+                  onEntryChange={(id) =>
+                    setQueryParam("entry", id === null ? null : String(id), {
+                      replace: true,
+                    })
+                  }
                   onNotify={showToast}
                 />
               )}
