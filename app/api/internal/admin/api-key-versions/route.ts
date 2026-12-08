@@ -14,6 +14,7 @@ import {
   lastV3SunsetSends,
   selectV3SunsetAudience,
   v3SunsetSendDetails,
+  withV3SunsetSendLock,
 } from "@/lib/admin/v3-sunset-notice";
 import { logError } from "@/lib/logging/log";
 
@@ -139,37 +140,46 @@ export const POST = withErrorHandling(async (request: Request) => {
     );
   }
 
-  const lastSentAt = (await lastV3SunsetSends())[stage];
-  if (
-    lastSentAt &&
-    Date.now() - Date.parse(lastSentAt) < RESEND_COOLDOWN_DAYS * DAY_MS
-  ) {
-    return NextResponse.json(
-      {
-        error: `This notice already went out in the last ${RESEND_COOLDOWN_DAYS} days.`,
-      },
+  const sent = await withV3SunsetSendLock(stage, async () => {
+    const lastSentAt = (await lastV3SunsetSends())[stage];
+    if (
+      lastSentAt &&
+      Date.now() - Date.parse(lastSentAt) < RESEND_COOLDOWN_DAYS * DAY_MS
+    ) {
+      return NextResponse.json(
+        {
+          error: `This notice already went out in the last ${RESEND_COOLDOWN_DAYS} days.`,
+        },
+        { status: 409 },
+      );
+    }
+
+    const audience = V3_SUNSET_STAGES.find((s) => s.id === stage)!.audience;
+    const recipients = await selectV3SunsetAudience(audience);
+    if (recipients.length === 0) {
+      return NextResponse.json(
+        { error: "No key owner is in this notice's audience." },
+        { status: 422 },
+      );
+    }
+
+    await logAction(
+      admin.id,
+      null,
+      "api_v3_sunset_notice_sent",
+      v3SunsetSendDetails(stage, recipients.length),
+      await getClientIp(),
+    );
+
+    void deliverV3SunsetNotice(stage, sunset, recipients);
+
+    return NextResponse.json({ queued: recipients.length });
+  });
+  return (
+    sent ??
+    NextResponse.json(
+      { error: "This notice is already being sent by another admin." },
       { status: 409 },
-    );
-  }
-
-  const audience = V3_SUNSET_STAGES.find((s) => s.id === stage)!.audience;
-  const recipients = await selectV3SunsetAudience(audience);
-  if (recipients.length === 0) {
-    return NextResponse.json(
-      { error: "No key owner is in this notice's audience." },
-      { status: 422 },
-    );
-  }
-
-  await logAction(
-    admin.id,
-    null,
-    "api_v3_sunset_notice_sent",
-    v3SunsetSendDetails(stage, recipients.length),
-    await getClientIp(),
+    )
   );
-
-  void deliverV3SunsetNotice(stage, sunset, recipients);
-
-  return NextResponse.json({ queued: recipients.length });
 });

@@ -10,8 +10,16 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 
 const mockQuery = vi.fn();
+const mockClientQuery = vi.fn();
+const mockRelease = vi.fn();
 vi.mock("@/lib/database/db", () => ({
-  default: { query: (...args: unknown[]) => mockQuery(...args) },
+  default: {
+    query: (...args: unknown[]) => mockQuery(...args),
+    connect: async () => ({
+      query: (...args: unknown[]) => mockClientQuery(...args),
+      release: (...args: unknown[]) => mockRelease(...args),
+    }),
+  },
 }));
 
 const mockRequirePermission = vi.fn();
@@ -77,6 +85,12 @@ beforeEach(() => {
     if (sql.includes("FROM admin_audit_log")) return { rows: db.audit };
     if (sql.includes("COUNT(DISTINCT")) return { rows: [db.counts] };
     if (sql.includes("AS user_id")) return { rows: db.audience };
+    throw new Error(`unexpected query: ${sql}`);
+  });
+  mockClientQuery.mockImplementation(async (sql: string) => {
+    if (sql.includes("pg_try_advisory_lock"))
+      return { rows: [{ locked: true }] };
+    if (sql.includes("pg_advisory_unlock")) return { rows: [] };
     throw new Error(`unexpected query: ${sql}`);
   });
 });
@@ -218,6 +232,29 @@ describe("POST /api/internal/admin/api-key-versions", () => {
     const res = await post({ stage: "t+2m" });
     expect(res.status).toBe(409);
     expect(mockSend).not.toHaveBeenCalled();
+  });
+
+  it("refuses while another admin's send of the same stage holds the lock", async () => {
+    mockClientQuery.mockResolvedValueOnce({ rows: [{ locked: false }] });
+    db.audience = [owner(1, "a")];
+    const res = await post({ stage: "t0" });
+    expect(res.status).toBe(409);
+    expect(mockLogAction).not.toHaveBeenCalled();
+    expect(mockSend).not.toHaveBeenCalled();
+    expect(mockRelease).toHaveBeenCalledWith(false);
+  });
+
+  it("audits inside the lock and lets go of it afterwards", async () => {
+    db.audience = [owner(1, "a")];
+    const res = await post({ stage: "t0" });
+    expect(res.status).toBe(200);
+    const order = mockClientQuery.mock.calls.map(([sql]) => String(sql));
+    expect(order[0]).toContain("pg_try_advisory_lock");
+    expect(order[1]).toContain("pg_advisory_unlock");
+    expect(mockLogAction.mock.invocationCallOrder[0]).toBeLessThan(
+      mockClientQuery.mock.invocationCallOrder[1],
+    );
+    expect(mockRelease).toHaveBeenCalledWith(false);
   });
 
   it("still sends a different stage the same week", async () => {

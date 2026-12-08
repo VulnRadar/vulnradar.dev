@@ -124,6 +124,49 @@ export async function lastV3SunsetSends(): Promise<
   return out;
 }
 
+/**
+ * Runs `send` while this process holds the lock for one stage, or returns null
+ * when another admin's send of that stage is already in flight. The cooldown
+ * check and the audit row both happen inside `send`, so two admins clicking
+ * Send together cannot both pass the check and mail every owner twice.
+ *
+ * A session lock on a dedicated connection rather than a transaction one:
+ * logAction writes through the pool, so its row has to be committed before
+ * the lock is let go for the next admin's check to see it.
+ */
+export async function withV3SunsetSendLock<T>(
+  stage: V3SunsetStageId,
+  send: () => Promise<T>,
+): Promise<T | null> {
+  const key = `v3-sunset-send:${stage}`;
+  const client = await pool.connect();
+  let unlocked = true;
+  try {
+    const { rows } = await client.query<{ locked: boolean }>(
+      "SELECT pg_try_advisory_lock(hashtext($1)) AS locked",
+      [key],
+    );
+    if (!rows[0]?.locked) return null;
+    unlocked = false;
+    try {
+      return await send();
+    } finally {
+      await client
+        .query("SELECT pg_advisory_unlock(hashtext($1))", [key])
+        .then(() => {
+          unlocked = true;
+        })
+        .catch((err) =>
+          logError("v3-sunset-notice", "could not release the send lock", err),
+        );
+    }
+  } finally {
+    // A connection that still holds the lock is destroyed, which drops it,
+    // rather than handed back to the pool holding it.
+    client.release(!unlocked);
+  }
+}
+
 const SEND_CONCURRENCY = 5;
 
 /**

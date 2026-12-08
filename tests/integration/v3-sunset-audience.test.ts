@@ -5,6 +5,7 @@ import {
   lastV3SunsetSends,
   selectV3SunsetAudience,
   v3SunsetSendDetails,
+  withV3SunsetSendLock,
 } from "@/lib/admin/v3-sunset-notice";
 import { describeIntegration, createUser, unique } from "./_db";
 
@@ -110,5 +111,18 @@ describeIntegration("API v3 sunset notice audience", () => {
     expect(Date.now() - Date.parse(sends["t+4m"]!)).toBeLessThan(
       2 * 60 * 60 * 1000,
     );
+  });
+
+  it("lets one admin at a time send a stage, and frees it afterwards", async () => {
+    let inner: number | null | undefined;
+    const outer = await withV3SunsetSendLock("t+2m", async () => {
+      inner = await withV3SunsetSendLock("t+2m", async () => 1);
+      // A different stage is a different lock.
+      expect(await withV3SunsetSendLock("t0", async () => 2)).toBe(2);
+      return 3;
+    });
+    expect(outer).toBe(3);
+    expect(inner).toBeNull();
+    expect(await withV3SunsetSendLock("t+2m", async () => 4)).toBe(4);
   });
 });
