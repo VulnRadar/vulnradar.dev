@@ -8,7 +8,13 @@ import { z } from "zod";
 
 // Building the registry opens no connection, but the account tools import the
 // pool, which refuses to load without DATABASE_URL.
-vi.mock("@/lib/database/db", () => ({ default: { query: vi.fn() } }));
+vi.mock("@/lib/database/db", () => ({
+  default: { query: vi.fn(async () => ({ rows: [] })) },
+}));
+vi.mock("@/lib/rate-limiting/daily-limits", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  getUserPlan: vi.fn(async () => "free"),
+}));
 
 const tools = await import("@/lib/ai/chat/tools");
 
@@ -28,6 +34,21 @@ describe("the tool registry", () => {
       messages: [],
     } as never);
     expect(out).toEqual(IMPERSONATION_REFUSAL);
+  });
+
+  it("does not let get_plans read the impersonated reader's plan", async () => {
+    const { getUserPlan } = await import("@/lib/rate-limiting/daily-limits");
+    const plan = vi.mocked(getUserPlan);
+    const ctx = { toolCallId: "t", messages: [] } as never;
+    plan.mockClear();
+    await tools.buildChatTools(1).get_plans.execute!({}, ctx);
+    expect(plan).toHaveBeenCalledWith(1);
+    plan.mockClear();
+    await tools.buildChatTools(1, { impersonatedBy: 2 }).get_plans.execute!(
+      {},
+      ctx,
+    );
+    expect(plan).not.toHaveBeenCalled();
   });
 
   it("keeps every function the slash commands and other callers import", () => {

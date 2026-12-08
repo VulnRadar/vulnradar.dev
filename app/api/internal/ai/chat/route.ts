@@ -448,7 +448,9 @@ export async function POST(req: Request) {
   // out of the chat: reading them would send that data to the provider as a
   // side effect of a support session.
   const runtime = createToolRuntime(MAX_STEPS);
-  const allTools: ToolSet = buildChatTools(session.userId);
+  const allTools: ToolSet = buildChatTools(session.userId, {
+    impersonatedBy: session.impersonatedBy,
+  });
   const chatTools = runtime.wrap(
     session.impersonatedBy
       ? Object.fromEntries(
