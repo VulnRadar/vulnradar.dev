@@ -180,11 +180,13 @@ function FieldRow({
   htmlFor,
   label,
   help,
+  hint,
   children,
 }: {
   htmlFor?: string;
   label: string;
   help?: string;
+  hint?: string;
   children: React.ReactNode;
 }) {
   return (
@@ -198,8 +200,13 @@ function FieldRow({
             >
               {label}
             </Label>
-            {help && <InfoHint label={`About ${label}`}>{help}</InfoHint>}
+            {hint && <InfoHint label={`About ${label}`}>{hint}</InfoHint>}
           </div>
+          {help && (
+            <p className="text-xs text-muted-foreground mt-1 max-w-[48ch]">
+              {help}
+            </p>
+          )}
         </div>
         <div className="flex items-center gap-2 shrink-0 sm:pt-0.5">
           {children}
@@ -857,7 +864,7 @@ export function NotificationsManager() {
                   <FieldRow
                     htmlFor="notif-type"
                     label="Type"
-                    help="Where this shows up: the bell dropdown, a top-of-page banner, a popup modal, or a corner toast."
+                    hint="Where this shows up: the bell dropdown, a top-of-page banner, a popup modal, or a corner toast."
                   >
                     <select
                       id="notif-type"
@@ -941,7 +948,7 @@ export function NotificationsManager() {
                   <FieldRow
                     htmlFor="priority"
                     label="Priority"
-                    help="Higher numbers are shown first when more than one notification is active."
+                    hint="Higher numbers are shown first when more than one notification is active."
                   >
                     <Input
                       id="priority"
@@ -955,7 +962,7 @@ export function NotificationsManager() {
                   <FieldRow
                     htmlFor="path_pattern"
                     label="Page filter"
-                    help="Only shows on matching pages. * is a wildcard, e.g. /dashboard*. Leave empty to show on every page."
+                    hint="Only shows on matching pages. * is a wildcard, e.g. /dashboard*. Leave empty to show on every page."
                   >
                     <Input
                       id="path_pattern"
@@ -1024,7 +1031,7 @@ export function NotificationsManager() {
                     <FieldRow
                       htmlFor="dismiss_duration_hours"
                       label="Re-show after dismiss"
-                      help="Hours until a dismissed notification reappears. Leave empty to dismiss it permanently."
+                      hint="Hours until a dismissed notification reappears. Leave empty to dismiss it permanently."
                     >
                       <Input
                         id="dismiss_duration_hours"
@@ -1082,7 +1089,7 @@ export function NotificationsManager() {
                   <FieldRow
                     htmlFor="action_label_2"
                     label="Button label"
-                    help="E.g. two install links: Add to Chrome and Add to Firefox."
+                    hint="E.g. two install links: Add to Chrome and Add to Firefox."
                   >
                     <Input
                       id="action_label_2"

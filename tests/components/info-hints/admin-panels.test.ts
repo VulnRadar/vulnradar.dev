@@ -161,11 +161,11 @@ describe("AP-15 notifications FieldRow", () => {
   const rel = "components/admin/notifications/notifications-manager.tsx";
   const src = read(rel);
 
-  it("renders help as a hint beside the label, not a paragraph under it", () => {
+  it("renders hint beside the label and keeps short help as a visible line", () => {
     const row = src.slice(src.indexOf("function FieldRow"));
     const body = row.slice(0, row.indexOf("export function"));
-    expect(body).toContain("<InfoHint");
-    expect(body).not.toMatch(/<p[^>]*>\s*\{help\}/);
+    expect(body).toMatch(/\{hint && <InfoHint[^>]*>\{hint\}<\/InfoHint>\}/);
+    expect(body).toMatch(/<p[^>]*>\s*\{help\}/);
   });
 
   it("keeps the hint out of the label element", () => {
@@ -175,7 +175,7 @@ describe("AP-15 notifications FieldRow", () => {
     }
   });
 
-  it("still passes the five help strings", () => {
+  it("passes the five long strings as hint and leaves the short ones as help", () => {
     for (const text of [
       "Where this shows up: the bell dropdown",
       "Higher numbers are shown first",
@@ -183,7 +183,10 @@ describe("AP-15 notifications FieldRow", () => {
       "Hours until a dismissed notification reappears.",
       "E.g. two install links",
     ]) {
-      expect(src).toContain(text);
+      expect(src).toContain(`hint="${text}`);
+      expect(src).not.toContain(`help="${text}`);
     }
+    expect(src).toContain('help="Who sees this notification."');
+    expect(src).toContain('help="Turn off to hide it without deleting it."');
   });
 });
