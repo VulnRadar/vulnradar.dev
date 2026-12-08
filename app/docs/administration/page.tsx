@@ -3,6 +3,17 @@ import Link from "next/link";
 import { APP_NAME } from "@/lib/config/constants";
 import { FROZEN } from "@/lib/api/frozen-paths";
 import { STAFF_ROLES } from "@/lib/config/client-constants";
+import {
+  AUDIT_ACTOR_KINDS,
+  AUDIT_SEVERITIES,
+  type AuditActorKind,
+  type AuditSeverity,
+} from "@/lib/audit/events";
+import {
+  CONFIG_CLEANUP_ADMIN_AUDIT_LOG_RETENTION_DAYS,
+  CONFIG_CLEANUP_SYSTEM_EVENTS_RETENTION_DAYS,
+} from "@/lib/config/config-values";
+import { AUDIT_SUBSYSTEM_LABELS } from "@/components/admin/config";
 import { ADMIN_NAV_GROUPS, ALL_ADMIN_NAV_ITEMS } from "@/components/admin/nav";
 import { PASSWORD_GATED_ACTIONS } from "@/components/admin/config";
 import type { TocItem } from "@/components/docs/docs-types";
@@ -31,6 +42,22 @@ const tocItems: TocItem[] = [
   { id: "broadcasts", label: "Broadcast email" },
   { id: "cleanup", label: "Cleanup and retention" },
 ];
+
+const ACTOR_KIND_MEANING: Record<AuditActorKind, string> = {
+  staff: "A staff member acting through the admin panel.",
+  user: "An account acting on its own things: a team, an API key, a domain.",
+  system: "The app's own workers, schedulers and boot.",
+  integration:
+    "An outside service whose report the app acted on, such as Stripe or an AI provider.",
+};
+
+const SEVERITY_MEANING: Record<AuditSeverity, string> = {
+  info: `Routine. A system, user or integration event at this level is kept ${CONFIG_CLEANUP_SYSTEM_EVENTS_RETENTION_DAYS} days.`,
+  warning: `Something needed attention or was refused. Kept ${CONFIG_CLEANUP_ADMIN_AUDIT_LOG_RETENTION_DAYS} days.`,
+  critical: `Something broke or was attacked. Kept ${CONFIG_CLEANUP_ADMIN_AUDIT_LOG_RETENTION_DAYS} days.`,
+};
+
+const AUDIT_AREAS = Object.values(AUDIT_SUBSYSTEM_LABELS);
 
 export default function AdministrationPage() {
   return (
@@ -153,7 +180,7 @@ export default function AdministrationPage() {
             {
               role: "ops",
               scope:
-                "System stats, error logs, scans and engine feedback. Deliberately has no access to the user directory.",
+                "System stats, error logs, scans and engine feedback, and the system events in the audit log. Deliberately has no access to the user directory or to staff actions on accounts.",
             },
             {
               role: "moderator",
@@ -385,32 +412,131 @@ export default function AdministrationPage() {
 
       <DocsSection id="audit" title="Audit log">
         <p className="text-sm leading-relaxed text-muted-foreground">
-          Every staff action writes a row: who did it, to whom, what, from which
-          address, and when. That includes settings changes and resets, user
-          actions, broadcasts, blocked-data operations, backups, staff invites
-          and revocations, impersonation start and stop, and exporting the audit
-          log itself.
+          Every row records who or what acted, on what, from which address when
+          there is one, and when. Staff actions are the part everyone expects:
+          settings changes and resets, user actions, broadcasts, blocked-data
+          operations, backups, staff invites and revocations, impersonation
+          start and stop, and exporting the audit log itself. Since 4.0.0 the
+          log also records what the platform did on its own, so a worker that
+          stopped, a payment that failed, a lockout or an API key that changed
+          has a row too. A healthy worker pass writes nothing: rows record
+          changes of state and decisions, not ticks.
+        </p>
+        <DocsTable
+          caption="The four kinds of actor an audit row can name"
+          columns={[
+            { key: "kind", header: "Actor", className: "font-mono" },
+            { key: "meaning", header: "What it means", className: "w-full" },
+          ]}
+          data={AUDIT_ACTOR_KINDS.map((kind) => ({
+            kind,
+            meaning: ACTOR_KIND_MEANING[kind],
+          }))}
+        />
+        <DocsTable
+          caption="The three severities and how long each is kept"
+          columns={[
+            { key: "severity", header: "Severity", className: "font-mono" },
+            { key: "meaning", header: "What it means", className: "w-full" },
+          ]}
+          data={AUDIT_SEVERITIES.map((severity) => ({
+            severity,
+            meaning: SEVERITY_MEANING[severity],
+          }))}
+        />
+        <p className="text-sm leading-relaxed text-muted-foreground">
+          Each row also carries an area, which is what the Area filter in the
+          panel lists: {AUDIT_AREAS.join(", ")}. An event can raise its severity
+          when it happens and never lower it.
         </p>
         <p className="text-sm leading-relaxed text-muted-foreground">
           Email addresses in the free-text detail are masked before the row is
           written, so a log kept for a year does not become a store of addresses
-          belonging to deleted accounts. Reading the log needs the audit
-          permission, which the security analyst role has; exporting the whole
-          table as CSV or JSON requires full admin, and the export is itself
-          logged.
+          belonging to deleted accounts. Reading the whole log needs the audit
+          permission, which the security analyst and moderator roles have.
+          Exporting the whole table as CSV or JSON requires full admin, and the
+          export is itself logged.
         </p>
+        <DocsSubSection title="Who can read what">
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            The <InlineCode>ops</InlineCode> role reads the system, user and
+            integration events (workers, boot, payments, key and domain changes)
+            because it runs the servers. It does not read staff actions on
+            accounts, and it still has no access to the user directory. Every
+            role that reads the whole audit log reads the system events too.
+          </p>
+        </DocsSubSection>
+        <DocsSubSection title="Two retention classes">
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            Staff actions and system events are not kept the same way. The
+            windows are runtime settings in Settings, under Advanced; the
+            defaults below are the shipped ones.
+          </p>
+          <DocsTable
+            caption="How long audit rows are kept, by class"
+            columns={[
+              { key: "rows", header: "Rows" },
+              { key: "window", header: "Kept for" },
+              { key: "setting", header: "Setting", className: "font-mono" },
+              { key: "archived", header: "Archived first" },
+            ]}
+            data={[
+              {
+                rows: "Staff actions on accounts",
+                window: `${CONFIG_CLEANUP_ADMIN_AUDIT_LOG_RETENTION_DAYS} days`,
+                setting: "CLEANUP_ADMIN_AUDIT_LOG_RETENTION_DAYS",
+                archived: "Yes, into the compliance archive",
+              },
+              {
+                rows: "System, user and integration events, severity info",
+                window: `${CONFIG_CLEANUP_SYSTEM_EVENTS_RETENTION_DAYS} days`,
+                setting: "CLEANUP_SYSTEM_EVENTS_RETENTION_DAYS",
+                archived: "No, deleted",
+              },
+              {
+                rows: "System, user and integration events, severity warning or critical",
+                window: `${CONFIG_CLEANUP_ADMIN_AUDIT_LOG_RETENTION_DAYS} days`,
+                setting: "CLEANUP_ADMIN_AUDIT_LOG_RETENTION_DAYS",
+                archived: "No, deleted",
+              },
+            ]}
+          />
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            The cleanup deletes the second and third class in batches and never
+            copies them anywhere: some of them hold the address of whoever
+            tripped a rate limit or sent a forged webhook, which is not a record
+            worth keeping indefinitely. The first class is the one the{" "}
+            <Link
+              href="/legal/privacy#data-retention"
+              className="text-primary underline-offset-2 hover:underline"
+            >
+              Privacy Policy
+            </Link>{" "}
+            promises a lasting record of.
+          </p>
+        </DocsSubSection>
         <DocsCallout
           variant="success"
-          title="Rows are archived, not just deleted"
+          title="Staff actions are archived, not just deleted"
         >
           <p>
-            Audit rows are purged after their retention window, but the cleanup
-            copies the about-to-be-deleted rows into an archive table in the
-            same transaction as the delete. A purge cannot run without the rows
-            landing in the archive first, so the retention setting bounds what
-            is queryable rather than destroying the record.
+            When a staff action passes its retention window, the cleanup copies
+            the about-to-be-deleted rows into an archive table in the same
+            transaction as the delete, a batch at a time. A purge cannot run
+            without the rows landing in the archive first, so the retention
+            setting bounds what is queryable rather than destroying the record.
           </p>
         </DocsCallout>
+        <DocsSubSection title="When a staff account is deleted">
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            What that person did as staff stays, because it is the record of
+            what was done to other people&apos;s accounts. Their rows are
+            relabelled <InlineCode>Former staff member</InlineCode>, with no
+            name, address or id. What they did as an ordinary user (a team
+            invite, a key change of their own) is their own data and is deleted
+            with the account, as it always was.
+          </p>
+        </DocsSubSection>
       </DocsSection>
 
       <DocsSection id="impersonation" title="Impersonation">
