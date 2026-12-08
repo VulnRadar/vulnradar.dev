@@ -8,8 +8,10 @@ import { toc as alertsToc } from "./toc/alerts";
 import { toc as apiToc } from "./toc/api";
 import { toc as apiErrorsToc } from "./toc/api-errors";
 import { toc as apiPlaygroundToc } from "./toc/api-playground";
+import { toc as apiQuickstartToc } from "./toc/api-quickstart";
 import { toc as architectureToc } from "./toc/architecture";
 import { toc as billingToc } from "./toc/billing";
+import { toc as ciToc } from "./toc/ci";
 import { toc as cliToc } from "./toc/cli";
 import { toc as configToc } from "./toc/config";
 import { toc as checksToc } from "./toc/checks";
@@ -24,6 +26,7 @@ import { toc as reportsToc } from "./toc/reports";
 import { toc as resultsToc } from "./toc/results";
 import { toc as scanningToc } from "./toc/scanning";
 import { toc as scheduledScansToc } from "./toc/scheduled-scans";
+import { toc as sdkToc } from "./toc/sdk";
 import { toc as selfHostingToc } from "./toc/self-hosting";
 import { toc as setupToc } from "./toc/setup";
 import { toc as sharingToc } from "./toc/sharing";
@@ -232,6 +235,23 @@ export const DOCS_NAV: NavSection[] = [
     audience: "build",
     items: [
       {
+        href: "/docs/api/quickstart",
+        template: "quickstart",
+        source: "app/docs/api/quickstart/page.tsx",
+        toc: apiQuickstartToc,
+        label: "API quickstart",
+        summary: "Start a scan with a key, poll it, and read the findings",
+      },
+      {
+        href: "/docs/ci",
+        template: "guide",
+        source: "app/docs/ci/page.tsx",
+        toc: ciToc,
+        label: "Fail a build on findings",
+        summary:
+          "Block a merge on new critical or high findings from GitHub, GitLab or any CI",
+      },
+      {
         href: "/docs/api",
         template: "reference",
         source: "app/docs/api/page.tsx",
@@ -277,7 +297,16 @@ export const DOCS_NAV: NavSection[] = [
         source: "app/docs/webhooks/page.tsx",
         toc: webhooksToc,
         label: "Webhooks",
-        summary: "Discord, Slack, and plain JSON delivery",
+        summary: "Verify a signed delivery and read its payload",
+      },
+      {
+        href: "/docs/sdk",
+        template: "guide",
+        source: "app/docs/sdk/page.tsx",
+        toc: sdkToc,
+        label: "Building an SDK",
+        summary:
+          "The catalogue, finding ids, errors and a checklist for a client library",
       },
       {
         href: "/docs/rate-limits",

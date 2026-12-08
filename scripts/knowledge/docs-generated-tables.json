@@ -2369,6 +2369,95 @@
       ]
     },
     {
+      "route": "/docs/sdk",
+      "caption": "The fields of one row of the finding types response",
+      "headers": [
+        "Field",
+        "Type",
+        "Meaning"
+      ],
+      "rows": [
+        [
+          "id",
+          "string",
+          "The check id, such as hsts-missing. A finding's id is this plus two dashes and a hash."
+        ],
+        [
+          "type",
+          "string",
+          "How it is detected, such as header, content or combined."
+        ],
+        [
+          "title",
+          "string",
+          "A title to show a person."
+        ],
+        [
+          "category",
+          "string",
+          "One of 18 categories: headers, ssl, tls, content, cookies, configuration, information-disclosure, dns, email, api, code, secrets-extended, vibe-code, client-side, supply-chain, host-validation, reputation, active-probes."
+        ],
+        [
+          "severity",
+          "string",
+          "critical, high, medium, low or info."
+        ],
+        [
+          "description",
+          "string",
+          "One sentence on what the check looks for."
+        ],
+        [
+          "emitted",
+          "false, when present",
+          "A write-up entry that no scan reports under its own id. emittedAs lists the ids a scan reports for it."
+        ],
+        [
+          "idPrefix",
+          "string, when present",
+          "Live probes only: every finding of this check has an id that starts with this and two dashes."
+        ]
+      ]
+    },
+    {
+      "route": "/docs/sdk",
+      "caption": "The calls an SDK is built around",
+      "headers": [
+        "Call",
+        "What it does"
+      ],
+      "rows": [
+        [
+          "POST /api/v4/scan",
+          "Start a scan. Answers 202 with an id."
+        ],
+        [
+          "GET /api/v4/scan/status/{id}",
+          "Poll a scan. The finished result is on the completed status. Costs no quota."
+        ],
+        [
+          "POST /api/v4/scan/bulk",
+          "Queue 5/10/25/100 URLs by plan in one request, then poll each id."
+        ],
+        [
+          "POST /api/v4/scan/crawl",
+          "Crawl and scan up to 25/50/100/250 pages by plan."
+        ],
+        [
+          "GET /api/v4/history",
+          "List scans, newest first, paged with limit and offset. Read maxLimit and truncated off the response."
+        ],
+        [
+          "GET /api/v4/history/{id}",
+          "One scan with its findings and response headers."
+        ],
+        [
+          "GET /api/v4/finding-types",
+          "The catalogue of checks. No key needed."
+        ]
+      ]
+    },
+    {
       "route": "/docs/sharing",
       "caption": "Sharing limits and what happens when you reach one",
       "headers": [
