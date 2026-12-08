@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { pageMetadata, clampText } from "@/lib/seo/metadata";
@@ -14,7 +13,7 @@ import {
   BreadcrumbStructuredData,
   TechArticleStructuredData,
 } from "@/components/seo/structured-data";
-import { CodeBlock, InlineCode } from "@/components/docs";
+import { CodeBlock, InlineCode } from "@/components/docs/docs-code-block";
 import {
   SeoPageShell,
   SeverityPill,
@@ -39,7 +38,10 @@ import { APP_NAME, ROUTES } from "@/lib/config/constants";
 import { CHECK_CATEGORY_LAST_MODIFIED } from "@/lib/config/check-stats.generated";
 
 // The root layout reads headers() for its CSP nonce, so the whole app already
-// renders per-request. generateStaticParams still declares the valid id space;
+// renders per-request. This page itself reads no request state: its JSON-LD
+// blocks are application/ld+json, which the browser never executes, so CSP
+// does not apply to them and they need no nonce (the layout's Organization
+// block has never carried one). generateStaticParams still declares the valid id space;
 // dynamicParams stays true so an unknown id 404s cleanly instead of erroring.
 export const dynamicParams = true;
 
@@ -151,7 +153,6 @@ export default async function CheckPage({
   const check = getCheckById(id);
   if (!check) notFound();
 
-  const nonce = (await headers()).get("x-nonce") ?? "";
   const label = getCategoryLabel(check.category);
   const categoryPath = `/checks/category/${check.category}`;
   const emission = getCheckEmission(check.id);
@@ -179,9 +180,8 @@ export default async function CheckPage({
         path={checkPath(check.id)}
         // The date the sitemap publishes for this page, so the two agree.
         dateModified={CHECK_CATEGORY_LAST_MODIFIED[check.category]}
-        nonce={nonce}
       />
-      <BreadcrumbStructuredData items={breadcrumb} nonce={nonce} />
+      <BreadcrumbStructuredData items={breadcrumb} />
 
       <article className="max-w-3xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
         <Breadcrumbs items={breadcrumb} />

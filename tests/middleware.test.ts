@@ -80,6 +80,27 @@ describe("middleware: security headers", () => {
     expect(scriptSrc).not.toContain("'unsafe-inline'");
   });
 
+  // A prerendered page cannot carry a nonce, and its HTML holds inline
+  // self.__next_f.push(...) scripts whose text differs per page and per
+  // build, so the only nonce-free policy it can run under has
+  // 'unsafe-inline'. These routes keep the per-request nonce instead and are
+  // cached, if at all, as a body-and-CSP pair at the edge.
+  it.each([
+    "/checks/hsts-missing",
+    "/checks/category/ssl",
+    "/alternatives/detectify",
+  ])("%s keeps the nonce policy and is not marked shareable here", (path) => {
+    const res = middleware(makeRequest(path));
+    const scriptSrc = (res.headers.get("Content-Security-Policy") ?? "")
+      .split(";")
+      .map((d) => d.trim())
+      .find((d) => d.startsWith("script-src "));
+    expect(scriptSrc).toMatch(/'nonce-[A-Za-z0-9+/=]+'/);
+    expect(scriptSrc).toContain("'strict-dynamic'");
+    expect(scriptSrc).not.toContain("'unsafe-inline'");
+    expect(res.headers.get("Cache-Control") ?? "").not.toMatch(/public/);
+  });
+
   it("omits unsafe-eval in production, where next build never calls eval()", () => {
     vi.stubEnv("NODE_ENV", "production");
     const res = middleware(makeRequest("/landing"));

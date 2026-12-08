@@ -10,9 +10,6 @@ import { describe, it, expect, vi } from "vitest";
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-vi.mock("next/headers", () => ({
-  headers: async () => new Map([["x-nonce", "test-nonce"]]),
-}));
 vi.mock("next/navigation", () => ({
   notFound: () => {
     throw new Error("notFound");
@@ -25,7 +22,7 @@ vi.mock("@/components/scanner/footer", () => ({ Footer: () => null }));
 vi.mock("@/components/seo/scan-cta-form", () => ({
   ScanCtaForm: () => null,
 }));
-vi.mock("@/components/docs", () => ({
+vi.mock("@/components/docs/docs-code-block", () => ({
   CodeBlock: ({ code }: { code: string }) => <pre>{code}</pre>,
   InlineCode: ({ children }: { children: ReactNode }) => (
     <code>{children}</code>

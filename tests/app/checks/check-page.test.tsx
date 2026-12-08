@@ -7,6 +7,8 @@
 import { describe, it, expect, vi } from "vitest";
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { CHECK_CATEGORY_LAST_MODIFIED } from "@/lib/config/check-stats.generated";
 import {
   getCheckById,
@@ -15,9 +17,13 @@ import {
   type SeoCheck,
 } from "@/lib/seo/checks-content";
 
-vi.mock("next/headers", () => ({
-  headers: async () => new Map([["x-nonce", "test-nonce"]]),
-}));
+// The /checks index still reads its nonce from headers(). The check, category
+// and comparison pages must not: a spy rather than a plain stub, so the
+// "request-free" tests below can say so.
+const readHeaders = vi.hoisted(() =>
+  vi.fn(async () => new Map([["x-nonce", "test-nonce"]])),
+);
+vi.mock("next/headers", () => ({ headers: readHeaders }));
 vi.mock("next/navigation", () => ({
   notFound: () => {
     throw new Error("notFound");
@@ -32,7 +38,7 @@ vi.mock("@/components/scanner/footer", () => ({ Footer: () => null }));
 vi.mock("@/components/seo/scan-cta-form", () => ({
   ScanCtaForm: () => null,
 }));
-vi.mock("@/components/docs", () => ({
+vi.mock("@/components/docs/docs-code-block", () => ({
   CodeBlock: ({ code }: { code: string }) => <pre>{code}</pre>,
   InlineCode: ({ children }: { children: ReactNode }) => (
     <code>{children}</code>
@@ -256,5 +262,45 @@ describe("/checks index", () => {
     const text = await renderIndex();
     expect(text).toMatch(/report under their own ids/);
     expect(text).toMatch(/page yet/);
+  });
+});
+
+describe("check, category and comparison pages read no request state", () => {
+  async function renderAlternative(competitor: string): Promise<string> {
+    const { default: AlternativePage } =
+      await import("@/app/alternatives/[competitor]/page");
+    return renderToStaticMarkup(
+      await AlternativePage({ params: Promise.resolve({ competitor }) }),
+    );
+  }
+
+  it.each([
+    "app/checks/[id]/page.tsx",
+    "app/checks/category/[category]/page.tsx",
+    "app/alternatives/[competitor]/page.tsx",
+  ])("%s does not import next/headers", (file) => {
+    const source = readFileSync(
+      fileURLToPath(new URL(`../../../${file}`, import.meta.url)),
+      "utf8",
+    );
+    expect(source).not.toMatch(/from ["']next\/headers["']/);
+  });
+
+  it("renders all three without calling headers(), JSON-LD carrying no nonce", async () => {
+    readHeaders.mockClear();
+    const { getAllAlternatives } = await import("@/lib/seo/alternatives");
+    const pages = [
+      await renderCheck(ACTIVE_IDS[0]!),
+      await renderCategory("ssl"),
+      await renderAlternative(getAllAlternatives()[0]!.slug),
+    ];
+    expect(readHeaders).not.toHaveBeenCalled();
+    for (const html of pages) {
+      const tags = [
+        ...html.matchAll(/<script type="application\/ld\+json"[^>]*>/g),
+      ];
+      expect(tags.length).toBeGreaterThan(0);
+      for (const [tag] of tags) expect(tag).not.toContain("nonce");
+    }
   });
 });

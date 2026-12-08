@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { Check } from "lucide-react";
@@ -62,7 +61,6 @@ export default async function AlternativePage({
   const alt = getAlternative(competitor);
   if (!alt) notFound();
 
-  const nonce = (await headers()).get("x-nonce") ?? "";
   const breadcrumb = [
     { name: "Home", path: "/" },
     { name: "Alternatives", path: "/alternatives" },
@@ -71,7 +69,7 @@ export default async function AlternativePage({
 
   return (
     <SeoPageShell>
-      <BreadcrumbStructuredData items={breadcrumb} nonce={nonce} />
+      <BreadcrumbStructuredData items={breadcrumb} />
 
       <article className="max-w-4xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
         <Breadcrumbs items={breadcrumb} />
