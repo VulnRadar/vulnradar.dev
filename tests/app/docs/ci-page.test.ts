@@ -190,6 +190,12 @@ describe("the gate's timeouts and the incomplete default", () => {
     expect(text).toContain("the incomplete output of the Action");
     expect(text).toContain("VR_FAIL_ON_INCOMPLETE");
   });
+
+  it("says an admin's check override is applied before the gate counts and include-suppressed does not undo it", () => {
+    expect(text).toContain("hidden or set to info is left out");
+    expect(text).toContain("before the gate counts anything");
+    expect(text).toContain("does not bring it back");
+  });
 });
 
 describe("the CLI route", () => {

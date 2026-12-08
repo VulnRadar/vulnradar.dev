@@ -258,7 +258,11 @@ const LIMIT_ROWS = [
         dashboard, and the gate prints how many it left out. Accepted-risk and
         won&apos;t-fix findings are always counted. Set{" "}
         <InlineCode>include-suppressed</InlineCode> (the CLI flag is{" "}
-        <InlineCode>--include-suppressed</InlineCode>) to count them too.
+        <InlineCode>--include-suppressed</InlineCode>) to count them too. A
+        check an admin of the instance has hidden or set to info is left out, or
+        counted as info, before the gate counts anything, and the gate prints no
+        count for it. <InlineCode>include-suppressed</InlineCode> does not bring
+        it back.
       </>
     ),
   },
