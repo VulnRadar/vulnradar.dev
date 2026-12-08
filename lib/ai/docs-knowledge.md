@@ -33,7 +33,7 @@ Paste a URL, get a ranked list of what is wrong with it and how to fix each one.
 - The 18 categories are . Pass scanners on a scan request to run a subset.
 - The port sweep is separate and opt-in behind the single portScan boolean. It opens a bounded TCP socket against each of curated well-known ports, reads whatever greeting comes back, and reports reachability and version disclosure per service. It does not depend on the URL scheme: SSH on port 22 is probed the same way whether you asked for an https:// target or not.
 - Beyond the check catalogue, every scan also fingerprints the software the host runs (server, framework, CDN, analytics, and client-side libraries) and correlates any version it can read against known CVEs through OSV.dev and the NVD, enriched with CISA KEV and FIRST.org EPSS. A vulnerable version raises one aggregated finding that lists its CVE IDs.
-- The full catalogue is served, unauthenticated, from GET . Use it if you are building an SDK and want every id ahead of time. See Developer documentation for the payload shape.
+- The full catalogue is served, unauthenticated, from GET . Use it if you are building an SDK and want every id ahead of time. See Building an SDK for the payload shape.
 - When VulnRadar crawls a site for a multi-page scan, its crawler identifies itself as VulnRadar and reads /robots.txt before discovering pages. To keep specific paths out of a VulnRadar scan, add a group that names VulnRadar with Disallow rules:
 - Only a group that names VulnRadar specifically is honored. A blanket User-agent: * rule does not fence the scanner out, so a site's general bot policy never quietly narrows a security scan you asked for. Rules are matched as standard robots.txt path prefixes.
 - This affects page discovery only. Search engines follow their own * rules, so anything you disallow for VulnRadar stays fully indexable for them. And a URL you enter directly is always scanned, robots.txt or not: the rule shapes what the crawler wanders into, not what you deliberately point it at.
@@ -102,143 +102,6 @@ By the end you will have a finished scan and its top finding open in front of yo
 }
 ```
 
-## Setup Guide
-Route: /docs/setup
-
-Install and configure VulnRadar locally or in production. Three deployment paths: local Node, Docker, or a generic Node host.
-
-### Sections
-- **Prerequisites** (`#prerequisites`)
-- **Installation Steps** (`#installation`)
-- **Database Setup** (`#database`)
-- **Environment Configuration** (`#environment`)
-- **App Configuration** (`#config`)
-- **Running the Application** (`#running`)
-- **Verification** (`#verification`)
-- **Troubleshooting** (`#troubleshooting`)
-- **Deployment Options** (`#deployment`)
-- **Docker Deployment** (`#docker`)
-- **Schema Migration** (`#migration`)
-- **Version Check** (`#version`)
-
-### Callouts
-> **INFO: Never commit .env**
-> .env and .env.local are git-ignored by default. If you fork the repo, double-check .gitignore.
-
-> **INFO: There is no YAML config file**
-> Earlier (pre-v2.3.0) planning docs referenced a config.yaml file. The current implementation does not use one. All non-secret configuration is in lib/config/config-values.ts; all secrets are environment variables.
-
-> **WARNING: No TLS yet?**
-> The app redirects every plain-HTTP request to https, and with no proxy in front nothing is listening there. Keep ALLOW_INSECURE_HTTP=1 in .env, as in the block above, until a proxy terminates TLS, then remove it. Trusted networks only: traffic and the session cookie are unencrypted while it is set.
-
-### Headings
-- Step 1: Clone the Repository
-- Step 2: Install Dependencies
-- Option A: Dedicated database (no Docker)
-- Option B: Docker Compose (recommended)
-- Schema auto-creates on boot
-- Create .env from the template
-- Common changes
-- Development (with hot reload)
-- Production
-- 1. Access the app
-- 2. Sign up the first user
-- 3. Promote to admin
-- 4. Generate an API key
-- 5. Run a scan
-- Health check
-- Self-hosted (Linux)
-- Docker Compose
-- Run a migration
-- Side-by-side clone
-- Programmatic check
-- Status values
-- systemd
-- PM2
-
-### Notes
-- Before you begin, ensure you have the following installed:
-- .npmrc sets engine-strict=true, so an install under a Node outside engines ( >=22.0.0 <23.0.0) fails instead of warning. It holds no install-script allow-list: npm has no such mechanism, and the Docker build installs with --ignore-scripts because nothing in the production tree needs one (sharp and the Next SWC binaries ship prebuilt as optional dependencies).
-- Configure PostgreSQL for VulnRadar.
-- Open a psql shell as the Postgres superuser:
-- Then create the user and database. Generate the password with openssl rand -hex 32 and use the same value in DATABASE_URL below.
-- Make the user the database's owner rather than granting it privileges on the database. Since PostgreSQL 15 nobody but the owner may create tables in the public schema, and GRANT ALL PRIVILEGES ON DATABASE does not change that, so VulnRadar would stop at its first CREATE TABLE with "permission denied for schema public".
-- The included docker-compose.yml provisions Postgres as user vulnradar and database vulnradar by default. POSTGRES_PASSWORD has no default: compose refuses to start until you set it in .env. The database port is not published to the host at all, so it is reachable only from inside the compose network, at postgres:5432. See Self-Hosting .
-- On first server boot instrumentation.ts calls apply-boot-schema, which runs the idempotent CREATE ... IF NOT EXISTS statements in lib/database/schema/ for every table. No manual migration is required for a fresh database. For databases upgraded from an older schema, see Schema Migration .
-- Secrets and per-deployment overrides go in .env (or .env.local for local-only overrides; Next.js loads .env.local with higher precedence than .env ).
-- Open .env and fill in at minimum:
-- Optional: SMTP, Stripe, Discord, Turnstile. Full reference on the Configuration page.
-- .env and .env.local are git-ignored by default. If you fork the repo, double-check .gitignore.
-- Non-secret deployment tunables live in lib/config/config-values.ts. Branding, app name, and SEO values are baked in at build time, so edit those before the first build and restart to pick up changes. Most of the rest (rate limits, feature flags, billing, scan timeouts) can also be changed at runtime after signup, from /admin's Settings tab, with no restart. See Configuration for which is which.
-- Earlier (pre-v2.3.0) planning docs referenced a config.yaml file. The current implementation does not use one. All non-secret configuration is in lib/config/config-values.ts; all secrets are environment variables.
-- Available at http://localhost:3000
-- Listens on port 3000 by default. Put behind a reverse proxy (Caddy, Traefik, nginx) for TLS.
-- The app redirects every plain-HTTP request to https, and with no proxy in front nothing is listening there. Keep ALLOW_INSECURE_HTTP=1 in .env, as in the block above, until a proxy terminates TLS, then remove it. Trusted networks only: traffic and the session cookie are unencrypted while it is set.
-- Open http://localhost:3000. The landing page renders at that address for anyone who is signed out, once ALLOW_INSECURE_HTTP=1 is set or a proxy is in front.
-- Visit /signup. The first account on a fresh instance becomes super_admin. Email verification is required before login if SMTP is configured.
-- The first account on a fresh instance is already super_admin, so there is nothing to run. The command below promotes a later account to admin, which is one level lower. Running it against the first account demotes it, and no screen in the product can restore super_admin. A restart can: when no account holds the role, the next boot promotes the lowest-id verified, non-disabled account, which is normally the first one ever registered.
-- Open Profile > Developer > API Keys: type a name, keep the scan scopes ticked, click Create key. The key is shown once.
-- Repeat the poll until the response says status: completed. The result comes back in the same response.
-- 200 with "status": "ok" means the database answered, the schema is at least v 3.0.0 and every required table exists. 503 is either degraded (the database answered but the schema is behind: run npm run db:migrate) or unhealthy (it did not answer). It needs no login, ignores maintenance mode and the HTTPS redirect, and is what the Docker HEALTHCHECK and a load balancer should call. /api/version is not a substitute: it only asks GitHub for the latest release and answers 200 whatever the database is doing. Every field is described under Self-Hosting, Health check .
-- Serverless hosts are not supported. Background workers and detached scans never run there. Use Docker or a Node host with PM2 or systemd, and follow Self-Hosting .
-- Set User and WorkingDirectory for your server, and the ExecStart path to what which npm prints. The app reads .env from the working directory. Then:
-- A restart gives running requests and scans up to 30 seconds to finish, and PM2 kills the process after 1.6 seconds unless told otherwise, so the timeout matches the 40 second grace period in the compose files.
-- Deploying with Docker? Follow Self-Hosting , which is the supported path. Turnstile, Stripe checkout and your own domain need a source build there, because NEXT_PUBLIC_* values are compiled in: Build-time vs runtime variables says which.
-- When a database is behind the schema this build requires, use the interactive migration tool. This build requires v3.0.0 , so a database still on v2.0.0 is migrated up with the 2.0.0-to-3.0.0 step . The migrator reads vulnradar_schema_meta to detect the current schema (and fingerprints the tables when there is no row), picks the target version, builds a DDL plan, and applies it in a single transaction. Before it runs any DDL it writes a backup of its own, to <BACKUP_DIR>/pre-migration and pruned after MIGRATION_BACKUP_RETENTION_DAYS (default 90 days).
-- Flags accepted by the CLI: --dry-run, --yes (non-interactive, accept every default) and --help. It also goes non-interactive on its own whenever stdin is not a terminal, which is what makes docker compose run --rm app npm run db:migrate work in a pipeline. The target version is selected interactively; downgrades require typing yes-delete-data.
-- To create a new database (e.g. for testing an upgrade on a copy of production), use db:create:
-- VulnRadar compares its installed version against the latest GitHub release once per hour.
-- Signed-in staff get this answer, cached for 1 hour upstream of GitHub. Anyone else gets the same keys with current set to the release line, engine and latest null and status unknown, so a script cannot use it to tell whether you are behind. Staff see the same comparison in the admin Updater.
-
-### Code examples
-```bash
-<value>  # Check version
-```
-
-```bash
-git clone https://github.com/VulnRadar/vulnradar.dev.git
-cd vulnradar.dev
-```
-
-```bash
-npm ci
-```
-
-```bash
-psql -U postgres
-```
-
-```sql
-CREATE USER vulnradar WITH PASSWORD 'your-password';
-CREATE DATABASE vulnradar OWNER vulnradar;
-\q
-```
-
-```bash
-cp .env.example .env
-```
-
-```bash
-# Database
-DATABASE_URL=postgresql://vulnradar:your-password@localhost:5432/vulnradar
-DATABASE_SSL=false
-
-# Public URL
-NEXT_PUBLIC_APP_URL=http://localhost:3000
-
-# Plain http://localhost with nothing terminating TLS. Trusted networks only:
-# remove this once a reverse proxy serves the app over HTTPS.
-ALLOW_INSECURE_HTTP=1
-
-# API key encryption (REQUIRED). Generate with:
-#   openssl rand -hex 32
-API_KEY_ENCRYPTION_KEY=your-64-character-hex-key
-```
-
-```bash
-npm run dev
-```
-
 ## Browser Extension
 Route: /docs/extension
 
@@ -256,6 +119,7 @@ Scan the page you're actually looking at, without pasting a URL. The extension r
 - **Pages you're signed into** (`#signed-in-pages`)
 - **Settings** (`#settings`)
 - **Permissions and privacy** (`#permissions`)
+- **Next** (`#next`)
 
 ### Callouts
 > **INFO: Building from source instead**
@@ -764,15 +628,18 @@ A completed scan does not have to stay in your history. Hand someone a read-only
 ## Account Security
 Route: /docs/account-security
 
-Everything that hardens your VulnRadar account and controls what it keeps about you: two-step verification, the devices and sessions that can sign in, which social logins are attached, the emails you get, and how to pull your data out or delete the account entirely. All of it lives under Profile, this page is the map.
+**Account and sign-in**
+How you sign in to VulnRadar and how to keep that safe: verifying your email, changing your password, two-step verification, the devices and sessions that can sign in, which social logins are attached, the emails you get, and how to pull your data out or delete the account entirely. All of it lives under Profile, this page is the map.
 
 ### Sections
+- **Sign-in basics** (`#signin-basics`)
 - **Overview** (`#overview`)
 - **Two-step verification** (`#two-factor`)
 - **Sessions and trusted devices** (`#sessions`)
 - **Sign in with Google, GitHub, Discord** (`#oauth`)
 - **Notifications and posture digest** (`#notifications`)
 - **Your data and privacy** (`#data`)
+- **Next** (`#next`)
 
 ### Callouts
 > **INFO: Pick the app method if you can**
@@ -782,7 +649,7 @@ Everything that hardens your VulnRadar account and controls what it keeps about 
 > A social login only authenticates you. It does not post anything to the provider and does not change who can see your scans, that is governed entirely by the privacy settings below.
 
 > **WARNING: Deletion is immediate and final**
-> There is no grace period or undo once the purge runs. If you only want to step away, sign out everywhere and turn off email categories instead of deleting, then export your data first if you might want it later.
+> There is no grace period or undo once the purge runs. If you only want to step away, sign out everywhere and turn off email categories instead of deleting, then export your data first if you might want it later. A team you own that has other members must be transferred or deleted first; a team only you are in is deleted with your account. Transferring is on Teams .
 
 ### Tables
 **Table: Security and account email categories and what each one tells you**
@@ -797,8 +664,12 @@ Everything that hardens your VulnRadar account and controls what it keeps about 
 | Posture Digest | A periodic summary across every site you have scanned. Opt-in, see below. | Off |
 
 ### Notes
+- Signing up sends a verification email. Open the link in it within 24 hours, then sign in. If the link has expired, or you try to sign in before opening it, the sign-in page offers Send the verification email again. The address it goes to is the one under Profile > General.
+- Open Profile > Security and press Change password. Enter your current password and a new one of at least 12 characters, then press Update password. Saving signs out every other device, makes trusted devices pass two-step verification again and revokes your API keys, and this device stays signed in. An account that signed up through a provider and has no password yet sees Set a password instead.
+- On the sign-in page choose Forgot password? , enter the email on the account and press Send reset link. The link in the email works for 1 and opens a page where you set a new password. The same message comes back whether or not the address has an account, so the form cannot be used to check who is registered.
+- Open Profile > General, press Edit under Personal Details and change Email address. Your current password is required, because this address is how the account recovers. A link goes to the new address; until you open it you keep signing in and getting mail at the old one. An account with no password confirms the change with a code sent by email instead.
 - Your password is the floor, not the ceiling. On its own it means a single leaked or reused credential is enough to sign in as you. Everything below sits on top of it: a second factor so a stolen password is not enough, a session list so you can see and cut off anything you do not recognise, and privacy controls over what a scan leaves behind and what VulnRadar stores.
-- Every control here is under Profile , split across four tabs: Security (password, two-step verification, sessions), Social (linked sign-in providers), Notifications (which emails you get), and Privacy (data export, scan visibility, account deletion). Changing anything sensitive asks for your current password again, so a hijacked session alone cannot quietly rewire your security.
+- Every control here is under Profile , split across five tabs: Profile > General (name and email), Profile > Security (password, two-step verification, sessions), Profile > Social (linked sign-in providers), Profile > Notifications (which emails you get), and Profile > Privacy (data export, scan visibility, account deletion). Changing anything sensitive asks for your current password again, so a hijacked session alone cannot quietly rewire your security.
 - Two-step verification (2FA) asks for a second code after your password at sign-in. VulnRadar offers two methods and you run one at a time: a rotating code from an authenticator app, or a code emailed to you. Turning either one on, off, or switching between them asks for your current password first. To switch, turn the active method off, then turn the other on.
 - An authenticator app is the stronger of the two: the code is generated on your device and works with no signal, and it is not exposed if your email account is compromised. Email codes are only as safe as the inbox they land in. Use email codes when you cannot keep an authenticator app, not as the default.
 - Works with Google Authenticator, Authy, 1Password, or any other TOTP app. In Profile > Security, under Two-step verification, choose Set up authenticator app and follow the two steps:
@@ -809,25 +680,22 @@ Everything that hardens your VulnRadar account and controls what it keeps about 
 - The Active sessions list shows every device currently signed in: a summary of the browser and OS, the IP address, and when it signed in. The one you are on is tagged This device. Anything you do not recognise, sign it out with one click.
 - At the 2FA prompt you can tick remember this device. That device then skips the second-factor code on future sign-ins for 30 days (the default), after which it has to pass 2FA again. Do this only on hardware you control, never on a shared or public machine.
 - Every remembered device shows up under Trusted devices with its name, IP, and when it was last used. Remove one and its next sign-in has to clear 2FA from scratch. The token that marks a device as trusted is held in a locked-down cookie and is never shown in the list, so the page can flag which row is "this device" without ever handing out a credential that skips your second factor.
-- The Sign out everywhere button sits at the top right of Active sessions on Profile > Security. It ends every session on every device, including the one you are using. Reach for it if you think someone else has access: it drops you back at the sign-in page and forces your password (and 2FA) again everywhere. It also forgets every remembered device, so each one asks for two-step sign-in again. API keys are not sessions and keep working; revoke them on the API keys page, and the confirmation tells you how many are still live.
+- The Sign out everywhere button sits at the top right of Active sessions on Profile > Security. It ends every session on every device, including the one you are using. Reach for it if you think someone else has access: it drops you back at the sign-in page and forces your password (and 2FA) again everywhere. It also forgets every remembered device, so each one asks for two-step sign-in again. API keys are not sessions and keep working; revoke them in Profile > Developer > API Keys, and the confirmation tells you how many are still live.
 - If Revoked sessions emails are on, you also get one confirming it happened.
 - You can sign in with Google, GitHub, or Discord instead of, or alongside, a password. On a first sign-in through a provider, VulnRadar creates an account for you automatically. Which buttons appear depends on the deployment: a provider only shows up once the operator has configured it, so a self-hosted instance may offer fewer than the hosted one.
 - A social login only authenticates you. It does not post anything to the provider and does not change who can see your scans, that is governed entirely by the privacy settings below.
-- VulnRadar talks to you in two places: the in-app bell (the notification centre, for things like team invites and announcements) and email. Which emails you get is entirely up to you, set in Profile > Notifications . The security-related categories are the ones worth leaving on. The sign-up verification email goes out in your account language; the emails below are in English for now.
+- VulnRadar talks to you in two places: the in-app bell (the notification centre, for things like team invites and announcements) and email. Which emails you get is entirely up to you, set in Profile > Notifications. The security-related categories are the ones worth leaving on. The sign-up verification email goes out in your account language; the emails below are in English for now.
+- Scan results by email are a separate set of categories. Where a scheduled scan sends its results is on Scheduled Scans , and sending them to a channel or an address of your choosing is on Alerts .
 - The posture digest is the one email that looks across your whole account instead of a single scan. Once a week it rolls up every site you have scanned into one message: new critical and high findings since last time, and whether your open-issue count is trending up or down. It is off by default and never turns itself on, flip the Posture Digest toggle under Notifications to start receiving it. Findings you have marked as false positives are left out, so the trend line reflects real work.
 - VulnRadar encrypts your data at rest and in transit and handles it under GDPR and other applicable data-protection law. The controls for seeing, restricting, and removing that data are in Profile > Privacy. For the full policy, see the Privacy Policy .
 - Export your data on the Privacy tab downloads a single JSON file with everything tied to your account: profile, sessions, trusted devices, API keys and their usage logs, scan history and findings, tags, webhooks, teams, billing history, notifications, and more. It is the fastest and most complete answer to "what do you actually hold about me".
-- Two independent defaults on the Privacy tab control how visible your scanning is. Both have per-scan and per-share overrides, so a default never traps you.
+- The file is named vulnradar-data-export-YYYY-MM-DD.json.
+- Who can see a scan, what the two defaults on the Privacy tab do, and which scans never follow them are all on Sharing & Public Pages . Read it before your first scan: new scans are public by default.
 - The danger zone at the bottom of the Privacy tab permanently deletes your account and everything attached: API keys, scan history, exports, and the rest. To confirm you type DELETE and re-enter your password (an account with no password, created through a provider, skips the password step). The purge runs as one transaction, and there is no recovery afterwards.
 - Every live Stripe subscription on the account is cancelled at once rather than at the end of its period, and if Stripe cannot confirm that, the account is kept and you are asked to try again in a minute; a super admin cannot delete their own account.
 - Payment records are the exception. A record of each payment outlives the account in anonymised form, kept for accounting: the amount, currency, dates, plan and the Stripe ids, with no name, no email and no link to the deleted account.
 - There is no grace period or undo once the purge runs. If you only want to step away, sign out everywhere and turn off email categories instead of deleting, then export your data first if you might want it later.
-
-### Code examples
-```text
-Profile > Privacy > Export your data > Download now
-  -> vulnradar-data-export-YYYY-MM-DD.json
-```
+- A team you own that has other members must be transferred or deleted first; a team only you are in is deleted with your account. Transferring is on Teams .
 
 ## Plans and Billing
 Route: /docs/billing
@@ -843,6 +711,7 @@ What each plan raises, how to change plan, how the three credit balances work, a
 - **Failed payments and lapses** (`#lapses`)
 - **Refunds** (`#refunds`)
 - **Self-hosted instances** (`#self-hosted`)
+- **See also** (`#see-also`)
 
 ### Callouts
 > **INFO: Nothing is deleted when you downgrade**
@@ -871,9 +740,9 @@ What each plan raises, how to change plan, how the three credit balances work, a
 
 | Credit | Pays for | Included allowance |
 |---|---|---|
-| AI tokens | AI finding verification, once the window allowance is gone. Chat and scan summaries do not spend credits. | Per fixed window, by plan |
-| Repo-review tokens | Whole-repository AI code review on a connected GitHub repo. Metered separately because one review is far larger than one chat message. | Per fixed window, by plan |
-| Live-browser minutes | Interactive browser sessions used for authenticated scanning. Billed in minutes of session time. | Per calendar month, by plan |
+|  | AI finding verification, once the window allowance is gone. Chat and scan summaries do not spend credits. | Per fixed window, by plan |
+|  | Whole-repository AI code review on a connected GitHub repo. Metered separately because one review is far larger than one chat message. | Per fixed window, by plan |
+|  | Interactive browser sessions used for authenticated scanning. Billed in minutes of session time. | Per calendar month, by plan |
 
 **Table: The two cancellation options and what each one does**
 
@@ -904,18 +773,18 @@ What each plan raises, how to change plan, how the three credit balances work, a
 
 | Credit | Tier | Price |
 |---|---|---|
-| AI tokens | 1,000,000 tokens | $10 |
-| AI tokens | 3,000,000 tokens | $25 |
-| AI tokens | 8,000,000 tokens | $50 |
-| AI tokens | 20,000,000 tokens | $100 |
-| Repo review | 1,000,000 tokens | $10 |
-| Repo review | 3,000,000 tokens | $25 |
-| Repo review | 8,000,000 tokens | $50 |
-| Repo review | 20,000,000 tokens | $100 |
-| Live browser | 30 minutes | $5 |
-| Live browser | 100 minutes | $15 |
-| Live browser | 220 minutes | $30 |
-| Live browser | 500 minutes | $60 |
+| AI credits | 1,000,000 tokens | $10 |
+| AI credits | 3,000,000 tokens | $25 |
+| AI credits | 8,000,000 tokens | $50 |
+| AI credits | 20,000,000 tokens | $100 |
+| GitHub review credits | 1,000,000 tokens | $10 |
+| GitHub review credits | 3,000,000 tokens | $25 |
+| GitHub review credits | 8,000,000 tokens | $50 |
+| GitHub review credits | 20,000,000 tokens | $100 |
+| Live-browser minutes | 30 minutes | $5 |
+| Live-browser minutes | 100 minutes | $15 |
+| Live-browser minutes | 220 minutes | $30 |
+| Live-browser minutes | 500 minutes | $60 |
 
 ### Notes
 - The detection engine is identical on every plan, down to the check IDs. Paying does not unlock checks or a better scanner; it raises volume limits and unlocks the collaboration and automation features in the table below. That is deliberate, and it is why the free tier is worth using on its own.
@@ -925,19 +794,19 @@ What each plan raises, how to change plan, how the three credit balances work, a
 - Every paid plan is sold on both intervals: purchasable products in total. Yearly is % cheaper than twelve monthly payments of the same plan. The limits are identical either way; the interval only changes when you are charged.
 - On a self-hosted instance every limit above is an admin setting, not a hard-coded constant. The values shown here are the shipped defaults; the running instance reads its own settings, so a self-hosted deployment can raise or lower any of them without touching the code. See the Administration page.
 - Pick a plan on /pricing and choose monthly or yearly. That takes you to a checkout page which collects payment through Stripe; card details are entered in Stripe's own hosted fields and never reach our servers. The new limits apply as soon as Stripe confirms the payment.
-- Moving between paid plans switches the subscription you already have, on the card already on file. A higher plan, or a different billing period, charges the prorated difference to that card straight away, and the new plan starts once that charge goes through; if it is declined, you stay on the plan you had. A lower plan on the same billing period charges nothing at the time: the unused part of the period comes off your next invoice. Invoices, receipts, and your saved payment method live in the Stripe billing portal, reachable from Profile -> Billing under "Manage billing".
+- Moving between paid plans switches the subscription you already have, on the card already on file. A higher plan, or a different billing period, charges the prorated difference to that card straight away, and the new plan starts once that charge goes through; if it is declined, you stay on the plan you had. A lower plan on the same billing period charges nothing at the time: the unused part of the period comes off your next invoice. Invoices, receipts, and your saved payment method live in the Stripe billing portal, reachable from Profile > Billing under "Manage billing".
 - The free tier is the trial. It is not time-limited, it needs no card, and it runs the same engine, so you can find out whether the scanner is useful before any money changes hands.
 - Three features meter usage because each one costs real money per call to a third party. Each has an allowance included with your plan, and each has a matching credit balance you can top up. Credits are spent only after the included allowance for that period is gone, they are a one-off purchase rather than a subscription, and they do not expire with the billing period.
-- All three are bought from Profile -> Billing, which shows the current balance beside each buy button. A purchase is credited once and only once: if the confirmation and the Stripe webhook both arrive, the second one is ignored rather than doubling your balance.
+- All three are bought from Profile > Billing, which shows the current balance beside each buy button. A purchase is credited once and only once: if the confirmation and the Stripe webhook both arrive, the second one is ignored rather than doubling your balance.
 - If a credit purchase is fully refunded or charged back, the credits it bought are removed from the balance, floored at zero so a spent balance cannot go negative. A partial refund is recorded but does not remove credits. A refund that arrives before the credits do stops them from being granted, and a dispute decided in your favour gives back exactly the credits it took.
-- Cancel from Profile -> Billing. There are two options and they behave differently, so pick deliberately.
+- Cancel from Profile > Billing. There are two options and they behave differently, so pick deliberately.
 - While a subscription is in the canceling state a Reactivate button appears in the same place. Reactivating clears the scheduled cancellation and keeps the existing subscription, so there is no new charge and no gap: you are simply billed as normal at the next renewal.
 - Your scans, findings, API keys, webhooks, schedules and team memberships all survive a cancellation. You return to free-tier limits, which means you cannot create more of the things the free tier caps, but nothing you already have is removed. To delete your data, use the account deletion and data-export controls described on the Account Security page.
 - A failed renewal does not immediately drop you to free. The account is marked past due and you get an email, but paid limits stay in place while Stripe retries the charge, because a card that expired on a Friday should not cost you your scheduled scans over the weekend.
-- The first failed renewal email says the card will be retried. If the retry fails too, the subscription is cancelled at once, the plan drops to free, and an email explains how to resubscribe from the pricing page. Staff accounts and gifted plans are never cancelled this way. If a retry succeeds instead, the account goes straight back to active and a receipt is recorded in your billing history. Update the card in the Stripe billing portal from Profile -> Billing to end the retry cycle early.
+- The first failed renewal email says the card will be retried. If the retry fails too, the subscription is cancelled at once, the plan drops to free, and an email explains how to resubscribe from the pricing page. Staff accounts and gifted plans are never cancelled this way. If a retry succeeds instead, the account goes straight back to active and a receipt is recorded in your billing history. Update the card in the Stripe billing portal from Profile > Billing to end the retry cycle early.
 - Purchases are final. The free tier exists so you can find out whether the tool works for you before paying, and cancelling immediately does not refund the remainder of the period. If something has gone wrong with a charge, open a support ticket rather than a chargeback: a dispute automatically claws back any credits the payment bought, which is worse for you than a conversation.
 - The refund position is stated on the pricing page and repeated in the cancellation dialog. Payment processing, card handling and what billing data is retained are covered in the privacy policy .
-- Billing is a feature of the hosted service, not a requirement of the software. It is enabled on this deployment. When billing is turned off, every account resolves to unlimited plan limits, the pricing and checkout pages say there is nothing to buy, and upgrade prompts disappear.
+- Billing is a feature of the hosted service, not a requirement of the software. It is enabled on this deployment. When billing is turned off, every account resolves to unlimited plan limits, the pricing and checkout pages say there is nothing to buy, and upgrade prompts disappear. To turn billing on for your own instance, with your own Stripe account, follow Stripe in the production guide .
 - The admin toggle takes effect for limit enforcement within the settings cache window, with no redeploy. The user-interface half (the pricing page, the nav link, upgrade prompts, the checkout guards) and the Stripe client itself read the value compiled into the build, so a deployment that should never show billing at all wants CONFIG_BILLING_ENABLED=false set before the build, not just the admin toggle flipped afterwards.
 
 ## Troubleshooting Scans
@@ -1019,6 +888,16 @@ A scan that failed, timed out, was refused, or came back with nothing. What each
 | Cancelled by you after it started | Charged |
 | Completed | Charged |
 
+**Table: Symptoms of a self-hosted install and the page that fixes each**
+
+| Symptom | Where the fix is |
+|---|---|
+| Too many redirects | Going to production, Troubleshooting |
+| Everyone is rate limited together | Going to production, Troubleshooting |
+| Cannot log in: Please verify your email | Going to production, Troubleshooting |
+| The container restarts, or the schema does not match | Self-Hosting, Troubleshooting |
+| password authentication failed for user "vulnradar" | Contributing, When it will not start |
+
 **Table: Every scan failure message and its usual cause**
 
 | What you see | What it usually is |
@@ -1073,54 +952,54 @@ A scan that failed, timed out, was refused, or came back with nothing. What each
 - A crawl charges per page as it goes rather than up front, so a crawl that stops early only costs the pages it actually scanned. If your remaining quota is smaller than the page count you asked for, the crawl scans what it can and reports the rest as skipped instead of failing.
 - The scanning screen shows the sanitized failure reason with a copy button under "Scanner output". Include that string, the URL, and roughly when you ran it in a support ticket and an operator can match it against the server-side error log, which carries the detail the public message deliberately omits.
 - Running your own instance? The same failures are visible under Admin -> Operations -> Error Logs with the underlying exception, and Scanner Queue shows anything stuck in progress. Both are covered on the Administration page.
+- These are failures of the install, not of a scan. Each one is answered, with the command to run, on the page that sets the thing up.
 
 ## GitHub Scanning
 Route: /docs/github
 
-Point VulnRadar at a repo you have connected instead of a live URL. It reads the repo's file tree over the GitHub API, runs the same pattern-based secret detectors the URL scanner uses, then sends the source through an AI code review for the flaws a regex never catches. You can push the findings straight back to the repo as a GitHub issue.
+**Scanning a GitHub repo**
+Point VulnRadar at a repo you have connected instead of a live URL. It reads the repo's files over the GitHub API, runs the same pattern-based secret detectors the URL scanner uses, then sends the source through an AI code review for the flaws a regex never catches. You can push the findings straight back to the repo as a GitHub issue.
 
 ### Sections
-- **Overview** (`#overview`)
+- **Scan a repo** (`#running`)
+- **What it scans** (`#overview`)
 - **How a scan runs** (`#how-it-works`)
 - **Connecting GitHub** (`#connect`)
-- **Running a scan** (`#running`)
 - **Credits and token budgets** (`#budgets`)
 - **Filing findings as an issue** (`#filing-issues`)
 - **Privacy and limits** (`#privacy`)
 - **API endpoints** (`#endpoints`)
+- **Next** (`#next`)
 
 ### Callouts
-> **INFO: Session only, no API key**
-> Everything here requires a logged-in session. There is no Bearer-key path for GitHub scanning yet, unlike the URL scan API. Requests without a session return 401.
-
 > **INFO: .env files are not auto-cleared**
 > A committed .env or .env.example is not skipped by filename. Instead, obvious placeholder values on KEY=VALUE lines ( your_key_here, changeme, postgres://user:password@localhost/db, and similar) are redacted before the detectors see them. A real-looking value on the same line still fires. Detection follows the shape of the value, not the filename.
 
 > **WARNING: No AI endpoint, no AI findings**
-> If no AI provider is resolved (the server has none configured and you have not connected your own key), the AI pass is skipped cleanly: the secret findings still return and the response reports aiReviewSkipped: true. AI calls resolve your own configured endpoint first and fall back to VulnRadar 's server endpoint.
+> If no AI provider is resolved (the server has none configured and you have not connected your own key), the AI pass is skipped cleanly: the secret findings still return and the result says the AI review was skipped. AI calls resolve your own configured endpoint first and fall back to VulnRadar 's server endpoint.
 
-> **SUCCESS: Bring your own AI key**
-> Connect your own AI provider key in Profile > AI settings and the per-window cap is bypassed entirely, because those calls cost VulnRadar nothing. The per-run token ceiling below still applies.
+> **INFO: Bring your own AI key**
+> Connect your own AI provider key in Profile > AI and the per-window cap is bypassed entirely, because those calls cost VulnRadar nothing. The per-run ceiling below still applies.
 
 ### Tables
-**Table: GitHub repo scan file caps from lib/config/config-values.ts**
+**Table: GitHub repo scan file caps**
 
-| Cap | Constant | Default |
-|---|---|---|
-| Files per scan | CONFIG_GITHUB_REVIEW_MAX_FILES | 300 |
-| Total content bytes | CONFIG_GITHUB_REVIEW_MAX_TOTAL_BYTES | 5,000,000 |
-| Per-file bytes | CONFIG_GITHUB_REVIEW_MAX_FILE_BYTES | 300,000 |
+| Cap | Default |
+|---|---|
+| Files per scan | 300 |
+| Total content bytes | 5,000,000 |
+| Per-file bytes | 300,000 |
 
-**Table: githubReviewTokensPerWindow per plan, from lib/config/config-values.ts**
+**Table: Repo-review tokens per window, by plan**
 
 | Plan | Tokens per 5h window | Notes |
 |---|---|---|
-| Free | 0 | No standing budget, but a hidden free trial: one review every 24 hours so you can see the feature. |
+| Free | 0 | No standing budget, but one trial review every 24 hours so you can see the feature. |
 | Core Supporter | 200,000 | Enough for a few small-to-medium repos per window. |
 | Pro Supporter | 1,000,000 | Staff callers resolve to this cap. |
 | Elite Supporter | 5,000,000 | Never unlimited: AI runs on subsidized provider capacity. |
 
-**Table: One-time GitHub review credit tiers from lib/billing/github-credit-catalog.ts**
+**Table: One-time GitHub review credit tiers**
 
 | Price | Tokens | Tokens per dollar |
 |---|---|---|
@@ -1130,53 +1009,61 @@ Point VulnRadar at a repo you have connected instead of a live URL. It reads the
 | $100 | 20,000,000 | 200,000 |
 
 ### Notes
+- Open Repos. If repo access has not been granted yet, Go to Social settings takes you to Grant repo access (also at Profile > Social > GitHub ), and GitHub asks you to approve the repo scope. Why that scope is needed is under Connecting GitHub .
+- Back on Repos, use Select repositories to pick the ones you want to keep visible.
+- Press Scan on a repo to scan its default branch. To scan a branch, tag or commit SHA, open the repo and type it in the Ref field beside Rescan. The result opens when the scan finishes and says which ref it read. The AI review spends repo-review tokens , and the pattern scan costs nothing.
+- Open the repo later for its timeline of scans. Each finding names the file it came from. Findings from the AI pass are labelled AI code review and carry the confidence the model gave them; to have a second opinion on one, use Verify with AI .
+- Press File as GitHub issue above the findings, check the repo, and press Create issue. What the issue holds is under Filing findings as an issue .
 - The GitHub scanner is a separate scanning mode from the live-URL scanner. Instead of fetching a website and inspecting its HTTP responses, it authenticates as your connected GitHub account, lists a repo's files, fetches the text ones, and reviews the source itself. Two passes run over that source: a deterministic secret scan that reuses the URL scanner's credential detectors verbatim, and an AI pass that reads whole files looking for injection, weak crypto, auth logic mistakes, and secrets the patterns missed.
-- Everything here requires a logged-in session. There is no Bearer-key path for GitHub scanning yet, unlike the URL scan API. Requests without a session return 401.
-- The whole flow lives on /repos: connect an account, curate a working set of repos, scan one, read the findings, and file an issue. The sections below map each step to the endpoint behind it.
-- POST runs the pipeline in order and stops at the first gate that fails. An empty repo, or one with no scannable files, is rejected before any AI token is spent. An oversized repo is not rejected: every file that fits the file caps below is pattern-scanned, the AI review covers as much as the per-run ceiling and your allowance admit, and the result says how much. The free plan is the one exception, when no file fits a single AI batch (see the planning step below).
-- Filtering happens on tree metadata alone, before any content is fetched, so it is cheap enough to run as a gate. Directory segments like node_modules, vendor, dist, build, .next, target, and venv are skipped, as are binary-looking extensions (images, fonts, archives, compiled artifacts) and, deliberately, .lock and .map files and the lockfiles package-lock.json, pnpm-lock.yaml and npm-shrinkwrap.json. A monorepo's packages/ directory is reviewed; a NuGet package restored into it, found by its .nupkg, is skipped like vendored code.
+- A scan runs in order and stops at the first gate that fails. An empty repo, or one with no scannable files, is rejected before any AI token is spent. An oversized repo is not rejected: every file that fits the file caps below is pattern-scanned, the AI review covers as much as the per-run ceiling and your allowance admit, and the result says how much.
+- Filtering happens on the file list alone, before any content is fetched. Directories like node_modules, vendor, dist, build, .next, target, and venv are skipped, as are binary-looking extensions (images, fonts, archives, compiled artifacts) and, deliberately, .lock and .map files and the lockfiles package-lock.json, pnpm-lock.yaml and npm-shrinkwrap.json. A monorepo's packages/ directory is reviewed; a NuGet package restored into it, found by its .nupkg, is skipped like vendored code.
 - Anything not recognized as binary is fetched and only then size-checked, so an unusual-but-valid text extension is not silently dropped.
-- Three caps bound cost and abuse. They are runtime settings an admin can retune, shipped at:
-- When a cap cuts the list short, the scan still runs on what fit and filesSkippedByCaps counts the files left out. filesSkippedByRules counts the ones the directory, lockfile and extension rules dropped, and treeTruncated is true when GitHub listed only part of the repo, so files past that point were never seen.
-- The secret pass runs every detector from the URL scanner's secrets-extended check set against each file's raw text. Those detectors already ignore the URL and headers and only read the body, so they run unmodified against source. Findings come back with confidence 70, detection method Source file pattern matching, and a location.file instead of a URL.
+- Three caps bound cost and abuse. An admin can retune them in settings; they ship at:
+- When a cap cuts the list short, the scan still runs on what fit and the result counts the files left out. It counts separately the ones the directory, lockfile and extension rules dropped, and it says so when GitHub listed only part of the repo, so files past that point were never seen.
+- The secret pass runs every detector from the URL scanner's secrets-extended check set against each file's raw text. Those detectors already ignore the URL and headers and only read the body, so they run unmodified against source. Findings come back with confidence 70, detection method Source file pattern matching, and a file name instead of a URL.
 - A committed .env or .env.example is not skipped by filename. Instead, obvious placeholder values on KEY=VALUE lines ( your_key_here, changeme, postgres://user:password@localhost/db, and similar) are redacted before the detectors see them. A real-looking value on the same line still fires. Detection follows the shape of the value, not the filename.
 - Line numbers are not populated on secret findings: the shared detectors return an evidence string, not a match position.
-- The AI pass batches file contents (grouped by a character budget) and prompts a model to find new issues the pattern scan would miss: hardcoded secrets, injection (SQL, command, path traversal, XSS, SSRF), insecure cryptography, authentication/authorization logic flaws, and unsafe deserialization. The prompt tells the model this can be any kind of project, so it does not report missing HTTP headers or cookie flags that only make sense for a live web server.
-- Whether the repo is public or private is threaded into the prompt: a hardcoded secret in a public repo is treated as already compromised and needing rotation now, while the same secret in a private repo is a real risk that is not yet publicly disclosed. Findings come back with category code, detection method AI code review, and the confidence the model reported for that specific finding, clamped to 0-100. Anything under 60 is dropped rather than shown, so what you see is 60 to 100 and it is real per-finding data worth sorting on. 60 is also what a finding scores when the model omits the field.
+- The AI pass batches file contents and prompts a model to find new issues the pattern scan would miss: hardcoded secrets, injection (SQL, command, path traversal, XSS, SSRF), insecure cryptography, authentication/authorization logic flaws, and unsafe deserialization. The prompt tells the model this can be any kind of project, so it does not report missing HTTP headers or cookie flags that only make sense for a live web server.
+- Whether the repo is public or private is part of the prompt: a hardcoded secret in a public repo is treated as already compromised and needing rotation now, while the same secret in a private repo is a real risk that is not yet publicly disclosed. Findings come back with category code, detection method AI code review, and the confidence the model reported for that specific finding, from 0 to 100. Anything under 60 is dropped rather than shown, so what you see is 60 to 100 and worth sorting on. 60 is also what a finding scores when the model omits the field.
 - Only findings naming a file the scan actually sent are kept.
-- If no AI provider is resolved (the server has none configured and you have not connected your own key), the AI pass is skipped cleanly: the secret findings still return and the response reports aiReviewSkipped: true. AI calls resolve your own configured endpoint first and fall back to VulnRadar 's server endpoint.
-- In the app this is Grant repo access under Profile > Social. GET starts an OAuth flow for an already-logged-in user. There is no sign-in variant: this always connects an account to an existing session. GitHub OAuth Apps allow only one registered callback URL, so this reuses the same callback the identity sign-in flow uses and disambiguates with a signed state bound to your user id.
+- It is the model's own judgement, so two runs over the same commit can differ. Check a finding against the code, or run Verify with AI on it for a second look. How AI features are gated and switched off is on AI Features .
+- If no AI provider is resolved (the server has none configured and you have not connected your own key), the AI pass is skipped cleanly: the secret findings still return and the result says the AI review was skipped. AI calls resolve your own configured endpoint first and fall back to VulnRadar 's server endpoint.
+- In the app this is Grant repo access on Profile > Social > GitHub. It starts an OAuth flow for an already-logged-in user. There is no sign-in variant: this always connects an account to an existing session.
 - The connect flow requests the repo scope (read and write to public and private repositories). Classic GitHub OAuth Apps have no scope that grants read-only access to private repository contents, and public_repo would silently exclude private repos from listing and scanning entirely. The scan itself only ever reads. The one write the token is used for is filing an issue, and only when you explicitly ask for it.
-- The access token is encrypted at rest with the same AES-256-GCM helper used for API keys and Discord tokens, stored in github_connections, and never returned by any endpoint. The status endpoint returns only your GitHub username, the granted scopes, timestamps, and your curated repo selection. Reconnecting rotates the token and re-records whatever scope GitHub actually granted. The server needs a GITHUB_CLIENT_ID configured, or connect returns 500.
-- The AI review pass costs real tokens, so it is metered per plan. The budget is measured in AI tokens, not a run count, because one large repo can burn as many tokens as hundreds of small ones. Usage resets on the same fixed 5-hour window as the rest of VulnRadar's AI features, and is tracked separately from AI chat and finding verification.
-- Connect your own AI provider key in Profile > AI settings and the per-window cap is bypassed entirely, because those calls cost VulnRadar nothing. The per-run token ceiling below still applies.
-- Independent of plan and of whose AI key is used, CONFIG_GITHUB_REVIEW_MAX_TOKENS_PER_RUN (default 300,000 tokens) bounds the input one run sends. The count is conservative on purpose: one token per byte of the prompt sent, line numbers and file headers included, so the default admits about 300 KB of code per run, though a provider usually bills that much code as far fewer tokens. The AI review stops at the batch that would cross it and the response says so with aiReviewStoppedAtRunCap and aiReviewCoverage.
-- A file over the ceiling on its own is skipped and listed in aiReviewCoverage.filesSkippedOverRunCap while the review carries on with the rest. The pattern-based secret scan still checks every file, and the coverage is saved with the scan, so reopening it from the repo's history shows the same notice.
-- To AI-review more of a large repo in one run, an admin raises GITHUB_REVIEW_MAX_TOKENS_PER_RUN in the admin panel's settings (the AI group), up to 2,000,000. It is a runtime setting, so the next scan uses it without a redeploy.
-- When billing is on, a one-time top-up at /github-credits adds to a purchased balance that never expires and is spent only after the window allowance runs out. Credits and the plan window are separate balances with separate ledgers. Tiers:
+- The access token is encrypted at rest with the same AES-256-GCM scheme used for API keys and Discord tokens, and never shown again by the app. Reconnecting rotates the token and records whatever scope GitHub actually granted. On a self-hosted instance the operator has to configure the GitHub OAuth app first, or connecting fails; that setup is under Google & GitHub sign-in .
+- The AI review pass costs real tokens, so it is metered per plan. The budget is measured in AI tokens, not a run count, because one large repo can burn as many tokens as hundreds of small ones. Usage resets on a fixed 5-hour window, like the rest of VulnRadar's AI features, and is tracked separately from AI chat and finding verification. The plans side by side are on Plans and Billing .
+- Connect your own AI provider key in Profile > AI and the per-window cap is bypassed entirely, because those calls cost VulnRadar nothing. The per-run ceiling below still applies.
+- Independent of plan and of whose AI key is used, a ceiling of 300,000 tokens (the default) bounds the input one run sends. The count is conservative on purpose: one token per byte of the prompt sent, line numbers and file headers included, so the default admits about KB of code per run, though a provider usually bills that much code as far fewer tokens. The AI review stops at the batch that would cross it and the result says how far it got. A file over the ceiling on its own is skipped and listed while the review carries on with the rest.
+- The pattern-based secret scan still checks every file, and the coverage is saved with the scan, so reopening it from the repo's history shows the same notice.
+- To AI-review more of a large repo in one run, an admin raises the GitHub review per-run token ceiling in Admin > Settings (the AI group). It is a runtime setting, so the next scan uses it without a redeploy.
+- When billing is on, a one-time top-up at /github-credits adds to a purchased balance that never expires and is spent only after the window allowance runs out. Credits and the plan window are separate balances. How credits work across all three kinds is on Plans and Billing . Tiers:
 - In the app, open a saved URL scan, choose File as GitHub issue from its actions menu, enter the repo and press Create issue. The menu item appears once GitHub is connected. A repo scan has the same File as GitHub issue button above its findings on the repo's page, with the scanned repo filled in.
-- POST pushes a scan's findings into a repo as a GitHub issue, using your connected token. It is owner-initiated only: you must own the scan (a teammate who can view it cannot file it), and you must have a GitHub connection. The scan referenced by scanId can be any scan you own, a URL scan as much as a repo scan, so this doubles as a way to open a tracked issue from any VulnRadar result.
-- On success the response is the created issue's URL and number. If the token lacks write access or the repo has issues disabled, the call returns 502 with a message pointing at those two causes. If GitHub does not answer in time it returns 504: the issue may have been created, so check the repo before filing again.
+- Filing is owner-initiated only: you must own the scan (a teammate who can view it cannot file it), and you must have a GitHub connection. The scan can be any scan you own, a URL scan as much as a repo scan, so this doubles as a way to open a tracked issue from any VulnRadar result. If you track fixes in VulnRadar instead, see Triage & Remediation .
+- On success you get the created issue's link. If the token lacks write access or the repo has issues disabled, the app says so and points at those two causes. If GitHub does not answer in time, the issue may still have been created, so check the repo before filing again.
 
 ## AI Features
 Route: /docs/ai
 
-VulnRadar's AI is optional and layered on top of a scanner whose URL scans are deterministic. Five things use it: the Vera chat assistant, per-finding verification, whole-scan summaries, auto-tags, and GitHub repo review. Every one resolves the same provider (your own key first, VulnRadar's managed AI otherwise) and every one degrades to a clean no-op when no AI endpoint is configured.
+VulnRadar's AI is optional and layered on top of a scanner whose URL scans are deterministic. Five things use it: per-finding verification, whole-scan summaries, auto-tags, GitHub repo review, and the Vera chat assistant. Every one resolves the same provider (your own key first, VulnRadar's managed AI otherwise) and every one degrades to a clean no-op when no AI endpoint is configured.
 
 ### Sections
 - **Overview** (`#overview`)
-- **The Vera assistant** (`#vera`)
-- **AI endpoints** (`#endpoints`)
-- **Finding verification** (`#verify`)
-- **Scan summaries** (`#summary`)
+- **Verify with AI** (`#verify`)
+- **AI summary** (`#summary`)
 - **Auto-tags** (`#autotag`)
 - **GitHub repo review** (`#github-review`)
+- **Vera chat** (`#vera`)
 - **Bring your own key** (`#byok`)
-- **Token budgets** (`#budgets`)
-- **AI credits** (`#credits`)
+- **Token budgets and credits** (`#budgets`)
 - **Privacy** (`#privacy`)
+- **AI endpoints** (`#endpoints`)
+- **How Vera works** (`#how-vera-works`)
+- **Next** (`#next`)
 
 ### Callouts
+> **INFO: The off switch**
+> Any user can turn AI off entirely in Profile > AI. That hides the chat widget and refuses verify and summary calls for your account. The same tab is where you bring your own key. The server-side setup (provider, model, key) lives in the Configuration reference ; this page is about what the features do and how they are gated.
+
 > **INFO: Fixed 5-hour window**
 > The budget resets on a fixed window anchored to the Unix epoch, not a rolling one. The default length is 5 hours and is admin-configurable via AI_USAGE_WINDOW_HOURS (see Configuration ). Usage is counted from the provider's real token report when it gives one, and from a character-length estimate otherwise.
 
@@ -1192,7 +1079,7 @@ VulnRadar's AI is optional and layered on top of a scanner whose URL scans are d
 | possible_fp | The evidence suggests this may be a false positive worth a human look. |
 | uncertain | The model could not decide either way from the probe. The original finding stands. |
 
-**Table: AI tokens per window by plan, from lib/config/config-values.ts**
+**Table: AI tokens per window by plan**
 
 | Plan | AI tokens per window |
 |---|---|
@@ -1211,7 +1098,7 @@ VulnRadar's AI is optional and layered on top of a scanner whose URL scans are d
 | Auto-tags | Only finding titles, categories, and severities. Never full evidence. |
 | GitHub repo review | Batches of the repository's source files, and whether the repo is public or private. |
 
-**Table: AI providers available for bring-your-own-key, from lib/ai/model-catalog.ts**
+**Table: AI providers available for bring-your-own-key**
 
 | Provider | Models | Example models |
 |---|---|---|
@@ -1227,7 +1114,7 @@ VulnRadar's AI is optional and layered on top of a scanner whose URL scans are d
 | MiniMax (Anthropic API) | 1 | MiniMax M3 (thinking) |
 | xAI (Grok) | 3 | Grok 4.6, Grok 4.5, Grok 4.1 Fast |
 
-**Table: AI credit tiers, from lib/billing/ai-credit-catalog.ts**
+**Table: AI credit tiers**
 
 | Price | Tokens | Tokens per dollar |
 |---|---|---|
@@ -1238,49 +1125,35 @@ VulnRadar's AI is optional and layered on top of a scanner whose URL scans are d
 
 ### Notes
 - Detection on a URL scan is deterministic: the same URL yields the same findings and the same stable IDs, with no model in the loop. AI sits on top of that as a set of opt-in conveniences, never as the thing that decides whether a finding exists. GitHub repo review is the one exception, because there the model reads the source and makes that call itself.
-- Five features call a language model: Vera (the support chat widget), finding verification , scan summaries , auto-tags , and GitHub repo review . They all resolve a provider the same way: a user's own key if one is configured, otherwise the deployment's managed AI. On a self-hosted instance with no AI_BASE_URL set, each feature simply does nothing rather than erroring.
-- AI is also per-user switchable. Any user can turn it off entirely in Profile > AI settings, which hides the chat widget and refuses verify and summary calls. Server-side setup (provider, model, key) lives in the Configuration reference ; this page is about what the features do and how they are gated.
-- Vera is the floating chat widget in the bottom-right corner (hidden on the docs, admin, and live-browser pages). It answers questions about VulnRadar and about securing a website: scan findings and how to fix them, API usage, self-hosting, headers, TLS, cookies and the like. It declines anything else. It answers in your account language. Sending a message requires being signed in; the widget shows a sign-in gate otherwise.
-- Vera's system prompt is built from the live codebase, not a hand-maintained copy. The scanner-category table and check counts come straight from the check registry, alongside the severity levels, the per-scan verdict signals (0-10 danger score, safe / caution / unsafe rating, engine confidence), the API reference, and a short list of real check ids. A few small account facts are also baked in: your display name, plan, role, daily scan limit, and the month you joined.
-- Vera has tools that read VulnRadar's own data, and calls them when a question needs them: a search over the docs, the feature inventory, the check index, the changelog and the legal pages; one check's fix steps by id; release notes for a version; and, for the signed-in reader only, their own scans, findings, plan and today's quota. The widget shows what it is looking up while it does. Its reasoning is never shown and never stored: the server removes it before the reply leaves.
-- Some self-hosted models cannot call tools. When the endpoint refuses a request that carries them, Vera answers without tools for the next 30 minutes, and the server attaches the best matching knowledge excerpts to each question instead.
-- A slash command is a shortcut to one of those lookups. It is sent as typed, run on the server for that one message, and not carried into the rest of the conversation. Type / in the composer for autocomplete.
-- Account facts are passed as a structured data block, not interpolated into instruction text, so a display name that looks like an instruction is treated as data. Anything you paste in, including scan output and scanned page content, is likewise treated as untrusted data rather than instructions, because an attacker can embed text in a page that later gets scanned.
-- POST takes a scan you own and re-checks its findings with the model. For each finding it makes a fresh HTTP probe of the target (status code, final URL, response headers, and a bounded body snippet) and asks the model whether the finding is real given that live evidence. Each finding comes back with one of three verdicts, plus a confidence score and a short reason, and the enriched findings are written back onto the scan.
-- POST is the whole-scan counterpart to verification: one call that reads the stored scan result and returns a short, plain-language write-up. It is owner-only and takes the same dual auth (session, or a key with scan:write).
+- Five features call a language model: finding verification , scan summaries , auto-tags , GitHub repo review , and Vera (the support chat widget). They all resolve a provider the same way: a user's own key if one is configured, otherwise the deployment's managed AI. On a self-hosted instance with no AI provider set, each feature simply does nothing rather than erroring.
+- Any user can turn AI off entirely in Profile > AI. That hides the chat widget and refuses verify and summary calls for your account. The same tab is where you bring your own key. The server-side setup (provider, model, key) lives in the Configuration reference ; this page is about what the features do and how they are gated.
+- Open a scan you own from History, or stay on the result right after a scan finishes.
+- Open the Scan actions menu and choose Verify with AI. The entry is not offered once every finding has a verdict, or when AI is off or not configured.
+- For each finding the model gets a fresh probe of the target (status code, final URL, response headers, and a bounded body snippet) and decides whether the finding is real given that live evidence. Each finding comes back with one of three verdicts, plus a confidence score and a short reason, and they are saved on the scan.
+- Open Scan actions and choose Generate AI summary for a short, plain-language write-up of the whole scan. The menu entry reads Regenerate AI summary once one exists. It is owner-only, and a key with scan:write can request one too (see its card in the API reference ).
 - Auto-tagging runs automatically at the end of a scan, fire-and-forget, and only in one narrow case: when the deterministic rules produced exactly ["Needs Hardening"], meaning the scan has real findings but none matched any of the roughly 50 hardcoded tag rules. The model is asked to name the concept those leftover findings share.
 - Scanning a connected repo has two passes, and only one of them is deterministic. The secret scan is pattern matching. The AI code review is not: the model reads the repo's source in batches and decides which findings to report, so two runs over the same commit can differ.
-- What it looks for and how a run works is on GitHub Scanning .
-- Profile > AI settings offers three modes: use VulnRadar 's managed AI (the default), bring your own provider key, or turn AI off entirely.
-- Straight from the AI model catalog. Each provider ships a small set of vetted models; see the Configuration reference for the per-model context and output limits.
+- How to run one, what it looks for and how a run works is on Scanning a GitHub repo .
+- Vera is the floating chat widget in the bottom-right corner (hidden on the docs, admin, and live-browser pages). It answers questions about VulnRadar and about securing a website: scan findings and how to fix them, API usage, self-hosting, headers, TLS, cookies and the like. It declines anything else. It answers in your account language. Sending a message requires being signed in; the widget shows a sign-in gate otherwise.
+- A slash command is a shortcut to one of those lookups. It is sent as typed, run on the server for that one message, and not carried into the rest of the conversation. Type / in the composer for autocomplete.
+- Profile > AI offers three modes: use VulnRadar 's managed AI (the default), bring your own provider key, or turn AI off entirely.
+- Each provider ships a small set of vetted models; see the Configuration reference for the per-model context and output limits.
 - When you use VulnRadar's managed AI, the metered features draw from a per-plan token budget that refills on a fixed window. Finding verification (and GitHub repo review) are gated on it: over the cap, the call is refused. Chat, scan summaries, and auto-tags are free in the sense that matters most, which is that they are never refused. They are not invisible, though: every one of them records its tokens into the same per-window counter, so a long chat session does reduce what is left for verification later in that window. Bringing your own key removes the cap entirely.
 - The budget resets on a fixed window anchored to the Unix epoch, not a rolling one. The default length is 5 hours and is admin-configurable via AI_USAGE_WINDOW_HOURS (see Configuration ). Usage is counted from the provider's real token report when it gives one, and from a character-length estimate otherwise.
-- AI credits are a one-time top-up bought at /ai-credits (a single Stripe payment, not a subscription). They are a fallback, not a substitute: a call the plan's free per-window allowance already covers never touches credits, and only the portion of a call that lands above the ceiling is charged against the balance. The balance carries over between windows; it only goes up on a purchase and down on spend. Finding verification is the only feature that spends it: the balance is bought for verification, so chat, scan summaries and auto-tags record their window usage and stop there.
-- The rate climbs with the tier, so a bigger top-up is worth more per dollar. Crediting is idempotent across the two paths that can confirm a payment, and a refunded or disputed charge claws the remaining balance back (floored at zero).
+- are a one-time top-up bought at /ai-credits (a single Stripe payment, not a subscription). They are a fallback, not a substitute: a call the plan's free per-window allowance already covers never touches credits, and only the portion of a call that lands above the ceiling is charged against the balance. The balance carries over between windows; it only goes up on a purchase and down on spend. Finding verification is the only feature that spends it: the balance is bought for verification, so chat, scan summaries and auto-tags record their window usage and stop there.
+- All three credit balances are compared on Plans and Billing .
+- The rate climbs with the tier, so a bigger top-up is worth more per dollar. A payment is credited once even if both ways of confirming it arrive, and a refunded or disputed charge claws the remaining balance back (floored at zero).
 - What the model sees is scoped tightly to the feature, and no more than the feature needs.
 - Model output is a convenience, not the source of truth. On a URL scan the findings, IDs, and severities come from the deterministic scanner; verify anything critical against the finding itself rather than the summary or the verdict. A finding tagged AI code review is the model's own judgement, so check it against the code.
-
-### Code examples
-```bash
-curl -sS -X POST "https://vulnradar.dev<value>" \
-  -H "Authorization: Bearer vr_live_YOUR_API_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{"scanHistoryId": "SCAN_PUBLIC_ID"}'
-```
-
-```bash
-curl -sS -X POST "https://vulnradar.dev<value>" \
-  -H "Authorization: Bearer vr_live_YOUR_API_KEY"
-
-# Force a regenerate instead of the cached summary
-curl -sS -X POST "https://vulnradar.dev<value>?regenerate=true" \
-  -H "Authorization: Bearer vr_live_YOUR_API_KEY"
-```
+- Verification and summaries are the two AI calls an API key can make, and the reference keeps them: AI-Verify a Scan's Findings and Generate an AI Scan Summary .
+- Vera's system prompt is built from the live codebase, not a hand-maintained copy. The scanner-category table and check counts come straight from the check registry, alongside the severity levels, the per-scan verdict signals (0-10 danger score, safe / caution / unsafe rating, engine confidence), the API reference, and a short list of real check ids. A few small account facts are also baked in: your display name, plan, role, daily scan limit, and the month you joined.
+- The tools it calls as it answers are the same lookups the slash commands run. Its reasoning is never shown and never stored: the server removes it before the reply leaves. Some self-hosted models cannot call tools. When the endpoint refuses a request that carries them, Vera answers without tools for the next 30 minutes, and the server attaches the best matching knowledge excerpts to each question instead.
+- Account facts are passed as a structured data block, not interpolated into instruction text, so a display name that looks like an instruction is treated as data. Anything you paste in, including scan output and scanned page content, is likewise treated as untrusted data rather than instructions, because an attacker can embed text in a page that later gets scanned.
 
 ## Self-Hosting
 Route: /docs/self-hosting
 
-VulnRadar is GPL-3.0 and can be self-hosted with Docker. This guide walks through a production deployment end to end.
+Run VulnRadar on your own server with Docker, from the prebuilt image or your own build, to a first admin and a first scan. TLS, email, backups and upgrades are on the next two pages.
 
 ### Sections
 - **Overview** (`#overview`)
@@ -1289,23 +1162,14 @@ VulnRadar is GPL-3.0 and can be self-hosted with Docker. This guide walks throug
 - **Prerequisites** (`#prerequisites`)
 - **Clone and Configure** (`#clone`)
 - **Create .env** (`#env`)
-- **AI Features (Optional)** (`#ai`)
 - **docker-compose** (`#docker`)
 - **Start the Stack** (`#start`)
 - **First Admin User** (`#admin`)
-- **TLS (Reverse Proxy)** (`#tls`)
-- **Configure Stripe Webhook (If Billing)** (`#stripe`)
-- **Backups** (`#backups`)
-- **Upgrading** (`#updates`)
 - **Network egress** (`#network-egress`)
-- **Renaming a fork** (`#renaming`)
 - **Troubleshooting** (`#troubleshooting`)
-- **Security Checklist** (`#security`)
+- **Next** (`#next`)
 
 ### Callouts
-> **INFO: Time estimate**
-> About 30 minutes if you already have Docker + a domain pointed at your server.
-
 > **INFO: Note**
 > A managed PostgreSQL (Neon, Supabase, RDS) is recommended over running your own DB. See Using a managed PostgreSQL for the compose setup.
 
@@ -1313,13 +1177,10 @@ VulnRadar is GPL-3.0 and can be self-hosted with Docker. This guide walks throug
 > Put the app behind a reverse proxy (see TLS ). Cookie flags (secure), CSP headers and the redirect of plain HTTP all assume HTTPS.
 
 > **WARNING: SMTP on/off changes sign-up**
-> With SMTP_HOST, SMTP_USER and SMTP_PASS set, the app believes it can send mail and every new account has to confirm its address before it can sign in. Nothing tests those values, so placeholders count: the mail never arrives and login refuses the account with "Please verify your email before logging in." That includes the first account, which is your admin. With them unset, new accounts are verified as they are created. Already locked out? See Troubleshooting .
+> With SMTP_HOST, SMTP_USER and SMTP_PASS set, the app believes it can send mail and every new account has to confirm its address before it can sign in. Nothing tests those values, so placeholders count: the mail never arrives and login refuses the account with "Please verify your email before logging in." That includes the first account, which is your admin. With them unset, new accounts are verified as they are created. Already locked out? See Going to production, Troubleshooting .
 
 > **WARNING: No TLS yet?**
 > Uncomment ALLOW_INSECURE_HTTP=1 to reach the app over plain HTTP. Without it every request redirects to an https port nothing is listening on. Traffic and the session cookie are then unencrypted, so use it only on a trusted network, and take it out once a proxy terminates TLS. Compose publishes the port on 127.0.0.1 only, so reaching it from another machine also needs HOST_BIND=0.0.0.0.
-
-> **WARNING: Bring a real context window**
-> These features load actual scan output into the prompt, not a short chat message. As a floor, use a model with around 300,000 tokens of context. A small local model, e.g. Ollama's default llama3.2, does not have that headroom and will degrade or break outright once enough context is loaded.
 
 > **INFO: Note**
 > Lock the file down (chmod 600 .env, outside any web root); the app reads plain environment variables only.
@@ -1333,66 +1194,20 @@ VulnRadar is GPL-3.0 and can be self-hosted with Docker. This guide walks throug
 > **WARNING: A restart re-promotes the lowest-id verified account**
 > On every boot, if no account at all holds super_admin, the app promotes the account with the lowest id that is verified and not disabled, and records it in the audit log. That is normally the first one ever registered. If no account qualifies, nobody is promoted. It is the way back for a first account you demoted by mistake, and it is also why you cannot retire the last super admin by editing the role: the next restart hands the role to whoever qualifies with the lowest id then. While any account holds super_admin the check does nothing.
 
-> **INFO: Note**
-> Skip this section if CONFIG_BILLING_ENABLED = false.
-
-> **WARNING: Note**
-> Using curl against this endpoint without an admin session cookie will get 403. Log in as admin in a browser, copy the session cookie, and pass it as -b "cookie.txt" in curl.
-
-> **INFO: When the event list gets backfilled onto a live endpoint**
-> That route is the only code that compares the endpoint's events with the list above and adds what is missing, and it only gets that far while STRIPE_WEBHOOK_SECRET is still unset. Once the secret is in .env it answers configured: true without calling Stripe, and nothing runs it at boot, so a restart never re-checks anything. When a release adds an event to the list, add it to the existing endpoint in the Stripe dashboard yourself.
-
-> **INFO: postgresql-client is preferred, not required**
-> The scripts use pg_dump and psql (from the postgresql-client system package) when they are on PATH, and fall back on their own to a built-in JavaScript dumper and an in-process restore when they are not. Minimal Node images, including the Pterodactyl and Pelican Node eggs , do not ship postgresql-client and give the operator no way to add it, which is exactly why the fallback exists: backups work there with nothing installed. The file it writes is plain SQL in pg_dump's own shape, so it restores with npm run db:restore, psql, pgAdmin, or a managed provider's importer. It covers the public schema only. Encryption, gzip, retention and offsite upload are identical on both paths. Force the JavaScript path with npm run db:backup -- --js, or BACKUP_FORCE_JS=1 when the admin panel is what runs it. Installing postgresql-client is still worth it where you can: pg_dump is the more complete tool. The official Docker image already includes it.
-
-> **WARNING: Use a persistent volume**
-> BACKUP_DIR defaults to ./backups at the app root. On a container that is ephemeral: mount a persistent/host volume there (or set BACKUP_DIR to a mounted path), otherwise every backup is wiped on the next rebuild or redeploy. Set BACKUP_OFFSITE_UPLOAD_URL as well so a copy leaves the host entirely.
-
-> **INFO: Encryption and restore**
-> Each dump is encrypted with AES-256-GCM. When BACKUP_ENCRYPTION_KEY is unset the script falls back to API_KEY_ENCRYPTION_KEY, so a plaintext backup is never written by accident. A separate BACKUP_ENCRYPTION_KEY is still recommended for defense in depth. An encrypted .enc file carries its IV and auth tag inside it and is restored using the same key resolution. A backup from before that format keeps them in a .json sidecar, which has to stay next to the file. Rehearse a restore against a throwaway database before you rely on it.
-
-> **INFO: Migrations take their own backup**
-> npm run db:migrate writes a dump before it runs any DDL, whenever the plan has steps to run, so you do not have to remember step 1 of the upgrade for the migration itself. It uses the same format and the same key as a normal backup (the built-in dumper when pg_dump is missing), lands in <BACKUP_DIR>/pre-migration, and is pruned after MIGRATION_BACKUP_RETENTION_DAYS rather than BACKUP_RETENTION_DAYS. Because that folder sits inside BACKUP_DIR, the volume you mounted for backups already covers it. The in-app updater runs the same migrator, so it takes the same dump. If the dump cannot be written (a full volume, a folder the app cannot write to), the migration stops before it changes anything and says why. npm run db:migrate -- --skip-backup is the explicit way past it, for when you already hold a backup of your own.
-
-> **WARNING: Keep the old key longer than you expect**
-> Out of .env is not out of use. Every backup taken before the rotation still needs the old key to restore, and a restored database is back on the old key until npm run db:rotate-key runs on it again. For that restore, set the old key as BACKUP_ENCRYPTION_KEY, and as PREVIOUS_API_KEY_ENCRYPTION_KEY until the rotation has been run again. Keep a copy of the old key somewhere safe until every backup that needs it has been retired. If the old key leaked, those backups are as exposed as it is: retire them first.
-
-> **WARNING: Do not run db:repair mid-rotation**
-> npm run db:diagnose and npm run db:diagnose-2fa try both keys, so a value still on the old key is reported as on the previous key, not as broken. What they call broken is a value neither key opens, and in the middle of a rotation that is most often a value under a key you have not set: one from before an earlier rotation, or from a restored backup. The repairs for it, npm run db:repair and npm run db:repair-2fa, clear the value, delete the row, revoke the key, pause the webhook or reset two-factor, which cannot be undone without the backup. Finish the rotation first, rule out an older key, and only then apply a repair.
-
-> **WARNING: Why step 4 uses the new image**
-> Two things make the ordering matter. instrumentation.ts applies the schema through apply-boot-schema at process boot, which is after the new container is already the running one, so leaving it to boot means there is no moment where the schema is advanced while the old code is still live. And the migrator that knows about the new schema version ships inside the new image, so running docker compose exec app would run the old version's migrator and find nothing to do. docker compose run --rm app gets you the new migrator without giving the new code any traffic. Skip step 4 and the new container boots, sees a database older than MIN_SCHEMA_VERSION, prints a SCHEMA VERSION MISMATCH box and exits 1, which is a crash loop, not a rollback.
-
-> **WARNING: Upgrade note: staff SSO needs email_verified**
-> Staff single sign-on now trusts an email address only when the ID token says email_verified is true. Microsoft Entra ID sends no such claim unless you configure it, so on an Entra install every staff SSO sign-in is refused after this upgrade. Either add the claim at your provider, or have the super admin turn on STAFF_OIDC_ACCEPT_MISSING_EMAIL_VERIFIED in Settings, Advanced. Only the super admin can set it, and a token that says false is still refused with it on. Until then, staff sign in another way, such as with a password. The details are in the staff SSO section of the administration docs .
-
-> **WARNING: Rehearse this before you need it**
-> A restore path you have never run is not a rollback plan. Point a throwaway database at a copy of your dump and bring the app up against it once, so the first time you run these commands is not during an outage.
-
-> **WARNING: Two things must not be renamed**
-> The webhook signature header is part of the wire protocol: every receiver your users have already written parses it by name, so renaming it breaks them silently. And the changelog is a historical record of releases that shipped under this name; templating it would rewrite history rather than rebrand it. Leave both alone.
-
 > **WARNING: db:repair-2fa is not this**
 > npm run db:repair-2fa only touches rows that npm run db:diagnose-2fa proves are corrupt, such as totp_enabled = true with no secret. A healthy row whose email simply cannot be delivered is not corrupt, so the repair script will report nothing to do. Use the SQL above.
 
-> **INFO: Note**
-> The full security policy and disclosure procedure live in SECURITY.md at the repo root and are served at /.well-known/security.txt.
-
 ### Tables
-**Table: Symptoms, their likely cause, and the fix**
+**Table: First-run symptoms, their likely cause, and the fix**
 
 | Symptom | Likely cause | Fix |
 |---|---|---|
 | Container restarts after Schema version lines | DATABASE_URL or DATABASE_SSL wrong, or Postgres not healthy | docker compose logs postgres. On a provider's database, see Using a managed PostgreSQL . |
-| Schema version mismatch on startup | The database is older than this build requires | docker compose run --rm app npm run db:migrate. Step 4 of Upgrading. |
+| Schema version mismatch on startup | The database is older than this build requires | docker compose run --rm app npm run db:migrate. Step 4 of Upgrade . |
 | API_KEY_ENCRYPTION_KEY invalid | Not 64 hex chars, or unset | Generate one with openssl rand -hex 32, then Create .env. |
 | Build fails: TypeScript errors in lib/config | Renamed or removed a CONFIG_* constant that registry.ts or constants.ts still imports by name | Run npm run typecheck; the error points at the exact import site. Clone and Configure lists the constants to edit. |
-| 502 from reverse proxy | App not listening on the expected port | Check APP_PORT (default 3000) and docker compose ps, then the proxy target in TLS. |
-| Too many redirects | The proxy does not send X-Forwarded-Proto: https, so the app keeps redirecting to https | Add the header, see TLS. With no TLS at all, set ALLOW_INSECURE_HTTP=1, see Create .env. |
-| Everyone is rate limited together | The app sees one address for every visitor: X-Forwarded-For is missing, or a second proxy sits in front and TRUSTED_PROXY_CIDR is unset | Send the header, and set TRUSTED_PROXY_CIDR behind a CDN. Both are in TLS. |
-| Stripe webhook 400s | Wrong signing secret or missing STRIPE_WEBHOOK_SECRET | Re-copy it from the Stripe dashboard into .env, then docker compose up -d app. See Configure Stripe Webhook. |
-| Cannot log in: Please verify your email | SMTP was set when the account was created, and the verification mail never arrived | In psql ( docker compose exec postgres psql -U vulnradar -d vulnradar ), run UPDATE users SET email_verified_at = NOW() WHERE email = '<your-email>' . Then fix or comment out the SMTP lines, see Create .env. |
-| Login succeeds but 2FA code never arrives | SMTP not configured | Set SMTP_HOST/PORT/USER/PASS/FROM in .env, then docker compose up -d app. If you are already locked out, clear 2FA from the database, see Locked out of your own instance . needs a completed login and cannot help here. |
+| Cannot log in: Please verify your email | SMTP was set when the account was created, and the verification mail never arrived | One UPDATE statement fixes it, see Going to production, Troubleshooting . Then fix or comment out the SMTP lines, see Create .env. |
+| Login succeeds but 2FA code never arrives | SMTP not configured | Set the SMTP lines, see Email (SMTP) . If you are already locked out, clear 2FA from the database, see Locked out of your own instance . needs a completed login and cannot help here. |
 
 **Table: Self-Hosting table 2**
 
@@ -1420,16 +1235,6 @@ VulnRadar is GPL-3.0 and can be self-hosted with Docker. This guide walks throug
 | Apply a .env change | docker compose up -d app |
 | Restart only the app (does not reload .env) | docker compose restart app |
 | Open a psql shell | docker compose exec postgres psql -U vulnradar -d vulnradar |
-
-**Table: Self-Hosting table 5**
-
-| Variable | Default | Purpose |
-|---|---|---|
-| BACKUP_DIR | ./backups | Directory backups are written to (relative to the app root). |
-| BACKUP_RETENTION_DAYS | 14 | Prune local backups older than this after a successful run. 0 keeps everything. |
-| MIGRATION_BACKUP_RETENTION_DAYS | 90 | The same rule for the pre-migration dumps below, pruned on their own clock. 0 keeps everything. |
-| BACKUP_ENCRYPTION_KEY | API_KEY_ENCRYPTION_KEY | 64-hex-char AES-256 key. Unset falls back to the app base key, so backups are encrypted by default. |
-| BACKUP_OFFSITE_UPLOAD_URL | (none) | Presigned PUT URL (S3/R2/B2 or any receiver). It receives exactly one object after the local write: the encrypted file, with the IV and auth tag inside it. |
 
 **Table: Outbound calls made on a scan, with no key needed**
 
@@ -1483,93 +1288,24 @@ VulnRadar is GPL-3.0 and can be self-hosted with Docker. This guide walks throug
 |---|---|---|
 | api.github.com | A GET for the latest release of VulnRadar/vulnradar.dev, the repository this build was configured with, so a fork that changes CONFIG_APP_REPO asks about its own. Nothing about your instance is in the request. It is made once at startup (5 second limit), when /api/version is hit (cached for an hour), and when an admin opens the Updater, which also downloads the release files from the URLs that response names. | Startup carries on. /api/version answers with status unknown, and the Updater shows no latest version and cannot install one. |
 
-**Table: Self-Hosting table 11**
-
-| Command | What it does |
-|---|---|
-| npm run db:diagnose | Introspects the live schema and reports data corruption: foreign-key orphans, encrypted columns that will not decrypt, out-of-range enum values, impossible timestamps. |
-| npm run db:repair | Applies the fixes db:diagnose found. Dry run by default; a real write needs --apply --admin-id=<id> and is recorded in admin_audit_log. |
-| npm run db:diagnose-2fa | Reports accounts whose 2FA columns are internally inconsistent. |
-| npm run db:repair-2fa | Fixes only the rows db:diagnose-2fa proved corrupt. It cannot unlock a healthy account. |
-| npm run db:rotate-key | Re-encrypts every value still on PREVIOUS_API_KEY_ENCRYPTION_KEY under the current key, as the last step of a key rotation. Dry run by default; --apply asks you to confirm a fresh backup first. |
-| npm run db:repair-sequences | Resets the Postgres identity sequences, which is what causes duplicate-key errors on insert after a restore. |
-| npm run db:backup | Writes a full dump. Run this before any upgrade or repair. |
-| npm run db:restore | Restores a dump written by db:backup. |
-
-### Code tabs
-**Image** (bash):
-```bash
-# 1. Back up, and note the tag you are on. This is your way back.
-docker compose exec app npm run db:backup
-grep 'image: ghcr' docker-compose.yml
-
-# 2. Edit the app service's tag in docker-compose.yml to the new release:
-#      image: ghcr.io/vulnradar/vulnradar:v<new>
-
-# 3. Pull the new image. This does NOT swap the running container yet.
-docker compose pull app
-
-# 4. Run the NEW image's migrator against the database, with the old
-#    container still serving traffic. 'run --rm' starts a throwaway
-#    container and never touches the 'app' service.
-docker compose run --rm app npm run db:migrate:dry-run   # read the plan
-docker compose run --rm app npm run db:migrate
-
-# 5. Now swap in the new version
-docker compose up -d
-docker compose logs -f app
-```
-
-**Source** (bash):
-```bash
-cd vulnradar.dev
-
-# 1. Back up, and write down where you are. This is your way back.
-docker compose exec app npm run db:backup
-git describe --tags
-
-# 2. Move your local-config branch onto the new release tag.
-git fetch --tags && git rebase v<new>
-
-# 3. Build the new image. This does NOT swap the running container yet.
-docker compose build app
-
-# 4. Run the NEW image's migrator against the database, with the old
-#    container still serving traffic. 'run --rm' starts a throwaway
-#    container from the image you just built and never touches the
-#    'app' service, so the schema advances while the old code is live.
-docker compose run --rm app npm run db:migrate:dry-run   # read the plan
-docker compose run --rm app npm run db:migrate
-
-# 5. Now swap in the new version
-docker compose up -d
-docker compose logs -f app
-```
-
-### Headings
-- Option A: Stripe dashboard
-- Backup environment variables
-- Option B: auto-setup endpoint
-
 ### Notes
-- The fastest path to running VulnRadar yourself. Assumes a single Linux server with Docker. For Kubernetes, multi-region, or bare-metal setups, adapt accordingly.
+- The fastest path to running VulnRadar yourself: one Linux server with Docker, from the first command to a signed-in admin. For Kubernetes, multi-region, or bare-metal setups, adapt the same steps. What comes after a first run has its own pages: Going to production for TLS, email, Stripe and hardening, and Backups, upgrades and rollback .
 - The same compose file runs either one, so decide before you start. Next.js writes every NEXT_PUBLIC_* value into the browser bundle when the image is built, and setting one in .env afterwards cannot change a bundle that already exists.
 - Use the GHCR image only if you accept the upstream URL compiled into its pages. It was built with NEXT_PUBLIC_APP_URL empty, which leaves links on pages, the sitemap and canonical tags on upstream's own domain, while token links in email come from the URL you give the container. It also has no Turnstile or Stripe publishable key, so Turnstile and Stripe Checkout cannot work on it. In return there is no build on your server, and an upgrade is: edit the tag, pull, migrate, up. Take both files from the release you want to run, then skip to Create .env :
-- From a release tag, never from main. The compose file pins the image to its own version, and on main that version can be one whose image has not been published yet, which fails on manifest unknown before anything starts.
+- From a release tag, never from main . The compose file pins the image to its own version, and on main that version can be one whose image has not been published yet, which fails on manifest unknown before anything starts.
 - Your domain in the browser bundle, Turnstile, Stripe Checkout: any NEXT_PUBLIC_* value needs docker compose up -d --build from a checkout. So do edits to lib/config/config-values.ts. Start at Clone and Configure .
+- Which build-time values exist, and which a restart picks up, is in the build-time and runtime table .
 - docker-compose.yml caps the containers: the app at 1G of memory and 2 CPUs, Postgres at 512M and 1 CPU. On a bigger machine, raise deploy.resources.limits in that file or the extra capacity goes unused.
 - Edit lib/config/config-values.ts to set:
 - If you don't want billing features, set:
 - Commit the edit. An upgrade rebases this branch onto the next release tag, so your settings ride along instead of blocking the update.
 - Full reference on the Configuration page.
 - Put the app behind a reverse proxy (see TLS ). Cookie flags (secure), CSP headers and the redirect of plain HTTP all assume HTTPS.
-- With SMTP_HOST, SMTP_USER and SMTP_PASS set, the app believes it can send mail and every new account has to confirm its address before it can sign in. Nothing tests those values, so placeholders count: the mail never arrives and login refuses the account with "Please verify your email before logging in." That includes the first account, which is your admin. With them unset, new accounts are verified as they are created. Already locked out? See Troubleshooting .
+- With SMTP_HOST, SMTP_USER and SMTP_PASS set, the app believes it can send mail and every new account has to confirm its address before it can sign in. Nothing tests those values, so placeholders count: the mail never arrives and login refuses the account with "Please verify your email before logging in." That includes the first account, which is your admin. With them unset, new accounts are verified as they are created. Already locked out? See Going to production, Troubleshooting .
 - Uncomment ALLOW_INSECURE_HTTP=1 to reach the app over plain HTTP. Without it every request redirects to an https port nothing is listening on. Traffic and the session cookie are then unencrypted, so use it only on a trusted network, and take it out once a proxy terminates TLS. Compose publishes the port on 127.0.0.1 only, so reaching it from another machine also needs HOST_BIND=0.0.0.0.
 - After any later edit to .env, apply it with docker compose up -d app: restart reuses the container's old environment; up -d recreates it with the new .env.
 - There is no DATABASE_URL to fill in here. docker-compose builds it for the bundled Postgres from POSTGRES_USER, POSTGRES_PASSWORD and POSTGRES_DB, and sets it on the app service, where it wins over anything in .env. The password goes into that URL as-is, which is why the example uses hex: an @, / or : in it breaks the connection string. Postgres only reads POSTGRES_PASSWORD the first time it initialises its volume, so changing it later does not change the database's password; set it before the first docker compose up.
 - Google, GitHub and Discord sign-in only work once the provider has this instance's callback URL registered, character for character. The addresses to register, and how the app decides what its own address is behind a proxy, are in Configuration, OAuth redirect URIs .
-- Chat, finding verification, and audit summaries are off unless you point them at an AI endpoint. Add to .env: AI_BASE_URL (or the AI_PROVIDER shorthand), AI_MODEL, and AI_API_KEY. Full variable reference and a real per-model context-window / max-output-token table are on Configuration → AI Providers & Models .
-- These features load actual scan output into the prompt, not a short chat message. As a floor, use a model with around 300,000 tokens of context. A small local model, e.g. Ollama's default llama3.2, does not have that headroom and will degrade or break outright once enough context is loaded.
 - The default docker-compose.yml provisions Postgres and the app container, each with a healthcheck, and the app waits for Postgres to report healthy before it starts. The app reads .env via env_file, so every variable in that file reaches the container; the values compose derives itself, such as the in-network database URL, are set on the service and take precedence.
 - Because compose sets DATABASE_URL itself, putting your provider's URL in .env does nothing on its own: the app keeps talking to the bundled database. The repository ships docker-compose.managed-db.yml for this. It hands the app your DATABASE_URL, turns SSL on by default, and moves the bundled Postgres behind a profile so it does not start. Add to .env:
 - With DATABASE_SSL=true the app and the db scripts verify the certificate and ignore any TLS setting in the URL, such as sslmode. A URL that sets sslcert or sslkey is refused at startup. On a source install the database commands read .env.local and then .env, and a variable already set in the shell wins over both. Keep the POSTGRES_* lines from .env.example, since the base file still names them. This needs Docker Compose 2.24 or newer. Check what compose will actually run with docker compose config --services, which should list app and not postgres.
@@ -1580,63 +1316,18 @@ docker compose logs -f app
 - It asks GitHub for the newest release and caches the answer for an hour, and it never touches the database. It answers 200 with the database up, down or half migrated, so it cannot tell you whether the app works. Use /api/v3/health for anything that restarts or reroutes.
 - The move to API v4 keeps every v3 URL answering for six calendar months after the release, so your own scripts and CI jobs have time to move. During that window each v3 answer carries Deprecation, Sunset and Link headers that name the date and the v4 address to use instead.
 - Nothing on your instance is switched off unless you ask for it. Set API_V3_SUNSET_ENFORCE=true in .env and run docker compose up -d app, and a v3 call to a public operation answers 410 in the short brownout windows before the Sunset date and for good after it. Leave it out and v3 keeps answering. Either way the permanent URLs, such as the health check above, never retire.
-- Moving to a new version is more than a pull: follow Upgrading .
+- Moving to a new version is more than a pull: follow Upgrade .
 - On every boot, if no account at all holds super_admin, the app promotes the account with the lowest id that is verified and not disabled, and records it in the audit log. That is normally the first one ever registered. If no account qualifies, nobody is promoted. It is the way back for a first account you demoted by mistake, and it is also why you cannot retire the last super admin by editing the role: the next restart hands the role to whoever qualifies with the lowest id then. While any account holds super_admin the check does nothing.
-- VulnRadar does not terminate TLS itself. Put a reverse proxy in front. Minimal Caddy config:
-- Caddy auto-provisions a Let's Encrypt certificate.
-- The same thing in nginx, which leaves certificates to you:
-- Caddy sets the forwarded headers for you. In nginx, each one does a job:
-- Rate limits, session and API key IP binding, and the audit log all read the visitor's address from X-Forwarded-For. Left unset, the app takes the right-most entry, which is correct with exactly one proxy in front of it: the Caddy above appends the visitor's address, and a visitor cannot forge the entry their proxy adds last. Put a second hop in front, such as a CDN ahead of Caddy, and the right-most entry becomes the CDN's edge address instead, so every visitor arriving through the same edge shares one rate-limit bucket.
-- Set TRUSTED_PROXY_CIDR to the ranges of every proxy between the internet and the app, and the app walks the header from the right, skipping those, and uses the first address that is not one of yours.
-- List only ranges you control or your CDN publishes. A range that covers the public internet lets a visitor put any address they like in the header and have it believed.
-- GET registers the webhook in Stripe and returns the signing secret, but only when the secret is not yet stored. After first run it returns { success: true, configured: true } with no secret. Every call needs an admin session, including after the webhook is configured, because even that answer tells a caller the instance uses Stripe.
-- That route is the only code that compares the endpoint's events with the list above and adds what is missing, and it only gets that far while STRIPE_WEBHOOK_SECRET is still unset. Once the secret is in .env it answers configured: true without calling Stripe, and nothing runs it at boot, so a restart never re-checks anything. When a release adds an event to the list, add it to the existing endpoint in the Stripe dashboard yourself.
-- VulnRadar ships a built-in backup script: SQL dump to gzip to AES-256-GCM encryption to a local file, with optional pruning and offsite upload. Run it from the shell, from cron, or with the Backup button in /admin (which streams the same log to the panel).
-- The scripts use pg_dump and psql (from the postgresql-client system package) when they are on PATH, and fall back on their own to a built-in JavaScript dumper and an in-process restore when they are not. Minimal Node images, including the Pterodactyl and Pelican Node eggs , do not ship postgresql-client and give the operator no way to add it, which is exactly why the fallback exists: backups work there with nothing installed. The file it writes is plain SQL in pg_dump's own shape, so it restores with npm run db:restore, psql, pgAdmin, or a managed provider's importer.
-- It covers the public schema only. Encryption, gzip, retention and offsite upload are identical on both paths. Force the JavaScript path with npm run db:backup -- --js, or BACKUP_FORCE_JS=1 when the admin panel is what runs it. Installing postgresql-client is still worth it where you can: pg_dump is the more complete tool. The official Docker image already includes it.
-- All optional; set them in .env. Full reference on the Configuration page.
-- BACKUP_DIR defaults to ./backups at the app root. On a container that is ephemeral: mount a persistent/host volume there (or set BACKUP_DIR to a mounted path), otherwise every backup is wiped on the next rebuild or redeploy. Set BACKUP_OFFSITE_UPLOAD_URL as well so a copy leaves the host entirely.
-- Each dump is encrypted with AES-256-GCM. When BACKUP_ENCRYPTION_KEY is unset the script falls back to API_KEY_ENCRYPTION_KEY, so a plaintext backup is never written by accident. A separate BACKUP_ENCRYPTION_KEY is still recommended for defense in depth. An encrypted .enc file carries its IV and auth tag inside it and is restored using the same key resolution. A backup from before that format keeps them in a .json sidecar, which has to stay next to the file. Rehearse a restore against a throwaway database before you rely on it.
-- npm run db:migrate writes a dump before it runs any DDL, whenever the plan has steps to run, so you do not have to remember step 1 of the upgrade for the migration itself. It uses the same format and the same key as a normal backup (the built-in dumper when pg_dump is missing), lands in <BACKUP_DIR>/pre-migration, and is pruned after MIGRATION_BACKUP_RETENTION_DAYS rather than BACKUP_RETENTION_DAYS. Because that folder sits inside BACKUP_DIR, the volume you mounted for backups already covers it. The in-app updater runs the same migrator, so it takes the same dump.
-- If the dump cannot be written (a full volume, a folder the app cannot write to), the migration stops before it changes anything and says why. npm run db:migrate -- --skip-backup is the explicit way past it, for when you already hold a backup of your own.
-- Prefer to manage backups outside the app? A managed Postgres (Neon, Supabase, RDS) with built-in automated backups, or a plain cron job, both work:
-- API_KEY_ENCRYPTION_KEY encrypts two-factor seeds, Discord and GitHub tokens, the AI provider keys users save, webhook signing secrets and webhook addresses, the secret admin settings, the stored copy of each data export, and, while BACKUP_ENCRYPTION_KEY is unset, your backups. Swap it for a new value with nothing else in place and every one of those becomes unreadable at once. API keys are not on that list: they are stored as a one-way digest, so a rotation never touches them.
-- The runbook below keeps the old key readable while npm run db:rotate-key moves every value onto the new one, and then lets you drop the old key for good, which is the point when the old key has leaked.
-- Out of .env is not out of use. Every backup taken before the rotation still needs the old key to restore, and a restored database is back on the old key until npm run db:rotate-key runs on it again. For that restore, set the old key as BACKUP_ENCRYPTION_KEY, and as PREVIOUS_API_KEY_ENCRYPTION_KEY until the rotation has been run again. Keep a copy of the old key somewhere safe until every backup that needs it has been retired. If the old key leaked, those backups are as exposed as it is: retire them first.
-- npm run db:diagnose and npm run db:diagnose-2fa try both keys, so a value still on the old key is reported as on the previous key, not as broken. What they call broken is a value neither key opens, and in the middle of a rotation that is most often a value under a key you have not set: one from before an earlier rotation, or from a restored backup. The repairs for it, npm run db:repair and npm run db:repair-2fa, clear the value, delete the row, revoke the key, pause the webhook or reset two-factor, which cannot be undone without the backup.
-- Finish the rotation first, rule out an older key, and only then apply a repair.
-- There is no deploy pipeline that does this for you, and no automatic rollback. Upgrading is five steps, in this order, and the first one is not optional. Always go to a release tag, never to main. The in-app Updater is disabled in the published image (VULNRADAR_UPDATER_DISABLED), so an image upgrades with the steps below.
-- Two things make the ordering matter. instrumentation.ts applies the schema through apply-boot-schema at process boot, which is after the new container is already the running one, so leaving it to boot means there is no moment where the schema is advanced while the old code is still live. And the migrator that knows about the new schema version ships inside the new image, so running docker compose exec app would run the old version's migrator and find nothing to do. docker compose run --rm app gets you the new migrator without giving the new code any traffic.
-- Skip step 4 and the new container boots, sees a database older than MIN_SCHEMA_VERSION, prints a SCHEMA VERSION MISMATCH box and exits 1, which is a crash loop, not a rollback.
-- Staff single sign-on now trusts an email address only when the ID token says email_verified is true. Microsoft Entra ID sends no such claim unless you configure it, so on an Entra install every staff SSO sign-in is refused after this upgrade. Either add the claim at your provider, or have the super admin turn on STAFF_OIDC_ACCEPT_MISSING_EMAIL_VERIFIED in Settings, Advanced. Only the super admin can set it, and a token that says false is still refused with it on. Until then, staff sign in another way, such as with a password.
-- The details are in the staff SSO section of the administration docs .
-- Installs that run from a source checkout can update from Admin, Updater instead of the steps above: bare Node under systemd or PM2, and the panel eggs that run VulnRadar from its own directory (Pterodactyl, Pelican, unRAID). Only the super admin can apply an update, and it asks for their password again. It downloads the release tarball, its checksum file and the cosign signature bundle of each from the GitHub release, and refuses a release that is missing any of the four.
-- It verifies the checksum file's signature first, then the tarball's, and only then compares the checksum, so no hash is trusted before its signature is. The signatures must come from the project's release workflow on main or a version tag; anything else aborts the update.
-- Without the cosign binary on the host the update stops before downloading anything. Setting VULNRADAR_UPDATER_ALLOW_UNSIGNED=true in the environment lets it continue on the checksum alone; the job is then marked unsigned in the panel and its log. It is an environment variable rather than an admin setting so that a stolen admin session cannot switch it on.
-- It also downloads and verifies the release that is running now, to tell your files and edits from the release's. Your edits to lib/config/config-values.ts are backed up to backups/updater and merged into the new release's copy; if you and the release changed the same lines, the update stops before a file is copied and says where the backup is.
-- Only files the previous release shipped are removed when the new one drops them, so files you added stay, and public/local (served at /local/...) is never touched: put your own static files there. .env.example is refreshed with each release and .env is left alone. It then copies the files over the app directory, runs npm ci --include=dev (the build needs the dev dependencies), then npm run db:migrate, which takes the pre-migration backup first. An install whose running version has no published release cannot use the updater, and it says so before changing anything.
-- The update from 3.9 to 4.0.0 still runs the 3.9 updater, which does none of this. Before that one update, back up lib/config/config-values.ts and any files you added under public/, and after it run npm ci --include=dev before npm run build.
-- It stops there. It does not build and it does not restart: when the log says it is done, run npm run build and restart the process yourself. It also refuses to install a release older than the one running.
-- The official Docker image sets VULNRADAR_UPDATER_DISABLED=true, so there the panel shows a reason instead of a button: anything the updater wrote into a container would be discarded the next time the container is recreated, so an image updates by being replaced, with the steps above. Vercel gets the same refusal, and so does any install whose app directory the process cannot create files in, since an update that fails part way through leaves the files describing a version that is not installed.
-- Reverting the image alone is only safe when the new version made no schema change. If it did, the old code will not tolerate the new schema, so the database has to go back too.
-- On a managed database, run docker compose stop app first, then restore into a new empty one and keep the old database until the app is back. If your provider gives you only the one, run DROP DATABASE vulnradar and CREATE DATABASE vulnradar OWNER vulnradar from psql, connected to any other database: Postgres refuses to drop the one you are in, or one the app still holds open. Then point DATABASE_URL at it and restore:
-- The migrator does ship reversible transitions (every version file exports both an upgrade and a downgrade plan, and npm run db:migrate lets you pick an older target), but a downgrade drops tables and columns and makes you type yes-delete-data to confirm. Restoring the backup you took in step 1 is the safer route and is the one to reach for unless you know exactly what the downgrade removes.
-- A restore path you have never run is not a rollback plan. Point a throwaway database at a copy of your dump and bring the app up against it once, so the first time you run these commands is not during an outage.
 - What your server calls, read off the code that calls it: the fixed hosts below, plus the addresses you configure yourself. It is the server's traffic only. What a visitor's browser loads is a separate list, set by the Content-Security-Policy in middleware.ts and never relayed through your server. Everything is HTTPS on port 443 unless the row says otherwise.
 - None of these lookups has an off switch. A key-gated one is off until you set its key; the rest you stop by blocking the host. Either way the scan does not claim a clean result for something it could not look up, and the last column says what shows instead.
 - The host-based lookups are skipped when the target is a raw IP address or a private hostname. Each call carries its own timeout, so a blocked host costs the scan seconds, not a failure.
 - A scan of a domain whose cached subdomain list is older than 4 hours (the SUBDOMAIN_CACHE_TTL_HOURS setting), and every press of Discover on a cold cache, asks these nine free sources for the domain's subdomains. Each is sent only the registrable domain. The scan does not wait for them: the sweep runs in the background, and the next scan of that domain reads the cached result and calls none of them. A blocked source contributes no hosts. The others and the DNS brute force still run, so you get a shorter list, not an error.
 - Each of these stays idle until the variable in the second column is set, so a deployment that sets none of them makes none of these calls.
 - These are not fixed hosts, so no list can name them. Open the ones you use.
-- GPL-3.0 makes a rebranded fork an expected use, so this is a real question rather than a discouraged one. Here is the honest scope of the work.
-- CONFIG_APP_NAME in lib/config/config-values.ts is exported as APP_NAME, and that one value already drives the application chrome, page titles and social cards, every email the app sends, all four report exporters (PDF, Markdown, SARIF and the compliance crosswalk), the scanner's own User-Agent on every outbound request, the comparison pages, and this documentation. Change it and rebuild, and those all follow. CONFIG_APP_SLUG, CONFIG_APP_URL, CONFIG_LOGO_URL and the support email constants sit alongside it and want the same treatment.
-- Roughly two hundred further occurrences of the name are literal strings, of which maybe sixty are visible to a user of a renamed instance. The clusters worth doing, in order: the browser extension (which has its own constants file and its own store listing), the OAuth error strings in the sign-in callbacks, and the SDK sample code in the API reference. Everything else is either a comment or somewhere nobody looks.
-- The webhook signature header is part of the wire protocol: every receiver your users have already written parses it by name, so renaming it breaks them silently. And the changelog is a historical record of releases that shipped under this name; templating it would rewrite history rather than rebrand it. Leave both alone.
+- Behind a proxy, with mail or with Stripe, the symptoms are on Going to production . For a scan that fails rather than an install, see Troubleshooting scans .
 - The app has no self-service escape from a second factor you cannot receive. POST calls getSession() and 401s without one, and an account stopped at the 2FA prompt has no session yet: the interim state is a separate signed token, not a session cookie. The only recovery is from outside the app, against the database.
 - The user can sign in with their password afterwards and re-enrol. Nothing else about the account changes.
 - npm run db:repair-2fa only touches rows that npm run db:diagnose-2fa proves are corrupt, such as totp_enabled = true with no secret. A healthy row whose email simply cannot be delivered is not corrupt, so the repair script will report nothing to do. Use the SQL above.
-- Every one of these reports before it writes. Run the diagnose command first and read the output; the repair commands only act on what the matching diagnostic flagged.
-- The full security policy and disclosure procedure live in SECURITY.md at the repo root and are served at /.well-known/security.txt.
 
 ### Code examples
 ```bash
@@ -1662,11 +1353,11 @@ export const CONFIG_APP_URL = "https://scanner.yourdomain.com";
 export const CONFIG_APP_REPO = "yourname/your-repo";
 export const CONFIG_DISCORD_INVITE_URL = ""; // optional
 
-export const CONFIG_SUPPORT_EMAIL = "support@yourdomain.com";
-export const CONFIG_LEGAL_EMAIL = "legal@yourdomain.com";
-export const CONFIG_SECURITY_EMAIL = "security@yourdomain.com";
-export const CONFIG_ENTERPRISE_EMAIL = "enterprise@yourdomain.com";
-export const CONFIG_NOREPLY_EMAIL = "noreply@yourdomain.com";
+export const CONFIG_SUPPORT_EMAIL = "<your support address>";
+export const CONFIG_LEGAL_EMAIL = "<your legal address>";
+export const CONFIG_SECURITY_EMAIL = "<your security address>";
+export const CONFIG_ENTERPRISE_EMAIL = "<your enterprise address>";
+export const CONFIG_NOREPLY_EMAIL = "<your no-reply address>";
 ```
 
 ```typescript
@@ -1696,7 +1387,7 @@ NEXT_PUBLIC_APP_URL=https://scanner.yourdomain.com
 # SMTP_PORT=587
 # SMTP_USER=...
 # SMTP_PASS=...
-# SMTP_FROM=noreply@yourdomain.com
+# SMTP_FROM=<an address on your domain>
 
 # Optional: Discord OAuth
 # DISCORD_CLIENT_ID=...
@@ -1723,6 +1414,400 @@ DATABASE_SSL=true
 
 # Compose reads this from .env, so every command below uses both files.
 COMPOSE_FILE=docker-compose.yml:docker-compose.managed-db.yml
+```
+
+## Going to production
+Route: /docs/self-hosting/production
+
+Put a working VulnRadar install behind TLS, turn on the services you use, and close what a public server leaves open.
+
+### Sections
+- **Before you start** (`#before`)
+- **TLS behind a reverse proxy** (`#tls`)
+- **Email (SMTP)** (`#email`)
+- **Stripe billing** (`#stripe`)
+- **AI providers** (`#ai`)
+- **Running on a Node host** (`#node-host`)
+- **Renaming a fork** (`#renaming`)
+- **Hardening checklist** (`#checklist`)
+- **Troubleshooting** (`#troubleshooting`)
+- **Next** (`#next`)
+
+### Callouts
+> **WARNING: Setting SMTP changes sign-up, and can lock you out**
+> With SMTP_HOST, SMTP_USER and SMTP_PASS set, the app believes it can send mail and every new account has to confirm its address before it can sign in. Nothing tests those values, so placeholders count: the mail never arrives and login refuses the account with "Please verify your email before logging in." That includes the first account, which is your admin. Leave the lines commented out until the credentials work. Already locked out? See Troubleshooting.
+
+> **INFO: Note**
+> Skip this section if CONFIG_BILLING_ENABLED = false.
+
+> **WARNING: Note**
+> Using curl against this endpoint without an admin session cookie will get 403. Log in as admin in a browser, copy the session cookie, and pass it as -b "cookie.txt" in curl.
+
+> **INFO: When the event list gets backfilled onto a live endpoint**
+> That route is the only code that compares the endpoint's events with the list above and adds what is missing, and it only gets that far while STRIPE_WEBHOOK_SECRET is still unset. Once the secret is in .env it answers configured: true without calling Stripe, and nothing runs it at boot, so a restart never re-checks anything. When a release adds an event to the list, add it to the existing endpoint in the Stripe dashboard yourself.
+
+> **WARNING: Bring a real context window**
+> These features load actual scan output into the prompt, not a short chat message. As a floor, use a model with around 300,000 tokens of context. A small local model, e.g. Ollama's default llama3.2, does not have that headroom and will degrade or break outright once enough context is loaded.
+
+> **WARNING: Two things must not be renamed**
+> The webhook signature header is part of the wire protocol: every receiver your users have already written parses it by name, so renaming it breaks them silently. And the changelog is a historical record of releases that shipped under this name; templating it would rewrite history rather than rebrand it. Leave both alone.
+
+> **INFO: Note**
+> The full security policy and disclosure procedure live in SECURITY.md at the repo root and are served at /.well-known/security.txt.
+
+### Tables
+**Table: Symptoms of a production setup, their likely cause, and the fix**
+
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| Too many redirects | The proxy does not send X-Forwarded-Proto: https, so the app keeps redirecting to https | Add the header, see TLS. With no TLS at all, set ALLOW_INSECURE_HTTP=1 in .env, see Create .env . |
+| Everyone is rate limited together | The app sees one address for every visitor: X-Forwarded-For is missing, or a second proxy sits in front and TRUSTED_PROXY_CIDR is unset | Send the header, and set TRUSTED_PROXY_CIDR behind a CDN. Both are in TLS. If the app was started with next start, see Start it with npm start . |
+| 502 from reverse proxy | App not listening on the expected port | Check APP_PORT (default 3000) and docker compose ps, then the proxy target in TLS. |
+| Cannot log in: Please verify your email | SMTP was set when the account was created, and the verification mail never arrived | In psql ( docker compose exec postgres psql -U vulnradar -d vulnradar ), run UPDATE users SET email_verified_at = NOW() WHERE email = '<your-email>' . Then fix or comment out the SMTP lines, see Email (SMTP). |
+| Login succeeds but 2FA code never arrives | SMTP not configured | Set SMTP_HOST/PORT/USER/PASS/FROM in .env, then docker compose up -d app. If you are already locked out, clear 2FA from the database, see Locked out of your own instance . needs a completed login and cannot help here. |
+| Stripe webhook 400s | Wrong signing secret or missing STRIPE_WEBHOOK_SECRET | Re-copy it from the Stripe dashboard into .env, then docker compose up -d app. See Stripe billing. |
+
+### Notes
+- After any edit to .env, apply it with docker compose up -d app: restart reuses the container's old environment; up -d recreates it with the new .env.
+- VulnRadar does not terminate TLS itself. Put a reverse proxy in front. Minimal Caddy config:
+- Caddy auto-provisions a Let's Encrypt certificate.
+- The same thing in nginx, which leaves certificates to you:
+- Caddy sets the forwarded headers for you. In nginx, each one does a job:
+- The two symptoms to know are a browser that reports too many redirects, and every visitor sharing one rate limit. Both have a row, with the fix, under Troubleshooting.
+- Rate limits, session and API key IP binding, and the audit log all read the visitor's address from X-Forwarded-For. Left unset, the app takes the right-most entry, which is correct with exactly one proxy in front of it: the Caddy above appends the visitor's address, and a visitor cannot forge the entry their proxy adds last. Put a second hop in front, such as a CDN ahead of Caddy, and the right-most entry becomes the CDN's edge address instead, so every visitor arriving through the same edge shares one rate-limit bucket.
+- Set TRUSTED_PROXY_CIDR to the ranges of every proxy between the internet and the app, and the app walks the header from the right, skipping those, and uses the first address that is not one of yours.
+- List only ranges you control or your CDN publishes. A range that covers the public internet lets a visitor put any address they like in the header and have it believed. None of this holds if the app was started with a hand-written next start: see Start it with npm start .
+- The bundled Postgres talks to the app on the compose network, which never leaves the host. A database on another machine, including a provider's, has to be reached over TLS. With DATABASE_SSL=true the app verifies the certificate. When DATABASE_URL reaches a remote database with neither that nor sslmode=require, verify-ca or verify-full in the URL, the app logs a plaintext-database warning at startup and shows it on the admin System Health overview. Set DATABASE_SSL_REQUIRED=true to make that warning a refusal to start in production.
+- A socket, localhost or a single-label name such as the compose service postgres counts as local. The details are in Configuration, Database .
+- VulnRadar sends password resets, address verification, emailed sign-in codes, scan alerts and billing notices through the SMTP relay you give it. With none configured it sends nothing, and new accounts are verified as they are created. Add the relay to .env once you have working credentials:
+- With SMTP_HOST, SMTP_USER and SMTP_PASS set, the app believes it can send mail and every new account has to confirm its address before it can sign in. Nothing tests those values, so placeholders count: the mail never arrives and login refuses the account with "Please verify your email before logging in." That includes the first account, which is your admin. Leave the lines commented out until the credentials work. Already locked out? See Troubleshooting.
+- Check it with a password reset to an address you control. Admin, Email logs lists every attempt with the mail server's answer, which says the relay accepted or rejected the message, not that it arrived. Spam filters read the name the server gives when it greets the relay, so if your sending address does not resolve to your app URL's host, set SMTP_EHLO_NAME as described in Configuration, Email (SMTP) .
+- GET registers the webhook in Stripe and returns the signing secret, but only when the secret is not yet stored. After first run it returns { success: true, configured: true } with no secret. Every call needs an admin session, including after the webhook is configured, because even that answer tells a caller the instance uses Stripe.
+- That route is the only code that compares the endpoint's events with the list above and adds what is missing, and it only gets that far while STRIPE_WEBHOOK_SECRET is still unset. Once the secret is in .env it answers configured: true without calling Stripe, and nothing runs it at boot, so a restart never re-checks anything. When a release adds an event to the list, add it to the existing endpoint in the Stripe dashboard yourself.
+- Chat, finding verification, and audit summaries are off unless you point them at an AI endpoint. Add to .env: AI_BASE_URL (or the AI_PROVIDER shorthand), AI_MODEL, and AI_API_KEY. Full variable reference and a real per-model context-window / max-output-token table are on Configuration → AI Providers & Models .
+- These features load actual scan output into the prompt, not a short chat message. As a floor, use a model with around 300,000 tokens of context. A small local model, e.g. Ollama's default llama3.2, does not have that headroom and will degrade or break outright once enough context is loaded.
+- Serverless hosts are not supported. Background workers and detached scans never run there. Docker is the supported way to run VulnRadar. A Linux server with Node 22 LTS and PostgreSQL 14+ works too: clone the release tag, install with npm ci, fill in .env , run npm run build, then keep it running under systemd or PM2 behind the reverse proxy above.
+- npm start runs server.mjs, the same process the image runs. Use it, or node server.mjs, in every service file, panel startup command and process manager. A hand-written next start is the wrong command: it skips the step that replaces a forged X-Forwarded-For, so a client can choose the IP address that the per-IP limits and the audit rows use, and the app prints an error at boot when it happens. -p and -H still work when you pass them to node server.mjs, and TRUSTED_PROXY_CIDR is what tells it which proxies to believe.
+- Set User and WorkingDirectory for your server, and the ExecStart path to what which npm prints. The app reads .env from the working directory. Then:
+- A restart gives running requests and scans up to 30 seconds to finish, and PM2 kills the process after 1.6 seconds unless told otherwise, so the timeout matches the 40 second grace period in the compose files.
+- GPL-3.0 makes a rebranded fork an expected use, so this is a real question rather than a discouraged one. Here is the honest scope of the work.
+- CONFIG_APP_NAME in lib/config/config-values.ts is exported as APP_NAME, and that one value already drives the application chrome, page titles and social cards, every email the app sends, all four report exporters (PDF, Markdown, SARIF and the compliance crosswalk), the scanner's own User-Agent on every outbound request, the comparison pages, and this documentation. Change it and rebuild, and those all follow. CONFIG_APP_SLUG, CONFIG_APP_URL, CONFIG_LOGO_URL and the support email constants sit alongside it and want the same treatment.
+- Roughly two hundred further occurrences of the name are literal strings, of which maybe sixty are visible to a user of a renamed instance. The clusters worth doing, in order: the browser extension (which has its own constants file and its own store listing), the OAuth error strings in the sign-in callbacks, and the SDK sample code in the API reference. Everything else is either a comment or somewhere nobody looks.
+- The webhook signature header is part of the wire protocol: every receiver your users have already written parses it by name, so renaming it breaks them silently. And the changelog is a historical record of releases that shipped under this name; templating it would rewrite history rather than rebrand it. Leave both alone.
+- Go through it once before you point real users at the instance, and again after a big upgrade. The first admin is already the highest role, so nothing here asks you to change a role in the database.
+- Staff two-factor is worth a line of its own. Even with Require 2FA for staff off, applying an update from the admin panel and starting an impersonation both ask for a second factor, a code from an authenticator app or a freshly emailed one. Administration has the details.
+- The full security policy and disclosure procedure live in SECURITY.md at the repo root and are served at /.well-known/security.txt.
+- Failures while installing, such as a container that restarts or a schema mismatch, are on the install page . The health check is /api/v3/health, described under Health check .
+
+### Code examples
+```caddyfile
+scanner.yourdomain.com {
+    reverse_proxy localhost:3000
+    encode zstd gzip
+}
+```
+
+```nginx
+server {
+    listen 443 ssl;
+    server_name scanner.yourdomain.com;
+
+    ssl_certificate     /etc/letsencrypt/live/scanner.yourdomain.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/scanner.yourdomain.com/privkey.pem;
+
+    location / {
+        proxy_pass http://127.0.0.1:3000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+```
+
+```env
+# .env: your proxies' ranges, comma-separated
+TRUSTED_PROXY_CIDR=10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
+```
+
+```env
+SMTP_HOST=smtp.yourdomain.com
+SMTP_PORT=587
+SMTP_USER=<your-relay-user>
+SMTP_PASS=<your-relay-password>
+SMTP_FROM=<an address on your domain>
+```
+
+```bash
+docker compose up -d app
+```
+
+```bash
+# Log in via the web UI as an admin user, then export the cookie:
+curl -b cookies.txt https://scanner.yourdomain.com<value>
+# First call: returns { success: true, webhookSecret: "whsec_..." }
+# Paste the secret into STRIPE_WEBHOOK_SECRET in .env, then:
+docker compose up -d app
+```
+
+```ini
+[Unit]
+Description=VulnRadar server
+After=network.target postgresql.service
+
+[Service]
+User=vulnradar
+WorkingDirectory=/opt/vulnradar.dev
+Environment=NODE_ENV=production
+Environment=PORT=3000
+ExecStart=/usr/bin/npm start
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
+```
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable --now vulnradar
+```
+
+## Backups, upgrades and rollback
+Route: /docs/self-hosting/upgrades
+
+Take a backup you can restore, upgrade a self-hosted VulnRadar by release tag, and go back without losing data.
+
+### Sections
+- **Before you start** (`#before`)
+- **Backups** (`#backups`)
+- **Restore a backup** (`#restore`)
+- **Upgrade** (`#upgrade`)
+- **Roll back** (`#rollback`)
+- **Schema migration** (`#migration`)
+- **Version check** (`#version`)
+- **Database diagnostics and repair** (`#diagnostics`)
+- **Next** (`#next`)
+
+### Callouts
+> **INFO: postgresql-client is preferred, not required**
+> The scripts use pg_dump and psql (from the postgresql-client system package) when they are on PATH, and fall back on their own to a built-in JavaScript dumper and an in-process restore when they are not. Minimal Node images, including the Pterodactyl and Pelican Node eggs , do not ship postgresql-client and give the operator no way to add it, which is exactly why the fallback exists: backups work there with nothing installed. The file it writes is plain SQL in pg_dump's own shape, so it restores with npm run db:restore, psql, pgAdmin, or a managed provider's importer. It covers the public schema only. Encryption, gzip, retention and offsite upload are identical on both paths. Force the JavaScript path with npm run db:backup -- --js, or BACKUP_FORCE_JS=1 when the admin panel is what runs it. Installing postgresql-client is still worth it where you can: pg_dump is the more complete tool. The official Docker image already includes it.
+
+> **WARNING: Use a persistent volume**
+> BACKUP_DIR defaults to ./backups at the app root. The compose files mount a backup_data volume there, so a backup survives docker compose up -d. On a container with no mount, such as a plain docker run or a Kubernetes pod, the directory is ephemeral: mount a persistent volume there (or set BACKUP_DIR to a mounted path), otherwise every backup is wiped on the next rebuild or redeploy. Set BACKUP_OFFSITE_UPLOAD_URL as well so a copy leaves the host entirely.
+
+> **INFO: Encryption and restore**
+> Each dump is encrypted with AES-256-GCM. When BACKUP_ENCRYPTION_KEY is unset the script falls back to API_KEY_ENCRYPTION_KEY, so a plaintext backup is never written by accident. A separate BACKUP_ENCRYPTION_KEY is still recommended for defense in depth. An encrypted .enc file made by 4.0.0 or later carries its IV and auth tag inside it and is restored using the same key resolution, so a new backup needs only the file and the key. A backup from before that format keeps them in a .json sidecar, which has to stay next to the file. Rehearse a restore against a throwaway database before you rely on it.
+
+> **INFO: Migrations take their own backup**
+> npm run db:migrate writes a dump before it runs any DDL, whenever the plan has steps to run, so you do not have to remember step 1 of the upgrade for the migration itself. It uses the same format and the same key as a normal backup (the built-in dumper when pg_dump is missing), lands in <BACKUP_DIR>/pre-migration, and is pruned after MIGRATION_BACKUP_RETENTION_DAYS rather than BACKUP_RETENTION_DAYS. Because that folder sits inside BACKUP_DIR, the volume you mounted for backups already covers it. The in-app updater runs the same migrator, so it takes the same dump. If the dump cannot be written (a full volume, a folder the app cannot write to), the migration stops before it changes anything and says why. npm run db:migrate -- --skip-backup is the explicit way past it, for when you already hold a backup of your own.
+
+> **WARNING: Keep the old key longer than you expect**
+> Out of .env is not out of use. Every backup taken before the rotation still needs the old key to restore, and a restored database is back on the old key until npm run db:rotate-key runs on it again. For that restore, set the old key as BACKUP_ENCRYPTION_KEY, and as PREVIOUS_API_KEY_ENCRYPTION_KEY until the rotation has been run again. Keep a copy of the old key somewhere safe until every backup that needs it has been retired. If the old key leaked, those backups are as exposed as it is: retire them first.
+
+> **WARNING: Do not run db:repair mid-rotation**
+> npm run db:diagnose and npm run db:diagnose-2fa try both keys, so a value still on the old key is reported as on the previous key, not as broken. What they call broken is a value neither key opens, and in the middle of a rotation that is most often a value under a key you have not set: one from before an earlier rotation, or from a restored backup. The repairs for it, npm run db:repair and npm run db:repair-2fa, clear the value, delete the row, revoke the key, pause the webhook or reset two-factor, which cannot be undone without the backup. Finish the rotation first, rule out an older key, and only then apply a repair.
+
+> **WARNING: Rehearse this before you need it**
+> A restore path you have never run is not a rollback plan. Point a throwaway database at a copy of your dump and bring the app up against it once, so the first time you run these commands is not during an outage.
+
+> **ERROR: Upgrading to 4.0.0 cannot be undone by putting 3.9.1 back**
+> Take the backup in step 1 and keep it: it is your way back. Three changes in 4.0.0 are one-way. API keys are stored as a digest, so a 3.9.1 binary on the upgraded database accepts no API key. Webhook addresses and the secret admin settings are stored as ciphertext, so 3.9.1 delivers no webhook and loses staff single sign-on and the admin alert webhook. To go back, restore the backup taken just before the upgrade, as in Roll back . Everyone is signed out once, because over HTTPS the session cookie is now __Host-vulnradar_session. An install without HTTPS keeps the old name and signs nobody out. Tell your users before you start, and expect to sign in again yourself.
+
+> **WARNING: Why step 4 uses the new image**
+> Two things make the ordering matter. instrumentation.ts applies the schema through apply-boot-schema at process boot, which is after the new container is already the running one, so leaving it to boot means there is no moment where the schema is advanced while the old code is still live. And the migrator that knows about the new schema version ships inside the new image, so running docker compose exec app would run the old version's migrator and find nothing to do. docker compose run --rm app gets you the new migrator without giving the new code any traffic. Skip step 4 and the new container boots, sees a database older than MIN_SCHEMA_VERSION, prints a SCHEMA VERSION MISMATCH box and exits 1, which is a crash loop, not a rollback.
+
+> **WARNING: Upgrade note: staff SSO needs email_verified**
+> Staff single sign-on now trusts an email address only when the ID token says email_verified is true. Microsoft Entra ID sends no such claim unless you configure it, so on an Entra install every staff SSO sign-in is refused after this upgrade. Either add the claim at your provider, or have the super admin turn on STAFF_OIDC_ACCEPT_MISSING_EMAIL_VERIFIED in Settings, Advanced. Only the super admin can set it, and a token that says false is still refused with it on. Until then, staff sign in another way, such as with a password. The details are in the staff SSO section of the administration docs .
+
+### Tables
+**Table: Backups, upgrades and rollback table 1**
+
+| Variable | Default | Purpose |
+|---|---|---|
+| BACKUP_DIR | ./backups | Directory backups are written to (relative to the app root). |
+| BACKUP_RETENTION_DAYS | 14 | Prune local backups older than this after a successful run. 0 keeps everything. |
+| MIGRATION_BACKUP_RETENTION_DAYS | 90 | The same rule for the pre-migration dumps below, pruned on their own clock. 0 keeps everything. |
+| BACKUP_ENCRYPTION_KEY | API_KEY_ENCRYPTION_KEY | 64-hex-char AES-256 key. Unset falls back to the app base key, so backups are encrypted by default. |
+| BACKUP_OFFSITE_UPLOAD_URL | (none) | Presigned PUT URL (S3/R2/B2 or any receiver). It receives exactly one object after the local write: the encrypted file, with the IV and auth tag inside it. |
+
+**Table: The status values of the version check**
+
+| status | Meaning |
+|---|---|
+| up-to-date | Running the latest release. |
+| behind | A newer release exists, and release_url points to it. To move to it, follow the Upgrade section above. |
+| ahead | Running a version newer than the latest release (development or a release candidate). |
+| unknown | GitHub is unreachable or rate-limited, or the repository does not exist. |
+
+**Table: Backups, upgrades and rollback table 3**
+
+| Command | What it does |
+|---|---|
+| npm run db:diagnose | Introspects the live schema and reports data corruption: foreign-key orphans, encrypted columns that will not decrypt, out-of-range enum values, impossible timestamps. |
+| npm run db:repair | Applies the fixes db:diagnose found. Dry run by default; a real write needs --apply --admin-id=<id> and is recorded in admin_audit_log. |
+| npm run db:diagnose-2fa | Reports accounts whose 2FA columns are internally inconsistent. |
+| npm run db:repair-2fa | Fixes only the rows db:diagnose-2fa proved corrupt. It cannot unlock a healthy account. |
+| npm run db:rotate-key | Re-encrypts every value still on PREVIOUS_API_KEY_ENCRYPTION_KEY under the current key, as the last step of a key rotation. Dry run by default; --apply asks you to confirm a fresh backup first. |
+| npm run db:repair-sequences | Resets the Postgres identity sequences, which is what causes duplicate-key errors on insert after a restore. |
+| npm run db:backup | Writes a full dump. Run this before any upgrade or repair. |
+| npm run db:restore | Restores a dump written by db:backup. |
+
+### Notes
+- VulnRadar ships a backup script: a SQL dump, gzipped, encrypted with AES-256-GCM, written to a local file, with optional pruning and offsite upload. This is the one place that describes taking, scheduling and keeping a backup. A backup made by 4.0.0 or later is a single file: it carries its own IV and auth tag, so restoring it needs that file and the key and nothing else. Only a backup made before 4.0.0 still needs the .json sidecar written beside it.
+- The file is named vulnradar-backup-<timestamp>.sql.gz.enc . The Backup button in /admin runs the same script and streams the same log to the panel, and only one backup runs at a time.
+- Scheduled backups in the admin panel are off by default and run daily when you turn them on. If you would rather own the schedule, a crontab line does the same job. -T turns off the terminal that cron does not have:
+- A backup that stays on the host that failed is not a backup. Set BACKUP_OFFSITE_UPLOAD_URL, or copy the folder out with docker compose cp app:/app/backups ./backups-copy , and test a restore from the copy.
+- A dump holds everything the app stores, uploaded avatars and scan screenshots included, because those live in the database. It does not hold your environment file or any edits you made to lib/config/config-values.ts, so keep those somewhere safe as well, and it is useless without the key that wrote it.
+- The scripts use pg_dump and psql (from the postgresql-client system package) when they are on PATH, and fall back on their own to a built-in JavaScript dumper and an in-process restore when they are not. Minimal Node images, including the Pterodactyl and Pelican Node eggs , do not ship postgresql-client and give the operator no way to add it, which is exactly why the fallback exists: backups work there with nothing installed. The file it writes is plain SQL in pg_dump's own shape, so it restores with npm run db:restore, psql, pgAdmin, or a managed provider's importer.
+- It covers the public schema only. Encryption, gzip, retention and offsite upload are identical on both paths. Force the JavaScript path with npm run db:backup -- --js, or BACKUP_FORCE_JS=1 when the admin panel is what runs it. Installing postgresql-client is still worth it where you can: pg_dump is the more complete tool. The official Docker image already includes it.
+- All optional; set them in .env. Full reference on the Configuration page.
+- BACKUP_DIR defaults to ./backups at the app root. The compose files mount a backup_data volume there, so a backup survives docker compose up -d. On a container with no mount, such as a plain docker run or a Kubernetes pod, the directory is ephemeral: mount a persistent volume there (or set BACKUP_DIR to a mounted path), otherwise every backup is wiped on the next rebuild or redeploy. Set BACKUP_OFFSITE_UPLOAD_URL as well so a copy leaves the host entirely.
+- Each dump is encrypted with AES-256-GCM. When BACKUP_ENCRYPTION_KEY is unset the script falls back to API_KEY_ENCRYPTION_KEY, so a plaintext backup is never written by accident. A separate BACKUP_ENCRYPTION_KEY is still recommended for defense in depth. An encrypted .enc file made by 4.0.0 or later carries its IV and auth tag inside it and is restored using the same key resolution, so a new backup needs only the file and the key. A backup from before that format keeps them in a .json sidecar, which has to stay next to the file.
+- Rehearse a restore against a throwaway database before you rely on it.
+- npm run db:migrate writes a dump before it runs any DDL, whenever the plan has steps to run, so you do not have to remember step 1 of the upgrade for the migration itself. It uses the same format and the same key as a normal backup (the built-in dumper when pg_dump is missing), lands in <BACKUP_DIR>/pre-migration, and is pruned after MIGRATION_BACKUP_RETENTION_DAYS rather than BACKUP_RETENTION_DAYS. Because that folder sits inside BACKUP_DIR, the volume you mounted for backups already covers it. The in-app updater runs the same migrator, so it takes the same dump.
+- If the dump cannot be written (a full volume, a folder the app cannot write to), the migration stops before it changes anything and says why. npm run db:migrate -- --skip-backup is the explicit way past it, for when you already hold a backup of your own.
+- Prefer to manage backups outside the app? A managed Postgres (Neon, Supabase, RDS) with built-in automated backups, or a plain cron job, both work:
+- API_KEY_ENCRYPTION_KEY encrypts two-factor seeds, Discord and GitHub tokens, the AI provider keys users save, webhook signing secrets and webhook addresses, the secret admin settings, the stored copy of each data export, and, while BACKUP_ENCRYPTION_KEY is unset, your backups. Swap it for a new value with nothing else in place and every one of those becomes unreadable at once. API keys are not on that list: they are stored as a one-way digest, so a rotation never touches them.
+- The runbook below keeps the old key readable while npm run db:rotate-key moves every value onto the new one, and then lets you drop the old key for good, which is the point when the old key has leaked.
+- Out of .env is not out of use. Every backup taken before the rotation still needs the old key to restore, and a restored database is back on the old key until npm run db:rotate-key runs on it again. For that restore, set the old key as BACKUP_ENCRYPTION_KEY, and as PREVIOUS_API_KEY_ENCRYPTION_KEY until the rotation has been run again. Keep a copy of the old key somewhere safe until every backup that needs it has been retired. If the old key leaked, those backups are as exposed as it is: retire them first.
+- npm run db:diagnose and npm run db:diagnose-2fa try both keys, so a value still on the old key is reported as on the previous key, not as broken. What they call broken is a value neither key opens, and in the middle of a rotation that is most often a value under a key you have not set: one from before an earlier rotation, or from a restored backup. The repairs for it, npm run db:repair and npm run db:repair-2fa, clear the value, delete the row, revoke the key, pause the webhook or reset two-factor, which cannot be undone without the backup.
+- Finish the rotation first, rule out an older key, and only then apply a repair.
+- Restoring puts a backup into a database. It stops without --yes and prints what it would do, it decrypts the whole file and checks its authentication tag before a single byte reaches the database, and afterwards it prints row counts for the main tables so you have evidence the restore landed. The key that wrote the backup has to be in .env, as BACKUP_ENCRYPTION_KEY or, when that is unset, API_KEY_ENCRYPTION_KEY.
+- A restore into a database that still has tables refuses to start unless you pass --replace. Do not reach for --force instead: it only lets the attempt start on a database that already has tables and replaces nothing, so the dump then stops at its first CREATE. Afterwards, if inserts fail with duplicate-key errors, run npm run db:repair-sequences, see Database diagnostics and repair .
+- A restore path you have never run is not a rollback plan. Point a throwaway database at a copy of your dump and bring the app up against it once, so the first time you run these commands is not during an outage.
+- There is no deploy pipeline that does this for you, and no automatic rollback. Upgrading is five steps, in this order, and the first one is not optional. Always go to a release tag, never to main. The in-app Updater is disabled in the published image (VULNRADAR_UPDATER_DISABLED), so an image upgrades with the steps below.
+- Take the backup in step 1 and keep it: it is your way back. Three changes in 4.0.0 are one-way. API keys are stored as a digest, so a 3.9.1 binary on the upgraded database accepts no API key. Webhook addresses and the secret admin settings are stored as ciphertext, so 3.9.1 delivers no webhook and loses staff single sign-on and the admin alert webhook. To go back, restore the backup taken just before the upgrade, as in Roll back .
+- Everyone is signed out once, because over HTTPS the session cookie is now __Host-vulnradar_session. An install without HTTPS keeps the old name and signs nobody out. Tell your users before you start, and expect to sign in again yourself.
+- On the Source tab, the rebase carries your edits to lib/config/config-values.ts forward, because they live on the local-config branch the install page had you create. If the rebase stops on a conflict, you and the release changed the same lines: resolve it, then continue with git rebase --continue.
+- Two things make the ordering matter. instrumentation.ts applies the schema through apply-boot-schema at process boot, which is after the new container is already the running one, so leaving it to boot means there is no moment where the schema is advanced while the old code is still live. And the migrator that knows about the new schema version ships inside the new image, so running docker compose exec app would run the old version's migrator and find nothing to do. docker compose run --rm app gets you the new migrator without giving the new code any traffic.
+- Skip step 4 and the new container boots, sees a database older than MIN_SCHEMA_VERSION, prints a SCHEMA VERSION MISMATCH box and exits 1, which is a crash loop, not a rollback.
+- Staff single sign-on now trusts an email address only when the ID token says email_verified is true. Microsoft Entra ID sends no such claim unless you configure it, so on an Entra install every staff SSO sign-in is refused after this upgrade. Either add the claim at your provider, or have the super admin turn on STAFF_OIDC_ACCEPT_MISSING_EMAIL_VERIFIED in Settings, Advanced. Only the super admin can set it, and a token that says false is still refused with it on. Until then, staff sign in another way, such as with a password.
+- The details are in the staff SSO section of the administration docs .
+- Installs that run from a source checkout can update from Admin, Updater instead of the steps above: bare Node under systemd or PM2, and the panel eggs that run VulnRadar from its own directory (Pterodactyl, Pelican, unRAID). Only the super admin can apply an update, and it asks for their password again and then for a second factor, whatever the Require 2FA for staff setting says: a code from their authenticator app, or a freshly emailed one.
+- It downloads the release tarball, its checksum file and the cosign signature bundle of each from the GitHub release, and refuses a release that is missing any of the four. It verifies the checksum file's signature first, then the tarball's, and only then compares the checksum, so no hash is trusted before its signature is. The signatures must come from the project's release workflow on main or a version tag; anything else aborts the update.
+- Without the cosign binary on the host the update stops before downloading anything. Setting VULNRADAR_UPDATER_ALLOW_UNSIGNED=true in the environment lets it continue on the checksum alone; the job is then marked unsigned in the panel and its log. It is an environment variable rather than an admin setting so that a stolen admin session cannot switch it on.
+- It also downloads and verifies the release that is running now, to tell your files and edits from the release's. Your edits to lib/config/config-values.ts are backed up to backups/updater and merged into the new release's copy; if you and the release changed the same lines, the update stops before a file is copied and says where the backup is.
+- Only files the previous release shipped are removed when the new one drops them, so files you added stay, and public/local (served at /local/...) is never touched: put your own static files there. .env.example is refreshed with each release and .env is left alone. It then copies the files over the app directory, runs npm ci --include=dev (the build needs the dev dependencies), then npm run db:migrate, which takes the pre-migration backup first. An install whose running version has no published release cannot use the updater, and it says so before changing anything.
+- The update from 3.9 to 4.0.0 still runs the 3.9 updater, which does none of this. Before that one update, back up lib/config/config-values.ts and any files you added under public/, and after it run npm ci --include=dev before npm run build.
+- It stops there. It does not build and it does not restart: when the log says it is done, run npm run build and restart the process yourself. It also refuses to install a release older than the one running.
+- The official Docker image sets VULNRADAR_UPDATER_DISABLED=true, so there the panel shows a reason instead of a button: anything the updater wrote into a container would be discarded the next time the container is recreated, so an image updates by being replaced, with the steps above. Vercel gets the same refusal, and so does any install whose app directory the process cannot create files in, since an update that fails part way through leaves the files describing a version that is not installed.
+- Roll back by restoring the backup you took just before the upgrade, then putting the previous release back. Reverting the image alone is only safe when the new version changed nothing in the database. If it did, the old code will not tolerate the new schema, so the database has to go back too, and an upgrade across 4.0.0 changed data that cannot be converted back: API keys, webhook addresses and the secret settings.
+- On a managed database, run docker compose stop app first, then restore into a new empty one and keep the old database until the app is back. If your provider gives you only the one, run DROP DATABASE vulnradar and CREATE DATABASE vulnradar OWNER vulnradar from psql, connected to any other database: Postgres refuses to drop the one you are in, or one the app still holds open. Then point DATABASE_URL at it and restore:
+- The migrator does ship reversible transitions (every version file exports both an upgrade and a downgrade plan, and npm run db:migrate lets you pick an older target), but a downgrade changes the schema and nothing else, and it drops tables and columns and makes you type yes-delete-data to confirm. It cannot turn a digest back into an API key or ciphertext back into a webhook address. Restoring the backup you took in step 1 is the safer route and is the one to reach for unless you know exactly what the downgrade removes.
+- The upgrade steps above run the migrator for you. This is what it does and how to run it by hand. This build requires v3.0.0 , so a database still on v2.0.0 is migrated up with the 2.0.0-to-3.0.0 step . The migrator reads vulnradar_schema_meta to detect the current schema (and fingerprints the tables when there is no row), picks the target version, builds a DDL plan, and applies it in a single transaction. Before it runs any DDL it writes a backup of its own, to <BACKUP_DIR>/pre-migration and pruned after MIGRATION_BACKUP_RETENTION_DAYS (default 90 days).
+- Flags accepted by the CLI: --dry-run, --yes (non-interactive, accept every default) and --help. It also goes non-interactive on its own whenever stdin is not a terminal, which is what makes docker compose run --rm app npm run db:migrate work in a pipeline. The target version is selected interactively; downgrades require typing yes-delete-data.
+- To create a new database, for example to test an upgrade on a copy of production, use db:create:
+- VulnRadar compares its installed version against the latest GitHub release once per hour.
+- Signed-in staff get this answer, cached for 1 hour upstream of GitHub. Anyone else gets the same keys with current set to the release line, engine and latest null and status unknown, so a script cannot use it to tell whether you are behind. Staff see the same comparison in the admin Updater.
+- Every one of these reports before it writes. Run the diagnose command first and read the output; the repair commands only act on what the matching diagnostic flagged.
+
+### Code examples
+```bash
+# Docker: run it in the app container (it writes to BACKUP_DIR, default ./backups)
+docker compose exec app npm run db:backup
+
+# A Node host, from the checkout
+npm run db:backup
+```
+
+```bash
+# crontab -e: every night at 03:00
+0 3 * * * cd /opt/vulnradar.dev && docker compose exec -T app npm run db:backup >> /var/log/vulnradar-backup.log 2>&1
+```
+
+```bash
+# Manual dump/restore straight through docker compose
+docker compose exec postgres pg_dump -U vulnradar vulnradar > backup-$(date +%F).sql
+cat backup-2026-06-18.sql | docker compose exec -T postgres psql -U vulnradar vulnradar
+```
+
+```bash
+# Into an empty database: a new host, or one you just dropped and created.
+# Stop the app first, so nothing writes while the restore runs.
+docker compose stop app
+docker compose run --rm app npm run db:restore -- --file=./backups/vulnradar-backup-<timestamp>.sql.gz.enc --yes
+docker compose up -d app
+
+# Over a database that already has tables: --replace drops what is in the
+# public schema and loads the backup in the same transaction. A backup that
+# does not apply leaves the database as it was.
+docker compose stop app
+docker compose run --rm app npm run db:restore -- --file=./backups/vulnradar-backup-<timestamp>.sql.gz.enc --replace --yes
+docker compose up -d app
+```
+
+```bash
+# 1. Back up, and note the tag you are on. This is your way back.
+docker compose exec app npm run db:backup
+grep 'image: ghcr' docker-compose.yml
+
+# 2. Edit the app service's tag in docker-compose.yml to the new release:
+#      image: ghcr.io/vulnradar/vulnradar:v<new>
+
+# 3. Pull the new image. This does NOT swap the running container yet.
+docker compose pull app
+
+# 4. Run the NEW image's migrator against the database, with the old
+#    container still serving traffic. 'run --rm' starts a throwaway
+#    container and never touches the 'app' service.
+docker compose run --rm app npm run db:migrate:dry-run   # read the plan
+docker compose run --rm app npm run db:migrate
+
+# 5. Now swap in the new version
+docker compose up -d
+docker compose logs -f app
+```
+
+```bash
+cd vulnradar.dev
+
+# 1. Back up, and write down where you are. This is your way back.
+docker compose exec app npm run db:backup
+git describe --tags
+
+# 2. Move your local-config branch onto the new release tag.
+git fetch --tags && git rebase v<new>
+
+# 3. Build the new image. This does NOT swap the running container yet.
+docker compose build app
+
+# 4. Run the NEW image's migrator against the database, with the old
+#    container still serving traffic. 'run --rm' starts a throwaway
+#    container from the image you just built and never touches the
+#    'app' service, so the schema advances while the old code is live.
+docker compose run --rm app npm run db:migrate:dry-run   # read the plan
+docker compose run --rm app npm run db:migrate
+
+# 5. Now swap in the new version
+docker compose up -d
+docker compose logs -f app
+```
+
+```bash
+# Stop only the app, so Postgres stays up for the restore.
+docker compose stop app
+
+# --replace drops what is in the public schema and loads the backup in one
+# transaction, after --yes confirms it. A backup that does not apply leaves
+# the database as it was.
+docker compose run --rm app npm run db:restore -- \
+  --file=./backups/<the dump from step 1> --replace --yes
+
+# Then the code. <previous-tag> is what git describe printed in step 1. On a
+# local-config branch it names your commit, so your config edits come back
+# with it.
+git checkout <previous-tag>
+docker compose build app && docker compose up -d
+
+# Prebuilt image: put the previous tag back in docker-compose.yml instead.
+docker compose pull app && docker compose up -d
+```
+
+```bash
+docker compose run --rm app npm run db:restore -- \
+  --file=./backups/<the dump from step 1> --yes
+git checkout <previous-tag>
+docker compose build app && docker compose up -d
 ```
 
 ## Administration
@@ -1874,12 +1959,12 @@ The operator's side of VulnRadar: who can reach the admin panel, what each tab i
 - Each SSO sign-in writes an audit row, shown as Staff SSO Sign-in( staff_oidc_login), recording who signed in, the address they came from and the hostname of your provider. If the token carried no email_verified claim and STAFF_OIDC_ACCEPT_MISSING_EMAIL_VERIFIED allowed it, the row says so.
 - Access rules control what can be scanned, not who can use the site. A rule is a blacklist or whitelist entry for either an IP (CIDR ranges work) or a URL, optionally with an expiry. URL rules match the host and all of its subdomains.
 - Blocked Data is the cleanup half, and it is admin-only because it deletes across every user's account. It finds scans for a domain and its subdomains, deletes them in bulk, and purges the cached public host-reputation row for a host. That last one is the takedown escape hatch: normal retention and user-initiated deletion never touch that table.
-- The Backups tab runs the same script you would run by hand, so a scheduled run and a button press show up in one history. Only one backup runs at a time; a second request while one is in progress is refused rather than queued.
+- The Backups tab runs the same script you would run by hand, so a scheduled run and a button press show up in one history. Only one backup runs at a time; a second request while one is in progress is refused rather than queued. Taking, scheduling, restoring and rolling back are described once, in Backups, upgrades and rollback .
 - A backup is a full logical dump of the database, gzipped and then encrypted by default with AES-256-GCM. Old files are pruned past the retention window, and an optional pre-signed upload URL sends each one offsite without the application ever holding long-lived cloud credentials.
 - A backup carries the values needed to decrypt it in a header at the start of the file, so that one file is all a restore needs and the only thing an offsite upload sends. A backup written before the header existed, and a dump npm run db:migrate takes before changing the schema, has no header: its values are in a small .json file beside it, and it cannot be restored without that file, so copy the two together.
-- Restore is a command-line operation and it is destructive, so it refuses to do anything without an explicit confirmation flag and refuses to restore into a database that already has tables unless you force it. An encrypted file is fully decrypted and its authentication tag verified before a single byte reaches the database. Afterwards it prints row counts for the main tables so you have evidence the restore actually landed rather than a silent zero-row success.
+- Restore is a command-line operation and it is destructive, so it refuses to do anything without an explicit confirmation flag and refuses to restore into a database that already has tables unless you force it. An encrypted file is fully decrypted and its authentication tag verified before a single byte reaches the database. Afterwards it prints row counts for the main tables so you have evidence the restore actually landed rather than a silent zero-row success. The command and its flags are under Restore a backup .
 - Scheduled backups are off by default and run daily when enabled. A dump holds everything the app stores, uploaded avatars and scan screenshots included, because those live in the database. It does not hold your environment file or any edits you made to lib/config/config-values.ts, so keep those somewhere safe as well. The same goes for the encryption key: an encrypted backup is useless without the key that wrote it.
-- Migrations take their own dump before they change the schema, into a pre-migration folder under the backup directory, and prune those on a separate clock ( MIGRATION_BACKUP_RETENTION_DAYS, 90 days by default). Rotating the encryption key is its own procedure; see Self-Hosting, Rotating the encryption key .
+- Migrations take their own dump before they change the schema, into a pre-migration folder under the backup directory, and prune those on a separate clock ( MIGRATION_BACKUP_RETENTION_DAYS, 90 days by default). Rotating the encryption key is its own procedure; see Backups, upgrades and rollback, Rotating the encryption key .
 - Broadcasts go to verified accounts only, never to unverified ones, and never to a disabled account, even one named as the single address. You can target everyone, a specific plan, all paid users, or a single address. Each broadcast also has a category, and only people who have that notification preference switched on receive it. General announcement uses Product Updates, so unsubscribing from one announcement stops the next. The one exception is a single address sent as a General announcement, which reaches that person whatever their preferences.
 - Delivery walks the user list in pages with a small number of sends in flight at a time, and each recipient is claimed atomically before their email is sent. A double-click on Send, or a resend racing an in-flight send, cannot deliver twice. Failed recipients are recorded as failed so a later resend picks up exactly those.
 - If the process restarts mid-send the broadcast stays a draft and needs re-triggering. Already-delivered recipients are not re-mailed when you do, but the send does not resume on its own. Avoid starting a large broadcast immediately before a deploy.
@@ -1901,7 +1986,6 @@ VulnRadar uses a two-layer config model: non-secret tunables live in TypeScript 
 - **Build-time vs runtime variables** (`#build-time-variables`)
 - **Layer 2: Runtime Secrets** (`#layer-2`)
 - **AI Providers & Models** (`#ai-models`)
-- **Self-Hosting Checklist** (`#checklist`)
 - **Validation** (`#validation`)
 
 ### Callouts
@@ -1918,7 +2002,7 @@ VulnRadar uses a two-layer config model: non-secret tunables live in TypeScript 
 > With nothing saved and the variable unset, the address falls back to the request's own origin, which behind a reverse proxy can be an internal address, or the right host over plain HTTP because that is how the proxy talks to the app. The provider then sees a redirect URI you never registered. Set NEXT_PUBLIC_APP_URL to the public address and the problem goes away. A value saved for APP_URL in the admin panel overrides it, so check there too if the address you registered is not the one the provider reports.
 
 > **WARNING: AI features need real context**
-> Verifying findings or summarizing a full scan means loading a lot of scan output into the prompt. As a floor, look for a model with around 300,000 tokens of context. A small local model such as Ollama's default llama3.2 has nowhere near that: it will degrade or break outright as more context gets loaded. See Self-Hosting before pointing AI features at a local model.
+> Verifying findings or summarizing a full scan means loading a lot of scan output into the prompt. As a floor, look for a model with around 300,000 tokens of context. A small local model such as Ollama's default llama3.2 has nowhere near that: it will degrade or break outright as more context gets loaded. See Going to production, AI providers before pointing AI features at a local model.
 
 ### Tables
 **Table: Where each kind of value lives and how to change it**
@@ -2061,9 +2145,9 @@ VulnRadar uses a two-layer config model: non-secret tunables live in TypeScript 
 - Next.js copies every NEXT_PUBLIC_* value into the compiled code while it builds, so these are the variables where editing .env and recreating the container changes nothing in the browser. Everything else in .env is read when the process starts, and docker compose up -d app picks it up.
 - The published image is built with every one of these empty, so its pages use CONFIG_APP_URL, upstream's domain. Turnstile, Stripe checkout and your own domain therefore need a source build from a checkout. A Docker build does not see .env as a file: only the names docker-compose.yml lists under build.args reach it, and the table says which those are.
 - All secrets live in .env (or in docker-compose.yml as the environment block). Runtime validation is performed by lib/config/env.ts using Zod and called from instrumentation.ts at server startup. A missing or malformed required variable crashes the process before it accepts any requests.
-- Values do not move to the new key on their own. npm run db:rotate-key re-encrypts every one still on the old key (a dry run first, then --apply), and says when nothing is left on it. API keys are not affected, because they are stored as a one-way digest rather than encrypted. The order of steps, what to check, and the repair command to avoid are in Self-Hosting, Rotating the encryption key .
-- Required for password reset, email verification, billing verify, and webhook lifecycle emails. Without SMTP configured, those flows fail silently.
-- If Stripe keys are unset, billing endpoints return 503.
+- Values do not move to the new key on their own. npm run db:rotate-key re-encrypts every one still on the old key (a dry run first, then --apply), and says when nothing is left on it. API keys are not affected, because they are stored as a one-way digest rather than encrypted. The order of steps, what to check, and the repair command to avoid are in Backups and upgrades, Rotating the encryption key .
+- The mail relay behind password reset, email verification, emailed codes and webhook lifecycle emails. Turning it on changes how sign-up works, so read Going to production, Email before you set it.
+- If Stripe keys are unset, billing endpoints return 503. Registering the webhook and the events it needs are in Going to production, Stripe billing .
 - All three providers (Google, GitHub, Discord) sign in through ; each button appears only when its client id and secret are present.
 - Google, GitHub and Discord compare the redirect_uri this app sends with the list you registered, as an exact string. A missing or different one fails on the provider's page with a redirect mismatch, not with an error from this app. Register these, each prefixed with your app URL:
 - These paths do not move. They are registered in consoles outside this codebase, so a release that changes how the API is laid out leaves them where they are.
@@ -2077,12 +2161,12 @@ VulnRadar uses a two-layer config model: non-secret tunables live in TypeScript 
 - AI features (chat, finding verification, audit summaries) work against any OpenAI-compatible endpoint or Anthropic's native API, resolved in lib/ai/provider.ts. Without any of these set, AI features stay off.
 - Set DISABLE_CSP=1 in .env.local to ship the app without any CSP, COOP, CORP, X-Frame-Options, or Permissions-Policy headers. Use this when debugging a third-party embed (BrowserBase, Turnstile, embedded videos, etc.) and you want to confirm whether CSP is the blocker. Never set this in production. With NODE_ENV=production the server refuses to start with it set.
 - Environment variables with no admin-panel field, because they have to work when the panel cannot, or because they are about how the process is deployed rather than how it behaves.
-- All optional. Read by the built-in backup/restore scripts ( npm run db:backup / npm run db:restore) and the /admin Backup button. They use pg_dump when the postgresql-client package is on PATH and a built-in dumper when it is not. See Self-Hosting to Backups .
+- All optional. Read by the built-in backup/restore scripts ( npm run db:backup / npm run db:restore) and the /admin Backup button. They use pg_dump when the postgresql-client package is on PATH and a built-in dumper when it is not. See Backups, upgrades and rollback .
 - Read by docker-compose.yml; not used by the app itself.
 - Under compose, DATABASE_URL and DATABASE_SSL in .env are not used: the compose file builds the URL for its bundled Postgres from the three variables above and sets it on the app service, which takes precedence. To point a compose deployment at a managed database, see Self-Hosting to Using a managed PostgreSQL .
 - An older .env may still carry DB_PORT. Nothing reads it: docker-compose.yml publishes no host port for Postgres at all, so the database is reachable only from inside the compose network at postgres:5432.
 - Real context-window and max-output-token limits per model, for every provider currently in lib/ai/model-catalog.ts . Numbers come straight from each provider's own published specs; a model is left off entirely rather than guessed at, so an empty cell here means the number was not independently verified, not that the model has no limit.
-- Verifying findings or summarizing a full scan means loading a lot of scan output into the prompt. As a floor, look for a model with around 300,000 tokens of context. A small local model such as Ollama's default llama3.2 has nowhere near that: it will degrade or break outright as more context gets loaded. See Self-Hosting before pointing AI features at a local model.
+- Verifying findings or summarizing a full scan means loading a lot of scan output into the prompt. As a floor, look for a model with around 300,000 tokens of context. A small local model such as Ollama's default llama3.2 has nowhere near that: it will degrade or break outright as more context gets loaded. See Going to production, AI providers before pointing AI features at a local model.
 - The config system has four validation gates, each catching a different class of mistake:
 
 ### Code examples
@@ -4423,12 +4507,14 @@ Every completed scan can be pulled back out as SARIF, PDF, Markdown, CSV, raw JS
 
 ### Sections
 - **Overview** (`#overview`)
-- **The report endpoint** (`#endpoint`)
+- **Export a report** (`#export`)
+- **Get a report from the API** (`#endpoint`)
 - **Report formats** (`#formats`)
 - **Access control** (`#access`)
 - **SARIF and CI** (`#sarif`)
 - **Compliance crosswalk** (`#compliance`)
 - **What the crosswalk is not** (`#caveats`)
+- **Next** (`#next`)
 
 ### Callouts
 > **INFO: You need a completed scan id first**
@@ -4464,16 +4550,19 @@ Every completed scan can be pulled back out as SARIF, PDF, Markdown, CSV, raw JS
 | GDPR (Art. 32) | Security-of-processing articles (e.g. 32(1)(a)) | The security obligation a finding touches, not lawful basis or data-subject rights. |
 
 ### Notes
-- VulnRadar stores each scan once and renders reports from it on demand. The in-app export menu on a scan runs the report generators client-side; the same generators are exposed over one HTTP endpoint so a pipeline or a script can fetch the exact same output with a Bearer key. There is no separate "report" object to create or poll: you already have a scan id, so you already have every report.
-- The endpoint lives under https://vulnradar.dev like the rest of the API . Pick a format with the format query parameter; the response is a file download, not a JSON envelope, so pipe it to a file or hand it straight to whatever consumes it.
-- One GET, authenticated exactly like GET /history/{id}. The format parameter selects the generator; the response headers tell you what came back.
-- What a false positive mark does, and how it differs from accepted risk and won't fix, is on Triage & Remediation .
+- VulnRadar stores each scan once and renders reports from it on demand. There is no separate "report" object to create or poll: if you can open a scan, you can export it in any of the formats below, from the app or over the API with the same scan id.
+- Go to History and open the scan, or stay on the result right after a scan finishes.
+- The Scan actions menu lists one entry per format: Export as JSON, Export as CSV, Export as PDF, Export as SARIF (GitHub Code Scanning) and Export as Markdown. The file downloads when the menu entry stops saying Exporting. The PDF entry is missing when an operator has switched PDF reports off.
+- Export compliance crosswalk (Markdown) lists each finding against the controls it touches. Read what the crosswalk is not before you hand it to anyone: it is a map for prioritising work, not an audit.
+- Findings you marked a false positive are left out, so the export matches the dashboard. What that mark does, and how it differs from accepted risk and won't fix, is on Triage & Remediation . To publish a report for a whole host instead of one scan, see per-host reports .
+- One GET, authenticated exactly like GET /history/{id}, under https://vulnradar.dev . The format query parameter selects the generator, and the response is a file download rather than a JSON envelope, so pipe it to a file. The parameters, errors and a sample response are on its card in the API reference .
+- Two switches change what the file holds. includeSuppressed=true brings back findings you marked a false positive (see Triage & Remediation ), and applyTriage=true turns accepted-risk and won't-fix findings into SARIF suppressions. Both are off by default so a CI gate never changes without you asking.
 - 6 outputs off the one endpoint. md and markdown are the same generator under two names; everything else is distinct.
 - The report inherits the scan's access model, so there is nothing new to authorise. A caller who can read the scan can pull any format of its report; a caller who cannot gets the same 404 the scan itself returns.
 - SARIF is the format worth wiring up first. The export is SARIF 2.1.0, the JSON schema GitHub Code Scanning consumes natively. Critical and high map to level: error, medium to warning, low and info to note.
 - Each result's ruleId and partialFingerprints.vulnradarFindingId are equal to the finding id: the check id, two dashes, and a short hash of the scanned URL. The check id is the part before the double dash, and it has its own page in the check catalogue . Re-running the scan updates the same alert instead of opening a duplicate, and the same check on another URL is a separate alert. To filter by check, match the ruleId prefix, for example hsts-missing--.
 - security-severity is a CVSS 3.1 base score from a representative vector for the finding's severity, category and detection method, not a per-instance assessment.
-- The VulnRadar GitHub Action writes the SARIF file for you and names it in its sarif-file output, so the workflow only has to hand that to the official upload action. Store the key as a repo secret and give the job the security-events: write permission. The findings appear on the Security tab, annotated against the target.
+- The upload step, with the Action or with the CLI, lives with the rest of the pipeline on CI gating . Any other CI can fetch the same file with the call below and hand it to upload-sarif.
 - Any other CI can pull the same file, and upload-sarif takes it from there.
 - This endpoint reports on a scan that already ran. Start one with POST /scan, poll GET /scan/status/{id} until it is completed, then put its 32 character id where the samples say SCAN_ID. See the API reference for the scan and polling flow.
 - The same SARIF file imports into the two open-source vulnerability managers without any VulnRadar-specific plumbing. DefectDojo parses it under the built-in SARIF scan type, so findings land beside whatever else you already aggregate there. Point DD_URL at your instance and use an API v2 token.
@@ -4485,29 +4574,32 @@ Every completed scan can be pulled back out as SARIF, PDF, Markdown, CSV, raw JS
 - The crosswalk is indicative. It points an engineer or a reviewer at the requirements a finding is relevant to; it does not make a site compliant and it is not an audit, certification, or attestation. The report says exactly this in a disclaimer at the top of its output.
 
 ### Code examples
-```yaml
-jobs:
-  vulnradar:
-    runs-on: ubuntu-latest
-    # A scan finishes in minutes; this stops a stuck one holding a runner.
-    timeout-minutes: 15
-    permissions:
-      contents: read
-      security-events: write # only for the upload step
-    steps:
-      - name: "Scan with VulnRadar"
-        id: vulnradar
-        uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@v4.0.0 # pinned to this release
-        with:
-          url: https://your-staging-url.com
-          api-key: <value>}
-
-      - name: Upload to code scanning
-        # always(), so the findings still arrive when the gate fails the job.
-        if: <value>}
-        uses: github/codeql-action/upload-sarif@v3
-        with:
-          sarif_file: <value>}
+```json
+// format=sarif  ->  Content-Type: application/sarif+json
+{
+  "$schema": "https://.../sarif-schema-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "VulnRadar",
+          "version": "4.0.0",
+          "rules": [ /* one entry per finding id (check id plus a hash of the scanned URL) */ ]
+        }
+      },
+      "results": [
+        {
+          "ruleId": "hsts-missing--9f2c1a",
+          "level": "warning",
+          "message": { "text": "HSTS header missing. Evidence: ..." },
+          "partialFingerprints": { "vulnradarFindingId": "hsts-missing--9f2c1a" },
+          "properties": { "severity": "medium", "category": "headers" }
+        }
+      ]
+    }
+  ]
+}
 ```
 
 ```bash
@@ -5105,7 +5197,7 @@ A tour of the VulnRadar codebase: how the pieces fit together, where config live
 - **Where things live** (`#layout`)
 - **Key Subsystems** (`#subsystems`)
 - **Request Lifecycle** (`#lifecycle`)
-- **CI/CD Pipeline** (`#cicd`)
+- **CI/CD** (`#cicd`)
 
 ### Callouts
 > **INFO: Single source of truth**
@@ -5253,7 +5345,7 @@ A tour of the VulnRadar codebase: how the pieces fit together, where config live
 - Nine roles, defined as STAFF_ROLE_HIERARCHY in lib/config/client-constants.ts. The numbers below are read from that table, not typed out here:
 - The gaps of 10 leave room to insert a role without renumbering, and every comparison goes through a named key rather than a literal. Two things the shape does not show on its own:
 - Step 5 sets x-vr-api-version on every API request, overwriting whatever the client sent, and deletes it on every page request. Its value is v4 for a direct public call, v3 for a v3 alias of a public operation, internal for the app's own routes and permalink for the URLs that never move. A handler reads it through apiVersionOf() to choose the shape of its answer, which is how one handler serves both the v4 URL and the v3 alias of it. With no marker it falls back to the URL and fails closed: anything under /api/v4 projects as v4.
-- Every job that needs Node reads the version from .nvmrc, the same patch the published image is built on. See .github/workflows/.
+- CI runs on every push to main and every pull request, and a version tag publishes the Docker image. The jobs, what each one checks, and what to run before you push are in Contributing, Before you push, and what CI runs . Every job that needs Node reads the version from .nvmrc, the same patch the published image is built on, and the workflows are in .github/workflows/.
 
 ### Code examples
 ```text
@@ -5301,65 +5393,29 @@ instrumentation.ts (server startup only)
       exits rather than serving traffic against a half-built database.
 ```
 
-```text
-On push to main / PR (.github/workflows/ci.yml)
-  ├── Lint (Oxlint, then ESLint 10 with the flat config in eslint.config.mjs, then prettier --check)
-  ├── Typecheck (tsc --noEmit, npm audit, the build:knowledge diff)
-  ├── Test (vitest run --coverage)
-  ├── Integration (tests/integration against a real PostgreSQL)
-  ├── Build (next build)
-  ├── Self-host smoke test (builds the image, boots it on an empty database, self-scans every published route)
-  ├── Scan gate action (runs .github/actions/scan-gate on Linux, macOS and Windows against a stand-in API on loopback)
-  ├── Dependency review (pull requests only: a dependency the change adds with a high or critical advisory)
-  ├── Secret scan (gitleaks over the commits the change adds, redacted)
-  └── Workflow and Dockerfile lint (actionlint with shellcheck, zizmor and hadolint)
+## Contributing
+Route: /docs/contributing
 
-On tag v*
-  └── Docker publish (ghcr.io/<owner>/<repo>)
-
-On PR
-  ├── ARM64 image (pull requests that change the image, and weekly: builds and boots it on an ARM runner)
-  ├── Label
-  └── Dependabot → auto-merge patch only
-
-Scheduled
-  ├── Stale bot (daily)
-  └── GHCR cleanup (Mondays)
-```
-
-## Developer Documentation
-Route: /docs/developers
-
-Build SDKs, integrations, and tools for VulnRadar: the finding types API, SDK conventions, and the contributor guide for the codebase itself.
+Run VulnRadar from source with a throwaway database, then learn the scripts, the two test tiers and the checks a pull request has to pass.
 
 ### Sections
-- **Overview** (`#overview`)
-- **Finding Types API** (`#finding-types`)
-- **Building SDKs** (`#building-sdks`)
-- **Development Guide** (`#development`)
-- **Prerequisites** (`#prerequisites`)
-- **Node Version Policy** (`#node-version-policy`)
-- **Quick Start** (`#quick-start`)
-- **Scripts** (`#scripts`)
-- **Linting** (`#linting`)
-- **Type Checking** (`#typecheck`)
-- **Commit Conventions** (`#commits`)
-- **Pull Request Process** (`#pull-requests`)
-- **Project Structure** (`#structure`)
+- **Before you start** (`#before`)
+- **Run it from source** (`#run-from-source`)
+- **Working in the codebase** (`#development`)
+- **Before you push, and what CI runs** (`#ci`)
+- **Commit conventions** (`#commits`)
+- **Pull request process** (`#pull-requests`)
+- **Project structure** (`#structure`)
 - **Adding a new API route** (`#adding-an-api-route`)
-- **Common Pitfalls** (`#pitfalls`)
+- **Adding a docs page** (`#adding-a-docs-page`)
+- **Common pitfalls** (`#pitfalls`)
 - **Debugging** (`#debugging`)
-- **Contributing** (`#contributing`)
+- **Open source** (`#open-source`)
+- **Next** (`#next`)
 
 ### Callouts
-> **INFO: The Python SDK needs a rebuild**
-> The vulnradar package on PyPI targets the retired v2 API and does not work against v3 or v4, so use plain requests until it is rebuilt. Source: github.com/VulnRadar/Python-SDK . Building one in another language? Open an issue on GitHub with a link and we will list it here. Requirements: GPL-3.0 compatible license, type-safe models, real tests against a live instance.
-
 > **WARNING: Node 22 is required, not just recommended**
-> The engines field in package.json is { "node": ">=22.0.0 <23.0.0" }. There is no fallback to Node 20 and no jump to 24 either: the Dockerfile builds and runs on node:22.23.5-alpine, and CI runs the full lint, typecheck, test, and build matrix on Node 22 only. Match that locally.
-
-> **WARNING: We will ask you to switch first**
-> Bug reports filed against Node 20 or earlier get closed with a request to reproduce on 22 before we look further. If a real bug exists, it reproduces on 22 too, so open it there directly and save a round trip.
+> The engines field in package.json is { "node": ">=22.0.0 <23.0.0" }. There is no fallback to Node 20 and no jump to 24 either: the Dockerfile builds and runs on node:22.23.5-alpine, and CI runs the full lint, typecheck, test, and build matrix on Node 22 only. Match that locally. Building from source also needs a platform Next.js ships a native compiler for: Linux on x64 or arm64 (glibc or musl), macOS, or Windows on x64 or arm64. Anywhere else the build stops with an error that names the --webpack flag.
 
 ### Tables
 **Table: Every npm script and what it does**
@@ -5368,7 +5424,7 @@ Build SDKs, integrations, and tools for VulnRadar: the finding types API, SDK co
 |---|---|
 | npm run dev | Start Next.js dev server (HMR) on port 3000 |
 | npm run build | Production build (next build) |
-| npm start | Run the production build |
+| npm start | Run the production build through server.mjs, the same process the image runs |
 | npm run lint | Oxlint, then ESLint over the repo (no --fix) |
 | npm run lint:fix | The same two with --fix (auto-fixes where safe) |
 | npm run typecheck | tsc --noEmit, the hard CI gate |
@@ -5386,6 +5442,7 @@ Build SDKs, integrations, and tools for VulnRadar: the finding types API, SDK co
 | npm run db:diagnose-2fa | Report accounts whose 2FA columns are internally inconsistent. Read-only |
 | npm run db:repair-2fa | Fix only the rows db:diagnose-2fa proved corrupt. It cannot unlock a healthy account |
 | npm run db:repair-sequences | Reset the Postgres identity sequences, which is what causes duplicate-key errors on insert after a restore |
+| npm run db:rotate-key | Re-encrypt every value still on PREVIOUS_API_KEY_ENCRYPTION_KEY under the current key. Dry run by default, --apply writes |
 | npm run db:privatize-extension-scans | Optional one-off: make public scans started with an API key before a cutoff private. A dry run unless you pass --apply |
 | npm run db:backup | Write a full dump. Run this before any upgrade or repair |
 | npm run db:restore | Restore a dump written by db:backup |
@@ -5394,7 +5451,26 @@ Build SDKs, integrations, and tools for VulnRadar: the finding types API, SDK co
 | npm run changelog:compile | Regenerate the changelog knowledge file only |
 | npm run checks:compile | Regenerate the checks knowledge file and lib/config/check-stats.generated.ts |
 | npm run legal:compile | Regenerate the legal knowledge file only |
+| npm run features:compile | Regenerate the inventory of user-facing pages the assistant reads |
+| npm run knowledge:index | Rebuild the search index over the knowledge files, lib/ai/knowledge-index.json |
+| npm run i18n:catalog | Rewrite the static list of translation files, lib/i18n/messages/catalog.ts. CI checks it is current |
+| npm run eval:verify | Run the AI verification eval against the endpoint in .env.local. It spends real tokens, one call per case |
 | npm run audit:new | Start a new entry in audits/. The other audit:* scripts (add-finding, list, show, close) work the same record |
+
+**Table: The jobs of .github/workflows/ci.yml and what each one checks**
+
+| Job | What it checks |
+|---|---|
+| Lint | Oxlint, then ESLint, then a Prettier check, and a guard that the lockfile still carries every platform's native bindings. |
+| Typecheck | tsc --noEmit, an npm audit at high, that CI's Node matches the published image, and that the generated knowledge files are up to date. |
+| Test | The unit tier under vitest, with the coverage thresholds. |
+| Integration | The integration tier against a real PostgreSQL, and a real psql importing the JavaScript dump. |
+| Build | next build, that the middleware still compiles for the Edge runtime, and that no server secret reached the client bundle. |
+| Self-host smoke test | Builds the image, boots the documented compose quick start on an empty database, and self-scans every published route. |
+| Scan gate action | The GitHub Action on Linux, macOS and Windows against a stand-in API on loopback. |
+| Dependency review | Pull requests only: a dependency the change adds with a high or critical advisory. |
+| Secret scan | gitleaks over the commits the change adds, with the matches redacted. |
+| Workflow and Dockerfile lint | actionlint with shellcheck, zizmor and hadolint. |
 
 **Table: Conventional Commits type prefixes and what each is used for**
 
@@ -5418,86 +5494,47 @@ Build SDKs, integrations, and tools for VulnRadar: the finding types API, SDK co
 | Only our own pages | app/api/internal/<resource>/route.ts | Nothing, unless it must work without a session (INTERNAL_ANONYMOUS) or during maintenance (INTERNAL_MAINTENANCE). Not documented as an API, and free to change. |
 | Somebody else's configuration holds the URL | app/api/v3/<path>/route.ts, or app/api/<path>/route.ts for an unversioned one | A PERMALINKS row and a FROZEN entry. It never moves, so this needs the owner's say before it is written. |
 
-### Headings
-- Request
-- Response
-- Response fields
-- SDK Checklist
-- Open source
-- 1. Authentication
-- 2. Base URL
-- 3. Core endpoints
-- 4. Error handling
+**Table: Symptoms of a local run, what causes them and what to do**
+
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| ECONNREFUSED 127.0.0.1:5432 | Postgres is not running | docker ps should list vulnradar-dev-db. A system install: sudo systemctl start postgresql. |
+| password authentication failed for user "vulnradar" | The password in DATABASE_URL is not the one the database was created with | Use the password from step 3, or set it again with ALTER USER vulnradar WITH PASSWORD '<a-password>'. A container's POSTGRES_PASSWORD is read only when its volume is first created. |
+| EADDRINUSE: address already in use :::3000 | Something else holds port 3000 | Find it with lsof -i :3000, or start on another port with npm run dev -- -p 3001. |
+| Cannot find module 'next' | A stale or half-finished install | rm -rf node_modules .next, then npm ci. |
+| SCHEMA VERSION MISMATCH at startup | The database is older than this checkout requires | npm run db:migrate:dry-run to read the plan, then npm run db:migrate. An empty database needs neither. |
+| API_KEY_ENCRYPTION_KEY must be a 64-character hex string | The key is unset, or not 64 hex characters | openssl rand -hex 32, paste the output into .env, then start it again. |
 
 ### Notes
-- This page covers two audiences:
-- Endpoints, request/response shapes, and rate-limit semantics live on the API Reference and Rate Limits pages. The rest of this page is the integration manual.
-- Writing a client library? See Building an SDK .
-- The Finding Types endpoint returns the full catalogue of detection checks. Use it to display human-readable titles, categorize findings, or build SDKs that know every check ID ahead of time.
-- Backed by lib/scanner/checks-data/*.json, one file per category, for the 802 legacy checks. Adding one of those means editing the JSON for its category and the matching detector in lib/scanner/checks/. The other 55 checks live on a newer PageCheck architecture under lib/scanner/checks/page-checks/ with metadata declared inline; see Architecture .
-- When building an SDK for VulnRadar, follow these guidelines.
-- All authenticated requests require a Bearer token. Keys are prefixed vr_live_:
-- Full request/response shapes: see API Reference .
-- Each non-2xx response includes a JSON body with at minimum an error string. Map HTTP status to typed exceptions. The API uses 400, 401, 402, 403, 404, 409, 413, 422, 429, 500, 502 and 503; the API reference says what each one means here. On 429, honour the Retry-After header and the X-RateLimit-Reset header.
-- The vulnradar package on PyPI targets the retired v2 API and does not work against v3 or v4, so use plain requests until it is rebuilt. Source: github.com/VulnRadar/Python-SDK . Building one in another language? Open an issue on GitHub with a link and we will list it here. Requirements: GPL-3.0 compatible license, type-safe models, real tests against a live instance.
-- Setup for contributing to VulnRadar. Covers local dev, scripts, commit conventions, common pitfalls.
-- The engines field in package.json is { "node": ">=22.0.0 <23.0.0" }. There is no fallback to Node 20 and no jump to 24 either: the Dockerfile builds and runs on node:22.23.5-alpine, and CI runs the full lint, typecheck, test, and build matrix on Node 22 only. Match that locally.
-- VulnRadar targets Node.js 22 LTS exclusively. vitest@5, the test runner, additionally enforces ^22.12.0 || ^24.0.0 || >=26.0.0 in its own engines field, which is why an odd-numbered release like 21 or 23 fails before a single test runs rather than failing with a confusing error partway through. Note that its floor is higher than this repo's own: a Node 22 older than 22.12.0 satisfies package.json and still fails vitest, which is the one gap worth knowing about before you spend time on it.
-- Confirm your version and switch if needed:
+- The engines field in package.json is { "node": ">=22.0.0 <23.0.0" }. There is no fallback to Node 20 and no jump to 24 either: the Dockerfile builds and runs on node:22.23.5-alpine, and CI runs the full lint, typecheck, test, and build matrix on Node 22 only. Match that locally. Building from source also needs a platform Next.js ships a native compiler for: Linux on x64 or arm64 (glibc or musl), macOS, or Windows on x64 or arm64. Anywhere else the build stops with an error that names the --webpack flag.
+- VulnRadar targets Node.js 22 LTS exclusively. vitest@5, the test runner, additionally enforces ^22.12.0 || ^24.0.0 || >=26.0.0 in its own engines field, which is why an odd-numbered release like 21 or 23 fails before a single test runs rather than failing with a confusing error partway through. Note that its floor is higher than this repo's own: a Node 22 older than 22.12.0 satisfies package.json and still fails vitest, which is the one gap worth knowing about before you spend time on it. The .nvmrc at the repo root pins 22.23.5, the same patch the Dockerfile and CI pin.
 - Bug reports filed against Node 20 or earlier get closed with a request to reproduce on 22 before we look further. If a real bug exists, it reproduces on 22 too, so open it there directly and save a round trip.
-- The appended lines override the placeholders from .env.example, since the last value of a key is the one that counts. If you already run PostgreSQL 14 or newer, skip step 3 and point DATABASE_URL at it. To run the whole stack in containers instead, docker compose -f docker-compose.dev.yml up -d --build builds the image from your checkout. That is a production build with no hot reload, and it needs POSTGRES_PASSWORD in .env as well.
-- The first run auto-initializes the schema via instrumentation.ts. Watch for Database schema verified successfully in the logs. The very first account created on a fresh install is made super_admin automatically, so on a new instance you just sign up and you already have full access. Only run the SQL below to promote a later account, and note it grants admin, which is one level below the first account. Running it against the first account would demote it, and no screen in the product can grant super_admin back. Put that later account's address in place of the placeholder.
-- Every npm script and what it does. Defined in package.json. Not listed: predev and prebuild, which npm runs for you and which both do the same work as npm run build:knowledge.
+- The folder vulnradar.dev now holds the code at the tip of main.
+- .npmrc sets engine-strict=true, so an install under a Node outside engines fails instead of warning. Use npm, not pnpm or yarn: this repo's node_modules layout and lockfile assume npm. It holds no install-script allow-list: npm has no such mechanism, and the Docker build installs with --ignore-scripts because nothing in the production tree needs one (sharp and the Next SWC binaries ship prebuilt as optional dependencies).
+- The user is vulnradar and it owns the database vulnradar, which is what step 4 points at. Already run PostgreSQL 14 or newer? Skip the container and make the user the database's owner rather than granting it privileges on the database. Since PostgreSQL 15 nobody but the owner may create tables in the public schema, and GRANT ALL PRIVILEGES ON DATABASE does not change that, so VulnRadar would stop at its first CREATE TABLE with "permission denied for schema public".
+- The appended lines override the placeholders from .env.example, since the last value of a key is the one that counts. The key is generated by the shell here: a .env file does not run $(...) itself. Next.js also loads .env.local, with higher precedence than .env, for overrides that should stay on your machine. Both are git-ignored; never commit either. Every other variable is in Configuration .
+- The app is at http://localhost:3000. The first run creates the schema through instrumentation.ts: look for Database schema verified successfully in the output. Nothing to migrate by hand on an empty database. To run the whole stack in containers instead, docker compose -f docker-compose.dev.yml up -d --build builds the image from your checkout. That is a production build with no hot reload, and it needs POSTGRES_PASSWORD in .env as well.
+- npm run build then npm start runs the production build the way the image does, and listens on port 3000 by default. With no TLS in front of it, set ALLOW_INSECURE_HTTP=1 in .env: otherwise every request redirects to an https port nothing listens on. Trusted networks only, since traffic and the session cookie are unencrypted while it is set.
+- Open http://localhost:3000 and sign up at /signup. The first account on a fresh instance becomes super_admin, so you already have full access. Then make a key at Profile > Developer > API Keys: type a name, keep the scan scopes ticked, click Create key. The key is shown once.
+- Repeat the poll until the response says status: completed. The result comes back in the same response. The health check answers without a login: curl -i http://localhost:3000/api/v3/health is 200 when the database answered and its schema is current, and the fields are described under Self-Hosting, Health check .
+- The first account is already super_admin, so there is nothing to run for it. This statement promotes a later account to admin, one level lower. Run against the first account it demotes it, and no screen in the product can grant super_admin back. Put that later account's address where the placeholder is.
+- Every npm script and what it does, defined in package.json. Not listed: predev and prebuild, which npm runs for you and which both do the same work as npm run build:knowledge.
 - There are two tiers. The unit tier is npm test: it fakes pg, needs no database, and is where almost everything you write goes. Anything that depends on what Postgres actually does goes in the integration tier, tests/integration, which npm test never touches and which needs a real database of its own:
 - Point it at a throwaway database: the bootstrap drops and rebuilds the public schema. The rest of the rules are in tests/README.md .
-- npm run lint runs Oxlint ( .oxlintrc.json) and then ESLint 10 with flat config (eslint.config.mjs). Oxlint runs the rules its config turns on, and the last block of the ESLint config switches those same rules off again, so a rule runs in exactly one of them. ESLint runs the rest, including what Oxlint cannot do yet: the type-aware promise rules on the auth and billing code, the React Compiler readiness rules, and the selector that flags a hardcoded /api/v<n> path passed to fetch. The config wraps next/core-web-vitals for React / Next / TS rules. CI runs npm run lint and fails on errors.
-- Warnings don't block the build.
+- npm run lint runs Oxlint ( .oxlintrc.json) and then ESLint 10 with flat config (eslint.config.mjs). Oxlint runs the rules its config turns on, and the last block of the ESLint config switches those same rules off again, so a rule runs in exactly one of them. ESLint runs the rest, including what Oxlint cannot do yet: the type-aware promise rules on the auth and billing code, the React Compiler readiness rules, and the selector that flags a hardcoded /api/v<n> path passed to fetch. The config wraps next/core-web-vitals for React, Next and TypeScript rules.
+- CI runs npm run lint and fails on errors.
 - tsc --noEmit is a hard gate in CI. The build also fails on TypeScript errors via Next.js ( next.config.mjs has typescript.ignoreBuildErrors unset). All merged code must type-check cleanly.
-- Deeper tour: see the Architecture page.
+- Run what CI runs on every push, in this order, before you push:
+- The last two lines are the generated-knowledge check: the assistant answers from the docs, the changelog and the check catalogue, so a change to any of them has to arrive with the regenerated files. The jobs below are all of CI. Node comes from .nvmrc in every job that needs it, the same patch the published image is built on.
+- Besides CI, version tags publish the image to GHCR, pull requests get labels, Dependabot pull requests auto-merge patch only, and a stale bot and a registry cleanup run on a schedule. All of it is under .github/workflows/.
+- Deeper tour: see the Architecture page. Adding a detection check? How a check is registered and run is under Architecture, Scanner Engine .
 - Every route lives in one of three places, and the first question is who will call it. The Architecture page explains the spaces; this is the part you do.
 - VulnRadar is GPL-3.0 open source and welcomes contributions: bug fixes, new checks, documentation, SDKs, and translations .
 
 ### Code examples
 ```bash
-curl https://vulnradar.dev<value>
-```
-
-```json
-{
-  "success": true,
-  "count": 856,
-  "data": [
-    {
-      "id": "hsts-missing",
-      "type": "header",
-      "title": "HSTS Header Missing",
-      "category": "headers",
-      "severity": "medium",
-      "description": "HTTP Strict Transport Security header is not set."
-    },
-    {
-      "id": "csp-missing",
-      "type": "header",
-      "title": "Content Security Policy Header Missing",
-      "category": "headers",
-      "severity": "medium",
-      "description": "Content Security Policy header is not set."
-    }
-  ]
-}
-```
-
-```http
-Authorization: Bearer vr_live_xxxxxxxxxxxxxxxxxxxxxxxx
-```
-
-```text
-https://vulnradar.dev<value>
-```
-
-```bash
 # nvm / fnm / volta / asdf will all auto-pick this from the repo root
-nvm use          # reads .nvmrc (which pins 22.23.5)
+nvm use          # reads .nvmrc
 
 # or install + use explicitly
 nvm install 22
@@ -5506,17 +5543,25 @@ node --version  # should print v22.x.x
 ```
 
 ```bash
-# 1. Clone
 git clone https://github.com/VulnRadar/vulnradar.dev.git
 cd vulnradar.dev
+```
 
-# 2. Install dependencies
+```bash
 npm ci
+```
 
-# 3. Start a throwaway Postgres (stopping it deletes its data)
+```bash
+# A throwaway Postgres: stopping it deletes its data.
 docker run --rm -d --name vulnradar-dev-db -p 127.0.0.1:5432:5432 -e POSTGRES_USER=vulnradar -e POSTGRES_PASSWORD=dev -e POSTGRES_DB=vulnradar postgres:16-alpine
+```
 
-# 4. Set up environment, generating the key once
+```sql
+CREATE USER vulnradar WITH PASSWORD '<a-password>';
+CREATE DATABASE vulnradar OWNER vulnradar;
+```
+
+```bash
 cp .env.example .env
 cat >> .env <<EOF
 DATABASE_URL=postgresql://vulnradar:dev@localhost:5432/vulnradar
@@ -5524,20 +5569,22 @@ DATABASE_SSL=false
 NEXT_PUBLIC_APP_URL=http://localhost:3000
 API_KEY_ENCRYPTION_KEY=$(openssl rand -hex 32)
 EOF
-
-# 5. Start the dev server (schema auto-creates on first boot)
-npm run dev
-# → http://localhost:3000
-```
-
-```sql
-UPDATE users SET role = 'admin' WHERE email = '<your-email>';
 ```
 
 ```bash
-docker run --rm -d -p 5433:5432 -e POSTGRES_PASSWORD=pw -e POSTGRES_DB=vulnradar_test --name vr-test-db postgres:16.4-alpine
+npm run dev
+```
 
-INTEGRATION_DATABASE_URL=postgresql://postgres:pw@127.0.0.1:5433/vulnradar_test npx vitest run --config tests/integration/vitest.config.ts
+```bash
+# Your own instance: http://localhost:3000, or your NEXT_PUBLIC_APP_URL.
+curl -X POST "http://localhost:3000<value>" \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"url":"https://example.com"}'
+
+# Answers 202 with { "id": "...", "status": "pending", "quota": {...} }. Poll it, using that 32 character id:
+curl "http://localhost:3000<value>" \
+  -H "Authorization: Bearer YOUR_API_KEY"
 ```
 
 ## How a scan is scored

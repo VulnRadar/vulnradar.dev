@@ -483,7 +483,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Wrench] **[FIXED]** **Stripe Event List and Updater Message Corrected**
   The environment template now lists all nine Stripe webhook events the app needs (it listed five), and the docs no longer claim the list is re-checked on every boot. When the in-app updater is disabled in the Docker image, it now tells you to change the image tag before pulling.
 - [BookOpen] **[IMPROVED]** **Contributor Docs Match the Code**
-  The README now says exactly what a self-hosted instance contacts, builds the image from your checkout so your config edits take effect, and describes how API keys are stored and the required encryption key accurately. The architecture and developer pages lost directories that never existed, show the real request handling and Stripe event list, and gained steps for adding a docs page, translating, and the development-only switches.
+  The README now says exactly what a self-hosted instance contacts, builds the image from your checkout so your config edits take effect, and describes how API keys are stored and the required encryption key accurately. The architecture page and the contributing guide lost directories that never existed, show the real request handling and Stripe event list, and gained steps for adding a docs page, translating, and the development-only switches.
 - [Shield] **[SECURITY]** **Security Policy Covers 4.0.x**
   The supported-versions table now lists 4.0.x as supported, and a test fails the build if a minor release ships without moving the table.
 - [Mail] **[FIXED]** **Staff Alert Emails Open the Support Inbox**
@@ -1039,7 +1039,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Server] **[SELFHOST]** **Upgrading, nginx and systemd Guides**
   Self-hosting has one Upgrading section for the prebuilt image and for your own build, an nginx example with what each header does, and a choice between the two up front. Setup has a real systemd unit and PM2 line, and serverless hosts are stated as unsupported.
 - [CheckCircle] **[SELFHOST]** **Setup Verification**
-  The setup guide now checks your own instance, shows how to create a key and poll a scan to completed, and uses one database user throughout.
+  The contributing guide's run-from-source steps check your own instance, show how to create a key and poll a scan to completed, and use one database user throughout.
 - [Settings] **[SELFHOST]** **Configuration Docs Say What Needs a Rebuild**
   The configuration page opens with a table of where each kind of value lives, and lists every NEXT_PUBLIC variable with what applies a change, so Turnstile, Stripe checkout and your own domain are marked as needing a source build.
 - [Settings] **[SELFHOST]** **Runtime Settings From the Environment**
@@ -1775,7 +1775,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [BookOpen] **[CHANGED]** **Guides Point to the App, Not to Internal Routes**
   The webhooks, teams, scheduled scans, triage, GitHub and AI guides no longer tabulate session-only endpoints. They say to manage these in the app and that there is no public API for them yet.
 - [Network] **[ADDED]** **Architecture and Contributor Docs Cover the New API Layout**
-  The architecture page now explains the four URL spaces, the order the middleware decides in, the version marker header and the URLs that never change. The developer page has a checklist for adding a route.
+  The architecture page now explains the four URL spaces, the order the middleware decides in, the version marker header and the URLs that never change. The contributing guide has a checklist for adding a route.
 - [ServerCog] **[SELFHOST]** **Retiring API v3 on a Self-Hosted Instance**
   The configuration and self-hosting pages document the API_V3_SUNSET_ENFORCE switch. It is opt-in: without it v3 keeps answering after the sunset date. The troubleshooting table of scanner User-Agents also lists the AI verification probe.
 - [FileText] **[IMPROVED]** **Docs Follow the 4.0 API Layout**
@@ -1818,6 +1818,18 @@ The largest release since 3.0, and a pass over the whole product rather than one
   Discord and Slack setup moved from the webhooks page to the Alerts guide, and the old Discord and Slack section link forwards there. The page's management section is now one sentence, team visibility rules sit under Security, and what fires sits under Events.
 - [Code] **[CHANGED]** **CLI Page Points to the New CI Guide**
   The CLI page's CI section is now a short pointer to the Fail a build on findings guide, which holds the workflow examples.
+- [BookOpen] **[CHANGED]** **Self-Hosting Split Into Install, Production and Upgrades**
+  The self-hosting guide was one very long page. It is now three: a short install guide for the prebuilt image or your own build, a Going to production page for TLS, email, Stripe, AI providers, a Node host and a hardening checklist, and a Backups, upgrades and rollback page. The setup guide now redirects to the install guide.
+- [BookOpen] **[ADDED]** **Contributing Guide**
+  The setup guide's local path and the developer page's contributor half are now one page, Contributing: a numbered run-from-source sequence with a throwaway database, every npm script, the two test tiers, the checks to run before you push and the CI jobs. The old developer documentation address redirects to it.
+- [RefreshCw] **[SELFHOST]** **Upgrade Notes For 4.0.0 In The Docs**
+  The upgrade steps now say to take a backup first and why: API keys, webhook addresses and secret settings change in a way 3.9.1 cannot read, so rolling back means restoring the backup taken just before the upgrade, and everyone is signed out once. A backup made by 4.0.0 needs only its file and the key, and only older backups still need their .json sidecar.
+- [Filter] **[IMPROVED]** **Configuration Settings Filter**
+  The settings tables on the configuration page have a filter box that searches by key, label and help text, and each settings group is collapsible with its own link in the contents. The self-hosting checklist that lived on that page is gone: the hardening checklist is on Going to production.
+- [BookOpen] **[IMPROVED]** **Docs: reports, GitHub, AI, account and billing guides rewritten**
+  The reports, GitHub scanning, AI features, browser extension, account and billing pages now open with the steps in the app, link to the API reference instead of listing session-only endpoints, and show plan limits and credit names straight from the product so they cannot go stale.
+- [KeyRound] **[IMPROVED]** **Docs: Account and sign-in**
+  The account page is now called Account and sign-in and starts with the basics: verifying your email, changing your password, resetting a forgotten one and changing your email. Deleting an account now warns that a team you own with other members must be transferred or deleted first.
 
 ---
 
@@ -4126,6 +4138,6 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 ## Quick reference
 
 - **Total releases:** 73
-- **Total changes documented:** 1755
+- **Total changes documented:** 1761
 - **Latest:** v4.0.0 (Unreleased) - The Things That Were Written Down Twice
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release

@@ -1610,7 +1610,7 @@ const CHANGELOG: Release[] = [
       {
         icon: BookOpen,
         label: "Contributor Docs Match the Code",
-        desc: "The README now says exactly what a self-hosted instance contacts, builds the image from your checkout so your config edits take effect, and describes how API keys are stored and the required encryption key accurately. The architecture and developer pages lost directories that never existed, show the real request handling and Stripe event list, and gained steps for adding a docs page, translating, and the development-only switches.",
+        desc: "The README now says exactly what a self-hosted instance contacts, builds the image from your checkout so your config edits take effect, and describes how API keys are stored and the required encryption key accurately. The architecture page and the contributing guide lost directories that never existed, show the real request handling and Stripe event list, and gained steps for adding a docs page, translating, and the development-only switches.",
         category: "improved",
       },
       {
@@ -3284,7 +3284,7 @@ const CHANGELOG: Release[] = [
       {
         icon: CheckCircle,
         label: "Setup Verification",
-        desc: "The setup guide now checks your own instance, shows how to create a key and poll a scan to completed, and uses one database user throughout.",
+        desc: "The contributing guide's run-from-source steps check your own instance, show how to create a key and poll a scan to completed, and use one database user throughout.",
         category: "selfhost",
       },
       {
@@ -5502,7 +5502,7 @@ const CHANGELOG: Release[] = [
       {
         icon: Network,
         label: "Architecture and Contributor Docs Cover the New API Layout",
-        desc: "The architecture page now explains the four URL spaces, the order the middleware decides in, the version marker header and the URLs that never change. The developer page has a checklist for adding a route.",
+        desc: "The architecture page now explains the four URL spaces, the order the middleware decides in, the version marker header and the URLs that never change. The contributing guide has a checklist for adding a route.",
         category: "added",
       },
       {
@@ -5631,6 +5631,43 @@ const CHANGELOG: Release[] = [
         label: "CLI Page Points to the New CI Guide",
         desc: "The CLI page's CI section is now a short pointer to the Fail a build on findings guide, which holds the workflow examples.",
         category: "changed",
+      },
+      {
+        icon: BookOpen,
+        label: "Self-Hosting Split Into Install, Production and Upgrades",
+        desc: "The self-hosting guide was one very long page. It is now three: a short install guide for the prebuilt image or your own build, a Going to production page for TLS, email, Stripe, AI providers, a Node host and a hardening checklist, and a Backups, upgrades and rollback page. The setup guide now redirects to the install guide.",
+        category: "changed",
+      },
+      {
+        icon: BookOpen,
+        label: "Contributing Guide",
+        desc: "The setup guide's local path and the developer page's contributor half are now one page, Contributing: a numbered run-from-source sequence with a throwaway database, every npm script, the two test tiers, the checks to run before you push and the CI jobs. The old developer documentation address redirects to it.",
+        category: "added",
+      },
+      {
+        icon: RefreshCw,
+        label: "Upgrade Notes For 4.0.0 In The Docs",
+        desc: "The upgrade steps now say to take a backup first and why: API keys, webhook addresses and secret settings change in a way 3.9.1 cannot read, so rolling back means restoring the backup taken just before the upgrade, and everyone is signed out once. A backup made by 4.0.0 needs only its file and the key, and only older backups still need their .json sidecar.",
+        category: "selfhost",
+      },
+      {
+        icon: Filter,
+        label: "Configuration Settings Filter",
+        desc: "The settings tables on the configuration page have a filter box that searches by key, label and help text, and each settings group is collapsible with its own link in the contents. The self-hosting checklist that lived on that page is gone: the hardening checklist is on Going to production.",
+        category: "improved",
+      },
+      {
+        icon: BookOpen,
+        label:
+          "Docs: reports, GitHub, AI, account and billing guides rewritten",
+        desc: "The reports, GitHub scanning, AI features, browser extension, account and billing pages now open with the steps in the app, link to the API reference instead of listing session-only endpoints, and show plan limits and credit names straight from the product so they cannot go stale.",
+        category: "improved",
+      },
+      {
+        icon: KeyRound,
+        label: "Docs: Account and sign-in",
+        desc: "The account page is now called Account and sign-in and starts with the basics: verifying your email, changing your password, resetting a forgotten one and changing your email. Deleting an account now warns that a team you own with other members must be transferred or deleted first.",
+        category: "improved",
       },
     ],
   },
