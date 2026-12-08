@@ -11,6 +11,15 @@ vi.mock("@/lib/config/runtime-config", () => ({
   getSetting: (...args: unknown[]) => mockGetSetting(...args),
 }));
 
+// The overrides pass has its own suite (check-overrides.test.ts); here it is
+// an identity unless a test sets it, so the feedback queries counted below
+// stay the only ones.
+const mockApplyOverrides = vi.fn(async (findings: Vulnerability[]) => findings);
+vi.mock("@/lib/scanner/check-overrides", () => ({
+  applyCheckOverrides: (findings: Vulnerability[]) =>
+    mockApplyOverrides(findings),
+}));
+
 const {
   applyAdaptiveConfidence,
   _resetCheckAccuracyCacheForTests,
@@ -83,6 +92,8 @@ function feedbackRows(rows: Row[]) {
 beforeEach(() => {
   mockQuery.mockReset();
   mockGetSetting.mockReset();
+  mockApplyOverrides.mockReset();
+  mockApplyOverrides.mockImplementation(async (findings) => findings);
   _resetCheckAccuracyCacheForTests();
   settings();
   feedbackRows([]);
@@ -232,5 +243,34 @@ describe("applyAdaptiveConfidence", () => {
     const input = [finding({ confidence: 90 })];
     const result = await applyAdaptiveConfidence(input);
     expect(result[0].confidence).toBe(90);
+  });
+
+  describe("with an admin check override", () => {
+    it("applies the override first, and discounts what is left", async () => {
+      mockApplyOverrides.mockImplementation(async (findings) =>
+        findings.filter((f) => !f.id.startsWith("cors-wildcard")),
+      );
+      feedbackRows([
+        ...hosts("missing-hsts", "confirmed", 6),
+        ...hosts("missing-hsts", "false_positive", 4),
+      ]);
+      const result = await applyAdaptiveConfidence([
+        finding({ confidence: 90 }),
+        finding({ id: "cors-wildcard--x", confidence: 90 }),
+      ]);
+      expect(result).toHaveLength(1);
+      expect(result[0].id).toBe("missing-hsts--abc123");
+      expect(result[0].confidence).toBe(54);
+    });
+
+    it("applies it even when adaptive confidence is switched off", async () => {
+      settings({ ADAPTIVE_CONFIDENCE_ENABLED: false });
+      mockApplyOverrides.mockImplementation(async (findings) =>
+        findings.map((f) => ({ ...f, severity: "info" as const })),
+      );
+      const result = await applyAdaptiveConfidence([finding()]);
+      expect(result[0].severity).toBe("info");
+      expect(mockQuery).not.toHaveBeenCalled();
+    });
   });
 });

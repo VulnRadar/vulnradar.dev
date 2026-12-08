@@ -36,6 +36,7 @@ import {
   isFlaggedNoisy,
 } from "./check-accuracy";
 import type { CheckAccuracyCounts } from "./check-accuracy";
+import { applyCheckOverrides } from "./check-overrides";
 import type { Vulnerability } from "./types";
 import { APP_NAME } from "@/lib/config/constants";
 
@@ -81,11 +82,16 @@ export function _resetCheckAccuracyCacheForTests(): void {
  * no feedback, insufficient feedback, or a normal false-positive rate are
  * returned unchanged (same object reference). A finding with no
  * confidence set at all is left alone -- there's nothing to adjust.
+ *
+ * The admin's explicit per-check overrides (check-overrides.ts: hide a check
+ * or show it as info until a date) are applied first, in the same pass, and
+ * whether or not adaptive confidence is switched on.
  */
 export async function applyAdaptiveConfidence(
-  findings: Vulnerability[],
+  input: Vulnerability[],
 ): Promise<Vulnerability[]> {
-  if (findings.length === 0) return findings;
+  if (input.length === 0) return input;
+  const findings = await applyCheckOverrides(input);
 
   try {
     if (!(await getSetting("ADAPTIVE_CONFIDENCE_ENABLED"))) return findings;

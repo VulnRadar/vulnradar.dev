@@ -238,6 +238,7 @@ import {
   PUBLIC_HOST_SQL,
   URL_ORIGIN_PATH_SQL,
 } from "../../../lib/database/schema/sql-fragments.mjs";
+import { CHECK_OVERRIDES_SQL } from "../../../lib/database/schema/02-features.mjs";
 import {
   BILLING_EVENTS_BACKFILL_SQL,
   BILLING_EVENTS_SQL,
@@ -960,7 +961,8 @@ export const upgrade = {
     "The billing ledger: billing_events (one row per Stripe money event, " +
     "kept anonymised after account deletion), mrr_snapshots, " +
     "subscription_amount_cents on users, and the billing_events backfill " +
-    "from billing_history.",
+    "from billing_history. check_overrides: an admin's expiring per-check " +
+    "override from the Engine Feedback panel.",
 
   addTables: [
     { name: "ai_conversations", sql: V3_NEW_TABLES.ai_conversations },
@@ -1012,6 +1014,7 @@ export const upgrade = {
     // (lib/database/schema/05-billing-ledger.mjs).
     { name: "billing_events", sql: BILLING_EVENTS_SQL },
     { name: "mrr_snapshots", sql: MRR_SNAPSHOTS_SQL },
+    { name: "check_overrides", sql: CHECK_OVERRIDES_SQL },
   ],
 
   addColumns: [
@@ -2599,7 +2602,8 @@ export const downgrade = {
     "and client each key was last used with. Also DELETES the billing " +
     "ledger (billing_events, mrr_snapshots, users.subscription_amount_cents), " +
     "including the anonymised payment records of deleted accounts, which " +
-    "nothing else holds. Also DELETES what kind of " +
+    "nothing else holds. Also DELETES every admin check override " +
+    "(check_overrides), so a hidden check is shown again. Also DELETES what kind of " +
     "actor wrote each audit row, its severity, non-user target, request " +
     "id and structured detail (the rows themselves survive). Also DELETES a pending email " +
     "change, each schedule's last outcome and stored scan settings, each " +
@@ -2636,6 +2640,7 @@ export const downgrade = {
     "ai_conversations",
     "billing_events",
     "mrr_snapshots",
+    "check_overrides",
     // AUDIT-009 migration-01: missing from this file. host_reputation's
     // findings/response_headers/result_meta/authenticated/scanned_url
     // columns and user_ai_configs' ai_disabled column are NOT listed

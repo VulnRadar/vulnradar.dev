@@ -54,6 +54,10 @@ const ANONYMISED_ON_PURPOSE = new Map<string, string>([
     "a scanner rule promoted by staff; the rule is the product, the authorship is not personal content",
   ],
   [
+    "check_overrides.created_by",
+    "an expiring switch on a scanner check that applies to every user; the override and its reason are the product's, the person who set it is recorded in the audit log",
+  ],
+  [
     "broadcast_messages.created_by",
     "the announcement itself is ours and stays; the recipient rows that name people cascade",
   ],

@@ -196,7 +196,7 @@ export const VERSIONS = [
   },
   {
     name: "3.0.0",
-    label: "v3.0 / production schema (73 tables)",
+    label: "v3.0 / production schema (74 tables)",
     // Squashed target: this used to be reached via nine intermediate
     // schema versions (3.0.0 through 5.9.0 under the old numbering), none
     // of which ever ran in production. This fingerprint is the exact NET
@@ -225,6 +225,7 @@ export const VERSIONS = [
         "ai_message_feedback",
         "billing_events",
         "broadcast_templates",
+        "check_overrides",
         "mrr_snapshots",
       ]),
       tables: new Set([
@@ -258,6 +259,7 @@ export const VERSIONS = [
         "browser_sessions",
         "browserbase_credit_purchases",
         "browserbase_usage",
+        "check_overrides",
         "contact_submissions",
         "cve_kev_cache",
         "data_requests",
