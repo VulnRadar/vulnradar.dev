@@ -272,10 +272,12 @@ runs:
         create_status="${create_response##*$'\n'}"
         create_body="${create_response%$'\n'*}"
 
-        # A 3.x server answers v3 with Deprecation and Sunset. The gate keeps
-        # working until the sunset, so this is a warning, not a failure.
+        # A 4.x server answers the /api/v3 paths with Deprecation and Sunset.
+        # The gate keeps working until the sunset, so this is a warning, not a
+        # failure. The base is not echoed: a self-hosted one can carry a
+        # user:password@, and the log is often public.
         if grep -qiE '^(deprecation|sunset):' "$hdr_file" 2>/dev/null; then
-          echo "::warning::The API at $VR_API_BASE says this version is deprecated. Update to the latest scan-gate release and use an api-base-url that ends in /api/v4."
+          echo "::warning::The API says this version is deprecated. Update to the latest scan-gate release and set api-base-url to the server's /api/v4 URL."
         fi
 
         # Exit codes match the vulnradar CLI: 2 when the scan could not run,

@@ -2498,14 +2498,18 @@ describe.skipIf(!shellAvailable)("the deprecation notice", () => {
       expect(action.status, action.out).toBe(EXIT.OK);
       expect(
         action.out.match(
-          /^::warning::The API at .* says this version is deprecated/gm,
+          /^::warning::The API says this version is deprecated/gm,
         ),
       ).toHaveLength(1);
       const gitlab = runWholeGate(GITLAB_SH, "sh", true, {
         FAKE_RESPONSE_HEADERS: headers,
       });
       expect(gitlab.status, gitlab.out).toBe(EXIT.OK);
-      expect(gitlab.out.match(/^Deprecated: the API at /gm)).toHaveLength(1);
+      expect(gitlab.out.match(/^Deprecated: the API says /gm)).toHaveLength(1);
+      // A self-hosted base can carry a user:password@, so neither notice
+      // echoes it.
+      expect(action.out).not.toContain(GATE_DEFAULTS.VR_API_BASE);
+      expect(gitlab.out).not.toContain(GATE_DEFAULTS.VR_API_BASE);
     },
     2 * FULL_RUN_MS,
   );

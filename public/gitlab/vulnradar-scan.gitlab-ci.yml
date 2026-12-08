@@ -145,10 +145,11 @@ vulnradar_scan:
         -H "X-VulnRadar-Client: gitlab-template" \
         -H "Content-Type: application/json" \
         -d "$body" || echo 000)
-      # A 3.x server answers v3 with Deprecation and Sunset. The gate keeps
-      # working until the sunset, so this is a log line, not a failure.
+      # A 4.x server answers the /api/v3 paths with Deprecation and Sunset.
+      # The gate keeps working until the sunset, so this is a log line, not a
+      # failure. The base is not echoed, as in the Action.
       if grep -qiE '^(deprecation|sunset):' resp.hdr 2>/dev/null; then
-        echo "Deprecated: the API at $VR_API_BASE says this version is retiring. Set VR_API_BASE to the /api/v4 URL once your VulnRadar is on 4.0 or later."
+        echo "Deprecated: the API says this version is retiring. Set VR_API_BASE to your server's /api/v4 URL."
       fi
       if [ "$code" -ge 300 ] || [ "$code" = "000" ]; then
         printf '%s\n' "Failed to start scan (HTTP $code): $(log_safe "$(cat resp.json 2>/dev/null)")"; exit 2
