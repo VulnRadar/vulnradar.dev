@@ -7,8 +7,10 @@ import { toc as aiToc } from "./toc/ai";
 import { toc as alertsToc } from "./toc/alerts";
 import { toc as apiToc } from "./toc/api";
 import { toc as apiErrorsToc } from "./toc/api-errors";
+import { toc as apiMigrateV4Toc } from "./toc/api-migrate-v4";
 import { toc as apiPlaygroundToc } from "./toc/api-playground";
 import { toc as apiQuickstartToc } from "./toc/api-quickstart";
+import { toc as apiVersioningToc } from "./toc/api-versioning";
 import { toc as architectureToc } from "./toc/architecture";
 import { toc as billingToc } from "./toc/billing";
 import { toc as ciToc } from "./toc/ci";
@@ -286,6 +288,24 @@ export const DOCS_NAV: NavSection[] = [
         toc: apiErrorsToc,
         label: "API Errors",
         summary: "Every error code, its status, and whether to retry",
+      },
+      {
+        href: "/docs/api/versioning",
+        template: "reference",
+        source: "app/docs/api/versioning/page.tsx",
+        toc: apiVersioningToc,
+        label: "API Versioning",
+        summary:
+          "What a version promises, how long v3 is supported, pinning, and the URLs that never move",
+      },
+      {
+        href: "/docs/api/migrate-v4",
+        template: "guide",
+        source: "app/docs/api/migrate-v4/page.tsx",
+        toc: apiMigrateV4Toc,
+        label: "Migrating to API v4",
+        summary:
+          "Every difference from v3, the path of each operation in both, and what each client changes",
       },
       {
         href: "/docs/reports",
