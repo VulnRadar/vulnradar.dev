@@ -58,6 +58,22 @@ export function auditFilterParams(
   return params;
 }
 
+/**
+ * The export route's query: the filters on screen, so the file holds the rows
+ * the reader is looking at. Only an unfiltered view asks for everything, by
+ * name, because the route refuses an unfiltered export that does not.
+ */
+export function auditExportParams(
+  filters: AuditFilters,
+  format: "csv" | "json",
+  now: number = Date.now(),
+): URLSearchParams {
+  const params = auditFilterParams(filters, now);
+  params.set("format", format);
+  if (!hasActiveAuditFilters(filters)) params.set("scope", "all");
+  return params;
+}
+
 export function hasActiveAuditFilters(filters: AuditFilters): boolean {
   return (
     filters.category !== "all" ||

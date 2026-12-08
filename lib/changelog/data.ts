@@ -5291,7 +5291,7 @@ const CHANGELOG: Release[] = [
         icon: FileSpreadsheet,
         label:
           "Audit Export Takes Filters and Asks Before Exporting Everything",
-        desc: "The audit log export takes the same filters as the log and exports the whole log only when asked for it by name, which is what the Export menu's full-log items do. The new details column is escaped like every other cell so it cannot run as a spreadsheet formula, and an export that hits the row limit ends with a note saying it was cut.",
+        desc: "The audit log export takes the same filters as the log and exports the whole log only when asked for it by name, and the Export menu sends the filters on screen, asking for the whole log only when none are set. The new details column is escaped like every other cell so it cannot run as a spreadsheet formula, and an export that hits the row limit ends with a note saying it was cut.",
         category: "security",
       },
       {

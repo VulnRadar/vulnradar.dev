@@ -73,6 +73,7 @@ import type { AuditEntry, AuditStats } from "@/components/admin/types";
 import { FilterChips } from "@/components/admin/shared/filter-chips";
 import {
   EMPTY_AUDIT_FILTERS,
+  auditExportParams,
   hasActiveAuditFilters,
   type AuditFilters,
 } from "@/components/admin/audit/audit-filters";
@@ -266,13 +267,14 @@ export function AuditLog({
   // (not just the current page in `auditLogs`) via the server route, then
   // triggers the browser download -- same fetch-blob-then-<a download>
   // pattern used by ProfilePrivacyTab's data export and
-  // SystemSettingsManager's settings export. The route refuses an unfiltered
-  // export unless it is asked for everything, which is what this menu offers.
+  // SystemSettingsManager's settings export. With a filter on, the file holds
+  // the rows that filter matches; with none, the route refuses unless it is
+  // asked for everything, so the menu says which of the two it is sending.
   const handleExport = async (format: "csv" | "json") => {
     setExportingFormat(format);
     try {
       const res = await fetch(
-        `${API.ADMIN}/audit-log/export?format=${format}&scope=all`,
+        `${API.ADMIN}/audit-log/export?${auditExportParams(filters, format)}`,
       );
       if (!res.ok) {
         // Said out loud. This returned silently, so a click that the server
@@ -416,7 +418,11 @@ export function AuditLog({
                         size="sm"
                         className="h-9 px-3 gap-2 border-border/40"
                         disabled={exportingFormat !== null}
-                        aria-label="Export the full audit log"
+                        aria-label={
+                          filtersActive
+                            ? "Export the filtered audit log"
+                            : "Export the full audit log"
+                        }
                       >
                         {exportingFormat !== null ? (
                           <Loader2
@@ -431,7 +437,7 @@ export function AuditLog({
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="w-52">
                       <DropdownMenuLabel className="text-xs font-medium text-muted-foreground">
-                        Full log, every page
+                        {filtersActive ? "This view" : "Full log, every page"}
                       </DropdownMenuLabel>
                       <DropdownMenuSeparator />
                       <DropdownMenuItem onSelect={() => handleExport("csv")}>
