@@ -1,6 +1,12 @@
 // Admin panel configuration - tabs, action metadata, filters
 
-import { KNOWN_AUDIT_ACTIONS, type AuditTone } from "@/lib/admin/audit-actions";
+import {
+  AUDIT_CATEGORIES,
+  KNOWN_AUDIT_ACTIONS,
+  type AuditCategoryId,
+  type AuditTone,
+} from "@/lib/admin/audit-actions";
+import type { AuditSeverity, AuditSubsystem } from "@/lib/audit/events";
 
 // The five-entry ADMIN_TABS table that used to live here is gone. It was not
 // the live tab table and never had an importer: the panel builds its tabs at
@@ -18,7 +24,6 @@ import { KNOWN_AUDIT_ACTIONS, type AuditTone } from "@/lib/admin/audit-actions";
 export interface ActionMeta {
   label: string;
   verb: string;
-  icon: string;
   cls: string;
 }
 
@@ -44,11 +49,63 @@ export const ACTION_META: Record<string, ActionMeta> = Object.fromEntries(
     {
       label: def.label,
       verb: def.verb,
-      icon: def.icon,
       cls: TONE_CLASSES[def.tone],
     },
   ]),
 );
+
+/**
+ * What a row's area is called. The staff areas keep the label the category
+ * chips already use; the platform areas are new. Typed on the full list, so a
+ * subsystem added to lib/audit/events.ts without a label here does not compile.
+ */
+export const AUDIT_SUBSYSTEM_LABELS: Record<AuditSubsystem, string> = {
+  ...(Object.fromEntries(
+    AUDIT_CATEGORIES.map((c) => [c.id, c.label]),
+  ) as Record<AuditCategoryId, string>),
+  boot: "Boot",
+  workers: "Workers",
+  scans: "Scans",
+  retention: "Retention",
+  domains: "Domains",
+  backups: "Backups",
+  updates: "Updates",
+  api_keys: "API keys",
+  ai: "AI",
+  email: "Email",
+  browser: "Browser",
+  alerts: "Alerts",
+  audit: "Audit",
+};
+
+/**
+ * How loud a row is. Info draws no rail and a quiet dot, so the rows that
+ * matter are the only ones with weight; warning and critical use the existing
+ * --warning and --destructive tokens, nothing new.
+ */
+export const AUDIT_SEVERITY_META: Record<
+  AuditSeverity,
+  { label: string; rail: string; dot: string; cls: string }
+> = {
+  info: {
+    label: "Info",
+    rail: "border-l-transparent",
+    dot: "bg-muted-foreground/40",
+    cls: TONE_CLASSES.muted,
+  },
+  warning: {
+    label: "Warning",
+    rail: "border-l-[hsl(var(--warning))]",
+    dot: "bg-[hsl(var(--warning))]",
+    cls: TONE_CLASSES.warning,
+  },
+  critical: {
+    label: "Critical",
+    rail: "border-l-destructive",
+    dot: "bg-destructive",
+    cls: TONE_CLASSES.destructive,
+  },
+};
 
 // Success-toast text for every admin PATCH action, keyed by its `action`
 // value. THIS IS THE LIVE COPY: app/admin/page.tsx imports it and does

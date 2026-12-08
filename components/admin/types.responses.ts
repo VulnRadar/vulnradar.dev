@@ -43,6 +43,8 @@ export interface AdminAuditResponse {
   logs: AuditEntry[];
   /** Rows the request's filters leave, across every page. */
   total: number;
+  /** True when `total` stopped counting at the cap: the log is longer than it says. */
+  totalCapped?: boolean;
   page: number;
   totalPages: number;
   /** Counted over the whole log by the server, whatever the filters. */

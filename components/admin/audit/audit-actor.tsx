@@ -19,7 +19,7 @@ type ActorFields = Pick<
  * Neutral tokens only, so "not a person" reads as different without borrowing
  * a severity colour.
  */
-function ActorGlyph({
+export function ActorGlyph({
   kind,
   size,
 }: {

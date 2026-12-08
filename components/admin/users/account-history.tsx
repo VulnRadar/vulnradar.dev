@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ActionBadge } from "@/components/admin/shared";
+import { ActorGlyph } from "@/components/admin/audit/audit-actor";
 import { EmptyState } from "@/components/shared/empty-state";
 import {
   formatRelativeTime,
@@ -18,13 +19,16 @@ import { API, ROUTES } from "@/lib/config/client-constants";
 const HISTORY_ROWS = 8;
 
 /**
- * Everything staff have done to this account, newest first.
+ * Everything that has happened on this account, newest first: what staff
+ * did to it, and what the system, an outside service or the account itself
+ * did (a failed payment, a deactivated schedule, a new API key). A system or
+ * integration row carries a glyph where a person would carry an avatar.
  *
  * "What has staff done to this account" had no answer in the panel: the audit
  * log filtered the ten rows on the page it happened to be showing. The server
- * can now filter the whole log by target, so this asks it. The entry that
- * opening this panel wrote (a view of the account record) is in the list,
- * which is correct: it is something staff did to the account.
+ * filters the whole log by account (actor or target), so this asks it. The
+ * entry that opening this panel wrote (a view of the account record) is in the
+ * list, which is correct: it is something staff did to the account.
  *
  * Rendered only for a role holding VIEW_AUDIT_LOG, the grant section=audit
  * enforces.
@@ -41,7 +45,7 @@ export function AccountHistory({ userId }: { userId: number }) {
       setFailed(false);
       try {
         const res = await fetch(
-          `${API.ADMIN}?section=audit&targetUserId=${userId}&limit=${HISTORY_ROWS}`,
+          `${API.ADMIN}?section=audit&userId=${userId}&limit=${HISTORY_ROWS}`,
         );
         if (cancelled) return;
         if (!res.ok) {
@@ -95,7 +99,7 @@ export function AccountHistory({ userId }: { userId: number }) {
             icon={History}
             variant="inline"
             size="sm"
-            title="Nothing has been done to this account"
+            title="Nothing has happened on this account"
           />
         ) : (
           <>
@@ -105,6 +109,10 @@ export function AccountHistory({ userId }: { userId: number }) {
                   key={entry.id}
                   className="flex items-center gap-3 border-b border-border/50 px-2 py-2.5 last:border-0"
                 >
+                  {(entry.actor_kind === "system" ||
+                    entry.actor_kind === "integration") && (
+                    <ActorGlyph kind={entry.actor_kind} size="sm" />
+                  )}
                   <ActionBadge action={entry.action} />
                   <p className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
                     {getActionSentence(entry)}
@@ -117,7 +125,7 @@ export function AccountHistory({ userId }: { userId: number }) {
             </ul>
             {total > entries.length && (
               <a
-                href={`${ROUTES.ADMIN}?tab=audit&targetUserId=${userId}`}
+                href={`${ROUTES.ADMIN}?tab=audit&userId=${userId}`}
                 className="mt-2 inline-block rounded-sm px-2 py-1.5 text-xs text-primary hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
               >
                 See all {total.toLocaleString()} in the audit log

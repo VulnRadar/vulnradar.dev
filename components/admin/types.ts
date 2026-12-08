@@ -1,5 +1,11 @@
 // Admin panel type definitions
 
+import type {
+  AuditActorKind,
+  AuditSeverity,
+  AuditSubsystem,
+} from "@/lib/audit/events";
+
 export type { AuditStats } from "@/lib/admin/audit-query";
 
 export interface AdminStats {
@@ -258,13 +264,22 @@ export interface AuditEntry {
   admin_name: string | null;
   admin_avatar_url: string | null;
   /** Absent on a response from before the audit read API; read it as "staff". */
-  actor_kind?: "staff" | "user" | "system" | "integration";
+  actor_kind?: AuditActorKind;
   /** The masked email snapshot of a deleted account, or the name of an integration. */
   actor_label?: string | null;
   target_user_id: number | null;
   target_email: string | null;
   target_name: string | null;
   target_avatar_url: string | null;
+  /** The area the event belongs to; staff rows carry their category. */
+  subsystem?: AuditSubsystem;
+  severity?: AuditSeverity;
+  /** What target_ref names when the target is not a user (a schedule, a domain). */
+  target_type?: string | null;
+  target_ref?: string | null;
+  request_id?: string | null;
+  /** The structured facts the event declared, already redacted by the writer. */
+  metadata?: Record<string, unknown> | null;
 }
 
 export interface ActiveAdmin {

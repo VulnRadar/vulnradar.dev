@@ -116,7 +116,7 @@ describe("links between tabs", () => {
   });
 
   it.each([
-    ["components/admin/audit/audit-log.tsx"],
+    ["components/admin/audit/audit-row.tsx"],
     ["components/admin/features/security-alerts-manager.tsx"],
     ["components/admin/features/support-inbox.tsx"],
   ])("%s links to a user with AdminLink, not a hard anchor", (file) => {

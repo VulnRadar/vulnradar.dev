@@ -18,6 +18,9 @@ import {
 import { ACTION_META } from "./config";
 import type { AuditEntry } from "./types";
 import { formatDate, formatDateTime } from "@/lib/ui/format-date";
+import type { AuditSeverity } from "@/lib/audit/events";
+import { renderAuditSentence } from "@/lib/audit/redact";
+import { getAuditEventDef, isPlatformAuditEvent } from "@/lib/audit/registry";
 import {
   AUDIT_CATEGORIES,
   auditActionsIn,
@@ -133,6 +136,15 @@ export function auditActorName(
  * Generate a human-readable sentence for an audit log entry
  */
 export function getActionSentence(log: AuditEntry): string {
+  // A platform event is written by the registry, not composed from a verb:
+  // its sentence already says what happened ("Started version 4.0.0"), and
+  // the actor sits in its own column.
+  if (isPlatformAuditEvent(log.action)) {
+    return renderAuditSentence(
+      getAuditEventDef(log.action)?.sentence ?? "",
+      log.metadata ?? null,
+    );
+  }
   const meta = ACTION_META[log.action];
   const adminName = auditActorName(log);
   const targetName =
@@ -151,6 +163,53 @@ export function getActionSentence(log: AuditEntry): string {
   return targetName
     ? `${adminName} performed "${actionLabel}" on ${targetName}`
     : `${adminName} performed "${actionLabel}"`;
+}
+
+/**
+ * How loud a row is: what the row says, or else what the registry says its
+ * event is. A name nothing registered reads as info.
+ */
+export function auditSeverityOf(
+  log: Pick<AuditEntry, "action" | "severity">,
+): AuditSeverity {
+  return log.severity ?? getAuditEventDef(log.action)?.severity ?? "info";
+}
+
+/** The label a badge shows: the registry's, else the action in Title Case. */
+export function auditEventLabel(action: string): string {
+  return getAuditEventDef(action)?.label ?? getActionFallbackLabel(action);
+}
+
+/**
+ * The before and after of a settings change, for the drawer's "What changed"
+ * block. A row that carries `metadata.from` and `metadata.to` is structured:
+ * `key` (or `switch`) names the field and `secret` hides both values. An older
+ * row only has a plain-English sentence, which parseChangeDiff reads.
+ */
+export function getChangeDiff(
+  log: Pick<AuditEntry, "details" | "metadata">,
+): (ChangeDiff & { secret: boolean }) | null {
+  const m = log.metadata;
+  if (m && "from" in m && "to" in m) {
+    const show = (v: unknown) =>
+      v === null || v === undefined || v === "" ? "" : String(v);
+    const field = m.key ?? m.switch;
+    return {
+      field: typeof field === "string" && field ? field : "Value",
+      from: show(m.from),
+      to: show(m.to),
+      secret: m.secret === true,
+    };
+  }
+  const parsed = parseChangeDiff(log.details);
+  return parsed ? { ...parsed, secret: false } : null;
+}
+
+/** "2026-01-01 00:00:00 UTC", for a row whose local time may not be the reader's. */
+export function formatUtc(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "Unknown date";
+  return `${d.toISOString().slice(0, 19).replace("T", " ")} UTC`;
 }
 
 /**
