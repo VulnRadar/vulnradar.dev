@@ -44,7 +44,7 @@ describe("auditFiltersFromQuery", () => {
     expect(f.ip).toBe("203.0.113.9");
   });
 
-  it("reads the targetUserId link the account page still uses", () => {
+  it("reads the targetUserId link older account page links used", () => {
     expect(auditFiltersFromQuery({ targetUserId: "19" }).target).toEqual({
       id: 19,
       label: "user #19",
