@@ -22,7 +22,7 @@ describe("audit log export query", () => {
       "json",
     );
     expect(params.get("scope")).toBeNull();
-    expect(params.get("category")).toBe("security");
+    expect(params.get("subsystem")).toBe("security");
     expect(params.get("q")).toBe("login");
     expect(params.get("format")).toBe("json");
   });

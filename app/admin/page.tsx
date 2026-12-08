@@ -50,6 +50,12 @@ import {
   type AuditFilters,
 } from "@/components/admin/audit/audit-filters";
 import {
+  AUDIT_URL_CLEARED,
+  auditFiltersEqual,
+  auditFiltersFromQuery,
+  auditFiltersToQuery,
+} from "@/components/admin/audit/audit-url-state";
+import {
   EMPTY_USER_FILTERS,
   userFilterParams,
   type UserListFilters,
@@ -272,6 +278,21 @@ const UsersTab = dynamic(
     })),
   { ssr: false, loading: () => <AdminPanelSkeleton tab="users" /> },
 );
+// The slots the audit log fills: loaded with it, not with the page.
+const AuditFilterBar = dynamic(
+  () =>
+    import("@/components/admin/audit/audit-filter-bar").then((m) => ({
+      default: m.AuditFilterBar,
+    })),
+  { ssr: false },
+);
+const AuditExportMenu = dynamic(
+  () =>
+    import("@/components/admin/audit/audit-export-menu").then((m) => ({
+      default: m.AuditExportMenu,
+    })),
+  { ssr: false },
+);
 const AuditLog = dynamic(
   () =>
     import("@/components/admin/audit").then((m) => ({ default: m.AuditLog })),
@@ -351,6 +372,7 @@ function AdminContent() {
   const [auditTotalPages, setAuditTotalPages] = useState(1);
   const [auditPageSize, setAuditPageSize] = useState(10);
   const [auditTotal, setAuditTotal] = useState(0);
+  const [auditTotalCapped, setAuditTotalCapped] = useState(false);
   const [auditStats, setAuditStats] = useState<AuditStats | null>(null);
   // ?entry= from the audit drawer's Copy link. Read once: the drawer owns the
   // open row after that and reports changes back through onEntryChange.
@@ -623,6 +645,7 @@ function AdminContent() {
         if (!res.ok || !Array.isArray(data.logs)) {
           setAuditLogs([]);
           setAuditTotal(0);
+          setAuditTotalCapped(false);
           setAuditLoadError(
             res.status === 403
               ? "Your role cannot view the audit log."
@@ -634,11 +657,13 @@ function AdminContent() {
         setAuditPage(data.page);
         setAuditTotalPages(data.totalPages);
         setAuditTotal(data.total);
+        setAuditTotalCapped(data.totalCapped === true);
         setAuditStats(data.stats ?? null);
       } catch (error) {
         console.error("Failed to fetch audit logs", error);
         setAuditLogs([]);
         setAuditTotal(0);
+        setAuditTotalCapped(false);
         setAuditLoadError("The audit log request failed.");
       } finally {
         // In finally: the rejected-response early return above skipped it, so
@@ -653,17 +678,12 @@ function AdminContent() {
     (next: AuditFilters) => {
       auditFiltersRef.current = next;
       setAuditFilters(next);
-      // A ?targetUserId= deep link is only where the filter starts. It has to
-      // follow the chip, or handleQueryChange (which re-runs whenever
-      // fetchAudit changes identity, e.g. on a page-size change) would read the
-      // stale param back and put a cleared chip on again.
-      const urlTarget = getAllQueryParams().targetUserId;
-      if (urlTarget !== undefined) {
-        const wanted = next.target ? String(next.target.id) : null;
-        if (wanted !== urlTarget) {
-          setQueryParam("targetUserId", wanted, { replace: true });
-        }
-      }
+      // The address bar follows the filters, so the view is a link. A filter
+      // change replaces the entry rather than pushing one per click. Without
+      // this, handleQueryChange (which re-runs whenever fetchAudit changes
+      // identity, e.g. on a page-size change) would read a stale param back
+      // and put a cleared chip on again.
+      setQueryParams(auditFiltersToQuery(next), { replace: true });
       void fetchAudit(1, auditPageSize, next);
     },
     [fetchAudit, auditPageSize],
@@ -889,16 +909,14 @@ function AdminContent() {
     if (tab && VALID_TABS.includes(tab as (typeof VALID_TABS)[number])) {
       setActiveTab(tab as typeof activeTab);
       if (tab === "audit") {
-        // ?tab=audit&targetUserId=N is the link the user panel's Account
-        // history card ends in.
-        const targetId = Number.parseInt(params.targetUserId ?? "", 10);
-        if (Number.isSafeInteger(targetId) && targetId > 0) {
-          applyAuditFilters({
-            ...EMPTY_AUDIT_FILTERS,
-            target: { id: targetId, label: `user #${targetId}` },
-          });
-        } else {
+        // The address bar is the filters: ?who=system&sev=warning is a link,
+        // and ?targetUserId=N is the one the user panel's Account history
+        // card still ends in.
+        const fromUrl = auditFiltersFromQuery(params);
+        if (auditFiltersEqual(fromUrl, auditFiltersRef.current)) {
           fetchAudit();
+        } else {
+          applyAuditFilters(fromUrl);
         }
       }
       if (tab === "admins") fetchActiveAdmins();
@@ -1329,6 +1347,13 @@ function AdminContent() {
     if (tabKey === "teams") fetchTeams();
     setSelectedUser(null);
     updateUrlWithUser(null, tabKey, false);
+    // The audit filters live in the address bar only while that tab is open.
+    setQueryParams(
+      tabKey === "audit"
+        ? auditFiltersToQuery(auditFiltersRef.current)
+        : AUDIT_URL_CLEARED,
+      { replace: true },
+    );
   };
 
   // "users" is the hardcoded initial activeTab, but a specialist role
@@ -1841,6 +1866,7 @@ function AdminContent() {
                   auditPage={auditPage}
                   auditTotalPages={auditTotalPages}
                   auditTotal={auditTotal}
+                  auditTotalCapped={auditTotalCapped}
                   auditStats={auditStats}
                   auditPageSize={auditPageSize}
                   setAuditPageSize={setAuditPageSize}
@@ -1853,6 +1879,30 @@ function AdminContent() {
                   )}
                   canOpenUsers={canOpenUserRecords(callerRole)}
                   loadError={auditLoadError}
+                  filterBar={
+                    <AuditFilterBar
+                      filters={auditFilters}
+                      onChange={applyAuditFilters}
+                    />
+                  }
+                  exportMenu={
+                    <AuditExportMenu
+                      filters={auditFilters}
+                      total={auditTotal}
+                      totalCapped={auditTotalCapped}
+                      canExport={hasStaffPermission(
+                        callerRole,
+                        STAFF_PERMISSIONS.EXPORT_AUDIT_LOG,
+                      )}
+                      onNotify={showToast}
+                    />
+                  }
+                  onFilterIp={(ip) =>
+                    applyAuditFilters({ ...auditFilters, ip })
+                  }
+                  onFilterRequest={(requestId) =>
+                    applyAuditFilters({ ...auditFilters, requestId })
+                  }
                   initialEntryId={initialAuditEntry}
                   onEntryChange={(id) =>
                     setQueryParam("entry", id === null ? null : String(id), {
