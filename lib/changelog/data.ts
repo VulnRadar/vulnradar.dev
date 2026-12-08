@@ -321,6 +321,18 @@ const CHANGELOG: Release[] = [
       },
       {
         icon: Bug,
+        label: "MiniMax's Anthropic Address Works As Documented",
+        desc: "Setting the AI address to https://api.minimax.io/anthropic, the address MiniMax gives for Anthropic-style tools, made every AI request fail with Not Found, because the app added /messages straight after it and MiniMax serves /anthropic/v1/messages. A bare /anthropic address now gets the /v1 it needs, for the assistant, finding checks and summaries alike, and an address that already names a version is left as it is.",
+        category: "fixed",
+      },
+      {
+        icon: Bug,
+        label: "Activity Caption No Longer Covers the Scan Form",
+        desc: "Once an account had scan activity, the line describing the activity chart for screen readers, the one that starts Scan activity from, showed on screen on top of the scan form. The hidden table that carries it now hides its caption too, and a test keeps any table from being hidden the way that let the caption through.",
+        category: "fixed",
+      },
+      {
+        icon: Bug,
         label: "Large Pages No Longer Report eval() Their Text Mentions",
         desc: "The scanner reads the first megabyte of a page. On a large page built with Next.js, the cut usually lands inside the block of page text the framework sends along with the HTML, and that half block was mistaken for the site's own code, so a page that merely mentioned eval() could be reported for running it. Our own check reference failed our own scan this way. A cut-off block of page text is now recognised for what it is, while any other cut-off script is still checked as code.",
         category: "fixed",

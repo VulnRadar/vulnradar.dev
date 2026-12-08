@@ -431,30 +431,34 @@ export function Dashboard() {
                 ))}
               </div>
             </TooltipProvider>
-            <table className="sr-only">
-              <caption>
-                {`${t("activityAlt", {
-                  from: fmtDay(activity[0].day, locale),
-                  to: fmtDay(activity[activity.length - 1].day, locale),
-                })}, ${t("scansTotal", { count: recentHalf + priorHalf })}`}
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col">{t("colDate")}</th>
-                  <th scope="col">{t("colScans")}</th>
-                  <th scope="col">{t("colIssues")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {activity.map((d) => (
-                  <tr key={d.day}>
-                    <th scope="row">{fmtDay(d.day, locale)}</th>
-                    <td>{d.scans}</td>
-                    <td>{d.issues}</td>
+            {/* A caption escapes a clipped table box and paints on screen, so the
+                wrapper is what gets hidden, as danger-score-trend does. */}
+            <div className="sr-only">
+              <table>
+                <caption>
+                  {`${t("activityAlt", {
+                    from: fmtDay(activity[0].day, locale),
+                    to: fmtDay(activity[activity.length - 1].day, locale),
+                  })}, ${t("scansTotal", { count: recentHalf + priorHalf })}`}
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">{t("colDate")}</th>
+                    <th scope="col">{t("colScans")}</th>
+                    <th scope="col">{t("colIssues")}</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {activity.map((d) => (
+                    <tr key={d.day}>
+                      <th scope="row">{fmtDay(d.day, locale)}</th>
+                      <td>{d.scans}</td>
+                      <td>{d.issues}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
             <span className="inline-flex shrink-0 items-center gap-1.5 text-[11px] tabular-nums text-muted-foreground">
               {t("scansCount", { count: recentHalf + priorHalf })}
               <TrendBadge current={recentHalf} previous={priorHalf} />

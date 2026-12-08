@@ -170,7 +170,7 @@ describe("the 14-day activity bars", () => {
     await screen.findByText("alpha.example.test");
 
     const table = await waitFor(() => {
-      const found = document.querySelector("table.sr-only");
+      const found = document.querySelector(".sr-only > table");
       if (!found) throw new Error("no table yet");
       return found as HTMLElement;
     });

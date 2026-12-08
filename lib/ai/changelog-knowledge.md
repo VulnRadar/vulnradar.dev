@@ -54,6 +54,10 @@ The largest release since 3.0, and a pass over the whole product rather than one
   Replies used to come with a "View reasoning" section holding the model's private working-out, and some models wrote it straight into the answer. The server now removes all of it before a reply leaves, so you only ever see the answer, and conversations saved before this change are shown the same way. Vera still thinks before answering where the model supports it; that thinking just stays private.
 - [MessageSquare] **[IMPROVED]** **Vera Asks When It Does Not Understand**
   A message like "asdf" or "test" used to be matched against the documentation letter by letter, and the assistant would answer a question nobody asked: one reply explained a version manager that happens to be called asdf. It now says it did not catch what you need and offers a few things it can help with. It also answers general website security questions, such as which headers every site should send, which its own suggested questions were asking all along.
+- [Bug] **[FIXED]** **MiniMax's Anthropic Address Works As Documented**
+  Setting the AI address to https://api.minimax.io/anthropic, the address MiniMax gives for Anthropic-style tools, made every AI request fail with Not Found, because the app added /messages straight after it and MiniMax serves /anthropic/v1/messages. A bare /anthropic address now gets the /v1 it needs, for the assistant, finding checks and summaries alike, and an address that already names a version is left as it is.
+- [Bug] **[FIXED]** **Activity Caption No Longer Covers the Scan Form**
+  Once an account had scan activity, the line describing the activity chart for screen readers, the one that starts Scan activity from, showed on screen on top of the scan form. The hidden table that carries it now hides its caption too, and a test keeps any table from being hidden the way that let the caption through.
 - [Bug] **[FIXED]** **Large Pages No Longer Report eval() Their Text Mentions**
   The scanner reads the first megabyte of a page. On a large page built with Next.js, the cut usually lands inside the block of page text the framework sends along with the HTML, and that half block was mistaken for the site's own code, so a page that merely mentioned eval() could be reported for running it. Our own check reference failed our own scan this way. A cut-off block of page text is now recognised for what it is, while any other cut-off script is still checked as code.
 - [MessageSquare] **[ADDED]** **Tell Vera Whether a Reply Helped**
@@ -4182,6 +4186,6 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 ## Quick reference
 
 - **Total releases:** 73
-- **Total changes documented:** 1783
+- **Total changes documented:** 1785
 - **Latest:** v4.0.0 (Unreleased) - The Things That Were Written Down Twice
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release
