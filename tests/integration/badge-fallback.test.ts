@@ -87,6 +87,15 @@ async function insertScan(s: ScanFixture): Promise<number> {
   return id;
 }
 
+/** The opaque id the shared route answers with, in place of the numeric one. */
+async function publicIdOf(id: number): Promise<string> {
+  const { rows } = await pool.query<{ public_id: string }>(
+    "SELECT public_id FROM scan_history WHERE id = $1",
+    [id],
+  );
+  return rows[0].public_id;
+}
+
 /** A badge row for (userId, url); badge_token_hash is generated from it. */
 async function insertBadge(
   userId: number,
@@ -144,7 +153,7 @@ describeIntegration("badge fallback publishes only publishable scans", () => {
       const shared = await getShared(req(`shared/${token}`), ctx(token));
       expect(shared.status).toBe(200);
       const body = await shared.json();
-      expect(body.scanId).toBe(s1);
+      expect(body.publicId).toBe(await publicIdOf(s1));
       expect(JSON.stringify(body)).not.toContain("S2");
 
       const shot = await getScreenshot(
@@ -208,7 +217,10 @@ describeIntegration("badge fallback publishes only publishable scans", () => {
 
     const res = await getShared(req(`shared/${shareToken}`), ctx(shareToken));
     expect(res.status).toBe(200);
-    expect((await res.json()).scanId).toBe(id);
+    const body = await res.json();
+    expect(body.publicId).toBe(await publicIdOf(id));
+    // Anyone holding the link reads this body; the sequential id is not in it.
+    expect(body).not.toHaveProperty("scanId");
   });
 });
 
@@ -234,7 +246,7 @@ describeIntegration("global badge tags", () => {
     const res = await getShared(req(`shared/${token}`), ctx(token));
     expect(res.status).toBe(200);
     const body = await res.json();
-    expect(body.scanId).toBe(foreign);
+    expect(body.publicId).toBe(await publicIdOf(foreign));
     const tags = (body.tags as Array<{ tag: string }>).map((t) => t.tag);
     expect(tags).not.toContain("acme-client");
     expect(tags).toEqual(
