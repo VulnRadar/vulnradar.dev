@@ -35,9 +35,9 @@ describe("charge.dispute.closed operator instructions", () => {
     );
   });
 
-  it("the self-hosting security checklist names the Disputes permission", () => {
+  it("the production hardening checklist names the Disputes permission", () => {
     const page = readFileSync(
-      path.join(ROOT, "app/docs/self-hosting/page.tsx"),
+      path.join(ROOT, "app/docs/self-hosting/production/page.tsx"),
       "utf8",
     );
     expect(page).toMatch(/restricted keys[^"]*Disputes write/);

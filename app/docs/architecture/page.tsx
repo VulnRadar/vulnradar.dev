@@ -507,7 +507,7 @@ export default function ArchitecturePage() {
             call goes under <InlineCode>app/api/internal/</InlineCode> and needs
             no row. The{" "}
             <Link
-              href="/docs/developers#adding-an-api-route"
+              href="/docs/contributing#adding-an-api-route"
               className="text-primary underline-offset-2 hover:underline"
             >
               developer guide
@@ -767,37 +767,21 @@ instrumentation.ts (server startup only)
         </DocsSubSection>
       </DocsSection>
 
-      <DocsSection id="cicd" title="CI/CD Pipeline">
-        <CodeBlock
-          language="text"
-          code={`On push to main / PR (.github/workflows/ci.yml)
-  ├── Lint (Oxlint, then ESLint 10 with the flat config in eslint.config.mjs, then prettier --check)
-  ├── Typecheck (tsc --noEmit, npm audit, the build:knowledge diff)
-  ├── Test (vitest run --coverage)
-  ├── Integration (tests/integration against a real PostgreSQL)
-  ├── Build (next build)
-  ├── Self-host smoke test (builds the image, boots it on an empty database, self-scans every published route)
-  ├── Scan gate action (runs .github/actions/scan-gate on Linux, macOS and Windows against a stand-in API on loopback)
-  ├── Dependency review (pull requests only: a dependency the change adds with a high or critical advisory)
-  ├── Secret scan (gitleaks over the commits the change adds, redacted)
-  └── Workflow and Dockerfile lint (actionlint with shellcheck, zizmor and hadolint)
-
-On tag v*
-  └── Docker publish (ghcr.io/${`<owner>`}/${`<repo>`})
-
-On PR
-  ├── ARM64 image (pull requests that change the image, and weekly: builds and boots it on an ARM runner)
-  ├── Label
-  └── Dependabot → auto-merge patch only
-
-Scheduled
-  ├── Stale bot (daily)
-  └── GHCR cleanup (Mondays)`}
-        />
-        <p className="text-sm text-muted-foreground">
-          Every job that needs Node reads the version from{" "}
+      <DocsSection id="cicd" title="CI/CD">
+        <p>
+          CI runs on every push to main and every pull request, and a version
+          tag publishes the Docker image. The jobs, what each one checks, and
+          what to run before you push are in{" "}
+          <Link
+            href="/docs/contributing#ci"
+            className="text-primary underline-offset-2 hover:underline"
+          >
+            Contributing, Before you push, and what CI runs
+          </Link>
+          . Every job that needs Node reads the version from{" "}
           <InlineCode>.nvmrc</InlineCode>, the same patch the published image is
-          built on. See <InlineCode>.github/workflows/</InlineCode>.
+          built on, and the workflows are in{" "}
+          <InlineCode>.github/workflows/</InlineCode>.
         </p>
       </DocsSection>
     </div>

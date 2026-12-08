@@ -1,5 +1,6 @@
 import createNextIntlPlugin from "next-intl/plugin";
 import { HTML_LIMITED_BOT_UA_RE } from "next/dist/shared/lib/router/utils/html-bots.js";
+import { DOCS_REDIRECTS } from "./lib/docs/redirects.mjs";
 
 // Points next-intl at lib/i18n/request.ts rather than its default ./i18n
 // path, so the whole translation layer lives in one directory with the rest
@@ -97,6 +98,16 @@ const nextConfig = {
     `${HTML_LIMITED_BOT_UA_RE.source}|Googlebot|Google Favicon|Storebot|bingbot|GPTBot|OAI-SearchBot|ChatGPT-User|ClaudeBot|Claude-User|Claude-SearchBot|PerplexityBot|Perplexity-User|CCBot|Amazonbot|DuckAssistBot|Bytespider|Meta-ExternalAgent`,
     "i",
   ),
+  // Retired docs pages answer 308, which keeps the method and is cached as
+  // permanent. The rows are in lib/docs/redirects.mjs (redirects.ts is the
+  // typed way to read them), so a test can check every destination is a page.
+  async redirects() {
+    return DOCS_REDIRECTS.map(({ source, destination, permanent }) => ({
+      source,
+      destination,
+      permanent,
+    }));
+  },
   async rewrites() {
     return [
       {

@@ -1,0 +1,32 @@
+import type { TocItem } from "../docs-types";
+
+/** The sections of /docs/contributing, in page order. */
+export const toc: TocItem[] = [
+  { id: "overview", label: "Overview" },
+  { id: "before", label: "Before you start" },
+  { id: "node-version-policy", label: "Node version policy", level: 2 },
+  { id: "run-from-source", label: "Run it from source" },
+  { id: "clone", label: "Clone the repository", level: 2 },
+  { id: "install", label: "Install dependencies", level: 2 },
+  { id: "database", label: "Start a database", level: 2 },
+  { id: "env", label: "Write .env", level: 2 },
+  { id: "run", label: "Run it", level: 2 },
+  { id: "verify", label: "Verify it", level: 2 },
+  { id: "promote", label: "Promote a later account", level: 2 },
+  { id: "development", label: "Working in the codebase" },
+  { id: "scripts", label: "Scripts", level: 2 },
+  { id: "tests", label: "Tests", level: 2 },
+  { id: "linting", label: "Linting", level: 2 },
+  { id: "typecheck", label: "Type checking", level: 2 },
+  { id: "ci", label: "Before you push, and what CI runs" },
+  { id: "commits", label: "Commit conventions" },
+  { id: "pull-requests", label: "Pull request process" },
+  { id: "structure", label: "Project structure" },
+  { id: "adding-an-api-route", label: "Adding a new API route" },
+  { id: "adding-a-docs-page", label: "Adding a docs page" },
+  { id: "pitfalls", label: "Common pitfalls" },
+  { id: "debugging", label: "Debugging" },
+  { id: "troubleshooting", label: "When it will not start", level: 2 },
+  { id: "open-source", label: "Open source" },
+  { id: "next", label: "Next" },
+];

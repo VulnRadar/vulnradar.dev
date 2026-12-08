@@ -19,7 +19,7 @@ const NPM_SCRIPT = ["db", "migrate-avatars"].join(":");
 const SELF = "tests/scripts/maintenance/migrate-avatars-removed.test.ts";
 // Each asserts that a surface does not carry the name, so has to spell it.
 const OTHER_GUARDS = new Set([
-  "tests/app/docs/developers-contributor-guide.test.ts",
+  "tests/app/docs/contributing-guide.test.ts",
   "tests/repo/package-deps-guard.test.ts",
 ]);
 

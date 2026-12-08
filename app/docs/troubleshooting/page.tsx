@@ -663,6 +663,78 @@ export default function TroubleshootingPage() {
           </Link>{" "}
           page.
         </p>
+
+        <DocsSubSection id="self-hosted" title="Running your own instance">
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            These are failures of the install, not of a scan. Each one is
+            answered, with the command to run, on the page that sets the thing
+            up.
+          </p>
+          <DocsTable
+            caption="Symptoms of a self-hosted install and the page that fixes each"
+            columns={[
+              { key: "symptom", header: "Symptom" },
+              { key: "where", header: "Where the fix is" },
+            ]}
+            data={[
+              {
+                symptom: "Too many redirects",
+                where: (
+                  <Link
+                    href="/docs/self-hosting/production#troubleshooting"
+                    className="text-primary underline-offset-2 hover:underline"
+                  >
+                    Going to production, Troubleshooting
+                  </Link>
+                ),
+              },
+              {
+                symptom: "Everyone is rate limited together",
+                where: (
+                  <Link
+                    href="/docs/self-hosting/production#troubleshooting"
+                    className="text-primary underline-offset-2 hover:underline"
+                  >
+                    Going to production, Troubleshooting
+                  </Link>
+                ),
+              },
+              {
+                symptom: "Cannot log in: Please verify your email",
+                where: (
+                  <Link
+                    href="/docs/self-hosting/production#troubleshooting"
+                    className="text-primary underline-offset-2 hover:underline"
+                  >
+                    Going to production, Troubleshooting
+                  </Link>
+                ),
+              },
+              {
+                symptom: "The container restarts, or the schema does not match",
+                where: (
+                  <Link
+                    href="/docs/self-hosting#troubleshooting"
+                    className="text-primary underline-offset-2 hover:underline"
+                  >
+                    Self-Hosting, Troubleshooting
+                  </Link>
+                ),
+              },
+              {
+                symptom: 'password authentication failed for user "vulnradar"',
+                where: (
+                  <Link
+                    href="/docs/contributing#troubleshooting"
+                    className="text-primary underline-offset-2 hover:underline"
+                  >
+                    Contributing, When it will not start
+                  </Link>
+                ),
+              },
+            ]}
+          />
+        </DocsSubSection>
       </DocsSection>
     </div>
   );

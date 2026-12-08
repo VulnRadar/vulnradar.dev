@@ -41,7 +41,8 @@ function prose(path: string): string {
 
 const API = "app/docs/api/page.tsx";
 const ARCHITECTURE = "app/docs/architecture/page.tsx";
-const DEVELOPERS = "app/docs/developers/page.tsx";
+const CONTRIBUTING = "app/docs/contributing/page.tsx";
+const SDK = "app/docs/sdk/page.tsx";
 const REPORTS = "app/docs/reports/page.tsx";
 const TEAMS = "app/docs/teams/page.tsx";
 const WEBHOOKS = "app/docs/webhooks/page.tsx";
@@ -52,7 +53,7 @@ const DOC_PAGES = [
   API,
   "app/docs/api/playground/page.tsx",
   ARCHITECTURE,
-  DEVELOPERS,
+  CONTRIBUTING,
   REPORTS,
   TEAMS,
   WEBHOOKS,
@@ -74,19 +75,14 @@ describe("docs pages read their numbers from the code", () => {
   });
 
   /**
-   * The developers page quoted `"count": 695` in its /finding-types sample and
-   * "652 legacy checks" in the paragraph under it. The real figures were 797
-   * and 754, and the API reference two pages over already interpolated the
-   * generated constants, so the docs site disagreed with itself about the size
-   * of its own catalogue.
+   * The developer page quoted `"count": 695` in its /finding-types sample and
+   * "652 legacy checks" in the paragraph under it, when the real figures were
+   * 797 and 754. The sample is on the SDK page now, and a hardcoded count in
+   * its JSON is the exact shape of the bug.
    */
-  it("quotes check counts from check-stats.generated, never as literals", () => {
-    const src = source(DEVELOPERS);
-    expect(src).toContain("EXACT_CHECK_COUNT");
-    expect(src).toContain("EXACT_LEGACY_CHECK_COUNT");
-    expect(src).toContain("EXACT_PAGE_CHECK_COUNT");
-    // A hardcoded count in the JSON sample is the exact shape of the bug.
-    expect(src).not.toMatch(/"count":\s*\d/);
+  it("never quotes a check count as a literal in the finding types sample", () => {
+    expect(source(SDK)).not.toMatch(/"count":\s*\d/);
+    expect(source(CONTRIBUTING)).not.toMatch(/"count":\s*\d/);
   });
 
   /**
@@ -95,9 +91,9 @@ describe("docs pages read their numbers from the code", () => {
    * no reason to quote a snapshot of it.
    */
   it("counts settings from SETTINGS_REGISTRY, never as literals", () => {
-    const src = source(DEVELOPERS);
+    const src = source(CONTRIBUTING);
     expect(src).toContain("SETTINGS_REGISTRY");
-    expect(prose(DEVELOPERS)).not.toMatch(/of the \d+ settings/);
+    expect(prose(CONTRIBUTING)).not.toMatch(/of the \d+ settings/);
     // Sanity: the registry really does have both tiers, so the computed
     // sentence says something.
     const runtime = Object.values(SETTINGS_REGISTRY).filter(
@@ -269,7 +265,7 @@ describe("docs pages read their numbers from the code", () => {
    */
   it("points contributors at lib/database/schema for DDL", () => {
     expect(source("instrumentation.ts")).not.toContain("CREATE TABLE");
-    for (const page of [ARCHITECTURE, DEVELOPERS]) {
+    for (const page of [ARCHITECTURE, CONTRIBUTING]) {
       expect(source(page)).toContain("lib/database/schema/");
     }
   });

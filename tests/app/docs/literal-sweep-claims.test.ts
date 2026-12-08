@@ -110,7 +110,7 @@ describe("API_V3_SUNSET_ENFORCE", () => {
 });
 
 describe("the developer checklist for a new API route", () => {
-  const page = read("app/docs/developers/page.tsx");
+  const page = read("app/docs/contributing/page.tsx");
   const section = page.slice(
     page.indexOf('id="adding-an-api-route"'),
     page.indexOf('id="pitfalls"'),
@@ -119,7 +119,7 @@ describe("the developer checklist for a new API route", () => {
   it("sits in its own section, with an id the architecture page links to", () => {
     expect(section.length).toBeGreaterThan(500);
     expect(read("app/docs/architecture/page.tsx")).toContain(
-      "/docs/developers#adding-an-api-route",
+      "/docs/contributing#adding-an-api-route",
     );
   });
 
@@ -175,7 +175,7 @@ describe("the registry still points at every page", () => {
     const hrefs = new Set(DOCS_PAGES.map((page) => page.href));
     for (const href of [
       "/docs/architecture",
-      "/docs/developers",
+      "/docs/contributing",
       "/docs/config",
       "/docs/self-hosting",
     ]) {

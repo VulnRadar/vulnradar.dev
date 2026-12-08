@@ -8,10 +8,10 @@ const read = (p: string) => readFileSync(p, "utf8");
  * status "unknown". Three texts still described the old open answer.
  */
 describe("what anonymous callers get from /api/version", () => {
-  it("/docs/setup does not call the check unauthenticated", () => {
-    const source = read("app/docs/setup/page.tsx");
+  it("/docs/self-hosting/upgrades does not call the check unauthenticated", () => {
+    const source = read("app/docs/self-hosting/upgrades/page.tsx");
     const card = source.slice(source.indexOf('id="version"'));
-    expect(card.slice(0, card.indexOf("Status values"))).not.toMatch(
+    expect(card.slice(0, card.indexOf("The status values"))).not.toMatch(
       /Unauthenticated/,
     );
     expect(card).toMatch(/Signed-in staff get this answer/);

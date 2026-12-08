@@ -838,7 +838,7 @@ const rawDetectors: Record<string, DetectFn> = {
   "sensitive-endpoints": (_url, _headers, body) => {
     // stripExampleContent so a docs page whose actual subject matter IS one
     // of these paths (our own /docs/webhooks documenting /api/v3/webhook,
-    // /docs/setup documenting /.env) doesn't flag itself -- same pairing
+    // /docs/contributing documenting /.env) doesn't flag itself -- same pairing
     // several sibling checks in this file already use.
     const html = stripExampleContent(body);
     // A reference is a link, form or asset the page points at, and the path
@@ -1293,7 +1293,7 @@ const rawDetectors: Record<string, DetectFn> = {
     // "Configure PostgreSQL..." followed by an unrelated <pre>...</pre>
     // env-var example followed by a troubleshooting "Error: ECONNREFUSED"
     // collapsed into one string with no "<" left between them at all,
-    // defeating the [^<]{0,N} bound below on VulnRadar's own /docs/setup.
+    // defeating the [^<]{0,N} bound below on VulnRadar's own /docs/contributing.
     // A local variant that replaces each stripped region with a long
     // placeholder (bigger than any bound this function uses) keeps them
     // reliably apart instead.
@@ -1685,7 +1685,7 @@ const rawDetectors: Record<string, DetectFn> = {
     // email is already registered") -- the old unbounded .* bridged from
     // any "email" on the page across unrelated later content to any
     // "already exists"/"is taken" phrase anywhere after it, e.g. matching
-    // "email" on /docs/developers all the way to an unrelated "A Python
+    // "email" on /docs/sdk all the way to an unrelated "A Python
     // SDK already exists" callout much further down the page.
     // An error message is its own short piece of text: "This email is
     // already registered." The same words inside a long sentence are prose

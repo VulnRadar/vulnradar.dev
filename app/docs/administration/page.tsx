@@ -582,7 +582,15 @@ export default function AdministrationPage() {
           The Backups tab runs the same script you would run by hand, so a
           scheduled run and a button press show up in one history. Only one
           backup runs at a time; a second request while one is in progress is
-          refused rather than queued.
+          refused rather than queued. Taking, scheduling, restoring and rolling
+          back are described once, in{" "}
+          <Link
+            href="/docs/self-hosting/upgrades#backups"
+            className="text-primary underline-offset-2 hover:underline"
+          >
+            Backups, upgrades and rollback
+          </Link>
+          .
         </p>
         <p className="text-sm leading-relaxed text-muted-foreground">
           A backup is a full logical dump of the database, gzipped and then{" "}
@@ -640,7 +648,14 @@ export default function AdministrationPage() {
             authentication tag verified before a single byte reaches the
             database. Afterwards it prints row counts for the main tables so you
             have evidence the restore actually landed rather than a silent
-            zero-row success.
+            zero-row success. The command and its flags are under{" "}
+            <Link
+              href="/docs/self-hosting/upgrades#restore"
+              className="text-primary underline-offset-2 hover:underline"
+            >
+              Restore a backup
+            </Link>
+            .
           </p>
         </DocsSubSection>
         <p className="text-sm leading-relaxed text-muted-foreground">
@@ -659,10 +674,10 @@ export default function AdministrationPage() {
           <InlineCode>MIGRATION_BACKUP_RETENTION_DAYS</InlineCode>, 90 days by
           default). Rotating the encryption key is its own procedure; see{" "}
           <Link
-            href="/docs/self-hosting#key-rotation"
+            href="/docs/self-hosting/upgrades#key-rotation"
             className="text-primary underline-offset-2 hover:underline"
           >
-            Self-Hosting, Rotating the encryption key
+            Backups, upgrades and rollback, Rotating the encryption key
           </Link>
           .
         </p>

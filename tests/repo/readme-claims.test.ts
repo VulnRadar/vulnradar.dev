@@ -261,17 +261,10 @@ describe("the architecture page", () => {
       expect(page.split(tag).length - 1, file).toBe(1);
     }
   });
-
-  it("names the ESLint major package.json installs, after Oxlint", () => {
-    const named = [...page.matchAll(/ESLint (\d+)/g)].map((m) => Number(m[1]));
-    expect(named.length).toBeGreaterThan(0);
-    for (const major of named) expect(major).toBe(eslintMajor);
-    expect(page).toMatch(/Oxlint, then ESLint/);
-  });
 });
 
-describe("the developers page", () => {
-  const rel = "app/docs/developers/page.tsx";
+describe("the contributing page", () => {
+  const rel = "app/docs/contributing/page.tsx";
   const page = prose(rel);
 
   it("quotes the Node patch the Dockerfile builds on", () => {

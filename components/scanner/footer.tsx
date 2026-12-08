@@ -168,7 +168,7 @@ export function Footer() {
                 </Link>
               </li>
               <li>
-                <Link href={ROUTES.DOCS_SETUP} className={listLinkClass}>
+                <Link href={ROUTES.DOCS_SELF_HOSTING} className={listLinkClass}>
                   {t("setupGuide")}
                 </Link>
               </li>

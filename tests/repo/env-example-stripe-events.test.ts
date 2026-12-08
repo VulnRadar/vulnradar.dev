@@ -108,7 +108,7 @@ describe("nothing re-checks the Stripe event subscription at boot", () => {
     const sources = [
       "lib/billing/stripe-webhook-events.ts",
       "tests/lib/billing/stripe-webhook-events.test.ts",
-      "app/docs/self-hosting/page.tsx",
+      "app/docs/self-hosting/production/page.tsx",
       ".env.example",
     ];
     for (const rel of sources) {

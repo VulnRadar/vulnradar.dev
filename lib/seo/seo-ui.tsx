@@ -210,7 +210,7 @@ export function ContributeCheckCta({ className }: { className?: string }) {
           Propose a check
         </a>
         <Link
-          href="/docs/developers"
+          href="/docs/contributing"
           className={cn(
             "-my-1.5 rounded-sm py-1.5 text-primary hover:underline",
             focus.ring,

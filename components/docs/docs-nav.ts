@@ -14,8 +14,8 @@ import { toc as billingToc } from "./toc/billing";
 import { toc as ciToc } from "./toc/ci";
 import { toc as cliToc } from "./toc/cli";
 import { toc as configToc } from "./toc/config";
+import { toc as contributingToc } from "./toc/contributing";
 import { toc as checksToc } from "./toc/checks";
-import { toc as developersToc } from "./toc/developers";
 import { toc as extensionToc } from "./toc/extension";
 import { toc as githubToc } from "./toc/github";
 import { toc as glossaryToc } from "./toc/glossary";
@@ -28,7 +28,8 @@ import { toc as scanningToc } from "./toc/scanning";
 import { toc as scheduledScansToc } from "./toc/scheduled-scans";
 import { toc as sdkToc } from "./toc/sdk";
 import { toc as selfHostingToc } from "./toc/self-hosting";
-import { toc as setupToc } from "./toc/setup";
+import { toc as selfHostingProductionToc } from "./toc/self-hosting-production";
+import { toc as selfHostingUpgradesToc } from "./toc/self-hosting-upgrades";
 import { toc as sharingToc } from "./toc/sharing";
 import { toc as supportToc } from "./toc/support";
 import { toc as teamsToc } from "./toc/teams";
@@ -69,14 +70,6 @@ export const DOCS_NAV: NavSection[] = [
         label: "Run your first scan",
         summary:
           "Paste a URL, get a result in the browser, with or without an account",
-      },
-      {
-        href: "/docs/setup",
-        template: "guide",
-        source: "app/docs/setup/page.tsx",
-        toc: setupToc,
-        label: "Setup Guide",
-        summary: "Install, migrate the database, run it locally",
       },
       {
         href: "/docs/extension",
@@ -202,7 +195,26 @@ export const DOCS_NAV: NavSection[] = [
         source: "app/docs/self-hosting/page.tsx",
         toc: selfHostingToc,
         label: "Self-Hosting",
-        summary: "docker-compose, TLS, backups, upgrades",
+        summary:
+          "Prebuilt image or your own build, .env, first start, first admin",
+      },
+      {
+        href: "/docs/self-hosting/production",
+        template: "guide",
+        source: "app/docs/self-hosting/production/page.tsx",
+        toc: selfHostingProductionToc,
+        label: "Going to production",
+        summary:
+          "TLS behind Caddy or nginx, email, Stripe, AI providers, a Node host, the hardening checklist",
+      },
+      {
+        href: "/docs/self-hosting/upgrades",
+        template: "guide",
+        source: "app/docs/self-hosting/upgrades/page.tsx",
+        toc: selfHostingUpgradesToc,
+        label: "Backups, upgrades and rollback",
+        summary:
+          "Scheduled backups, restoring, upgrading by tag, rolling back without data loss",
       },
       {
         href: "/docs/administration",
@@ -333,12 +345,13 @@ export const DOCS_NAV: NavSection[] = [
         summary: "Request lifecycle, subsystems, and the check registry",
       },
       {
-        href: "/docs/developers",
+        href: "/docs/contributing",
         template: "guide",
-        source: "app/docs/developers/page.tsx",
-        toc: developersToc,
-        label: "Developer Documentation",
-        summary: "Local workflow, scripts, and building an SDK",
+        source: "app/docs/contributing/page.tsx",
+        toc: contributingToc,
+        label: "Contributing",
+        summary:
+          "Run it from source with a dev database, the scripts, the test tiers, the PR gate",
       },
     ],
   },

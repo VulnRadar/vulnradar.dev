@@ -359,7 +359,7 @@ describe("/docs/scheduled-scans", () => {
 describe("scan samples match the v4 contract", () => {
   it.each([
     "app/docs/page.tsx",
-    "app/docs/setup/page.tsx",
+    "app/docs/contributing/page.tsx",
     "app/docs/reports/page.tsx",
     "app/docs/architecture/page.tsx",
   ])("%s has no v3 create response or numeric scan id", (file) => {

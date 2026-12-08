@@ -544,8 +544,8 @@ export const ROUTES = {
   DOCS_CI: "/docs/ci",
   /** Interactive API explorer (app/docs/api/playground). */
   API_PLAYGROUND: "/docs/api/playground",
-  DOCS_SETUP: "/docs/setup",
-  DOCS_DEVELOPERS: "/docs/developers",
+  DOCS_SELF_HOSTING: "/docs/self-hosting",
+  DOCS_CONTRIBUTING: "/docs/contributing",
   ADMIN: "/admin",
   /** Staff inspector for one scan (public_id or numeric id). Linked from the
    *  admin queue, user detail and anywhere else a scan id appears in admin. */

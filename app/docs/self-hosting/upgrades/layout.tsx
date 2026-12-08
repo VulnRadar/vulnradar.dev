@@ -7,11 +7,17 @@ import {
   TechArticleStructuredData,
 } from "@/components/seo/structured-data";
 
+const DESCRIPTION = `Back up, restore, upgrade by release tag and roll back a self-hosted ${APP_NAME} without losing data, for the prebuilt image and for a source build.`;
+
 export const metadata: Metadata = pageMetadata({
-  title: "Setup Guide: Install and First Scan",
-  description: `Install and configure ${APP_NAME}: prerequisites, environment variables, database migration, first run, and the checks to verify it worked.`,
-  path: "/docs/setup",
-  keywords: ["vulnerability scanner setup", "security scanner installation"],
+  title: "Self-Hosting: Backups, Upgrades and Rollback",
+  description: DESCRIPTION,
+  path: "/docs/self-hosting/upgrades",
+  keywords: [
+    "self-hosted scanner backup",
+    "upgrade self-hosted scanner",
+    "database restore rollback",
+  ],
 });
 
 export default async function Layout({
@@ -26,14 +32,18 @@ export default async function Layout({
         items={[
           { name: "Home", path: "/" },
           { name: "Docs", path: "/docs" },
-          { name: "Setup Guide", path: "/docs/setup" },
+          { name: "Self-Hosting", path: "/docs/self-hosting" },
+          {
+            name: "Backups, upgrades and rollback",
+            path: "/docs/self-hosting/upgrades",
+          },
         ]}
         nonce={nonce}
       />
       <TechArticleStructuredData
-        title={"Setup Guide"}
-        description={`Install and configure ${APP_NAME}: prerequisites, environment variables, database migration, and first run.`}
-        path="/docs/setup"
+        title="Backups, upgrades and rollback"
+        description={DESCRIPTION}
+        path="/docs/self-hosting/upgrades"
         nonce={nonce}
       />
       {children}

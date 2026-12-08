@@ -1,4 +1,3 @@
-import type { TocItem } from "@/components/docs/docs-types";
 import { DocsTocSpy } from "../docs-toc-spy";
 import {
   DocsHero,
@@ -29,6 +28,7 @@ import {
   CONFIG_CRAWL_SCAN_TIMEOUT_SECONDS,
 } from "@/lib/config/config-values";
 import { BUILD_TIME_VARIABLES } from "./build-time-variables";
+import { SettingsTables, type SettingsGroup } from "./settings-tables";
 
 /** Build-tier keys, counted from the registry rather than restated. The three
  *  numbers in the prose below were hand-written and had no way to notice a new
@@ -43,42 +43,51 @@ const BUILD_TIER_SEO_COUNT = BUILD_TIER_KEYS.filter((k) =>
   k.startsWith("SEO_"),
 ).length;
 
-/** Anchor of one generated settings group. The prefix is there because "Rate
- *  Limits" would otherwise collide with the Layer 1 #rate-limits section. */
-const settingsGroupId = (group: string) =>
-  `settings-${group.toLowerCase().replace(/\s+/g, "-")}`;
-
-const tocItems: TocItem[] = [
-  { id: "overview", label: "Overview" },
-  { id: "quick-reference", label: "Quick Reference" },
-  { id: "architecture", label: "Architecture" },
-  { id: "layer-1", label: "Static App Config" },
-  { id: "app-metadata", label: "App metadata", level: 2 },
-  { id: "emails", label: "Emails", level: 2 },
-  { id: "branding", label: "Branding", level: 2 },
-  { id: "cookies", label: "Cookies", level: 2 },
-  { id: "auth-timeouts", label: "Auth timeouts", level: 2 },
-  { id: "rate-limits", label: "Rate limits", level: 2 },
-  { id: "scanning", label: "Scanning", level: 2 },
-  { id: "api", label: "API", level: 2 },
-  { id: "demo-mode", label: "Demo mode", level: 2 },
-  { id: "db-constraints", label: "DB constraints", level: 2 },
-  { id: "pagination", label: "Pagination", level: 2 },
-  { id: "feature-flags", label: "Feature flags", level: 2 },
-  { id: "billing", label: "Billing", level: 2 },
-  { id: "admin-settings", label: "Admin Settings Page" },
-  { id: "layer-2", label: "Runtime Secrets" },
-  { id: "oauth-redirect-uris", label: "OAuth redirect URIs", level: 2 },
-  { id: "operations-env", label: "Operations and debug flags", level: 2 },
-  { id: "ai-models", label: "AI Providers & Models" },
-  { id: "checklist", label: "Self-Hosting Checklist" },
-  { id: "validation", label: "Validation" },
+/**
+ * The anchor of each generated settings group, one per tab of the admin
+ * Settings page. They are written out rather than derived because they are
+ * entries in the page's table of contents (components/docs/toc/config.ts), and
+ * tests/app/docs/config-page.test.ts fails when a registry group has no row
+ * here. The prefix is there because "Rate Limits" would otherwise collide with
+ * the Layer 1 #rate-limits section.
+ */
+const SETTINGS_GROUP_IDS = [
+  { id: "settings-operations", group: "Operations" },
+  { id: "settings-general", group: "General" },
+  { id: "settings-social", group: "Social" },
+  { id: "settings-branding", group: "Branding" },
+  { id: "settings-seo", group: "SEO" },
+  { id: "settings-features", group: "Features" },
+  { id: "settings-billing", group: "Billing" },
+  { id: "settings-rate-limits", group: "Rate Limits" },
+  { id: "settings-scanning", group: "Scanning" },
+  { id: "settings-authentication", group: "Authentication" },
+  { id: "settings-ai", group: "AI" },
+  { id: "settings-demo", group: "Demo" },
+  { id: "settings-advanced", group: "Advanced" },
 ];
+
+/** What the filter island renders: the registry's rows, one group at a time. */
+const SETTINGS_GROUPS: SettingsGroup[] = SETTINGS_GROUP_IDS.map(
+  ({ id, group }) => ({
+    id,
+    title: group,
+    rows: (FIELDS_BY_GROUP[group] ?? []).map(([key, def]) => ({
+      setting: key,
+      label: def.label,
+      tier: def.tier === "build" ? "Build" : "Runtime",
+      type: def.type,
+      default: String(def.default),
+      description:
+        def.tier === "runtime" ? `${def.help} Env var: ${key}.` : def.help,
+    })),
+  }),
+);
 
 export default function ConfigPage() {
   return (
     <div className="space-y-12 sm:space-y-16">
-      <DocsTocSpy items={tocItems} />
+      <DocsTocSpy />
       <DocsHero
         id="top"
         badge="Self-Hosting"
@@ -386,7 +395,7 @@ export default function ConfigPage() {
             Every limit is a runtime setting. Attempts, windows and defaults are
             in the generated{" "}
             <a
-              href={`#${settingsGroupId("Rate Limits")}`}
+              href="#settings-rate-limits"
               className="text-primary underline-offset-2 hover:underline"
             >
               Rate Limits group
@@ -836,30 +845,7 @@ export default function ConfigPage() {
           </p>
         </DocsSubSection>
 
-        {SETTINGS_TABS.map((group) => (
-          <DocsSubSection key={group} id={settingsGroupId(group)} title={group}>
-            <DocsTable
-              caption={`${group} settings`}
-              columns={[
-                { key: "setting", header: "Setting", className: "font-mono" },
-                { key: "tier", header: "Tier" },
-                { key: "type", header: "Type" },
-                { key: "default", header: "Default" },
-                { key: "description", header: "Description" },
-              ]}
-              data={FIELDS_BY_GROUP[group].map(([key, def]) => ({
-                setting: key,
-                tier: def.tier === "build" ? "Build" : "Runtime",
-                type: def.type,
-                default: String(def.default),
-                description:
-                  def.tier === "runtime"
-                    ? `${def.help} Env var: ${key}.`
-                    : def.help,
-              }))}
-            />
-          </DocsSubSection>
-        ))}
+        <SettingsTables groups={SETTINGS_GROUPS} />
       </DocsSection>
 
       <DocsSection
@@ -974,10 +960,10 @@ export default function ConfigPage() {
             digest rather than encrypted. The order of steps, what to check, and
             the repair command to avoid are in{" "}
             <a
-              href="/docs/self-hosting#key-rotation"
+              href="/docs/self-hosting/upgrades#key-rotation"
               className="text-primary underline-offset-2 hover:underline"
             >
-              Self-Hosting, Rotating the encryption key
+              Backups and upgrades, Rotating the encryption key
             </a>
             .
           </p>
@@ -1053,10 +1039,17 @@ export default function ConfigPage() {
         </DocsSubSection>
 
         <DocsSubSection id="smtp" title="Email (SMTP)">
-          <p className="text-sm text-muted-foreground">
-            Required for password reset, email verification, billing verify, and
-            webhook lifecycle emails. Without SMTP configured, those flows fail
-            silently.
+          <p>
+            The mail relay behind password reset, email verification, emailed
+            codes and webhook lifecycle emails. Turning it on changes how
+            sign-up works, so read{" "}
+            <a
+              href="/docs/self-hosting/production#email"
+              className="text-primary underline-offset-2 hover:underline"
+            >
+              Going to production, Email
+            </a>{" "}
+            before you set it.
           </p>
           <ul className="list-disc pl-6 space-y-1 text-sm text-muted-foreground">
             <li>
@@ -1096,8 +1089,16 @@ export default function ConfigPage() {
               </InlineCode>
             </li>
           </ul>
-          <p className="text-sm text-muted-foreground">
-            If Stripe keys are unset, billing endpoints return 503.
+          <p>
+            If Stripe keys are unset, billing endpoints return 503. Registering
+            the webhook and the events it needs are in{" "}
+            <a
+              href="/docs/self-hosting/production#stripe"
+              className="text-primary underline-offset-2 hover:underline"
+            >
+              Going to production, Stripe billing
+            </a>
+            .
           </p>
         </DocsSubSection>
 
@@ -1555,10 +1556,10 @@ export default function ConfigPage() {
             <InlineCode>postgresql-client</InlineCode> package is on PATH and a
             built-in dumper when it is not. See{" "}
             <a
-              href="/docs/self-hosting#backups"
+              href="/docs/self-hosting/upgrades#backups"
               className="text-primary hover:underline"
             >
-              Self-Hosting to Backups
+              Backups, upgrades and rollback
             </a>
             .
           </p>
@@ -1701,65 +1702,14 @@ export default function ConfigPage() {
             <InlineCode>llama3.2</InlineCode> has nowhere near that: it will
             degrade or break outright as more context gets loaded. See{" "}
             <a
-              href="/docs/self-hosting#ai"
+              href="/docs/self-hosting/production#ai"
               className="text-primary underline-offset-2 hover:underline"
             >
-              Self-Hosting
+              Going to production, AI providers
             </a>{" "}
             before pointing AI features at a local model.
           </p>
         </DocsCallout>
-      </DocsSection>
-
-      <DocsSection id="checklist" title="Self-Hosting Checklist">
-        <ol className="list-decimal pl-6 space-y-2 text-sm text-muted-foreground">
-          <li>
-            Edit <InlineCode>lib/config/config-values.ts</InlineCode>: app name,
-            URL, emails, branding.
-          </li>
-          <li>
-            Generate an encryption key:{" "}
-            <InlineCode>
-              node -e
-              "console.log(require('crypto').randomBytes(32).toString('hex'))"
-            </InlineCode>
-          </li>
-          <li>
-            Create <InlineCode>.env</InlineCode> from{" "}
-            <InlineCode>cp .env.example .env</InlineCode> and fill in
-            DATABASE_URL, API_KEY_ENCRYPTION_KEY, NEXT_PUBLIC_APP_URL.
-          </li>
-          <li>
-            Provision Postgres (via{" "}
-            <InlineCode>docker compose up -d postgres</InlineCode> or external)
-            and ensure DATABASE_URL points to it.
-          </li>
-          <li>
-            Start the app (<InlineCode>npm run dev</InlineCode> or{" "}
-            <InlineCode>docker compose up app</InlineCode>). The schema and its
-            <InlineCode>vulnradar_schema_meta</InlineCode> row are both created
-            on first boot, with nothing to run by hand.{" "}
-            <InlineCode>db:migrate</InlineCode> is the recovery path for a
-            database that already has tables but no recorded version, not a step
-            in a fresh install.
-          </li>
-          <li>
-            Sign up the first user at <InlineCode>/signup</InlineCode>. That
-            account is created as <InlineCode>super_admin</InlineCode>; there is
-            nothing to promote. Only promote a later account, see{" "}
-            <a
-              href="/docs/self-hosting#admin"
-              className="text-primary underline-offset-2 hover:underline"
-            >
-              Self-Hosting &gt; First Admin User
-            </a>
-            .
-          </li>
-          <li>
-            (Optional) Configure SMTP, Stripe, Discord, Turnstile in{" "}
-            <InlineCode>.env</InlineCode> and restart.
-          </li>
-        </ol>
       </DocsSection>
 
       <DocsSection id="validation" title="Validation">

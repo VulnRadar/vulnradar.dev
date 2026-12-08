@@ -8,6 +8,8 @@ import {
 import { SETTINGS_REGISTRY } from "@/lib/config/registry";
 import * as CONFIG_VALUES from "@/lib/config/config-values";
 import { SETTINGS_TABS } from "@/components/admin/features/settings-registry-utils";
+import { MOVED_ANCHORS } from "@/lib/docs/moved-anchors";
+import { toc as TOC } from "@/components/docs/toc/config";
 
 /**
  * /docs/config is where an operator finds out which knob to turn. Each case
@@ -215,7 +217,6 @@ describe("sections the docs nav points at", () => {
     "oauth-redirect-uris",
     "operations-env",
     "ai-models",
-    "checklist",
     "validation",
   ])("still has #%s", (id) => {
     expect(PAGE).toContain(`id="${id}"`);
@@ -227,7 +228,7 @@ describe("the rate-limit section", () => {
 
   it("links to the generated group instead of restating it", () => {
     expect(section).not.toContain("<DocsTable");
-    expect(section).toContain('href={`#${settingsGroupId("Rate Limits")}`}');
+    expect(section).toContain('href="#settings-rate-limits"');
   });
 
   it("is right that every window is in minutes", () => {
@@ -241,9 +242,15 @@ describe("the rate-limit section", () => {
 
   it("links to an anchor the generated tables really produce", () => {
     expect(SETTINGS_TABS).toContain("Rate Limits");
-    expect(PAGE).toContain("id={settingsGroupId(group)}");
-    // The literal the generated id comes out as, which the toc row uses.
-    expect(PAGE).toContain("`settings-${group.toLowerCase().replace(");
+    // The island gives each group's <details> the id written out in the page,
+    // and the table of contents has a row for it.
+    expect(PAGE).toContain(
+      '{ id: "settings-rate-limits", group: "Rate Limits" }',
+    );
+    expect(TOC.map((entry) => entry.id)).toContain("settings-rate-limits");
+    expect(
+      readFileSync("app/docs/config/settings-tables.tsx", "utf8"),
+    ).toContain("id={group.id}");
   });
 });
 
@@ -273,16 +280,85 @@ describe("the offsite backup row", () => {
   });
 });
 
-describe("the checklist's first-admin step", () => {
-  // Goes away with the checklist section itself.
-  const section = flat(between('id="checklist"', 'id="validation"'));
+describe("the checklist is not on this page", () => {
+  // It duplicated the self-hosting pages and demoted the first admin with SQL
+  // (owner decision D6). Going to production has the one checklist, and the
+  // old anchor is forwarded there.
+  it("has no checklist section and no entry for it in the table of contents", () => {
+    expect(PAGE).not.toContain('id="checklist"');
+    expect(PAGE).not.toContain("Self-Hosting Checklist");
+    expect(TOC.map((entry) => entry.id)).not.toContain("checklist");
+  });
 
-  it("says there is nothing to promote", () => {
-    expect(section).toContain(
-      "Sign up the first user at /signup. That account is created as super_admin; there is nothing to promote. Only promote a later account",
+  it("forwards #checklist to the production page, which has it", () => {
+    expect(MOVED_ANCHORS["/docs/config"].checklist).toBe(
+      "/docs/self-hosting/production#checklist",
     );
-    expect(section).toContain("Self-Hosting &gt; First Admin User");
-    expect(section).toContain('href="/docs/self-hosting#admin"');
+    expect(
+      readFileSync("app/docs/self-hosting/production/page.tsx", "utf8"),
+    ).toContain('id="checklist"');
+  });
+});
+
+describe("the SMTP and Stripe sections", () => {
+  it("keep their variable lists and point at the how-to on the production page", () => {
+    const smtp = flat(between('id="smtp"', 'id="stripe"'));
+    expect(smtp).toContain("SMTP_HOST");
+    expect(smtp).toContain("/docs/self-hosting/production#email");
+    expect(smtp).not.toContain("fail silently");
+    const stripe = flat(between('id="stripe"', 'id="oauth"'));
+    expect(stripe).toContain("STRIPE_WEBHOOK_SECRET");
+    expect(stripe).toContain("/docs/self-hosting/production#stripe");
+  });
+});
+
+describe("links to the pages the self-hosting cut moved", () => {
+  it("point at the upgrades and production pages, not at the install page", () => {
+    for (const anchor of ["key-rotation", "backups"]) {
+      expect(PAGE).toContain(`/docs/self-hosting/upgrades#${anchor}`);
+      expect(PAGE).not.toContain(`/docs/self-hosting#${anchor}`);
+    }
+    expect(PAGE).toContain("/docs/self-hosting/production#ai");
+    expect(PAGE).not.toContain("/docs/self-hosting#ai");
+  });
+});
+
+describe("the generated settings tables", () => {
+  const ids = [
+    ...PAGE.matchAll(/\{ id: "(settings-[a-z-]+)", group: "([^"]+)" \}/g),
+  ].map((m) => ({ id: m[1], group: m[2] }));
+
+  it("have one anchor per tab of the admin Settings page, in its order", () => {
+    expect(ids.map((entry) => entry.group)).toEqual(SETTINGS_TABS);
+  });
+
+  it("derive each anchor from the group name, as they always did", () => {
+    for (const { id, group } of ids) {
+      expect(id).toBe(`settings-${group.toLowerCase().replace(/\s+/g, "-")}`);
+    }
+  });
+
+  it("each have an entry at level two in the table of contents", () => {
+    for (const { id } of ids) {
+      expect(TOC.find((entry) => entry.id === id)?.level, id).toBe(2);
+    }
+    const admin = TOC.findIndex((entry) => entry.id === "admin-settings");
+    expect(TOC[admin + 1].id).toBe(ids[0].id);
+  });
+});
+
+describe("every Layer 2 subsection has an id in the table of contents", () => {
+  const layer2 = between('id="layer-2"', 'id="ai-models"');
+  const subsections = [
+    ...layer2.matchAll(/<DocsSubSection\s+id="([a-z0-9-]+)"/g),
+  ].map((m) => m[1]);
+
+  it("finds the subsections", () => {
+    expect(subsections.length).toBeGreaterThan(15);
+  });
+
+  it.each(subsections)("#%s", (id) => {
+    expect(TOC.find((entry) => entry.id === id)?.level, id).toBe(2);
   });
 });
 

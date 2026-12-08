@@ -8,9 +8,12 @@ import {
 } from "@/components/seo/structured-data";
 
 export const metadata: Metadata = pageMetadata({
-  title: "Self-Hosting Guide: Deploy Your Own Instance",
-  description: `Run your own ${APP_NAME} instance under GPL-3.0. Covers deployment, database setup, SMTP, environment configuration, and upgrades.`,
+  title: "Self-Hosting Guide: Install Your Own Instance",
+  description: `Run your own ${APP_NAME} instance under GPL-3.0. Covers the prebuilt image or your own build, environment configuration, the first start and the first admin.`,
   path: "/docs/self-hosting",
+  // Wraps /docs/self-hosting/production and /upgrades, which would otherwise
+  // lose the site name.
+  isSectionRoot: true,
   keywords: [
     "self-hosted vulnerability scanner",
     "self-host security scanner",
@@ -36,7 +39,7 @@ export default async function Layout({
       />
       <TechArticleStructuredData
         title={"Self-Hosting Guide"}
-        description={`Run your own ${APP_NAME} instance under GPL-3.0. Covers deployment, database setup, SMTP, environment configuration, and upgrades.`}
+        description={`Run your own ${APP_NAME} instance under GPL-3.0. Covers the prebuilt image or your own build, environment configuration, the first start and the first admin.`}
         path="/docs/self-hosting"
         nonce={nonce}
       />
