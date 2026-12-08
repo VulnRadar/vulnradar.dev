@@ -46,10 +46,14 @@ export const TOOL_NAMES = [
 ] as const;
 export type ChatToolName = (typeof TOOL_NAMES)[number];
 
-export function buildChatTools(userId: number) {
+/** `session.impersonatedBy` turns every account lookup off (owner decision T9). */
+export function buildChatTools(
+  userId: number,
+  session: { impersonatedBy?: number | null } = {},
+) {
   return {
     ...buildKnowledgeTools(),
-    ...buildAccountTools(userId),
+    ...buildAccountTools(userId, session),
     ...buildFactTools(),
   } satisfies Record<ChatToolName, unknown>;
 }

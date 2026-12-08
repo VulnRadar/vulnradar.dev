@@ -19,6 +19,17 @@ describe("the tool registry", () => {
     expect(new Set(tools.TOOL_NAMES).size).toBe(tools.TOOL_NAMES.length);
   });
 
+  it("hands an impersonating session to the account tools, which then read nothing", async () => {
+    const { IMPERSONATION_REFUSAL } =
+      await import("@/lib/ai/chat/account-tools");
+    const built = tools.buildChatTools(1, { impersonatedBy: 2 });
+    const out = await built.get_my_account.execute!({}, {
+      toolCallId: "t",
+      messages: [],
+    } as never);
+    expect(out).toEqual(IMPERSONATION_REFUSAL);
+  });
+
   it("keeps every function the slash commands and other callers import", () => {
     for (const name of [
       "searchKnowledge",
