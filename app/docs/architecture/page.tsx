@@ -359,7 +359,7 @@ export default function ArchitecturePage() {
               jobs. <InlineCode>POST {apiPath("/scan")}</InlineCode> and{" "}
               <InlineCode>POST {apiPath("/scan/crawl")}</InlineCode> insert a{" "}
               <InlineCode>scan_history</InlineCode> row and return{" "}
-              <InlineCode>{`{ scanId, status: "running" }`}</InlineCode>{" "}
+              <InlineCode>{`{ id, status: "pending", quota }`}</InlineCode>{" "}
               immediately; the scan itself runs detached from that request (safe
               because this is a single persistent Node process, not a serverless
               function), reporting real per-category progress to the row as it

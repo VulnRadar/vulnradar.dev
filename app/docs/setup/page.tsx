@@ -491,7 +491,7 @@ curl -X POST "http://localhost:3000${apiPath("/scan")}" \\
   -H "Content-Type: application/json" \\
   -d '{"url":"https://example.com"}'
 
-# Answers with { "scanId": ..., "status": "running" }. Poll it, using that scanId:
+# Answers 202 with { "id": "...", "status": "pending", "quota": {...} }. Poll it, using that 32 character id:
 curl "http://localhost:3000${apiPath("/scan/status/SCAN_ID")}" \\
   -H "Authorization: Bearer YOUR_API_KEY"`}
               language="bash"

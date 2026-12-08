@@ -425,7 +425,7 @@ export default function ReportsDocsPage() {
             <InlineCode>upload-sarif</InlineCode> takes it from there.
           </p>
           <CodeBlock
-            code={`curl -sS "${APP_URL}${apiPath("/history/123/report")}?format=sarif" \\
+            code={`curl -sS "${APP_URL}${apiPath("/history/SCAN_ID/report")}?format=sarif" \\
   -H "Authorization: Bearer vr_live_YOUR_API_KEY" \\
   -o vulnradar.sarif`}
             language="bash"
@@ -438,8 +438,8 @@ export default function ReportsDocsPage() {
               This endpoint reports on a scan that already ran. Start one with{" "}
               <InlineCode>POST /scan</InlineCode>, poll{" "}
               <InlineCode>GET /scan/status/{"{id}"}</InlineCode> until it is{" "}
-              <InlineCode>completed</InlineCode>, then feed that id here. See
-              the{" "}
+              <InlineCode>completed</InlineCode>, then put its 32 character id
+              where the samples say SCAN_ID. See the{" "}
               <Link
                 href="/docs/api"
                 className="text-primary underline-offset-2 hover:underline"
@@ -461,7 +461,7 @@ export default function ReportsDocsPage() {
             API v2 token.
           </p>
           <CodeBlock
-            code={`curl -sS "${APP_URL}${apiPath("/history/123/report")}?format=sarif" \\
+            code={`curl -sS "${APP_URL}${apiPath("/history/SCAN_ID/report")}?format=sarif" \\
   -H "Authorization: Bearer vr_live_YOUR_API_KEY" \\
   -o vulnradar.sarif
 
@@ -571,7 +571,7 @@ curl -sS -X POST "$DD_URL/api/v2/import-scan/" \\
 
         <DocsSubSection title="Fetch the compliance report">
           <CodeBlock
-            code={`curl -sS "${APP_URL}${apiPath("/history/123/report")}?format=compliance" \\
+            code={`curl -sS "${APP_URL}${apiPath("/history/SCAN_ID/report")}?format=compliance" \\
   -H "Authorization: Bearer vr_live_YOUR_API_KEY" \\
   -o vulnradar-compliance.md`}
             language="bash"

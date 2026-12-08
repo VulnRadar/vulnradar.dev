@@ -131,9 +131,13 @@ describe("/docs home first scan", () => {
   });
 
   it("shows the real response, the poll and the findings", () => {
-    expect(page).toContain('"scanId": 12345');
-    expect(page).toContain('"status": "running"');
-    expect(page).toContain('apiPath("/scan/status/12345")');
+    expect(page).toContain('"id": "9f2c1a7e4b8d4c3a8e1f5a6b7c8d9e0f"');
+    expect(page).toContain('"status": "pending"');
+    expect(page).toContain(
+      'apiPath("/scan/status/9f2c1a7e4b8d4c3a8e1f5a6b7c8d9e0f")',
+    );
+    expect(page).not.toContain("scanId");
+    expect(page).not.toContain("12345");
     expect(page).toContain("every 2 to 5 seconds");
     expect(page).toContain("hsts-missing--9f2c1a");
   });
@@ -352,5 +356,19 @@ describe("/docs/scheduled-scans", () => {
     expect(section).toContain('title="Schedules share your quota"');
     expect(section).toContain("resets 00:00 UTC");
     expect(section).toContain("that run is skipped");
+  });
+});
+
+describe("scan samples match the v4 contract", () => {
+  it.each([
+    "app/docs/page.tsx",
+    "app/docs/setup/page.tsx",
+    "app/docs/reports/page.tsx",
+    "app/docs/architecture/page.tsx",
+  ])("%s has no v3 create response or numeric scan id", (file) => {
+    const page = flat(file);
+    expect(page).not.toContain("scanId");
+    expect(page).not.toMatch(/\/(scan\/status|history)\/\d+\b/);
+    expect(page).not.toContain('status: "running" }');
   });
 });

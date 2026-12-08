@@ -4048,7 +4048,7 @@ Every completed scan can be pulled back out as SARIF, PDF, Markdown, CSV, raw JS
 
 ### Callouts
 > **INFO: You need a completed scan id first**
-> This endpoint reports on a scan that already ran. Start one with POST /scan, poll GET /scan/status/{id} until it is completed, then feed that id here. See the API reference for the scan and polling flow.
+> This endpoint reports on a scan that already ran. Start one with POST /scan, poll GET /scan/status/{id} until it is completed, then put its 32 character id where the samples say SCAN_ID. See the API reference for the scan and polling flow.
 
 > **INFO: Re-imports deduplicate**
 > Both tools key on the SARIF partialFingerprints described above, so importing a later scan of the same target updates the existing findings and closes the ones that are gone, rather than piling up duplicates. Import on a schedule and the manager shows the trend on its own.
@@ -4091,7 +4091,7 @@ Every completed scan can be pulled back out as SARIF, PDF, Markdown, CSV, raw JS
 - security-severity is a CVSS 3.1 base score from a representative vector for the finding's severity, category and detection method, not a per-instance assessment.
 - The VulnRadar GitHub Action writes the SARIF file for you and names it in its sarif-file output, so the workflow only has to hand that to the official upload action. Store the key as a repo secret and give the job the security-events: write permission. The findings appear on the Security tab, annotated against the target.
 - Any other CI can pull the same file, and upload-sarif takes it from there.
-- This endpoint reports on a scan that already ran. Start one with POST /scan, poll GET /scan/status/{id} until it is completed, then feed that id here. See the API reference for the scan and polling flow.
+- This endpoint reports on a scan that already ran. Start one with POST /scan, poll GET /scan/status/{id} until it is completed, then put its 32 character id where the samples say SCAN_ID. See the API reference for the scan and polling flow.
 - The same SARIF file imports into the two open-source vulnerability managers without any VulnRadar-specific plumbing. DefectDojo parses it under the built-in SARIF scan type, so findings land beside whatever else you already aggregate there. Point DD_URL at your instance and use an API v2 token.
 - Faraday reads SARIF too, through faraday-cli: faraday-cli tool report vulnradar.sarif --plugin-id sarif . Use --workspace to pick the target workspace.
 - Both tools key on the SARIF partialFingerprints described above, so importing a later scan of the same target updates the existing findings and closes the ones that are gone, rather than piling up duplicates. Import on a schedule and the manager shows the trend on its own.

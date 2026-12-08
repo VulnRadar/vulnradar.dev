@@ -70,12 +70,12 @@ const quickStartSteps: Step[] = [
   {
     step: 4,
     title: "Start the scan",
-    description: `POST the target to ${apiPath("/scan")} with your key as a Bearer token. A bare hostname works: https:// is prepended for you. The answer comes straight back with a scanId and the status running, and the scan carries on in the background.`,
+    description: `POST the target to ${apiPath("/scan")} with your key as a Bearer token. A bare hostname works: https:// is prepended for you. The answer is a 202 that comes straight back with the scan id and the status pending, and the scan carries on in the background.`,
   },
   {
     step: 5,
     title: "Poll until it finishes",
-    description: `GET ${apiPath("/scan/status/12345")} with the same key every 2 to 5 seconds, using the scanId you got back. Stop when status is completed or failed.`,
+    description: `GET ${apiPath("/scan/status/SCAN_ID")} with the same key every 2 to 5 seconds, using the 32 character id from the create response. Stop when status is completed or failed.`,
   },
   {
     step: 6,
@@ -99,11 +99,12 @@ export default function DocsPage() {
   -d '{"url": "example.com"}'`;
 
   const startResponse = `{
-  "scanId": 12345,
-  "status": "running"
+  "id": "9f2c1a7e4b8d4c3a8e1f5a6b7c8d9e0f",
+  "status": "pending",
+  "quota": { "...": "..." }
 }`;
 
-  const pollExample = `curl "${APP_URL}${apiPath("/scan/status/12345")}" \\
+  const pollExample = `curl "${APP_URL}${apiPath("/scan/status/9f2c1a7e4b8d4c3a8e1f5a6b7c8d9e0f")}" \\
   -H "Authorization: Bearer YOUR_API_KEY"`;
 
   const completedResponse = `{
