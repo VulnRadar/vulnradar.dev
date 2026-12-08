@@ -168,7 +168,7 @@ export const PLATFORM_AUDIT_EVENTS = {
       reason: str(100),
     },
     targetType: "alert",
-    dedupe: { windowMs: 10 * MINUTE, by: ["alertEvent"] },
+    dedupe: { windowMs: 10 * MINUTE, by: ["alertEvent", "targetUserId"] },
     archive: false,
   },
   "schedule.deactivated": {
