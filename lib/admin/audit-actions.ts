@@ -485,6 +485,15 @@ export const AUDIT_ACTIONS = {
     verb: "sent themselves a test broadcast",
     icon: "mail",
   },
+  // Sent from Admin > API Versions to the owners of API keys, not to a
+  // broadcast audience. The details name the stage and how many owners.
+  api_v3_sunset_notice_sent: {
+    category: "broadcasts",
+    tone: "primary",
+    label: "Sunset Notice Sent",
+    verb: "sent the API v3 sunset notice",
+    icon: "send",
+  },
   broadcast_template_created: {
     category: "broadcasts",
     tone: "success",
