@@ -17,6 +17,7 @@ export const toc: TocItem[] = [
   { id: "commits", label: "Commit Conventions" },
   { id: "pull-requests", label: "Pull Request Process" },
   { id: "structure", label: "Project Structure" },
+  { id: "adding-an-api-route", label: "Adding a new API route" },
   { id: "pitfalls", label: "Common Pitfalls" },
   { id: "debugging", label: "Debugging" },
   { id: "contributing", label: "Contributing" },

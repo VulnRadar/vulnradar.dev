@@ -12,6 +12,7 @@ export const toc: TocItem[] = [
   { id: "docker", label: "docker-compose" },
   { id: "start", label: "Start the Stack" },
   { id: "health", label: "Health check", level: 2 },
+  { id: "api-v3-sunset", label: "Retiring API v3 (optional)", level: 2 },
   { id: "operations", label: "Common operations", level: 2 },
   { id: "admin", label: "First Admin User" },
   { id: "tls", label: "TLS (Reverse Proxy)" },
