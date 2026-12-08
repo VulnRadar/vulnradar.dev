@@ -35,7 +35,7 @@ const CHOOSER_ROWS = [
     where: "GitHub Actions",
     use: (
       <>
-        The scan gate Action, pinned to this release.{" "}
+        The <InlineCode>scan-gate</InlineCode> Action, pinned to this release.{" "}
         <a href="#github" className={LINK}>
           Set it up
         </a>

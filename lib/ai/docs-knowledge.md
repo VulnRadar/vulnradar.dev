@@ -175,7 +175,7 @@ Install and configure VulnRadar locally or in production. Three deployment paths
 - Listens on port 3000 by default. Put behind a reverse proxy (Caddy, Traefik, nginx) for TLS.
 - The app redirects every plain-HTTP request to https, and with no proxy in front nothing is listening there. Keep ALLOW_INSECURE_HTTP=1 in .env, as in the block above, until a proxy terminates TLS, then remove it. Trusted networks only: traffic and the session cookie are unencrypted while it is set.
 - Open http://localhost:3000. The landing page renders at that address for anyone who is signed out, once ALLOW_INSECURE_HTTP=1 is set or a proxy is in front.
-- Visit /signup. Email verification is required before login if SMTP is configured.
+- Visit /signup. The first account on a fresh instance becomes super_admin. Email verification is required before login if SMTP is configured.
 - The first account on a fresh instance is already super_admin, so there is nothing to run. The command below promotes a later account to admin, which is one level lower. Running it against the first account demotes it, and no screen in the product can restore super_admin. A restart can: when no account holds the role, the next boot promotes the lowest-id verified, non-disabled account, which is normally the first one ever registered.
 - Open Profile > Developer > API Keys: type a name, keep the scan scopes ticked, click Create key. The key is shown once.
 - Repeat the poll until the response says status: completed. The result comes back in the same response.
@@ -2557,7 +2557,7 @@ Scan a staging URL from your pipeline and fail the build when it has more critic
 
 | Where it runs | What to use | Good to know |
 |---|---|---|
-| GitHub Actions | The scan gate Action, pinned to this release. Set it up | No install, and it writes the SARIF file for you. |
+| GitHub Actions | The scan-gate Action, pinned to this release. Set it up | No install, and it writes the SARIF file for you. |
 | GitLab CI | A job copied into your .gitlab-ci.yml, or the template at a pinned address. Set it up | A plain shell job on an Alpine image. Read it before you run it. |
 | Anything else | The CLI with npx, or the shell loop from the template. Set it up | Jenkins, CircleCI, a Makefile or your laptop: if it can run Node or sh, it works. |
 

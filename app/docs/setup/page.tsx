@@ -447,8 +447,9 @@ npm start`}
               2. Sign up the first user
             </h3>
             <p className="text-sm text-muted-foreground">
-              Visit <InlineCode>/signup</InlineCode>. Email verification is
-              required before login if SMTP is configured.
+              Visit <InlineCode>/signup</InlineCode>. The first account on a
+              fresh instance becomes <InlineCode>super_admin</InlineCode>. Email
+              verification is required before login if SMTP is configured.
             </p>
           </div>
           <div>

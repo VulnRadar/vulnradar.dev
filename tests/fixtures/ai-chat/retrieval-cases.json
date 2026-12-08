@@ -80,7 +80,11 @@
     {
       "natural": "how do I use the github action to gate a pipeline",
       "keywords": "github action ci gate",
-      "expectGroups": ["docs/API Reference", "docs/CLI"]
+      "expectGroups": [
+        "docs/Fail a build on findings",
+        "docs/API Reference",
+        "docs/CLI"
+      ]
     },
     {
       "natural": "does vulnradar have a cli",
@@ -149,7 +153,11 @@
     {
       "natural": "how do I run a scan from the command line in ci",
       "keywords": "cli ci scan",
-      "expectGroups": ["docs/CLI", "docs/API Reference"]
+      "expectGroups": [
+        "docs/CLI",
+        "docs/Fail a build on findings",
+        "docs/API Reference"
+      ]
     },
     {
       "natural": "who can see my scan results",
