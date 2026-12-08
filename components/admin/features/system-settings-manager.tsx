@@ -116,6 +116,9 @@ const CLEANUP_STAT_LABELS: Record<string, string> = {
   archivedAuditLogs: "audit rows archived",
   oldEmailLogs: "email log entries",
   oldWebhookDeliveries: "webhook delivery rows",
+  oldSystemEvents: "system events",
+  oldSecurityAlerts: "security alerts",
+  resetAccessRules: "access rule counters reset",
 };
 
 function deCamel(key: string): string {
