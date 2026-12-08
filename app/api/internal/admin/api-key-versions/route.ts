@@ -65,7 +65,7 @@ export const GET = withErrorHandling(async (request: Request) => {
   const onlyParam = searchParams.get("only");
   const only =
     onlyParam === "v3" || onlyParam === "no-client" ? onlyParam : undefined;
-  const { page, offset } = parsePagination(searchParams, {
+  const { page, limit, offset } = parsePagination(searchParams, {
     defaultLimit: PAGE_SIZE,
     maxLimit: PAGE_SIZE,
   });
@@ -73,14 +73,14 @@ export const GET = withErrorHandling(async (request: Request) => {
   try {
     const [rows, audiences, lastSent] = await Promise.all([
       // One extra row says whether there is another page without a COUNT(*).
-      listApiKeysByVersionUsage({ only, limit: PAGE_SIZE + 1, offset }),
+      listApiKeysByVersionUsage({ only, limit: limit + 1, offset }),
       countV3SunsetAudiences(),
       lastV3SunsetSends(),
     ]);
     return NextResponse.json({
-      keys: rows.slice(0, PAGE_SIZE),
+      keys: rows.slice(0, limit),
       page,
-      hasMore: rows.length > PAGE_SIZE,
+      hasMore: rows.length > limit,
       sunset: sunsetDate(),
       emailConfigured: isEmailConfigured(),
       stages: V3_SUNSET_STAGES.map((stage) => ({

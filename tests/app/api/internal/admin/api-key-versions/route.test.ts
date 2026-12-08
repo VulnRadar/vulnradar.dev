@@ -128,6 +128,18 @@ describe("GET /api/internal/admin/api-key-versions", () => {
     expect(body.page).toBe(2);
   });
 
+  it("pages by the limit it was asked for, so no row is skipped", async () => {
+    mockList.mockResolvedValue(Array.from({ length: 11 }, (_, i) => keyRow(i)));
+    const body = await (
+      await GET(new Request(`${URL_BASE}?limit=10&page=2`))
+    ).json();
+    expect(mockList).toHaveBeenCalledWith(
+      expect.objectContaining({ limit: 11, offset: 10 }),
+    );
+    expect(body.keys).toHaveLength(10);
+    expect(body.hasMore).toBe(true);
+  });
+
   it("ignores an `only` it does not know", async () => {
     await GET(new Request(`${URL_BASE}?only=everything`));
     expect(mockList).toHaveBeenCalledWith(
