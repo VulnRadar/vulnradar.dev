@@ -52,6 +52,7 @@ export default async function PrivacyPage() {
     CLEANUP_EMAIL_LOG_RETENTION_DAYS: emailLogDays,
     CLEANUP_ADMIN_USER_NOTES_RETENTION_DAYS: adminNoteDays,
     CLEANUP_ADMIN_AUDIT_LOG_RETENTION_DAYS: auditLogDays,
+    CLEANUP_SYSTEM_EVENTS_RETENTION_DAYS: systemEventDays,
     CLEANUP_SYSTEM_ERROR_LOGS_RETENTION_DAYS: errorLogDays,
   } = await getSettings([
     "CLEANUP_API_USAGE_RETENTION_DAYS",
@@ -64,6 +65,7 @@ export default async function PrivacyPage() {
     "CLEANUP_EMAIL_LOG_RETENTION_DAYS",
     "CLEANUP_ADMIN_USER_NOTES_RETENTION_DAYS",
     "CLEANUP_ADMIN_AUDIT_LOG_RETENTION_DAYS",
+    "CLEANUP_SYSTEM_EVENTS_RETENTION_DAYS",
     "CLEANUP_SYSTEM_ERROR_LOGS_RETENTION_DAYS",
   ] as const);
   return (
@@ -145,7 +147,16 @@ export default async function PrivacyPage() {
             <>
               <strong>AI chat messages</strong>: if you use the AI assistant,
               your messages and its replies are stored so the conversation can
-              continue across page loads.
+              continue across page loads. The assistant can look up your own
+              account to answer you: your recent scans and their findings, your
+              plan and today&apos;s scan quota, your scan totals, the name,
+              prefix and state of your API keys (never the key itself), and your
+              verified domains. It does not look up anyone else&apos;s account,
+              and it does not do it while a staff member is signed in as you.
+              For each reply we also keep a record of which tools it called, how
+              long each took and how it ended, not what they returned. That
+              record is deleted with the conversation (see Section 6) and is in
+              your data export.
             </>,
           ]}
         />
@@ -200,8 +211,8 @@ export default async function PrivacyPage() {
             </>,
             <>
               <strong>
-                The hostname and URL of pages you open, while a feature that
-                needs them is turned on
+                The hostname and the URL without its query string or fragment of
+                pages you open, while a feature that needs them is turned on
               </strong>
               : the on-page &quot;Site Alerts&quot; card, which looks the page
               up against past scans to show a result or a one-click scan offer,
@@ -209,9 +220,12 @@ export default async function PrivacyPage() {
               pages in the background without you clicking anything. Site Alerts
               are on by default and auto-scan is off by default; both can be
               turned off in Settings. Auto-scan skips the major search engines.
-              A Site Alerts lookup only reads existing scans and does not store
-              the address. If both features are off, the extension does not
-              report page visits at all.
+              A Site Alerts lookup drops the query string and the fragment
+              before it is sent, only reads existing scans and does not store
+              the address. A background auto-scan sends the address without its
+              fragment, and skips any address whose query string looks like it
+              holds a token, key or password. If both features are off, the
+              extension does not report page visits at all.
             </>,
           ]}
         />
@@ -247,7 +261,7 @@ export default async function PrivacyPage() {
         </p>
         <LegalList
           items={[
-            "It does not read, copy, or transmit the content of the pages you visit (text, images, forms, or scripts), or their titles. It only sends the hostname and URL, as described above.",
+            "It does not read, copy, or transmit the content of the pages you visit (text, images, forms, or scripts), or their titles. It only sends the hostname and the addresses described above.",
             "It does not monitor clicks, keystrokes, mouse movement, or scrolling on any page.",
             "It does not run any code it fetches at runtime; everything it executes ships inside the extension package you installed from the Chrome Web Store or Firefox Add-ons.",
           ]}
@@ -285,10 +299,12 @@ export default async function PrivacyPage() {
               yourself), staff may review conversation transcripts and use them
               to fix bad responses, tune the assistant&apos;s prompts, and,
               where we do so, to train or fine-tune the underlying AI models.
-              This does not apply when you use your own connected AI provider
-              account (Profile &gt; AI settings): those conversations go
-              directly to the provider you chose and are not reviewed or used by
-              us.
+              The chat assistant always runs on the key the operator configured,
+              never on a provider account you connected. Your own connected
+              provider account (Profile &gt; AI settings) is used only for scan
+              verification, scan summaries and repo code review: those requests
+              go directly to the provider you chose and are not reviewed or used
+              by us.
             </>,
             <>
               <strong>To provide account support</strong>: an admin responding
@@ -388,8 +404,10 @@ export default async function PrivacyPage() {
               OpenAI, Anthropic, or a self-hosted model, depending on how the
               operator has configured it) to generate a response. You can also
               connect your own AI provider account from Profile &gt; AI
-              settings, in which case those requests go directly to the provider
-              you choose using your own API key instead.
+              settings, in which case scan verification, scan summaries and repo
+              code review go directly to the provider you choose using your own
+              API key instead. The chat assistant is not one of those: it always
+              uses the operator&apos;s key.
             </>,
           ]}
         />
@@ -502,16 +520,30 @@ export default async function PrivacyPage() {
               automatically deleted.
             </>,
             <>
-              <strong>Admin audit log:</strong> entries move from the active
-              table to a permanent, indefinite compliance archive after{" "}
-              {auditLogDays} days, rather than being deleted, so the platform
-              keeps a lasting record of what administrative action was taken and
-              by whom. If you delete your account, any entries still in the
-              active table that reference you as the target of an admin action
-              are de-identified (the link to your account is removed, the record
-              of what happened is kept). Entries already moved to the archive
-              before you delete your account keep their original data, since the
-              archive exists specifically as an immutable historical record.
+              <strong>Admin audit log:</strong> entries recording what a staff
+              member did to an account move from the active table to a
+              permanent, indefinite compliance archive after {auditLogDays}{" "}
+              days, rather than being deleted, so the platform keeps a lasting
+              record of what administrative action was taken and by whom. If you
+              delete your account, any entries still in the active table that
+              reference you as the target of an admin action are de-identified
+              (the link to your account is removed, the record of what happened
+              is kept). Entries already moved to the archive before you delete
+              your account keep their original data, since the archive exists
+              specifically as an immutable historical record. If you are a staff
+              member and your account is deleted, what you did as staff stays in
+              the log under the name &quot;Former staff member&quot;, with no
+              name, address or id.
+            </>,
+            <>
+              <strong>Audit log, system events:</strong> the log also records
+              what the platform itself did, such as a worker failing, a payment
+              failing, an account being locked out or an API key changing.
+              Routine events are kept {systemEventDays} days, and warnings and
+              critical events {auditLogDays} days, then deleted. These are not
+              archived. The ones about your own account (a lockout, a payment
+              failure, a plan or key change, a schedule switched off, a domain
+              downgraded) are in your data export by name and time only.
             </>,
             <>
               <strong>System error logs:</strong> when a server-side error
