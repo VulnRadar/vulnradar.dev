@@ -13,6 +13,7 @@ import { APP_NAME, API } from "@/lib/config/client-constants";
 import { refreshAuthCache } from "@/components/providers/auth-provider";
 import { useModalA11y } from "@/lib/hooks/use-modal-a11y";
 import { cn } from "@/lib/ui/utils";
+import { focus } from "@/lib/ui/animations";
 import { modalBand, modalPanel } from "@/components/ui/modal-grammar";
 import { LeadingIcon } from "@/components/shared/leading-icon";
 
@@ -26,6 +27,10 @@ interface TosModalProps {
   termsChangeSummary?: string;
 }
 
+// Links inside the agreement sentence. The padding grows the tappable box to
+// 24px and the matching negative margin keeps the sentence on its own lines.
+const LEGAL_LINK = `-my-1.5 inline-flex items-center gap-1 rounded-sm py-1.5 text-primary underline decoration-primary/40 underline-offset-2 transition-colors hover:text-primary/80 hover:decoration-primary ${focus.ring}`;
+
 const CHECKBOXES = [
   {
     key: "terms" as const,
@@ -37,7 +42,7 @@ const CHECKBOXES = [
           href="/legal/terms"
           target="_blank"
           rel="noopener noreferrer"
-          className="text-primary hover:text-primary/80 underline underline-offset-2 decoration-primary/40 hover:decoration-primary inline-flex items-center gap-1 transition-colors"
+          className={LEGAL_LINK}
         >
           Terms of Service{" "}
           <ExternalLink className="h-2.5 w-2.5" aria-hidden="true" />
@@ -47,7 +52,7 @@ const CHECKBOXES = [
           href="/legal/privacy"
           target="_blank"
           rel="noopener noreferrer"
-          className="text-primary hover:text-primary/80 underline underline-offset-2 decoration-primary/40 hover:decoration-primary inline-flex items-center gap-1 transition-colors"
+          className={LEGAL_LINK}
         >
           Privacy Policy{" "}
           <ExternalLink className="h-2.5 w-2.5" aria-hidden="true" />
@@ -57,7 +62,7 @@ const CHECKBOXES = [
           href="/legal/acceptable-use"
           target="_blank"
           rel="noopener noreferrer"
-          className="text-primary hover:text-primary/80 underline underline-offset-2 decoration-primary/40 hover:decoration-primary inline-flex items-center gap-1 transition-colors"
+          className={LEGAL_LINK}
         >
           Acceptable Use Policy{" "}
           <ExternalLink className="h-2.5 w-2.5" aria-hidden="true" />
@@ -67,7 +72,7 @@ const CHECKBOXES = [
           href="/legal/disclaimer"
           target="_blank"
           rel="noopener noreferrer"
-          className="text-primary hover:text-primary/80 underline underline-offset-2 decoration-primary/40 hover:decoration-primary inline-flex items-center gap-1 transition-colors"
+          className={LEGAL_LINK}
         >
           Disclaimer <ExternalLink className="h-2.5 w-2.5" aria-hidden="true" />
         </a>
@@ -479,7 +484,7 @@ export function TosModal({
                 href="/legal/terms"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-xs text-primary hover:text-primary/80 underline underline-offset-2 transition-colors"
+                className={`-my-1.5 rounded-sm py-1.5 text-xs text-primary hover:text-primary/80 underline underline-offset-2 transition-colors ${focus.ring}`}
               >
                 full terms
               </a>

@@ -15,6 +15,18 @@ import { EmailLink } from "@/components/shared/email-link";
  */
 const TURNSTILE_LOAD_TIMEOUT_MS = 10_000;
 
+/**
+ * The "normal" widget is 300px wide. A form column on a 320px phone is 272px
+ * (px-6 each side), so the widget set the column's minimum width and the whole
+ * form ran past the edge. "compact" is 150px; it is only used below the width
+ * where normal stops fitting (300px plus the page margins, rounded up).
+ */
+export const TURNSTILE_COMPACT_BELOW_PX = 348;
+
+export function turnstileSizeFor(viewportWidth: number): "compact" | "normal" {
+  return viewportWidth < TURNSTILE_COMPACT_BELOW_PX ? "compact" : "normal";
+}
+
 interface TurnstileWindow extends Window {
   turnstile?: {
     render: (el: HTMLElement, opts: Record<string, unknown>) => string;
@@ -95,6 +107,7 @@ export function TurnstileWidget({
       widgetIdRef.current = turnstile.render(widgetRef.current, {
         sitekey: process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY,
         theme: "auto",
+        size: turnstileSizeFor(window.innerWidth),
         callback: (token: string) => {
           setFailed(false);
           onVerifyRef.current(token);

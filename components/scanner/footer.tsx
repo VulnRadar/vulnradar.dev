@@ -31,6 +31,12 @@ import { useTranslations } from "next-intl";
 // radius per the radius ladder: this is an icon button.
 const iconLinkClass = `inline-flex h-11 w-11 sm:h-9 sm:w-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground ${focus.ring}`;
 
+// Column links are standalone, so each one carries its own 32px box (WCAG 2.5.8
+// wants 24). The padding is on the link, not a space-y gap between the items,
+// and no negative margin: an <li> is a plain block, so the margins would
+// collapse out of it and put the old gap back.
+const listLinkClass = `block rounded-sm py-1.5 transition-colors hover:text-foreground ${focus.ring}`;
+
 // Read once when the module loads (a server start or a page load), not during
 // render: a render is meant to be a pure function of its inputs.
 const COPYRIGHT_YEAR = new Date().getFullYear();
@@ -96,36 +102,24 @@ export function Footer() {
             <h3 className="font-semibold text-sm mb-4 text-foreground">
               {t("product")}
             </h3>
-            <ul className="space-y-2.5 text-sm text-muted-foreground">
+            <ul className="text-sm text-muted-foreground">
               <li>
-                <Link
-                  href={ROUTES.DASHBOARD}
-                  className="hover:text-foreground transition-colors"
-                >
+                <Link href={ROUTES.DASHBOARD} className={listLinkClass}>
                   {t("scanner")}
                 </Link>
               </li>
               <li>
-                <Link
-                  href={ROUTES.HISTORY}
-                  className="hover:text-foreground transition-colors"
-                >
+                <Link href={ROUTES.HISTORY} className={listLinkClass}>
                   {t("history")}
                 </Link>
               </li>
               <li>
-                <Link
-                  href={ROUTES.COMPARE}
-                  className="hover:text-foreground transition-colors"
-                >
+                <Link href={ROUTES.COMPARE} className={listLinkClass}>
                   {t("compare")}
                 </Link>
               </li>
               <li>
-                <Link
-                  href={ROUTES.BADGE}
-                  className="hover:text-foreground transition-colors"
-                >
+                <Link href={ROUTES.BADGE} className={listLinkClass}>
                   {t("badges")}
                 </Link>
               </li>
@@ -133,27 +127,18 @@ export function Footer() {
                   logged-out visitor's Product column was a list of redirects to
                   /login. These two need no account. */}
               <li>
-                <Link
-                  href="/tools"
-                  className="hover:text-foreground transition-colors"
-                >
+                <Link href="/tools" className={listLinkClass}>
                   {t("freeTools")}
                 </Link>
               </li>
               <li>
-                <Link
-                  href="/checks"
-                  className="hover:text-foreground transition-colors"
-                >
+                <Link href="/checks" className={listLinkClass}>
                   {t("checkReference")}
                 </Link>
               </li>
               {BILLING_ENABLED && (
                 <li>
-                  <Link
-                    href={ROUTES.PRICING}
-                    className="hover:text-foreground transition-colors"
-                  >
+                  <Link href={ROUTES.PRICING} className={listLinkClass}>
                     {t("pricing")}
                   </Link>
                 </li>
@@ -166,76 +151,49 @@ export function Footer() {
             <h3 className="font-semibold text-sm mb-4 text-foreground">
               {t("resources")}
             </h3>
-            <ul className="space-y-2.5 text-sm text-muted-foreground">
+            <ul className="text-sm text-muted-foreground">
               <li>
-                <Link
-                  href={ROUTES.CONTACT}
-                  className="hover:text-foreground transition-colors"
-                >
+                <Link href={ROUTES.CONTACT} className={listLinkClass}>
                   {t("contact")}
                 </Link>
               </li>
               <li>
-                <Link
-                  href={ROUTES.DOCS}
-                  className="hover:text-foreground transition-colors"
-                >
+                <Link href={ROUTES.DOCS} className={listLinkClass}>
                   {t("documentation")}
                 </Link>
               </li>
               <li>
-                <Link
-                  href={ROUTES.DOCS_API}
-                  className="hover:text-foreground transition-colors"
-                >
+                <Link href={ROUTES.DOCS_API} className={listLinkClass}>
                   {t("apiReference")}
                 </Link>
               </li>
               <li>
-                <Link
-                  href={ROUTES.DOCS_SETUP}
-                  className="hover:text-foreground transition-colors"
-                >
+                <Link href={ROUTES.DOCS_SETUP} className={listLinkClass}>
                   {t("setupGuide")}
                 </Link>
               </li>
               <li>
-                <Link
-                  href={ROUTES.CHANGELOG}
-                  className="hover:text-foreground transition-colors"
-                >
+                <Link href={ROUTES.CHANGELOG} className={listLinkClass}>
                   {t("changelog")}
                 </Link>
               </li>
               <li>
-                <Link
-                  href={ROUTES.PUBLIC_SCANS}
-                  className="hover:text-foreground transition-colors"
-                >
+                <Link href={ROUTES.PUBLIC_SCANS} className={listLinkClass}>
                   {t("publicScans")}
                 </Link>
               </li>
               <li>
-                <Link
-                  href="/alternatives"
-                  className="hover:text-foreground transition-colors"
-                >
+                <Link href="/alternatives" className={listLinkClass}>
                   {t("comparedToOthers")}
                 </Link>
               </li>
               <li>
-                <Link
-                  href="/security"
-                  className="hover:text-foreground transition-colors"
-                >
+                <Link href="/security" className={listLinkClass}>
                   {t("security")}
                 </Link>
               </li>
               <li>
-                <Link
-                  href={ROUTES.BRAND}
-                  className="hover:text-foreground transition-colors"
-                >
+                <Link href={ROUTES.BRAND} className={listLinkClass}>
                   {t("brand")}
                 </Link>
               </li>
@@ -247,60 +205,42 @@ export function Footer() {
             <h3 className="font-semibold text-sm mb-4 text-foreground">
               {t("legal")}
             </h3>
-            <ul className="space-y-2.5 text-sm text-muted-foreground">
+            <ul className="text-sm text-muted-foreground">
               <li>
-                <Link
-                  href={ROUTES.LEGAL_TERMS}
-                  className="hover:text-foreground transition-colors"
-                >
+                <Link href={ROUTES.LEGAL_TERMS} className={listLinkClass}>
                   {t("terms")}
                 </Link>
               </li>
               <li>
-                <Link
-                  href={ROUTES.LEGAL_PRIVACY}
-                  className="hover:text-foreground transition-colors"
-                >
+                <Link href={ROUTES.LEGAL_PRIVACY} className={listLinkClass}>
                   {t("privacy")}
                 </Link>
               </li>
               <li>
                 <Link
                   href={ROUTES.LEGAL_ACCEPTABLE_USE}
-                  className="hover:text-foreground transition-colors"
+                  className={listLinkClass}
                 >
                   {t("acceptableUse")}
                 </Link>
               </li>
               <li>
-                <Link
-                  href={ROUTES.LEGAL_DISCLAIMER}
-                  className="hover:text-foreground transition-colors"
-                >
+                <Link href={ROUTES.LEGAL_DISCLAIMER} className={listLinkClass}>
                   {t("disclaimer")}
                 </Link>
               </li>
               <li>
-                <Link
-                  href="/legal/dmca"
-                  className="hover:text-foreground transition-colors"
-                >
+                <Link href="/legal/dmca" className={listLinkClass}>
                   {t("dmca")}
                 </Link>
               </li>
               <li>
-                <Link
-                  href="/legal/accessibility"
-                  className="hover:text-foreground transition-colors"
-                >
+                <Link href="/legal/accessibility" className={listLinkClass}>
                   {t("accessibility")}
                 </Link>
               </li>
               <li>
-                <Link
-                  href={ROUTES.GDPR_REQUEST}
-                  className="hover:text-foreground transition-colors"
-                >
+                <Link href={ROUTES.GDPR_REQUEST} className={listLinkClass}>
                   {t("gdpr")}
                 </Link>
               </li>
@@ -329,7 +269,7 @@ export function Footer() {
                   link: (chunks) => (
                     <a
                       href={host.url}
-                      className={`rounded-sm underline underline-offset-4 decoration-border transition-colors hover:text-foreground hover:decoration-foreground ${focus.ring}`}
+                      className={`rounded-sm py-1.5 underline underline-offset-4 decoration-border transition-colors hover:text-foreground hover:decoration-foreground ${focus.ring}`}
                     >
                       {chunks}
                     </a>

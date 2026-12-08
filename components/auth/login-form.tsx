@@ -258,7 +258,7 @@ export function LoginForm({
           <a
             href={API.AUTH.STAFF_OIDC_START}
             className={cn(
-              "text-xs text-muted-foreground rounded hover:text-foreground hover:underline underline-offset-4",
+              "inline-block py-1.5 text-xs text-muted-foreground rounded hover:text-foreground hover:underline underline-offset-4",
               authFocusRing,
             )}
           >
@@ -272,7 +272,7 @@ export function LoginForm({
         <Link
           href={withRedirect(ROUTES.SIGNUP, redirectTo)}
           className={cn(
-            "text-primary font-medium rounded hover:underline underline-offset-4",
+            "py-1.5 text-primary font-medium rounded hover:underline underline-offset-4",
             authFocusRing,
           )}
         >

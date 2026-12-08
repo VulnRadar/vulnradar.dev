@@ -277,7 +277,7 @@ export function SignupForm({
         <Link
           href={withRedirect(ROUTES.LOGIN, redirectTo)}
           className={cn(
-            "text-primary font-medium rounded hover:underline underline-offset-4",
+            "py-1.5 text-primary font-medium rounded hover:underline underline-offset-4",
             authFocusRing,
           )}
         >

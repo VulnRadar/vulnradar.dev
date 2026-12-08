@@ -99,7 +99,7 @@ export function AuthSplitLayout({ children }: AuthSplitLayoutProps) {
         tabIndex={-1}
         className="relative z-10 flex flex-1 items-center justify-center px-6 py-10 sm:px-10"
       >
-        <div className="grid w-full max-w-6xl items-center gap-y-12 lg:grid-cols-2 lg:gap-x-16 xl:gap-x-28">
+        <div className="grid w-full max-w-6xl items-center grid-cols-[minmax(0,1fr)] gap-y-12 lg:grid-cols-2 lg:gap-x-16 xl:gap-x-28">
           {/* The pitch. Desktop only; on a phone it would push the form below
               the fold. */}
           <div className="hidden max-w-md lg:block">

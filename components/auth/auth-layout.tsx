@@ -48,7 +48,7 @@ export function AuthWordmark({ className }: { className?: string }) {
     <Link
       href="/"
       className={cn(
-        "inline-flex items-center gap-2.5 group w-fit rounded-md",
+        "inline-flex min-h-6 items-center gap-2.5 group w-fit rounded-md",
         focus.ring,
         className,
       )}
