@@ -84,7 +84,7 @@ describe("/docs/sharing as a guide", () => {
 describe("a signed-in scan is private unless you make it public (owner decision D25)", () => {
   it("is said on the sharing page's table of who sees what", () => {
     expect(flat).toContain(
-      "A scan with a login attached stays private unless you turn that off.",
+      "A scan with a login attached stays private until you switch Keep this scan private off for it.",
     );
   });
 

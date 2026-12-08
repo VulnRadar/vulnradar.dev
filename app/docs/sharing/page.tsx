@@ -94,7 +94,8 @@ export default function SharingDocsPage() {
                 <>
                   <DocsUiPath to="profile.privacy" />, Scans are public by
                   default, or Keep this scan private on the scan form. A scan
-                  with a login attached stays private unless you turn that off.
+                  with a login attached stays private until you switch Keep this
+                  scan private off for it.
                 </>
               ),
             },

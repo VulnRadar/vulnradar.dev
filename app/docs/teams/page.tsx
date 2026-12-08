@@ -264,8 +264,8 @@ export default function TeamsPage() {
           <DocsStep title="Pick the new owner">
             <p>
               The list is everyone else on the team, so the person has to have
-              joined first. Their plan has to cover the team&apos;s members and
-              pending invites.
+              joined first. Their plan has to allow owning another team and
+              cover the team&apos;s members and pending invites.
             </p>
           </DocsStep>
           <DocsStep title="Confirm">
