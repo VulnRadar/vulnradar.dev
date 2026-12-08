@@ -124,11 +124,14 @@ export function AccountHistory({ userId }: { userId: number }) {
               ))}
             </ul>
             {total > entries.length && (
+              // The audit tab filters by target until its filter bar takes a
+              // person on either side, so this opens the staff actions on the
+              // account rather than a count it would not match.
               <a
-                href={`${ROUTES.ADMIN}?tab=audit&userId=${userId}`}
+                href={`${ROUTES.ADMIN}?tab=audit&targetUserId=${userId}`}
                 className="mt-2 inline-block rounded-sm px-2 py-1.5 text-xs text-primary hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
               >
-                See all {total.toLocaleString()} in the audit log
+                See actions on this account in the audit log
               </a>
             )}
           </>
