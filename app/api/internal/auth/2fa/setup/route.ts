@@ -145,10 +145,15 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
   // An OAuth-only account has no password to re-enter, so it confirms with
   // the mailed step-up instead (see verifyReauthPassword): an authenticator
   // the attacker enrolled would lock the owner out of their own account.
-  const reauth = await verifyReauthPassword(session.userId, currentPassword, {
-    missing: "Your current password is required to enable 2FA.",
-    wrong: "Password is incorrect.",
-  });
+  const reauth = await verifyReauthPassword(
+    session.userId,
+    currentPassword,
+    {
+      missing: "Your current password is required to enable 2FA.",
+      wrong: "Password is incorrect.",
+    },
+    { gate: "two-factor setup", actor: "user" },
+  );
   if (!reauth.ok) return reauthRefusal(reauth);
 
   if (

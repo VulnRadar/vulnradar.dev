@@ -47,10 +47,15 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
   // Re-auth before turning 2FA off. An OAuth-only account has no password to
   // re-enter, so it confirms with the mailed step-up instead (see
   // verifyReauthPassword); its session alone is not enough.
-  const reauth = await verifyReauthPassword(session.userId, password, {
-    missing: "Current password is required.",
-    wrong: "Incorrect password.",
-  });
+  const reauth = await verifyReauthPassword(
+    session.userId,
+    password,
+    {
+      missing: "Current password is required.",
+      wrong: "Incorrect password.",
+    },
+    { gate: "turning off two-factor", actor: "user" },
+  );
   if (!reauth.ok) return reauthRefusal(reauth, 401);
 
   // Disable 2FA and clear backup codes

@@ -83,10 +83,15 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
 
   // A password-less account confirms with the mailed step-up instead (see
   // verifyReauthPassword); its session alone is not enough.
-  const reauth = await verifyReauthPassword(session.userId, password, {
-    missing: "Password is required.",
-    wrong: "Incorrect password.",
-  });
+  const reauth = await verifyReauthPassword(
+    session.userId,
+    password,
+    {
+      missing: "Password is required.",
+      wrong: "Incorrect password.",
+    },
+    { gate: "email two-factor setup", actor: "user" },
+  );
   if (!reauth.ok) return reauthRefusal(reauth);
 
   const { rows } = await pool.query(
@@ -206,10 +211,15 @@ export const DELETE = withErrorHandling(async (request: NextRequest) => {
   // Same rule as the POST: a password-less account confirms with the mailed
   // step-up. Turning off a second factor is exactly what a stolen session
   // would do first.
-  const reauth = await verifyReauthPassword(session.userId, password, {
-    missing: "Password is required.",
-    wrong: "Incorrect password.",
-  });
+  const reauth = await verifyReauthPassword(
+    session.userId,
+    password,
+    {
+      missing: "Password is required.",
+      wrong: "Incorrect password.",
+    },
+    { gate: "turning off email two-factor", actor: "user" },
+  );
   if (!reauth.ok) return reauthRefusal(reauth);
 
   const { rows } = await pool.query(

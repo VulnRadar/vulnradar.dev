@@ -214,10 +214,15 @@ export async function POST(
   const body = (await request.json().catch(() => null)) as {
     password?: unknown;
   } | null;
-  const reauth = await verifyReauthPassword(userId, body?.password, {
-    missing: CONFIRM_PASSWORD_FIRST,
-    wrong: "That password is not correct.",
-  });
+  const reauth = await verifyReauthPassword(
+    userId,
+    body?.password,
+    {
+      missing: CONFIRM_PASSWORD_FIRST,
+      wrong: "That password is not correct.",
+    },
+    { gate: "linking a sign-in provider", actor: "user" },
+  );
   // The helper's own statuses (400 missing, 403 wrong), with `stepUp: true`
   // on the 403 an account with no password gets until it confirms by email.
   if (!reauth.ok) return reauthRefusal(reauth);

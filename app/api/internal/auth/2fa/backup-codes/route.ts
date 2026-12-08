@@ -109,10 +109,15 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
   // An OAuth-only account has no password to re-enter, so it confirms with
   // the mailed step-up instead (see verifyReauthPassword). New codes are a
   // way back into the account, so its session alone is not enough.
-  const reauth = await verifyReauthPassword(session.userId, password, {
-    missing: "Password is required to regenerate backup codes.",
-    wrong: "Incorrect password.",
-  });
+  const reauth = await verifyReauthPassword(
+    session.userId,
+    password,
+    {
+      missing: "Password is required to regenerate backup codes.",
+      wrong: "Incorrect password.",
+    },
+    { gate: "new backup codes", actor: "user" },
+  );
   if (!reauth.ok) return reauthRefusal(reauth, 401);
 
   const backupCodes = generateBackupCodes(8);
