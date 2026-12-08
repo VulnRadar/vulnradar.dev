@@ -72,6 +72,7 @@ import type { ScanSessionBinding, ScanAuthReport } from "./auth/types";
 import { redactSensitiveResponseHeaders } from "./response-headers";
 import { enrichFindingsWithExploitIntel } from "./cve-enrichment";
 import { applyAdaptiveConfidence } from "./adaptive-confidence";
+import { applyCheckOverrides } from "./check-overrides";
 import { attachCvssScores } from "./cvss";
 import { getDangerScore, getEngineConfidence } from "./safety-rating";
 import { getSiteGrade } from "./site-grade";
@@ -1036,6 +1037,20 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
     // rate from user feedback. Fail-open, applied to the merged array only.
     allFindings = await applyAdaptiveConfidence(allFindings);
 
+    // The admin's check overrides reach each page's own row too. Those rows
+    // and result_meta.crawl.pages are built from the page results, which never
+    // went through the merged pass above, so a hidden check would still sit in
+    // History at full severity with the page's summary, score and grade
+    // counting it.
+    const savedPages = await Promise.all(
+      readPages.map(async (pr) => {
+        const findings = await applyCheckOverrides(pr.findings);
+        return findings === pr.findings
+          ? pr
+          : { ...pr, findings, summary: summarizeFindings(findings) };
+      }),
+    );
+
     // Safety-net pass, same as execute-scan.ts: every finding in the merged
     // array carries a CVSS 3.1 vector/score regardless of which check or
     // page produced it.
@@ -1117,7 +1132,7 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
             authenticated,
             teamId: crawlTeamId,
           },
-          readPages.map((pr) => ({
+          savedPages.map((pr) => ({
             url: pr.url,
             summary: pr.summary,
             findings: pr.findings,
@@ -1279,7 +1294,7 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
             url: p.url,
             reason: p.unreachable,
           })),
-          pages: readPages.map((p) => ({
+          pages: savedPages.map((p) => ({
             url: p.url,
             scanHistoryId: pageHistoryIds[p.url] || null,
             findings: p.findings,

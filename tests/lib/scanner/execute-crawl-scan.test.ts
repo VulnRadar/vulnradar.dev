@@ -123,6 +123,8 @@ const { SCANNER_UA } = await import("@/lib/scanner/user-agent");
 const { invalidateSettingsCache } = await import("@/lib/config/runtime-config");
 const { currentScanId } = await import("@/lib/database/request-context");
 const { generateId } = await import("@/lib/scanner/_helpers");
+const { invalidateCheckOverridesCache } =
+  await import("@/lib/scanner/check-overrides");
 
 /** Columns per tuple in the per-page multi-row child INSERT. */
 const CHILD_INSERT_COLUMNS = 14;
@@ -552,6 +554,85 @@ describe("executeCrawlScan", () => {
     expect(resultMeta.crawl.pagesScanned).toBe(1);
     // The quota cut the crawl short, so it must not read as full coverage.
     expect(resultMeta.incomplete).toContain("crawl-quota-limit");
+  });
+});
+
+describe("executeCrawlScan: admin check overrides", () => {
+  const pageFinding = (id: string, severity: string) => ({
+    id,
+    title: id,
+    severity,
+    category: "headers",
+    description: "",
+    evidence: "",
+    riskImpact: "",
+    explanation: "",
+    fixSteps: [],
+    references: [],
+    confidence: 90,
+    detectionMethod: "headers",
+  });
+
+  async function crawlWithOverride(action: "suppress" | "info") {
+    invalidateCheckOverridesCache();
+    mockRunSyncChecks.mockReturnValue({
+      findings: [
+        pageFinding("missing-hsts--aaa", "high"),
+        pageFinding("cors-wildcard--bbb", "medium"),
+      ],
+      checksRun: 2,
+      checksSkipped: 0,
+      deduped: 0,
+    });
+    const defaultImpl = mockQuery.getMockImplementation()!;
+    mockQuery.mockImplementation(async (sql: string, params?: unknown[]) => {
+      if (sql.includes("FROM check_overrides")) {
+        return { rows: [{ check_id: "missing-hsts", action }], rowCount: 1 };
+      }
+      return defaultImpl(sql, params);
+    });
+    await executeCrawlScan(baseParams({ scanId: 77 }));
+    invalidateCheckOverridesCache();
+  }
+
+  const FINDINGS = 3;
+  const SUMMARY = 2;
+  const FINDINGS_COUNT = 4;
+
+  it("leaves a hidden check out of every page's own history row, with its summary", async () => {
+    await crawlWithOverride("suppress");
+
+    const tuples = childInsertTuples();
+    expect(tuples).toHaveLength(2);
+    for (const tuple of tuples) {
+      const ids = (JSON.parse(tuple[FINDINGS] as string) as { id: string }[])
+        .map((f) => f.id)
+        .sort();
+      expect(ids).toEqual(["cors-wildcard--bbb"]);
+      expect(tuple[FINDINGS_COUNT]).toBe(1);
+      const summary = JSON.parse(tuple[SUMMARY] as string);
+      expect(summary.high).toBe(0);
+      expect(summary.medium).toBe(1);
+      const meta = JSON.parse(tuple[CHILD_RESULT_META] as string);
+      expect(meta.dangerScore).toBeLessThan(10);
+    }
+  });
+
+  it("shows an info-override check as info on each page's row and in its summary", async () => {
+    await crawlWithOverride("info");
+
+    for (const tuple of childInsertTuples()) {
+      const findings = JSON.parse(tuple[FINDINGS] as string) as {
+        id: string;
+        severity: string;
+      }[];
+      expect(findings.find((f) => f.id === "missing-hsts--aaa")?.severity).toBe(
+        "info",
+      );
+      const summary = JSON.parse(tuple[SUMMARY] as string);
+      expect(summary.high).toBe(0);
+      expect(summary.info).toBe(1);
+    }
   });
 });
 
