@@ -296,9 +296,10 @@ describe("app/compare/page.tsx wiring", () => {
 
   it("applies a response only while it is the newest request", () => {
     expect(page).toContain("const ticket = ++requestRef.current");
-    // Both the answer and the failure path check it, or a slow error from a
-    // pair the reader left would still land.
-    expect(page.match(/ticket !== requestRef\.current/g)).toHaveLength(2);
+    // The compare's answer and failure paths check it, or a slow error from a
+    // pair the reader left would still land, and so does the lookup an old
+    // numeric link waits on before it compares anything.
+    expect(page.match(/ticket !== requestRef\.current/g)).toHaveLength(3);
   });
 
   it("builds the host list from the server, not from the first history page", () => {
