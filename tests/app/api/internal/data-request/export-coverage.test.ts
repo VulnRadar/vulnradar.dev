@@ -53,6 +53,10 @@ const DELIBERATELY_EXCLUDED = new Map<string, string>([
   ["access_rules", "staff action, as above"],
   ["promoted_auto_tag_rules", "staff action, as above"],
   [
+    "check_overrides",
+    "staff action, as above: created_by records which admin hid or downgraded a check for the whole instance",
+  ],
+  [
     "broadcast_messages",
     "the message itself is ours; the recipient row that names the user IS exported",
   ],
