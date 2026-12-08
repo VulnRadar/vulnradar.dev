@@ -60,6 +60,8 @@ export const TOOL_ACTIVITY_LABELS: Record<string, string> = {
   find_checks: "Finding checks",
   get_check: "Reading the check",
   get_release_notes: "Reading the changelog",
+  get_plans: "Checking the plans",
+  get_product_facts: "Looking up product facts",
   list_my_scans: "Looking through your scans",
   get_scan: "Opening the scan",
   get_my_account: "Checking your account",
