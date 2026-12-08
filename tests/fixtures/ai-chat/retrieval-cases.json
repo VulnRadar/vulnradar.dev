@@ -27,12 +27,12 @@
     {
       "natural": "how do I add a webhook",
       "keywords": "add webhook slack discord",
-      "expectGroups": ["docs/Webhooks"]
+      "expectGroups": ["docs/Webhooks", "docs/Alerts"]
     },
     {
       "natural": "can I get notified on slack or discord",
       "keywords": "webhook slack discord notification",
-      "expectGroups": ["docs/Webhooks"]
+      "expectGroups": ["docs/Webhooks", "docs/Alerts"]
     },
     {
       "natural": "how do I set up scheduled scans",

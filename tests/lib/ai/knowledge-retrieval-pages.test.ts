@@ -151,12 +151,15 @@ describe("source priors", () => {
   });
 
   it("still weighs the changelog down when it is searched beside another source", () => {
-    const both = retrieveKnowledge("webhooks", {
+    // A term the changelog scores well above the floor even after the prior:
+    // "webhooks" sat at 4.3, so its top hit times 0.35 hovered on MIN_SCORE
+    // and any docs edit that moved the idf dropped every changelog hit.
+    const both = retrieveKnowledge("broadcast", {
       sources: ["changelog", "docs"],
       maxChars: 1_000_000,
       maxSections: 50,
     }).filter((h) => h.cmd === "changelog");
-    const alone = retrieveKnowledge("webhooks", {
+    const alone = retrieveKnowledge("broadcast", {
       sources: ["changelog"],
       maxChars: 1_000_000,
       maxSections: 50,
