@@ -230,6 +230,19 @@ const FINDING = {
   codeExamples: [],
 };
 
+/**
+ * The account the seed signs up. 3.9.1 refuses a password that contains the
+ * name or the email's local part (checkPasswordRequirements), so the password
+ * shares neither.
+ */
+export function seedAccount() {
+  return {
+    email: `golden-${randomBytes(4).toString("hex")}@example.com`,
+    password: `Replay-${randomBytes(12).toString("hex")}-Aa1!`,
+    name: "Golden",
+  };
+}
+
 /** Seeds a running 3.9.1 and its database; returns { key, scanId }. */
 export async function seed(base, databaseUrl) {
   // Loaded here, so the comparison and its tests need neither pg nor a database.
@@ -240,8 +253,7 @@ export async function seed(base, databaseUrl) {
   try {
     const self = `https://${new URL(base).host}`;
     const json = { "Content-Type": "application/json", Origin: self };
-    const email = `golden-${randomBytes(4).toString("hex")}@example.com`;
-    const password = `Golden-${randomBytes(12).toString("hex")}-Aa1!`;
+    const { email, password, name } = seedAccount();
     const post = async (path, body, extra = {}) => {
       const res = await request(base, {
         method: "POST",
@@ -257,7 +269,7 @@ export async function seed(base, databaseUrl) {
       return res;
     };
 
-    await post("/api/v3/auth/signup", { email, password, name: "Golden" });
+    await post("/api/v3/auth/signup", { email, password, name });
     const user = await db.query(
       `UPDATE users SET email_verified_at = NOW(), tos_accepted_at = NOW()
         WHERE email = $1 RETURNING id`,

@@ -5,6 +5,7 @@ import {
   findKey,
   replay,
   replayRequests,
+  seedAccount,
   shapeDiff,
 } from "../../../scripts/ci/golden-replay.mjs";
 
@@ -196,6 +197,18 @@ describe("the replay", () => {
 });
 
 describe("the seed's helpers", () => {
+  it("signs up with a password 3.9.1 accepts for that name and email", () => {
+    const { email, password, name } = seedAccount();
+    const lower = password.toLowerCase();
+    expect(lower).not.toContain(name.toLowerCase());
+    expect(lower).not.toContain(email.split("@")[0].toLowerCase());
+    expect(lower).not.toContain("vulnradar");
+    expect(password).toMatch(/[a-z]/);
+    expect(password).toMatch(/[A-Z]/);
+    expect(password).toMatch(/\d/);
+    expect(password).toMatch(/[^a-zA-Z0-9]/);
+  });
+
   it("finds the raw key rather than its display prefix", () => {
     expect(
       findKey({

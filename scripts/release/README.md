@@ -32,9 +32,9 @@ Each exits 1 and says why when a check fails. Origins default to
    the built image.
 3. **The golden replay is green on the release commit.** Start CI by hand on
    it (Actions, CI, Run workflow, on `main` at that commit). The manual run
-   adds the "Golden replay (3.9.1 against this commit)" job, which boots the
-   published 3.9.1 image and this commit on copies of one seeded database and
-   compares their answers through the v3 aliases. A difference it reports is a
+   adds the "Golden replay (3.9.1 against this commit)" job, which builds
+   3.9.1 from its `v3.9.1` tag, boots it and this commit on copies of one
+   seeded database and compares their answers through the v3 aliases. A difference it reports is a
    break for an installed client: fix it, do not ship around it.
 4. **The v4-capable CLI is ready to publish** from
    github.com/VulnRadar/vulnradar-cli (0.4.0), and its npm trusted publisher
