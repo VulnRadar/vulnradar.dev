@@ -99,7 +99,7 @@ const CARD_BASELINE: Record<string, number> = {
   "app/docs/developers/page.tsx": 3,
   "app/docs/rate-limits/page.tsx": 5,
   "app/docs/setup/page.tsx": 19,
-  "app/docs/webhooks/page.tsx": 6,
+  "app/docs/webhooks/page.tsx": 5,
   "components/profile/tabs/profile-social-tab.tsx": 1,
 };
 
