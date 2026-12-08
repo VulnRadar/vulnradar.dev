@@ -1,4 +1,5 @@
 import pool from "@/lib/database/db";
+import { globalSingleton } from "@/lib/runtime/global-singleton";
 import { parsePagination } from "@/lib/api/pagination";
 import { parseAuditFilters, type AuditFilterResult } from "./filters";
 
@@ -85,21 +86,24 @@ export async function readAuditStats(): Promise<AuditStats> {
  * change used to recount the same week. Thirty seconds per process.
  */
 const STATS_TTL_MS = 30_000;
-let statsCache: { until: number; value: Promise<AuditStats> } | null = null;
+const statsCache = globalSingleton<{
+  entry: { until: number; value: Promise<AuditStats> } | null;
+}>("vulnradar.audit.statsCache", () => ({ entry: null }));
 
 export function getAuditStats(now: number = Date.now()): Promise<AuditStats> {
-  if (statsCache && statsCache.until > now) return statsCache.value;
+  const cached = statsCache.entry;
+  if (cached && cached.until > now) return cached.value;
   const value = readAuditStats();
-  statsCache = { until: now + STATS_TTL_MS, value };
+  statsCache.entry = { until: now + STATS_TTL_MS, value };
   // A failed count is not cached: the next request tries again.
   value.catch(() => {
-    if (statsCache?.value === value) statsCache = null;
+    if (statsCache.entry?.value === value) statsCache.entry = null;
   });
   return value;
 }
 
 export function _resetAuditStatsCacheForTests(): void {
-  statsCache = null;
+  statsCache.entry = null;
 }
 
 export interface AuditPage {
