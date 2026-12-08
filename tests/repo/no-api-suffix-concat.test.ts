@@ -14,7 +14,7 @@ import { API } from "@/lib/config/client-constants";
  * builds the whole path and encodes the id.
  *
  * Two shapes are banned: a public entry (anything under /api/v4) followed by a
- * slash, and any entry followed by a slash and an interpolation. A static
+ * slash, and any entry followed by a path with an interpolation in it. A static
  * suffix on an internal entry (`${API.ADMIN}/features`) stays: it names a
  * fixed route, not an id.
  */
@@ -32,7 +32,12 @@ const ENTRY = String.raw`API\.[A-Z][A-Z0-9_]*(?:\.[A-Z][A-Z0-9_]*)*`;
 const PUBLIC_PREFIX = new RegExp(
   String.raw`\$\{\s*API\.(?:${PUBLIC_ENTRIES.join("|")})\s*\}\/`,
 );
-const DYNAMIC_SEGMENT = new RegExp(String.raw`\$\{\s*${ENTRY}\s*\}\/\$\{`);
+// An interpolation anywhere in the path, not only right after the entry:
+// `${API.ADMIN}/teams/${teamId}` is the same hand-built per-id path. One after
+// the "?" is a query value, which cannot open another route.
+const DYNAMIC_SEGMENT = new RegExp(
+  String.raw`\$\{\s*${ENTRY}\s*\}\/[^?#\s"'\x60$]*\$\{`,
+);
 const CONCATENATED = new RegExp(
   String.raw`\bAPI\.(?:${PUBLIC_ENTRIES.join("|")})\s*\+\s*["'\x60]\/`,
 );
@@ -70,6 +75,8 @@ describe("API paths built by appending to an entry", () => {
     "fetch(`${API.HISTORY}/${id}/share`)",
     'fetch(API.SCAN + "/bulk")',
     "fetch(`${API.KEYS}/${keyId}/revoke`)",
+    "fetch(`${API.ADMIN}/teams/${teamId}`)",
+    "fetch(`${API.ADMIN}/notifications/${id}`)",
     "`${API.SHARED}/${encodeURIComponent(token)}`",
     "`${origin}${API.BADGE}/${token}`",
   ])("the pattern catches %s", (line) => {
@@ -83,6 +90,8 @@ describe("API paths built by appending to an entry", () => {
     "fetch(`${API.ADMIN}/features`)",
     "fetch(`${API.BILLING}/plan-limits`)",
     "fetch(`${API.ADMIN}?section=stats`)",
+    "fetch(`${API.ADMIN}/teams?${params}`)",
+    "fetch(`${API.ADMIN}/email-logs?id=${log.id}`)",
     "`${origin}${API.BADGE_IMAGE(token)}`",
   ])("the pattern leaves %s alone", (line) => {
     expect(matches(line)).toBe(false);
