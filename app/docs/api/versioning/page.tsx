@@ -200,10 +200,11 @@ export default function ApiVersioningPage() {
           minimum: the release notes name the real date when it is announced.
         </p>
         <p className="max-w-[68ch] text-sm text-muted-foreground">
-          From the day v3 is deprecated, every answer that comes through a v3
-          path carries three headers. They are absent before that day, and they
-          are never sent on a v4 path, a permanent URL, or{" "}
-          <InlineCode>{PREFIX.V3}/finding-types</InlineCode>.
+          From the day v3 is deprecated, every answer from a v3 path that has a
+          v4 equivalent carries three headers, and so do the web app routes the
+          3.9.1 documentation listed, which have no v4 successor to name. They
+          are absent before that day, and they are never sent on a v4 path, a
+          permanent URL, or <InlineCode>{PREFIX.V3}/finding-types</InlineCode>.
         </p>
         <CodeBlock
           code={HEADERS_SAMPLE}
@@ -229,7 +230,14 @@ export default function ApiVersioningPage() {
           <InlineCode>api.deprecated</InlineCode> only once it has a date. The
           same block is in <InlineCode>GET /api/version</InlineCode>.
         </p>
-        <CodeBlock code={HEALTH_SAMPLE} title="GET /api/health" />
+        <CodeBlock
+          code={HEALTH_SAMPLE}
+          title={
+            WINDOW.announced
+              ? "GET /api/health"
+              : "GET /api/health (example dates)"
+          }
+        />
         {WINDOW.brownouts.length > 0 && (
           <DocsCallout variant="warning" title="Scheduled brownouts">
             <p>
@@ -261,10 +269,11 @@ export default function ApiVersioningPage() {
             switch: a version changes the shape of every answer.
           </li>
           <li>
-            Send <InlineCode>X-VulnRadar-Client: yourtool/1.0</InlineCode> with
-            letters, digits, dots, slashes and hyphens only. The server records
-            which API version and client each key last used, so the key&apos;s
-            owner can see a key still on v3 before the Sunset.
+            Send <InlineCode>X-VulnRadar-Client: yourtool/1.0</InlineCode>, up
+            to 64 characters of letters, digits, dots, underscores, slashes and
+            hyphens. The server records which API version and client each key
+            last used, so the key&apos;s owner can see a key still on v3 before
+            the Sunset.
           </li>
         </ul>
       </DocsSection>
@@ -285,8 +294,8 @@ export default function ApiVersioningPage() {
           </li>
           <li>
             <strong className="text-foreground">On</strong>: after the Sunset,
-            and inside any brownout window before it, a v3 path answers{" "}
-            <InlineCode>410</InlineCode> with the code{" "}
+            and inside any brownout window before it, a v3 path that has a v4
+            equivalent answers <InlineCode>410</InlineCode> with the code{" "}
             <InlineCode>API_VERSION_SUNSET</InlineCode>. The hosted service sets
             it. What that answer says is on the{" "}
             <Link href={`${MIGRATION_GUIDE_PATH}#the-410`} className={LINK}>

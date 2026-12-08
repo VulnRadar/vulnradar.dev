@@ -332,9 +332,9 @@ export default function MigrateV4Page() {
         <CodeBlock code={GONE_SAMPLE} language="http" title="A 410 answer" />
         <p className="max-w-[68ch] text-sm text-muted-foreground">
           A 410 is never sent for a permanent URL, for{" "}
-          <InlineCode>{`${PREFIX.V3}/finding-types`}</InlineCode>, or for the
-          web app&apos;s own routes. During a brownout it carries{" "}
-          <InlineCode>Retry-After</InlineCode> and{" "}
+          <InlineCode>{`${PREFIX.V3}/finding-types`}</InlineCode>, or for a v3
+          path that reaches one of the web app&apos;s own routes. During a
+          brownout it carries <InlineCode>Retry-After</InlineCode> and{" "}
           <InlineCode>details.brownout</InlineCode> is true, which is a cue to
           retry later and not to give up. The answer is never cached.
         </p>
