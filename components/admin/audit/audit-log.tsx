@@ -38,6 +38,7 @@ import { cn } from "@/lib/ui/utils";
 import { downloadBlob } from "@/lib/ui/download";
 import { API, APP_SLUG } from "@/lib/config/client-constants";
 import { PaginationControl } from "@/components/ui/pagination-control";
+import { ActorCell } from "@/components/admin/audit/audit-actor";
 import {
   SkeletonRegion,
   UserAvatar,
@@ -57,6 +58,7 @@ import {
 import {
   formatRelativeTime,
   formatTimestamp,
+  auditActorName,
   getActionSentence,
   parseChangeDiff,
   AUDIT_FILTER_CATEGORIES,
@@ -592,35 +594,32 @@ export function AuditLog({
                                 <ActionBadge action={log.action} />
                               </TableCell>
                               <TableCell className="px-3 py-4">
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    applyFilters({
-                                      admin: {
-                                        id: log.admin_id,
-                                        label:
-                                          log.admin_name || log.admin_email,
-                                      },
-                                    });
-                                  }}
-                                  title={`Filter to actions by ${log.admin_email}`}
-                                  className={cn(
-                                    "flex items-center gap-2 rounded-sm",
-                                    focusRing,
-                                  )}
-                                >
-                                  <UserAvatar
-                                    name={log.admin_name}
-                                    email={log.admin_email}
-                                    size="sm"
-                                    avatarUrl={log.admin_avatar_url}
+                                {log.admin_id !== null ? (
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      applyFilters({
+                                        admin: {
+                                          id: log.admin_id as number,
+                                          label: auditActorName(log),
+                                        },
+                                      });
+                                    }}
+                                    title={`Filter to actions by ${auditActorName(log)}`}
+                                    className={cn(
+                                      "flex max-w-[160px] items-center rounded-sm hover:underline",
+                                      focusRing,
+                                    )}
+                                  >
+                                    <ActorCell log={log} />
+                                  </button>
+                                ) : (
+                                  <ActorCell
+                                    log={log}
+                                    className="max-w-[160px]"
                                   />
-                                  <span className="text-sm text-foreground truncate max-w-[120px] hover:underline">
-                                    {log.admin_name ||
-                                      log.admin_email.split("@")[0]}
-                                  </span>
-                                </button>
+                                )}
                               </TableCell>
                               <TableCell className="px-3 py-4">
                                 {log.target_email ? (
@@ -729,12 +728,13 @@ export function AuditLog({
                                             Admin
                                           </p>
                                           <p className="text-sm font-medium text-foreground truncate">
-                                            {log.admin_name ||
-                                              log.admin_email.split("@")[0]}
+                                            {auditActorName(log)}
                                           </p>
-                                          <p className="text-xs text-muted-foreground truncate font-mono">
-                                            {log.admin_email}
-                                          </p>
+                                          {log.admin_email && (
+                                            <p className="text-xs text-muted-foreground truncate font-mono">
+                                              {log.admin_email}
+                                            </p>
+                                          )}
                                         </div>
                                       </div>
 
@@ -872,22 +872,11 @@ export function AuditLog({
                           aria-expanded={isExpanded}
                         >
                           <div className="flex items-start justify-between gap-3 mb-3">
-                            <div className="flex items-center gap-2.5">
-                              <UserAvatar
-                                name={log.admin_name}
-                                email={log.admin_email}
-                                size="sm"
-                                avatarUrl={log.admin_avatar_url}
-                              />
-                              <div className="min-w-0">
-                                <p className="text-sm font-medium text-foreground">
-                                  {log.admin_name ||
-                                    log.admin_email.split("@")[0]}
-                                </p>
-                                <p className="text-[11px] text-muted-foreground">
-                                  {formatRelativeTime(logDate)}
-                                </p>
-                              </div>
+                            <div className="flex min-w-0 items-center gap-2.5">
+                              <ActorCell log={log} />
+                              <span className="shrink-0 text-[11px] text-muted-foreground">
+                                {formatRelativeTime(logDate)}
+                              </span>
                             </div>
                             <ChevronDown
                               className={cn(

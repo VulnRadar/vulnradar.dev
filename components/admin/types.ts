@@ -248,10 +248,19 @@ export interface AuditEntry {
   details: string | null;
   created_at: string;
   ip_address: string | null;
-  admin_id: number;
-  admin_email: string;
+  /**
+   * Null for a row no staff member wrote (a system event) and for a row whose
+   * staff account was deleted afterwards. Never dereference admin_email
+   * without a check: use auditActorName and ActorCell.
+   */
+  admin_id: number | null;
+  admin_email: string | null;
   admin_name: string | null;
   admin_avatar_url: string | null;
+  /** Absent on a response from before the audit read API; read it as "staff". */
+  actor_kind?: "staff" | "user" | "system" | "integration";
+  /** The masked email snapshot of a deleted account, or the name of an integration. */
+  actor_label?: string | null;
   target_user_id: number | null;
   target_email: string | null;
   target_name: string | null;
