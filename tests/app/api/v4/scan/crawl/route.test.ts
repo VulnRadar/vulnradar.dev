@@ -697,6 +697,7 @@ describe("authenticated crawl", () => {
 
     expect(res.status).toBe(422);
     const json = await res.json();
+    expect(json.statusCode).toBe("AUTH_FAILED");
     expect(json.authReport.status).toBe("failed");
     expect(json.authReport.method).toBe("form");
     expect(json.authReport.reason).toMatch(/401/);

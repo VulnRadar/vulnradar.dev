@@ -426,7 +426,9 @@ function paths(): Record<string, Json> {
         ),
         errors: ["BadRequest", "Unauthorized", "Forbidden", "RateLimited"],
         otherErrors: {
-          "422": errorAnswer("The login failed or could not be confirmed."),
+          "422": errorAnswer(
+            "The login failed or could not be confirmed (AUTH_FAILED).",
+          ),
           "502": errorAnswer(
             "The login worked but the page could not be reached afterwards.",
           ),
@@ -454,7 +456,7 @@ function paths(): Record<string, Json> {
         errors: ["BadRequest", "Unauthorized", "Forbidden", "RateLimited"],
         otherErrors: {
           "422": errorAnswer(
-            "`auth` was sent and the login failed or could not be confirmed.",
+            "`auth` was sent and the login failed or could not be confirmed (AUTH_FAILED).",
           ),
         },
       }),

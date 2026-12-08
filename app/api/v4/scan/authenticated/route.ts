@@ -467,6 +467,7 @@ async function createAuthenticatedScan(
         {
           error: `Authenticated scan aborted: ${loginResult.reason}`,
           status: 422,
+          statusCode: "AUTH_FAILED",
           authReport,
         },
         { status: 422 },

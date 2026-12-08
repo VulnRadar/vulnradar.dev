@@ -699,6 +699,7 @@ describe("POST /api/v3/scan/authenticated", () => {
 
     expect(res.status).toBe(422);
     const json = await res.json();
+    expect(json.statusCode).toBe("AUTH_FAILED");
     expect(json.authReport.status).toBe("failed");
     expect(json.authReport.reason).toMatch(/rejected the login/i);
     expect(json.authReport.method).toBe("form");

@@ -437,6 +437,7 @@ const createCrawlScan = withErrorHandling(async (request: NextRequest) => {
         {
           error: `Authenticated crawl aborted: ${loginResult.reason}`,
           status: 422,
+          statusCode: "AUTH_FAILED",
           authReport,
         },
         { status: 422 },
