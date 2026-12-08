@@ -5592,7 +5592,7 @@ const CHANGELOG: Release[] = [
       {
         icon: BookOpen,
         label: "Guides Rewritten: Triage, Teams, Scheduled Scans, Sharing",
-        desc: "These four guides now start with the steps and the real button names, with a limits table each. They fix wrong statements about compare matching, scheduled runs being private by default, skipped runs sending an email, and add a transfer ownership section to Teams. Compare moved from Sharing to Triage.",
+        desc: "These four guides now start with the steps and the real button names, with a limits table each. They correct the old claims about how compare matches scans, about scheduled runs following your account default (they are private unless the schedule is set to public) and about which skipped runs send an email, and add a transfer ownership section to Teams. Compare moved from Sharing to Triage.",
         category: "improved",
       },
       {

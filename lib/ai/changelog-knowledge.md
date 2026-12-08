@@ -1805,7 +1805,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [BookOpen] **[IMPROVED]** **Scanning Guide: Bulk, robots.txt and What the Scanner Sends**
   The scanning guide now owns bulk scanning and the robots.txt rule, and says what the scanner sends and refuses, including private addresses, redirects, domain blocks and active probes on unverified domains. It also says that a signed-in scan is private unless you make that one scan public.
 - [BookOpen] **[IMPROVED]** **Guides Rewritten: Triage, Teams, Scheduled Scans, Sharing**
-  These four guides now start with the steps and the real button names, with a limits table each. They fix wrong statements about compare matching, scheduled runs being private by default, skipped runs sending an email, and add a transfer ownership section to Teams. Compare moved from Sharing to Triage.
+  These four guides now start with the steps and the real button names, with a limits table each. They correct the old claims about how compare matches scans, about scheduled runs following your account default (they are private unless the schedule is set to public) and about which skipped runs send an email, and add a transfer ownership section to Teams. Compare moved from Sharing to Triage.
 - [BookOpen] **[FIXED]** **Docs Steps Name Every Screen in the Assistant's Answers**
   The support assistant's copy of the guides left a blank where a step named the Scanner, Teams, Repos, Compare, Shared, Badge or History page, so an answer could read "Signed in, it is ." Those steps now name the page.
 
