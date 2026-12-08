@@ -2032,7 +2032,7 @@ export default function APIDocsPage() {
         title="API Reference"
         description={`Complete documentation for the ${APP_NAME} REST API. Integrate automated vulnerability scanning into your applications, CI/CD pipelines, or custom security tools.`}
         stats={[
-          { value: "v3", label: "Current API version" },
+          { value: "v3", label: "Version on this page" },
           { value: "By plan", label: "Daily quota" },
           { value: "Bearer", label: "Auth method" },
         ]}
@@ -2041,13 +2041,15 @@ export default function APIDocsPage() {
       <DocsSection id="overview" title="Overview">
         <div className="max-w-[68ch] space-y-3 text-sm leading-relaxed text-muted-foreground sm:text-base">
           <p>
-            Every endpoint lives under{" "}
-            <InlineCode>{APP_URL}/api/v3/</InlineCode>. v3 is the only version
-            this build ships:{" "}
-            <InlineCode>CONFIG_API_SUPPORTED_VERSIONS</InlineCode> is{" "}
-            <InlineCode>[&quot;v3&quot;]</InlineCode> and there is no{" "}
-            <InlineCode>/api/v1</InlineCode> or <InlineCode>/api/v2</InlineCode>{" "}
-            route tree to fall back to.
+            Every endpoint on this page lives under{" "}
+            <InlineCode>{APP_URL}/api/v3/</InlineCode>. This build answers{" "}
+            <InlineCode>
+              {JSON.stringify(CONFIG_API_SUPPORTED_VERSIONS)}
+            </InlineCode>{" "}
+            (<InlineCode>CONFIG_API_SUPPORTED_VERSIONS</InlineCode>) and
+            advertises <InlineCode>{API_CURRENT_VERSION}</InlineCode> as
+            current. There is no <InlineCode>/api/v1</InlineCode> or{" "}
+            <InlineCode>/api/v2</InlineCode> route tree to fall back to.
           </p>
           <p>
             Authentication is either the session cookie the web app already
