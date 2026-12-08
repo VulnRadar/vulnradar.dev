@@ -148,10 +148,10 @@ describe("the calendar rule itself", () => {
 });
 
 describe("version constants", () => {
-  it("advertises v3 and serves only v3 until the v4 contract is complete", () => {
-    expect(CONFIG_API_VERSION).toBe("v3");
+  it("advertises v4 and keeps serving v3 through its aliases", () => {
+    expect(CONFIG_API_VERSION).toBe("v4");
     expect(CONFIG_API_CURRENT_VERSION).toBe(CONFIG_API_VERSION);
-    expect([...CONFIG_API_SUPPORTED_VERSIONS]).toEqual(["v3"]);
+    expect([...CONFIG_API_SUPPORTED_VERSIONS]).toEqual(["v3", "v4"]);
   });
 
   it("only advertises a version that it serves", () => {

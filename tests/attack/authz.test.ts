@@ -138,7 +138,7 @@ describe("the walk", () => {
         "GET /api/v3/health",
         "POST /api/internal/auth/login",
         "GET /api/internal/config/client",
-        "GET /api/v3/finding-types",
+        "GET /api/v4/finding-types",
       ]),
     );
     expect(probes.filter((p) => !p.anonymous).map(label)).toEqual(
@@ -146,7 +146,7 @@ describe("the walk", () => {
         "GET /api/internal/admin",
         "GET /api/internal/badge/scans",
         "GET /api/internal/stripe/setup-webhook",
-        "GET /api/v3/history",
+        "GET /api/v4/history",
       ]),
     );
   });

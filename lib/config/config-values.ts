@@ -1002,13 +1002,13 @@ export const CONFIG_DEFAULT_API_KEY_DAILY_LIMIT = 50;
 // nothing. It now reads the CONFIG_* values in this file like every other
 // constants module does, so declaring the literal here is what keeps the two
 // from forming an import cycle.
-export const CONFIG_API_VERSION = "v3";
+export const CONFIG_API_VERSION = "v4";
 export const CONFIG_API_CURRENT_VERSION = CONFIG_API_VERSION;
 // A literal, not derived from CONFIG_API_VERSION: when the advertised version
 // moves on, the older one is still served, so the two stop being the same
 // fact. A version is listed here only once its routes exist and its contract
 // is complete; the router answers an unlisted /api/v<n> with a 404 that says so.
-export const CONFIG_API_SUPPORTED_VERSIONS: readonly string[] = ["v3"];
+export const CONFIG_API_SUPPORTED_VERSIONS: readonly string[] = ["v3", "v4"];
 // Where the web app's own routes live. Not a contract: they may change in any
 // release. lib/api/route-registry.ts spells the same prefix (it imports
 // nothing, so that middleware's edge bundle stays small) and a test keeps the

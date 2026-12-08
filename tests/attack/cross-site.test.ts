@@ -165,8 +165,8 @@ describe("the walk", () => {
     // unsubscribe link carries its own token, the demo scan is anonymous.
     expect(exempt.map(label).sort()).toEqual([
       "POST /api/v3/account/unsubscribe",
-      "POST /api/v3/demo-scan",
       "POST /api/v3/webhooks/stripe",
+      "POST /api/v4/demo-scan",
     ]);
   });
 });

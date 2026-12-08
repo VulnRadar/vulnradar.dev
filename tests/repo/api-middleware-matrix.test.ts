@@ -3,11 +3,11 @@
  * (spec 12.2, invariants S1 to S6, S9 to S11).
  *
  * Each space is probed with a path no route serves, so what is proven is the
- * middleware's own decision and not a handler's. /api/v4 is dark by default;
- * the rows that need it on push "v4" onto CONFIG_API_SUPPORTED_VERSIONS,
- * which the middleware reads on every request, and it is restored after each
- * test. The v3 aliases work either way: a rewrite reaches the v4 file even
- * while /api/v4 itself answers 404.
+ * middleware's own decision and not a handler's. /api/v4 is live, as the
+ * release ships it; the rows that prove an instance without it stays shut take
+ * "v4" off CONFIG_API_SUPPORTED_VERSIONS, which the middleware reads on every
+ * request, and it is restored after each test. The v3 aliases work either way:
+ * a rewrite reaches the v4 file even while /api/v4 itself answers 404.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
@@ -27,6 +27,11 @@ const savedVersions = [...versions];
 
 function enableV4() {
   if (!versions.includes("v4")) versions.push("v4");
+}
+
+function disableV4() {
+  const at = versions.indexOf("v4");
+  if (at !== -1) versions.splice(at, 1);
 }
 
 beforeEach(() => {
@@ -112,7 +117,7 @@ const SPACES = {
   internal: { path: "/api/internal/__probe", setup: () => {} },
   "v3 alias to internal": { path: "/api/v3/__probe", setup: () => {} },
   "v3 alias to v4": { path: "/api/v3/history", setup: () => {} },
-  "v4 (dark)": { path: "/api/v4/__probe", setup: () => {} },
+  "v4 (dark)": { path: "/api/v4/__probe", setup: disableV4 },
   "unsupported version": { path: "/api/v9/__probe", setup: () => {} },
   "other /api": { path: "/api/__probe", setup: () => {} },
 } as const;
@@ -602,6 +607,7 @@ describe("S10: request id and body cap in every space", () => {
       404,
       "UNSUPPORTED_API_VERSION",
     );
+    disableV4();
     await expectEnvelope(
       call("/api/v4/__probe", { cookie: true }),
       404,

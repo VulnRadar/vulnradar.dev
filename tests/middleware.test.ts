@@ -1331,3 +1331,48 @@ describe("middleware: the non-browser CSRF bypass is development only", () => {
     expect((await res.json()).code).toBe("CSRF_REJECTED");
   });
 });
+
+// Nothing here toggles the version list: these run against the configuration
+// the release ships, in which /api/v4 is served.
+describe("middleware: API v4 is live", () => {
+  const BEARER = { authorization: "Bearer vr_live_probe" };
+  const marker = (res: Response) =>
+    res.headers.get("x-middleware-request-x-vr-api-version");
+
+  it("lets a keyed v4 request through to its route, marked v4", () => {
+    const res = middleware(makeRequest("/api/v4/history", { headers: BEARER }));
+    expect(res.status).toBe(200);
+    expect(res.headers.get("location")).toBeNull();
+    expect(marker(res)).toBe("v4");
+  });
+
+  it("no longer answers /api/v4 with UNSUPPORTED_API_VERSION", async () => {
+    const res = middleware(
+      makeRequest("/api/v4/finding-types", { headers: BEARER }),
+    );
+    expect(res.status).toBe(200);
+  });
+
+  it("asks a credential-less v4 call for a key, in JSON", async () => {
+    const res = middleware(makeRequest("/api/v4/history"));
+    expect(res.status).toBe(401);
+    expect(res.headers.get("www-authenticate")).toBe(
+      'Bearer realm="VulnRadar"',
+    );
+    expect((await res.json()).code).toBe("UNAUTHENTICATED");
+  });
+
+  it("still marks the v3 alias of a v4 operation as v3", () => {
+    const res = middleware(makeRequest("/api/v3/history", { headers: BEARER }));
+    expect(res.headers.get("x-middleware-rewrite")).toContain(
+      "/api/v4/history",
+    );
+    expect(marker(res)).toBe("v3");
+  });
+
+  it("still answers a version nobody serves with UNSUPPORTED_API_VERSION", async () => {
+    const res = middleware(makeRequest("/api/v5/history", { headers: BEARER }));
+    expect(res.status).toBe(404);
+    expect((await res.json()).code).toBe("UNSUPPORTED_API_VERSION");
+  });
+});

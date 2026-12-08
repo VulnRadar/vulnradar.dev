@@ -101,12 +101,10 @@ describe("API.SCAN_DISCOVER_PROGRESS", () => {
       "/api/v3/scan/discover/progress/abc123",
     );
     // The point of building routes from one map is that they cannot drift
-    // apart. API_CURRENT_VERSION is the single declaration of "v3"; a path
-    // that stopped matching it would be a route the client asks for and the
-    // server does not serve.
-    expect(API.SCAN_DISCOVER_PROGRESS("abc123")).toContain(
-      `/api/${API_CURRENT_VERSION}/`,
-    );
+    // apart: the poll shares its prefix with the request it polls. Both sit
+    // on the v3 alias, not on the advertised API_CURRENT_VERSION, until the
+    // dashboard reads v4 shapes.
+    expect(API_CURRENT_VERSION).toBe("v4");
     expect(API.SCAN_DISCOVER_PROGRESS("abc123")).toContain(API.SCAN_DISCOVER);
   });
 
