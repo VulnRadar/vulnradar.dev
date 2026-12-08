@@ -285,7 +285,9 @@ describe("every admin section reserves the shape it arrives in", () => {
   it.each([...FILES.keys()])(
     "%s reserves the stat strip the panel renders",
     (tab) => {
-      const src = code(FILES.get(tab)!);
+      const src = [FILES.get(tab)!, ...(CHILD_PANEL_FILES[tab] ?? [])]
+        .map(code)
+        .join("\n");
       expect(shapedStripCells(SHAPES.get(tab)!)).toEqual(realStripCells(src));
     },
   );
@@ -305,6 +307,10 @@ describe("every admin section reserves the shape it arrives in", () => {
   // Feedback's fourth card was missed exactly that way.
   const CHILD_PANEL_FILES: Record<string, string[]> = {
     "engine-feedback": ["components/admin/features/promoted-rules-panel.tsx"],
+    // Revenue is a composition: the headline strip lives in its own file.
+    "billing-overview": [
+      "components/admin/features/revenue/revenue-headline.tsx",
+    ],
   };
 
   it.each([...FILES.keys()])("%s reserves one card per panel header", (tab) => {

@@ -50,14 +50,16 @@ type BodyKind =
   | "queue"
   /** A short block of explanatory prose (Blocked Data's warning card). */
   | "note"
+  /** A fixed-height chart block (Revenue). */
+  | "chart"
   /** Nothing below the header. */
   | "none";
 
 export interface CardShape {
   /**
    * "panel" is AdminPanelHeader: a 32px icon tile, a title, a subtitle and an
-   * action cluster. "plain" is the hand-rolled band Revenue uses, a heading
-   * over a line of prose on a muted ground with no tile and no action. "none"
+   * action cluster. "plain" is the hand-rolled band Revenue uses, one line of
+   * title and hint on a muted ground with no tile and no subtitle. "none"
    * is a card that starts straight into its body.
    */
   header?: "panel" | "plain" | "none";
@@ -138,9 +140,14 @@ export const ADMIN_PANEL_SHAPES: Record<AdminTabKey, PanelShape> = {
   notifications: { stats: 4, cards: [{ body: "rows", rows: 5 }] },
   "billing-overview": {
     stats: 5,
+    // Headline strip, one attention row, the chart block, then the payments
+    // and renewals lists. The plan mix and the usage panel sit below the
+    // fold and arrive with the data.
     cards: [
-      { header: "plain", body: "table", rows: 4 },
-      { header: "plain", body: "table", rows: 3 },
+      { header: "plain", body: "rows", rows: 1 },
+      { header: "plain", body: "chart" },
+      { header: "plain", body: "rows", rows: 5 },
+      { header: "plain", body: "rows", rows: 3 },
     ],
   },
   settings: {
@@ -196,6 +203,12 @@ function CardBody({ body, rows }: { body: BodyKind; rows: number }) {
           <Skeleton className="h-3 w-2/3" />
         </div>
       );
+    case "chart":
+      return (
+        <div className="p-4 sm:p-5">
+          <Skeleton className="h-40 w-full" />
+        </div>
+      );
     case "none":
       return null;
   }
@@ -211,9 +224,8 @@ function PanelCard({
     <div className="rounded-lg border border-border/50 bg-card/50 overflow-hidden">
       {header === "panel" && <PanelHeaderSkeleton filterRows={filterRows} />}
       {header === "plain" && (
-        <div className="border-b border-border/40 bg-muted/30 p-4 sm:p-5 space-y-2">
+        <div className="flex h-12 items-center border-b border-border/40 bg-muted/30 px-4 sm:px-5">
           <Skeleton className="h-4 w-28" />
-          <Skeleton className="h-3 w-full max-w-[60ch]" />
         </div>
       )}
       <CardBody body={body} rows={rows} />
