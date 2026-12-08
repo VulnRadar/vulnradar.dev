@@ -50,8 +50,10 @@ import {
 import type { AdminStats, AdminUser } from "@/components/admin/types";
 import { FilterChips } from "@/components/admin/shared/filter-chips";
 import {
+  billingChipLabel,
   hasActiveUserFilters,
   EMPTY_USER_FILTERS,
+  type UserBillingFilter,
   type UserListFilters,
   type UserStatusFilter,
 } from "@/components/admin/users/user-filters";
@@ -83,6 +85,32 @@ const PLAN_OPTIONS = [
   { id: "all", label: "Any plan" },
   ...PLANS.map((plan) => ({ id: plan.id as string, label: plan.name })),
 ];
+
+const BILLING_OPTIONS: readonly { id: UserBillingFilter; label: string }[] = [
+  { id: "all", label: "Any billing" },
+  { id: "subscribed", label: "Paying through Stripe" },
+  { id: "past_due", label: "Past due" },
+  { id: "canceling", label: "Leaving at period end" },
+  { id: "comped", label: "Paid plan, nothing billing it" },
+];
+
+/** Past due reads as the warning it is; leaving is information. */
+function BillingChip({ user }: { user: AdminUser }) {
+  const label = billingChipLabel(user);
+  if (!label) return null;
+  return (
+    <Badge
+      className={cn(
+        "text-[11px] px-1.5 py-0 font-medium",
+        label === "Past due"
+          ? "bg-destructive/10 text-destructive border-destructive/20"
+          : "bg-muted text-muted-foreground border-border",
+      )}
+    >
+      {label}
+    </Badge>
+  );
+}
 
 /**
  * Admin > People > Users: the growth strip, the directory table and its
@@ -138,6 +166,7 @@ export function UsersTab({
 }) {
   const roleSelectId = useId();
   const planSelectId = useId();
+  const billingSelectId = useId();
   const filtersActive = hasActiveUserFilters(filters);
   // An empty page past page 1 means rows exist elsewhere (this page's own rows
   // were removed), so "nobody has registered" would be false.
@@ -314,6 +343,31 @@ export function UsersTab({
                 className={SELECT_CLASS}
               >
                 {PLAN_OPTIONS.map((option) => (
+                  <option key={option.id} value={option.id}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="flex items-center gap-2">
+              <label
+                htmlFor={billingSelectId}
+                className="text-xs font-medium text-muted-foreground"
+              >
+                Billing
+              </label>
+              <select
+                id={billingSelectId}
+                value={filters.billing}
+                onChange={(e) =>
+                  onFiltersChange({
+                    ...filters,
+                    billing: e.target.value as UserBillingFilter,
+                  })
+                }
+                className={SELECT_CLASS}
+              >
+                {BILLING_OPTIONS.map((option) => (
                   <option key={option.id} value={option.id}>
                     {option.label}
                   </option>
@@ -523,6 +577,7 @@ export function UsersTab({
                               }
                               return null;
                             })()}
+                            <BillingChip user={u} />
                             {u.totp_enabled && (
                               <Badge className="bg-[hsl(var(--success))]/10 text-[hsl(var(--success))] border-[hsl(var(--success))]/20 text-[11px] px-2 py-0.5 font-medium">
                                 2FA
@@ -691,6 +746,7 @@ export function UsersTab({
                       }
                       return null;
                     })()}
+                    <BillingChip user={u} />
                   </div>
                 </div>
                 <Eye

@@ -36,6 +36,10 @@ export interface AdminUser {
   api_key_count: number;
   plan: string;
   subscription_status: string | null;
+  billing_interval?: string | null;
+  /** When the paid period renews, or ends for a subscription that is leaving. */
+  current_period_end?: string | null;
+  cancel_at_period_end?: boolean | null;
   gifted_plan?: string | null;
   gift_end_date?: string | null;
   ai_chat_banned?: boolean;
@@ -107,6 +111,7 @@ export interface UserUsage {
 
 export interface UserDetail {
   user: AdminUser & {
+    stripe_customer_id?: string | null;
     session_count: number;
     has_backup_codes: boolean;
     /** Public /host pages built from this user's scans, so the delete-all
@@ -200,6 +205,33 @@ export interface UserDetail {
     githubCreditBalance: number;
     browserbaseCreditSecondsBalance: number;
   } | null;
+  /** The billing card. Null when the caller's role lacks VIEW_BILLING_OVERVIEW. */
+  billing: UserBilling | null;
+}
+
+/** One account's money facts, from users and the billing ledger. */
+export interface UserBilling {
+  stripeMode: "live" | "test" | "unknown";
+  /** What Stripe bills per interval, before tax. Null until a webhook stamps it. */
+  amountCents: number | null;
+  /** The failed renewal a past-due account is in. Null when not past due or
+   *  when the ledger holds no failure for it. */
+  dunning: {
+    attemptCount: number | null;
+    nextAttemptAt: string | null;
+    amountDueCents: number | null;
+    currency: string | null;
+    stripeInvoiceId: string | null;
+    lastFailedAt: string | null;
+  } | null;
+  /** The last five paid invoices, newest first. */
+  payments: {
+    at: string;
+    amountCents: number | null;
+    currency: string | null;
+    plan: string | null;
+    stripeInvoiceId: string | null;
+  }[];
 }
 
 /** A finding as the scan inspector lists it: enough to tell what the scan

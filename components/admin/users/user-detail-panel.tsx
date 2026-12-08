@@ -108,6 +108,7 @@ import { useAdminPermissions } from "@/components/admin/hooks";
 import { GiftSubscriptionModal } from "./gift-subscription-modal";
 import { AccountHistory } from "./account-history";
 import { UsageReadout } from "./usage-readout";
+import { BillingCard } from "./billing-card";
 import { LeadingIcon } from "@/components/shared/leading-icon";
 import { InlineAlert } from "@/components/shared/inline-alert";
 import { Textarea } from "@/components/ui/textarea";
@@ -663,6 +664,7 @@ export function UserDetailPanel({
     ...(perms.canBanUsers
       ? [{ id: "account-management", label: "Account Management" }]
       : []),
+    ...(detail.billing ? [{ id: "billing", label: "Billing" }] : []),
     ...(perms.canManageStaff || perms.canManageBadges
       ? [{ id: "roles-badges", label: "Staff Role & Badges" }]
       : []),
@@ -1120,6 +1122,12 @@ export function UserDetailPanel({
             </div>
           </CardContent>
         </Card>
+      )}
+
+      {/* Null for a role without VIEW_BILLING_OVERVIEW: the server leaves the
+          amounts and payments out of the record. */}
+      {!detailLoading && detail.billing && (
+        <BillingCard user={u} billing={detail.billing} />
       )}
 
       {/* Role + Badge management. Gated on the permissions these controls

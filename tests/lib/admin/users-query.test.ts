@@ -38,6 +38,57 @@ describe("parseUserFilters, status", () => {
   });
 });
 
+describe("parseUserFilters, billing", () => {
+  it("maps past_due and canceling to fixed SQL with nothing bound", () => {
+    expect(parse("billing=past_due")).toEqual({
+      ok: true,
+      where: "WHERE u.subscription_status = 'past_due'",
+      params: [],
+    });
+    const leaving = parse("billing=canceling");
+    expect(leaving.where).toContain("u.subscription_status = 'canceling'");
+    expect(leaving.where).toContain("u.cancel_at_period_end IS TRUE");
+    expect(leaving.params).toEqual([]);
+  });
+
+  it("binds the live statuses for subscribed, and for comped the staff roles too", () => {
+    const subscribed = parse("billing=subscribed");
+    expect(subscribed.where).toBe(
+      "WHERE u.subscription_status = ANY($1::text[])",
+    );
+    expect(subscribed.params).toEqual([
+      ["active", "trialing", "past_due", "canceling"],
+    ]);
+
+    const comped = parse("billing=comped");
+    expect(comped.where).toContain("u.plan <> 'free'");
+    expect(comped.where).toContain(
+      "NOT EXISTS (SELECT 1 FROM gifted_subscriptions",
+    );
+    expect(comped.params).toEqual([
+      ["active", "trialing", "past_due", "canceling"],
+      staffRolesByRank(),
+    ]);
+  });
+
+  it("numbers its parameters after the filters before it", () => {
+    const both = parse("plan=pro_supporter&billing=comped");
+    expect(both.where).toContain("u.plan = $1");
+    expect(both.where).toContain("<> ALL($2::text[])");
+    expect(both.where).toContain("<> ALL($3::text[])");
+  });
+
+  it("rejects a billing name that is not on the whitelist", () => {
+    for (const bad of ["trialing", "1=1", "toString"]) {
+      expect(parseUserFilters(new URLSearchParams({ billing: bad }))).toEqual({
+        ok: false,
+        error: "Unknown billing filter.",
+      });
+    }
+    expect(parse("billing=all").where).toBe("");
+  });
+});
+
 describe("parseUserFilters, plan and role", () => {
   it("binds a plan the catalog knows and rejects the rest", () => {
     const ok = parse("plan=pro_supporter");

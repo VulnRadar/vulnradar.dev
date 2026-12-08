@@ -134,4 +134,95 @@ describeIntegration("user list filters", () => {
       `${label}-a@example.test`,
     ]);
   });
+
+  it("filters by billing state, counts it the same way, and returns the billing columns", async () => {
+    const label = unique("bill").replace(/[^a-z0-9]/g, "");
+    const mk = async (
+      tag: string,
+      row: {
+        plan?: string;
+        role?: string;
+        status?: string | null;
+        cancelAtPeriodEnd?: boolean;
+        gift?: boolean;
+      },
+    ) => {
+      const email = `${label}-${tag}@example.test`;
+      const { rows } = await pool.query<{ id: number }>(
+        `INSERT INTO users (email, password_hash, plan, role, subscription_status,
+           cancel_at_period_end, billing_interval, current_period_end)
+         VALUES ($1, 'x', $2, $3, $4, $5, 'month', NOW() + INTERVAL '10 days')
+         RETURNING id`,
+        [
+          email,
+          row.plan ?? "free",
+          row.role ?? "user",
+          row.status ?? null,
+          row.cancelAtPeriodEnd ?? false,
+        ],
+      );
+      if (row.gift) {
+        await pool.query(
+          `INSERT INTO gifted_subscriptions (user_id, plan, expires_at)
+           VALUES ($1, 'pro_supporter', NOW() + INTERVAL '30 days')`,
+          [rows[0].id],
+        );
+      }
+      return email;
+    };
+    const pastDue = await mk("pastdue", {
+      plan: "core_supporter",
+      status: "past_due",
+    });
+    const canceling = await mk("canceling", {
+      plan: "core_supporter",
+      status: "canceling",
+    });
+    const flagged = await mk("flagged", {
+      plan: "pro_supporter",
+      status: "active",
+      cancelAtPeriodEnd: true,
+    });
+    const active = await mk("active", {
+      plan: "elite_supporter",
+      status: "active",
+    });
+    const trialing = await mk("trialing", {
+      plan: "pro_supporter",
+      status: "trialing",
+    });
+    const comped = await mk("comped", {
+      plan: "pro_supporter",
+      status: "canceled",
+    });
+    // Paid plans that are not comped: a gift, a staff floor, and a free row.
+    await mk("gifted", { plan: "pro_supporter", gift: true });
+    await mk("staff", { plan: "pro_supporter", role: "support" });
+    await mk("free", {});
+
+    const base = `search=${label}`;
+    expect(emails((await users(`${base}&billing=past_due`)).users)).toEqual([
+      pastDue,
+    ]);
+    expect(emails((await users(`${base}&billing=canceling`)).users)).toEqual(
+      [canceling, flagged].sort(),
+    );
+    const subscribed = await users(`${base}&billing=subscribed`);
+    expect(emails(subscribed.users)).toEqual(
+      [pastDue, canceling, flagged, active, trialing].sort(),
+    );
+    expect(subscribed.total).toBe(5);
+    const compedPage = await users(`${base}&billing=comped`);
+    expect(emails(compedPage.users)).toEqual([comped]);
+    // The count query has no gift join; the NOT EXISTS must hold there too.
+    expect(compedPage.total).toBe(1);
+
+    const row = subscribed.users.find((u) => u.email === flagged)!;
+    expect(row).toMatchObject({
+      subscription_status: "active",
+      billing_interval: "month",
+      cancel_at_period_end: true,
+    });
+    expect(row.current_period_end).toBeInstanceOf(Date);
+  });
 });

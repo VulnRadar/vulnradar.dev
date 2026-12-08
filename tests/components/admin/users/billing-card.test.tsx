@@ -1,0 +1,129 @@
+/**
+ * The billing card on one account: what it says for a paying account, one in
+ * dunning, and one nothing bills. The numbers are the read model's
+ * (tests/integration/admin-user-detail.test.ts); this is what they become.
+ */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, it, expect } from "vitest";
+import { renderToStaticMarkup } from "react-dom/server";
+import { BillingCard } from "@/components/admin/users/billing-card";
+import type { UserBilling, UserDetail } from "@/components/admin/types";
+
+const user = {
+  id: 7,
+  email: "ada@example.com",
+  name: "Ada",
+  plan: "core_supporter",
+  subscription_status: "active",
+  billing_interval: "month",
+  current_period_end: "2027-01-09T12:00:00Z",
+  cancel_at_period_end: false,
+  stripe_customer_id: "cus_123",
+} as unknown as UserDetail["user"];
+
+const billing: UserBilling = {
+  stripeMode: "test",
+  amountCents: 500,
+  dunning: null,
+  payments: [
+    {
+      at: "2026-12-09T12:00:00Z",
+      amountCents: 500,
+      currency: "usd",
+      plan: "core_supporter",
+      stripeInvoiceId: "in_1",
+    },
+  ],
+};
+
+const render = (
+  u: Partial<UserDetail["user"]> = {},
+  b: Partial<UserBilling> = {},
+) =>
+  renderToStaticMarkup(
+    <BillingCard user={{ ...user, ...u }} billing={{ ...billing, ...b }} />,
+  );
+
+describe("BillingCard", () => {
+  it("shows what Stripe bills, when it renews, and the payments", () => {
+    const html = render();
+    expect(html).toContain("Active");
+    expect(html).toContain("$5 per month");
+    expect(html).toContain("Renews");
+    expect(html).toContain("Jan 9, 2027");
+    expect(html).toContain("Dec 9, 2026");
+    expect(html).toContain(
+      'href="https://dashboard.stripe.com/test/customers/cus_123"',
+    );
+    expect(html).toContain(
+      'href="https://dashboard.stripe.com/test/invoices/in_1"',
+    );
+  });
+
+  it("says Ends for a subscription that is leaving", () => {
+    const html = render({ cancel_at_period_end: true });
+    expect(html).toContain("Leaving");
+    expect(html).toContain("Ends");
+    expect(html).not.toContain("Renews");
+  });
+
+  it("gives a past-due account its dunning line and the warning the rule implies", () => {
+    const html = render(
+      { subscription_status: "past_due" },
+      {
+        dunning: {
+          attemptCount: 1,
+          nextAttemptAt: null,
+          amountDueCents: 500,
+          currency: "usd",
+          stripeInvoiceId: "in_2",
+          lastFailedAt: new Date().toISOString(),
+        },
+      },
+    );
+    expect(html).toContain("Attempt 1 of 2 failed");
+    expect(html).toContain("No retry scheduled");
+    expect(html).toContain("A second failure cancels this plan");
+    expect(html).not.toContain("Past the limit");
+
+    const beyond = render(
+      { subscription_status: "past_due" },
+      {
+        dunning: {
+          attemptCount: 2,
+          nextAttemptAt: null,
+          amountDueCents: 500,
+          currency: "usd",
+          stripeInvoiceId: "in_2",
+          lastFailedAt: null,
+        },
+      },
+    );
+    expect(beyond).toContain("Past the limit");
+
+    // Past due with nothing in the ledger says so rather than inventing one.
+    expect(render({ subscription_status: "past_due" })).toContain(
+      "Past due, no failed renewal recorded",
+    );
+  });
+
+  it("says nothing bills an account with no live subscription, and links nowhere when the key mode is unknown", () => {
+    const html = render(
+      { subscription_status: "canceled" },
+      { stripeMode: "unknown", payments: [] },
+    );
+    expect(html).toContain("No live Stripe subscription");
+    expect(html).toContain("No payments recorded.");
+    expect(html).not.toContain("dashboard.stripe.com");
+  });
+
+  it("keeps the house copy rules", () => {
+    const src = readFileSync(
+      join(process.cwd(), "components/admin/users/billing-card.tsx"),
+      "utf8",
+    );
+    expect(src).not.toMatch(/[–—·]/);
+    expect(src).not.toMatch(/rounded-2xl|text-\[(?:9|10)px\]/);
+  });
+});

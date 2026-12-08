@@ -3,6 +3,7 @@ import { PLANS } from "@/lib/billing/catalog";
 import { STAFF_ROLE_HIERARCHY } from "@/lib/config/client-constants";
 import { staffRolesByRank } from "@/lib/admin/staff-roles";
 import { escapeLikePattern } from "@/lib/utils/escape";
+import { LIVE_SUBSCRIPTION_STATUSES } from "@/lib/billing/subscription-status";
 
 /**
  * The admin user list's filters, sort and page query.
@@ -15,7 +16,8 @@ import { escapeLikePattern } from "@/lib/utils/escape";
  * searched here either.
  *
  * Built from a whitelist, like the audit filters beside it: a status is one of
- * three names that map to fixed SQL, a plan one of the catalog's ids, a role
+ * three names that map to fixed SQL, a billing state one of four that do the
+ * same, a plan one of the catalog's ids, a role
  * one of the hierarchy's keys or "staff", and the only free text, the search,
  * reaches SQL as a bound LIKE-escaped parameter. The sort column is picked
  * from a map and interpolated; nothing from the query string ever is.
@@ -32,6 +34,43 @@ const STATUS_PREDICATES: Record<UserStatusFilter, string> = {
   // setup route writes it for both), so this is "no second factor at all".
   no2fa: "u.totp_enabled IS NOT TRUE",
 };
+
+/**
+ * Billing names the list filters on, so "show me the past-due accounts" can be
+ * answered here and not only on the Revenue page. "canceling" is the same
+ * rule the renewals list uses for a plan that ends: our own status, or
+ * Stripe's flag on a subscription it still calls active. "comped" is a paid
+ * plan nothing pays for: no live subscription, no gift, not staff (staff get
+ * their floor for free on purpose). The gift is a NOT EXISTS rather than the
+ * list's join so the count query, which has no join, can use the same clause.
+ */
+export const USER_BILLING_FILTERS = [
+  "past_due",
+  "canceling",
+  "subscribed",
+  "comped",
+] as const;
+export type UserBillingFilter = (typeof USER_BILLING_FILTERS)[number];
+
+function billingPredicate(
+  billing: UserBillingFilter,
+  bind: (value: unknown) => string,
+): string {
+  switch (billing) {
+    case "past_due":
+      return "u.subscription_status = 'past_due'";
+    case "canceling":
+      return "(u.subscription_status = 'canceling' OR (u.subscription_status = 'active' AND u.cancel_at_period_end IS TRUE))";
+    case "subscribed":
+      return `u.subscription_status = ANY(${bind([...LIVE_SUBSCRIPTION_STATUSES])}::text[])`;
+    case "comped":
+      return `(u.plan <> 'free'
+        AND (u.subscription_status IS NULL OR u.subscription_status <> ALL(${bind([...LIVE_SUBSCRIPTION_STATUSES])}::text[]))
+        AND u.role <> ALL(${bind(staffRolesByRank())}::text[])
+        AND NOT EXISTS (SELECT 1 FROM gifted_subscriptions g
+                         WHERE g.user_id = u.id AND g.revoked_at IS NULL AND g.expires_at > NOW()))`;
+  }
+}
 
 export type UserFilterResult =
   { ok: true; where: string; params: unknown[] } | { ok: false; error: string };
@@ -78,6 +117,14 @@ export function parseUserFilters(
     } else {
       return { ok: false, error: "Unknown role." };
     }
+  }
+
+  const billing = searchParams.get("billing");
+  if (billing && billing !== "all") {
+    if (!(USER_BILLING_FILTERS as readonly string[]).includes(billing)) {
+      return { ok: false, error: "Unknown billing filter." };
+    }
+    clauses.push(billingPredicate(billing as UserBillingFilter, bind));
   }
 
   const search = (searchParams.get("search") ?? "")
@@ -148,6 +195,7 @@ export async function fetchUsersPage(
   const [rowsRes, totalRes] = await Promise.all([
     pool.query(
       `SELECT u.id, u.email, u.name, u.role, u.avatar_url, u.totp_enabled, u.tos_accepted_at, u.created_at, u.disabled_at, u.plan, u.subscription_status,
+        u.billing_interval, u.current_period_end, u.cancel_at_period_end,
         (SELECT COUNT(*) FROM scan_history sh WHERE sh.user_id = u.id) as scan_count,
         (SELECT COUNT(*) FROM api_keys ak WHERE ak.user_id = u.id AND ak.revoked_at IS NULL) as api_key_count,
         gs.plan as gifted_plan,
