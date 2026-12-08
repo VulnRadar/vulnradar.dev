@@ -44,6 +44,7 @@ import {
   SortableHeader,
   TableScrollArea,
   StatBar,
+  StatusPill,
   UserAvatar,
   type SortDirection,
 } from "@/components/admin/shared";
@@ -68,7 +69,7 @@ const STATUS_CHIPS: readonly { id: UserStatusFilter; label: string }[] = [
 
 /** The same recipe as the native selects in the user detail panel. */
 const SELECT_CLASS =
-  "h-9 rounded-md border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring";
+  "h-9 rounded-md border border-input bg-background px-3 text-base text-foreground md:text-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring";
 
 /** Highest rank first, which is the order the directory reads in. */
 const ROLE_OPTIONS = [
@@ -99,16 +100,9 @@ function BillingChip({ user }: { user: AdminUser }) {
   const label = billingChipLabel(user);
   if (!label) return null;
   return (
-    <Badge
-      className={cn(
-        "text-[11px] px-1.5 py-0 font-medium",
-        label === "Past due"
-          ? "bg-destructive/10 text-destructive border-destructive/20"
-          : "bg-muted text-muted-foreground border-border",
-      )}
-    >
+    <StatusPill tone={label === "Past due" ? "crit" : "neutral"}>
       {label}
-    </Badge>
+    </StatusPill>
   );
 }
 

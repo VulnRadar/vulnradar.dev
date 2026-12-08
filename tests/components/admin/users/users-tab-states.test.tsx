@@ -76,8 +76,8 @@ describe("User Directory", () => {
       ],
     });
     // The desktop table and the mobile list each draw the row once.
-    expect(html.match(/>Past due<\/div>/g)).toHaveLength(2);
-    expect(html.match(/>Leaving<\/div>/g)).toHaveLength(2);
+    expect(html.match(/>Past due<\/span>/g)).toHaveLength(2);
+    expect(html.match(/>Leaving<\/span>/g)).toHaveLength(2);
   });
 
   it("singular counts read as singular", () => {

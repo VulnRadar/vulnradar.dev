@@ -54,7 +54,6 @@ const BASELINE: Record<string, { count: number; reason: string }> = {
   },
   "components/admin/users/user-detail-panel.tsx": { count: 1, reason: ADMIN },
   "components/admin/users/user-edit-dialogs.tsx": { count: 2, reason: ADMIN },
-  "components/admin/users/users-tab.tsx": { count: 2, reason: ADMIN },
 };
 
 interface RawControl {
