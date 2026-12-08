@@ -54,7 +54,7 @@ function installDefaultQueryMock() {
       return {
         rows: [
           {
-            id: 1,
+            public_id: "0123456789abcdef0123456789abcdef",
             url: "https://a.com",
             summary: {},
             findings_count: 2,
@@ -190,6 +190,24 @@ describe("GET /api/v3/dashboard", () => {
       { source: "api", count: 4 },
     ]);
     expect(json.uniqueSites).toBe(3);
+  });
+
+  it("sends each recent scan's public_id, selected as itself and with no numeric id", async () => {
+    const res = await GET();
+    const json = await res.json();
+
+    // The row feeds /history?scan=<id>, which opens the scan through the v4
+    // history item, and v4 takes only the public id. The column is selected
+    // under its own name: aliased to id it would read as the numeric key.
+    expect(json.recentScans[0].public_id).toBe(
+      "0123456789abcdef0123456789abcdef",
+    );
+    expect(json.recentScans[0]).not.toHaveProperty("id");
+    const recentSql = mockQuery.mock.calls
+      .map(([sql]) => String(sql))
+      .find((sql) => sql.includes("ORDER BY scanned_at DESC LIMIT $2"));
+    expect(recentSql).toMatch(/SELECT public_id, url,/);
+    expect(recentSql).not.toMatch(/AS id\b/);
   });
 
   it("picks each target's latest COMPLETED scan for both posture widgets", async () => {

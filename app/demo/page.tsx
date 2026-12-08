@@ -20,6 +20,7 @@ import {
 import { ScanResultDetail } from "@/components/scanner/scan-result-detail";
 import { SubdomainDiscovery } from "@/components/scanner/subdomain-discovery";
 import { API, ROUTES } from "@/lib/config/client-constants";
+import { readErrorEnvelope } from "@/lib/api/client";
 import type { ScanResult, Vulnerability } from "@/lib/scanner/types";
 
 export default function DemoPage() {
@@ -110,15 +111,17 @@ function DemoPageContent() {
       const data = await res.json();
 
       if (!res.ok) {
-        setError(data.error || "Scan failed");
-        setErrorDetails(data.details || null);
+        // The v4 envelope: the sentence in error, the reason a target is
+        // refused and the demo budget left on this connection in details.
+        const envelope = readErrorEnvelope(data);
+        const reason = envelope.details?.reason;
+        const remaining = envelope.details?.remaining;
+        setError(envelope.error || "Scan failed");
+        setErrorDetails(typeof reason === "string" ? reason : null);
         setErrorStatus(res.status);
-        setErrorCode(data.code ?? data.statusCode);
-        setErrorRemaining(
-          typeof data.remaining === "number" ? data.remaining : null,
-        );
-        if (typeof data.remaining === "number")
-          setScansRemaining(data.remaining);
+        setErrorCode(envelope.code);
+        setErrorRemaining(typeof remaining === "number" ? remaining : null);
+        if (typeof remaining === "number") setScansRemaining(remaining);
         setStatus("error");
         return;
       }

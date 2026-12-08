@@ -54,8 +54,9 @@ export const GET = withErrorHandling(async () => {
         [userId],
       ),
       pool.query(
-        // public_id, aliased to id, so the "Recent scans" widget links to the
-        // opaque ?scan= handle the History tab resolves, never the numeric one.
+        // public_id and nothing numeric, so the "Recent scans" widget links
+        // to the opaque ?scan= handle the History tab resolves, and a row that
+        // feeds a v4 call (History item, compare) already holds the id it takes.
         //
         // `status` is selected so the widget can tell a finished scan from one
         // that is still running or that failed. The row is INSERTed as
@@ -67,7 +68,7 @@ export const GET = withErrorHandling(async () => {
         // `incomplete` is the same distinction for a scan that finished but did
         // not read all of the host: nothing found there is "partly checked", not
         // "clean".
-        `SELECT public_id AS id, url, summary, findings_count, duration, scanned_at, source, status, error_message,
+        `SELECT public_id, url, summary, findings_count, duration, scanned_at, source, status, error_message,
               ${incompleteFlagSql("result_meta")} AS incomplete
        FROM scan_history WHERE user_id = $1 AND ${EXCLUDE_REPO_SCANS}
        ORDER BY scanned_at DESC LIMIT $2`,

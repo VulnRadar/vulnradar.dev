@@ -2,7 +2,10 @@
 /**
  * /demo hands the response's status and code to the error screen, and the
  * screen's button either goes back to the form or runs the same scan again.
- * These drive the real page against a fake fetch.
+ * These drive the real page against a fake fetch, answering in the v4 error
+ * envelope: the sentence in `error`, the machine name in `code`, and what
+ * else there is to say (the demo budget left, why a target is refused) in
+ * `details`.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import React from "react";
@@ -48,8 +51,8 @@ describe("/demo error states", () => {
         error:
           "Demo limit reached (5 scans per 12 hours). Try again in ~3 hours.",
         code: "RATE_LIMITED",
-        remaining: 0,
-        limit: 5,
+        requestId: "req_1",
+        details: { remaining: 0, limit: 5 },
       }),
     );
     render(<DemoPage />);
@@ -58,6 +61,42 @@ describe("/demo error states", () => {
       screen.getByRole("heading", { name: "Demo limit reached" }),
     ).toBeTruthy();
     expect(screen.queryByRole("button", { name: /again|form/i })).toBeNull();
+  });
+
+  it("shows why a refused target is refused, from details.reason", async () => {
+    fetchMock.mockResolvedValue(
+      json(403, {
+        error: "This target cannot be scanned.",
+        code: "BLOCKED",
+        requestId: "req_2",
+        details: { reason: "Restricted for compliance reasons." },
+      }),
+    );
+    render(<DemoPage />);
+    await runScan();
+    expect(
+      screen.getByRole("heading", { name: "That target is off limits" }),
+    ).toBeTruthy();
+    expect(screen.getByText("Restricted for compliance reasons.")).toBeTruthy();
+  });
+
+  it("keeps a per-site limit apart from a spent connection", async () => {
+    fetchMock.mockResolvedValue(
+      json(429, {
+        error: "That site has had too many demo scans.",
+        code: "TARGET_RATE_LIMIT",
+        requestId: "req_3",
+        details: { remaining: 3, limit: 5 },
+      }),
+    );
+    render(<DemoPage />);
+    await runScan();
+    expect(
+      screen.getByRole("heading", {
+        name: "This site has had too many demo scans",
+      }),
+    ).toBeTruthy();
+    expect(screen.getByRole("button", { name: /form/i })).toBeTruthy();
   });
 
   it("branches on the 400 status, whatever the sentence says", async () => {
