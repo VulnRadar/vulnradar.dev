@@ -15,6 +15,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { InlineAlert } from "@/components/shared/inline-alert";
+import { SignInLink, signInHrefOf } from "@/components/shared/sign-in-link";
 import { apiPost, ApiError } from "@/lib/api/client";
 import { API } from "@/lib/config/client-constants";
 import { safeHref } from "@/lib/ui/utils";
@@ -40,6 +41,7 @@ export function FileRepoIssueDialog({
   const [repo, setRepo] = useState(defaultRepo);
   const [filing, setFiling] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [signInHref, setSignInHref] = useState<string | null>(null);
   const [created, setCreated] = useState<string | null>(null);
 
   async function fileIssue() {
@@ -51,6 +53,7 @@ export function FileRepoIssueDialog({
     }
     setFiling(true);
     setError(null);
+    setSignInHref(null);
     try {
       const data = await apiPost<{ url: string }>(API.SCAN_GITHUB_ISSUE, {
         scanId,
@@ -58,6 +61,7 @@ export function FileRepoIssueDialog({
       });
       setCreated(data.url);
     } catch (err) {
+      setSignInHref(signInHrefOf(err));
       setError(
         err instanceof ApiError
           ? err.message
@@ -103,7 +107,12 @@ export function FileRepoIssueDialog({
                 autoComplete="off"
                 spellCheck={false}
               />
-              {error && <InlineAlert tone="error">{error}</InlineAlert>}
+              {error && (
+                <InlineAlert tone="error">
+                  {error}
+                  <SignInLink href={signInHref} />
+                </InlineAlert>
+              )}
             </div>
           )}
         </DialogBody>

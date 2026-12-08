@@ -37,6 +37,7 @@ import { useOnline } from "@/lib/hooks/use-online";
 import { matchesPathPattern } from "@/lib/notifications/match-path";
 import { fetchActiveNotifications } from "@/components/shared/active-notifications";
 import { focusAfterRemoval } from "@/components/shared/notification-focus";
+import { SignInLink, signInHrefOf } from "@/components/shared/sign-in-link";
 
 const STAFF_ROLE_VALUES = Object.values(STAFF_ROLES);
 
@@ -336,10 +337,14 @@ export function NotificationBell() {
         toast({
           variant: "destructive",
           title: "Could not join the team",
-          description:
-            err instanceof ApiError && err.message
-              ? err.message
-              : "The invite could not be accepted. Try again, or open it from Teams.",
+          description: (
+            <>
+              {err instanceof ApiError && err.message
+                ? err.message
+                : "The invite could not be accepted. Try again, or open it from Teams."}
+              <SignInLink href={signInHrefOf(err)} />
+            </>
+          ),
         });
       } finally {
         setActingOnId(null);

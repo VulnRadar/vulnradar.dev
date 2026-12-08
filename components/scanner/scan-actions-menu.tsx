@@ -55,6 +55,7 @@ import {
   ROUTES,
 } from "@/lib/config/client-constants";
 import { apiDelete, apiPost, ApiError } from "@/lib/api/client";
+import { SignInLink, signInHrefOf } from "@/components/shared/sign-in-link";
 import { historyItemPath, parseScanId } from "@/lib/history/scan-id";
 import { useClientConfig } from "@/lib/hooks/use-client-config";
 import {
@@ -391,6 +392,7 @@ export function ScanActionsMenu({
   const [githubRepo, setGithubRepo] = useState("");
   const [githubFiling, setGithubFiling] = useState(false);
   const [githubError, setGithubError] = useState<string | null>(null);
+  const [githubSignInHref, setGithubSignInHref] = useState<string | null>(null);
   const [githubResult, setGithubResult] = useState<{ url: string } | null>(
     null,
   );
@@ -886,6 +888,7 @@ export function ScanActionsMenu({
     }
     setGithubFiling(true);
     setGithubError(null);
+    setGithubSignInHref(null);
     try {
       const data = await apiPost<{ url: string }>(API.SCAN_GITHUB_ISSUE, {
         scanId,
@@ -893,6 +896,7 @@ export function ScanActionsMenu({
       });
       setGithubResult({ url: data.url });
     } catch (err) {
+      setGithubSignInHref(signInHrefOf(err));
       setGithubError(
         err instanceof ApiError
           ? err.message
@@ -1607,7 +1611,10 @@ export function ScanActionsMenu({
                   spellCheck={false}
                 />
                 {githubError && (
-                  <InlineAlert tone="error">{githubError}</InlineAlert>
+                  <InlineAlert tone="error">
+                    {githubError}
+                    <SignInLink href={githubSignInHref} />
+                  </InlineAlert>
                 )}
               </div>
             )}
