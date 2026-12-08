@@ -321,7 +321,7 @@ export function AuditDrawerPanel({
                 <span>{log.target_name || log.target_email}</span>
               )
             ) : log.target_type && log.target_ref ? (
-              <span className="font-mono text-xs">
+              <span className="break-all font-mono text-xs">
                 {log.target_type}: {log.target_ref}
               </span>
             ) : (
@@ -336,7 +336,9 @@ export function AuditDrawerPanel({
           <Fact label="Severity">{AUDIT_SEVERITY_META[severity].label}</Fact>
           {log.ip_address && (
             <Fact label="IP">
-              <span className="font-mono text-xs">{log.ip_address}</span>
+              <span className="break-all font-mono text-xs">
+                {log.ip_address}
+              </span>
               {onFilterIp && (
                 <button
                   type="button"
@@ -350,7 +352,9 @@ export function AuditDrawerPanel({
           )}
           {log.request_id && (
             <Fact label="Request">
-              <span className="block font-mono text-xs">{log.request_id}</span>
+              <span className="block break-all font-mono text-xs">
+                {log.request_id}
+              </span>
               <span className="mt-1 flex flex-wrap gap-x-4">
                 {onFilterRequest && (
                   <button
@@ -435,7 +439,7 @@ export function AuditDrawer(props: AuditDrawerProps) {
     <Sheet open={log !== null} onOpenChange={(open) => !open && onClose()}>
       <SheetContent
         side="right"
-        className="w-full sm:max-w-xl max-sm:inset-x-0 max-sm:inset-y-auto max-sm:bottom-0 max-sm:h-[92dvh] max-sm:rounded-t-xl max-sm:border-l-0 max-sm:border-t"
+        className="w-full md:max-w-xl max-sm:inset-x-0 max-sm:inset-y-auto max-sm:bottom-0 max-sm:h-[92dvh] max-sm:rounded-t-xl max-sm:border-l-0 max-sm:border-t"
       >
         {log && <AuditDrawerPanel {...props} log={log} />}
       </SheetContent>

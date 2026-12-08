@@ -393,7 +393,8 @@ describe("value-plus-control rows stack or wrap on a phone", () => {
 describe("opaque identifiers can break", () => {
   it.each([
     "components/admin/staff/staff-list.tsx",
-    "components/admin/audit/audit-log.tsx",
+    "components/admin/audit/audit-drawer.tsx",
+    "components/admin/audit/audit-row.tsx",
     "components/admin/notifications/notifications-manager.tsx",
     "components/admin/features/updater-manager.tsx",
     "app/admin/ai-chats/[id]/page.tsx",
