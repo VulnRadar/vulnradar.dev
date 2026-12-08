@@ -58,7 +58,7 @@ Out of scope:
 - Reports from automated scanners without proof of impact
 - Theoretical issues without a concrete attack path
 - Self-hosted deployments that skip the hardening steps in the
-  [Security Checklist](https://vulnradar.dev/docs/self-hosting#security):
+  [Hardening checklist](https://vulnradar.dev/docs/self-hosting/production#checklist):
   in particular running without TLS, with a weak or missing
   `API_KEY_ENCRYPTION_KEY`, or with the Content-Security-Policy disabled
 
