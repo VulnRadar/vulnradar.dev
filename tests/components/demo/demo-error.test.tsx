@@ -77,6 +77,12 @@ describe("DemoError", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Back to the form" }));
     expect(onRetry).toHaveBeenCalledTimes(1);
+    expect(
+      screen.getByRole("heading", {
+        name: "This site has had too many demo scans",
+      }),
+    ).toBeTruthy();
+    expect(screen.queryByText("Demo limit reached")).toBeNull();
   });
 
   it("tells a 400 to check the address and labels the button for it", () => {

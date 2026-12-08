@@ -24,11 +24,18 @@ export function retriesScan(statusCode: number | null): boolean {
   return statusCode === null || statusCode >= 500;
 }
 
-function copyFor(statusCode: number | null, isBlocked: boolean) {
+function copyFor(statusCode: number | null, isBlocked: boolean, code?: string) {
   if (isBlocked) {
     return {
       eyebrow: "Target refused",
       title: "That target is off limits",
+      button: "Back to the form",
+    };
+  }
+  if (statusCode === 429 && code === "TARGET_RATE_LIMIT") {
+    return {
+      eyebrow: "Site limit reached",
+      title: "This site has had too many demo scans",
       button: "Back to the form",
     };
   }
@@ -70,7 +77,7 @@ export function DemoError({
 }: DemoErrorProps) {
   const { me } = useAuth();
   const isBlocked = code === "BLOCKED";
-  const copy = copyFor(statusCode, isBlocked);
+  const copy = copyFor(statusCode, isBlocked, code);
   // Spent on this connection: going back to the form cannot get a scan the
   // limiter will not give, so the way forward is an account. A per-site limit
   // is other visitors' doing and a different address still works.
