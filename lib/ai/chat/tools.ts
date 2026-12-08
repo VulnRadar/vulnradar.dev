@@ -54,6 +54,7 @@ export function buildChatTools(
   return {
     ...buildKnowledgeTools(),
     ...buildAccountTools(userId, session),
-    ...buildFactTools(),
+    // An impersonating staff member must not see which plan the reader is on.
+    ...buildFactTools(session.impersonatedBy ? undefined : userId),
   } satisfies Record<ChatToolName, unknown>;
 }
