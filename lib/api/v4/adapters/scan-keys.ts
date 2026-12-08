@@ -40,7 +40,7 @@ export const SCAN_KEYS = {
   },
   userId: {
     v4: "dropped",
-    why: "The owner's account id. The caller already knows who they are",
+    why: "The owner's account id. The caller already knows who they are; a team reader is not the owner, so /history asks the internal history resolver whether the caller owns the scan",
   },
   teamId: {
     v4: "dropped",
