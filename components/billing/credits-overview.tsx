@@ -11,6 +11,7 @@ import { FaGithub } from "react-icons/fa";
 import type { IconType } from "react-icons";
 import type { LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { InfoHint } from "@/components/shared/info-hint";
 import { ROUTES } from "@/lib/config/client-constants";
 import {
   CREDIT_KINDS,
@@ -47,13 +48,25 @@ export function CreditsOverview({
   return (
     <div className="flex flex-col gap-8">
       <div className="max-w-2xl">
-        <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-balance text-foreground">
-          Credits
-        </h1>
+        <div className="flex items-center gap-2">
+          <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-balance text-foreground">
+            Credits
+          </h1>
+          <InfoHint label="About credits" size="lg">
+            <span className="block">
+              A balance is spent only after that feature&apos;s free allowance
+              for the period runs out, and none of them expires.
+            </span>
+            <span className="mt-2 block">
+              AI credits and GitHub review credits are priced identically, tier
+              for tier: the same provider call costs the same whichever feature
+              made it. They are separate balances because separate features
+              spend them, not because one is dearer than the other.
+            </span>
+          </InfoHint>
+        </div>
         <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
-          Three separate balances, one for each metered feature. A balance is
-          spent only after that feature&apos;s free allowance for the period
-          runs out, and none of them expires.
+          Three separate balances, one for each metered feature.
         </p>
       </div>
 
@@ -108,12 +121,6 @@ export function CreditsOverview({
       </ul>
 
       <div className="max-w-2xl space-y-2 text-sm text-muted-foreground">
-        <p>
-          AI credits and GitHub review credits are priced identically, tier for
-          tier: the same provider call costs the same whichever feature made it.
-          They are separate balances because separate features spend them, not
-          because one is dearer than the other.
-        </p>
         <p>
           Every top-up is one payment, never a subscription. Receipts, invoices
           and your plan live in{" "}

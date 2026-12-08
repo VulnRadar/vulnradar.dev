@@ -8,6 +8,7 @@ import { HistoryViewTabs } from "@/components/history/history-view-tabs";
 import { DomainsSection } from "@/components/profile/tabs/developer/domains-section";
 import { InlineAlert } from "@/components/shared/inline-alert";
 import { EmptyState } from "@/components/shared/empty-state";
+import { InfoHint } from "@/components/shared/info-hint";
 import { useClientConfig } from "@/lib/hooks/use-client-config";
 
 /**
@@ -52,20 +53,27 @@ export default function AttackSurfacePage() {
           {/* Tier B page H1: the scale used by every in-app working page
               (history, assets, shares, repos, public scans, profile), where
               the title sits above a dense table and must not eat the fold. */}
-          <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-balance text-foreground">
-            Attack surface
-          </h1>
+          <div className="flex items-center gap-2">
+            <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-balance text-foreground">
+              Attack surface
+            </h1>
+            <InfoHint label="About your attack surface" size="lg">
+              <span className="block">
+                Verifying a domain proves you own it: a verified apex covers
+                every subdomain beneath it and unlocks active probing, port
+                sweeps, authenticated scans, and subdomain discovery across
+                those assets.
+              </span>
+              <span className="mt-2 block">
+                It also gives you a say over scans other people run. Open Manage
+                on a verified domain to see every scan of it that anyone can
+                read, take those out of public view, revoke their share links,
+                or switch scanning of the domain off entirely.
+              </span>
+            </InfoHint>
+          </div>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-            Your verified domain portfolio. Verifying a domain proves you own
-            it: a verified apex covers every subdomain beneath it and unlocks
-            active probing, port sweeps, authenticated scans, and subdomain
-            discovery across those assets.
-          </p>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-            It also gives you a say over scans other people run. Open Manage on
-            a verified domain to see every scan of it that anyone can read, take
-            those out of public view, revoke their share links, or switch
-            scanning of the domain off entirely.
+            The domains you have proven you own.
           </p>
         </div>
 

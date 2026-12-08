@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { InlineAlert } from "@/components/shared/inline-alert";
+import { InfoHint } from "@/components/shared/info-hint";
 import { LeadingIcon } from "@/components/shared/leading-icon";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { SeverityPill } from "@/components/history/severity-pill";
@@ -311,9 +312,26 @@ export function DomainControlPanel({
       {/* The list */}
       <div>
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-          <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            Scans anyone can see
-          </h4>
+          <div className="flex items-center gap-1.5">
+            <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              Scans anyone can see
+            </h4>
+            <InfoHint label="About scans anyone can see" size="lg">
+              <span className="block">
+                Every scan of this domain that someone who is not signed in can
+                already read: published ones, and ones behind an unlisted share
+                link. Unpublishing one removes it from this domain&rsquo;s host
+                page.
+              </span>
+              <span className="mt-2 block">
+                A live share link keeps working, and that link is what lists a
+                scan on Public Scans, so revoke it too. Either way the scan
+                stays in its own owner&rsquo;s private history: this controls
+                who can see a scan of your domain, not whether someone else may
+                keep their own record of work they did.
+              </span>
+            </InfoHint>
+          </div>
           {scans && scans.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5">
               <Button
@@ -348,22 +366,11 @@ export function DomainControlPanel({
           )}
         </div>
 
-        <p className="mb-3 max-w-prose text-xs leading-relaxed text-muted-foreground">
-          Every scan of this domain that someone who is not signed in can
-          already read: published ones, and ones behind an unlisted share link.
-          {othersCount > 0 && (
-            <>
-              {" "}
-              {pluralize(othersCount, "was", "were")} run by another account.
-            </>
-          )}{" "}
-          Unpublishing one removes it from this domain&rsquo;s host page. A live
-          share link keeps working, and that link is what lists a scan on Public
-          Scans, so revoke it too. Either way the scan stays in its own
-          owner&rsquo;s private history: this controls who can see a scan of
-          your domain, not whether someone else may keep their own record of
-          work they did.
-        </p>
+        {othersCount > 0 && (
+          <p className="mb-3 max-w-prose text-xs leading-relaxed text-muted-foreground">
+            {pluralize(othersCount, "was", "were")} run by another account.
+          </p>
+        )}
 
         {scans === null && loading ? (
           <p className="flex items-center gap-2 py-4 text-sm text-muted-foreground">

@@ -7,6 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import { InfoHint } from "@/components/shared/info-hint";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { useConfirm } from "@/components/shared/use-confirm";
 import { cn } from "@/lib/ui/utils";
@@ -352,16 +353,26 @@ export function DomainsSection({ setError, setSuccess }: DomainsSectionProps) {
   return (
     <section className="flex flex-col gap-4">
       <div className="min-w-0">
-        <h2 className="text-base font-semibold tracking-tight text-foreground">
-          Verified domains
-        </h2>
+        <div className="flex items-center gap-2">
+          <h2 className="text-base font-semibold tracking-tight text-foreground">
+            Verified domains
+          </h2>
+          <InfoHint label="About domain verification" size="lg">
+            <span className="block">
+              A verified domain is required before Active Probing (real
+              SQLi/XSS/SSTI canary payloads submitted to the target) can run
+              against it.
+            </span>
+            {teams.assignable.length > 0 && (
+              <span className="mt-2 block">
+                Assign one to a team and your teammates can probe it too,
+                without each proving the domain themselves.
+              </span>
+            )}
+          </InfoHint>
+        </div>
         <p className="text-sm text-muted-foreground mt-0.5 max-w-prose leading-relaxed">
-          Prove you control a domain by publishing a DNS TXT record. Verifying a
-          domain covers every subdomain under it, and is required before Active
-          Probing (real SQLi/XSS/SSTI canary payloads submitted to the target)
-          can run against it.
-          {teams.assignable.length > 0 &&
-            " Assign one to a team and your teammates can probe it too, without each proving the domain themselves."}
+          Prove you control a domain by publishing a DNS TXT record.
         </p>
       </div>
 

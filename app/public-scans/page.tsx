@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { CircleAlert } from "lucide-react";
 import { PublicPageShell } from "@/components/shared/public-page-shell";
 import { AppPageShell } from "@/components/shared/app-page-shell";
+import { InfoHint } from "@/components/shared/info-hint";
 import { hasCachedSignIn } from "@/components/shared/auth-cache-client";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PaginationControl } from "@/components/ui/pagination-control";
@@ -143,13 +144,17 @@ export default function PublicScansPage() {
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-end justify-between gap-3 pb-2 pt-2 sm:pt-4">
         <div>
-          <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-balance text-foreground">
-            Public Scans
-          </h1>
+          <div className="flex items-center gap-2">
+            <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-balance text-foreground">
+              Public Scans
+            </h1>
+            <InfoHint label="About public scans">
+              Each one links to the full read-only report. Sharing a scan lists
+              it by default, unless you or your account settings say otherwise.
+            </InfoHint>
+          </div>
           <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-            Every scan someone chose to list here, most recent first. Each one
-            links to the full read-only report. Sharing a scan lists it by
-            default, unless you or your account settings say otherwise.
+            Every scan someone chose to list here, most recent first.
           </p>
         </div>
         {!loading && total > 0 && (

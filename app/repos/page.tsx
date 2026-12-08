@@ -35,6 +35,7 @@ import type {
   RepoScanSummary,
 } from "@/components/repos/types";
 import { parseGithubScanResponse } from "@/components/repos/scan-outcome";
+import { InfoHint } from "@/components/shared/info-hint";
 import { LeadingIcon } from "@/components/shared/leading-icon";
 
 interface GithubStatus {
@@ -307,14 +308,20 @@ export default function ReposPage() {
       {(!status || status.connected) && !activeRepo && (
         <div className="flex items-start justify-between gap-4 flex-wrap pt-2">
           <div>
-            <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-balance text-foreground">
-              Repos
-            </h1>
+            <div className="flex items-center gap-2">
+              <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-balance text-foreground">
+                Repos
+              </h1>
+              <InfoHint label="About repo scanning">
+                Looks for hardcoded secrets, injection bugs, and other
+                code-level issues. Any kind of repo works, this isn&apos;t
+                web-app-only.
+              </InfoHint>
+            </div>
             <p className="text-sm text-muted-foreground mt-1 max-w-prose">
               Source review for{" "}
               {status?.githubUsername ? `${status.githubUsername}'s` : "your"}{" "}
-              repos: hardcoded secrets, injection bugs, and other code-level
-              issues. Any kind of repo works, this isn&apos;t web-app-only.
+              repos.
             </p>
           </div>
           {repos && repos.length > 0 && (

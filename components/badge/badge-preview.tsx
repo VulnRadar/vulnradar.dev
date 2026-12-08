@@ -19,6 +19,7 @@ import {
   CopiedAnnouncement,
   useCopyFeedback,
 } from "@/components/shared/copy-feedback";
+import { InfoHint } from "@/components/shared/info-hint";
 import { InlineAlert } from "@/components/shared/inline-alert";
 import { UrlDisplay } from "@/components/shared/url-display";
 import type { ScanEntry } from "./badge-types";
@@ -145,12 +146,19 @@ function ScopeToggle({
       <LeadingIcon icon={Globe2} className="text-muted-foreground" />
       <div className="flex-1 min-w-0">
         <div className="flex items-center justify-between gap-3">
-          <label
-            htmlFor="badge-scope-toggle"
-            className="text-sm font-medium text-foreground"
-          >
-            Update from anyone&apos;s scan
-          </label>
+          <div className="flex items-center gap-1.5">
+            <label
+              htmlFor="badge-scope-toggle"
+              className="text-sm font-medium text-foreground"
+            >
+              Update from anyone&apos;s scan
+            </label>
+            <InfoHint label="About updating from anyone's scan">
+              {isGlobal
+                ? "Their notes and identity stay private, only the findings summary shows."
+                : "Turn this on if other people also scan it and you want the badge to stay current either way."}
+            </InfoHint>
+          </div>
           <Switch
             id="badge-scope-toggle"
             checked={isGlobal}
@@ -160,8 +168,8 @@ function ScopeToggle({
         </div>
         <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
           {isGlobal
-            ? "On: the badge shows the newest scan of this URL by anyone, not just you. Their notes and identity stay private, only the findings summary shows."
-            : "Off: the badge only updates when you scan this URL yourself. Turn this on if other people also scan it and you want the badge to stay current either way."}
+            ? "On: the badge shows the newest scan of this URL by anyone, not just you."
+            : "Off: the badge only updates when you scan this URL yourself."}
         </p>
         {error && (
           <InlineAlert tone="error" className="mt-2">

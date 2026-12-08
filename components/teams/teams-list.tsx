@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Plus, Search, Users, ChevronRight, Crown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/shared/empty-state";
+import { InfoHint } from "@/components/shared/info-hint";
 import { ListSearchInput } from "@/components/shared/list-filter-bar";
 import { plural, pluralize } from "@/lib/ui/plural";
 import { ROUTES } from "@/lib/config/client-constants";
@@ -60,13 +61,18 @@ export function TeamsList({
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
         <div className="min-w-0">
-          <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-balance text-foreground">
-            Teams
-          </h1>
+          <div className="flex items-center gap-2">
+            <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-balance text-foreground">
+              Teams
+            </h1>
+            <InfoHint label="About teams">
+              Everyone in one can open every report run under it, and the role
+              you give someone decides whether they can also start scans or
+              invite people.
+            </InfoHint>
+          </div>
           <p className="mt-1 text-sm text-muted-foreground">
-            A team shares its scans. Everyone in one can open every report run
-            under it, and the role you give someone decides whether they can
-            also start scans or invite people.
+            A team shares its scans.
           </p>
         </div>
         {planHasNoTeams ? (

@@ -6,6 +6,7 @@ import { ArrowLeft, Globe, Loader2 } from "lucide-react";
 import { AppPageShell } from "@/components/shared/app-page-shell";
 import { DomainControlPanel } from "@/components/domains/domain-control-panel";
 import { InlineAlert } from "@/components/shared/inline-alert";
+import { InfoHint } from "@/components/shared/info-hint";
 import { LeadingIcon } from "@/components/shared/leading-icon";
 import { Button } from "@/components/ui/button";
 import { API, ROUTES } from "@/lib/config/client-constants";
@@ -103,9 +104,16 @@ export default function DomainPage({
 
       <header className="mt-4 mb-8">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-balance text-foreground">
-            {loading ? "Domain" : (domain?.domain ?? "Domain")}
-          </h1>
+          <div className="flex items-center gap-2">
+            <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-balance text-foreground">
+              {loading ? "Domain" : (domain?.domain ?? "Domain")}
+            </h1>
+            <InfoHint label="About managing this domain" size="md">
+              Verifying proved you own it; this is what that ownership lets you
+              do about everyone else&apos;s scans: whether they stay published,
+              and whether their share links keep working.
+            </InfoHint>
+          </div>
           {domain?.status === "verified" && (
             <span className="inline-flex items-center rounded-full border border-primary/20 bg-primary/10 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-primary">
               Verified
@@ -113,9 +121,7 @@ export default function DomainPage({
           )}
         </div>
         <p className="mt-2 leading-relaxed text-muted-foreground">
-          Scans of this domain that other people have published, and whether
-          they stay published. Verifying proved you own it; this is what that
-          ownership lets you do about everyone else&apos;s scans.
+          Scans of this domain that other people have published.
         </p>
         {domain?.verified_at && (
           <p className="mt-1 text-xs text-muted-foreground">

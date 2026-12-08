@@ -11,6 +11,7 @@ import { AppPageShell } from "@/components/shared/app-page-shell";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Button } from "@/components/ui/button";
 import { AlertTriangle } from "lucide-react";
+import { InfoHint } from "@/components/shared/info-hint";
 import { InlineAlert } from "@/components/shared/inline-alert";
 import { API } from "@/lib/config/client-constants";
 import {
@@ -131,14 +132,18 @@ export default function BadgePage() {
           the fetch below decides what goes under this header, not whether
           the page has one. */}
       <header className="mb-8 max-w-xl">
-        <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-balance text-foreground">
-          Badge
-        </h1>
+        <div className="flex items-center gap-2">
+          <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-balance text-foreground">
+            Badge
+          </h1>
+          <InfoHint label="About badge updates">
+            The badge is tied to that URL, not that one scan: every time you
+            scan it again, the badge updates on its own. Paste the embed code
+            once and forget it.
+          </InfoHint>
+        </div>
         <p className="text-muted-foreground mt-2 leading-relaxed">
-          Pick a scan and get an image that links back to the full report. The
-          badge is tied to that URL, not that one scan: every time you scan it
-          again, the badge updates on its own. Paste the embed code once and
-          forget it.
+          Pick a scan and get an image that links back to the full report.
         </p>
       </header>
 

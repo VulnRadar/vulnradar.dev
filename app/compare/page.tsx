@@ -39,6 +39,7 @@ import {
   resolveCompareRegion,
   resolveCompareUrlChange,
 } from "@/components/compare/compare-view";
+import { InfoHint } from "@/components/shared/info-hint";
 import { InlineAlert } from "@/components/shared/inline-alert";
 import { ListSearchInput } from "@/components/shared/list-filter-bar";
 
@@ -430,13 +431,18 @@ export default function ComparePage() {
   return (
     <AppPageShell padding="py-8 sm:py-10" className="flex flex-col gap-8">
       <header className="max-w-2xl">
-        <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-balance text-foreground">
-          Compare
-        </h1>
+        <div className="flex items-center gap-2">
+          <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-balance text-foreground">
+            Compare
+          </h1>
+          <InfoHint label="About comparing scans">
+            Because finding IDs do not change between runs, the difference is
+            real: what appeared, what you closed, and what has been sitting
+            there the whole time.
+          </InfoHint>
+        </div>
         <p className="text-muted-foreground mt-2 leading-relaxed">
-          Diff two scans of the same host. Because finding IDs do not change
-          between runs, the difference is real: what appeared, what you closed,
-          and what has been sitting there the whole time.
+          Diff two scans of the same host.
         </p>
       </header>
 
