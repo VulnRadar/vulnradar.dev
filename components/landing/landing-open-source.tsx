@@ -2,6 +2,7 @@ import Link from "next/link";
 import { FaGithub } from "react-icons/fa";
 import { APP_REPO, ROUTES, SOCIAL_LINKS } from "@/lib/config/constants";
 import { SocialLinks } from "@/components/shared/social-links";
+import { Button } from "@/components/ui/button";
 import { focus } from "@/lib/ui/animations";
 
 /** `href` is optional: a fact that can be checked gets a link to the thing
@@ -35,14 +36,6 @@ const FACTS: { label: string; value: string; href?: string }[] = [
   },
 ];
 
-const linkClass =
-  "inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-border/60 bg-card text-sm font-medium text-foreground hover:bg-muted transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring";
-
-// The repo link is the point of this section, so it carries the accent the
-// secondary links beside it deliberately don't.
-const primaryLinkClass =
-  "inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-primary/25 bg-primary/10 text-sm font-medium text-primary hover:bg-primary/15 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring";
-
 // Icon-only, and lighter than the two chips beside them on purpose: the repo
 // is what this section is arguing for, the accounts are an aside. 44px below
 // sm for the touch minimum, 36px from sm up so the group sits level with the
@@ -51,10 +44,10 @@ const socialLinkClass = `inline-flex h-11 w-11 sm:h-9 sm:w-9 items-center justif
 
 export function LandingOpenSource() {
   return (
-    <section className="tile-contrast py-20 sm:py-28">
+    <section className="tile-contrast py-16 sm:py-24">
       <div className="max-w-6xl mx-auto px-4 sm:px-6">
         <div className="max-w-2xl">
-          <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight mb-4">
+          <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight mb-4 text-balance">
             It is all in the open
           </h2>
           <div className="space-y-4 text-muted-foreground leading-relaxed">
@@ -87,18 +80,21 @@ export function LandingOpenSource() {
               is exactly the template the rest of this page avoids. Renders
               nothing when a deployment has configured no accounts. */}
           <div className="mt-8 flex flex-wrap items-center gap-3">
-            <a
-              href={`https://github.com/${APP_REPO}`}
-              target="_blank"
-              rel="noreferrer"
-              className={primaryLinkClass}
-            >
-              <FaGithub className="h-4 w-4" aria-hidden="true" />
-              {APP_REPO}
-            </a>
-            <Link href={`${ROUTES.DOCS}/self-hosting`} className={linkClass}>
-              Self-host guide
-            </Link>
+            {/* The repo link is the point of this section, so it is the one
+                filled Button; the guide beside it is the outline one. */}
+            <Button asChild>
+              <a
+                href={`https://github.com/${APP_REPO}`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <FaGithub aria-hidden="true" />
+                {APP_REPO}
+              </a>
+            </Button>
+            <Button asChild variant="outline" className="bg-card">
+              <Link href={`${ROUTES.DOCS}/self-hosting`}>Self-host guide</Link>
+            </Button>
             {SOCIAL_LINKS.length > 0 && (
               <div className="flex flex-wrap items-center gap-1 sm:ml-1">
                 <span className="mr-1 text-sm text-muted-foreground">

@@ -124,7 +124,7 @@ export default async function ChecksIndexPage() {
         <section className="mt-12" aria-labelledby="categories">
           <h2
             id="categories"
-            className="text-lg sm:text-xl font-semibold tracking-tight mb-5"
+            className="text-lg font-semibold tracking-tight text-foreground mb-5"
           >
             Browse by category
           </h2>
@@ -133,7 +133,7 @@ export default async function ChecksIndexPage() {
               <Link
                 key={cat}
                 href={`/checks/category/${cat}`}
-                className="group rounded-lg border border-border/60 bg-card p-4 sm:p-5 hover:border-primary/40 transition-colors"
+                className="group rounded-xl border border-border bg-card p-4 sm:p-5 hover:border-primary/40 transition-colors"
               >
                 <div className="flex items-baseline justify-between gap-3">
                   <h3 className="font-medium text-foreground group-hover:text-primary transition-colors">
@@ -157,7 +157,7 @@ export default async function ChecksIndexPage() {
         <section className="mt-14" aria-labelledby="all-checks">
           <h2
             id="all-checks"
-            className="text-lg sm:text-xl font-semibold tracking-tight mb-2"
+            className="text-lg font-semibold tracking-tight text-foreground mb-2"
           >
             Every check, by category
           </h2>
@@ -167,7 +167,7 @@ export default async function ChecksIndexPage() {
               return (
                 <details
                   key={cat}
-                  className="group rounded-lg border border-border/60 bg-card/50"
+                  className="group rounded-xl border border-border/50 bg-card/50"
                 >
                   <summary className="flex items-center justify-between gap-3 cursor-pointer px-4 py-3 text-sm font-medium text-foreground list-none">
                     <span className="flex items-center gap-2">

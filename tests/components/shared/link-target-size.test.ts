@@ -216,7 +216,11 @@ const MIN_LINKS: Record<string, number> = {
 describe.each(Object.keys(INLINE_IN_SENTENCE))("%s", (rel) => {
   const all = linksIn(rel);
   const inline = new Set(INLINE_IN_SENTENCE[rel]);
-  const standalone = all.filter((l) => !inline.has(l.text));
+  // A link inside <Button asChild> is a button: its height comes from the
+  // Button size (h-9 and up) and its ring from the global :focus-visible rule.
+  const standalone = all.filter(
+    (l) => !inline.has(l.text) && l.ancestors[0]?.tag !== "Button",
+  );
 
   it("is actually being read", () => {
     expect(all.length).toBeGreaterThanOrEqual(MIN_LINKS[rel]);

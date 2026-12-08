@@ -153,7 +153,7 @@ export default async function LinkCheckerPage() {
                       only clears AA at full strength, and an opacity variant
                       on 12px mono text does not. */}
                   <span className="w-4 shrink-0 text-muted-foreground">
-                    {i === 0 ? "·" : "↳"}
+                    {i === 0 ? "•" : "↳"}
                   </span>
                   <span className="min-w-0 flex-1 truncate text-foreground">
                     {hop.host}
@@ -209,7 +209,7 @@ export default async function LinkCheckerPage() {
         <section className="mt-12" aria-labelledby="what">
           <h2
             id="what"
-            className="text-lg sm:text-xl font-semibold tracking-tight border-b border-border/50 pb-2"
+            className="text-lg font-semibold tracking-tight text-foreground border-b border-border/50 pb-2"
           >
             What it looks at
           </h2>

@@ -80,13 +80,13 @@ export default async function AlternativesIndexPage() {
                 key={alt.slug}
                 href={`/alternatives/${alt.slug}`}
                 className={cn(
-                  "group flex items-start justify-between gap-4 rounded-lg border border-border/60 bg-card p-5 hover:border-primary/40 transition-colors",
+                  "group flex items-start justify-between gap-4 rounded-xl border border-border bg-card p-5 hover:border-primary/40 transition-colors",
                   focus.ring,
                 )}
               >
                 <div className="min-w-0">
                   <div className="flex items-baseline gap-2 flex-wrap">
-                    <h2 className="font-semibold text-foreground group-hover:text-primary transition-colors">
+                    <h2 className="text-base font-semibold tracking-tight text-foreground group-hover:text-primary transition-colors">
                       {APP_NAME} vs {alt.name}
                     </h2>
                     <span className="text-xs text-muted-foreground">

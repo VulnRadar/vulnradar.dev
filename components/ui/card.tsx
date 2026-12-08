@@ -19,7 +19,17 @@ const Card = React.forwardRef<
       // above the page (dropdowns, toasts, sticky action bars, modal panels)
       // still carry their own shadow-lg, which is what makes them read as
       // floating once the static cards underneath stop competing.
-      "rounded-lg border bg-card text-card-foreground",
+      //
+      // The panel rung, and the top-level tone: rounded-xl border-border
+      // bg-card. This was rounded-lg with a bare `border`, a rung and a tone
+      // that no panel in the product used, so about a hundred call sites
+      // overrode the colours by hand and the ones that did not sat a shade
+      // off their neighbours on /profile, admin and docs. A Card INSIDE
+      // another panel passes `rounded-lg border-border/50 bg-card/50`, the
+      // quieter tone and the next radius rung down, so nesting reads as
+      // nesting (CLAUDE.md "Panel tones"). tests/components/shared/
+      // panel-tones.test.ts holds <Card className> to those two strings.
+      "rounded-xl border border-border bg-card text-card-foreground",
       className,
     )}
     {...props}

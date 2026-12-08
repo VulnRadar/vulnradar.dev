@@ -41,7 +41,7 @@ export function LandingSampleFinding() {
               </p>
               <p>
                 Finding IDs are stable. Put{" "}
-                <code className="font-mono text-xs px-1.5 py-0.5 rounded bg-background border border-border/60 text-foreground">
+                <code className="font-mono text-xs px-1.5 py-0.5 rounded-md bg-background border border-border/50 text-foreground">
                   hsts-missing
                 </code>{" "}
                 in a PR description, a ticket, or a CI gate and it still
@@ -70,7 +70,7 @@ export function LandingSampleFinding() {
                 </h3>
                 <p className="text-sm text-muted-foreground mt-1 leading-relaxed">
                   No{" "}
-                  <code className="font-mono text-xs px-1 py-0.5 rounded bg-muted text-foreground">
+                  <code className="font-mono text-xs px-1 py-0.5 rounded-md bg-muted text-foreground">
                     Strict-Transport-Security
                   </code>{" "}
                   header on the response. Browsers get no instruction to stay on
@@ -101,7 +101,7 @@ export function LandingSampleFinding() {
                 <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground mb-2">
                   Evidence
                 </p>
-                <pre className="rounded-lg border border-border/60 bg-muted/40 p-3 text-[11px] font-mono leading-5 overflow-x-auto">
+                <pre className="rounded-lg border border-border/50 bg-muted/30 p-3 text-[11px] font-mono leading-5 overflow-x-auto">
                   <code>{EVIDENCE}</code>
                 </pre>
               </div>
@@ -110,7 +110,7 @@ export function LandingSampleFinding() {
                 <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground mb-2">
                   Fix
                 </p>
-                <pre className="rounded-lg border border-border/60 bg-muted/40 p-3 text-[11px] font-mono leading-5 overflow-x-auto">
+                <pre className="rounded-lg border border-border/50 bg-muted/30 p-3 text-[11px] font-mono leading-5 overflow-x-auto">
                   <code>{FIX}</code>
                 </pre>
               </div>

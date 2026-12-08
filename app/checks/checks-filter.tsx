@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Search, X } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { plural } from "@/lib/ui/plural";
 import { cn } from "@/lib/ui/utils";
 import {
   SEVERITY_ORDER,
@@ -98,7 +100,7 @@ export function ChecksFilter({ children }: { children: React.ReactNode }) {
       statusRef.current.textContent =
         total === 0
           ? "No check matches that. Try a header name, a check id, or a single word."
-          : `${total} matching ${total === 1 ? "check" : "checks"}.`;
+          : `${total} matching ${plural(total, "check")}.`;
     }
   }, [query, severities, active]);
 
@@ -121,13 +123,13 @@ export function ChecksFilter({ children }: { children: React.ReactNode }) {
           <label htmlFor={inputId} className="sr-only">
             Filter checks by name or id
           </label>
-          <input
+          <Input
             id={inputId}
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Filter by name or check id"
-            className="h-9 w-full rounded-lg border border-border bg-card pl-9 pr-8 text-base sm:text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+            className="h-9 bg-card pl-9 pr-8 text-foreground focus-visible:ring-2 focus-visible:ring-ring"
           />
           {query && (
             <button
@@ -137,7 +139,7 @@ export function ChecksFilter({ children }: { children: React.ReactNode }) {
               // The after: overlay widens the tap area to 44px without growing
               // the 24px box, which has to stay inside the h-9 field. Same
               // pattern as components/scanner/inline-auth-form.tsx.
-              className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground after:absolute after:-inset-2.5 hover:text-foreground"
+              className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-1 text-muted-foreground after:absolute after:-inset-2.5 hover:text-foreground"
             >
               <X className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
