@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { headers } from "next/headers";
 import Link from "next/link";
 import { pageMetadata } from "@/lib/seo/metadata";
 import { BreadcrumbStructuredData } from "@/components/seo/structured-data";
@@ -73,7 +72,6 @@ const FAQ = [
 ];
 
 export default async function ChecksIndexPage() {
-  const nonce = (await headers()).get("x-nonce") ?? "";
   const counts = getSeoCategoryCounts();
   const breadcrumb = [
     { name: "Home", path: "/" },
@@ -82,7 +80,7 @@ export default async function ChecksIndexPage() {
 
   return (
     <SeoPageShell>
-      <BreadcrumbStructuredData items={breadcrumb} nonce={nonce} />
+      <BreadcrumbStructuredData items={breadcrumb} />
 
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
         <Breadcrumbs items={breadcrumb} />

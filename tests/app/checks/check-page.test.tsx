@@ -17,9 +17,8 @@ import {
   type SeoCheck,
 } from "@/lib/seo/checks-content";
 
-// The /checks index still reads its nonce from headers(). The check, category
-// and comparison pages must not: a spy rather than a plain stub, so the
-// "request-free" tests below can say so.
+// No checks or comparison page reads request headers to render: a spy rather
+// than a plain stub, so the "request-free" tests below can say so.
 const readHeaders = vi.hoisted(() =>
   vi.fn(async () => new Map([["x-nonce", "test-nonce"]])),
 );
@@ -278,6 +277,8 @@ describe("check, category and comparison pages read no request state", () => {
     "app/checks/[id]/page.tsx",
     "app/checks/category/[category]/page.tsx",
     "app/alternatives/[competitor]/page.tsx",
+    "app/checks/page.tsx",
+    "app/alternatives/page.tsx",
   ])("%s does not import next/headers", (file) => {
     const source = readFileSync(
       fileURLToPath(new URL(`../../../${file}`, import.meta.url)),

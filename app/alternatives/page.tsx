@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { headers } from "next/headers";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { pageMetadata } from "@/lib/seo/metadata";
@@ -35,7 +34,6 @@ export const metadata: Metadata = pageMetadata({
 });
 
 export default async function AlternativesIndexPage() {
-  const nonce = (await headers()).get("x-nonce") ?? "";
   const breadcrumb = [
     { name: "Home", path: "/" },
     { name: "Alternatives", path: "/alternatives" },
@@ -43,7 +41,7 @@ export default async function AlternativesIndexPage() {
 
   return (
     <SeoPageShell>
-      <BreadcrumbStructuredData items={breadcrumb} nonce={nonce} />
+      <BreadcrumbStructuredData items={breadcrumb} />
 
       <div className="max-w-4xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
         <Breadcrumbs items={breadcrumb} />
