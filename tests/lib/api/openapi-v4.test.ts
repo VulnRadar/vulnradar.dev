@@ -114,6 +114,31 @@ describe("the v4 document: operations", () => {
     }
   });
 
+  // A status a handler writes out by number and the document leaves out is an
+  // answer no generated client expects. The 409s on the report and the
+  // summary and the 422 on the two crawl routes were missed that way.
+  it("documents every status a v4 route file writes out", () => {
+    const missing: string[] = [];
+    for (const file of listApiRouteFiles({ spaces: ["v4"] })) {
+      const source = readFileSync(file.abs, "utf8");
+      const written = new Set(
+        [...source.matchAll(/status:\s*(\d{3})\b/g)].map((m) => m[1]),
+      );
+      const path = Object.keys(doc.paths).find(
+        (p) => shape(p) === shape(file.template.slice("/api/v4".length)),
+      )!;
+      const documented = new Set(
+        METHODS.flatMap((m) =>
+          Object.keys(doc.paths[path][m]?.responses ?? {}),
+        ),
+      );
+      for (const status of written) {
+        if (!documented.has(status)) missing.push(`${file.file} ${status}`);
+      }
+    }
+    expect(missing).toEqual([]);
+  });
+
   it("serves the two health URLs from outside /api/v4", () => {
     expect(doc.paths["/health"].servers[0].url).toBe("/api/v3");
     expect(doc.paths["/api/health"].servers[0].url).toBe("/");

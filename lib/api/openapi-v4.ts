@@ -364,6 +364,11 @@ function paths(): Record<string, Json> {
           "NotFound",
           "RateLimited",
         ],
+        otherErrors: {
+          "409": errorAnswer(
+            "The scan has not completed (CONFLICT). Export it once it has.",
+          ),
+        },
       }),
     },
     "/history/{id}/summary": {
@@ -391,6 +396,9 @@ function paths(): Record<string, Json> {
           "RateLimited",
         ],
         otherErrors: {
+          "409": errorAnswer(
+            "The account's saved AI provider key can no longer be read. Save it again, or switch back to the deployment's AI.",
+          ),
           "502": errorAnswer("The AI provider returned nothing usable."),
         },
       }),
@@ -418,9 +426,7 @@ function paths(): Record<string, Json> {
         ),
         errors: ["BadRequest", "Unauthorized", "Forbidden", "RateLimited"],
         otherErrors: {
-          "422": errorAnswer(
-            "The login failed or could not be confirmed (AUTH_FAILED).",
-          ),
+          "422": errorAnswer("The login failed or could not be confirmed."),
           "502": errorAnswer(
             "The login worked but the page could not be reached afterwards.",
           ),
@@ -446,6 +452,11 @@ function paths(): Record<string, Json> {
         requestBody: schemaRef("CrawlCreateRequest"),
         success: created("The crawl is queued", "ScanCreated"),
         errors: ["BadRequest", "Unauthorized", "Forbidden", "RateLimited"],
+        otherErrors: {
+          "422": errorAnswer(
+            "`auth` was sent and the login failed or could not be confirmed.",
+          ),
+        },
       }),
     },
     "/scan/crawl/discover": {
@@ -457,6 +468,11 @@ function paths(): Record<string, Json> {
         requestBody: schemaRef("CrawlDiscoverRequest"),
         success: ok("The pages found", schemaRef("CrawlDiscoverResult")),
         errors: ["BadRequest", "Unauthorized", "Forbidden", "RateLimited"],
+        otherErrors: {
+          "422": errorAnswer(
+            "`auth` was sent and the login failed or could not be confirmed (AUTH_FAILED).",
+          ),
+        },
       }),
     },
     "/scan/discover": {
@@ -829,6 +845,11 @@ const PASS_THROUGH_SCHEMAS: Record<string, Json> = {
         description:
           "Where to start. http and https only. Discovery stays on this hostname.",
         example: "https://example.com",
+      },
+      auth: {
+        ...schemaRef("ScanAuth"),
+        description:
+          "Log in first, to find the pages behind the login. A form login needs the domain to be verified on the account.",
       },
     },
   },
