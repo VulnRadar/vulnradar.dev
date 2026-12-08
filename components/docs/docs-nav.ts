@@ -4,6 +4,7 @@ import type { NavItem, NavSection } from "./docs-types";
 import { toc as accountSecurityToc } from "./toc/account-security";
 import { toc as administrationToc } from "./toc/administration";
 import { toc as aiToc } from "./toc/ai";
+import { toc as alertsToc } from "./toc/alerts";
 import { toc as apiToc } from "./toc/api";
 import { toc as apiErrorsToc } from "./toc/api-errors";
 import { toc as apiPlaygroundToc } from "./toc/api-playground";
@@ -17,6 +18,7 @@ import { toc as extensionToc } from "./toc/extension";
 import { toc as githubToc } from "./toc/github";
 import { toc as glossaryToc } from "./toc/glossary";
 import { toc as homeToc } from "./toc/home";
+import { toc as quickstartToc } from "./toc/quickstart";
 import { toc as rateLimitsToc } from "./toc/rate-limits";
 import { toc as reportsToc } from "./toc/reports";
 import { toc as resultsToc } from "./toc/results";
@@ -57,6 +59,15 @@ export const DOCS_NAV: NavSection[] = [
         exact: true,
       },
       {
+        href: "/docs/quickstart",
+        template: "quickstart",
+        source: "app/docs/quickstart/page.tsx",
+        toc: quickstartToc,
+        label: "Run your first scan",
+        summary:
+          "Paste a URL, get a result in the browser, with or without an account",
+      },
+      {
         href: "/docs/setup",
         template: "guide",
         source: "app/docs/setup/page.tsx",
@@ -94,6 +105,15 @@ export const DOCS_NAV: NavSection[] = [
         toc: scheduledScansToc,
         label: "Scheduled Scans",
         summary: "Recurring scans on a schedule, with regression alerts",
+      },
+      {
+        href: "/docs/alerts",
+        template: "guide",
+        source: "app/docs/alerts/page.tsx",
+        toc: alertsToc,
+        label: "Alerts: email, Discord, Slack",
+        summary:
+          "Send finished scans and new critical findings to a channel, in four clicks",
       },
       {
         href: "/docs/triage",
