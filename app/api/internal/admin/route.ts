@@ -83,6 +83,10 @@ import {
 import { purgeUserScans } from "@/lib/admin/purge-user-scans";
 import { getUserUsage } from "@/lib/admin/user-usage";
 import { fetchUserDetailBundle } from "@/lib/admin/user-detail";
+import {
+  LIVE_SUBSCRIPTION_PLAN_ERROR,
+  writeAdminPlan,
+} from "@/lib/admin/plan-edit";
 import { hasRecentUserDetailView } from "@/lib/admin/user-detail-view";
 import {
   suspendAccountSchedules,
@@ -244,6 +248,13 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
         webhooks: canSeeWebhooks,
         sessions: canSeeSessions,
         credits: canSeeCredits,
+        // A user's payments and dunning state are the per-account half of the
+        // Revenue page, so they ride on the same grant. Support keeps the plan
+        // and status on the record without the amounts.
+        billing: hasStaffPermission(
+          session.role,
+          STAFF_PERMISSIONS.VIEW_BILLING_OVERVIEW,
+        ),
       }),
       // Best-effort: the figures beside the reset cards are a convenience, and
       // an unreadable count must not turn the whole account record into an
@@ -312,6 +323,7 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
       githubRepoConnection: bundle.githubRepoConnection,
       usage,
       credits: bundle.credits,
+      billing: bundle.billing,
     });
   }
 
@@ -2439,10 +2451,15 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
         );
       }
       const oldPlan = targetUser.plan || "free";
-      await pool.query(
-        "UPDATE users SET plan = $1, updated_at = NOW() WHERE id = $2",
-        [plan, userId],
-      );
+      if (!(await writeAdminPlan(userId, plan))) {
+        return NextResponse.json(
+          {
+            error: LIVE_SUBSCRIPTION_PLAN_ERROR,
+            code: "HAS_LIVE_SUBSCRIPTION",
+          },
+          { status: 409 },
+        );
+      }
       // Keeps pre_staff_plan in sync for a currently-staff target -- see
       // that function's own comment for the two bugs this prevents (a
       // manual bump permanently discarding the real original plan, or a

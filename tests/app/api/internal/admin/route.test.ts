@@ -207,9 +207,20 @@ vi.mock("@/lib/uploads/avatar-storage", () => ({
 // suite only needs to prove each role-changing action (set_role,
 // make_admin, remove_admin) calls it with the right before/after roles.
 const mockSyncPlanForRoleChange = vi.fn();
+const mockSyncPreStaffPlan = vi.fn();
 vi.mock("@/lib/billing/staff-plan", () => ({
   syncPlanForRoleChange: (...args: unknown[]) =>
     mockSyncPlanForRoleChange(...args),
+  syncPreStaffPlanForManualPlanChange: (...args: unknown[]) =>
+    mockSyncPreStaffPlan(...args),
+}));
+
+// Which accounts the guarded UPDATE refuses is Postgres's answer, proved for
+// every subscription status in tests/integration/admin-plan-edit.test.ts.
+const mockWriteAdminPlan = vi.fn();
+vi.mock("@/lib/admin/plan-edit", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/admin/plan-edit")>()),
+  writeAdminPlan: (...args: unknown[]) => mockWriteAdminPlan(...args),
 }));
 
 const mockRevokeGithub = vi.fn();
@@ -385,6 +396,10 @@ beforeEach(() => {
   mockDeleteAvatarFilesIfLocal.mockResolvedValue(undefined);
   mockSyncPlanForRoleChange.mockReset();
   mockSyncPlanForRoleChange.mockResolvedValue(undefined);
+  mockSyncPreStaffPlan.mockReset();
+  mockSyncPreStaffPlan.mockResolvedValue(undefined);
+  mockWriteAdminPlan.mockReset();
+  mockWriteAdminPlan.mockResolvedValue(true);
   mockSuspendSchedules.mockReset();
   mockSuspendSchedules.mockResolvedValue(0);
   mockResumeSchedules.mockReset();
@@ -1052,6 +1067,33 @@ describe("GET /api/v3/admin", () => {
         sql.includes("browserbase_credit_seconds_balance"),
       ),
     ).toBe(false);
+  });
+
+  // The billing card rides on VIEW_BILLING_OVERVIEW: a user's payments are the
+  // per-account half of the Revenue page.
+  it("section=user-detail includes the billing card for the billing role, not for support", async () => {
+    queueRole("billing");
+    queueBundle({
+      billing: { amount_cents: 500, dunning: null, payments: [] },
+    });
+    const billing = await GET(
+      getRequest("http://localhost/api/v3/admin?section=user-detail&userId=9"),
+    );
+    expect((await billing.json()).billing).toMatchObject({
+      amountCents: 500,
+      dunning: null,
+      payments: [],
+    });
+
+    mockQuery.mockClear();
+    queueRole("support");
+    queueBundle();
+    const support = await GET(
+      getRequest("http://localhost/api/v3/admin?section=user-detail&userId=9"),
+    );
+    expect((await support.json()).billing).toBeNull();
+    const sqlCalls = mockQuery.mock.calls.map((c) => String(c[0]));
+    expect(sqlCalls.some((sql) => sql.includes("billing_events"))).toBe(false);
   });
 
   // The list took one optional WHERE, so "which accounts are disabled", "who
@@ -2009,6 +2051,61 @@ describe("PATCH /api/v3/admin — spot checks across other actions (audit loggin
       }),
     );
     expect(res.status).toBe(400);
+    expect(mockWriteAdminPlan).not.toHaveBeenCalled();
+  });
+
+  it("update_plan answers 409 and changes nothing when Stripe bills the account", async () => {
+    queueRole("admin");
+    queueTarget({
+      email: "t@example.com",
+      role: "user",
+      plan: "core_supporter",
+      unsubscribe_token: null,
+    });
+    mockWriteAdminPlan.mockResolvedValueOnce(false);
+    const res = await PATCH(
+      patchRequest({ action: "update_plan", userId: 5, plan: "free" }),
+    );
+    expect(res.status).toBe(409);
+    const json = await res.json();
+    expect(json.code).toBe("HAS_LIVE_SUBSCRIPTION");
+    // The message names both ways forward, so the panel can show it as is.
+    expect(json.error).toMatch(/Stripe/);
+    expect(json.error).toMatch(/gift a plan/);
+    expect(mockSyncPreStaffPlan).not.toHaveBeenCalled();
+    expect(mockLogAction).not.toHaveBeenCalled();
+    expect(mockSendEmail).not.toHaveBeenCalled();
+  });
+
+  it("update_plan writes, keeps the staff floor in sync and audit-logs when nothing bills the account", async () => {
+    queueRole("admin");
+    queueTarget({
+      email: "t@example.com",
+      role: "support",
+      plan: "pro_supporter",
+      unsubscribe_token: null,
+    });
+    const res = await PATCH(
+      patchRequest({
+        action: "update_plan",
+        userId: 5,
+        plan: "elite_supporter",
+      }),
+    );
+    expect(res.status).toBe(200);
+    expect(mockWriteAdminPlan).toHaveBeenCalledWith(5, "elite_supporter");
+    expect(mockSyncPreStaffPlan).toHaveBeenCalledWith(
+      5,
+      "support",
+      "elite_supporter",
+    );
+    expect(mockLogAction).toHaveBeenCalledWith(
+      2,
+      5,
+      "update_plan",
+      expect.stringContaining('to "elite_supporter"'),
+      expect.anything(),
+    );
   });
 
   it("toggle_ai_ban flips the flag and audit-logs", async () => {

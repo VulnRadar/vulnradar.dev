@@ -46,6 +46,7 @@ const user = {
   role: "support",
   gifted_plan: null,
   gift_end_date: null,
+  subscription_status: null,
 };
 const save = async () => ({ ok: true });
 
@@ -147,6 +148,33 @@ describe("EditAccountDialog", () => {
       "Gifted until Mar 4, 2027. Use the Gift button above to modify.",
     );
   });
+
+  it("disables the plan for an account Stripe bills, and says why", () => {
+    const html = renderToStaticMarkup(
+      <EditAccountDialog
+        user={{ ...user, subscription_status: "past_due" }}
+        canEditEmailAndPlan
+        onSave={save}
+        onClose={noop}
+      />,
+    );
+    const select = tag(html, "select", 'name="plan"');
+    expect(select).toMatch(/disabled=""/);
+    const describedBy = select.match(/aria-describedby="([^"]+)"/)?.[1];
+    expect(describedBy).toBeTruthy();
+    expect(html).toContain(`id="${describedBy}"`);
+    expect(html).toContain("Change it in Stripe");
+
+    const free = renderToStaticMarkup(
+      <EditAccountDialog
+        user={{ ...user, subscription_status: "canceled" }}
+        canEditEmailAndPlan
+        onSave={save}
+        onClose={noop}
+      />,
+    );
+    expect(tag(free, "select", 'name="plan"')).not.toMatch(/disabled=""/);
+  });
 });
 
 describe("the account draft", () => {
@@ -214,6 +242,26 @@ describe("the account draft", () => {
         true,
       ),
     ).toEqual({});
+  });
+
+  it("never sends a plan over a live subscription, whatever its status", () => {
+    for (const status of ["active", "trialing", "past_due", "canceling"]) {
+      expect(
+        accountChanges(
+          { ...user, subscription_status: status },
+          { ...draft, plan: "free", name: "Grace" },
+          true,
+        ),
+        status,
+      ).toEqual({ name: "Grace" });
+    }
+    expect(
+      accountChanges(
+        { ...user, subscription_status: "canceled" },
+        { ...draft, plan: "free" },
+        true,
+      ),
+    ).toEqual({ plan: "free" });
   });
 
   it("holds Save while the email is empty", () => {
