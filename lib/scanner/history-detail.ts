@@ -1,9 +1,9 @@
 import type { ScanResult } from "@/lib/scanner/types";
 
 /**
- * Shape of GET /api/v3/history/[id]'s JSON body (app/api/v3/history/[id]/route.ts),
+ * Shape of GET /api/v4/history/[id]'s JSON body (app/api/v4/history/[id]/route.ts),
  * restricted to the fields that make up a ScanResult. The route also returns
- * notes/userId/isPublic/crawl and whatever else lives in result_meta -- this
+ * notes/isPublic/crawl and whatever else lives in result_meta -- this
  * type only names what mapHistoryDetailResponse below actually consumes, not
  * the full response.
  */
@@ -42,7 +42,7 @@ export interface HistoryDetailResponse {
 }
 
 /**
- * Maps a GET /api/v3/history/[id] response onto the ScanResult shape every
+ * Maps a GET /api/v4/history/[id] response onto the ScanResult shape every
  * page that renders <ScanSummary> expects, shared by every caller of that
  * endpoint (app/history/page.tsx, components/repos/repo-detail.tsx) so the
  * field list lives in exactly one place.
