@@ -208,7 +208,9 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         key: "audit",
         label: "Audit Log",
         icon: History,
-        permission: STAFF_PERMISSIONS.VIEW_AUDIT_LOG,
+        // Held by every VIEW_AUDIT_LOG role and by ops, which reads only the
+        // system events (the route narrows what it returns).
+        permission: STAFF_PERMISSIONS.VIEW_SYSTEM_EVENTS,
       },
     ],
   },

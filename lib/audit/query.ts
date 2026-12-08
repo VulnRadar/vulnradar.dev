@@ -1,6 +1,7 @@
 import pool from "@/lib/database/db";
 import { globalSingleton } from "@/lib/runtime/global-singleton";
 import { parsePagination } from "@/lib/api/pagination";
+import { UNARCHIVED_AUDIT_EVENTS } from "@/lib/database/audit-log-archive";
 import { parseAuditFilters, type AuditFilterResult } from "./filters";
 
 /**
@@ -19,6 +20,30 @@ export const AUDIT_MAX_DEPTH = 10_000;
 
 export const AUDIT_DEPTH_ERROR =
   "Narrow the filters to read further back, or export.";
+
+/**
+ * What a caller may read. `all` is the whole log (VIEW_AUDIT_LOG). `events` is
+ * everything but staff actions on accounts (VIEW_SYSTEM_EVENTS alone, the ops
+ * role, owner decision D4): the names the registry does not archive, which
+ * are the system, user and integration events. Defined by the same flag
+ * retention uses, so a name unknown to the registry counts as a staff action
+ * and stays out of the narrower view.
+ */
+export type AuditScope = "all" | "events";
+
+/** The filters, narrowed to `scope`: one more bound clause, never interpolation. */
+function inScope(
+  filter: Extract<AuditFilterResult, { ok: true }>,
+  scope: AuditScope,
+): Extract<AuditFilterResult, { ok: true }> {
+  if (scope === "all") return filter;
+  const clause = `al.action = ANY($${filter.params.length + 1}::text[])`;
+  return {
+    ...filter,
+    where: filter.where ? `${filter.where} AND ${clause}` : `WHERE ${clause}`,
+    params: [...filter.params, UNARCHIVED_AUDIT_EVENTS],
+  };
+}
 
 /** The columns a row carries in the list and the single-row read. */
 export const AUDIT_ROW_SELECT = `al.id, al.action, al.details, al.created_at, al.ip_address,
@@ -75,9 +100,16 @@ export function shapeAuditStats(
   };
 }
 
-/** The tiles straight from the table. */
-export async function readAuditStats(): Promise<AuditStats> {
-  const { rows } = await pool.query(AUDIT_STATS_SQL);
+/** The tiles straight from the table, over the rows `scope` may read. */
+export async function readAuditStats(
+  scope: AuditScope = "all",
+): Promise<AuditStats> {
+  const { rows } =
+    scope === "all"
+      ? await pool.query(AUDIT_STATS_SQL)
+      : await pool.query(`${AUDIT_STATS_SQL} AND action = ANY($1::text[])`, [
+          UNARCHIVED_AUDIT_EVENTS,
+        ]);
   return shapeAuditStats(rows[0]);
 }
 
@@ -86,24 +118,31 @@ export async function readAuditStats(): Promise<AuditStats> {
  * change used to recount the same week. Thirty seconds per process.
  */
 const STATS_TTL_MS = 30_000;
+type StatsEntry = { until: number; value: Promise<AuditStats> } | null;
 const statsCache = globalSingleton<{
-  entry: { until: number; value: Promise<AuditStats> } | null;
-}>("vulnradar.audit.statsCache", () => ({ entry: null }));
+  entry: StatsEntry;
+  events: StatsEntry;
+}>("vulnradar.audit.statsCache", () => ({ entry: null, events: null }));
 
-export function getAuditStats(now: number = Date.now()): Promise<AuditStats> {
-  const cached = statsCache.entry;
+export function getAuditStats(
+  now: number = Date.now(),
+  scope: AuditScope = "all",
+): Promise<AuditStats> {
+  const slot = scope === "all" ? "entry" : "events";
+  const cached = statsCache[slot];
   if (cached && cached.until > now) return cached.value;
-  const value = readAuditStats();
-  statsCache.entry = { until: now + STATS_TTL_MS, value };
+  const value = readAuditStats(scope);
+  statsCache[slot] = { until: now + STATS_TTL_MS, value };
   // A failed count is not cached: the next request tries again.
   value.catch(() => {
-    if (statsCache.entry?.value === value) statsCache.entry = null;
+    if (statsCache[slot]?.value === value) statsCache[slot] = null;
   });
   return value;
 }
 
 export function _resetAuditStatsCacheForTests(): void {
   statsCache.entry = null;
+  statsCache.events = null;
 }
 
 export interface AuditPage {
@@ -120,10 +159,12 @@ export interface AuditPage {
  * tiles, as concurrent queries.
  */
 export async function fetchAuditPage(
-  filter: Extract<AuditFilterResult, { ok: true }>,
+  unscoped: Extract<AuditFilterResult, { ok: true }>,
   limit: number,
   offset: number,
+  scope: AuditScope = "all",
 ): Promise<AuditPage> {
+  const filter = inScope(unscoped, scope);
   const n = filter.params.length;
   // The COUNT only joins users when the search reads their columns.
   const countJoins = filter.joinsUsers ? USER_JOINS : "";
@@ -146,7 +187,7 @@ export async function fetchAuditPage(
       ) capped`,
       [...filter.params, AUDIT_MAX_DEPTH + 1],
     ),
-    getAuditStats(),
+    getAuditStats(Date.now(), scope),
   ]);
   const total = Number(totalRes.rows[0]?.count ?? 0);
   return {
@@ -178,6 +219,7 @@ export type AuditListResult =
  */
 export async function listAuditLog(
   searchParams: URLSearchParams,
+  scope: AuditScope = "all",
 ): Promise<AuditListResult> {
   const { page, limit, offset } = parsePagination(searchParams, {
     defaultLimit: 10,
@@ -188,7 +230,7 @@ export async function listAuditLog(
   }
   const filter = parseAuditFilters(searchParams);
   if (!filter.ok) return filter;
-  const result = await fetchAuditPage(filter, limit, offset);
+  const result = await fetchAuditPage(filter, limit, offset, scope);
   return {
     ok: true,
     body: {
@@ -212,19 +254,25 @@ export async function listAuditLog(
 /**
  * One row by id, for a link to an entry outside the loaded page, with how
  * many rows share its request id (the other things the same request did).
+ * A row outside `scope` is the same answer as a missing one, and so are the
+ * rows it would count.
  */
 export async function fetchAuditEntry(
   id: number,
+  scope: AuditScope = "all",
 ): Promise<(Record<string, unknown> & { sameRequestCount: number }) | null> {
+  const narrowed = scope === "events";
   const { rows } = await pool.query(
     `SELECT ${AUDIT_ROW_SELECT},
         CASE WHEN al.request_id IS NULL THEN 0 ELSE (
-          SELECT COUNT(*) FROM admin_audit_log r WHERE r.request_id = al.request_id
+          SELECT COUNT(*) FROM admin_audit_log r WHERE r.request_id = al.request_id${
+            narrowed ? " AND r.action = ANY($2::text[])" : ""
+          }
         ) END::int AS same_request_count
       FROM admin_audit_log al
       ${USER_JOINS}
-      WHERE al.id = $1`,
-    [id],
+      WHERE al.id = $1${narrowed ? " AND al.action = ANY($2::text[])" : ""}`,
+    narrowed ? [id, UNARCHIVED_AUDIT_EVENTS] : [id],
   );
   const row = rows[0] as Record<string, unknown> | undefined;
   if (!row) return null;

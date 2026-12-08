@@ -521,6 +521,51 @@ describe("POST /api/v3/data-request", () => {
     expect(names).not.toContain("billing.payment_failed");
   });
 
+  // Owner decision D4: the person's own export lists the flagged events about
+  // them, by name and time, never details, metadata or who acted.
+  it("exports the caller's security events by name and time, with no metadata or actor", async () => {
+    const lockedAt = "2026-11-20T08:00:00.000Z";
+    routeQueriesWith((sql) =>
+      sql.includes("FROM admin_audit_log") && sql.includes("actor_kind")
+        ? {
+            rows: [{ action: "security.login_locked", created_at: lockedAt }],
+          }
+        : undefined,
+    );
+
+    const json = await (await POST(postRequest())).json();
+
+    expect(json.data.securityEvents).toEqual([
+      { action: "security.login_locked", created_at: lockedAt },
+    ]);
+    const [sql, params] = mockQuery.mock.calls.find(
+      (c) =>
+        String(c[0]).includes("FROM admin_audit_log") &&
+        String(c[0]).includes("actor_kind"),
+    ) as [string, unknown[]];
+    expect(sql).toMatch(/SELECT action, created_at\s+FROM admin_audit_log/);
+    expect(sql).not.toMatch(/details|metadata|admin_email|actor_label/);
+    expect(sql).toContain(
+      "(target_user_id = $1 OR (admin_id = $1 AND actor_kind = 'user'))",
+    );
+    const names = params[2] as string[];
+    expect(names).toEqual(
+      expect.arrayContaining([
+        "security.login_locked",
+        "billing.payment_failed",
+        "billing.plan_changed",
+        "api_key.rotated",
+        "schedule.deactivated",
+        "domain.reverify_downgraded",
+      ]),
+    );
+    // Staff actions stay in adminActionsOnYourAccount; operational events
+    // that are not about a person are never listed.
+    expect(names).not.toContain("set_role");
+    expect(names).not.toContain("worker.failing");
+    expect(names).not.toContain("billing.dispute_opened");
+  });
+
   it("exports each webhook's URL opened from its encrypted column, never the ciphertext (enc-2)", async () => {
     const SECRET_URL = "https://discord.com/api/webhooks/1/s3cr3t-token";
     const previous = process.env.API_KEY_ENCRYPTION_KEY;

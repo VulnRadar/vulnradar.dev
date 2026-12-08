@@ -309,6 +309,41 @@ describe("specialist staff roles: billing/security_analyst/content_manager/ops",
     ).toBe(true);
   });
 
+  // Owner decision D4. The audit routes gate on VIEW_SYSTEM_EVENTS and narrow
+  // to system events without VIEW_AUDIT_LOG, so a role that reads the whole
+  // log must hold both or it would be locked out of the log it may read.
+  it("gives ops the system events and not the account actions, and every whole-log role both", () => {
+    const ops = STAFF_ROLES.OPS;
+    expect(hasStaffPermission(ops, STAFF_PERMISSIONS.VIEW_SYSTEM_EVENTS)).toBe(
+      true,
+    );
+    expect(hasStaffPermission(ops, STAFF_PERMISSIONS.VIEW_AUDIT_LOG)).toBe(
+      false,
+    );
+    expect(hasStaffPermission(ops, STAFF_PERMISSIONS.EXPORT_AUDIT_LOG)).toBe(
+      false,
+    );
+    for (const role of Object.values(STAFF_ROLES)) {
+      if (hasStaffPermission(role, STAFF_PERMISSIONS.VIEW_AUDIT_LOG)) {
+        expect(
+          hasStaffPermission(role, STAFF_PERMISSIONS.VIEW_SYSTEM_EVENTS),
+          role,
+        ).toBe(true);
+      }
+    }
+    for (const role of [
+      STAFF_ROLES.SUPPORT,
+      STAFF_ROLES.BILLING,
+      STAFF_ROLES.CONTENT_MANAGER,
+      STAFF_ROLES.USER,
+    ]) {
+      expect(
+        hasStaffPermission(role, STAFF_PERMISSIONS.VIEW_SYSTEM_EVENTS),
+        role,
+      ).toBe(false);
+    }
+  });
+
   it("content_manager can moderate content and send announcements but not view audit logs", () => {
     expect(
       hasStaffPermission(

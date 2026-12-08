@@ -24,6 +24,8 @@ vi.mock("@/lib/config/runtime-config", () => ({
 
 const { GET } = await import("@/app/api/internal/admin/audit-log/route");
 const { _resetAuditStatsCacheForTests } = await import("@/lib/audit/query");
+const { UNARCHIVED_AUDIT_EVENTS } =
+  await import("@/lib/database/audit-log-archive");
 
 function as(role: string) {
   mockGetSession.mockResolvedValue({ userId: 7 });
@@ -46,8 +48,8 @@ describe("GET /api/internal/admin/audit-log", () => {
     expect(mockQuery).not.toHaveBeenCalled();
   });
 
-  it.each(["support", "billing", "ops", "content_manager", "user"])(
-    "refuses %s, which does not hold VIEW_AUDIT_LOG",
+  it.each(["support", "billing", "content_manager", "user"])(
+    "refuses %s, which holds neither VIEW_AUDIT_LOG nor VIEW_SYSTEM_EVENTS",
     async (role) => {
       as(role);
       expect((await get()).status).toBe(403);
@@ -100,6 +102,48 @@ describe("GET /api/internal/admin/audit-log", () => {
     expect(res.status).toBe(400);
     expect((await res.json()).error).toBe(error);
     expect(mockQuery).toHaveBeenCalledTimes(1);
+  });
+
+  // Owner decision D4: the ops role reads what the system did, not what staff
+  // did to accounts. The narrowing is in the SQL, on the rows, the count and
+  // the tiles alike, so a filter cannot widen it.
+  it("answers ops with system events only, in the rows, the count and the tiles", async () => {
+    as("ops");
+    mockQuery.mockResolvedValueOnce({
+      rows: [{ id: 5, action: "worker.failing", actor_kind: "system" }],
+    });
+    mockQuery.mockResolvedValueOnce({ rows: [{ count: 1 }] });
+    mockQuery.mockResolvedValueOnce({ rows: [{ last_24h: 1 }] });
+    const res = await get("?event=set_role");
+    expect(res.status).toBe(200);
+
+    const reads = mockQuery.mock.calls.slice(1) as [string, unknown[]][];
+    expect(reads).toHaveLength(3);
+    for (const [sql, params] of reads) {
+      const names = params.find(Array.isArray) as string[];
+      expect(sql).toMatch(/action = ANY\(\$\d+::text\[\]\)/);
+      expect(names).toEqual(UNARCHIVED_AUDIT_EVENTS);
+      expect(names).not.toContain("set_role");
+    }
+    // The page and the count AND the caller's own filter with the scope.
+    expect(reads[0][0]).toContain(
+      "al.action = $1 AND al.action = ANY($2::text[])",
+    );
+  });
+
+  it("leaves the list unnarrowed for a role with VIEW_AUDIT_LOG", async () => {
+    as("moderator");
+    mockQuery.mockResolvedValueOnce({ rows: [] });
+    mockQuery.mockResolvedValueOnce({ rows: [{ count: 0 }] });
+    mockQuery.mockResolvedValueOnce({ rows: [{}] });
+    expect((await get()).status).toBe(200);
+    const [pageSql, pageParams] = mockQuery.mock.calls[1] as [
+      string,
+      unknown[],
+    ];
+    expect(pageSql).not.toContain("ANY(");
+    expect(pageParams).toEqual([10, 0]);
+    expect(mockQuery.mock.calls[3][1]).toBeUndefined();
   });
 
   it("writes no audit row for a read", async () => {

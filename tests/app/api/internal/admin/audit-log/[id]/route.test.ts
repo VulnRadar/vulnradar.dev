@@ -37,10 +37,49 @@ beforeEach(() => {
 });
 
 describe("GET /api/internal/admin/audit-log/[id]", () => {
-  it("refuses a role without VIEW_AUDIT_LOG before reading the row", async () => {
-    as("support");
-    expect((await get("5")).status).toBe(403);
-    expect(mockQuery).toHaveBeenCalledTimes(1);
+  it.each(["support", "billing", "content_manager", "user"])(
+    "refuses %s, which holds neither VIEW_AUDIT_LOG nor VIEW_SYSTEM_EVENTS, before reading the row",
+    async (role) => {
+      as(role);
+      expect((await get("5")).status).toBe(403);
+      expect(mockQuery).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  describe("for ops, which reads system events only (owner decision D4)", () => {
+    // Answers the way Postgres would: the row comes back only when its name
+    // is in the list the statement bound.
+    function rowNamed(action: string) {
+      mockQuery.mockImplementationOnce(
+        async (_sql: string, params: unknown[]) => ({
+          rows:
+            Array.isArray(params[1]) && params[1].includes(action)
+              ? [{ id: 5, action, same_request_count: 0 }]
+              : [],
+        }),
+      );
+    }
+
+    it("answers a system event", async () => {
+      as("ops");
+      rowNamed("worker.failing");
+      const res = await get("5");
+      expect(res.status).toBe(200);
+      expect((await res.json()).entry).toMatchObject({
+        action: "worker.failing",
+      });
+      const [sql] = mockQuery.mock.calls[1] as [string];
+      expect(sql).toContain("WHERE al.id = $1 AND al.action = ANY($2::text[])");
+      expect(sql).toContain("r.action = ANY($2::text[])");
+    });
+
+    it("answers 404 for a staff action on an account, the same as a missing row", async () => {
+      as("ops");
+      rowNamed("set_role");
+      const res = await get("5");
+      expect(res.status).toBe(404);
+      expect((await res.json()).error).toBe("Audit entry not found.");
+    });
   });
 
   it("answers the entry with the rows that share its request id", async () => {

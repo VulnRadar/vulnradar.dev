@@ -64,6 +64,22 @@ describe("admin nav table", () => {
     );
   });
 
+  it("shows the Audit Log to ops as well as to the roles that read the whole log", () => {
+    // ops holds VIEW_SYSTEM_EVENTS only, and the audit routes narrow what it
+    // gets to system events (owner decision D4).
+    const item = ALL_ADMIN_NAV_ITEMS.find((i) => i.key === "audit")!;
+    for (const role of ["ops", "security_analyst", "moderator", "admin"]) {
+      expect(canSeeAdminNavItem(item, role, hasStaffPermission), role).toBe(
+        true,
+      );
+    }
+    for (const role of ["support", "billing", "content_manager"]) {
+      expect(canSeeAdminNavItem(item, role, hasStaffPermission), role).toBe(
+        false,
+      );
+    }
+  });
+
   it("never carries both a permission gate and a hierarchy floor", () => {
     // Two gates on one item means two places to keep in sync with one route.
     const both = ALL_ADMIN_NAV_ITEMS.filter(

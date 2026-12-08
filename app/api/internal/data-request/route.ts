@@ -9,6 +9,17 @@ import { dataRequestCreatedEmail } from "@/lib/email/email";
 import { readWebhookUrl } from "@/lib/webhooks/secret";
 import { openStoredExport, sealStoredExport } from "@/lib/auth/stored-export";
 import { KNOWN_AUDIT_ACTIONS } from "@/lib/admin/audit-actions";
+import { PLATFORM_AUDIT_EVENTS } from "@/lib/audit/registry";
+
+/**
+ * The platform events about a person that their own export lists (owner
+ * decision D4): lockouts, payment failures, plan changes, key changes, a
+ * schedule disabled, a domain downgraded. The registry marks them
+ * `subjectVisible`; nothing else the system records is listed.
+ */
+const SUBJECT_VISIBLE_EVENTS = Object.entries(PLATFORM_AUDIT_EVENTS)
+  .filter(([, def]) => "subjectVisible" in def && def.subjectVisible)
+  .map(([name]) => name);
 
 /**
  * How many of the export's table reads run at once.
@@ -260,6 +271,7 @@ export async function POST(_request: NextRequest) {
       avatarUploadData,
       staffActivityData,
       adminActionsData,
+      securityEventsData,
       exportHistoryData,
       webhookDeliveriesData,
       scanScreenshotsData,
@@ -793,6 +805,24 @@ export async function POST(_request: NextRequest) {
           [session.userId, EXPORT_MAX_ROWS, Object.keys(KNOWN_AUDIT_ACTIONS)],
         ),
 
+      // What the platform recorded about your account: the name of the event
+      // and when, never its details, its metadata or who acted, which on a
+      // staff-raised event would name the staff member. Your own actions
+      // (a key you created, a domain you verified) are filed under you as the
+      // actor rather than as the target.
+      () =>
+        pool.query(
+          `
+        SELECT action, created_at
+        FROM admin_audit_log
+        WHERE (target_user_id = $1 OR (admin_id = $1 AND actor_kind = 'user'))
+          AND action = ANY($3::text[])
+        ORDER BY created_at DESC
+        LIMIT $2
+      `,
+          [session.userId, EXPORT_MAX_ROWS, SUBJECT_VISIBLE_EVENTS],
+        ),
+
       // Previous exports. The stored payload is deliberately not included:
       // every export would then nest the one before it.
       () =>
@@ -1020,6 +1050,7 @@ export async function POST(_request: NextRequest) {
       // Admin Notes and actions (transparency)
       adminNotesAboutYou: adminNotesOnUserData.rows,
       adminActionsOnYourAccount: adminActionsData.rows,
+      securityEvents: securityEventsData.rows,
 
       // Previous exports (metadata only, never the nested payload)
       exportHistory: exportHistoryData.rows,
