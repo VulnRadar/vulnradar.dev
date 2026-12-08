@@ -30,7 +30,6 @@ const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 
 const BOOT = "the audit-emit-boot-backup-updater work";
-const BILLING = "the audit-emit-billing work";
 const AUTH = "the audit-emit-auth-security work";
 const PLATFORM = "the audit-emit-platform work";
 const RETENTION = "the audit-actor-less-retention work";
@@ -369,7 +368,6 @@ export const PLATFORM_AUDIT_EVENTS = {
     dedupe: { windowMs: HOUR, by: ["stripeEventId"] },
     subjectVisible: true,
     archive: false,
-    pending: BILLING,
   },
   "billing.plan_changed": {
     subsystem: "subscriptions",
@@ -382,7 +380,6 @@ export const PLATFORM_AUDIT_EVENTS = {
     dedupe: { windowMs: HOUR, by: ["stripeEventId"] },
     subjectVisible: true,
     archive: false,
-    pending: BILLING,
   },
   "billing.subscription_canceled": {
     subsystem: "subscriptions",
@@ -395,7 +392,6 @@ export const PLATFORM_AUDIT_EVENTS = {
     dedupe: { windowMs: HOUR, by: ["stripeEventId"] },
     subjectVisible: true,
     archive: false,
-    pending: BILLING,
   },
   "billing.payment_failed": {
     subsystem: "subscriptions",
@@ -414,7 +410,6 @@ export const PLATFORM_AUDIT_EVENTS = {
     dedupe: { windowMs: HOUR, by: ["stripeEventId"] },
     subjectVisible: true,
     archive: false,
-    pending: BILLING,
   },
   "billing.refunded": {
     subsystem: "subscriptions",
@@ -433,7 +428,6 @@ export const PLATFORM_AUDIT_EVENTS = {
     dedupe: { windowMs: HOUR, by: ["stripeEventId"] },
     subjectVisible: true,
     archive: false,
-    pending: BILLING,
   },
   "billing.dispute_opened": {
     subsystem: "subscriptions",
@@ -450,7 +444,6 @@ export const PLATFORM_AUDIT_EVENTS = {
     targetType: "stripe_event",
     dedupe: { windowMs: HOUR, by: ["stripeEventId"] },
     archive: false,
-    pending: BILLING,
   },
   // The sender's address goes in the ip_address column, passed by the caller.
   "billing.webhook_signature_invalid": {
@@ -461,7 +454,6 @@ export const PLATFORM_AUDIT_EVENTS = {
     sentence: "Refused a Stripe webhook with a bad signature",
     dedupe: { windowMs: 5 * MINUTE, by: [] },
     archive: false,
-    pending: BILLING,
   },
   "billing.webhook_failed": {
     subsystem: "subscriptions",
@@ -473,7 +465,6 @@ export const PLATFORM_AUDIT_EVENTS = {
     targetType: "stripe_event",
     dedupe: { windowMs: HOUR, by: ["stripeEventId"] },
     archive: false,
-    pending: BILLING,
   },
 
   "security.login_locked": {

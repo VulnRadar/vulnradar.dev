@@ -259,8 +259,8 @@ export const GET = withErrorHandling(async () => {
           // the first affected account becomes visible instead of the
           // hundredth. Critical only when the plan really moved; clearing a
           // dangling id off an account already on its fallback costs nobody
-          // anything. No audit row (owner decision): admin_audit_log needs an
-          // admin, and this was nobody's action.
+          // anything. The alert is also the audit row: sendAdminAlert records
+          // alert.raised against context.userId, with no acting admin.
           const planChanged = downgrade.previousPlan !== fallbackPlan;
           const missing = `subscription ${downgrade.staleSubscriptionId} no longer exists in Stripe (${downgrade.stripeMode} mode key)`;
           void sendAdminAlert({

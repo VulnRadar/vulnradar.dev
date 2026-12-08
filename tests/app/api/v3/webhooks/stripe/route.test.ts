@@ -149,7 +149,21 @@ vi.mock("@/lib/admin/alert-webhook", () => ({
   sendAdminAlert: (...args: unknown[]) => mockSendAdminAlert(...args),
 }));
 
+// Audit rows are asserted on directly. Left real, the writer would INSERT
+// through the mocked pool and eat the answers queued for the handler.
+const mockEmitAuditEvent = vi.fn();
+vi.mock("@/lib/audit/record", () => ({
+  emitAuditEvent: (...args: unknown[]) => mockEmitAuditEvent(...args),
+}));
+
+// The client IP is read from next/headers, which has no request scope here.
+vi.mock("@/lib/api/request-utils", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/api/request-utils")>()),
+  getClientIp: async () => "203.0.113.9",
+}));
+
 const { POST } = await import("@/app/api/v3/webhooks/stripe/route");
+const { getAuditEventDef } = await import("@/lib/audit/registry");
 const { subscriptionMovementKind } =
   await import("@/lib/billing/subscription-ledger");
 
@@ -287,6 +301,7 @@ beforeEach(() => {
   mockGetStripe.mockReturnValue(fakeStripe());
   mockSendAdminAlert.mockReset();
   mockSendAdminAlert.mockResolvedValue({ delivered: false, reason: "test" });
+  mockEmitAuditEvent.mockReset();
   mockReverseAiCreditPurchase.mockReset();
   mockReverseAiCreditPurchase.mockResolvedValue({ reversed: false });
   mockCreditAiCreditPurchase.mockReset();
@@ -4306,5 +4321,352 @@ describe("POST /api/v3/webhooks/stripe: the billing ledger", () => {
 
     expect(res.status).toBe(200);
     expect(mockSendEmail).toHaveBeenCalledTimes(1);
+  });
+});
+
+/**
+ * The Stripe lifecycle used to change plans, credits and access with a log
+ * line only. Each processed event now leaves one audit row against the account
+ * it changed, after its writes, and nothing for a replay or an event that
+ * matched nobody. The metadata is the registry's closed schema: never the
+ * payer's email, a card detail or the raw payload.
+ */
+describe("POST /api/v3/webhooks/stripe: audit events", () => {
+  function send(id: string, type: string, object: Record<string, unknown>) {
+    return POST(signedRequest(JSON.stringify({ id, type, data: { object } })));
+  }
+
+  type Emitted = {
+    event: string;
+    actorLabel?: string;
+    targetUserId?: number;
+    targetRef?: string;
+    ip?: string;
+    metadata?: Record<string, unknown>;
+  };
+
+  /** The one row the event produced, checked against the registry. */
+  function onlyRow(): Emitted {
+    expect(mockEmitAuditEvent).toHaveBeenCalledTimes(1);
+    const row = mockEmitAuditEvent.mock.calls[0][0] as Emitted;
+    const fields = Object.keys(getAuditEventDef(row.event)?.fields ?? {});
+    for (const key of Object.keys(row.metadata ?? {})) {
+      expect(fields).toContain(key);
+    }
+    const serialised = JSON.stringify(row.metadata ?? {});
+    expect(serialised).not.toContain("@");
+    expect(serialised).not.toMatch(/card|last4|pm_|cus_|pi_|ch_|sub_/);
+    return row;
+  }
+
+  let logSpy: MockInstance;
+  let errSpy: MockInstance;
+  beforeEach(() => {
+    logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+    errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+  afterEach(() => {
+    logSpy.mockRestore();
+    errSpy.mockRestore();
+  });
+
+  it("records a subscription created already paying against its account", async () => {
+    withIdempotency("evt_aud_created");
+    mockQuery.mockResolvedValueOnce({ rowCount: 1, rows: [{ id: 42 }] });
+    mockQuery.mockResolvedValue(badgeRow);
+
+    const res = await send("evt_aud_created", "customer.subscription.created", {
+      id: "sub_a1",
+      customer: "cus_a1",
+      status: "active",
+      metadata: { userId: "42", planId: "elite_supporter" },
+    });
+
+    expect(res.status).toBe(200);
+    expect(onlyRow()).toEqual({
+      event: "billing.subscription_started",
+      actorLabel: "stripe",
+      targetUserId: 42,
+      targetRef: "evt_aud_created",
+      metadata: {
+        plan: "elite_supporter",
+        interval: undefined,
+        stripeEventId: "evt_aud_created",
+      },
+    });
+  });
+
+  it("records nothing for a subscription created incomplete: nothing is paid yet", async () => {
+    withIdempotency("evt_aud_incomplete");
+    mockQuery.mockResolvedValueOnce({ rowCount: 1, rows: [{ id: 42 }] });
+
+    await send("evt_aud_incomplete", "customer.subscription.created", {
+      id: "sub_a2",
+      customer: "cus_a2",
+      status: "incomplete",
+      metadata: { userId: "42", planId: "elite_supporter" },
+    });
+
+    expect(mockEmitAuditEvent).not.toHaveBeenCalled();
+  });
+
+  async function updated(
+    id: string,
+    previousPlan: string,
+    planId: string,
+    changed = true,
+  ) {
+    withIdempotency(id);
+    mockQuery.mockResolvedValueOnce({
+      rows: [
+        {
+          id: 42,
+          email: "payer@example.com",
+          plan: previousPlan,
+          stripe_subscription_id: "sub_a3",
+          subscription_status: "active",
+        },
+      ],
+    });
+    mockQuery.mockResolvedValueOnce({
+      rowCount: 1,
+      rows: [{ id: 42, changed }],
+    });
+    mockQuery.mockResolvedValue(badgeRow);
+    return send(id, "customer.subscription.updated", {
+      id: "sub_a3",
+      customer: "cus_a3",
+      status: "active",
+      metadata: { planId },
+    });
+  }
+
+  it("records the activation of a checkout as the subscription starting", async () => {
+    await updated("evt_aud_activate", "free", "elite_supporter");
+
+    expect(onlyRow()).toMatchObject({
+      event: "billing.subscription_started",
+      targetUserId: 42,
+      metadata: { plan: "elite_supporter", stripeEventId: "evt_aud_activate" },
+    });
+  });
+
+  it("records a move between paid plans as a plan change", async () => {
+    await updated("evt_aud_change", "elite_supporter", "pro_supporter");
+
+    expect(onlyRow()).toMatchObject({
+      event: "billing.plan_changed",
+      targetUserId: 42,
+      metadata: {
+        from: "elite_supporter",
+        to: "pro_supporter",
+        stripeEventId: "evt_aud_change",
+      },
+    });
+  });
+
+  it("records nothing for a renewal that only moved the period", async () => {
+    await updated(
+      "evt_aud_renewal",
+      "elite_supporter",
+      "elite_supporter",
+      false,
+    );
+
+    expect(mockEmitAuditEvent).not.toHaveBeenCalled();
+  });
+
+  it("records a cancellation against the account it ended", async () => {
+    withIdempotency("evt_aud_deleted");
+    mockQuery.mockResolvedValueOnce({ rowCount: 1, rows: [{ id: 77 }] });
+    mockQuery.mockResolvedValue({ rows: [] });
+
+    await send("evt_aud_deleted", "customer.subscription.deleted", {
+      id: "sub_a4",
+      customer: "cus_a4",
+      metadata: { planId: "pro_supporter" },
+    });
+
+    expect(onlyRow()).toMatchObject({
+      event: "billing.subscription_canceled",
+      targetUserId: 77,
+      metadata: {
+        previousPlan: "pro_supporter",
+        stripeEventId: "evt_aud_deleted",
+      },
+    });
+  });
+
+  it("records nothing for a deletion of a subscription the account is not on", async () => {
+    withIdempotency("evt_aud_deleted_other");
+    mockQuery.mockResolvedValueOnce({ rowCount: 0, rows: [] });
+
+    await send("evt_aud_deleted_other", "customer.subscription.deleted", {
+      id: "sub_a5",
+      customer: "cus_a5",
+    });
+
+    expect(mockEmitAuditEvent).not.toHaveBeenCalled();
+  });
+
+  it("records a failed renewal that put the account past due, without the payer's email", async () => {
+    withIdempotency("evt_aud_failed");
+    mockQuery.mockResolvedValueOnce({ rowCount: 1, rows: [{ id: 5 }] });
+    mockQuery.mockResolvedValueOnce({
+      rows: [{ email: "payer@example.com", plan: "pro_supporter" }],
+    });
+
+    await send("evt_aud_failed", "invoice.payment_failed", {
+      id: "in_a6",
+      customer: "cus_a6",
+      amount_due: 1000,
+      currency: "usd",
+      parent: { subscription_details: { subscription: "sub_a6" } },
+    });
+
+    expect(onlyRow()).toEqual({
+      event: "billing.payment_failed",
+      actorLabel: "stripe",
+      targetUserId: 5,
+      targetRef: "evt_aud_failed",
+      metadata: {
+        plan: "pro_supporter",
+        amountCents: 1000,
+        currency: "usd",
+        pastDue: true,
+        stripeEventId: "evt_aud_failed",
+      },
+    });
+  });
+
+  it("records nothing for a failed invoice that is not a renewal", async () => {
+    withIdempotency("evt_aud_failed_oneoff");
+
+    await send("evt_aud_failed_oneoff", "invoice.payment_failed", {
+      id: "in_a7",
+      customer: "cus_a7",
+    });
+
+    expect(mockEmitAuditEvent).not.toHaveBeenCalled();
+  });
+
+  it("records a refund that clawed back credit, with how much of each", async () => {
+    withIdempotency("evt_aud_refund");
+    mockReverseAiCreditPurchase.mockResolvedValue({
+      reversed: true,
+      tokens: 500,
+      userId: 42,
+    });
+
+    await send("evt_aud_refund", "charge.refunded", {
+      id: "ch_a8",
+      refunded: true,
+      amount_refunded: 1500,
+      currency: "usd",
+      payment_intent: "pi_a8",
+    });
+
+    expect(onlyRow()).toMatchObject({
+      event: "billing.refunded",
+      targetUserId: 42,
+      metadata: {
+        amountCents: 1500,
+        currency: "usd",
+        partial: false,
+        credits: { ai: 500, github: 0, browserbase: 0 },
+        stripeEventId: "evt_aud_refund",
+      },
+    });
+  });
+
+  it("records nothing for a partial refund, which matches no account", async () => {
+    withIdempotency("evt_aud_refund_partial");
+
+    await send("evt_aud_refund_partial", "charge.refunded", {
+      id: "ch_a9",
+      refunded: false,
+      payment_intent: "pi_a9",
+    });
+
+    expect(mockEmitAuditEvent).not.toHaveBeenCalled();
+  });
+
+  it("records a dispute on a credit purchase against the buyer", async () => {
+    withIdempotency("evt_aud_dispute");
+    mockPaymentIntentRetrieve.mockResolvedValue({
+      id: "pi_a10",
+      metadata: { userId: "42", aiCreditTierId: "ai_credits_1m" },
+    });
+
+    await send("evt_aud_dispute", "charge.dispute.created", {
+      id: "dp_a10",
+      reason: "fraudulent",
+      amount: 1000,
+      currency: "usd",
+      payment_intent: "pi_a10",
+    });
+
+    expect(onlyRow()).toMatchObject({
+      event: "billing.dispute_opened",
+      targetUserId: 42,
+      metadata: {
+        reason: "fraudulent",
+        amountCents: 1000,
+        currency: "usd",
+        stripeEventId: "evt_aud_dispute",
+      },
+    });
+  });
+
+  it("records nothing for a replayed event", async () => {
+    mockQuery.mockResolvedValueOnce({ rowCount: 0, rows: [] });
+
+    const res = await send("evt_aud_created", "customer.subscription.created", {
+      id: "sub_a1",
+      customer: "cus_a1",
+      status: "active",
+      metadata: { userId: "42", planId: "elite_supporter" },
+    });
+
+    expect(await res.json()).toEqual({ received: true, replay: true });
+    expect(mockEmitAuditEvent).not.toHaveBeenCalled();
+  });
+
+  it("records a refused signature with the caller's address and nothing from the body", async () => {
+    const res = await POST(
+      unsignedRequest(
+        JSON.stringify({ id: "evt_forged", customer: "x@example.com" }),
+        `t=${Math.floor(Date.now() / 1000)},v1=deadbeef`,
+      ),
+    );
+
+    expect(res.status).toBe(400);
+    expect(onlyRow()).toEqual({
+      event: "billing.webhook_signature_invalid",
+      actorLabel: "stripe",
+      ip: "203.0.113.9",
+    });
+  });
+
+  it("records a failed handler once, and not the change it failed to make", async () => {
+    withIdempotency("evt_aud_fail");
+    mockQuery.mockRejectedValueOnce(new Error("connection reset"));
+
+    const res = await send("evt_aud_fail", "invoice.payment_failed", {
+      id: "in_a11",
+      customer: "cus_a11",
+      parent: { subscription_details: { subscription: "sub_a11" } },
+    });
+
+    expect(res.status).toBe(500);
+    expect(onlyRow()).toEqual({
+      event: "billing.webhook_failed",
+      actorLabel: "stripe",
+      targetRef: "evt_aud_fail",
+      metadata: {
+        eventType: "invoice.payment_failed",
+        stripeEventId: "evt_aud_fail",
+      },
+    });
   });
 });

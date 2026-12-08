@@ -80,6 +80,8 @@ import pool from "@/lib/database/db";
 import Stripe from "stripe";
 import { sendAdminAlert } from "@/lib/admin/alert-webhook";
 import { withErrorHandling } from "@/lib/api/api-utils";
+import { getClientIp } from "@/lib/api/request-utils";
+import { emitAuditEvent } from "@/lib/audit/record";
 import { logError } from "@/lib/logging/log";
 
 /**
@@ -152,6 +154,24 @@ function mrrState(
   };
 }
 
+/** The plan a subscription's checkout stamped on it, if any. */
+function checkoutPlan(subscription: Stripe.Subscription): string | null {
+  return (
+    subscription.metadata?.planId ||
+    getPlanFromProductId(subscription.metadata?.productId || "") ||
+    null
+  );
+}
+
+/**
+ * The common part of a billing audit row: Stripe acted, on this account, and
+ * the event id ties the row to the delivery. Emitted at the end of a case,
+ * after its writes, so an event that throws and is redelivered leaves one row.
+ */
+function stripeAudit(event: Stripe.Event, userId: number) {
+  return { actorLabel: "stripe", targetUserId: userId, targetRef: event.id };
+}
+
 /**
  * The ledger row for a subscription that ended. Its MRR before is the last the
  * ledger recorded; for a subscription older than the ledger it is what the
@@ -163,10 +183,7 @@ async function recordSubscriptionEnded(
   customerId: string,
   subscription: Stripe.Subscription,
 ): Promise<void> {
-  const plan =
-    subscription.metadata?.planId ||
-    getPlanFromProductId(subscription.metadata?.productId || "") ||
-    null;
+  const plan = checkoutPlan(subscription);
   const none = mrrState(null, null, null, null);
   await recordSubscriptionMovement({
     stripeEventId: event.id,
@@ -547,6 +564,11 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
     event = stripe.webhooks.constructEvent(body, signature, getWebhookSecret());
   } catch (err) {
     console.error("Webhook signature verification failed:", err);
+    emitAuditEvent({
+      event: "billing.webhook_signature_invalid",
+      actorLabel: "stripe",
+      ip: await getClientIp(),
+    });
     return NextResponse.json({ error: "Invalid signature" }, { status: 400 });
   }
 
@@ -900,6 +922,19 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
             fallbackBefore: mrrState(null, null, null, null),
           });
         }
+        // The usual incomplete subscription starts on the updated event that
+        // activates it; this one was created already paying.
+        if (matchedUserId && planToWrite !== "free") {
+          emitAuditEvent({
+            event: "billing.subscription_started",
+            ...stripeAudit(event, matchedUserId),
+            metadata: {
+              plan: planToWrite,
+              interval: intervalToWrite ?? undefined,
+              stripeEventId: event.id,
+            },
+          });
+        }
         break;
       }
 
@@ -934,6 +969,14 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
               customerId,
               subscription,
             );
+            emitAuditEvent({
+              event: "billing.subscription_canceled",
+              ...stripeAudit(event, ended.userId),
+              metadata: {
+                previousPlan: checkoutPlan(subscription) ?? undefined,
+                stripeEventId: event.id,
+              },
+            });
           }
           break;
         }
@@ -1135,6 +1178,39 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
                 : "unknown",
           });
         }
+        // Only a real change of plan: a renewal or a status move writes the
+        // row too. Without the pre-read there is no "from" to record.
+        if (
+          result.userId &&
+          result.changed &&
+          previousRow &&
+          previousRow.plan !== planToWrite
+        ) {
+          if (
+            !PAID_PLAN_IDS.includes(previousRow.plan as PlanId) &&
+            PAID_PLAN_IDS.includes(planToWrite as PlanId)
+          ) {
+            emitAuditEvent({
+              event: "billing.subscription_started",
+              ...stripeAudit(event, result.userId),
+              metadata: {
+                plan: planToWrite,
+                interval: intervalToWrite ?? undefined,
+                stripeEventId: event.id,
+              },
+            });
+          } else {
+            emitAuditEvent({
+              event: "billing.plan_changed",
+              ...stripeAudit(event, result.userId),
+              metadata: {
+                from: previousRow.plan,
+                to: planToWrite,
+                stripeEventId: event.id,
+              },
+            });
+          }
+        }
         break;
       }
 
@@ -1174,10 +1250,7 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
           try {
             const recipient = await lookupBillingRecipient(customerId);
             if (recipient?.email) {
-              const canceledPlanId =
-                subscription.metadata?.planId ||
-                getPlanFromProductId(subscription.metadata?.productId || "") ||
-                "";
+              const canceledPlanId = checkoutPlan(subscription) ?? "";
               await sendEmail({
                 to: recipient.email,
                 ...subscriptionChangedEmail({
@@ -1202,6 +1275,14 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
             customerId,
             subscription,
           );
+          emitAuditEvent({
+            event: "billing.subscription_canceled",
+            ...stripeAudit(event, result.userId),
+            metadata: {
+              previousPlan: checkoutPlan(subscription) ?? undefined,
+              stripeEventId: event.id,
+            },
+          });
         }
         break;
       }
@@ -1467,10 +1548,12 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
 
         // Best-effort dunning notice (transactional): the first strike says
         // it will be retried, the second that the plan was cancelled.
+        // Never throws, so it can sit outside the email's try: the audit row
+        // below names the plan from the same read.
+        const recipient = dunnedUserId
+          ? await lookupBillingRecipient(customerId)
+          : null;
         try {
-          const recipient = dunnedUserId
-            ? await lookupBillingRecipient(customerId)
-            : null;
           if (recipient?.email) {
             const amountCents = invoice.amount_due ?? invoice.amount_paid ?? 0;
             await sendEmail({
@@ -1518,7 +1601,20 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
             billingReason: invoice.billing_reason ?? null,
           },
         });
-        if (dunnedUserId) await upsertTodaySnapshot();
+        if (dunnedUserId) {
+          await upsertTodaySnapshot();
+          emitAuditEvent({
+            event: "billing.payment_failed",
+            ...stripeAudit(event, dunnedUserId),
+            metadata: {
+              plan: recipient?.plan,
+              amountCents: invoice.amount_due ?? undefined,
+              currency: invoice.currency,
+              pastDue: true,
+              stripeEventId: event.id,
+            },
+          });
+        }
         break;
       }
 
@@ -1835,7 +1931,27 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
           charge.currency,
           false,
         );
-        await recordRefund(aiR.userId ?? ghR.userId ?? bbR.userId ?? null);
+        const refundedUserId = aiR.userId ?? ghR.userId ?? bbR.userId ?? null;
+        await recordRefund(refundedUserId);
+        // A subscription refund matches no credit purchase and so no account
+        // here; the ledger row above still records the money.
+        if (refundedUserId) {
+          emitAuditEvent({
+            event: "billing.refunded",
+            ...stripeAudit(event, refundedUserId),
+            metadata: {
+              amountCents: (charge.amount_refunded ?? 0) - previouslyRefunded,
+              currency: charge.currency,
+              partial: false,
+              credits: {
+                ai: aiR.reversed ? (aiR.tokens ?? 0) : 0,
+                github: ghR.reversed ? (ghR.tokens ?? 0) : 0,
+                browserbase: bbR.reversed ? (bbR.seconds ?? 0) : 0,
+              },
+              stripeEventId: event.id,
+            },
+          });
+        }
         break;
       }
 
@@ -1954,6 +2070,18 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
             paymentIntentId: disputePi ?? undefined,
           },
         });
+        if (disputedUserId) {
+          emitAuditEvent({
+            event: "billing.dispute_opened",
+            ...stripeAudit(event, disputedUserId),
+            metadata: {
+              reason: dispute.reason,
+              amountCents: dispute.amount,
+              currency: dispute.currency,
+              stripeEventId: event.id,
+            },
+          });
+        }
         break;
       }
 
@@ -2030,6 +2158,12 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
     return NextResponse.json({ received: true });
   } catch (err) {
     console.error("Webhook handler error:", err);
+    emitAuditEvent({
+      event: "billing.webhook_failed",
+      actorLabel: "stripe",
+      targetRef: event.id,
+      metadata: { eventType: event.type, stripeEventId: event.id },
+    });
     // The idempotency row was committed BEFORE this handler ran, so without
     // this the failed event is marked processed forever: we return 500, Stripe
     // retries the same event.id, and the retry is dropped as a replay -- the
