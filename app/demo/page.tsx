@@ -12,6 +12,7 @@ import {
   DemoHero,
   DemoScanning,
   DemoError,
+  retriesScan,
   DemoResultsHeader,
   DemoCTA,
   DemoInfo,
@@ -72,6 +73,10 @@ function DemoPageContent() {
   );
   const [error, setError] = useState<string | null>(null);
   const [errorDetails, setErrorDetails] = useState<string | null>(null);
+  const [errorStatus, setErrorStatus] = useState<number | null>(null);
+  const [errorCode, setErrorCode] = useState<string | undefined>();
+  const [errorRemaining, setErrorRemaining] = useState<number | null>(null);
+  const lastTarget = useRef<string | undefined>(undefined);
   const [scansRemaining, setScansRemaining] = useState<number | null>(null);
 
   async function handleSelfScan(requestedUrl?: string) {
@@ -79,7 +84,11 @@ function DemoPageContent() {
     setResult(null);
     setError(null);
     setErrorDetails(null);
+    setErrorStatus(null);
+    setErrorCode(undefined);
+    setErrorRemaining(null);
     setSelectedIssue(null);
+    lastTarget.current = requestedUrl;
 
     try {
       // No argument keeps the original behaviour: scan this deployment, which
@@ -103,6 +112,11 @@ function DemoPageContent() {
       if (!res.ok) {
         setError(data.error || "Scan failed");
         setErrorDetails(data.details || null);
+        setErrorStatus(res.status);
+        setErrorCode(data.code ?? data.statusCode);
+        setErrorRemaining(
+          typeof data.remaining === "number" ? data.remaining : null,
+        );
         if (typeof data.remaining === "number")
           setScansRemaining(data.remaining);
         setStatus("error");
@@ -113,7 +127,7 @@ function DemoPageContent() {
       if (typeof data.remaining === "number") setScansRemaining(data.remaining);
       setStatus("done");
     } catch {
-      setError("Something went wrong");
+      setError("Check your connection and try again.");
       setStatus("error");
     }
   }
@@ -147,7 +161,14 @@ function DemoPageContent() {
           <DemoError
             error={error || "An error occurred"}
             details={errorDetails || undefined}
-            onRetry={() => setStatus("idle")}
+            statusCode={errorStatus}
+            code={errorCode}
+            remaining={errorRemaining}
+            onRetry={() =>
+              retriesScan(errorStatus)
+                ? handleSelfScan(lastTarget.current)
+                : setStatus("idle")
+            }
           />
           <DemoCTA />
         </>

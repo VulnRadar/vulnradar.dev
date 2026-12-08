@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import {
   APP_NAME,
   APP_URL,
+  BILLING_ENABLED,
+  BILLING_PLAN_LIMITS,
   DEMO_SCAN_LIMIT,
   TOTAL_CHECKS_LABEL,
 } from "@/lib/config/client-constants";
@@ -134,8 +136,10 @@ export function DemoHero({ scansRemaining, onScan, isLoading }: DemoHeroProps) {
                 Account
               </dt>
               <dd className="text-muted-foreground leading-relaxed">
-                Not required. {DEMO_SCAN_LIMIT} runs per connection, then sign
-                up to keep going.
+                Not required. {DEMO_SCAN_LIMIT} runs per connection, then{" "}
+                {BILLING_ENABLED && BILLING_PLAN_LIMITS.free > 0
+                  ? `a free account gets ${BILLING_PLAN_LIMITS.free} scans a day with no card.`
+                  : "sign up to keep going."}
               </dd>
             </div>
           </dl>

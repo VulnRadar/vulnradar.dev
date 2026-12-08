@@ -1,18 +1,80 @@
 "use client";
 
+import Link from "next/link";
 import { RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { SUPPORT_EMAIL } from "@/lib/config/client-constants";
+import { ROUTES, SUPPORT_EMAIL } from "@/lib/config/client-constants";
 import { EmailLink } from "@/components/shared/email-link";
+import { useAuth } from "@/components/providers/auth-provider";
 
 interface DemoErrorProps {
   error: string;
   details?: string;
+  /** The HTTP status of the answer, or null when none arrived. */
+  statusCode: number | null;
+  /** The machine code the API sent (BLOCKED, TARGET_RATE_LIMIT), if any. */
+  code?: string;
+  /** Demo scans left on this connection, when the answer said. */
+  remaining?: number | null;
   onRetry: () => void;
 }
 
-export function DemoError({ error, details, onRetry }: DemoErrorProps) {
-  const isBlocked = error === "This target cannot be scanned.";
+/** A network failure or a 5xx may pass on its own, so the button runs the scan again. */
+export function retriesScan(statusCode: number | null): boolean {
+  return statusCode === null || statusCode >= 500;
+}
+
+function copyFor(statusCode: number | null, isBlocked: boolean) {
+  if (isBlocked) {
+    return {
+      eyebrow: "Target refused",
+      title: "That target is off limits",
+      button: "Back to the form",
+    };
+  }
+  if (statusCode === 429) {
+    return {
+      eyebrow: "Limit reached",
+      title: "Demo limit reached",
+      button: "Back to the form",
+    };
+  }
+  if (statusCode === 400) {
+    return {
+      eyebrow: "Scan not started",
+      title: "Check the address",
+      button: "Edit the address",
+    };
+  }
+  if (statusCode === null) {
+    return {
+      eyebrow: "No answer",
+      title: "Could not reach the scanner",
+      button: "Try again",
+    };
+  }
+  return {
+    eyebrow: "Scan failed",
+    title: "The scan did not finish",
+    button: retriesScan(statusCode) ? "Try again" : "Back to the form",
+  };
+}
+
+export function DemoError({
+  error,
+  details,
+  statusCode,
+  code,
+  remaining,
+  onRetry,
+}: DemoErrorProps) {
+  const { me } = useAuth();
+  const isBlocked = code === "BLOCKED";
+  const copy = copyFor(statusCode, isBlocked);
+  // Spent on this connection: going back to the form cannot get a scan the
+  // limiter will not give, so the way forward is an account. A per-site limit
+  // is other visitors' doing and a different address still works.
+  const spent = statusCode === 429 && remaining === 0;
 
   return (
     <section className="pt-16 pb-20 sm:pt-24">
@@ -21,11 +83,11 @@ export function DemoError({ error, details, onRetry }: DemoErrorProps) {
           role="alert"
           className="font-mono text-xs uppercase tracking-wider text-destructive mb-3"
         >
-          {isBlocked ? "Target refused" : "Scan failed"}
+          {copy.eyebrow}
         </p>
 
         <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight mb-3 text-balance">
-          {isBlocked ? "That target is off limits" : "The scan did not finish"}
+          {copy.title}
         </h1>
 
         <p className="text-muted-foreground leading-relaxed mb-6">{error}</p>
@@ -38,10 +100,20 @@ export function DemoError({ error, details, onRetry }: DemoErrorProps) {
           </div>
         )}
 
-        <Button onClick={onRetry} className="gap-2">
-          <RefreshCw className="h-4 w-4" aria-hidden="true" />
-          Run scan again
-        </Button>
+        {spent ? (
+          <Button asChild>
+            <Link href={me?.userId ? ROUTES.DASHBOARD : ROUTES.SIGNUP}>
+              {me?.userId ? "Go to Dashboard" : "Create a free account"}
+            </Link>
+          </Button>
+        ) : (
+          <Button onClick={onRetry} className="gap-2">
+            {retriesScan(statusCode) && (
+              <RefreshCw className="h-4 w-4" aria-hidden="true" />
+            )}
+            {copy.button}
+          </Button>
+        )}
 
         {isBlocked && (
           <p className="text-sm text-muted-foreground mt-6">

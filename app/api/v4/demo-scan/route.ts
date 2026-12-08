@@ -11,7 +11,12 @@ import { describeResponse } from "@/lib/scanner/response-scope";
 import { SCANNER_UA } from "@/lib/scanner/user-agent";
 import { startAsyncPhase } from "@/lib/scanner/async-phase";
 import type { ScanResult, Vulnerability } from "@/lib/scanner/types";
-import { SEVERITY_PRIORITY } from "@/lib/config/constants";
+import {
+  BILLING_ENABLED,
+  BILLING_PLAN_LIMITS,
+  SEVERITY_PRIORITY,
+} from "@/lib/config/constants";
+import { pluralize } from "@/lib/ui/plural";
 import { summarizeFindings } from "@/lib/scanner/severity-summary";
 import { getSettings } from "@/lib/config/runtime-config";
 import { checkRateLimit } from "@/lib/rate-limiting/rate-limit";
@@ -82,9 +87,16 @@ async function createDemoScan(request: NextRequest): Promise<NextResponse> {
       // Retry-After is the wait the message rounds into hours. It was not
       // sent at all, so a client could only read the sentence.
       const hours = Math.ceil(rateCheck.retryAfterSeconds / 3600);
+      // The free plan is capped too, so the sentence names the cap instead of
+      // promising unlimited scans, and says nothing of an account when
+      // billing is off and there is no plan to point at.
+      const account =
+        BILLING_ENABLED && BILLING_PLAN_LIMITS.free > 0
+          ? `, or create a free account for ${BILLING_PLAN_LIMITS.free} scans a day with no card`
+          : "";
       return burstLimitedResponse(
         rateCheck,
-        `Demo limit reached (${DEMO_SCAN_LIMIT} scans per ${DEMO_WINDOW_HOURS} hours). Try again in ~${hours} hour${hours !== 1 ? "s" : ""}, or create a free account for unlimited scans.`,
+        `Demo limit reached (${DEMO_SCAN_LIMIT} scans per ${pluralize(DEMO_WINDOW_HOURS, "hour")}). Try again in ~${pluralize(hours, "hour")}${account}.`,
         { remaining: 0, limit: DEMO_SCAN_LIMIT },
       );
     }

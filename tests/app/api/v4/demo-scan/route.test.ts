@@ -18,7 +18,7 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { expectSchema, inSpace } from "../_contract";
-import { DEMO_SCAN_LIMIT } from "@/lib/config/constants";
+import { BILLING_PLAN_LIMITS, DEMO_SCAN_LIMIT } from "@/lib/config/constants";
 
 const mockQuery = vi.fn();
 vi.mock("@/lib/database/db", () => ({
@@ -441,6 +441,12 @@ describe("POST /api/v3/demo-scan - IP rate limiting (real checkRateLimit against
     expect(blockedJson.error).toMatch(
       new RegExp(`${DEMO_SCAN_LIMIT} scans per 12 hours`),
     );
+    // The free plan is capped, so the sentence quotes the cap and never
+    // promises unlimited scans.
+    expect(blockedJson.error).toContain(
+      `create a free account for ${BILLING_PLAN_LIMITS.free} scans a day with no card`,
+    );
+    expect(blockedJson.error).not.toMatch(/unlimited/i);
     // And the same wait in a header a client can act on.
     expect(Number(blocked.headers.get("Retry-After"))).toBeGreaterThan(0);
   }, 60000);
