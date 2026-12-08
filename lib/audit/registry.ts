@@ -29,7 +29,6 @@ import type {
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 
-const WORKERS = "the audit-emit-workers work";
 const BOOT = "the audit-emit-boot-backup-updater work";
 const BILLING = "the audit-emit-billing work";
 const AUTH = "the audit-emit-auth-security work";
@@ -146,7 +145,6 @@ export const PLATFORM_AUDIT_EVENTS = {
     fields: { worker: str(64), consecutiveFailures: num, lastError: str(200) },
     targetType: "worker",
     archive: false,
-    pending: WORKERS,
   },
   "worker.recovered": {
     subsystem: "workers",
@@ -157,7 +155,6 @@ export const PLATFORM_AUDIT_EVENTS = {
     fields: { worker: str(64), failedRuns: num },
     targetType: "worker",
     archive: false,
-    pending: WORKERS,
   },
   // Info by default; the alert's own severity raises it.
   "alert.raised": {
@@ -175,7 +172,6 @@ export const PLATFORM_AUDIT_EVENTS = {
     targetType: "alert",
     dedupe: { windowMs: 10 * MINUTE, by: ["alertEvent"] },
     archive: false,
-    pending: WORKERS,
   },
   "schedule.deactivated": {
     subsystem: "scans",
@@ -188,7 +184,6 @@ export const PLATFORM_AUDIT_EVENTS = {
     dedupe: { windowMs: HOUR, by: ["scheduleId"] },
     subjectVisible: true,
     archive: false,
-    pending: WORKERS,
   },
   "schedule.run_failed": {
     subsystem: "scans",
@@ -201,7 +196,6 @@ export const PLATFORM_AUDIT_EVENTS = {
     dedupe: { windowMs: HOUR, by: ["scheduleId"] },
     subjectVisible: true,
     archive: false,
-    pending: WORKERS,
   },
   "retention.pruned": {
     subsystem: "retention",
@@ -236,7 +230,6 @@ export const PLATFORM_AUDIT_EVENTS = {
     dedupe: { windowMs: HOUR, by: ["domainId"] },
     subjectVisible: true,
     archive: false,
-    pending: WORKERS,
   },
   "domain.verified": {
     subsystem: "domains",

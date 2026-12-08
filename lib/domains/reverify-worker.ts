@@ -25,6 +25,7 @@ import pool from "@/lib/database/db";
 import { getSetting } from "@/lib/config/runtime-config";
 import { checkDnsVerification } from "./verification";
 import { createFailureEscalator } from "@/lib/admin/failure-escalation";
+import { emitAuditEvent } from "@/lib/audit/record";
 import { CONFIG_DOMAIN_REVERIFY_TICK_INTERVAL_MS } from "@/lib/config/config-values";
 import { APP_NAME, APP_URL, ROUTES } from "@/lib/config/constants";
 import { logError } from "@/lib/logging/log";
@@ -152,9 +153,8 @@ export async function runDomainReverifyPass(): Promise<ReverifyPassStats> {
 /**
  * A downgrade takes a permission away from an account with nobody having
  * asked it to, and this worker is the only actor in it: there is no admin to
- * write an audit row for and no request to carry an error. So it is logged at
- * error level on purpose (the one place the decision is on record for staff),
- * and the owner is told, because the only other sign is a badge on a page they
+ * file a row under and no request to carry an error. So it is recorded as a
+ * system event and also logged at error level, and the owner is told, because the only other sign is a badge on a page they
  * may not open for weeks. Both are best-effort: the downgrade itself already
  * happened and the pass must go on to the next domain.
  */
@@ -173,6 +173,12 @@ async function recordDowngrade(
       reason,
     },
   );
+  emitAuditEvent({
+    event: "domain.reverify_downgraded",
+    targetUserId: row.user_id,
+    targetRef: row.id,
+    metadata: { domainId: row.id, domain: row.domain, reason },
+  });
   try {
     await createUserNotification({
       userId: row.user_id,

@@ -13,6 +13,11 @@
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 
+const mockEmitAuditEvent = vi.fn();
+vi.mock("@/lib/audit/record", () => ({
+  emitAuditEvent: (...args: unknown[]) => mockEmitAuditEvent(...args),
+}));
+
 const mockPoolQuery = vi.fn();
 const mockClientQuery = vi.fn();
 const mockRelease = vi.fn();
@@ -226,6 +231,7 @@ function makeSchedule(overrides: Partial<Record<string, unknown>> = {}) {
 }
 
 beforeEach(() => {
+  mockEmitAuditEvent.mockReset();
   mockPoolQuery.mockReset();
   mockClientQuery.mockReset();
   mockRelease.mockReset();
@@ -665,6 +671,7 @@ describe("processSchedule", () => {
     // A schedule against a host that is down must send one email, not one per
     // run for as long as it stays down.
     expect(mockScheduledScanFailedEmail).not.toHaveBeenCalled();
+    expect(mockEmitAuditEvent).not.toHaveBeenCalled();
   });
 
   it("treats a run whose page could not be fetched as a failure", async () => {
@@ -802,6 +809,23 @@ describe("processSchedule", () => {
         type: "schedules",
       }),
     );
+  });
+
+  it("records the deactivation as a system event against the owner", async () => {
+    const schedule = makeSchedule({ id: 8, url: "http://169.254.169.254/" });
+    mockValidateScanTarget.mockResolvedValueOnce({
+      safe: false,
+      reason: "Private IP address blocked",
+    });
+    await processSchedule(schedule);
+
+    expect(mockEmitAuditEvent).toHaveBeenCalledTimes(1);
+    expect(mockEmitAuditEvent).toHaveBeenCalledWith({
+      event: "schedule.deactivated",
+      targetUserId: 42,
+      targetRef: 8,
+      metadata: { scheduleId: 8, reason: "Private IP address blocked" },
+    });
   });
 
   it("still deactivates an unsafe target whose owner has no verified address to tell", async () => {

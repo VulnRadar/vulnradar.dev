@@ -99,6 +99,7 @@ import {
 } from "@/lib/email/email";
 import { APP_NAME, DEFAULT_SCAN_NOTE } from "@/lib/config/constants";
 import { createFailureEscalator } from "@/lib/admin/failure-escalation";
+import { emitAuditEvent } from "@/lib/audit/record";
 import { scanningPausedReason } from "@/lib/admin/service-state";
 import { publicScanErrorMessage } from "@/lib/api/scan-error-message";
 import { logError } from "@/lib/logging/log";
@@ -476,6 +477,7 @@ async function failRun(
   owner: ScheduleOwner,
   reason: string,
   ranScan: boolean,
+  failureKind: string,
 ): Promise<void> {
   const { consecutiveFailures } = await recordOutcome(
     schedule,
@@ -484,6 +486,16 @@ async function failRun(
     { failures: "increment", skips: "reset", ranScan },
   );
   if (consecutiveFailures === 1) {
+    emitAuditEvent({
+      event: "schedule.run_failed",
+      targetUserId: schedule.user_id,
+      targetRef: schedule.id,
+      metadata: {
+        scheduleId: schedule.id,
+        failureKind,
+        streak: consecutiveFailures,
+      },
+    });
     await notifyOwner(
       schedule,
       owner,
@@ -520,6 +532,12 @@ async function deactivateForUnsafeTarget(
       reason,
     },
   );
+  emitAuditEvent({
+    event: "schedule.deactivated",
+    targetUserId: schedule.user_id,
+    targetRef: schedule.id,
+    metadata: { scheduleId: schedule.id, reason },
+  });
   await notifyOwner(
     schedule,
     owner,
@@ -567,7 +585,7 @@ export async function processSchedule(
     if (!safetyCheck.safe) {
       if (safetyCheck.code === "unreachable") {
         const reason = publicScanErrorMessage(null, "target_unreachable");
-        await failRun(schedule, owner, reason, false);
+        await failRun(schedule, owner, reason, false, "target_unreachable");
         return { id: schedule.id, outcome: "unreachable", detail: reason };
       }
       return deactivateForUnsafeTarget(
@@ -848,6 +866,7 @@ export async function processSchedule(
               row?.failure_kind ?? null,
             ),
         true,
+        pageDown ? "page_unreachable" : (row?.failure_kind ?? "scan_failed"),
       );
       return { id: schedule.id, outcome: "scanned" };
     }

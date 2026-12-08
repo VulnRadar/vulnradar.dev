@@ -10,6 +10,11 @@ vi.mock("@/lib/admin/alert-webhook", () => ({
   sendAdminAlert: (...args: unknown[]) => mockSendAdminAlert(...args),
 }));
 
+const mockEmitAuditEvent = vi.fn();
+vi.mock("@/lib/audit/record", () => ({
+  emitAuditEvent: (...args: unknown[]) => mockEmitAuditEvent(...args),
+}));
+
 // The escalator persists its streak best-effort; an empty result means "no
 // stored state", so the in-memory behavior these tests assert is unchanged.
 const mockDbQuery = vi.fn(async (..._args: unknown[]) => ({
@@ -24,7 +29,9 @@ import { createFailureEscalator } from "@/lib/admin/failure-escalation";
 
 beforeEach(() => {
   mockSendAdminAlert.mockReset();
-  mockDbQuery.mockClear();
+  mockEmitAuditEvent.mockReset();
+  mockDbQuery.mockReset();
+  mockDbQuery.mockResolvedValue({ rows: [], rowCount: 0 });
 });
 
 describe("createFailureEscalator", () => {
@@ -172,5 +179,86 @@ describe("createFailureEscalator: what is persisted", () => {
     expect(all[1][0]).not.toContain("last_failure_at");
     expect(all[1][0]).not.toContain("last_error");
     expect(all[1][1]).toEqual(["persist_alerted", 1, true]);
+  });
+});
+
+describe("createFailureEscalator: the audit log", () => {
+  const events = () =>
+    mockEmitAuditEvent.mock.calls.map(
+      ([input]) => input as { event: string; metadata: unknown },
+    );
+
+  it("records one worker.failing and one worker.recovered for three failures then a success", () => {
+    const escalator = createFailureEscalator("cleanup_worker_failing", 99);
+    escalator.recordFailure("db down");
+    escalator.recordFailure("db down");
+    escalator.recordFailure("db still down");
+    escalator.recordSuccess();
+
+    expect(events()).toEqual([
+      {
+        event: "worker.failing",
+        targetRef: "cleanup_worker_failing",
+        metadata: {
+          worker: "Database cleanup",
+          consecutiveFailures: 1,
+          lastError: "db down",
+        },
+      },
+      {
+        event: "worker.recovered",
+        targetRef: "cleanup_worker_failing",
+        metadata: { worker: "Database cleanup", failedRuns: 3 },
+      },
+    ]);
+  });
+
+  it("says nothing for a healthy pass after a healthy pass", () => {
+    const escalator = createFailureEscalator("cleanup_worker_failing");
+    escalator.recordSuccess();
+    escalator.recordSuccess();
+    expect(events()).toEqual([]);
+  });
+
+  it("opens a new streak after a recovery", () => {
+    const escalator = createFailureEscalator("cleanup_worker_failing", 99);
+    escalator.recordFailure("a");
+    escalator.recordSuccess();
+    escalator.recordFailure("b");
+    expect(events().map((e) => e.event)).toEqual([
+      "worker.failing",
+      "worker.recovered",
+      "worker.failing",
+    ]);
+  });
+
+  it("does not open a second streak after a restart with a persisted one", async () => {
+    mockDbQuery.mockResolvedValueOnce({
+      rows: [{ consecutive_failures: 5, alerted: true }] as never[],
+      rowCount: 1,
+    });
+    const escalator = createFailureEscalator("cleanup_worker_failing", 3);
+    await vi.waitFor(() => expect(mockDbQuery).toHaveBeenCalled());
+    await Promise.resolve();
+    await Promise.resolve();
+
+    escalator.recordFailure("still down");
+    expect(events()).toEqual([]);
+
+    escalator.recordSuccess();
+    expect(events()).toEqual([
+      {
+        event: "worker.recovered",
+        targetRef: "cleanup_worker_failing",
+        metadata: { worker: "Database cleanup", failedRuns: 6 },
+      },
+    ]);
+  });
+
+  it("falls back to the event name for a worker the registry does not list", () => {
+    createFailureEscalator("test_worker_failing", 99).recordFailure("x");
+    expect(events()[0].metadata).toMatchObject({
+      worker: "test_worker_failing",
+    });
   });
 });
