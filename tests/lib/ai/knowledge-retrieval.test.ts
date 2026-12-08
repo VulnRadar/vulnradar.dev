@@ -134,8 +134,10 @@ describe("the budget degrades by dropping sections, never by cutting one", () =>
     // is about.
     expect(chars(tight)).toBeLessThan(chars(generous));
     expect(chars(tight)).toBeLessThanOrEqual(3_000);
-    // The best match survives every budget that can hold it at all.
-    expect(tight[0]?.heading).toBe(generous[0]?.heading);
+    // The best match survives every budget that can hold it at all, and the
+    // first section kept is the best one that fits.
+    const best = generous.find((s) => s.text.length <= 3_000);
+    expect(tight[0]?.heading).toBe(best?.heading);
     // And nothing kept scores below something that was dropped.
     const keptScores = tight.map((s) => s.score);
     expect(keptScores).toEqual([...keptScores].sort((a, b) => b - a));
