@@ -112,6 +112,7 @@ export async function POST(request: NextRequest) {
       missing: "Re-enter your password to confirm this action.",
       wrong: "Password is incorrect.",
     },
+    { gate: "an update", actor: "staff" },
   );
   if (!reauth.ok) return reauthRefusal(reauth, 403, 403);
 

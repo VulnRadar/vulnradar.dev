@@ -112,6 +112,7 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
       missing: "Re-enter your password to confirm this action.",
       wrong: "Password is incorrect.",
     },
+    { gate: "a staff invite", actor: "staff" },
   );
   // 403 for a missing or wrong password, as this route has always answered,
   // and `stepUp: true` on the 403 for an account that has not confirmed by

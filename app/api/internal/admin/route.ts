@@ -801,6 +801,7 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
         missing: "Re-enter your password to confirm this action.",
         wrong: "Password is incorrect.",
       },
+      { gate: "an admin action", actor: "staff" },
     );
     // Only a password that was supplied and wrong stays counted. A right one,
     // a request that sent none (400 from the helper) or an account with no

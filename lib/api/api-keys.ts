@@ -1010,11 +1010,10 @@ export async function getUserApiKeys(userId: number) {
  * out of a binding mismatch was to rotate the key, which invalidates the
  * secret every consumer of that key already has (AUDIT-011#drift-27).
  *
- * Scoped to the caller's own non-revoked keys; returns false when the key is
- * not theirs, which the route reports as 404 rather than 403 so the endpoint
- * cannot be used to probe for other users' key ids.
+ * Scoped to the caller's own non-revoked keys; returns the key it cleared, or
+ * null when the key is not theirs, which the route reports as 404 rather than
+ * 403 so the endpoint cannot be used to probe for other users' key ids.
  */
-/** The key it cleared, or null when the caller has no such live key. */
 export async function resetApiKeyBinding(keyId: number, userId: number) {
   const result = await pool.query<{
     id: number;
