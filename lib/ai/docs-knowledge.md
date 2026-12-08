@@ -2329,6 +2329,7 @@ Complete documentation for the VulnRadar REST API. Integrate automated vulnerabi
 - **Rate Limiting** (`#rate-limiting`)
 - **Error Handling** (`#error-handling`)
 - **Before You Ship This** (`#best-practices`)
+- **Moved to Internal, Unsupported** (`#moved-to-internal`)
 
 ### Callouts
 > **WARNING: Keys leak, so rotate them**
@@ -3882,6 +3883,7 @@ Remove a webhook so it stops being called.
 - A 429 from a spent key quota is uniform: all five headers plus Retry-After, on /scan, /scan/crawl, /scan/bulk, /scan/authenticated and every /history read. The history reads used to answer that same limiter with a bare { error } and no Retry-After, so one retry path could not cover both. A 429 from a session-path daily quota still carries the five X-RateLimit-* headers but no Retry-After: that counter resets at midnight UTC, which X-RateLimit-Reset already tells you.
 - A scan run from the web app decrements a per-user counter. A scan run with a Bearer key decrements that key's counter. The reset is midnight UTC for sessions and a rolling 24 hours for keys. Only the Bearer path reports its counters in headers on a successful scan; the session path returns the quota state in the 429 body when you run out.
 - Standard HTTP status codes. Every error body carries at least an error string; quota errors add the counters shown above.
+- Everything the web app calls for itself, such as sign-in, API keys, domains, webhooks, teams, billing and settings, lives under /api/internal. Those routes carry no contract: they can change shape or disappear in any release without a notice. Manage those things in the app. If you need one of them as a public endpoint, ask on the issue tracker.
 
 ### Code examples
 ```http

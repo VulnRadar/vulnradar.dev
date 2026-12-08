@@ -1705,7 +1705,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [MailOpen] **[ENGINE]** **DMARC Report Addresses on the Parent Domain Are Not External**
   A DMARC record on a subdomain that sends reports to an address on its own organizational domain no longer triggers the unauthorized external destination finding. The comparison now uses the organizational domain rather than the exact host name.
 - [FileSpreadsheet] **[SECURITY]** **Audit Export Takes Filters and Asks Before Exporting Everything**
-  The audit log export takes the same filters as the log and exports the whole log only when asked for it by name, which is what the Export menu's full-log items do. The new details column is escaped like every other cell so it cannot run as a spreadsheet formula, and an export that hits the row limit ends with a note saying it was cut.
+  The audit log export takes the same filters as the log and exports the whole log only when asked for it by name, and the Export menu sends the filters on screen, asking for the whole log only when none are set. The new details column is escaped like every other cell so it cannot run as a spreadsheet formula, and an export that hits the row limit ends with a note saying it was cut.
 - [Filter] **[ADMIN]** **Audit Log Reads by Actor, Area, Severity and Person**
   The audit log can now be read filtered by who acted (staff, users, the system or an integration), area, severity, a single event, a person on either side of an entry, a request id and an IP address, and a single entry can be read on its own. A search looks back 30 days unless a wider range is given, and a page past the first 10,000 rows asks you to narrow the filters or export instead.
 - [BarChart3] **[FIXED]** **Audit Tiles Count Only Their Own Kind**
@@ -1713,7 +1713,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [FileDown] **[FIXED]** **Data Export Leaves Platform Events Out of Staff Actions**
   The list of actions taken on your account in your data export no longer includes automated platform events such as billing and system jobs.
 - [Activity] **[ADMIN]** **Audit Log Shows System and Integration Events**
-  Audit rows no longer assume a staff member did everything. System, integration and user events get their own glyph, an area tag and a severity rail, and a row whose staff account was deleted names the account instead of breaking the page.
+  Audit rows no longer assume a staff member did everything. System, integration and user events get their own glyph, an area tag and a severity rail, and a row whose staff account was deleted shows as Former staff member, with no address, instead of breaking the page.
 - [Eye] **[ADMIN]** **Audit Entry Drawer**
   Clicking an audit row opens a side panel (a bottom sheet on a phone) with the time in local and UTC, who acted, what it acted on, the IP and the request id with a link to that request's error logs, a before and after for settings changes, and the raw metadata. Previous and Next step through the page, and Copy link gives an address that reopens the entry while it is on the log's first page.
 - [RefreshCw] **[ADMIN]** **Audit Log Failure and Account History**
