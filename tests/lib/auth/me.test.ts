@@ -143,15 +143,42 @@ describe("meForApiKey: the per-key quota cache", () => {
     }
   });
 
+  // Owner decision D34: the identity check the extension and the CLI run
+  // first must not fail because the quota aggregate did.
+  it("answers 200 with the key and no quota when the quota read fails", async () => {
+    const k = key();
+    mockValidateApiKey.mockResolvedValue(k);
+    mockBuildQuotaBlock.mockRejectedValueOnce(new Error("pool exhausted"));
+    const errorLog = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const res = await meForApiKey(bearer());
+
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.key).toEqual({
+      id: k.keyId,
+      name: "laptop",
+      scopes: ["scan:read"],
+    });
+    expect(body.userId).toBe(3);
+    expect("quota" in body).toBe(false);
+    expect(errorLog).toHaveBeenCalled();
+    errorLog.mockRestore();
+  });
+
   it("does not keep a failed read for the next caller", async () => {
     mockValidateApiKey.mockResolvedValue(key());
     mockBuildQuotaBlock
       .mockRejectedValueOnce(new Error("pool exhausted"))
       .mockResolvedValueOnce(quota(5));
+    const errorLog = vi.spyOn(console, "error").mockImplementation(() => {});
 
-    await expect(meForApiKey(bearer())).rejects.toThrow("pool exhausted");
+    const first = await meForApiKey(bearer());
+    expect(first.status).toBe(200);
+    expect("quota" in (await first.json())).toBe(false);
     expect(await quotaUsed()).toBe(5);
     expect(mockBuildQuotaBlock).toHaveBeenCalledTimes(2);
+    errorLog.mockRestore();
   });
 
   it("stays bounded: a flood of distinct keys evicts the oldest entry", async () => {

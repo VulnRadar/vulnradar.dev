@@ -8,6 +8,7 @@ import { getSettings } from "@/lib/config/runtime-config";
 import { getPlanLimitsForPlan, planRank } from "@/lib/billing/plan-limits";
 import { resolveEffectivePlan } from "@/lib/rate-limiting/daily-limits";
 import { checkRateLimit, RATE_LIMITS } from "@/lib/rate-limiting/rate-limit";
+import { logError } from "@/lib/logging/log";
 
 /**
  * GET /auth/me answers two audiences with two bodies: an API key (the
@@ -107,7 +108,15 @@ export async function meForApiKey(request: Request) {
       "SELECT plan FROM gifted_subscriptions WHERE user_id = $1 AND revoked_at IS NULL AND expires_at > NOW()",
       [keyData.userId],
     ),
-    cachedQuotaBlock(keyData),
+    // The extension and the CLI run this identity check before anything
+    // else, so a slow api_usage aggregate must not fail it once the identity
+    // reads worked. The block is left out instead, as scan creation does.
+    cachedQuotaBlock(keyData).catch((err: unknown) => {
+      logError("auth-me", "could not read the quota for the response", err, {
+        userId: keyData.userId,
+      });
+      return undefined;
+    }),
   ]);
   const user = userResult.rows[0];
   // Higher of the gift and the user's own plan, matching getUserPlan. A gift
@@ -144,7 +153,8 @@ export async function meForApiKey(request: Request) {
     // what it may do without a second call.
     key: { id: keyData.keyId, name: keyData.keyName, scopes: keyData.scopes },
     // Where the caller stands on the daily scans and on this key's request
-    // budget. Reading it spends neither.
+    // budget. Reading it spends neither. Undefined when the read failed, which
+    // JSON leaves out.
     quota,
   });
 }
