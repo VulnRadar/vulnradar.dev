@@ -58,9 +58,9 @@ export function HistoryViewTabs() {
        ("Attack / Surface") and the border-b baseline came apart across four
        top-level pages. Scroll instead of wrap, and py-3 brings the target to
        44px. -mx-4 px-4 lets the scroll run edge to edge inside the page's own
-       px-4 container, copying the profile page's mobile strip. The strip is remounted by each
-       of the four pages, so the hook brings the active tab into view and the
-       data-fade-end mask hints that more is to the right. */
+       px-4 container, copying the profile page's mobile strip. The strip is
+       remounted by each of the four pages, so the hook brings the active tab
+       into view and the data-fade-end mask hints that more is to the right. */
     <div
       ref={stripRef}
       className="-mx-4 overflow-x-auto scrollbar-hide px-4 sm:mx-0 sm:px-0 data-[fade-end=true]:[mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)]"
