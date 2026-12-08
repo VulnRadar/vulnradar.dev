@@ -142,6 +142,7 @@ describe("GET /api/v3/teams/member-scans", () => {
       rows: [
         {
           id: 1,
+          public_id: "a".repeat(32),
           url: "https://example.com",
           findings_count: 2,
           duration: 500,
@@ -156,6 +157,9 @@ describe("GET /api/v3/teams/member-scans", () => {
 
     expect(res.status).toBe(200);
     expect(json.scans).toHaveLength(1);
+    // The id /history links by, selected beside the numeric row id.
+    expect(mockQuery.mock.calls[2][0]).toContain("sh.public_id");
+    expect(json.scans[0].public_id).toBe("a".repeat(32));
     // Three reads plus the count that backs the reported total.
     expect(mockQuery).toHaveBeenCalledTimes(4);
 

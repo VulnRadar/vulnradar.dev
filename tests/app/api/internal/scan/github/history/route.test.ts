@@ -63,6 +63,7 @@ describe("GET /api/v3/scan/github/history", () => {
       rows: [
         {
           id: 5,
+          public_id: "a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4",
           url: "octocat/hello-world",
           summary: { total: 2 },
           findings_count: 2,
@@ -82,6 +83,7 @@ describe("GET /api/v3/scan/github/history", () => {
         repo: "octocat/hello-world",
         lastScan: {
           id: 5,
+          public_id: "a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4",
           summary: { total: 2 },
           findingsCount: 2,
           duration: 1200,
@@ -104,10 +106,17 @@ describe("GET /api/v3/scan/github/history", () => {
       rows: [
         {
           id: 5,
+          public_id: "a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4",
           summary: { total: 2 },
           findings_count: 2,
           duration: 1200,
           scanned_at: "2026-01-02T00:00:00.000Z",
+          result_meta: {
+            filesScanned: 9,
+            aiReviewStoppedAtBudget: true,
+            aiReviewCoverage: { filesReviewed: 3, filesTotal: 9 },
+            checkOverrides: { "some-check": "hidden" },
+          },
         },
       ],
     });
@@ -119,10 +128,17 @@ describe("GET /api/v3/scan/github/history", () => {
     expect(json.scans).toEqual([
       {
         id: 5,
+        public_id: "a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4",
         summary: { total: 2 },
         findingsCount: 2,
         duration: 1200,
         scannedAt: "2026-01-02T00:00:00.000Z",
+        // Named keys only: the owner's check overrides stay server-side.
+        aiReview: {
+          filesScanned: 9,
+          aiReviewStoppedAtBudget: true,
+          aiReviewCoverage: { filesReviewed: 3, filesTotal: 9 },
+        },
       },
     ]);
 
@@ -135,6 +151,32 @@ describe("GET /api/v3/scan/github/history", () => {
     // default rather than the isStaff shortcut.
     expect(sql).not.toContain("scanned_at >");
     expect(params).toEqual([7, "octocat/hello-world"]);
+  });
+
+  it("answers null for a row that has no public id yet", async () => {
+    mockBusinessQuery.mockResolvedValueOnce({
+      rows: [{ plan: "free", role: "user" }],
+    });
+    mockBusinessQuery.mockResolvedValueOnce({
+      rows: [
+        {
+          id: 6,
+          public_id: null,
+          summary: {},
+          findings_count: 0,
+          duration: 1,
+          scanned_at: "2026-01-02T00:00:00.000Z",
+          result_meta: null,
+        },
+      ],
+    });
+
+    const json = await (
+      await GET(getRequest("?repo=octocat/hello-world"))
+    ).json();
+
+    expect(json.scans[0].public_id).toBeNull();
+    expect(json.scans[0].aiReview).toEqual({});
   });
 
   it("skips the retention window for staff roles", async () => {

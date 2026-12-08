@@ -10,7 +10,7 @@ vi.mock("@/lib/auth", () => ({ getSession: () => mockGetSession() }));
 
 const mockResolve = vi.fn();
 vi.mock("@/lib/history/resolve-public-id", () => ({
-  resolvePublicIdForCaller: (...args: unknown[]) => mockResolve(...args),
+  resolveScanForCaller: (...args: unknown[]) => mockResolve(...args),
 }));
 
 const { GET } = await import("@/app/api/internal/history/resolve/route");
@@ -29,13 +29,22 @@ beforeEach(() => {
 });
 
 describe("GET /api/internal/history/resolve", () => {
-  it("answers the public id of a scan the caller may read", async () => {
+  it("answers the public id of a scan the caller owns, and says so", async () => {
     mockGetSession.mockResolvedValue({ userId: 7 });
-    mockResolve.mockResolvedValue(PUBLIC_ID);
+    mockResolve.mockResolvedValue({ id: PUBLIC_ID, owned: true });
     const res = await call("?id=456");
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ id: PUBLIC_ID });
+    expect(await res.json()).toEqual({ id: PUBLIC_ID, owned: true });
     expect(mockResolve).toHaveBeenCalledWith(7, "456");
+  });
+
+  it("answers a team reader's scan as not owned", async () => {
+    mockGetSession.mockResolvedValue({ userId: 7 });
+    mockResolve.mockResolvedValue({ id: PUBLIC_ID, owned: false });
+    expect(await (await call("?id=456")).json()).toEqual({
+      id: PUBLIC_ID,
+      owned: false,
+    });
   });
 
   it("answers one 404 for a missing scan and for somebody else's", async () => {

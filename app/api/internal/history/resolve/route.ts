@@ -1,11 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getSession } from "@/lib/auth";
 import { ApiResponse, withErrorHandling } from "@/lib/api/api-utils";
-import { resolvePublicIdForCaller } from "@/lib/history/resolve-public-id";
+import { resolveScanForCaller } from "@/lib/history/resolve-public-id";
 
 /**
  * GET /api/internal/history/resolve?id=456: the public id of a scan the
- * caller owns or reads through a team, from an old numeric id a bookmark or a
+ * caller owns or reads through a team, and whether they own it, from an old numeric id a bookmark or a
  * `?scan=` link still carries. v4 accepts only the public id, so the pages
  * that open those links ask here first.
  *
@@ -18,8 +18,8 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
   if (!session) return ApiResponse.unauthorized();
 
   const raw = request.nextUrl.searchParams.get("id") ?? "";
-  const id = await resolvePublicIdForCaller(session.userId, raw);
-  if (!id) return ApiResponse.notFound("Scan not found");
+  const found = await resolveScanForCaller(session.userId, raw);
+  if (!found) return ApiResponse.notFound("Scan not found");
 
-  return NextResponse.json({ id });
+  return NextResponse.json(found);
 });

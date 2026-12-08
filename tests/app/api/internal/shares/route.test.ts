@@ -120,6 +120,7 @@ describe("GET /api/v3/shares", () => {
       rows: [
         {
           id: 1,
+          public_id: "1".repeat(32),
           url: "https://example.com",
           scanned_at: "2024-01-01T00:00:00.000Z",
           share_token: "tok_1",
@@ -136,6 +137,7 @@ describe("GET /api/v3/shares", () => {
     expect(json.shares).toEqual([
       {
         id: 1,
+        public_id: "1".repeat(32),
         url: "https://example.com",
         scannedAt: "2024-01-01T00:00:00.000Z",
         token: "tok_1",
@@ -145,6 +147,26 @@ describe("GET /api/v3/shares", () => {
         findingsCount: 2,
       },
     ]);
+  });
+
+  it("selects the public id and answers null for a row that has none", async () => {
+    mockQuery.mockResolvedValueOnce({
+      rows: [
+        {
+          id: 3,
+          url: "https://example.com",
+          scanned_at: "2024-01-01T00:00:00.000Z",
+          share_token: "tok_3",
+          summary: {},
+          findings: [],
+        },
+      ],
+    });
+
+    const json = await (await GET(getRequest())).json();
+
+    expect(mockQuery.mock.calls[0][0]).toMatch(/\bpublic_id,/);
+    expect(json.shares[0].public_id).toBeNull();
   });
 
   it("includes publiclyListed as false when the share was unlisted", async () => {

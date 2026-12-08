@@ -36,6 +36,7 @@ export async function GET(_request: NextRequest) {
   const result = await pool.query(
     `SELECT
        id,
+       public_id,
        url,
        scanned_at,
        share_token,
@@ -61,6 +62,8 @@ export async function GET(_request: NextRequest) {
       typeof row.summary === "string" ? JSON.parse(row.summary) : row.summary;
     return {
       id: row.id,
+      // The id v4 and the history routes call the scan by; id stays the row key.
+      public_id: row.public_id ?? null,
       url: row.url,
       scannedAt: row.scanned_at,
       token: row.share_token,

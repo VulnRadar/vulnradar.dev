@@ -165,6 +165,7 @@ describe("GET /api/v3/shared/[token]", () => {
         rows: [
           {
             id: 55,
+            public_id: "5".repeat(32),
             url: "https://example.com",
             scanned_at: "2026-02-01T00:00:00.000Z",
             duration: 800,
@@ -198,7 +199,56 @@ describe("GET /api/v3/shared/[token]", () => {
     const expectedHash = createHash("sha256").update(token).digest("hex");
     expect(hostBadgeParams).toEqual([expectedHash]);
     const json = await res.json();
-    expect(json.scanId).toBe(55);
+    expect(json.publicId).toBe("5".repeat(32));
+    expect(json).not.toHaveProperty("scanId");
+  });
+
+  // The body is public to whoever holds the link. A numeric scan id in it is the
+  // sequential primary key, which walks the table; the opaque public id is the
+  // one a client may hold.
+  it("never carries the numeric primary key under any name", async () => {
+    mockQuery
+      .mockResolvedValueOnce({
+        rows: [
+          {
+            id: 4242,
+            public_id: "4".repeat(32),
+            url: "https://example.com",
+            scanned_at: "2026-01-15T00:00:00.000Z",
+            duration: 1,
+            summary: {},
+            findings: [],
+            findings_count: 0,
+            response_headers: null,
+            notes: null,
+            user_id: 42,
+            result_meta: {
+              crawl: {
+                pagesDiscovered: 1,
+                pagesScanned: 1,
+                pages: [
+                  {
+                    url: "https://example.com/a",
+                    scanHistoryId: 4243,
+                    findings: [],
+                  },
+                ],
+              },
+            },
+            scanned_by: "Alice",
+            scanned_by_avatar: null,
+            scanned_by_role: "user",
+          },
+        ],
+      })
+      .mockResolvedValue({ rows: [] });
+
+    const json = await (await callGet("e".repeat(64))).json();
+
+    expect(json.publicId).toBe("4".repeat(32));
+    expect(Object.keys(json)).not.toContain("scanId");
+    expect(Object.keys(json)).not.toContain("id");
+    expect(JSON.stringify(json)).not.toMatch(/4242|4243/);
   });
 
   // sec-authz-1: the fallback used to follow the badge owner's newest scan of
@@ -475,6 +525,7 @@ describe("GET /api/v3/shared/[token]", () => {
         rows: [
           {
             id: 99,
+            public_id: "9".repeat(32),
             url: "https://example.com",
             scanned_at: "2026-01-15T00:00:00.000Z",
             duration: 1200,
@@ -522,7 +573,7 @@ describe("GET /api/v3/shared/[token]", () => {
     expect(res.status).toBe(200);
     const json = await res.json();
     expect(json).toEqual({
-      scanId: 99,
+      publicId: "9".repeat(32),
       url: "https://example.com",
       scannedAt: "2026-01-15T00:00:00.000Z",
       duration: 1200,

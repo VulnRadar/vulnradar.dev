@@ -117,7 +117,7 @@ export const GET = withErrorHandling(
     // alone returned, so there's no path where an expired link's findings
     // briefly reach the response. So is a link to a scan that never finished.
     let result = await pool.query(
-      `SELECT sh.id, sh.url, sh.summary, sh.findings, sh.findings_count, sh.duration, sh.scanned_at, sh.response_headers, sh.notes, sh.user_id, sh.result_meta, sh.authenticated, u.name as scanned_by, u.avatar_url as scanned_by_avatar, u.role as scanned_by_role
+      `SELECT sh.id, sh.public_id, sh.url, sh.summary, sh.findings, sh.findings_count, sh.duration, sh.scanned_at, sh.response_headers, sh.notes, sh.user_id, sh.result_meta, sh.authenticated, u.name as scanned_by, u.avatar_url as scanned_by_avatar, u.role as scanned_by_role
      FROM scan_history sh
      JOIN users u ON sh.user_id = u.id
      WHERE ${LIVE_SHARE_LINK_SQL}`,
@@ -140,7 +140,7 @@ export const GET = withErrorHandling(
     // whether the scanning user's private notes are.
     if (result.rows.length === 0) {
       result = await pool.query(
-        `SELECT sh.id, sh.url, sh.summary, sh.findings, sh.findings_count, sh.duration, sh.scanned_at, sh.response_headers, sh.notes, sh.user_id, sh.result_meta, sh.authenticated, u.name as scanned_by, u.avatar_url as scanned_by_avatar, u.role as scanned_by_role, hb.user_id as badge_owner_id
+        `SELECT sh.id, sh.public_id, sh.url, sh.summary, sh.findings, sh.findings_count, sh.duration, sh.scanned_at, sh.response_headers, sh.notes, sh.user_id, sh.result_meta, sh.authenticated, u.name as scanned_by, u.avatar_url as scanned_by_avatar, u.role as scanned_by_role, hb.user_id as badge_owner_id
        FROM ${BADGE_SCAN_JOIN_SQL}
        JOIN users u ON sh.user_id = u.id
        WHERE ${LIVE_BADGE_SQL}
@@ -244,7 +244,9 @@ export const GET = withErrorHandling(
     ]);
 
     return NextResponse.json({
-      scanId: row.id,
+      // The opaque id, never the sequential primary key: anyone holding the
+      // link reads this body, and the numeric id walks the table.
+      publicId: row.public_id ?? null,
       url: row.url,
       scannedAt: row.scanned_at,
       duration: row.duration,

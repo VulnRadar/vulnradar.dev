@@ -75,7 +75,7 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
   // only knows the column (a scheduled run, a crawl child page) does not
   // vanish from the team's view.
   const scans = await pool.query(
-    `SELECT sh.id, sh.url, sh.findings_count, sh.duration, sh.scanned_at
+    `SELECT sh.id, sh.public_id, sh.url, sh.findings_count, sh.duration, sh.scanned_at
      FROM scan_history sh
      WHERE sh.user_id = $1 AND ${scanTeamMatchSql("sh", "$2")}
      ORDER BY sh.scanned_at DESC

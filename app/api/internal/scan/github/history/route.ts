@@ -16,6 +16,35 @@ const RETENTION_SETTING_KEYS: Record<string, SettingKey> = {
 };
 
 /**
+ * The AI review coverage a repo scan stored in result_meta. v4's Scan is
+ * closed and does not carry these, so a scan reopened from the timeline would
+ * lose the "AI review covered 3 of 9 files" notice and read as a complete
+ * review. The timeline rows carry them instead, by name: result_meta also
+ * holds the owner's check overrides, which are not a client's business.
+ */
+const AI_REVIEW_META_KEYS = [
+  "filesScanned",
+  "aiReviewSkipped",
+  "aiReviewKeyUnreadable",
+  "aiReviewDisabled",
+  "aiReviewStoppedAtBudget",
+  "aiReviewStoppedAtRunCap",
+  "aiReviewCoverage",
+] as const;
+
+function aiReviewOf(resultMeta: unknown): Record<string, unknown> {
+  const meta =
+    resultMeta && typeof resultMeta === "object"
+      ? (resultMeta as Record<string, unknown>)
+      : {};
+  const out: Record<string, unknown> = {};
+  for (const key of AI_REVIEW_META_KEYS) {
+    if (meta[key] !== undefined) out[key] = meta[key];
+  }
+  return out;
+}
+
+/**
  * GitHub repo scan history -- deliberately separate from GET /api/v3/history
  * (see that route's exclusion of scan_type = 'github'). This is the backing
  * data for app/repos: past scans of a repo you connected, not mixed into
@@ -57,13 +86,13 @@ export async function GET(request: NextRequest) {
     if (repo) {
       const result = await pool.query(
         hasWindow
-          ? `SELECT id, summary, findings_count, duration, scanned_at
+          ? `SELECT id, public_id, summary, findings_count, duration, scanned_at, result_meta
              FROM scan_history
              WHERE user_id = $1 AND scan_type = 'github' AND url = $2
                AND scanned_at > NOW() - ($3 * INTERVAL '1 day')
              ORDER BY scanned_at DESC
              LIMIT 100`
-          : `SELECT id, summary, findings_count, duration, scanned_at
+          : `SELECT id, public_id, summary, findings_count, duration, scanned_at, result_meta
              FROM scan_history
              WHERE user_id = $1 AND scan_type = 'github' AND url = $2
              ORDER BY scanned_at DESC
@@ -74,10 +103,13 @@ export async function GET(request: NextRequest) {
       );
       const scans = result.rows.map((row) => ({
         id: row.id,
+        // The id v4 calls a scan by; the numeric id above stays the row key.
+        public_id: row.public_id ?? null,
         summary: row.summary,
         findingsCount: row.findings_count,
         duration: row.duration,
         scannedAt: row.scanned_at,
+        aiReview: aiReviewOf(row.result_meta),
       }));
       return NextResponse.json({ scans });
     }
@@ -88,24 +120,24 @@ export async function GET(request: NextRequest) {
     const result = await pool.query(
       hasWindow
         ? `WITH ranked AS (
-             SELECT id, url, summary, findings_count, duration, scanned_at,
+             SELECT id, public_id, url, summary, findings_count, duration, scanned_at,
                     COUNT(*) OVER (PARTITION BY url) AS scan_count,
                     ROW_NUMBER() OVER (PARTITION BY url ORDER BY scanned_at DESC) AS rn
              FROM scan_history
              WHERE user_id = $1 AND scan_type = 'github'
                AND scanned_at > NOW() - ($2 * INTERVAL '1 day')
            )
-           SELECT id, url, summary, findings_count, duration, scanned_at, scan_count
+           SELECT id, public_id, url, summary, findings_count, duration, scanned_at, scan_count
            FROM ranked WHERE rn = 1
            ORDER BY scanned_at DESC`
         : `WITH ranked AS (
-             SELECT id, url, summary, findings_count, duration, scanned_at,
+             SELECT id, public_id, url, summary, findings_count, duration, scanned_at,
                     COUNT(*) OVER (PARTITION BY url) AS scan_count,
                     ROW_NUMBER() OVER (PARTITION BY url ORDER BY scanned_at DESC) AS rn
              FROM scan_history
              WHERE user_id = $1 AND scan_type = 'github'
            )
-           SELECT id, url, summary, findings_count, duration, scanned_at, scan_count
+           SELECT id, public_id, url, summary, findings_count, duration, scanned_at, scan_count
            FROM ranked WHERE rn = 1
            ORDER BY scanned_at DESC`,
       hasWindow
@@ -116,6 +148,7 @@ export async function GET(request: NextRequest) {
       repo: row.url,
       lastScan: {
         id: row.id,
+        public_id: row.public_id ?? null,
         summary: row.summary,
         findingsCount: row.findings_count,
         duration: row.duration,
