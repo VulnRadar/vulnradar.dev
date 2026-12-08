@@ -575,14 +575,15 @@ describe("POST /api/v3/ai/chat: what reaches the provider", () => {
     expect(contentOf(sent[sent.length - 1])).toBe("the real question");
   });
 
-  it("runs a slash command on the server and hands the model its real result", async () => {
+  // Slash commands are gone (owner decision D36): the model reaches the same
+  // data through its tools, so a leading / is just part of the question.
+  it("sends a message that starts with / to the model as typed", async () => {
     fetchMock.mockResolvedValue(textReply("Here is what that check means."));
     await (await ask("/finding hsts-missing")).text();
-    const sent = upstreamBody().messages.map(contentOf);
-    const context = sent.find((c) => c.startsWith('<context cmd="finding">'));
-    expect(context).toBeDefined();
-    expect(context).toContain("Missing HTTP Strict Transport Security");
-    expect(sent[sent.length - 1]).toContain('typed "/finding hsts-missing"');
+    const sent = upstreamBody()
+      .messages.filter((m) => m.role !== "system")
+      .map(contentOf);
+    expect(sent).toEqual(["/finding hsts-missing"]);
   });
 
   it("asks for reasoning on a model that takes the field", async () => {

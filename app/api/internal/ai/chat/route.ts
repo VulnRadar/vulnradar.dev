@@ -19,7 +19,8 @@ import {
 } from "@/lib/ai/provider";
 import { resolveChatModel } from "@/lib/ai/chat/model";
 import { buildChatTools } from "@/lib/ai/chat/tools";
-import { expandSlashCommand, parseSlashCommand } from "@/lib/ai/chat/slash";
+import { ACCOUNT_TOOL_NAMES } from "@/lib/ai/chat/account-tools";
+import { createToolRuntime } from "@/lib/ai/chat/tool-runtime";
 import {
   CHAT_STREAM_CONTENT_TYPE,
   encodeChatEvent,
@@ -48,6 +49,14 @@ export const maxDuration = 120;
  *  also the ceiling on how much one message can cost. */
 const MAX_STEPS = 5;
 const MAX_CONVERSATION_MESSAGES = 60;
+/** Lookups run at once within one step; the SDK default is unlimited. */
+const TOOL_CALL_CONCURRENCY = 3;
+/** Inside maxDuration, so a stuck provider or query ends with a clean error
+ *  rather than the platform killing the function mid-reply. Every attempt of
+ *  one reply shares the total. */
+const TOTAL_MS = 100_000;
+const STEP_MS = 45_000;
+const TOOL_MS = 8_000;
 
 /**
  * Endpoints that refused a tool-carrying request recently, by base URL and
@@ -60,6 +69,39 @@ const MAX_CONVERSATION_MESSAGES = 60;
  */
 const TOOLS_REFUSED_FOR_MS = 30 * 60 * 1000;
 const toolsRefusedAt = new Map<string, number>();
+
+/**
+ * A failure that only suggests tools are the problem: a refusal after a tool
+ * step (a provider that wants thought signatures or reasoning replayed), or a
+ * model that prints its tool call as text. One reader can cause either on
+ * purpose, so it switches tools off only when a second, different reader hits
+ * it within the window.
+ */
+const STRIKE_WINDOW_MS = 10 * 60 * 1000;
+const toolStrikes = new Map<string, { at: number; userId: number }>();
+
+function strike(key: string, userId: number): boolean {
+  const prev = toolStrikes.get(key);
+  const now = Date.now();
+  if (prev && now - prev.at <= STRIKE_WINDOW_MS && prev.userId !== userId) {
+    toolStrikes.delete(key);
+    toolsRefusedAt.set(key, now);
+    return true;
+  }
+  toolStrikes.set(key, { at: now, userId });
+  return false;
+}
+
+/** How far into a reply a printed tool call is looked for. */
+const SNIFF_CHARS = 300;
+
+/** How a model without native tool calling writes a call anyway. */
+function printsToolCall(text: string, names: readonly string[]): boolean {
+  if (/<tool_call>|<function_call>|\[TOOL_CALLS\]|<\|python_tag\|>/.test(text))
+    return true;
+  const m = /\{\s*"name"\s*:\s*"([\w-]+)"/.exec(text);
+  return !!m && names.includes(m[1]);
+}
 
 function toolsRecentlyRefused(key: string): boolean {
   const at = toolsRefusedAt.get(key);
@@ -367,25 +409,6 @@ export async function POST(req: Request) {
     );
   }
 
-  // A slash command is run here, for this turn only, and its result travels
-  // as a message the model reads just before the instruction it implies.
-  const slash = await expandSlashCommand(question.content, session.userId);
-  const history = turns.slice(0, -1);
-  const finalTurns: ChatTurn[] = slash
-    ? [
-        ...history,
-        ...(slash.context
-          ? [
-              {
-                role: "user" as const,
-                content: `<context cmd="${slash.cmd}">\n${slash.context}\n</context>`,
-              },
-            ]
-          : []),
-        { role: "user", content: slash.instruction },
-      ]
-    : turns;
-
   const resolvedDailyLimit = await getDailyLimit(session.userId);
   const promptFacts = {
     name: session.name ? sanitizeUserName(session.name) : "User",
@@ -419,23 +442,41 @@ export async function POST(req: Request) {
   const capabilityKey = `${baseUrl}|${modelId}`;
   const abort = new AbortController();
   req.signal.addEventListener("abort", () => abort.abort(), { once: true });
+  const deadline = Date.now() + TOTAL_MS;
+
+  // While staff impersonate a reader, the reader's own scans and account stay
+  // out of the chat: reading them would send that data to the provider as a
+  // side effect of a support session.
+  const runtime = createToolRuntime(MAX_STEPS);
+  const allTools: ToolSet = buildChatTools(session.userId);
+  const chatTools = runtime.wrap(
+    session.impersonatedBy
+      ? Object.fromEntries(
+          Object.entries(allTools).filter(
+            ([name]) =>
+              !(ACCOUNT_TOOL_NAMES as readonly string[]).includes(name),
+          ),
+        )
+      : allTools,
+  );
+  const chatToolNames = Object.keys(chatTools);
 
   /**
    * One attempt at the reply. With tools the model looks things up itself;
    * without them (an endpoint that refused tools) the old keyword retrieval
    * pastes the best matching excerpts in before the question instead.
    */
-  function attempt(useTools: boolean) {
+  function attempt(useTools: boolean, reasoning: boolean) {
     const system = buildSystemPrompt(promptFacts, { tools: useTools });
-    const messages: ModelMessage[] = finalTurns.map((t) => ({
+    const messages: ModelMessage[] = turns.map((t) => ({
       role: t.role,
       content: t.content,
     }));
-    if (!useTools && !slash) {
+    if (!useTools) {
       // The last two questions, not one: "how do I fix that?" names nothing,
       // and the turn before it is what "that" was.
-      const query = finalTurns
-        .filter((t) => t.role === "user" && !parseSlashCommand(t.content))
+      const query = turns
+        .filter((t) => t.role === "user")
         .slice(-2)
         .map((t) => t.content)
         .join("\n");
@@ -456,10 +497,10 @@ export async function POST(req: Request) {
       apiKey,
       model: modelId,
       maxTokens,
-      // The retry drops reasoning fields too: an endpoint that refused the
-      // request may have refused one of those rather than the tools.
-      reasoning: useTools,
+      reasoning,
     });
+    // Its own signal, so a reply abandoned for a retry stops spending tokens.
+    const own = new AbortController();
     const result = streamText({
       model,
       // The system prompt is the same on every turn, so on Anthropic it is a
@@ -476,19 +517,26 @@ export async function POST(req: Request) {
       messages,
       ...(useTools
         ? {
-            tools: buildChatTools(session!.userId),
+            tools: chatTools,
             stopWhen: stepCountIs(MAX_STEPS),
+            prepareStep: runtime.prepareStep,
+            toolCallConcurrency: TOOL_CALL_CONCURRENCY,
           }
         : {}),
       maxOutputTokens: maxTokens,
       providerOptions: providerOptions as never,
-      abortSignal: abort.signal,
+      abortSignal: AbortSignal.any([abort.signal, own.signal]),
+      timeout: {
+        totalMs: Math.max(1_000, deadline - Date.now()),
+        stepMs: STEP_MS,
+        toolMs: TOOL_MS,
+      },
       maxRetries: 1,
       // The SDK prints every error with its stack by default. This route logs
       // one line per failure itself, with the user and endpoint attached.
       onError: () => {},
     });
-    return { result, inputChars };
+    return { result, inputChars, stop: () => own.abort() };
   }
 
   // "off" for a model the operator knows cannot use tools; "on" to keep
@@ -498,7 +546,10 @@ export async function POST(req: Request) {
     toolsSetting === "off"
       ? false
       : toolsSetting === "on" || !toolsRecentlyRefused(capabilityKey);
-  let current = attempt(useTools);
+  // Reasoning stays on with tools off (an operator's "off" is about tools);
+  // only a retry after a refusal drops it, since the refusal may have been
+  // about one of those fields rather than the tools.
+  let current = attempt(useTools, true);
   let primed = await prime(current.result.fullStream);
 
   if (primed.error && useTools && isRequestRejection(primed.error)) {
@@ -512,7 +563,7 @@ export async function POST(req: Request) {
     if (toolsSetting !== "on" && isToolRefusal(primed.error))
       toolsRefusedAt.set(capabilityKey, Date.now());
     useTools = false;
-    current = attempt(false);
+    current = attempt(false, false);
     primed = await prime(current.result.fullStream);
   }
 
@@ -529,11 +580,13 @@ export async function POST(req: Request) {
 
   const encoder = new TextEncoder();
   const userId = session.userId;
-  const { inputChars } = current;
-  const { it, buffered } = primed;
+  const toolsHeader = useTools ? "on" : "off";
 
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
+      let { it, buffered } = primed;
+      let { inputChars } = current;
+      let withTools = useTools;
       const send = (event: ChatStreamEvent) => {
         try {
           controller.enqueue(encoder.encode(encodeChatEvent(event)));
@@ -542,23 +595,46 @@ export async function POST(req: Request) {
         }
       };
       let chars = 0;
+      // The start of a reply that may call tools is held back until it is
+      // clearly an answer and not a tool call the model printed as text.
+      let held = "";
+      let sniffing = withTools;
+      let printed = false;
       let usageTokens: number | null = null;
       let usage: { inputTokens?: number; outputTokens?: number } = {};
       let finishReason: string | undefined;
       let failure: unknown = null;
       const tools: string[] = [];
 
+      const release = () => {
+        sniffing = false;
+        if (!held) return;
+        chars += held.length;
+        send({ type: "text", text: held });
+        held = "";
+      };
+
       const handle = (part: Part) => {
         switch (part.type) {
           case "text-delta":
-            if (part.text) {
-              chars += part.text.length;
-              send({ type: "text", text: part.text });
+            if (!part.text) break;
+            if (sniffing) {
+              held += part.text;
+              if (printsToolCall(held, chatToolNames)) printed = true;
+              else if (held.length >= SNIFF_CHARS) release();
+              break;
             }
+            chars += part.text.length;
+            send({ type: "text", text: part.text });
             break;
           case "tool-call":
+            release();
             tools.push(part.toolName);
             send({ type: "tool", name: part.toolName });
+            if (part.invalid) runtime.recordUnrun(part, "invalid_input");
+            break;
+          case "tool-error":
+            runtime.recordUnrun(part, "error");
             break;
           case "finish": {
             finishReason = part.finishReason;
@@ -584,16 +660,60 @@ export async function POST(req: Request) {
         }
       };
 
-      try {
-        for (const part of buffered) handle(part);
-        while (!failure) {
-          const { value, done } = await it.next();
-          if (done) break;
-          handle(value);
+      const drain = async () => {
+        try {
+          for (const part of buffered) {
+            handle(part);
+            if (printed) return;
+          }
+          while (!failure && !printed) {
+            const { value, done } = await it.next();
+            if (done) return;
+            handle(value);
+          }
+        } catch (err) {
+          failure = err;
         }
-      } catch (err) {
-        failure = err;
+      };
+      await drain();
+
+      // Tools were offered, nothing has reached the reader yet, and the reply
+      // failed in a way that points at tools: the provider refused a step
+      // after a tool result, or the model printed its call instead of making
+      // it. Answer this message without tools, as the first-step retry does.
+      const retry =
+        withTools && chars === 0 && !abort.signal.aborted
+          ? printed
+            ? "printed a tool call as text"
+            : failure && isRequestRejection(failure)
+              ? "refused a request after a tool step"
+              : null
+          : null;
+      if (retry) {
+        const remembered =
+          toolsSetting !== "on" && strike(capabilityKey, userId);
+        console.error(
+          `[AI chat] ${host} (${modelId}) ${retry}; answered this message without tools${remembered ? `, and will for ${TOOLS_REFUSED_FOR_MS / 60_000} minutes (a second reader hit it)` : ""}${failure ? `: ${errorDetail(failure)}` : ""}`,
+        );
+        current.stop();
+        // A refusal may be about a reasoning field the adapter replays; a
+        // printed call says nothing about reasoning, so that keeps it.
+        current = attempt(false, printed);
+        inputChars = current.inputChars;
+        withTools = false;
+        sniffing = false;
+        printed = false;
+        held = "";
+        failure = null;
+        finishReason = undefined;
+        const next = await prime(current.result.fullStream);
+        if (next.error) failure = next.error;
+        else {
+          ({ it, buffered } = next);
+          await drain();
+        }
       }
+      release();
 
       const clientGone = abort.signal.aborted;
       let eventError: string | null = null;
@@ -661,6 +781,7 @@ export async function POST(req: Request) {
             ...usage,
             totalTokens: tokens,
             estimated: usageTokens === null,
+            ...(runtime.audit.length ? { toolAudit: runtime.audit } : {}),
           },
           finishReason: clientGone ? "cancelled" : (finishReason ?? null),
           toolCalls: tools,
@@ -688,7 +809,7 @@ export async function POST(req: Request) {
       "X-Accel-Buffering": "no",
       "X-AI-Model": modelId,
       "X-AI-Provider-Name": providerName,
-      "X-AI-Tools": useTools ? "on" : "off",
+      "X-AI-Tools": toolsHeader,
     },
   });
 }

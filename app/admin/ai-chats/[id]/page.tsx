@@ -13,7 +13,12 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AppPageShell } from "@/components/shared/app-page-shell";
-import { EmptyState, StatusPill, UserAvatar } from "@/components/admin/shared";
+import {
+  EmptyState,
+  StatusPill,
+  UserAvatar,
+  type AdminStatusTone,
+} from "@/components/admin/shared";
 import { formatTimestamp } from "@/components/admin/utils";
 import { MessageContent } from "@/components/ai-chat/message-content";
 import {
@@ -22,6 +27,7 @@ import {
 } from "@/components/admin/ai-chats/conversation-skeleton";
 import { cn } from "@/lib/ui/utils";
 import { API } from "@/lib/config/client-constants";
+import type { ToolAuditEntry, ToolOutcome } from "@/lib/ai/chat/tool-runtime";
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -39,7 +45,11 @@ type ReplyEvent = {
   messageIndex: number;
   model: string | null;
   provider: string | null;
-  usage: { totalTokens?: number; estimated?: boolean } | null;
+  usage: {
+    totalTokens?: number;
+    estimated?: boolean;
+    toolAudit?: ToolAuditEntry[];
+  } | null;
   finishReason: string | null;
   toolCalls: string[];
   error: string | null;
@@ -58,6 +68,16 @@ type ConversationDetail = {
   feedback?: ReplyFeedback[];
   events?: ReplyEvent[];
 };
+
+/** Each outcome in words as well as colour, so the chip reads without it. */
+const OUTCOME: Record<ToolOutcome, { tone: AdminStatusTone; label?: string }> =
+  {
+    ok: { tone: "ok" },
+    not_found: { tone: "neutral", label: "not found" },
+    denied_budget: { tone: "warn", label: "over budget" },
+    invalid_input: { tone: "warn", label: "bad input" },
+    error: { tone: "crit", label: "failed" },
+  };
 
 /**
  * What the transcript cannot say on its own: which model wrote a reply, what
@@ -89,8 +109,25 @@ function ReplyMeta({
         </StatusPill>
       )}
       {event?.model && <span className="font-mono">{event.model}</span>}
-      {event && event.toolCalls.length > 0 && (
-        <span>Looked up: {event.toolCalls.join(", ")}</span>
+      {event?.usage?.toolAudit?.length ? (
+        <>
+          <span>Looked up:</span>
+          {event.usage.toolAudit.map((call, i) => {
+            const outcome = OUTCOME[call.outcome] ?? OUTCOME.error;
+            return (
+              <StatusPill key={i} tone={outcome.tone}>
+                <span className="font-mono">{call.name}</span>
+                {outcome.label && `: ${outcome.label}`}
+              </StatusPill>
+            );
+          })}
+        </>
+      ) : (
+        // Replies recorded before the audit existed carry names only.
+        event &&
+        event.toolCalls.length > 0 && (
+          <span>Looked up: {event.toolCalls.join(", ")}</span>
+        )
       )}
       {typeof tokens === "number" && (
         <span className="tabular-nums">

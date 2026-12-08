@@ -164,6 +164,53 @@ describeIntegration("chat events and reply feedback", () => {
     expect(rows[0].tool_calls).toEqual(["get_check"]);
   });
 
+  it("stores the tool audit in usage and leaves tool_calls as names", async () => {
+    const { recordChatEvent } = await import("@/lib/ai/chat/conversation");
+    const user = await createUser();
+    const id = session();
+    const toolAudit = [
+      {
+        name: "get_check",
+        step: 1,
+        ms: 12,
+        outcome: "ok" as const,
+        resultChars: 2048,
+        arg: "hsts-missing",
+      },
+      {
+        name: "get_scan",
+        step: 2,
+        ms: 0,
+        outcome: "denied_budget" as const,
+        resultChars: 0,
+      },
+    ];
+
+    await recordChatEvent({
+      sessionId: id,
+      userId: user.id,
+      messageIndex: 1,
+      model: "test-model",
+      provider: "Custom LLM",
+      usage: { totalTokens: 120, estimated: false, toolAudit },
+      finishReason: "stop",
+      toolCalls: ["get_check", "get_scan"],
+      error: null,
+    });
+
+    const { rows } = await pool.query(
+      `SELECT e.tool_calls, e.usage
+         FROM ai_chat_events e
+         JOIN ai_conversations c ON c.id = e.conversation_id
+        WHERE c.session_id = $1`,
+      [id],
+    );
+    expect(rows).toHaveLength(1);
+    expect(rows[0].tool_calls).toEqual(["get_check", "get_scan"]);
+    expect(rows[0].usage.toolAudit).toEqual(toolAudit);
+    expect(rows[0].usage.totalTokens).toBe(120);
+  });
+
   it("never writes an event onto another account's conversation", async () => {
     const { conversationIdFor } = await import("@/lib/ai/chat/conversation");
     const owner = await createUser();
