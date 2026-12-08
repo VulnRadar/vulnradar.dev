@@ -180,6 +180,13 @@ vi.mock("next/headers", () => ({
   headers: vi.fn(async () => headerStore),
 }));
 
+// What the routes ask the audit log to record; the writer has its own suite.
+const mockEmitAuditEvent = vi.fn();
+vi.mock("@/lib/audit/record", () => ({
+  emitAuditEvent: (...args: unknown[]) => mockEmitAuditEvent(...args),
+  recordAuditEvent: vi.fn(async () => {}),
+}));
+
 vi.mock("@/lib/email/email", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/email/email")>();
   return { ...actual, sendEmail: vi.fn(async () => {}) };
@@ -523,6 +530,88 @@ describe("the account bucket is spent before the password is weighed", () => {
       await new Promise((resolve) => setTimeout(resolve, 50));
 
       expect(vi.mocked(sendEmail)).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("the lock's audit row", () => {
+    const alertKey = `login-fail-alert:${sha256(OWNER_EMAIL)}`;
+    const lockRows = () =>
+      mockEmitAuditEvent.mock.calls
+        .map(([input]) => input as { event: string })
+        .filter((input) => input.event === "security.login_locked");
+
+    beforeEach(() => {
+      mockEmitAuditEvent.mockClear();
+      vi.mocked(sendEmail).mockClear();
+    });
+
+    it("is written once, for the account, naming the address that filled it", async () => {
+      rateLimits.set(accountKey(OWNER_EMAIL), ACCOUNT_CAP - 1);
+      fromAddress("203.0.113.7");
+
+      await login(loginRequest(OWNER_EMAIL, "fills-the-bucket"));
+
+      await vi.waitFor(() => expect(lockRows()).toHaveLength(1));
+      expect(lockRows()[0]).toEqual({
+        event: "security.login_locked",
+        targetUserId: 1,
+        ip: "203.0.113.7",
+        // Four login windows of 15 minutes.
+        metadata: { window: "60 minutes" },
+      });
+    });
+
+    it("is one row for a burst past the cap", async () => {
+      ipBucketsOpen = true;
+      freshAddress();
+
+      await Promise.all(
+        Array.from({ length: ACCOUNT_CAP + 15 }, (_, n) =>
+          login(loginRequest(OWNER_EMAIL, `wrong-burst-${n}`)),
+        ),
+      );
+      await vi.waitFor(() => expect(lockRows()).toHaveLength(1));
+      await new Promise((resolve) => setTimeout(resolve, 100));
+
+      expect(lockRows()).toHaveLength(1);
+    }, 120_000);
+
+    it("is written again only once the hour's alert gate has opened", async () => {
+      rateLimits.set(accountKey(OWNER_EMAIL), ACCOUNT_CAP - 1);
+      freshAddress();
+      await login(loginRequest(OWNER_EMAIL, "first-lock"));
+      await vi.waitFor(() => expect(lockRows()).toHaveLength(1));
+
+      // Filled again inside the hour: the gate is still shut.
+      rateLimits.set(accountKey(OWNER_EMAIL), ACCOUNT_CAP - 1);
+      freshAddress();
+      await login(loginRequest(OWNER_EMAIL, "second-lock"));
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      expect(lockRows()).toHaveLength(1);
+
+      // The hour is up: the gate's bucket has rolled over.
+      rateLimits.delete(alertKey);
+      rateLimits.set(accountKey(OWNER_EMAIL), ACCOUNT_CAP - 1);
+      freshAddress();
+      await login(loginRequest(OWNER_EMAIL, "third-lock"));
+      await vi.waitFor(() => expect(lockRows()).toHaveLength(2));
+    });
+
+    it("is never written for an address with no account, however full its bucket", async () => {
+      ipBucketsOpen = true;
+      rateLimits.set(accountKey("nobody@example.com"), ACCOUNT_CAP - 1);
+      freshAddress();
+
+      for (let n = 0; n < 5; n += 1) {
+        await login(loginRequest("nobody@example.com", `guess-${n}`));
+      }
+      await new Promise((resolve) => setTimeout(resolve, 100));
+
+      expect(lockRows()).toHaveLength(0);
+      // The answers are the ones a real account gets, so nothing else tells.
+      expect(mockEmitAuditEvent).not.toHaveBeenCalledWith(
+        expect.objectContaining({ targetUserId: expect.anything() }),
+      );
     });
   });
 });

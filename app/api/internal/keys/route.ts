@@ -24,6 +24,7 @@ import {
 } from "@/lib/billing/plan-limits";
 import { ALL_API_KEY_SCOPES, type ApiKeyScope } from "@/lib/api/api-key-scopes";
 import { refuseWhileImpersonating } from "@/lib/auth/impersonation-guard";
+import { emitAuditEvent } from "@/lib/audit/record";
 import {
   API_KEY_LIFETIME_DAYS,
   parseApiKeyLifetime,
@@ -164,6 +165,15 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
     // between the count above and the write. Same answer the count gives.
     return ApiResponse.badRequest(overLimitMessage());
   }
+
+  emitAuditEvent({
+    event: "api_key.created",
+    adminId: session.userId,
+    targetUserId: session.userId,
+    targetRef: key.id,
+    ip: keyIp,
+    metadata: { keyPrefix: key.key_prefix, name },
+  });
 
   // Send notification email in background
   const ip = await getClientIp();

@@ -30,7 +30,6 @@ const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 
 const BOOT = "the audit-emit-boot-backup-updater work";
-const AUTH = "the audit-emit-auth-security work";
 const PLATFORM = "the audit-emit-platform work";
 const RETENTION = "the audit-actor-less-retention work";
 
@@ -477,7 +476,6 @@ export const PLATFORM_AUDIT_EVENTS = {
     dedupe: { windowMs: HOUR, by: ["targetUserId"] },
     subjectVisible: true,
     archive: false,
-    pending: AUTH,
   },
   "security.two_factor_locked": {
     subsystem: "security",
@@ -489,7 +487,6 @@ export const PLATFORM_AUDIT_EVENTS = {
     dedupe: { windowMs: HOUR, by: ["targetUserId"] },
     subjectVisible: true,
     archive: false,
-    pending: AUTH,
   },
   "security.reauth_failed": {
     subsystem: "security",
@@ -500,7 +497,6 @@ export const PLATFORM_AUDIT_EVENTS = {
     fields: { gate: str(64) },
     dedupe: { windowMs: 5 * MINUTE, by: ["adminId"] },
     archive: false,
-    pending: AUTH,
   },
   // The offending address goes in the ip_address column; metadata holds the
   // bucket's class, never its key.
@@ -513,7 +509,6 @@ export const PLATFORM_AUDIT_EVENTS = {
     fields: { bucket: str(64), blocked: num, windowSeconds: num },
     dedupe: { windowMs: 10 * MINUTE, by: ["bucket", "ip"] },
     archive: false,
-    pending: AUTH,
   },
   "security.alert_raised": {
     subsystem: "security",
@@ -525,7 +520,6 @@ export const PLATFORM_AUDIT_EVENTS = {
     targetType: "alert",
     subjectVisible: true,
     archive: false,
-    pending: AUTH,
   },
 
   "api_key.created": {
@@ -538,7 +532,6 @@ export const PLATFORM_AUDIT_EVENTS = {
     targetType: "api_key",
     subjectVisible: true,
     archive: false,
-    pending: PLATFORM,
   },
   "api_key.revoked": {
     subsystem: "api_keys",
@@ -550,7 +543,6 @@ export const PLATFORM_AUDIT_EVENTS = {
     targetType: "api_key",
     subjectVisible: true,
     archive: false,
-    pending: PLATFORM,
   },
   "api_key.rotated": {
     subsystem: "api_keys",
@@ -562,7 +554,6 @@ export const PLATFORM_AUDIT_EVENTS = {
     targetType: "api_key",
     subjectVisible: true,
     archive: false,
-    pending: PLATFORM,
   },
   "api_key.binding_reset": {
     subsystem: "api_keys",
@@ -574,7 +565,6 @@ export const PLATFORM_AUDIT_EVENTS = {
     targetType: "api_key",
     subjectVisible: true,
     archive: false,
-    pending: PLATFORM,
   },
   "api_key.bulk_revoked": {
     subsystem: "api_keys",
@@ -585,7 +575,6 @@ export const PLATFORM_AUDIT_EVENTS = {
     fields: { count: num, reason: str(100) },
     subjectVisible: true,
     archive: false,
-    pending: PLATFORM,
   },
   "config.incident_switch_changed": {
     subsystem: "system",
@@ -669,7 +658,6 @@ export const PLATFORM_AUDIT_EVENTS = {
     sentence: "Deleted their own account",
     fields: { wasStaff: bool },
     archive: false,
-    pending: PLATFORM,
   },
   // Written by the writer itself (lib/audit/queue.ts) when it had to drop rows.
   "audit.dropped": {

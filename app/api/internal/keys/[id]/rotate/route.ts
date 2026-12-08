@@ -8,6 +8,8 @@ import {
 } from "@/lib/api/api-keys";
 import { ERROR_MESSAGES } from "@/lib/config/constants";
 import { getUserPlanLimits } from "@/lib/billing/plan-limits";
+import { getClientIp } from "@/lib/api/request-utils";
+import { emitAuditEvent } from "@/lib/audit/record";
 
 export async function POST(
   _request: NextRequest,
@@ -67,6 +69,15 @@ export async function POST(
       { status: 500 },
     );
   }
+
+  emitAuditEvent({
+    event: "api_key.rotated",
+    adminId: session.userId,
+    targetUserId: session.userId,
+    targetRef: keyId,
+    ip: await getClientIp(),
+    metadata: { keyPrefix: newKey.key_prefix, name: newKey.name },
+  });
 
   // Notification email (apiKeyRotationEmail, not apiKeyCreatedEmail -- a
   // rotation is not a first-time key creation) is now sent from inside

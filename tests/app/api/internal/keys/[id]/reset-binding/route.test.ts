@@ -29,6 +29,11 @@ vi.mock("@/lib/notifications/notifications", () => ({
     mockSendNotificationEmail(...args),
 }));
 
+const mockEmitAuditEvent = vi.fn();
+vi.mock("@/lib/audit/record", () => ({
+  emitAuditEvent: (...args: unknown[]) => mockEmitAuditEvent(...args),
+}));
+
 const { POST } =
   await import("@/app/api/internal/keys/[id]/reset-binding/route");
 
@@ -43,10 +48,11 @@ function postRequest() {
 }
 
 const RESET_SQL =
-  "UPDATE api_keys SET bound_ip = NULL WHERE id = $1 AND user_id = $2 AND revoked_at IS NULL RETURNING id";
+  "UPDATE api_keys SET bound_ip = NULL WHERE id = $1 AND user_id = $2 AND revoked_at IS NULL RETURNING id, key_prefix, name";
 
 beforeEach(() => {
   mockQuery.mockReset();
+  mockEmitAuditEvent.mockReset();
   mockGetSession.mockReset();
   mockGetSession.mockResolvedValue({ userId: 7, email: "owner@example.com" });
   mockSendNotificationEmail.mockReset();
@@ -80,9 +86,9 @@ describe("POST /api/v3/keys/[id]/reset-binding", () => {
   });
 
   it("clears the binding and mails the owner a notice naming the key", async () => {
-    mockQuery
-      .mockResolvedValueOnce({ rows: [{ id: 42 }] })
-      .mockResolvedValueOnce({ rows: [{ name: "CI runner" }] });
+    mockQuery.mockResolvedValueOnce({
+      rows: [{ id: 42, key_prefix: "vr_live_ab12", name: "CI runner" }],
+    });
 
     const res = await POST(postRequest(), params("42"));
 
@@ -96,7 +102,31 @@ describe("POST /api/v3/keys/[id]/reset-binding", () => {
     expect(call.userEmail).toBe("owner@example.com");
     expect(call.type).toBe("api_keys");
     expect(JSON.stringify(call.emailContent)).toContain("CI runner");
-    // The name lookup is scoped to the caller too.
-    expect(mockQuery.mock.calls[1][1]).toEqual([42, 7]);
+    // The name comes back from the scoped UPDATE itself: no second read.
+    expect(mockQuery).toHaveBeenCalledTimes(1);
+  });
+
+  it("records the reset as the owner's own action on that key", async () => {
+    mockQuery.mockResolvedValueOnce({
+      rows: [{ id: 42, key_prefix: "vr_live_ab12", name: "CI runner" }],
+    });
+
+    await POST(postRequest(), params("42"));
+
+    expect(mockEmitAuditEvent).toHaveBeenCalledTimes(1);
+    expect(mockEmitAuditEvent).toHaveBeenCalledWith({
+      event: "api_key.binding_reset",
+      adminId: 7,
+      targetUserId: 7,
+      targetRef: 42,
+      ip: "127.0.0.1",
+      metadata: { keyPrefix: "vr_live_ab12", name: "CI runner" },
+    });
+  });
+
+  it("records nothing when the key is not the caller's", async () => {
+    mockQuery.mockResolvedValueOnce({ rows: [] });
+    await POST(postRequest(), params("42"));
+    expect(mockEmitAuditEvent).not.toHaveBeenCalled();
   });
 });

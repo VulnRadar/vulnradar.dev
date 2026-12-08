@@ -23,6 +23,7 @@ import {
   sessionCookieName,
 } from "@/lib/auth/cookie-names";
 import { logError } from "@/lib/logging/log";
+import { emitAuditEvent } from "@/lib/audit/record";
 
 const CLEANUP_INTERVAL = AUTH_CLEANUP_INTERVAL;
 
@@ -325,10 +326,11 @@ async function notifySessionIpMismatch(params: {
   const { userId, userEmail, previousIp, currentIp, userAgent } = params;
 
   await pool
-    .query(
+    .query<{ id: number }>(
       `INSERT INTO security_alerts
          (user_id, alert_type, severity, description, details, ip_address, user_agent)
-       VALUES ($1, 'session_ip_mismatch', 'medium', $2, $3, $4, $5)`,
+       VALUES ($1, 'session_ip_mismatch', 'medium', $2, $3, $4, $5)
+       RETURNING id`,
       [
         userId,
         "Session used from a different network than it was created on. The session was ended and the user will need to log in again.",
@@ -336,6 +338,18 @@ async function notifySessionIpMismatch(params: {
         currentIp,
         userAgent,
       ],
+    )
+    .then((inserted) =>
+      emitAuditEvent({
+        event: "security.alert_raised",
+        targetUserId: userId,
+        targetRef: inserted.rows[0]?.id,
+        ip: currentIp,
+        metadata: {
+          alertId: inserted.rows[0]?.id,
+          alertType: "session_ip_mismatch",
+        },
+      }),
     )
     .catch((err) =>
       logError("auth", "session_ip_mismatch alert insert failed", err, {

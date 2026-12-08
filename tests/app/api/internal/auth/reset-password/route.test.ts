@@ -34,6 +34,7 @@ let tokenUsedCalls: unknown[][] = [];
 let sessionDeleteCalls: unknown[][] = [];
 let deviceTrustDeleteCalls: unknown[][] = [];
 let discordRow: { access_token: string; refresh_token: string } | null = null;
+let liveKeyCount = 0;
 
 const mockQuery = vi.fn(async (sql: string, params: unknown[] = []) => {
   const s = sql.trim();
@@ -67,6 +68,9 @@ const mockQuery = vi.fn(async (sql: string, params: unknown[] = []) => {
   }
   if (s.startsWith("DELETE FROM discord_connections WHERE user_id = $1")) {
     return { rows: discordRow ? [discordRow] : [] };
+  }
+  if (s.startsWith("UPDATE api_keys SET revoked_at = NOW() WHERE user_id")) {
+    return { rows: [], rowCount: liveKeyCount };
   }
   if (s.includes("FROM notification_preferences WHERE user_id"))
     return { rows: [] };
@@ -108,6 +112,11 @@ vi.mock("@/lib/email/email", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/email/email")>();
   return { ...actual, sendEmail: (params: unknown) => mockSendEmail(params) };
 });
+
+const mockEmitAuditEvent = vi.fn();
+vi.mock("@/lib/audit/record", () => ({
+  emitAuditEvent: (...args: unknown[]) => mockEmitAuditEvent(...args),
+}));
 
 const { verifyPassword } = await import("@/lib/auth/password-hash");
 const { POST } = await import("@/app/api/internal/auth/reset-password/route");
@@ -154,6 +163,8 @@ beforeEach(async () => {
   sessionDeleteCalls = [];
   deviceTrustDeleteCalls = [];
   discordRow = null;
+  liveKeyCount = 0;
+  mockEmitAuditEvent.mockClear();
 });
 
 describe("POST /api/v3/auth/reset-password", () => {
@@ -421,6 +432,39 @@ describe("POST /api/v3/auth/reset-password", () => {
 
     expect(sessionDeleteCalls).toEqual([[77]]);
     expect(deviceTrustDeleteCalls).toEqual([[77]]);
+  }, 15_000);
+
+  it("records the API keys the reset revoked, once it has committed", async () => {
+    tokenRow = validToken({ user_id: 77 });
+    liveKeyCount = 2;
+
+    await POST(
+      resetRequest({ token: "valid-reset-token", password: STRONG_PASSWORD }),
+    );
+
+    expect(mockEmitAuditEvent).toHaveBeenCalledTimes(1);
+    expect(mockEmitAuditEvent).toHaveBeenCalledWith({
+      event: "api_key.bulk_revoked",
+      targetUserId: 77,
+      metadata: { count: 2, reason: "password reset" },
+    });
+    const commitAt =
+      mockQuery.mock.invocationCallOrder[
+        mockQuery.mock.calls.findIndex(([sql]) => sql.trim() === "COMMIT")
+      ];
+    expect(mockEmitAuditEvent.mock.invocationCallOrder[0]).toBeGreaterThan(
+      commitAt,
+    );
+  }, 15_000);
+
+  it("records nothing for an account that had no live keys", async () => {
+    tokenRow = validToken({ user_id: 77 });
+
+    await POST(
+      resetRequest({ token: "valid-reset-token", password: STRONG_PASSWORD }),
+    );
+
+    expect(mockEmitAuditEvent).not.toHaveBeenCalled();
   }, 15_000);
 
   it("mentions 2FA in the success message when the account has 2FA enabled", async () => {

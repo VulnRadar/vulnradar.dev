@@ -115,6 +115,9 @@ const mockQuery = vi.fn(async (sql: string, params: unknown[] = []) => {
     sessionDeleteCalls.push(params);
     return { rows: [] };
   }
+  if (s.startsWith("UPDATE api_keys SET revoked_at = NOW() WHERE user_id")) {
+    return { rows: [], rowCount: liveKeyCount };
+  }
   if (s.startsWith("INSERT INTO sessions")) {
     sessionInsertCalls.push(params);
     return { rows: [] };
@@ -200,6 +203,12 @@ vi.mock("@/lib/email/email", async (importOriginal) => {
   };
 });
 
+let liveKeyCount = 0;
+const mockEmitAuditEvent = vi.fn();
+vi.mock("@/lib/audit/record", () => ({
+  emitAuditEvent: (...args: unknown[]) => mockEmitAuditEvent(...args),
+}));
+
 const { hashPassword } = await import("@/lib/auth/password-hash");
 const { invalidateSettingsCache } = await import("@/lib/config/runtime-config");
 const { AUTH_SESSION_COOKIE_NAME } = await import("@/lib/config/constants");
@@ -265,6 +274,8 @@ beforeEach(async () => {
   sessionDeleteCalls = [];
   sessionInsertCalls = [];
   issueVerificationError = null;
+  liveKeyCount = 0;
+  mockEmitAuditEvent.mockClear();
   invalidateSettingsCache();
 });
 
@@ -430,6 +441,12 @@ describe("PATCH /api/v3/auth/update", () => {
     expect(res.status).toBe(403);
     expect(rateLimitCounts.get("profile-reauth:7:unknown")).toBe(1);
     expect(pendingEmailCalls).toHaveLength(0);
+    expect(mockEmitAuditEvent).toHaveBeenCalledWith({
+      event: "security.reauth_failed",
+      actor: "user",
+      adminId: 7,
+      metadata: { gate: "a profile change" },
+    });
   });
 
   // The re-auth gate fails closed. A session whose users row is gone used to
@@ -1001,6 +1018,27 @@ describe("PATCH /api/v3/auth/update", () => {
       // A fresh session cookie is set on the response.
       const setCookie = res.headers.get("set-cookie") || "";
       expect(setCookie).toContain(AUTH_SESSION_COOKIE_NAME);
+      // No live keys, so nothing was revoked and nothing is recorded.
+      expect(mockEmitAuditEvent).not.toHaveBeenCalled();
+    }, 15_000);
+
+    it("records the API keys a password change revoked", async () => {
+      logIn(7);
+      liveKeyCount = 3;
+
+      await PATCH(
+        updateRequest({
+          newPassword: "Another-Strong-Password-9!",
+          currentPassword: CURRENT_PASSWORD,
+        }),
+      );
+
+      expect(mockEmitAuditEvent).toHaveBeenCalledTimes(1);
+      expect(mockEmitAuditEvent).toHaveBeenCalledWith({
+        event: "api_key.bulk_revoked",
+        targetUserId: 7,
+        metadata: { count: 3, reason: "password change" },
+      });
     }, 15_000);
 
     it("invalidates any outstanding password-reset link", async () => {

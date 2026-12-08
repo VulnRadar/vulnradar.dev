@@ -22,6 +22,7 @@ let deleteByIdAndUserRowCount = 0;
 // What `SELECT EXISTS (SELECT 1 FROM users)` answers: false on a fresh
 // install, where the first account decides who becomes super_admin.
 let usersTableHasRows = true;
+let alertInsertFails = false;
 
 const mockQuery = vi.fn(async (sql: string, params: unknown[] = []) => {
   queries.push({ sql, params });
@@ -54,7 +55,8 @@ const mockQuery = vi.fn(async (sql: string, params: unknown[] = []) => {
     return { rows: [] };
   }
   if (s.startsWith("INSERT INTO security_alerts")) {
-    return { rows: [] };
+    if (alertInsertFails) throw new Error("db down");
+    return { rows: [{ id: 77 }] };
   }
   return { rows: [] };
 });
@@ -116,6 +118,11 @@ vi.mock("@/lib/api/request-utils", async (importOriginal) => {
 const mockSendNotificationEmail = vi.fn(async (_params: unknown) => {});
 vi.mock("@/lib/notifications/notifications", () => ({
   sendNotificationEmail: (params: unknown) => mockSendNotificationEmail(params),
+}));
+
+const mockEmitAuditEvent = vi.fn();
+vi.mock("@/lib/audit/record", () => ({
+  emitAuditEvent: (...args: unknown[]) => mockEmitAuditEvent(...args),
 }));
 
 const {
@@ -251,6 +258,34 @@ describe("checkSessionIpBinding", () => {
     expect(emailArgs.userId).toBe(1);
     expect(emailArgs.userEmail).toBe("user@example.com");
     expect(emailArgs.type).toBe("login_alerts");
+
+    // And the alert itself reaches the audit log, pointing at its row.
+    expect(mockEmitAuditEvent).toHaveBeenCalledWith({
+      event: "security.alert_raised",
+      targetUserId: 1,
+      targetRef: 77,
+      ip: "198.51.100.9",
+      metadata: { alertId: 77, alertType: "session_ip_mismatch" },
+    });
+  });
+
+  it("records no audit row when the alert itself could not be written", async () => {
+    enableSettingsRow(true);
+    currentIp = "198.51.100.9";
+    mockEmitAuditEvent.mockClear();
+    alertInsertFails = true;
+    try {
+      await checkSessionIpBinding("session-1", {
+        ...baseSession,
+        ip_address: "203.0.113.5",
+      });
+    } finally {
+      alertInsertFails = false;
+    }
+
+    expect(mockEmitAuditEvent).not.toHaveBeenCalled();
+    // The owner is still told.
+    expect(mockSendNotificationEmail).toHaveBeenCalled();
   });
 
   it("respects an admin-configured tighter subnet (e.g. /32)", async () => {

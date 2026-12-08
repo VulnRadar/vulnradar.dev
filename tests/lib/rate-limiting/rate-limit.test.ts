@@ -14,17 +14,115 @@ vi.mock("@/lib/database/db", () => ({
 }));
 
 // checkRateLimit resolves the caller's IP through request-utils.
+const mockGetClientIp = vi.fn(async () => "127.0.0.1");
 vi.mock("@/lib/api/request-utils", () => ({
-  getClientIp: vi.fn(async () => "127.0.0.1"),
+  getClientIp: () => mockGetClientIp(),
 }));
 
-const { checkRateLimit, getRateLimit, RATE_LIMITS } =
-  await import("@/lib/rate-limiting/rate-limit");
+const mockEmitAuditEvent = vi.fn();
+vi.mock("@/lib/audit/record", () => ({
+  emitAuditEvent: (...args: unknown[]) => mockEmitAuditEvent(...args),
+}));
+
+const {
+  checkRateLimit,
+  getRateLimit,
+  RATE_LIMITS,
+  _resetRateLimitBurstsForTests,
+} = await import("@/lib/rate-limiting/rate-limit");
 const { invalidateSettingsCache } = await import("@/lib/config/runtime-config");
 
 beforeEach(() => {
   mockQuery.mockReset();
   invalidateSettingsCache();
+  mockEmitAuditEvent.mockReset();
+  mockGetClientIp.mockReset();
+  mockGetClientIp.mockResolvedValue("127.0.0.1");
+  _resetRateLimitBurstsForTests();
+});
+
+describe("a burst of refusals", () => {
+  // Every attempt is refused: the guarded upsert returns no row.
+  const block = (key: string, n: number) =>
+    Array.from({ length: n }, () =>
+      checkRateLimit({ key, maxAttempts: 5, windowSeconds: 60 }),
+    );
+  const bursts = () =>
+    mockEmitAuditEvent.mock.calls
+      .map(([input]) => input as Record<string, unknown>)
+      .filter((input) => input.event === "security.rate_limit_burst");
+
+  beforeEach(() => {
+    mockQuery.mockResolvedValue({ rows: [] });
+  });
+
+  it("writes one row for 100 blocks from one address in a minute", async () => {
+    await Promise.all(block("login:198.51.100.9", 100));
+
+    expect(bursts()).toEqual([
+      {
+        event: "security.rate_limit_burst",
+        ip: "127.0.0.1",
+        metadata: { bucket: "login", blocked: 25, windowSeconds: 60 },
+      },
+    ]);
+  });
+
+  it("writes one row per address", async () => {
+    mockGetClientIp.mockResolvedValue("203.0.113.1");
+    await Promise.all(block("scan:7", 30));
+    mockGetClientIp.mockResolvedValue("203.0.113.2");
+    await Promise.all(block("scan:8", 30));
+
+    expect(bursts().map((row) => row.ip)).toEqual([
+      "203.0.113.1",
+      "203.0.113.2",
+    ]);
+  });
+
+  it("writes nothing for three blocks", async () => {
+    await Promise.all(block("login:198.51.100.9", 3));
+    expect(mockEmitAuditEvent).not.toHaveBeenCalled();
+  });
+
+  it("writes nothing for an attempt that was let through", async () => {
+    mockQuery.mockResolvedValue({ rows: [{ count: "1" }] });
+    await Promise.all(block("login:198.51.100.9", 30));
+    expect(mockEmitAuditEvent).not.toHaveBeenCalled();
+  });
+
+  it("names the limit's class and never the key, which holds ids and hashes", async () => {
+    await Promise.all(
+      block("login-fail:5e884898da28047151d0e56f8dc6292773", 25),
+    );
+
+    const [row] = bursts();
+    expect((row.metadata as { bucket: string }).bucket).toBe("login-fail");
+    expect(JSON.stringify(row)).not.toContain("5e884898");
+  });
+
+  it("counts a fresh run once the minute is over", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(new Date("2026-12-08T10:00:00.000Z"));
+      await Promise.all(block("api:1", 24));
+      vi.setSystemTime(new Date("2026-12-08T10:01:30.000Z"));
+      await Promise.all(block("api:1", 24));
+      expect(bursts()).toHaveLength(0);
+      await Promise.all(block("api:1", 1));
+      expect(bursts()).toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("still counts by class when there is no request to read an address from", async () => {
+    mockGetClientIp.mockRejectedValue(new Error("outside a request scope"));
+    await Promise.all(block("worker:1", 25));
+
+    expect(bursts()).toHaveLength(1);
+    expect(bursts()[0].ip).toBeNull();
+  });
 });
 
 describe("the reputation and authMe named limits", () => {

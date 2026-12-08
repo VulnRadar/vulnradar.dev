@@ -103,6 +103,14 @@ vi.mock("@/lib/auth/authorization", async (importOriginal) => {
   };
 });
 
+// A wrong re-auth password queues a security.reauth_failed row, and the
+// writer's flush a second later would take a queued pool answer meant for a
+// later test.
+vi.mock("@/lib/audit/record", () => ({
+  emitAuditEvent: vi.fn(),
+  recordAuditEvent: vi.fn(async () => {}),
+}));
+
 const mockCheckRateLimit = vi.fn();
 vi.mock("@/lib/rate-limiting/rate-limit", async (importOriginal) => {
   const actual =

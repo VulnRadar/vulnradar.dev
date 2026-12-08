@@ -37,6 +37,7 @@ import { getSetting } from "@/lib/config/runtime-config";
 import { upsertTrustedDevice } from "@/lib/auth/device-trust";
 import { loginsPausedResponseFor } from "@/lib/admin/service-state";
 import { cookiesRequireHttps } from "@/lib/auth/cookie-secure";
+import { emitAuditEvent } from "@/lib/audit/record";
 
 const SIX_DIGITS = /^\d{6}$/;
 
@@ -46,6 +47,9 @@ const SIX_DIGITS = /^\d{6}$/;
  * brute-force the 6-digit code by rotating source IPs. Admin-configurable,
  * default 5 per 5 minutes (RATE_LIMIT_2FA_VERIFY_*). The step-up shares the
  * user bucket with sign-in, so mixing the two buys no extra guesses.
+ *
+ * A refusal is audited every time; the registry's one-hour window per account
+ * is what keeps a sustained guessing run to one row.
  */
 async function twoFactorAttemptLimit(
   userId: number,
@@ -55,6 +59,12 @@ async function twoFactorAttemptLimit(
   for (const key of [`${scope}:${userId}:${ip}`, `2fa-verify-user:${userId}`]) {
     const rl = await checkRateLimit({ key, ...RATE_LIMITS.twoFactorVerify });
     if (!rl.allowed) {
+      emitAuditEvent({
+        event: "security.two_factor_locked",
+        targetUserId: userId,
+        ip,
+        metadata: { method: scope === "2fa-step-up" ? "step-up" : "sign-in" },
+      });
       return ApiResponse.tooManyRequests(
         TOO_MANY_ATTEMPTS("2FA attempts", rl.retryAfterSeconds),
         rl.retryAfterSeconds,

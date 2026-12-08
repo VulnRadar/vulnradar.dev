@@ -42,6 +42,7 @@ import { cookiesRequireHttps } from "@/lib/auth/cookie-secure";
 import { upgradePasswordHash } from "@/lib/auth/auth";
 import { TOO_MANY_ATTEMPTS } from "@/lib/api/retry-in";
 import { logError } from "@/lib/logging/log";
+import { emitAuditEvent } from "@/lib/audit/record";
 import { maskEmail, storeEmailCode } from "@/lib/auth/email-codes";
 import {
   lockedDeviceKey,
@@ -88,12 +89,16 @@ async function getDummyHash(): Promise<string> {
  * `attempts` is the account bucket's size, the number of tries a full bucket
  * means. It used to be the per-IP cap, which has been a fraction of it since
  * the two buckets were sized apart, so the mail undercounted what happened.
+ *
+ * The same gate decides the audit row, so a lock is recorded once an hour per
+ * account. Only an account that exists reaches this, so an unknown address
+ * leaves no row that would tell the two apart.
  */
 function alertOwnerOfLock(
   email: string,
   user: NonNullable<Awaited<ReturnType<typeof getUserByEmail>>>,
   ip: string,
-  attempts: number,
+  lock: { maxAttempts: number; windowSeconds: number },
   userAgent: string,
 ): void {
   setImmediate(async () => {
@@ -104,11 +109,17 @@ function alertOwnerOfLock(
         windowSeconds: 3600,
       });
       if (!alertGate.allowed) return;
+      emitAuditEvent({
+        event: "security.login_locked",
+        targetUserId: user.id,
+        ip,
+        metadata: { window: `${Math.round(lock.windowSeconds / 60)} minutes` },
+      });
       await sendNotificationEmail({
         userId: user.id,
         userEmail: user.email,
         type: "security",
-        emailContent: failedLoginAttemptsEmail(attempts, ip, {
+        emailContent: failedLoginAttemptsEmail(lock.maxAttempts, ip, {
           ipAddress: ip,
           userAgent,
         }),
@@ -229,13 +240,7 @@ export const POST = withErrorHandling(async (request: Request) => {
     // A wrong password that used the bucket's last try is the one that
     // filled it, so it is the one that tells the owner (alertOwnerOfLock).
     if (user && accountTry.allowed && accountTry.remaining === 0) {
-      alertOwnerOfLock(
-        email,
-        user,
-        ip,
-        accountTry.maxAttempts,
-        await getUserAgent(),
-      );
+      alertOwnerOfLock(email, user, ip, accountTry, await getUserAgent());
     }
     return ApiResponse.unauthorized(ERROR_MESSAGES.INVALID_CREDENTIALS);
   }

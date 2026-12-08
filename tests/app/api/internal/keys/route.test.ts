@@ -100,6 +100,11 @@ vi.mock("@/lib/rate-limiting/rate-limit", () => ({
   RATE_LIMITS: { login: { limit: "login" } },
 }));
 
+const mockEmitAuditEvent = vi.fn();
+vi.mock("@/lib/audit/record", () => ({
+  emitAuditEvent: (...args: unknown[]) => mockEmitAuditEvent(...args),
+}));
+
 const { GET, POST } = await import("@/app/api/internal/keys/route");
 
 function postRequest(body: unknown) {
@@ -138,6 +143,7 @@ beforeEach(() => {
     retryAfterSeconds: 0,
   });
   mockQuery.mockReset();
+  mockEmitAuditEvent.mockReset();
   mockGetSession.mockReset();
   mockGetSession.mockResolvedValue({ userId: 7, email: "owner@example.com" });
   mockSendNotificationEmail.mockReset();
@@ -284,6 +290,20 @@ describe("POST /api/v3/keys", () => {
     const emailCall = mockSendNotificationEmail.mock.calls[0][0];
     expect(emailCall.userId).toBe(7);
     expect(emailCall.type).toBe("api_keys");
+
+    // The prefix and name only: the secret never reaches the audit log.
+    expect(mockEmitAuditEvent).toHaveBeenCalledTimes(1);
+    expect(mockEmitAuditEvent).toHaveBeenCalledWith({
+      event: "api_key.created",
+      adminId: 7,
+      targetUserId: 7,
+      targetRef: 5,
+      ip: "127.0.0.1",
+      metadata: { keyPrefix: "vr_live_bbbbbbbb", name: "CI" },
+    });
+    expect(JSON.stringify(mockEmitAuditEvent.mock.calls)).not.toContain(
+      json.key.raw_key,
+    );
   });
 
   it("carries the active-key cap into the INSERT, so a lost race cannot exceed it", async () => {
@@ -353,6 +373,7 @@ describe("POST /api/v3/keys", () => {
     // Not a 500 from spreading an undefined row.
     expect(res.status).toBe(400);
     expect(json.error).toContain("Rotate an existing key instead");
+    expect(mockEmitAuditEvent).not.toHaveBeenCalled();
   });
 
   it("binds a null cap when the plan is unlimited, so the guard always holds", async () => {

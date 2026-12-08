@@ -30,7 +30,7 @@ const mockQuery = vi.fn(async (sql: string, params: unknown[] = []) => {
     return { rows: [] };
   }
   if (s.startsWith("INSERT INTO security_alerts")) {
-    return { rows: [] };
+    return { rows: [{ id: 91 }] };
   }
   if (s.includes("ak.key_hash = $1")) {
     return {
@@ -80,6 +80,11 @@ vi.mock("@/lib/api/request-utils", async (importOriginal) => {
 const mockSendNotificationEmail = vi.fn(async (_params: unknown) => {});
 vi.mock("@/lib/notifications/notifications", () => ({
   sendNotificationEmail: (params: unknown) => mockSendNotificationEmail(params),
+}));
+
+const mockEmitAuditEvent = vi.fn();
+vi.mock("@/lib/audit/record", () => ({
+  emitAuditEvent: (...args: unknown[]) => mockEmitAuditEvent(...args),
 }));
 
 const {
@@ -206,6 +211,14 @@ describe("passesApiKeyIpBinding", () => {
     expect(emailArgs.userId).toBe(3);
     expect(emailArgs.userEmail).toBe("owner@example.com");
     expect(emailArgs.type).toBe("api_keys");
+
+    expect(mockEmitAuditEvent).toHaveBeenCalledWith({
+      event: "security.alert_raised",
+      targetUserId: 3,
+      targetRef: 91,
+      ip: "203.0.113.6",
+      metadata: { alertId: 91, alertType: "api_key_ip_mismatch" },
+    });
   });
 
   it("does not revoke the key on mismatch -- only that request is declined", async () => {

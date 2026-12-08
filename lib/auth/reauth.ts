@@ -13,11 +13,24 @@ import {
   STEP_UP_MAX_AGE_SECONDS,
   STEP_UP_WINDOW,
 } from "@/lib/auth/step-up-window";
+import { emitAuditEvent } from "@/lib/audit/record";
 
 export { STEP_UP_MAX_AGE_SECONDS };
 
 export type ReauthResult =
   { ok: true } | { ok: false; status: 400 | 403; error: string; stepUp?: true };
+
+/**
+ * Which action asked for the password, named on the audit row a wrong one
+ * writes. `actor` is "staff" for an admin panel gate, where the password
+ * guards somebody else's data, and "user" for the account's own settings.
+ */
+export interface ReauthGate {
+  gate: string;
+  actor: "staff" | "user";
+}
+
+const UNNAMED_GATE: ReauthGate = { gate: "an account change", actor: "user" };
 
 /**
  * The step-up cookie a password-less account earns by entering a code mailed
@@ -137,11 +150,16 @@ async function sessionIsFresh(
  *
  * Fails closed on a missing users row (a stale session pointing at a deleted
  * account) with the same message a wrong password gets.
+ *
+ * A wrong password writes a security.reauth_failed row naming `gate`: it is
+ * what a stolen session guessing at the password looks like. A missing
+ * password or step-up writes nothing, since that is the form asking for one.
  */
 export async function verifyReauthPassword(
   userId: number,
   suppliedPassword: unknown,
   messages: { missing: string; wrong: string },
+  gate: ReauthGate = UNNAMED_GATE,
 ): Promise<ReauthResult> {
   const row = await pool.query<{ password_hash: string | null }>(
     "SELECT password_hash FROM users WHERE id = $1",
@@ -155,6 +173,7 @@ export async function verifyReauthPassword(
     row.rows[0].password_hash,
     suppliedPassword,
     messages,
+    gate,
   );
 }
 
@@ -169,6 +188,7 @@ export async function verifyReauthAgainstHash(
   storedHash: string | null,
   suppliedPassword: unknown,
   messages: { missing: string; wrong: string },
+  gate: ReauthGate = UNNAMED_GATE,
 ): Promise<ReauthResult> {
   if (!storedHash) return verifyStepUp(userId);
 
@@ -176,6 +196,12 @@ export async function verifyReauthAgainstHash(
     return { ok: false, status: 400, error: messages.missing };
   }
   if (!(await verifyPassword(suppliedPassword, storedHash))) {
+    emitAuditEvent({
+      event: "security.reauth_failed",
+      actor: gate.actor,
+      adminId: userId,
+      metadata: { gate: gate.gate },
+    });
     return { ok: false, status: 403, error: messages.wrong };
   }
   return { ok: true };

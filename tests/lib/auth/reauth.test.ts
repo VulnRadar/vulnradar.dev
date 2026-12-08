@@ -52,6 +52,11 @@ vi.mock("@/lib/email/email", () => ({
   isEmailConfigured: () => emailConfigured,
 }));
 
+const mockEmitAuditEvent = vi.fn();
+vi.mock("@/lib/audit/record", () => ({
+  emitAuditEvent: (...args: unknown[]) => mockEmitAuditEvent(...args),
+}));
+
 const { AUTH_SESSION_COOKIE_NAME } = await import("@/lib/config/constants");
 const { hashPassword } = await import("@/lib/auth/password-hash");
 const reauth = await import("@/lib/auth/reauth");
@@ -176,6 +181,42 @@ describe("an account with a password", () => {
     });
     expect(await verifyReauthPassword(1, "correct horse", MESSAGES)).toEqual({
       ok: true,
+    });
+  });
+
+  describe("the audit row", () => {
+    beforeEach(() => mockEmitAuditEvent.mockClear());
+
+    it("is written for a wrong password, naming the gate and who it is", async () => {
+      await verifyReauthPassword(1, "nope", MESSAGES, {
+        gate: "a staff invite",
+        actor: "staff",
+      });
+      expect(mockEmitAuditEvent).toHaveBeenCalledTimes(1);
+      expect(mockEmitAuditEvent).toHaveBeenCalledWith({
+        event: "security.reauth_failed",
+        actor: "staff",
+        adminId: 1,
+        metadata: { gate: "a staff invite" },
+      });
+    });
+
+    it("files an unnamed gate as the account's own", async () => {
+      await verifyReauthPassword(1, "nope", MESSAGES);
+      expect(mockEmitAuditEvent).toHaveBeenCalledWith(
+        expect.objectContaining({
+          actor: "user",
+          metadata: { gate: "an account change" },
+        }),
+      );
+    });
+
+    it("is not written for the right password, a missing one, or a missing step-up", async () => {
+      await verifyReauthPassword(1, "correct horse", MESSAGES);
+      await verifyReauthPassword(1, undefined, MESSAGES);
+      passwordHash = null;
+      await verifyReauthPassword(1, undefined, MESSAGES);
+      expect(mockEmitAuditEvent).not.toHaveBeenCalled();
     });
   });
 });

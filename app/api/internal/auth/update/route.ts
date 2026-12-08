@@ -6,6 +6,7 @@ import {
   createSession,
 } from "@/lib/auth";
 import { reauthRefusal, verifyReauthPassword } from "@/lib/auth/reauth";
+import { emitAuditEvent } from "@/lib/audit/record";
 import {
   analyzePassword,
   checkPasswordRequirements,
@@ -69,10 +70,15 @@ async function confirmCurrentPassword(
     );
   }
 
-  const reauth = await verifyReauthPassword(userId, currentPassword, {
-    missing: "Current password is required to change profile details.",
-    wrong: "Current password is incorrect.",
-  });
+  const reauth = await verifyReauthPassword(
+    userId,
+    currentPassword,
+    {
+      missing: "Current password is required to change profile details.",
+      wrong: "Current password is incorrect.",
+    },
+    { gate: "a profile change", actor: "user" },
+  );
   if (!reauth.ok) return reauthRefusal(reauth);
   return null;
 }
@@ -460,10 +466,17 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
       // the CSRF check and carry no Origin, so nothing browser-side would ever
       // show it. This is the statement the admin panel's force_logout_all
       // already runs; the account's own recovery path just never called it.
-      await pool.query(
+      const revokedKeys = await pool.query(
         "UPDATE api_keys SET revoked_at = NOW() WHERE user_id = $1 AND revoked_at IS NULL",
         [session.userId],
       );
+      if (revokedKeys?.rowCount) {
+        emitAuditEvent({
+          event: "api_key.bulk_revoked",
+          targetUserId: session.userId,
+          metadata: { count: revokedKeys.rowCount, reason: "password change" },
+        });
+      }
       // A password-reset token outlives the password it was issued against.
       // Those rows reference no hash, and nothing here cleared them, so an
       // unclicked emailed link stayed live after a voluntary change. The

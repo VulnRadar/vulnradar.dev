@@ -169,6 +169,11 @@ vi.mock("next/headers", () => ({
   headers: vi.fn(async () => headerStore),
 }));
 
+const mockEmitAuditEvent = vi.fn();
+vi.mock("@/lib/audit/record", () => ({
+  emitAuditEvent: (...args: unknown[]) => mockEmitAuditEvent(...args),
+}));
+
 const mockSendEmail = vi.fn(async (_params: unknown) => {});
 vi.mock("@/lib/email/email", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/email/email")>();
@@ -666,6 +671,7 @@ describe("POST /api/v3/auth/2fa/verify", () => {
       two_factor_method: "app",
     };
     rateLimitCounts.set("2fa-verify:1:unknown", 5); // maxAttempts is 5 -> next call denied
+    mockEmitAuditEvent.mockClear();
 
     const res = await POST(
       verifyRequest(
@@ -677,6 +683,13 @@ describe("POST /api/v3/auth/2fa/verify", () => {
     expect(res.status).toBe(429);
     expect(Number(res.headers.get("Retry-After"))).toBeGreaterThan(0);
     expect(sessionInsertCalls).toHaveLength(0);
+    // The registry's hour per account is what keeps a long run to one row.
+    expect(mockEmitAuditEvent).toHaveBeenCalledWith({
+      event: "security.two_factor_locked",
+      targetUserId: 1,
+      ip: "unknown",
+      metadata: { method: "sign-in" },
+    });
   });
 
   it("sets a device-trust cookie when rememberDevice is true", async () => {
@@ -924,9 +937,25 @@ describe("POST /api/v3/auth/2fa/verify { purpose: 'reauth' }", () => {
   it("counts step-up guesses against the same per-user bucket as sign-in", async () => {
     signIn();
     rateLimitCounts.set("2fa-verify-user:3", 5);
+    mockEmitAuditEvent.mockClear();
     const res = await POST(
       verifyRequest({ purpose: "reauth", code: "111222" }),
     );
     expect(res.status).toBe(429);
+    expect(mockEmitAuditEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        event: "security.two_factor_locked",
+        targetUserId: 3,
+        metadata: { method: "step-up" },
+      }),
+    );
+  });
+
+  it("records nothing while the code is still being tried under the cap", async () => {
+    signIn();
+    rateLimitCounts.set("2fa-verify-user:3", 3);
+    mockEmitAuditEvent.mockClear();
+    await POST(verifyRequest({ purpose: "reauth", code: "111222" }));
+    expect(mockEmitAuditEvent).not.toHaveBeenCalled();
   });
 });

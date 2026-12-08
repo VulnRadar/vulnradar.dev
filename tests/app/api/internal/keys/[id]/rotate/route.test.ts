@@ -74,6 +74,11 @@ vi.mock("@/lib/rate-limiting/daily-limits", async (importOriginal) => {
   };
 });
 
+const mockEmitAuditEvent = vi.fn();
+vi.mock("@/lib/audit/record", () => ({
+  emitAuditEvent: (...args: unknown[]) => mockEmitAuditEvent(...args),
+}));
+
 const { POST } = await import("@/app/api/internal/keys/[id]/rotate/route");
 
 function params(id = "42") {
@@ -99,6 +104,7 @@ function activeKeyRow(overrides: Record<string, unknown> = {}) {
 
 beforeEach(() => {
   mockQuery.mockReset();
+  mockEmitAuditEvent.mockReset();
   mockGetSession.mockReset();
   mockGetSession.mockResolvedValue({ userId: 7, email: "owner@example.com" });
   mockSendNotificationEmail.mockReset();
@@ -146,6 +152,7 @@ describe("POST /api/v3/keys/[id]/rotate", () => {
     expect(res.status).toBe(404);
     expect(json.error).toBe("Key not found or already revoked");
     expect(mockQuery).toHaveBeenCalledTimes(1);
+    expect(mockEmitAuditEvent).not.toHaveBeenCalled();
     expect(
       mockQuery.mock.calls.some(([sql]) =>
         String(sql).includes("UPDATE api_keys"),
@@ -222,6 +229,17 @@ describe("POST /api/v3/keys/[id]/rotate", () => {
         type: "api_keys",
       }),
     );
+
+    // Named by the new prefix, the one the key list shows from now on.
+    expect(mockEmitAuditEvent).toHaveBeenCalledTimes(1);
+    expect(mockEmitAuditEvent).toHaveBeenCalledWith({
+      event: "api_key.rotated",
+      adminId: 7,
+      targetUserId: 7,
+      targetRef: 42,
+      ip: "127.0.0.1",
+      metadata: { keyPrefix: "vr_live_ffffffff", name: "Prod key" },
+    });
   });
 
   it("maps an unlimited plan (-1) to the 999999 sentinel on rotation", async () => {

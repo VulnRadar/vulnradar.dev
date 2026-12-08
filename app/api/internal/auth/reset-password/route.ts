@@ -32,6 +32,7 @@ import {
 import { getSetting } from "@/lib/config/runtime-config";
 import { authTokenHashCandidates } from "@/lib/auth/token-hash";
 import { loginLockKey } from "@/lib/auth/login-lock";
+import { emitAuditEvent } from "@/lib/audit/record";
 
 // auth: hash the incoming token with the same function used at generation
 // time so we never compare raw tokens against the DB. The candidate list is
@@ -187,7 +188,7 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
     // the CSRF check and carry no Origin, so nothing browser-side would ever
     // show it. This is the statement the admin panel's force_logout_all
     // already runs; the account's own recovery path just never called it.
-    await client.query(
+    const revokedKeys = await client.query(
       "UPDATE api_keys SET revoked_at = NOW() WHERE user_id = $1 AND revoked_at IS NULL",
       [resetToken.user_id],
     );
@@ -215,6 +216,15 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
     );
 
     await client.query("COMMIT");
+
+    // After the commit, so a reset that rolled back records nothing.
+    if (revokedKeys?.rowCount) {
+      emitAuditEvent({
+        event: "api_key.bulk_revoked",
+        targetUserId: resetToken.user_id,
+        metadata: { count: revokedKeys.rowCount, reason: "password reset" },
+      });
+    }
 
     // The way back in for an owner whose address someone keeps filling the
     // sign-in lock with (ATK-8): the reset mail proved the mailbox, so the

@@ -14,6 +14,7 @@ import { refuseWhileImpersonating } from "@/lib/auth/impersonation-guard";
 import { TOO_MANY_ATTEMPTS } from "@/lib/api/retry-in";
 import { revokeStoredGithubToken } from "@/lib/github/github-connections";
 import { revokeStoredDiscordTokens } from "@/lib/discord/revoke";
+import { recordAuditEvent } from "@/lib/audit/record";
 
 export const POST = withErrorHandling(async (request: Request) => {
   const session = await getSession();
@@ -101,6 +102,7 @@ export const POST = withErrorHandling(async (request: Request) => {
       missing: "Re-enter your password to confirm account deletion.",
       wrong: "Password is incorrect.",
     },
+    { gate: "account deletion", actor: "user" },
   );
   // 400 for a missing or a wrong password, which is what this route has
   // always answered, and a 403 with `stepUp: true` for an account with no
@@ -141,6 +143,19 @@ export const POST = withErrorHandling(async (request: Request) => {
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
+    // Inside the transaction and before the purge, so the row exists only if
+    // the account really went, and the purge files it the way it files every
+    // other row this account wrote. No address: the row outlives an account
+    // whose owner asked for its data to go. Staff are refused above.
+    await recordAuditEvent(
+      {
+        event: "account.self_deleted",
+        adminId: session.userId,
+        targetUserId: session.userId,
+        metadata: { wasStaff: false },
+      },
+      { client },
+    );
     await deleteUserAccountData(client, session.userId);
     await client.query("COMMIT");
   } catch (err) {

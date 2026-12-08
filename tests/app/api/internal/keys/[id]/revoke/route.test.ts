@@ -42,6 +42,11 @@ vi.mock("@/lib/config/runtime-config", () => ({
   getSettings: vi.fn(async () => ({})),
 }));
 
+const mockEmitAuditEvent = vi.fn();
+vi.mock("@/lib/audit/record", () => ({
+  emitAuditEvent: (...args: unknown[]) => mockEmitAuditEvent(...args),
+}));
+
 const { POST } = await import("@/app/api/internal/keys/[id]/revoke/route");
 
 function params(id = "42") {
@@ -56,6 +61,7 @@ function postRequest() {
 
 beforeEach(() => {
   mockQuery.mockReset();
+  mockEmitAuditEvent.mockReset();
   mockGetSession.mockReset();
   mockGetSession.mockResolvedValue({ userId: 7, email: "owner@example.com" });
   mockSendNotificationEmail.mockReset();
@@ -106,6 +112,7 @@ describe("POST /api/v3/keys/[id]/revoke", () => {
     );
     expect(sqlParams).toEqual([42, 7]);
     expect(mockSendNotificationEmail).not.toHaveBeenCalled();
+    expect(mockEmitAuditEvent).not.toHaveBeenCalled();
   });
 
   it("revokes the caller's own key and sends a notification email", async () => {
@@ -136,5 +143,14 @@ describe("POST /api/v3/keys/[id]/revoke", () => {
     expect(emailCall.userId).toBe(7);
     expect(emailCall.type).toBe("api_keys");
     expect(emailCall.emailContent.subject).toContain("revoked");
+
+    expect(mockEmitAuditEvent).toHaveBeenCalledWith({
+      event: "api_key.revoked",
+      adminId: 7,
+      targetUserId: 7,
+      targetRef: 42,
+      ip: "127.0.0.1",
+      metadata: { keyPrefix: "vr_live_aaaaaaaa", name: "Prod key" },
+    });
   });
 });

@@ -64,6 +64,14 @@ vi.mock("@/lib/api/request-utils", () => ({
   getClientIp: vi.fn(async () => "127.0.0.1"),
 }));
 
+// The writer has its own suite; here only what the route asks it to record.
+const mockRecordAuditEvent = vi.fn(async (..._args: unknown[]) => {});
+const mockEmitAuditEvent = vi.fn();
+vi.mock("@/lib/audit/record", () => ({
+  recordAuditEvent: (...args: unknown[]) => mockRecordAuditEvent(...args),
+  emitAuditEvent: (...args: unknown[]) => mockEmitAuditEvent(...args),
+}));
+
 // Mocked at this module boundary: the real fs behavior of
 // deleteAvatarFilesIfLocal has its own dedicated suite
 // (tests/lib/uploads/avatar-storage.test.ts). This suite only needs to
@@ -121,6 +129,8 @@ beforeEach(() => {
   mockGetSession.mockResolvedValue({ userId: 11 });
   mockDeleteAvatarFilesIfLocal.mockReset();
   mockDeleteAvatarFilesIfLocal.mockResolvedValue(undefined);
+  mockRecordAuditEvent.mockClear();
+  mockEmitAuditEvent.mockClear();
   mockGetStripe.mockReset();
   mockGetStripe.mockReturnValue(null);
   // Signed in, and, for the accounts with no password in this file, already
@@ -237,6 +247,57 @@ describe("POST /api/v3/account/delete", () => {
     );
     expect(res.status).toBe(400);
     expect(mockDestroySession).not.toHaveBeenCalled();
+    expect(mockRecordAuditEvent).not.toHaveBeenCalled();
+    expect(mockEmitAuditEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        event: "security.reauth_failed",
+        actor: "user",
+        adminId: 11,
+        metadata: { gate: "account deletion" },
+      }),
+    );
+  }, 20000);
+
+  it("records the deletion inside the transaction, before the purge", async () => {
+    mockQuery.mockResolvedValueOnce({ rows: [{ password_hash: realHash }] });
+    const res = await POST(deleteRequest({ currentPassword: REAL_PASSWORD }));
+    expect(res.status).toBe(200);
+
+    expect(mockRecordAuditEvent).toHaveBeenCalledTimes(1);
+    const [input, opts] = mockRecordAuditEvent.mock.calls[0] as [
+      Record<string, unknown>,
+      { client?: unknown },
+    ];
+    expect(input).toEqual({
+      event: "account.self_deleted",
+      adminId: 11,
+      targetUserId: 11,
+      metadata: { wasStaff: false },
+    });
+    expect(opts.client).toBeDefined();
+    const order = (sql: string) =>
+      mockClientQuery.mock.invocationCallOrder[
+        mockClientQuery.mock.calls.findIndex(
+          ([s]) => typeof s === "string" && s.includes(sql),
+        )
+      ];
+    const recordedAt = mockRecordAuditEvent.mock.invocationCallOrder[0];
+    expect(recordedAt).toBeGreaterThan(order("BEGIN"));
+    expect(recordedAt).toBeLessThan(order("DELETE FROM users"));
+  }, 20000);
+
+  it("records the deletion on the transaction's client, so a rollback takes the row too", async () => {
+    mockQuery.mockResolvedValueOnce({ rows: [{ password_hash: realHash }] });
+    mockClientQuery.mockImplementation(async (sql: string) => {
+      if (sql.includes("DELETE FROM users")) throw new Error("fk violation");
+      return { rows: [], rowCount: 0 };
+    });
+    const res = await POST(deleteRequest({ currentPassword: REAL_PASSWORD }));
+    expect(res.status).toBe(500);
+    expect(mockRecordAuditEvent.mock.calls[0][1]).toEqual({
+      client: expect.anything(),
+    });
+    expect(mockClientQuery).toHaveBeenCalledWith("ROLLBACK");
   }, 20000);
 
   it("deletes the account and destroys the session on a correct password", async () => {

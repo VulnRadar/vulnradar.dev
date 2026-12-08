@@ -6,6 +6,7 @@ import { sendNotificationEmail } from "@/lib/notifications/notifications";
 import { apiKeyDeletedEmail } from "@/lib/email/email";
 import { ERROR_MESSAGES } from "@/lib/config/constants";
 import { getClientIp, getUserAgent } from "@/lib/api/request-utils";
+import { emitAuditEvent } from "@/lib/audit/record";
 
 export async function POST(
   _request: NextRequest,
@@ -38,12 +39,21 @@ export async function POST(
     return NextResponse.json({ error: "Key not found" }, { status: 404 });
   }
 
+  const ip = await getClientIp();
+  emitAuditEvent({
+    event: "api_key.revoked",
+    adminId: session.userId,
+    targetUserId: session.userId,
+    targetRef: keyId,
+    ip,
+    metadata: { keyPrefix: keyToRevoke?.key_prefix, name: keyToRevoke?.name },
+  });
+
   // Send notification email
   if (keyToRevoke) {
-    const ip = (await getClientIp()) || "Unknown";
     const userAgent = (await getUserAgent()) || "Unknown";
     const emailContent = apiKeyDeletedEmail(keyToRevoke.name, {
-      ipAddress: ip,
+      ipAddress: ip || "Unknown",
       userAgent,
     });
 

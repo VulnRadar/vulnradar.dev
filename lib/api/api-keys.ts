@@ -10,6 +10,7 @@ import {
 } from "@/lib/api/request-utils";
 import { getSetting, getSettings } from "@/lib/config/runtime-config";
 import { logError } from "@/lib/logging/log";
+import { emitAuditEvent } from "@/lib/audit/record";
 import {
   currentApiClient,
   currentApiVersion,
@@ -405,16 +406,29 @@ async function notifyApiKeyIpMismatch(params: {
   const { userId, userEmail, keyName, previousIp, currentIp } = params;
 
   await pool
-    .query(
+    .query<{ id: number }>(
       `INSERT INTO security_alerts
          (user_id, alert_type, severity, description, details, ip_address)
-       VALUES ($1, 'api_key_ip_mismatch', 'medium', $2, $3, $4)`,
+       VALUES ($1, 'api_key_ip_mismatch', 'medium', $2, $3, $4)
+       RETURNING id`,
       [
         userId,
         `API key "${keyName}" was used from a network it is not bound to. The request was declined; the key itself was not revoked.`,
         JSON.stringify({ keyName, previousIp, currentIp }),
         currentIp,
       ],
+    )
+    .then((inserted) =>
+      emitAuditEvent({
+        event: "security.alert_raised",
+        targetUserId: userId,
+        targetRef: inserted.rows[0]?.id,
+        ip: currentIp,
+        metadata: {
+          alertId: inserted.rows[0]?.id,
+          alertType: "api_key_ip_mismatch",
+        },
+      }),
     )
     .catch((err) =>
       console.error(
@@ -1000,12 +1014,17 @@ export async function getUserApiKeys(userId: number) {
  * not theirs, which the route reports as 404 rather than 403 so the endpoint
  * cannot be used to probe for other users' key ids.
  */
+/** The key it cleared, or null when the caller has no such live key. */
 export async function resetApiKeyBinding(keyId: number, userId: number) {
-  const result = await pool.query(
-    "UPDATE api_keys SET bound_ip = NULL WHERE id = $1 AND user_id = $2 AND revoked_at IS NULL RETURNING id",
+  const result = await pool.query<{
+    id: number;
+    key_prefix: string;
+    name: string;
+  }>(
+    "UPDATE api_keys SET bound_ip = NULL WHERE id = $1 AND user_id = $2 AND revoked_at IS NULL RETURNING id, key_prefix, name",
     [keyId, userId],
   );
-  return result.rows.length > 0;
+  return result.rows[0] ?? null;
 }
 
 // Revoke an API key
