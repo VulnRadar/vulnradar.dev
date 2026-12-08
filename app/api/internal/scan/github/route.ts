@@ -33,6 +33,7 @@ import {
   attachNewScanTeams,
 } from "@/lib/teams/scan-teams";
 import { attachCvssScores } from "@/lib/scanner/cvss";
+import { applyCheckOverrides } from "@/lib/scanner/check-overrides";
 import {
   checkGithubReviewQuota,
   releaseFreeGithubReviewTrial,
@@ -337,10 +338,9 @@ export async function POST(request: Request) {
       await releaseFreeGithubReviewTrial(userId).catch(() => {});
     }
 
-    const findings: Vulnerability[] = attachCvssScores([
-      ...secretFindings,
-      ...aiResult.findings,
-    ]);
+    const findings: Vulnerability[] = attachCvssScores(
+      await applyCheckOverrides([...secretFindings, ...aiResult.findings]),
+    );
 
     const summary = {
       critical: findings.filter((f) => f.severity === SEVERITY_LEVELS.CRITICAL)

@@ -70,6 +70,7 @@ import { redactSensitiveResponseHeaders } from "@/lib/scanner/response-headers";
 import { upsertHostReputation } from "@/lib/scanner/host-reputation";
 import { saveAutoTags, maybeSuggestAiTag } from "@/lib/tags/auto-tags";
 import { establishScanSession, readCappedBody } from "@/lib/scanner/auth/login";
+import { applyCheckOverrides } from "@/lib/scanner/check-overrides";
 import {
   buildAuthRequestSchema,
   toEphemeralAuth,
@@ -612,10 +613,11 @@ async function createAuthenticatedScan(
         checksTimeoutMs: asyncChecksTimeoutMs,
       });
 
-    const findings = dedupeScanFindings([
-      ...syncFindings,
-      ...asyncFindings,
-    ]).sort(
+    const findings = (
+      await applyCheckOverrides(
+        dedupeScanFindings([...syncFindings, ...asyncFindings]),
+      )
+    ).sort(
       (a, b) => SEVERITY_PRIORITY[b.severity] - SEVERITY_PRIORITY[a.severity],
     );
 

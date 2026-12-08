@@ -153,6 +153,15 @@ vi.mock("@/lib/scanner/async-checks", () => ({
     mockGetPlannedAsyncBranches(...args),
 }));
 
+// The override read is a pool query of its own, which would consume the
+// ordered mockQuery answers the persistence tests rely on. Its rules have
+// their own suite (tests/lib/scanner/check-overrides.test.ts); here it is the
+// wiring that matters, so it is a pass-through a test can replace.
+const mockApplyCheckOverrides = vi.fn();
+vi.mock("@/lib/scanner/check-overrides", () => ({
+  applyCheckOverrides: (...args: unknown[]) => mockApplyCheckOverrides(...args),
+}));
+
 const mockEstablishScanSession = vi.fn();
 vi.mock("@/lib/scanner/auth/login", () => ({
   establishScanSession: (...args: unknown[]) =>
@@ -217,6 +226,8 @@ beforeEach(() => {
   mockGetSession.mockReset();
   mockGetSession.mockResolvedValue({ userId: 42 });
   mockEstablishScanSession.mockReset();
+  mockApplyCheckOverrides.mockReset();
+  mockApplyCheckOverrides.mockImplementation(async (found: unknown) => found);
   mockNotifyScanComplete.mockClear();
   mockLogAction.mockClear();
   mockIsUrlOwnedByUser.mockReset();
@@ -1229,6 +1240,59 @@ describe("POST /api/v3/scan/authenticated - the owner's verdicts", () => {
     expect(meta.safetyRating).toBe(expected.safetyRating);
     expect(meta.engineConfidence).toBe(expected.engineConfidence);
     expect(json.dangerScore).toBe(expected.dangerScore);
+  });
+});
+
+describe("POST /api/v3/scan/authenticated - admin check overrides", () => {
+  function finding(id: string, severity: "critical" | "low") {
+    return {
+      id,
+      title: `Finding ${id}`,
+      severity,
+      category: "headers",
+      description: "d",
+      evidence: "e",
+      riskImpact: "r",
+      explanation: "x",
+      fixSteps: [],
+      codeExamples: [],
+      confidence: 90,
+    };
+  }
+
+  it("scores, counts and stores the scan without a check an admin hid", async () => {
+    const hidden = finding("xss-reflected--a", "critical");
+    const kept = finding("hsts-missing--b", "low");
+    mockEstablishScanSession.mockResolvedValue({
+      ok: true,
+      session: { lost: false, reason: null },
+    });
+    mockRunAsyncChecksDetailed.mockResolvedValue({
+      findings: [hidden, kept],
+      incomplete: [],
+    });
+    mockApplyCheckOverrides.mockImplementation(
+      async (found: { id: string }[]) =>
+        found.filter((f) => !f.id.startsWith("xss-reflected--")),
+    );
+    mockQuery.mockResolvedValueOnce({ rows: [{ id: 971 }] });
+
+    const res = await POST(postRequest(FORM_AUTH_BODY));
+    const json = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(json.summary).toMatchObject({ critical: 0, low: 1, total: 1 });
+    expect(json.findings.map((f: { id: string }) => f.id)).toEqual([kept.id]);
+    const insert = mockQuery.mock.calls.find((call) =>
+      String(call[0]).includes("INSERT INTO scan_history"),
+    )!;
+    const params = insert[1] as unknown[];
+    expect(
+      JSON.parse(String(params[3])).map((f: { id: string }) => f.id),
+    ).toEqual([kept.id]);
+    expect(persistedResultMeta(mockQuery.mock.calls).dangerScore).toBe(
+      json.dangerScore,
+    );
   });
 });
 

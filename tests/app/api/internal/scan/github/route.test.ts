@@ -426,6 +426,50 @@ describe("POST /api/v3/scan/github", () => {
     expect(params[1]).toBe("octocat/hello-world");
   });
 
+  it("leaves a check an admin hid out of the saved scan and its summary", async () => {
+    const { invalidateCheckOverridesCache } =
+      await import("@/lib/scanner/check-overrides");
+    const secret = (id: string, severity: string) => ({
+      id,
+      title: id,
+      severity,
+      category: "secrets-extended",
+      description: "d",
+      evidence: "e",
+      riskImpact: "r",
+      explanation: "x",
+      fixSteps: [],
+      codeExamples: [],
+      location: { file: "src/index.ts" },
+    });
+    mockRunPatternSecretsScan.mockReturnValue([
+      secret("hidden-secret--1", "critical"),
+      secret("other-secret--2", "high"),
+    ]);
+    mockQuery.mockImplementation(async (sql: string) =>
+      String(sql).includes("FROM check_overrides")
+        ? { rows: [{ check_id: "hidden-secret", action: "suppress" }] }
+        : { rows: [{ id: 99 }] },
+    );
+    invalidateCheckOverridesCache();
+    try {
+      const res = await POST(postReq({ repoFullName: "octocat/hello-world" }));
+      const json = await res.json();
+      expect(json.findings.map((f: { id: string }) => f.id)).toEqual([
+        "other-secret--2",
+      ]);
+      expect(json.summary).toMatchObject({ critical: 0, high: 1, total: 1 });
+      const insert = mockQuery.mock.calls.find(([sql]) =>
+        String(sql).includes("INSERT INTO scan_history"),
+      )!;
+      expect(
+        JSON.parse(String(insert[1][3])).map((f: { id: string }) => f.id),
+      ).toEqual(["other-secret--2"]);
+    } finally {
+      invalidateCheckOverridesCache();
+    }
+  });
+
   it("uses the caller-supplied ref instead of the repo's default branch", async () => {
     await POST(
       postReq({ repoFullName: "octocat/hello-world", ref: "feature-branch" }),

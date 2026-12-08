@@ -190,6 +190,45 @@ describe("POST /api/v3/demo-scan - FEATURE_DEMO_MODE settings wiring", () => {
   }, 20000);
 });
 
+describe("POST /api/v3/demo-scan - admin check overrides", () => {
+  async function demoFindings() {
+    skipAsyncPhase = true;
+    const res = await POST(postRequest({ url: DEAD_HOST }));
+    expect(res.status).toBe(200);
+    return res.json() as Promise<{
+      findings: { id: string; severity: string }[];
+      summary: Record<string, number>;
+    }>;
+  }
+
+  it("leaves a hidden check out of the demo result and its summary", async () => {
+    const { invalidateCheckOverridesCache } =
+      await import("@/lib/scanner/check-overrides");
+    invalidateCheckOverridesCache();
+    const before = await demoFindings();
+    const target = before.findings.find((f) => f.severity !== "info")!;
+    const checkId = target.id.slice(0, target.id.lastIndexOf("--"));
+
+    const base = mockQuery.getMockImplementation()!;
+    mockQuery.mockImplementation(async (sql: string, params?: unknown[]) =>
+      sql.includes("FROM check_overrides")
+        ? { rows: [{ check_id: checkId, action: "suppress" }] }
+        : base(sql, params),
+    );
+    invalidateCheckOverridesCache();
+    try {
+      const after = await demoFindings();
+      expect(after.findings.some((f) => f.id.startsWith(`${checkId}--`))).toBe(
+        false,
+      );
+      expect(after.summary.total).toBeLessThan(before.summary.total);
+      expect(after.summary.total).toBe(after.findings.length);
+    } finally {
+      invalidateCheckOverridesCache();
+    }
+  }, 20000);
+});
+
 describe("POST /api/v3/demo-scan - request validation", () => {
   it("rejects a request with no URL", async () => {
     const res = await POST(postRequest({}));
