@@ -1546,14 +1546,20 @@ describe("what the server says stays on one line of the gate's output", () => {
           expect(shown).toEqual(ASCII_ONLY.map(([, want]) => want));
         });
 
-        it("leaves nothing to act on in any fixture or the SARIF", () => {
-          const inputs = [...MARKED.map(([, input]) => input), SARIF_RAW];
-          const shown = logSafeOf(script, shell, inputs, stub);
-          expect(shown).toEqual(inputs.map(safeWithoutJq));
-          for (const line of shown) {
-            expect(opensCommand(line), line).toBe(false);
-          }
-        });
+        // Every fixture plus the SARIF goes through the script, one shell
+        // each, which takes 20 to 30 seconds on a Windows checkout.
+        it(
+          "leaves nothing to act on in any fixture or the SARIF",
+          () => {
+            const inputs = [...MARKED.map(([, input]) => input), SARIF_RAW];
+            const shown = logSafeOf(script, shell, inputs, stub);
+            expect(shown).toEqual(inputs.map(safeWithoutJq));
+            for (const line of shown) {
+              expect(opensCommand(line), line).toBe(false);
+            }
+          },
+          FULL_RUN_MS,
+        );
 
         it("prints the first 4096 bytes of a longer value", () => {
           expect(
