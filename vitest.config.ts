@@ -873,6 +873,68 @@ export default defineConfig({
           functions: 100,
           branches: 92,
         },
+        // The audit log's one filter parser, its reads and its CSV escaping:
+        // the export and both list routes share them, so a regression here
+        // reaches every audit surface at once.
+        "lib/audit/filters.ts": {
+          lines: 95,
+          statements: 95,
+          functions: 100,
+          branches: 95,
+        },
+        "lib/audit/query.ts": {
+          lines: 95,
+          statements: 95,
+          functions: 100,
+          branches: 85,
+        },
+        "lib/audit/csv.ts": {
+          lines: 95,
+          statements: 95,
+          functions: 100,
+          branches: 95,
+        },
+        // Text a scanned site wrote, cleaned before the assistant reads it,
+        // and the per-reply lookup budget.
+        "lib/ai/chat/untrusted.ts": {
+          lines: 95,
+          statements: 95,
+          functions: 100,
+          branches: 85,
+        },
+        "lib/ai/chat/tool-runtime.ts": {
+          lines: 95,
+          statements: 95,
+          functions: 100,
+          branches: 90,
+        },
+        // The v4 operation table and the v3-to-v4 difference table: data the
+        // wrapper, the registry guard and the migration docs all read.
+        "lib/api/v4/operations.ts": {
+          lines: 95,
+          statements: 95,
+          functions: 100,
+          branches: 95,
+        },
+        "lib/api/migration.ts": {
+          lines: 95,
+          statements: 95,
+          functions: 100,
+          branches: 95,
+        },
+        // Each subscription's revenue deltas, under the advisory lock.
+        "lib/billing/subscription-ledger.ts": {
+          lines: 95,
+          statements: 95,
+          functions: 70,
+          branches: 90,
+        },
+        "lib/admin/revenue/reconcile.ts": {
+          lines: 95,
+          statements: 90,
+          functions: 80,
+          branches: 80,
+        },
       },
     },
   },
