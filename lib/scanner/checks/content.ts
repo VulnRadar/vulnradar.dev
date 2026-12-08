@@ -1723,19 +1723,6 @@ const rawDetectors: Record<string, DetectFn> = {
     return null;
   },
 
-  // ── Open redirect ────────────────────────────────────────────────────────
-
-  // Inert on purpose (owner decision D1): the check is retired in favour of
-  // page-open-redirect-param-shape, which reads the same links against the
-  // page's own origin and a parameter-name allowlist. This one matched `url=`
-  // and `target=` values, the names oEmbed endpoints and /_next/image use for
-  // a same-origin or image URL, and reported one real redirect link twice
-  // (once here, once there). Its second branch, location assigned from the
-  // query string, is what open-redirect-client-js reports. The id stays
-  // defined so a stored scan that carries it still renders; the wave that
-  // retires the id removes this stub with its checks-data object.
-  "open-redirect": () => null,
-
   // ── Server-info (config headers + version disclosure) ──────────────────
 
   "server-info": (_url, headers) => {

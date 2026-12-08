@@ -2328,35 +2328,6 @@
     "owasp": "A05:2021"
   },
   {
-    "id": "code-clickjack-x-frame-options",
-    "type": "body-pattern",
-    "title": "Missing X-Frame-Options / frame-ancestors CSP",
-    "category": "code",
-    "severity": "medium",
-    "description": "Pages without X-Frame-Options: DENY (or a CSP frame-ancestors 'none') can be embedded inside an attacker-controlled iframe, enabling clickjacking against authenticated users.",
-    "evidence": "Source-code pattern matched for `code-clickjack-x-frame-options`.",
-    "riskImpact": "Attacker overlays a transparent iframe on a decoy page; clicks land on the victim's session, performing unintended actions.",
-    "explanation": "Clickjacking needs no script on your site. An attacker loads your page in a transparent iframe over a decoy button, and the victim's click lands on your Delete or Confirm control with their session attached. Only a response header stops it: frame-ancestors in a CSP header or X-Frame-Options, and neither works from a meta tag. Both were absent from this response, or X-Frame-Options was set to ALLOWALL.",
-    "fixSteps": [
-      "Send X-Frame-Options: DENY (or SAMEORIGIN if same-origin framing is required).",
-      "Set Content-Security-Policy: frame-ancestors 'none' (or 'self').",
-      "Combine with SameSite=Lax cookies to reduce cross-site risk."
-    ],
-    "codeExamples": [
-      {
-        "label": "Add X-Frame-Options or CSP frame-ancestors",
-        "language": "typescript",
-        "code": "// Prevent your site from being embedded in iframes\nres.setHeader(\"X-Frame-Options\", \"DENY\");\n// Or use CSP frame-ancestors (more flexible):\nres.setHeader(\"Content-Security-Policy\", \"frame-ancestors 'none';\");"
-      }
-    ],
-    "references": [
-      "https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/X-Frame-Options"
-    ],
-    "_idx": 121,
-    "cwe": "CWE-1021",
-    "owasp": "A05:2021"
-  },
-  {
     "id": "code-timing-hmac-equality",
     "type": "body-pattern",
     "title": "HMAC verification with === operator",

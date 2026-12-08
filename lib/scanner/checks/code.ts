@@ -1867,22 +1867,6 @@ const rawDetectors: Record<string, DetectFn> = {
     return null;
   },
 
-  "code-clickjack-x-frame-options": (_url, headers, _body) => {
-    if (
-      headers.has("x-frame-options") &&
-      /ALLOWALL/i.test(headers.get("x-frame-options") || "")
-    ) {
-      return "X-Frame-Options: ALLOWALL - defeats clickjacking protection.";
-    }
-    if (
-      !headers.has("x-frame-options") &&
-      !/frame-ancestors/i.test(headers.get("content-security-policy") || "")
-    ) {
-      return "Missing X-Frame-Options header and no frame-ancestors CSP directive - page can be embedded and clickjacked.";
-    }
-    return null;
-  },
-
   // ── Timing-safe compare (code-timing-*) ──────────────────────────────────
 
   "code-timing-hmac-equality": (_url, _headers, body) => {

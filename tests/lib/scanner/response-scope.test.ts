@@ -51,7 +51,6 @@ describe("scopeOf", () => {
     ["cookie-samesite-missing", "cookies", "origin"],
     ["doctype-missing", "headers", "html-document"],
     ["clickjack-missing", "headers", "html-document"],
-    ["code-clickjack-x-frame-options", "code", "html-document"],
     ["page-form-missing-csrf-token", "content", "html-document"],
     ["ratelimit-policy-missing", "configuration", "origin"],
     ["unencrypted-connection", "ssl", "origin"],

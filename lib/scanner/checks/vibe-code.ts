@@ -16,6 +16,7 @@ import {
   extractScriptContents,
   type EvidenceFn as DetectFn,
 } from "../_helpers";
+import { looksBundled } from "./_sinks";
 import {
   openingTagOf,
   stripTagElements,
@@ -601,16 +602,23 @@ const rawDetectors: Record<string, DetectFn> = {
   },
 
   "vibe-no-rate-limit": (_url, _headers, body) => {
-    if (!hasScript(body)) return null;
+    // Rate limiting is not something a response shows, so this only reads
+    // what the page's own script says about its login code. Authored inline
+    // script only: prose that mentions a "login handler" is not one, and a
+    // vendor bundle is not the site's code (it also carries "throttle" and
+    // "limiter" for reasons that have nothing to do with sign-in).
+    const code = extractScriptContents(body)
+      .filter((script) => !looksBundled(script))
+      .join("\n");
     const hasLoginHandler =
       /(?:login|signin|authenticate|password.reset)\s*(?:handler|route|endpoint|function)/i.test(
-        body,
+        code,
       );
     if (!hasLoginHandler) return null;
     const hasRateLimit =
-      /(?:ratelimit|rate.limit|limiter|throttle|slowDown)/i.test(body);
+      /(?:ratelimit|rate.limit|limiter|throttle|slowDown)/i.test(code);
     if (!hasRateLimit) {
-      return "Login/auth endpoint without visible rate limiting. Brute-force attacks are unrestricted.";
+      return "Login handler in the page's own script, and no rate limiting mentioned there. The server may still limit attempts: a response cannot show that.";
     }
     return null;
   },

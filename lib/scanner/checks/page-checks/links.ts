@@ -235,7 +235,6 @@ export const linkChecks: PageCheck[] = [
       "https://html.spec.whatwg.org/multipage/links.html#link-type-opener",
     ],
     needs: ["html"],
-    dedupeGroup: "anchor-target-blank-no-noopener",
     run(ctx) {
       const offending = ctx.anchors.filter(
         (a) => keepsOpener(a) && isOtherSite(a.resolved, ctx.url),

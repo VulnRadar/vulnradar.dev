@@ -7,6 +7,7 @@
  * catches third-party CDNs correctly even for protocol-relative URLs.
  */
 
+import { pluralize } from "@/lib/ui/plural";
 import type { PageCheck } from "../../check-types";
 import { excerpt, lineAt } from "../../check-types";
 import type { ParsedCsp, ScriptRef } from "../../page-context";
@@ -73,9 +74,9 @@ export const scriptChecks: PageCheck[] = [
     severity: "low",
     method: "dom-structure",
     description:
-      "One or more <script> tags load JavaScript from a third-party origin without an integrity attribute.",
+      "One or more <script> tags load JavaScript from a third-party origin without an integrity attribute. A script at an exact version on a public library CDN is reported at medium, because a hash would hold. Any other third-party script is reported at low.",
     riskImpact:
-      "If the third-party host is compromised, or the request is intercepted and modified, the browser executes whatever script is returned with no verification. SRI turns that into a blocked request instead. In practice SRI is structurally impractical for continuously-updated vendor scripts (analytics, ads, payment SDKs) that most production sites load, so this fires broadly and is not itself a sign of poor practice.",
+      "If the third-party host is compromised, or the request is intercepted and modified, the browser executes whatever script is returned with no verification. SRI turns that into a blocked request instead. A library pinned at an exact version is supposed never to change, so the hash costs nothing and the finding is medium. For a vendor script that changes on purpose (analytics, ads, payment SDKs) a hash would break the integration, so the finding is low and is not itself a sign of poor practice.",
     explanation:
       "The integrity attribute contains a cryptographic hash of the expected script content. The browser refuses to execute the script if the hash does not match, so a supply-chain compromise or MITM tampering does not silently execute.",
     fixSteps: [
@@ -93,25 +94,31 @@ export const scriptChecks: PageCheck[] = [
       "https://developer.mozilla.org/en-US/docs/Web/Security/Subresource_Integrity",
     ],
     needs: ["scripts"],
-    dedupeGroup: "sri-missing",
     run(ctx) {
       const offending = scriptsLackingIntegrity(ctx.scripts, ctx.url);
       if (offending.length === 0) return null;
+      const urlOf = (s: ScriptRef) => s.resolved ?? s.src ?? "";
+      const isPinned = (s: ScriptRef) =>
+        classifySubresource(urlOf(s), ctx.url) === "library-cdn-pinned";
+      // Pinned library scripts go first: they are why the finding is medium,
+      // and the evidence names at most three URLs.
+      const pinned = distinct(offending.filter(isPinned).map(urlOf));
+      const rest = distinct(offending.filter((s) => !isPinned(s)).map(urlOf));
       return {
-        evidence: integrityGapEvidence(
-          "third-party script",
-          distinct(offending.map((s) => s.resolved ?? s.src ?? "")),
-        ),
-        excerpts: offending.map((s) =>
-          excerpt("script src", s.resolved ?? s.src ?? ""),
-        ),
+        severity: pinned.length > 0 ? "medium" : "low",
+        evidence: `${integrityGapEvidence("third-party script", [...pinned, ...rest])}${
+          pinned.length > 0
+            ? `. ${pluralize(pinned.length, "pinned library script")} (listed first): a versioned file does not change, so a hash costs nothing.`
+            : ""
+        }`,
+        excerpts: offending.map((s) => excerpt("script src", urlOf(s))),
       };
     },
   },
 
   {
     id: "page-stylesheet-missing-sri",
-    title: "Third-party stylesheet loaded without Subresource Integrity",
+    title: "Third-party stylesheet without Subresource Integrity",
     category: "supply-chain",
     severity: "low",
     method: "dom-structure",
@@ -126,9 +133,6 @@ export const scriptChecks: PageCheck[] = [
       'Add crossorigin="anonymous" alongside it.',
     ],
     codeExamples: [],
-    // Not in the script group: a stylesheet and a script are two fixes, and
-    // sharing "sri-missing" let a script finding absorb this one.
-    dedupeGroup: "sri-stylesheet-missing",
     run(ctx) {
       const offending = ctx.stylesheets.filter((s) =>
         lacksWarrantedIntegrity(s.resolved ?? s.href, s.integrity, ctx.url),

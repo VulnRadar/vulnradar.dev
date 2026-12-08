@@ -209,36 +209,6 @@
     "owasp": "A03:2021"
   },
   {
-    "id": "third-party-script-no-sri",
-    "type": "body-pattern",
-    "title": "External Script Without Subresource Integrity",
-    "category": "client-side",
-    "severity": "medium",
-    "description": "A script from a public library CDN is loaded at an exact version with no integrity attribute. If the CDN or the package is compromised, the changed file runs in every visitor's browser.",
-    "evidence": "Pinned library CDN script without an integrity attribute, with its URL.",
-    "riskImpact": "Compromised CDN files and hijacked packages have injected code into thousands of sites. Without SRI the browser cannot tell that a versioned file changed, so the page runs whatever the CDN serves.",
-    "explanation": "Subresource Integrity lets the browser check a fetched file against a hash you wrote down. It suits exactly this case, a library at a fixed version. Your own scripts, same-site assets, vendors that change their files on purpose (tag managers, analytics, payment and CAPTCHA scripts) and unpinned URLs are not reported by this check, because a hash would either be pointless or break the integration.",
-    "fixSteps": [
-      "Generate the hash: openssl dgst -sha384 -binary script.js | openssl base64 -A.",
-      "Add integrity=\"sha384-...\" and crossorigin=\"anonymous\" to the script tag.",
-      "Keep the exact version in the URL (not 'latest' or a major alias), so the hash stays valid.",
-      "Or self-host the file and drop the third-party dependency."
-    ],
-    "codeExamples": [
-      {
-        "label": "Script tag with SRI",
-        "language": "html",
-        "code": "<!-- Bad -->\n<script src=\"https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js\"></script>\n\n<!-- Good -->\n<script\n  src=\"https://cdn.jsdelivr.net/npm/axios@1.6.0/dist/axios.min.js\"\n  integrity=\"sha384-...\"\n  crossorigin=\"anonymous\"\n></script>"
-      }
-    ],
-    "references": [
-      "https://developer.mozilla.org/en-US/docs/Web/Security/Subresource_Integrity",
-      "https://cheatsheetseries.owasp.org/cheatsheets/Third_Party_Javascript_Management_Cheat_Sheet.html"
-    ],
-    "cwe": "CWE-353",
-    "owasp": "A08:2021"
-  },
-  {
     "id": "source-map-exposed-production",
     "type": "body-pattern",
     "title": "JavaScript Source Map Exposed in Production",

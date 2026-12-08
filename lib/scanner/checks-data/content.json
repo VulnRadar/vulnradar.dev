@@ -1,38 +1,5 @@
 [
   {
-    "id": "open-redirect",
-    "type": "body-pattern",
-    "title": "Potential Open Redirect Parameters",
-    "category": "content",
-    "severity": "medium",
-    "documentationOnly": true,
-    "description": "The page contains URL parameters or JavaScript patterns commonly associated with open redirect vulnerabilities.",
-    "evidence": "Found redirect-related patterns in page source.",
-    "riskImpact": "Open redirects can be used in phishing attacks by making malicious URLs appear to originate from your trusted domain.",
-    "explanation": "Open redirect vulnerabilities occur when a web application takes a user-supplied URL parameter and redirects to it without validation.",
-    "fixSteps": [
-      "Validate all redirect URLs against an allowlist.",
-      "Use relative URLs for redirects.",
-      "Reject any redirect URL that points to an external domain.",
-      "Implement server-side URL validation."
-    ],
-    "codeExamples": [
-      {
-        "label": "Validation",
-        "language": "typescript",
-        "code": "const ALLOWED = ['yourdomain.com'];\nconst url = new URL(redirect);\nif (!ALLOWED.includes(url.hostname)) throw new Error('Invalid');"
-      }
-    ],
-    "_idx": 1,
-    "references": [
-      "https://cheatsheetseries.owasp.org/cheatsheets/Unvalidated_Redirects_and_Forwards_Cheat_Sheet.html",
-      "https://cwe.mitre.org/data/definitions/601.html",
-      "https://owasp.org/Top10/A01_2021-Broken_Access_Control/"
-    ],
-    "cwe": "CWE-601",
-    "owasp": "A01:2021"
-  },
-  {
     "id": "directory-listing",
     "type": "body-pattern",
     "title": "Directory Listing Appears Enabled",
@@ -4173,5 +4140,131 @@
     "cwe": "CWE-352",
     "owasp": "A01:2021",
     "seoDescription": "A POST form has no CSRF token, and a forged cross-site request would carry the visitor's session. How the check decides, and the fix."
+  },
+  {
+    "id": "page-mixed-content-active",
+    "type": "dom-structure",
+    "title": "Active mixed content: script or stylesheet over HTTP",
+    "category": "content",
+    "severity": "high",
+    "description": "An HTTPS page loads a script, a stylesheet or an iframe over plain HTTP.",
+    "evidence": "Active resources loaded over HTTP on an HTTPS page, counted by kind (script, stylesheet, frame) with each URL listed.",
+    "riskImpact": "Anything loaded over HTTP can be modified by whoever sits on the network path. A script or stylesheet gets the same power as the page itself, so a modified one can read the form fields and the session. Current browsers block active mixed content outright, so the resource also silently fails to load and whatever depends on it breaks.",
+    "explanation": "The check reads the resolved URL of every script, stylesheet and frame the page parser found, so a string that only looks like a URL inside a comment or a JavaScript literal does not count, and a protocol-relative URL on an HTTPS page is read as the HTTPS URL it is. It only runs on HTTPS pages. It replaces the old mixed-content check, which matched src and href text anywhere in the body and rated every hit high, including a single image that browsers upgrade to HTTPS on their own. Images and media are reported separately by page-mixed-content-passive at low.",
+    "fixSteps": [
+      "Change the resource URL to https://.",
+      "If the third party does not serve HTTPS, self-host the file.",
+      "Add upgrade-insecure-requests to your Content-Security-Policy so a missed URL is upgraded instead of blocked."
+    ],
+    "codeExamples": [
+      {
+        "label": "Upgrade stray HTTP subresource requests",
+        "language": "http",
+        "code": "Content-Security-Policy: upgrade-insecure-requests"
+      },
+      {
+        "label": "Script over HTTPS",
+        "language": "html",
+        "code": "<script src=\"https://cdn.example.com/widget.js\"></script>"
+      }
+    ],
+    "references": [
+      "https://developer.mozilla.org/en-US/docs/Web/Security/Mixed_content",
+      "https://cwe.mitre.org/data/definitions/319.html",
+      "https://owasp.org/Top10/A02_2021-Cryptographic_Failures/"
+    ],
+    "cwe": "CWE-319",
+    "owasp": "A02:2021",
+    "seoDescription": "An HTTPS page loads a script, stylesheet or frame over HTTP. Browsers block it. How the check reads the page, and the fix."
+  },
+  {
+    "id": "page-mixed-content-passive",
+    "type": "dom-structure",
+    "title": "Passive mixed content: image or media over HTTP",
+    "category": "content",
+    "severity": "low",
+    "description": "An HTTPS page loads an image, video, audio file or embedded object over plain HTTP.",
+    "evidence": "Image or media resources loaded over HTTP on an HTTPS page, with each URL listed.",
+    "riskImpact": "Passive mixed content cannot change the page the way an HTTP script can, but anyone on the network path can see which images load and can swap them for others. Browsers show a degraded security indicator for the page, and the plain request leaks to the network which pictures a visitor is looking at.",
+    "explanation": "The check resolves the src or data attribute of every img, video, audio, source, embed and object element against the page URL and reports the ones that end up on http://. Current browsers upgrade images, audio and video to HTTPS on their own, which is why this is low where active mixed content is high. A protocol-relative image (//cdn.example.com/a.png) on an HTTPS page resolves to HTTPS and is not reported. This id also stands for the old image-protocol-relative check, which flagged exactly those URLs and was wrong about them, and for the passive half of the old mixed-content check.",
+    "fixSteps": [
+      "Change the resource URL to https://.",
+      "Self-host the asset if the third party does not serve HTTPS.",
+      "Add upgrade-insecure-requests to your Content-Security-Policy so a missed URL is upgraded."
+    ],
+    "codeExamples": [
+      {
+        "label": "Image over HTTPS",
+        "language": "html",
+        "code": "<img src=\"https://images.example.com/hero.jpg\" alt=\"\" />"
+      }
+    ],
+    "references": [
+      "https://developer.mozilla.org/en-US/docs/Web/Security/Mixed_content",
+      "https://cwe.mitre.org/data/definitions/319.html"
+    ],
+    "cwe": "CWE-319",
+    "owasp": "A02:2021",
+    "seoDescription": "An HTTPS page loads an image or media file over HTTP. Browsers upgrade most of these. How the check reads the page, and the fix."
+  },
+  {
+    "id": "page-anchor-target-blank-no-noopener",
+    "type": "dom-structure",
+    "title": "Link keeps window.opener",
+    "category": "content",
+    "severity": "low",
+    "description": "A link to another site opts back in to window.opener, either with rel=\"opener\" on a target=\"_blank\" link or with a named target such as target=\"help\" that has no rel=\"noopener\" or \"noreferrer\".",
+    "evidence": "Links to other sites that keep window.opener, with the destination addresses listed.",
+    "riskImpact": "The opened page can reach back through window.opener and navigate the original tab to a phishing page (reverse tabnabbing), so a compromised or hostile destination gets a handle on the page the visitor came from.",
+    "explanation": "A plain target=\"_blank\" is already safe: Chrome 88, Firefox 79 and Safari 12.1 treat it as rel=\"noopener\". This check reports only the two cases that still hand the opener over, an explicit rel=\"opener\" and a named target that is not _blank, _self, _parent or _top. Links to the same site, including www and subdomains of it, are not reported. window.open() without noopener is a script pattern and stays with code-window-open-without-noopener. It replaces target-blank-no-noopener, which flagged every plain target=\"_blank\" link, including ones that point at the page's own site.",
+    "fixSteps": [
+      "Remove rel=\"opener\" from the link, or add rel=\"noopener\" to it.",
+      "For a named target, add rel=\"noopener\" (or \"noreferrer\" if the Referer header should also be suppressed), or use target=\"_blank\" instead."
+    ],
+    "codeExamples": [
+      {
+        "label": "Safe external link",
+        "language": "html",
+        "code": "<a href=\"https://example.org\" target=\"_blank\" rel=\"noopener\">External</a>"
+      }
+    ],
+    "references": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/Window/open#noopener",
+      "https://html.spec.whatwg.org/multipage/links.html#link-type-opener",
+      "https://owasp.org/www-community/attacks/Reverse_Tabnabbing"
+    ],
+    "cwe": "CWE-1022",
+    "owasp": "A05:2021",
+    "seoDescription": "A link opts back in to window.opener with rel=opener or a named target. Plain target=_blank is already safe. How the check decides, and the fix."
+  },
+  {
+    "id": "page-open-redirect-param-shape",
+    "type": "dom-structure",
+    "title": "Link or form parameter shaped like an open-redirect target",
+    "category": "content",
+    "severity": "low",
+    "description": "A link or form action on the page carries a query parameter whose name is commonly used to redirect the browser after an action such as login, logout or checkout completes.",
+    "evidence": "Links or forms that carry a redirect-shaped parameter, with each URL and parameter name listed.",
+    "riskImpact": "If the endpoint reads this parameter and redirects to it without validating the destination, an attacker can craft a link on the site's own domain that sends the victim to an attacker-controlled page. It works well for phishing because the first URL in the link is the trusted domain.",
+    "explanation": "The check reads the parameter names (next, returnUrl, redirect and similar) in the page's own parsed links and form actions and reports the ones whose value points away from the page's own origin. It does not send a redirect payload and cannot tell whether the endpoint validates the value, so it is a pointer for a manual look, not a confirmed finding. Active testing of the endpoint is a separate, opt-in feature. It replaces the old open-redirect check, which also matched url= and target= values that oEmbed endpoints and image proxies use for a same-origin URL, and reported one real link twice.",
+    "fixSteps": [
+      "On the endpoint that reads the parameter, validate the destination against an allowlist of paths or origins before redirecting.",
+      "Prefer a relative path, or an opaque token that maps to a destination on the server, over accepting a full URL."
+    ],
+    "codeExamples": [
+      {
+        "label": "Accept only a path on this site",
+        "language": "javascript",
+        "code": "function safeNext(value) {\n  // A single leading slash is a path on this site. \"//host\" and \"/\\host\" are not.\n  return /^\\/(?![/\\\\])/.test(value) ? value : \"/\";\n}"
+      }
+    ],
+    "references": [
+      "https://cheatsheetseries.owasp.org/cheatsheets/Unvalidated_Redirects_and_Forwards_Cheat_Sheet.html",
+      "https://cwe.mitre.org/data/definitions/601.html",
+      "https://owasp.org/Top10/A01_2021-Broken_Access_Control/"
+    ],
+    "cwe": "CWE-601",
+    "owasp": "A01:2021",
+    "seoDescription": "A link or form carries a parameter shaped like a redirect target. How the check decides, what it cannot see, and how to validate the destination."
   }
 ]

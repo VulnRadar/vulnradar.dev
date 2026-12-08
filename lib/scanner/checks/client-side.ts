@@ -14,14 +14,7 @@ import {
   type EvidenceFn as DetectFn,
 } from "../_helpers";
 import { isLiteralArgument } from "./_sinks";
-import {
-  integrityGapEvidence,
-  pinnedCdnScriptsWithoutIntegrity,
-} from "./_subresource";
 import { tagsWith } from "./_tag-scan";
-
-// headers.ts still reads the exempt list from here.
-export { SRI_EXEMPT_HOSTS } from "./_subresource";
 
 // Example/test credentials a vendor publishes in its own docs and that get
 // copied verbatim into countless tutorials and demo pages -- permanently
@@ -140,12 +133,6 @@ const rawDetectors: Record<string, DetectFn> = {
       }
     }
     return null;
-  },
-
-  "third-party-script-no-sri": (url, _headers, body) => {
-    const urls = pinnedCdnScriptsWithoutIntegrity(body, url);
-    if (urls.length === 0) return null;
-    return integrityGapEvidence("pinned library CDN script", urls);
   },
 
   "source-map-exposed-production": (_url, _headers, body) => {

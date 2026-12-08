@@ -3034,38 +3034,6 @@
     "owasp": "A02:2021"
   },
   {
-    "id": "mixed-content",
-    "type": "header-missing",
-    "title": "HTTP resources loaded on HTTPS page (mixed content)",
-    "category": "headers",
-    "severity": "high",
-    "description": "An HTTPS page loads scripts, images, or other resources over HTTP, triggering browser mixed content warnings.",
-    "evidence": "Mixed content (HTTP resources on HTTPS page) detected at {{url}}.",
-    "riskImpact": "Active mixed content (scripts, iframes, forms) is blocked by modern browsers. Passive mixed content (images) is loaded but can be intercepted by a network attacker, replacing images, injecting watermarks, or fingerprinting users via the unencrypted HTTP request.",
-    "explanation": "All resources must be loaded over HTTPS when the page is served over HTTPS.",
-    "fixSteps": [
-      "Update all resource URLs from http:// to https://",
-      "Add upgrade-insecure-requests to your CSP to auto-upgrade HTTP requests",
-      "Use protocol-relative URLs (//example.com) or absolute HTTPS URLs"
-    ],
-    "codeExamples": [
-      {
-        "label": "CSP upgrade-insecure-requests",
-        "language": "javascript",
-        "code": "// next.config.mjs\nexport default {\n  async headers() {\n    return [{ source: \"/(.*)\", headers: [{ key: \"Content-Security-Policy\", value: \"upgrade-insecure-requests; default-src https: 'self';\" }] }];\n  },\n};"
-      }
-    ],
-    "references": [
-      "https://owasp.org/www-project-secure-headers/",
-      "https://developer.mozilla.org/en-US/docs/Web/Security/Mixed_content",
-      "https://cwe.mitre.org/data/definitions/319.html",
-      "https://owasp.org/Top10/A02_2021-Cryptographic_Failures/"
-    ],
-    "_idx": 374,
-    "cwe": "CWE-319",
-    "owasp": "A02:2021"
-  },
-  {
     "id": "form-action-http",
     "type": "header-missing",
     "title": "Form submits data over unencrypted HTTP",
@@ -3096,69 +3064,6 @@
     "_idx": 375,
     "cwe": "CWE-319",
     "owasp": "A02:2021"
-  },
-  {
-    "id": "sri-missing",
-    "type": "body-pattern",
-    "title": "External script loaded without Subresource Integrity",
-    "category": "headers",
-    "severity": "low",
-    "description": "A script or stylesheet is loaded from an external origin without a Subresource Integrity (SRI) hash. Note: SRI is impractical for continuously-updated third-party vendor scripts (analytics, ads, payment SDKs), which is why the overwhelming majority of production sites, including large, security-conscious ones, don't use it for those; it's most actionable for pinned, versioned static library includes.",
-    "evidence": "External resource without SRI integrity attribute at {{url}}.",
-    "riskImpact": "Without SRI, if the CDN or third-party host serving the resource is compromised, attackers can replace the file with malicious code that executes in every visitor's browser, a supply chain attack.",
-    "explanation": "SRI allows browsers to verify that a fetched resource has not been tampered with by checking a cryptographic hash.",
-    "fixSteps": [
-      "Generate hash: openssl dgst -sha384 -binary file.js | openssl base64 -A",
-      "Add integrity=\"sha384-HASH\" and crossorigin=\"anonymous\" to the element",
-      "Lock CDN URLs to specific versioned filenames"
-    ],
-    "codeExamples": [
-      {
-        "label": "Script with SRI",
-        "language": "html",
-        "code": "<script\n  src=\"https://cdn.example.com/lib.min.js\"\n  integrity=\"sha384-COMPUTED_HASH\"\n  crossorigin=\"anonymous\"\n></script>"
-      }
-    ],
-    "references": [
-      "https://owasp.org/www-project-secure-headers/",
-      "https://developer.mozilla.org/en-US/docs/Web/Security/Subresource_Integrity",
-      "https://cwe.mitre.org/data/definitions/353.html",
-      "https://owasp.org/Top10/A08_2021-Software_and_Data_Integrity_Failures/"
-    ],
-    "_idx": 377,
-    "cwe": "CWE-353",
-    "owasp": "A08:2021"
-  },
-  {
-    "id": "sri-stylesheet-missing",
-    "type": "body-pattern",
-    "title": "External stylesheet without SRI",
-    "category": "headers",
-    "severity": "low",
-    "description": "A CSS stylesheet loaded from a third-party CDN does not have a Subresource Integrity hash. Note: SRI is impractical for continuously-updated third-party CSS (Google Fonts, Bootstrap CDN, and similar font/framework providers), which is why most production sites, including security-conscious ones, don't use it for those; it's most actionable for pinned, versioned stylesheet includes.",
-    "evidence": "External stylesheet without SRI detected at {{url}}.",
-    "riskImpact": "A compromised CDN stylesheet can inject CSS-based data exfiltration techniques, CSS keyloggers, or modify the visual appearance of the page to enable phishing, without any JavaScript. This is a narrower attack surface than a compromised script, which can achieve arbitrary code execution.",
-    "explanation": "SRI must be applied to all external CSS resources.",
-    "fixSteps": [
-      "Generate hash: openssl dgst -sha384 -binary style.css | openssl base64 -A",
-      "Add integrity and crossorigin to the link element"
-    ],
-    "codeExamples": [
-      {
-        "label": "Stylesheet with SRI",
-        "language": "html",
-        "code": "<link\n  rel=\"stylesheet\"\n  href=\"https://cdn.example.com/styles.min.css\"\n  integrity=\"sha384-COMPUTED_HASH\"\n  crossorigin=\"anonymous\"\n/>"
-      }
-    ],
-    "references": [
-      "https://owasp.org/www-project-secure-headers/",
-      "https://developer.mozilla.org/en-US/docs/Web/Security/Subresource_Integrity",
-      "https://cwe.mitre.org/data/definitions/353.html",
-      "https://owasp.org/Top10/A08_2021-Software_and_Data_Integrity_Failures/"
-    ],
-    "_idx": 378,
-    "cwe": "CWE-353",
-    "owasp": "A08:2021"
   },
   {
     "id": "cors-methods-too-permissive",
@@ -3358,33 +3263,6 @@
     "_idx": 405
   },
   {
-    "id": "image-protocol-relative",
-    "type": "header-missing",
-    "title": "Image URL uses protocol-relative scheme (//)",
-    "category": "headers",
-    "severity": "low",
-    "description": "An image source uses a protocol-relative URL (//example.com/image.jpg) that inherits the page protocol.",
-    "evidence": "Protocol-relative image URL detected at {{url}}.",
-    "riskImpact": "If the page is served over HTTP (e.g., after a redirect failure or HSTS bypass), protocol-relative image URLs also load over HTTP, enabling mixed content and potential image replacement by a network attacker.",
-    "explanation": "Use explicit https:// URLs for all external resources.",
-    "fixSteps": [
-      "Replace // with https:// in all image src attributes",
-      "This also ensures images load correctly if the HTML is shared or stored outside a web server context"
-    ],
-    "codeExamples": [
-      {
-        "label": "Explicit HTTPS image",
-        "language": "html",
-        "code": "<!-- BAD: //cdn.example.com/image.jpg -->\n<!-- GOOD: -->\n<img src=\"https://cdn.example.com/image.jpg\" alt=\"Description\" />"
-      }
-    ],
-    "references": [
-      "https://owasp.org/www-project-secure-headers/",
-      "https://developer.mozilla.org/en-US/docs/Web/Security/Mixed_content"
-    ],
-    "_idx": 406
-  },
-  {
     "id": "open-graph-image-not-https",
     "type": "header-missing",
     "title": "OpenGraph image URL is not HTTPS",
@@ -3465,41 +3343,6 @@
       }
     ],
     "references": ["https://web.dev/articles/style-scoping"]
-  },
-  {
-    "id": "target-blank-no-noopener",
-    "type": "body-pattern",
-    "title": "Reverse Tabnabbing: target=_blank without rel=noopener",
-    "category": "headers",
-    "severity": "low",
-    "documentationOnly": true,
-    "description": "A link uses target=\"_blank\" without rel=\"noopener\". Plain target=\"_blank\" has implied noopener since Chrome 88, Firefox 79 and Safari 12.1, so on those browsers the opened page gets no window.opener. The link stays exposed only on older browsers, or when rel=\"opener\" or a named target opts back in.",
-    "evidence": "${count} target=\"_blank\" link(s) lack rel=\"noopener\" (reverse tabnabbing).",
-    "riskImpact": "On a browser older than those versions, the opened page can use window.opener to send this tab to a phishing page. Current browsers give it no opener unless the link asks for one.",
-    "explanation": "Implicit noopener closed the reverse-tabnabbing route for plain target=\"_blank\". What still hands over window.opener is rel=\"opener\", a named target such as target=\"help\", and window.open() without noopener.",
-    "fixSteps": [
-      "Remove rel=\"opener\" from links unless the opened page really needs the reference.",
-      "Add rel=\"noopener\" to links that use a named target instead of _blank.",
-      "Adding rel=\"noopener\" to a plain target=\"_blank\" link only matters if you support browsers older than Chrome 88, Firefox 79 or Safari 12.1."
-    ],
-    "codeExamples": [
-      {
-        "label": "Next.js / React",
-        "language": "tsx",
-        "code": "<a href=\"https://github.com/VulnRadar/vulnradar.dev\"\n   target=\"_blank\"\n   rel=\"noopener noreferrer\">\n   Star us on GitHub\n</a>"
-      },
-      {
-        "label": "Static HTML",
-        "language": "html",
-        "code": "<a href=\"https://example.com\" target=\"_blank\" rel=\"noopener noreferrer\">Visit</a>"
-      }
-    ],
-    "references": [
-      "https://owasp.org/www-community/attacks/Reverse_Tabnabbing",
-      "https://developer.mozilla.org/en-US/docs/Web/HTML/Element/a#attr-target"
-    ],
-    "cwe": "CWE-1022",
-    "owasp": "A05:2021"
   },
   {
     "id": "iframe-third-party-without-sandbox",
@@ -3872,33 +3715,6 @@
     ],
     "cwe": "CWE-319",
     "owasp": "A02:2021"
-  },
-  {
-    "id": "cors-reflected-origin-no-vary",
-    "type": "combined",
-    "title": "CORS Reflects Origin Without Vary: Origin",
-    "category": "headers",
-    "severity": "low",
-    "description": "Access-Control-Allow-Origin echoes back a specific origin and the response is otherwise cacheable, but there is no Vary: Origin header telling shared caches that the body differs per requesting origin.",
-    "evidence": "ACAO reflects a specific origin; response is cacheable; Vary header does not include Origin.",
-    "riskImpact": "A shared or intermediary cache (CDN edge, corporate proxy) that stores this response for one origin can serve the identical cached bytes, including the first origin's Access-Control-Allow-Origin value, back to a request from a different origin. Depending on the cache key, this can break CORS for the second origin or leak the first origin's response body to it.",
-    "explanation": "When Access-Control-Allow-Origin varies per request, RFC 7231 and the Fetch/CORS integration both call for Vary: Origin so caches key their stored copies by the requesting origin. Without it, the response looks like any other cacheable response, and intermediaries are free to reuse it across origins.",
-    "fixSteps": [
-      "Add Vary: Origin to any response whose Access-Control-Allow-Origin value is computed from the request's Origin header.",
-      "If the allowlist is small and fixed, consider skipping per-origin reflection and returning a single static Access-Control-Allow-Origin value instead."
-    ],
-    "codeExamples": [
-      {
-        "label": "Express",
-        "language": "javascript",
-        "code": "app.use((req, res, next) => {\n  const origin = req.headers.origin;\n  if (ALLOWED.includes(origin)) {\n    res.setHeader('Access-Control-Allow-Origin', origin);\n    res.setHeader('Vary', 'Origin');\n  }\n  next();\n});"
-      }
-    ],
-    "references": [
-      "https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Vary",
-      "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS"
-    ],
-    "owasp": "A05:2021"
   },
   {
     "id": "cache-control-no-store-missing-tokens",

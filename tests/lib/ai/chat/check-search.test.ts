@@ -7,8 +7,7 @@ import { describe, it, expect } from "vitest";
 import { z } from "zod";
 
 import cases from "@/tests/fixtures/ai-chat/cases-checks.json";
-import { allCheckDefs, getCheckDef } from "@/lib/scanner/registry";
-import { getCheckEmission } from "@/lib/scanner/check-emission";
+import { getCheckDef } from "@/lib/scanner/registry";
 import {
   FIND_CHECKS_MAX,
   findChecks,
@@ -83,19 +82,6 @@ describe("findChecks", () => {
 
   it("returns nothing for words no check uses", () => {
     expect(findChecks({ query: "zzqxv qqqzzx" })).toEqual([]);
-  });
-
-  it("leaves out write-ups no scan reports, unless the query names the id", () => {
-    const docOnly = allCheckDefs
-      .map((d) => d.id)
-      .filter((id) => getCheckEmission(id).documentationOnly);
-    expect(docOnly.length).toBeGreaterThan(0);
-    for (const id of docOnly) {
-      expect(
-        findChecks({ query: id.replace(/-/g, " ") }, 15),
-      ).not.toContainEqual(expect.objectContaining({ id }));
-      expect(findChecks({ query: id }, 15)[0]?.id).toBe(id);
-    }
   });
 
   it("only returns ids that exist", () => {

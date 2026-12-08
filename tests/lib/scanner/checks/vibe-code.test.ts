@@ -42,6 +42,38 @@ const fixtures: DetectorFixtures = {
     },
   ],
 
+  "vibe-no-rate-limit": [
+    {
+      description:
+        "a login handler in the page's own script with no limiter in it fires",
+      body: "<html><body><script>async function loginHandler(req) { return check(req.body.password); }</script></body></html>",
+      expect: "fire",
+      evidenceIncludes: "page's own script",
+    },
+    {
+      description: "a limiter named in the same script clears it",
+      body: "<html><body><script>const limiter = rateLimit({ max: 5 }); function loginHandler(req) { return check(req.body.password); }</script></body></html>",
+      expect: "skip",
+    },
+    {
+      description: "prose that says 'login handler' is not code",
+      body: "<html><body><p>Our login handler is documented below.</p><script>var a = 1;</script></body></html>",
+      expect: "skip",
+    },
+    {
+      description:
+        "a vendor bundle is skipped: minified, over 4 KB, and not the site's code",
+      body: `<html><body><script>${"function loginHandler(a){return a}var t=1;".repeat(150)}</script></body></html>`,
+      expect: "skip",
+    },
+    {
+      description:
+        "a vendor bundle that mentions throttle does not clear the site's own login handler",
+      body: `<html><body><script>function loginHandler(req) { return 1; }</script><script>${"var throttle=function(){};".repeat(300)}</script></body></html>`,
+      expect: "fire",
+    },
+  ],
+
   "vibe-no-input-validation": [
     {
       // The check has never fired. Its "is there validation" test was a

@@ -85,6 +85,34 @@ describe("IssueDetail fix guide link", () => {
     expect(html).not.toContain("Read the full fix guide for this check");
   });
 
+  it.each([
+    "code-clickjack-x-frame-options",
+    "mixed-content",
+    "cors-reflected-origin-no-vary",
+    "image-protocol-relative",
+    "target-blank-no-noopener",
+    "open-redirect",
+    "sri-missing",
+    "third-party-script-no-sri",
+    "supply-chain-sri-external-script",
+    "sri-stylesheet-missing",
+  ])("renders a stored %s finding from its own text", (id) => {
+    const html = render(
+      finding({
+        id: `${id}--abc123`,
+        title: "Stored title from an older scan",
+        description: "Stored description.",
+        evidence: "Stored evidence line.",
+        fixSteps: ["Stored fix step."],
+      }),
+    );
+
+    expect(html).toContain("Stored title from an older scan");
+    expect(html).toContain("Stored evidence line.");
+    expect(html).toContain("Stored fix step.");
+    expect(html).not.toContain("Read the full fix guide for this check");
+  });
+
   it("always keeps the way to the whole index", () => {
     expect(hrefs(render(finding()))).toContain("/checks");
   });

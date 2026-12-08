@@ -2,10 +2,9 @@
  * Finding deduplication.
  *
  * One missing `integrity` attribute used to produce three findings, because
- * `sri-missing`, `third-party-script-no-sri` and `supply-chain-sri-external-script`
- * all detect it independently. One POST form without a token produced two. On
- * an ordinary page that was five of thirty findings restating two problems,
- * which reads as noise and buries the rest.
+ * three checks detected it independently. One POST form without a token
+ * produced two. On an ordinary page that was five of thirty findings
+ * restating two problems, which reads as noise and buries the rest.
  *
  * Findings that describe the same underlying issue are collapsed to the single
  * most authoritative one. Nothing is discarded silently: the survivor lists the
@@ -24,14 +23,11 @@ import { SEVERITY_PRIORITY } from "@/lib/config/client-constants";
  * instead of appearing here.
  */
 export const LEGACY_DEDUPE_GROUPS: Record<string, string> = {
-  // Subresource Integrity missing on an external resource.
-  "sri-missing": "sri-missing",
-  "third-party-script-no-sri": "sri-missing",
-  "supply-chain-sri-external-script": "sri-missing",
-
-  // A third-party stylesheet with no integrity attribute. The page-level check
-  // carries the same group through its own dedupeGroup.
-  "sri-stylesheet-missing": "sri-stylesheet-missing",
+  // No rate limiting. rate-limiting reads the response of an API or auth path
+  // and is rated medium; vibe-no-rate-limit only reads a page's own script for
+  // a login handler and is rated low, so where both fire the observed one wins.
+  "rate-limiting": "missing-rate-limit",
+  "vibe-no-rate-limit": "missing-rate-limit",
 
   // Sensitive values written to localStorage / sessionStorage.
   "localstorage-sensitive": "client-storage-sensitive",
@@ -111,8 +107,8 @@ export const LEGACY_DEDUPE_GROUPS: Record<string, string> = {
   "referrer-policy-no-referrer-strict-origin-when-cross-origin":
     "referrer-policy-weak",
 
-  // Mixed content on an HTTPS page.
-  "mixed-content": "mixed-content",
+  // Mixed content on an HTTPS page. The page-mixed-content-* checks declare
+  // the same group.
   "mixed-protocol-content": "mixed-content",
   "supply-chain-http-script-on-https": "mixed-content",
 
@@ -166,15 +162,12 @@ export const LEGACY_DEDUPE_GROUPS: Record<string, string> = {
   // a high and a medium side by side.
   "csp-missing": "csp-not-enforced",
   "csp-report-only": "csp-not-enforced",
-  // Page frameable by any site. code-clickjack-x-frame-options restates
-  // clickjack-missing's condition word for word, csp-frame-ancestors-missing
-  // restates it for a page that happens to have a CSP, and the meta-tag
-  // PageCheck reports the same exposure with the reason the author thought it
-  // was fixed.
+  // Page frameable by any site. csp-frame-ancestors-missing restates
+  // clickjack-missing's condition for a page that happens to have a CSP, and
+  // the meta-tag PageCheck reports the same exposure with the reason the
+  // author thought it was fixed.
   "clickjack-missing": "clickjacking",
-  "code-clickjack-x-frame-options": "clickjacking",
   "csp-frame-ancestors-missing": "clickjacking",
-  "target-blank-no-noopener": "anchor-target-blank-no-noopener",
 
   // A third-party iframe with no sandbox attribute: the body-regex check and
   // the parsed-DOM PageCheck fired together on every page that had one.
@@ -187,12 +180,6 @@ export const LEGACY_DEDUPE_GROUPS: Record<string, string> = {
   "trace-method-enabled": "trace-method",
   "async-http-trace-advertised-in-allow-header": "trace-method",
   "async-http-trace-method-enabled": "trace-method",
-
-  // A link or form action carrying a redirect-shaped parameter. The legacy
-  // check's first pattern is the absolute-URL subset of what the PageCheck
-  // reads from parsed anchors and form actions.
-  "open-redirect": "open-redirect-param",
-  "page-open-redirect-param-shape": "open-redirect-param",
 
   // Inline markup that runs script from page output. An <img onerror="..."> with
   // a sink call in it satisfies both detectors, so one tag read as two

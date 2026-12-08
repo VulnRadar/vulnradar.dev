@@ -7,10 +7,6 @@
  */
 
 import { withProseStripped, type EvidenceFn as DetectFn } from "../_helpers";
-import {
-  integrityGapEvidence,
-  pinnedCdnScriptsWithoutIntegrity,
-} from "./_subresource";
 import { tagsWith, tagElements } from "./_tag-scan";
 
 // ── Shared helpers for the manifest / CDN detectors below ─────────────────
@@ -109,12 +105,6 @@ const rawDetectors: Record<string, DetectFn> = {
       return "Ruby Gemfile exposed: reveals gem dependencies.";
     }
     return null;
-  },
-
-  "supply-chain-sri-external-script": (url, _headers, body) => {
-    const urls = pinnedCdnScriptsWithoutIntegrity(body, url);
-    if (urls.length === 0) return null;
-    return integrityGapEvidence("pinned library CDN script", urls);
   },
 
   "supply-chain-http-script-on-https": (url, _headers, body) => {

@@ -132,11 +132,15 @@ function finding(overrides: Partial<Vulnerability> = {}): Vulnerability {
 
 describe("consumers read the table in the right direction", () => {
   it("dedupe keeps the more severe finding of a duplicate pair", () => {
-    // sri-missing and third-party-script-no-sri share a dedupe group.
+    // document-write-usage and cs-document-write-usage share a dedupe group.
     const { findings } = dedupeFindings([
-      finding({ id: "sri-missing--x", title: "low one", severity: "low" }),
       finding({
-        id: "third-party-script-no-sri--x",
+        id: "document-write-usage--x",
+        title: "low one",
+        severity: "low",
+      }),
+      finding({
+        id: "cs-document-write-usage--x",
         title: "critical one",
         severity: "critical",
       }),
