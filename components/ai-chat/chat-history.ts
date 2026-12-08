@@ -42,8 +42,8 @@ export function persistableMessages(
  * The exact array of messages sent to /api/v3/ai/chat: what the reader typed
  * and what Vera answered, nothing else.
  *
- * Slash commands run on the server now, so there is no loaded knowledge to
- * carry, and a saved block from an older build is dropped rather than re-sent.
+ * The chat has no commands that load knowledge, so there is none to carry,
+ * and a saved block from an older build is dropped rather than re-sent.
  * A failed bubble holds an error string, not something Vera said, and sending
  * it back taught the model to apologise for outages. Reasoning in an old saved
  * reply is cut for the same reason it is never shown.

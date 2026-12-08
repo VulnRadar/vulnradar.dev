@@ -283,8 +283,7 @@ export function getReleaseNotes(version?: string, part = 1) {
     instanceVersion: APP_VERSION,
     part: index,
     parts: parts.length,
-    // One release, as an array so the slash command and the model read the
-    // same shape the tool had when it returned two.
+    // One release, as an array, the shape the tool had when it returned two.
     releases: [
       {
         version: hit.version,
