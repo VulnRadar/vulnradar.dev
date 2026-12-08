@@ -53,7 +53,7 @@ export default function SharingDocsPage() {
         }
       />
 
-      <DocsSection id="who-can-see" title="Who can see what">
+      <DocsSection id="who-can-see" title="Who can see your scan results">
         <DocsPublicByDefault />
         <DocsTable
           caption="The three public surfaces of a scan, who can reach each one, what they see, and what controls it"

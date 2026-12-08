@@ -25,10 +25,10 @@ describe("the public-by-default callout", () => {
     expect(home.slice(start, end)).toContain("<DocsPublicByDefault />");
   });
 
-  it("opens the Who can see what section on sharing", () => {
+  it("opens the Who can see your scan results section on sharing", () => {
     const sharing = flat("app/docs/sharing/page.tsx");
     expect(sharing).toMatch(
-      /id="who-can-see" title="Who can see what"> <DocsPublicByDefault \/>/,
+      /id="who-can-see" title="Who can see your scan results"> <DocsPublicByDefault \/>/,
     );
   });
 

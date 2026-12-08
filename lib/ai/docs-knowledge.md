@@ -654,7 +654,7 @@ Route: /docs/sharing
 A completed scan does not have to stay in your history. Hand someone a read-only link, list it in a public directory, publish a stable per-host report, or drop a live badge in a README. Each one has its own switch.
 
 ### Sections
-- **Who can see what** (`#who-can-see`)
+- **Who can see your scan results** (`#who-can-see`)
 - **Share one scan with a link** (`#share-links`)
 - **The Public Scans directory** (`#public-scans`)
 - **Per-host reports** (`#host-reports`)
