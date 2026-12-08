@@ -13,9 +13,9 @@ type WebhookEvent = Parameters<
 >[0]["enabled_events"][number];
 
 // The list itself lives in ./stripe-webhook-events, which carries no
-// `server-only` marker and no Stripe/database imports, so /docs/self-hosting
-// can render it instead of keeping a hand-written copy that goes stale. See
-// that file's header.
+// `server-only` marker and no Stripe/database imports, so
+// /docs/self-hosting/production can render it instead of keeping a
+// hand-written copy that goes stale. See that file's header.
 export { REQUIRED_EVENTS };
 
 /**

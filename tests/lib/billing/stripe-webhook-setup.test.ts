@@ -259,3 +259,16 @@ describe("ensureStripeWebhook", () => {
     expect(result).toEqual({ success: false, error: "network blip" });
   });
 });
+
+describe("the comment that says who renders the event list", () => {
+  it("names a page that really imports it", async () => {
+    const fs = await import("node:fs");
+    const comment = fs
+      .readFileSync("lib/billing/stripe-webhook-setup.ts", "utf8")
+      .match(/(\/docs\/[a-z/-]+) can render it/)?.[1];
+    expect(comment).toBe("/docs/self-hosting/production");
+    expect(fs.readFileSync(`app${comment}/page.tsx`, "utf8")).toContain(
+      "stripe-webhook-events",
+    );
+  });
+});
