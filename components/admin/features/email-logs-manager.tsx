@@ -45,6 +45,7 @@ import { cn } from "@/lib/ui/utils";
 import { API } from "@/lib/config/client-constants";
 import { ListSearchInput } from "@/components/shared/list-filter-bar";
 import { InlineAlert } from "@/components/shared/inline-alert";
+import { InfoHint } from "@/components/shared/info-hint";
 
 // Log views want second precision; the shared formatter defaults to minutes.
 const formatTimestamp = (iso: string) => formatAdminTimestamp(iso, true);
@@ -816,13 +817,18 @@ export function EmailLogsManager() {
 
                 <div className="space-y-2">
                   <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                    <p className="text-xs text-muted-foreground">
-                      {frameHtml
-                        ? viewLog.status === "skipped_not_configured"
-                          ? "This message was never sent, because SMTP is not configured. Below is the document that would have gone out."
-                          : "The message as it was handed to the mail server. Links, one-time codes and long tokens are replaced before anything is stored, so nothing below is live."
-                        : "Message body"}
-                    </p>
+                    <div className="flex items-center gap-1.5">
+                      <p className="text-xs text-muted-foreground">
+                        Message body
+                      </p>
+                      {frameHtml && (
+                        <InfoHint label="About the stored copy" size="lg">
+                          {viewLog.status === "skipped_not_configured"
+                            ? "This message was never sent, because SMTP is not configured. Below is the document that would have gone out."
+                            : "The message as it was handed to the mail server. Links, one-time codes and long tokens are replaced before anything is stored, so nothing below is live."}
+                        </InfoHint>
+                      )}
+                    </div>
                     {frameHtml && remoteContentPresent && (
                       <Button
                         variant="outline"
@@ -883,13 +889,22 @@ export function EmailLogsManager() {
                         className="w-full h-[min(600px,55vh)] rounded-lg border border-border/50 bg-background"
                         title={`Rendered copy of "${viewLog.subject}"`}
                       />
-                      <p className="text-[11px] text-muted-foreground/80">
-                        {remoteContentPresent
-                          ? loadRemote
-                            ? "Remote images are loading, so the addresses in this message can see this browser's IP."
-                            : "Remote images are blocked, so nothing in this message can see this browser's IP."
-                          : "This message loads nothing from the network."}
-                      </p>
+                      <div className="flex items-center gap-1.5">
+                        <p className="text-[11px] text-muted-foreground/80">
+                          {remoteContentPresent
+                            ? loadRemote
+                              ? "Remote content: on"
+                              : "Remote content: off"
+                            : "Remote content: none"}
+                        </p>
+                        <InfoHint label="About remote images">
+                          {remoteContentPresent
+                            ? loadRemote
+                              ? "Remote images are loading, so the addresses in this message can see this browser's IP."
+                              : "Remote images are blocked, so nothing in this message can see this browser's IP."
+                            : "This message loads nothing from the network."}
+                        </InfoHint>
+                      </div>
                     </>
                   ) : (
                     <div className="rounded-lg border border-border/50 bg-muted/20 p-4 space-y-3">

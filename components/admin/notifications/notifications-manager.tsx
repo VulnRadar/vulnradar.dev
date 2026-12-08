@@ -49,6 +49,7 @@ import { toLocalDatetimeInputValue } from "@/lib/notifications/local-datetime";
 import { API } from "@/lib/config/client-constants";
 import { firstActionUrlProblem } from "@/lib/notifications/admin-input";
 import { useConfirm } from "@/components/shared/use-confirm";
+import { InfoHint } from "@/components/shared/info-hint";
 
 interface AdminNotification {
   id: number;
@@ -190,17 +191,15 @@ function FieldRow({
     <div className="px-4 sm:px-5 py-3.5 hover:bg-muted/20 transition-colors">
       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
         <div className="flex-1 min-w-0">
-          <Label
-            htmlFor={htmlFor}
-            className="text-sm font-medium text-foreground"
-          >
-            {label}
-          </Label>
-          {help && (
-            <p className="text-xs text-muted-foreground mt-1 max-w-[48ch]">
-              {help}
-            </p>
-          )}
+          <div className="flex items-center gap-1.5">
+            <Label
+              htmlFor={htmlFor}
+              className="text-sm font-medium text-foreground"
+            >
+              {label}
+            </Label>
+            {help && <InfoHint label={`About ${label}`}>{help}</InfoHint>}
+          </div>
         </div>
         <div className="flex items-center gap-2 shrink-0 sm:pt-0.5">
           {children}

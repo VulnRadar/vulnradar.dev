@@ -47,6 +47,7 @@ import { formatDate } from "@/lib/ui/format-date";
 import { plural, pluralize } from "@/lib/ui/plural";
 import { API } from "@/lib/config/client-constants";
 import { ListSearchInput } from "@/components/shared/list-filter-bar";
+import { InfoHint } from "@/components/shared/info-hint";
 
 interface BlockedRule {
   id: number;
@@ -608,31 +609,6 @@ export function BlockedDataManager() {
           />
         )}
 
-        {/* Info Card */}
-        <Card className="border-[hsl(var(--warning))]/30 bg-[hsl(var(--warning))]/10">
-          <CardContent className="p-4">
-            <div className="flex items-start gap-3">
-              <div className="p-2 rounded-lg bg-[hsl(var(--warning))]/10 shrink-0">
-                <AlertTriangle
-                  aria-hidden="true"
-                  className="h-4 w-4 text-[hsl(var(--warning))]"
-                />
-              </div>
-              <div>
-                <p className="text-sm font-medium text-foreground">
-                  Blocked Data Management
-                </p>
-                <p className="text-xs text-muted-foreground mt-1">
-                  This page shows all blocked URLs and IPs. You can find and
-                  delete any scan history that matches these blocked entries.
-                  Use this when a URL owner requests their data to be removed,
-                  or to clean up scans that should not have been performed.
-                </p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
         {/* Free-form lookup: any host or URL, no blacklist rule required */}
         <Card className="border-border/50 bg-card/50 overflow-hidden">
           <AdminPanelHeader
@@ -774,6 +750,14 @@ export function BlockedDataManager() {
             icon={Globe}
             title="Blocked URLs & IPs"
             subtitle="Find and delete scan data for blocked entries"
+            hint={
+              <InfoHint label="About blocked data">
+                This page shows all blocked URLs and IPs. You can find and
+                delete any scan history that matches these blocked entries. Use
+                this when a URL owner requests their data to be removed, or to
+                clean up scans that should not have been performed.
+              </InfoHint>
+            }
             status={
               // Hidden on a failed load, so a header count can never read as
               // "nothing is blocked" when the list simply did not arrive.

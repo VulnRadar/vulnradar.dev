@@ -23,6 +23,7 @@ import type {
   ContactEmailStatus,
   ContactSubmissionRow,
 } from "@/lib/support/contact-submissions";
+import { InfoHint } from "@/components/shared/info-hint";
 
 type Filter = "all" | ContactEmailStatus;
 
@@ -150,16 +151,20 @@ export function ContactSubmissionsView() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold tracking-tight text-foreground">
-            Contact form
-          </h2>
-          <p className="max-w-prose text-sm text-muted-foreground">
-            {failed > 0
-              ? `${failed} ${failed === 1 ? "message" : "messages"} arrived without its staff email going out. `
-              : ""}
-            The email to staff only says a message came in. Read it here, and
-            reply from your own mail client.
-          </p>
+          <div className="flex items-center gap-2">
+            <h2 className="text-lg font-semibold tracking-tight text-foreground">
+              Contact form
+            </h2>
+            <InfoHint label="About contact submissions">
+              The email to staff only says a message came in. Read it here, and
+              reply from your own mail client.
+            </InfoHint>
+          </div>
+          {failed > 0 && (
+            <p className="max-w-prose text-sm text-muted-foreground">
+              {`${failed} ${failed === 1 ? "message" : "messages"} arrived without its staff email going out.`}
+            </p>
+          )}
         </div>
         <Button
           variant="outline"

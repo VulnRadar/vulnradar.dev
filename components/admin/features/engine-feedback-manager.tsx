@@ -56,6 +56,7 @@ import { downloadBlob, escapeCsv } from "@/lib/ui/download";
 import { cn } from "@/lib/ui/utils";
 import { formatDay } from "@/components/admin/utils";
 import { ListSearchInput } from "@/components/shared/list-filter-bar";
+import { InfoHint } from "@/components/shared/info-hint";
 import { PromotedRulesPanel } from "@/components/admin/features/promoted-rules-panel";
 import type { PromotedRuleEntry } from "@/components/admin/features/engine-feedback-utils";
 import { todayStamp } from "@/lib/ui/clock";
@@ -696,34 +697,40 @@ export function EngineFeedbackManager() {
           first, in the support inbox's shape, and the explanation follows it. */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold tracking-tight text-foreground">
-            Engine feedback
-          </h2>
+          <div className="flex items-center gap-2">
+            <h2 className="text-lg font-semibold tracking-tight text-foreground">
+              Engine feedback
+            </h2>
+            <InfoHint label="About engine feedback" size="lg">
+              <span className="block">
+                These are verdicts humans already submitted, rolled up. Nothing
+                here is machine learning and nothing here edits a detection rule
+                by itself: a person reads the numbers and edits{" "}
+                <code className="text-xs">lib/scanner/checks-data/*.json</code>{" "}
+                or <code className="text-xs">lib/tags/auto-tags.ts</code> by
+                hand. Expand any check to read the individual verdicts behind
+                it.
+              </span>
+              {thresholdPercent !== null && minSampleSize !== null && (
+                <span className="mt-2 block">
+                  A row is flagged at {thresholdPercent}%+ with at least{" "}
+                  {minSampleSize} sample{minSampleSize === 1 ? "" : "s"}, both
+                  configurable in Settings &gt; Advanced. A check that has never
+                  been confirmed is called out separately, at one false positive
+                  when it is critical or high and two otherwise, because the
+                  percentage rule cannot see it at that sample size. Rows are
+                  ordered by how much evidence actually backs the complaint, so
+                  one report at 100% ranks below ten at 60%.
+                </span>
+              )}
+            </InfoHint>
+          </div>
           <p className="max-w-prose text-sm text-muted-foreground">
             {loading
               ? "Reading submitted finding verdicts and auto-tag dismissals."
               : totalFlagged === 0
                 ? "Nothing needs retuning right now."
-                : `${attentionCheckCount} ${attentionCheckCount === 1 ? "check" : "checks"} and ${flaggedTagCount} auto-tag ${flaggedTagCount === 1 ? "rule" : "rules"} need retuning.`}{" "}
-            These are verdicts humans already submitted, rolled up. Nothing here
-            is machine learning and nothing here edits a detection rule by
-            itself: a person reads the numbers and edits{" "}
-            <code className="text-xs">lib/scanner/checks-data/*.json</code> or{" "}
-            <code className="text-xs">lib/tags/auto-tags.ts</code> by hand.
-            Expand any check to read the individual verdicts behind it.
-            {thresholdPercent !== null && minSampleSize !== null && (
-              <>
-                {" "}
-                A row is flagged at {thresholdPercent}%+ with at least{" "}
-                {minSampleSize} sample{minSampleSize === 1 ? "" : "s"}, both
-                configurable in Settings &gt; Advanced. A check that has never
-                been confirmed is called out separately, at one false positive
-                when it is critical or high and two otherwise, because the
-                percentage rule cannot see it at that sample size. Rows are
-                ordered by how much evidence actually backs the complaint, so
-                one report at 100% ranks below ten at 60%.
-              </>
-            )}
+                : `${attentionCheckCount} ${attentionCheckCount === 1 ? "check" : "checks"} and ${flaggedTagCount} auto-tag ${flaggedTagCount === 1 ? "rule" : "rules"} need retuning.`}
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-2">

@@ -30,6 +30,7 @@ import { formatRelativeTime } from "@/lib/ui/relative-time";
 import { useQueryParam } from "@/lib/ui/url-state";
 import { API } from "@/lib/config/client-constants";
 import { useConfirm } from "@/components/shared/use-confirm";
+import { InfoHint } from "@/components/shared/info-hint";
 import {
   TICKET_CATEGORY_LABELS,
   TICKET_MESSAGE_MAX,
@@ -561,15 +562,19 @@ function TicketInbox() {
       </p>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold tracking-tight text-foreground">
-            Support tickets
-          </h2>
+          <div className="flex items-center gap-2">
+            <h2 className="text-lg font-semibold tracking-tight text-foreground">
+              Support tickets
+            </h2>
+            <InfoHint label="About replying to tickets">
+              Replying moves a ticket to &ldquo;awaiting user&rdquo;; the
+              requester is emailed and notified in-app.
+            </InfoHint>
+          </div>
           <p className="max-w-prose text-sm text-muted-foreground">
             {needsReply > 0
               ? `${needsReply} ${needsReply === 1 ? "ticket is" : "tickets are"} waiting on a staff reply.`
-              : "Nothing is waiting on a staff reply right now."}{" "}
-            Replying moves a ticket to &ldquo;awaiting user&rdquo;; the
-            requester is emailed and notified in-app.
+              : "Nothing is waiting on a staff reply right now."}
           </p>
         </div>
         <Button

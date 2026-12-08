@@ -56,6 +56,7 @@ import { pluralize } from "@/lib/ui/plural";
 import { API } from "@/lib/config/client-constants";
 import { useConfirm } from "@/components/shared/use-confirm";
 import { InlineAlert } from "@/components/shared/inline-alert";
+import { InfoHint } from "@/components/shared/info-hint";
 
 /**
  * Expiry presets for a new rule. A temporary block is the normal case on this
@@ -772,12 +773,19 @@ export function IPRulesManager() {
               </div>
 
               <div>
-                <label
-                  htmlFor={expiryId}
-                  className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2 block"
-                >
-                  Expires
-                </label>
+                <div className="mb-2 flex items-center gap-1.5">
+                  <label
+                    htmlFor={expiryId}
+                    className="text-xs font-semibold text-muted-foreground uppercase tracking-wide block"
+                  >
+                    Expires
+                  </label>
+                  <InfoHint label="About rule expiry">
+                    An expired rule stops being enforced on its own. Most blocks
+                    are temporary, so pick a window rather than deleting the
+                    rule by hand later.
+                  </InfoHint>
+                </div>
                 <select
                   id={expiryId}
                   value={expiry}
@@ -790,11 +798,6 @@ export function IPRulesManager() {
                     </option>
                   ))}
                 </select>
-                <p className="text-[11px] text-muted-foreground mt-1.5">
-                  An expired rule stops being enforced on its own. Most blocks
-                  are temporary, so pick a window rather than deleting the rule
-                  by hand later.
-                </p>
               </div>
 
               <Button type="submit" className="w-full" disabled={!newValue}>

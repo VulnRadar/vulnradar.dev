@@ -26,6 +26,7 @@ import {
   BACKUP_STALE_INTERVALS_CRIT,
 } from "./health-overview-utils";
 import { InlineAlert } from "@/components/shared/inline-alert";
+import { InfoHint } from "@/components/shared/info-hint";
 import { API } from "@/lib/config/client-constants";
 
 interface BackupJob {
@@ -253,7 +254,13 @@ export function BackupManager() {
           icon={DatabaseBackup}
           tone={panelTone}
           title="Database Backups"
-          subtitle="Dumps the database, gzips it, and writes it to the backup directory on the server. Uses pg_dump when it is installed, and a built-in dumper when it is not."
+          subtitle="Dumps the database, gzips it, and writes it to the backup directory on the server."
+          hint={
+            <InfoHint label="About database backups">
+              Uses pg_dump when it is installed, and a built-in dumper when it
+              is not.
+            </InfoHint>
+          }
           status={
             jobRunning ? <StatusPill tone="info">Running</StatusPill> : null
           }
@@ -379,7 +386,13 @@ export function BackupManager() {
           icon={HardDrive}
           tone="neutral"
           title="Recent local backups"
-          subtitle="Backups sitting in the backup directory right now, newest first. An encrypted backup is stored as the dump plus a small key file, and is counted here once."
+          subtitle="Backups sitting in the backup directory right now, newest first."
+          hint={
+            <InfoHint label="About local backups">
+              An encrypted backup is stored as the dump plus a small key file,
+              and is counted here once.
+            </InfoHint>
+          }
           status={
             backupCount > 0 ? (
               <StatusPill tone="neutral">
