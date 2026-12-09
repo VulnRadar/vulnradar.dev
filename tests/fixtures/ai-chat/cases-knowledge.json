@@ -240,6 +240,20 @@
       "mustInclude": ["impersonation"]
     },
     {
+      "id": "legal-impersonation-staff-words",
+      "question": "Can staff sign in as me?",
+      "plan": [
+        {
+          "tool": "search_knowledge",
+          "args": {
+            "query": "staff impersonation support access",
+            "source": "legal"
+          }
+        }
+      ],
+      "mustInclude": ["impersonation"]
+    },
+    {
       "id": "refund",
       "question": "How do I get a refund?",
       "plan": [

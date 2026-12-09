@@ -58,17 +58,39 @@ const RELEASE_PART_CHARS = 4_000;
  *  unreachable. */
 const MAX_PART = 200;
 
-/** Heading lines and blank lines carry no information a snippet needs. */
-function snippetOf(text: string): string {
+/**
+ * Heading lines and blank lines carry no information a snippet needs. The
+ * snippet starts at the sentence that holds the most query words, so a hit
+ * whose match is deep in a long section shows it instead of the section's
+ * opening lines (the impersonation sentence under "How We Use Your
+ * Information" used to read as the list's first item).
+ */
+function snippetOf(text: string, query: string): string {
   const body = text
     .split("\n")
     .filter((line) => line.trim() && !/^#{1,6}\s/.test(line))
     .join(" ")
     .replace(/\s+/g, " ")
     .trim();
-  return body.length > SEARCH_SNIPPET_CHARS
-    ? `${body.slice(0, SEARCH_SNIPPET_CHARS - 3).trimEnd()}...`
-    : body;
+  const words = [...new Set(query.toLowerCase().match(/[a-z0-9]{3,}/g))];
+  let start = 0;
+  let best = 0;
+  let offset = 0;
+  for (const sentence of body.split(/(?<=[.!?:]) /)) {
+    const lower = sentence.toLowerCase();
+    const matched = words.filter((w) => lower.includes(w)).length;
+    if (matched > best) {
+      best = matched;
+      start = offset;
+    }
+    offset += sentence.length + 1;
+  }
+  const lead = start > 0 ? "..." : "";
+  const rest = body.slice(start);
+  const room = SEARCH_SNIPPET_CHARS - lead.length;
+  return rest.length > room
+    ? `${lead}${rest.slice(0, room - 3).trimEnd()}...`
+    : `${lead}${rest}`;
 }
 
 export function searchKnowledge(
@@ -94,7 +116,7 @@ export function searchKnowledge(
     ref: `${s.cmd}/${s.heading}`,
     source: s.cmd,
     title: s.heading,
-    snippet: snippetOf(s.text),
+    snippet: snippetOf(s.text, query),
     chars: s.text.length,
   }));
   // The best hit's own text, so the common question needs one call and not
