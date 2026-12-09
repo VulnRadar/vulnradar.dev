@@ -19,7 +19,7 @@ export const CHECK_CATEGORY_LAST_MODIFIED: Record<string, string> = {
   "client-side": "2026-12-08",
   code: "2026-12-08",
   configuration: "2026-11-11",
-  content: "2026-12-08",
+  content: "2026-12-09",
   cookies: "2026-12-06",
   dns: "2026-11-11",
   email: "2026-12-07",
