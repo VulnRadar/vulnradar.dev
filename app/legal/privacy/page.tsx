@@ -1,6 +1,7 @@
 import { APP_NAME, APP_URL } from "@/lib/config/constants";
 import { CONFIG_PRIVACY_UPDATED_AT } from "@/lib/config/config-values";
 import { getSettings } from "@/lib/config/runtime-config";
+import { BENCHMARK_MIN_HOSTS } from "@/lib/scanner/benchmark";
 import {
   LegalPageHeader,
   LegalSection,
@@ -317,6 +318,16 @@ export default async function PrivacyPage() {
             </>,
           ]}
         />
+        <p className="mt-2">
+          <strong className="text-foreground">Benchmarks and reminders:</strong>{" "}
+          the comparison on a scan result (&quot;lower risk than most sites
+          scanned here&quot;) is worked out from danger scores alone, one per
+          site, across every account. It is not shown at all until at least{" "}
+          {BENCHMARK_MIN_HOSTS} sites count, and it never names, counts or links
+          any other site. We send at most one reminder to watch a site, ever,
+          and one note after each long absence. You can switch them off under
+          Notifications or from the link in the email.
+        </p>
       </LegalSection>
 
       <LegalSection
