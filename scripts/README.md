@@ -103,6 +103,9 @@ scripts/
 │   ├── check-cli-published.mjs    # npm serves the v4-capable CLI; gates the T0 email
 │   └── _http.mjs                  # Request, reporter and argument helpers the four share
 │
+├── qa/                            # Checks run by hand against a host you run
+│   └── mobile-audit/              # Phone layout audit in headless Chrome (.github/workflows/mobile-audit.yml, or by hand; see its README.md)
+│
 ├── spike/                         # Routing spike for the v4 alias design (.github/workflows/spike-api-rewrite.yml, or by hand)
 │   ├── run.mjs                    # Builds tests/spike/fixture and runs the checks of SPIKE 1 to 6 against dev, start and the image
 │   ├── summarise.mjs              # Merges the result files into one pass or fail table per SPIKE item

@@ -1,0 +1,119 @@
+{
+  "pages": {
+    "/": {
+      "taps": 29,
+      "tinyChars": 350,
+      "inputs": 0
+    },
+    "/pricing": {
+      "taps": 24,
+      "tinyChars": 65,
+      "inputs": 0
+    },
+    "/checks": {
+      "taps": 573,
+      "tinyChars": 6,
+      "inputs": 1
+    },
+    "/checks/csp-missing": {
+      "taps": 38,
+      "tinyChars": 102,
+      "inputs": 0
+    },
+    "/docs": {
+      "taps": 47,
+      "tinyChars": 122,
+      "inputs": 0
+    },
+    "/docs/api": {
+      "taps": 27,
+      "tinyChars": 2031,
+      "inputs": 0
+    },
+    "/changelog": {
+      "taps": 23,
+      "tinyChars": 6,
+      "inputs": 0
+    },
+    "/public-scans": {
+      "taps": 23,
+      "tinyChars": 266,
+      "inputs": 0
+    },
+    "/tools": {
+      "taps": 24,
+      "tinyChars": 6,
+      "inputs": 0
+    },
+    "/alternatives": {
+      "taps": 24,
+      "tinyChars": 6,
+      "inputs": 0
+    },
+    "/contact": {
+      "taps": 23,
+      "tinyChars": 6,
+      "inputs": 0
+    },
+    "/security": {
+      "taps": 23,
+      "tinyChars": 60,
+      "inputs": 0
+    },
+    "/legal": {
+      "taps": 29,
+      "tinyChars": 6,
+      "inputs": 0
+    },
+    "/login": {
+      "taps": 2,
+      "tinyChars": 0,
+      "inputs": 0
+    },
+    "/signup": {
+      "taps": 1,
+      "tinyChars": 0,
+      "inputs": 0
+    },
+    "/docs/api/playground": {
+      "taps": 25,
+      "tinyChars": 232,
+      "inputs": 1
+    },
+    "/docs/cli": {
+      "taps": 24,
+      "tinyChars": 72,
+      "inputs": 0
+    },
+    "/docs/rate-limits": {
+      "taps": 24,
+      "tinyChars": 169,
+      "inputs": 0
+    },
+    "/docs/self-hosting": {
+      "taps": 35,
+      "tinyChars": 225,
+      "inputs": 0
+    },
+    "/docs/config": {
+      "taps": 24,
+      "tinyChars": 590,
+      "inputs": 0
+    },
+    "/docs/extension": {
+      "taps": 24,
+      "tinyChars": 31,
+      "inputs": 0
+    },
+    "/demo": {
+      "taps": 23,
+      "tinyChars": 25,
+      "inputs": 1
+    },
+    "/legal/terms": {
+      "taps": 38,
+      "tinyChars": 52,
+      "inputs": 0
+    }
+  }
+}
