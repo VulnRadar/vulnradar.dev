@@ -236,7 +236,14 @@ describe("IssueDetail wiring", () => {
     expect(onRemediationChanged).toHaveBeenCalledWith(ISSUE.id, {
       status: "fixed",
     });
-    const fixed = await screen.findByRole("button", { name: "Fixed" });
-    expect(fixed.getAttribute("aria-pressed")).toBe("true");
+    // The triage card remounts and reads the saved row, so the pressed state
+    // arrives after the button itself does.
+    await waitFor(() =>
+      expect(
+        screen
+          .getByRole("button", { name: "Fixed" })
+          .getAttribute("aria-pressed"),
+      ).toBe("true"),
+    );
   });
 });
