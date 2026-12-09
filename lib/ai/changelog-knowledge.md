@@ -2027,7 +2027,9 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Mail] **[ADDED]** **Watch Reminder**
   A week after your first scan, if you are not watching any site yet, you get one email naming the site you scanned most, its last grade and open critical and high findings, with a button that opens the weekly schedule form already filled in. It is sent once per account and follows the Reminders email preference.
 - [BellRing] **[ADDED]** **Certificate Expiry Warnings**
-  Sites you watch on a schedule now get a warning by email and in the notification bell 14, 7 and 1 day before their TLS certificate expires. A renewed certificate stops the warnings on its own. Scans now record the certificate end date for this; v3 scan results gain a tlsNotAfter field, and v4 results do not carry it.
+  Sites you watch on a schedule now get a warning by email and in the notification bell 14, 7 and 1 day before their TLS certificate expires. A renewed certificate stops the warnings on its own. Scans now record the certificate end date for this.
+- [Code] **[API]** **v3 Scan Results Carry the Certificate End Date**
+  v3 scan results gain a tlsNotAfter field, the end date of the site's TLS certificate as an ISO timestamp. v4 results do not carry it.
 - [MailOpen] **[ADDED]** **Note After a Quiet Spell**
   An account with no scan and no sign-in for two months gets one short note naming its last site and the grade it had then, with a button that opens the dashboard with that site filled in. It is sent once per absence and follows the Reminders email preference.
 - [Eye] **[ADDED]** **Watch a Site After a Scan**
@@ -4374,6 +4376,6 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 ## Quick reference
 
 - **Total releases:** 73
-- **Total changes documented:** 1879
+- **Total changes documented:** 1880
 - **Latest:** v4.0.0 (Unreleased) - The Things That Were Written Down Twice
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release
