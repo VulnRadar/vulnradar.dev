@@ -2801,7 +2801,7 @@ jobs:
       security-events: write # only for the upload step
     steps:
       - name: Scan with VulnRadar
-        id: vulnradar
+        id: gate
         uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@v4.0.0 # pinned to this release
         with:
           url: https://staging.example.com
@@ -2818,418 +2818,373 @@ jobs:
 ## API Reference
 Route: /docs/api
 
-Complete documentation for the VulnRadar REST API. Integrate automated vulnerability scanning into your applications, CI/CD pipelines, or custom security tools.
 
 ### Sections
 - **Overview** (`#overview`)
 - **Authentication** (`#authentication`)
+- **The finding object** (`#finding-object`)
 - **Endpoints** (`#endpoints`)
-- **Code Examples** (`#code-examples`)
-- **CI/CD Gating** (`#ci-cd`)
-- **Rate Limiting** (`#rate-limiting`)
-- **Error Handling** (`#error-handling`)
-- **Before You Ship This** (`#best-practices`)
-- **Moved to Internal, Unsupported** (`#moved-to-internal`)
+- **Status codes** (`#status-codes`)
+- **Moved to internal, unsupported** (`#moved-to-internal`)
 
 ### Callouts
+> **WARNING: API v3 is being retired**
+> API v3 still answers, with Deprecation and Sunset headers on the routes that moved, and stops on . The permanent URLs are not part of that. Move to v4 before then: the migration guide lists every difference, and versioning has the dates.
+
+> **INFO: What this page covers**
+> The cards on this page and the OpenAPI document are the supported integrator surface. Every other route is the web app's back end: unversioned, unsupported, and free to change in any release. The old cards for those routes are listed under Moved to internal .
+
 > **WARNING: Keys leak, so rotate them**
-> Each plan caps how many active keys you can hold (one on the free tier, more on paid plans). Keep them out of version control and rotate with POST /api/v3/keys/[id]/rotate, which swaps the secret in place: the old secret stops working immediately, and the key's id, name, scopes and today's usage count carry over.
+> Each plan caps how many active keys you can hold. Keep them out of version control, and rotate one at Profile > Developer > API Keys: the old secret stops working at once, and the key keeps its id, name, scopes and today's usage. Rotating, revoking and binding a key to a network are done in the app, not over the API.
 
 > **INFO: Scopes**
-> Each key carries scopes: scan:write (start scans), scan:read (read history and reports), and scan:delete (delete scans). New keys default to write and read; choose the set when you create a key under Profile > Developer > API Keys. A route you call without the scope it needs returns 403 naming the missing one.
-
-> **WARNING: Pin the ref, do not use @main**
-> This is a composite action: its only step is a shell block that runs inside your job, with your job's full secret set and GITHUB_TOKEN in the environment. Pinning to @main means every push to this repository's default branch executes in your pipeline immediately, unreviewed by you. Pin a release tag as shown, or a full 40-character commit SHA, which is stronger still because a tag can be moved:
->
-> ```yaml
-> git ls-remote https://github.com/VulnRadar/vulnradar.dev "refs/tags/v4.0.0^{}"
-> # then:
-> - uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@<that 40-character sha> # v4.0.0
-> ```
-
-> **INFO: POST /scan does not return findings**
-> The scan runs as a background job: the create call only returns a scanId, so any gate that reads .summary straight off that response is reading a field that doesn't exist yet. The action above polls GET /scan/status/{scanId} until status is completed before checking severity counts. Writing your own gate script outside GitHub Actions needs to do the same.
-
-> **INFO: Sessions and keys count separately**
-> A scan run from the web app decrements a per-user counter. A scan run with a Bearer key decrements that key's counter. The reset is midnight UTC for sessions and a rolling 24 hours for keys. Only the Bearer path reports its counters in headers on a successful scan; the session path returns the quota state in the 429 body when you run out.
+> scan:write starts and cancels scans, scan:read reads history, status and reports, and scan:delete deletes scans. Each card names the one it needs. A call without it is a 403 with SCOPE_MISSING. Call GET /auth/me to see what a key may do.
 
 ### Tables
-**Table: HTTP status codes returned by the v3 API**
+**Table: Every field of a finding, and when it is present**
+
+| Field | Type | Present | What it holds |
+|---|---|---|---|
+| id | string | Always | The check id, two dashes and a short hash of the URL the check ran on: --. Stable for one check on one URL. |
+| title | string | Always | A one-line name for the problem. |
+| severity | string | Always | critical, high, medium, low or info. |
+| category | string | Always | The group of checks that raised it. The list is below. |
+| description | string | Always | What the check looks for and why it matters. |
+| evidence | string | Always | What the scanner saw on this page, as a sentence. |
+| riskImpact | string | Always | What an attacker gains from it. |
+| explanation | string | Always | A plain-language walk through the problem. |
+| fixSteps | string[] | Always | Ordered steps that fix it. |
+| codeExamples | { label, language, code }[] | Always | Config or code to paste, one entry per stack. May be empty. |
+| references | string[] | When the check cites any | Links to the standard or write-up behind the check. |
+| cwe | string | When one CWE fits | The Common Weakness Enumeration id, such as CWE-319. |
+| owasp | string | When one category fits | The OWASP Top 10 (2021) category, such as A02:2021. |
+| confidence | number | When the check rates itself | 0 to 100: how sure the check is that this is a real problem. |
+| detectionMethod | string | When the check names one | How it was found, such as a header presence check. |
+| evidenceExcerpts | { label, value, line? }[] | When the check keeps proof | Verbatim text from the response, so you can check the finding without running the scan again. |
+| alsoReportedBy | string[] | When findings were merged | Check ids that found the same problem and were folded into this one. |
+| affectedPages | string[] | Crawls, when it recurs | Every page of a crawl this finding appeared on. A crawl reports one finding and lists where. |
+| component | string | When one library is the cause | The software involved, as package@version. |
+| aiVerdict | string | After AI verification | confirmed, possible_fp or uncertain. Written by POST /scan/verify, never by the scan itself. |
+| aiConfidence | number | With aiVerdict | 60 to 97: how sure the AI is of its own verdict. |
+| aiReason | string | With aiVerdict | One sentence on why the AI decided as it did. |
+| location | { file, line? } | Repository scans only | Where in the source the problem is, for a finding that came from code. |
+| cveIds | string[] | When the text names a CVE | CVE ids found in the finding's own text. |
+| epssScore | number | When a CVE was looked up | 0 to 1: the modelled chance the CVE is exploited in the next 30 days. |
+| inKev | boolean | When the catalogue was reachable | Whether CISA lists one of the CVEs as exploited in the wild. Absent, not false, when the lookup failed. |
+| cvssVector | string | Always on a finished scan | A representative CVSS 3.1 vector for this kind of finding, not an assessment of your instance. |
+| cvssScore | number | Always on a finished scan | The base score of that vector, 0.0 to 10.0. |
+| suppressed | boolean | On your own scan, when you marked it | True when you marked it a false positive. History reads and reports leave such findings out of the counts. |
+| remediation | { status, note?, assignee?, dueAt? } | On your own scan, when you set one | Your own tracking for the finding: open, in progress, fixed, accepted risk or won't fix. |
+
+**Table: HTTP status codes the v4 API sends and what each one means**
 
 | Status | Meaning | When you see it |
 |---|---|---|
-| 400 | Bad Request | Missing or invalid request body, an unparseable URL, or a target that fails the SSRF check by resolving to a private or link-local address. Check the field names and types. |
-| 401 | Unauthorized | No session cookie, no Bearer token, or the token is revoked or expired. |
-| 402 | Payment Required | Browserbase minute quota exhausted on POST /browser/sessions. No other endpoint uses this code. |
-| 403 | Forbidden | Authenticated but not authorised: another user's scan, a key missing the scope the route needs, an unaccepted Terms version, a target on the deployment's blocklist, a feature disabled on this deployment, or more crawl pages than your plan allows. |
-| 404 | Not Found | The resource does not exist, or it exists and is not visible to this caller. |
-| 409 | Conflict | The action collides with the resource's current state: cancelling a scan that already finished, an email already in use, or a backup or update already running. |
-| 413 | Payload Too Large | The request or the work it implies exceeds a hard cap, such as an oversized AI conversation. |
-| 422 | Unprocessable Entity | Login could not be confirmed on POST /scan/authenticated or an authenticated crawl (see authReport.reason), or the target could not be reached on the demo and port-scan endpoints. Not used for SSRF or private-IP rejections, which are 400. |
-| 429 | Too Many Requests | Daily quota exhausted or per-IP burst limit hit. Honour Retry-After. |
-| 500 | Server Error | Unexpected server-side failure. Retry with backoff, and open an issue if it persists. |
-| 502 | Bad Gateway | An upstream this endpoint depends on failed or returned nothing: the AI endpoint, the browser service, or the target after a successful login. |
-| 503 | Service Unavailable | A dependency is not configured or not migrated on this deployment, such as Stripe on a billing route. Retrying will not help until the operator fixes it. |
+| 400 | Bad request | Unreadable JSON, a missing or invalid field (INVALID_REQUEST), or a scan id in the path that is not 32 hex characters (INVALID_ID). details names each problem. |
+| 401 | Unauthorized | A call with no credential is a JSON 401 with the code UNAUTHENTICATED, never a redirect to the login page. The scheme name is case-insensitive, so bearer works as well as Bearer. A key that is unknown, revoked, expired or bound to another address is INVALID_API_KEY: a bound key used from the wrong network is a 401, not a 403. Every 401 carries WWW-Authenticate. |
+| 403 | Forbidden | The key is fine and the call is not allowed: a scope it lacks (SCOPE_MISSING), terms to accept in the app (TERMS_ACCEPTANCE_REQUIRED), a target on the blocklist (BLOCKED), a domain you have not verified (DOMAIN_NOT_VERIFIED), more crawl pages than your plan allows (CRAWL_PAGE_LIMIT), or a request from a browser page that failed the cross-site check (CSRF_REJECTED). |
+| 404 | Not found | SCAN_NOT_FOUND for a scan that does not exist or is not yours. The two answers are the same on purpose. |
+| 409 | Conflict | Cancelling a scan that already finished (SCAN_NOT_CANCELLABLE), exporting one that has not completed, or an AI provider key that cannot be read. |
+| 413 | Payload too large | The body is bigger than the route accepts (PAYLOAD_TOO_LARGE). Send a smaller one, such as fewer URLs in a bulk request. |
+| 422 | Unprocessable | A login that failed or could not be confirmed (AUTH_FAILED), or a demo scan target that could not be fetched. |
+| 429 | Too many requests | A limit was reached, and code says which. Reads are limited too, not only scans: a spent request budget answers history, status and reputation reads with a 429. Every 429 carries Retry-After, so wait that long. DAILY_LIMIT clears at 00:00 UTC, so retrying it in a loop only adds noise. |
+| 500 | Internal error | INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing. |
+| 502 | Bad gateway | Something the call depends on failed: the AI provider on a summary, or the page after a successful login on an authenticated scan. |
+| 503 | Service unavailable | SERVICE_PAUSED when an operator paused the service or switched scanning off, and SERVICE_UNAVAILABLE when a dependency is down. Both carry Retry-After when the time is known. |
+| 504 | Gateway timeout | Not sent by the API. A proxy or load balancer in front of it gave up waiting, most often on the slow AI calls (POST /scan/verify and POST /scan/verify-batch). Raise the client timeout, and do not assume the work failed. |
 
 ### Endpoints
-#### `POST /scan`: Create a Scan
-Start a vulnerability scan against a target. Pass a hostname or a full URL; we auto-prepend https:// if you omit the scheme. A curated port and service sweep is opt-in via portScan. The scan runs as a background job: this call returns immediately with a scan id, and you poll GET /scan/status/{scanId} for progress and the final result.
+#### `POST /scan`: Start a scan
+Start a scan of one page in the background. Each page scanned counts against the plan's daily scans. Poll GET /scan/status/{id} with the id it returns.
 
+- **Auth:** An API key with scan:write, or a signed-in session
 - **Request body:**
 ```json
 {
   "url": "example.com",
-  "portScan": true,
-  "captureScreenshot": false,
-  "isPublic": false,
-  "scanners": ["headers", "ssl", "dns"]
-}
-```
-
-- **Response (200):**
-```json
-{
-  "scanId": 12345,
-  "status": "running"
-}
-```
-
-- **Notes:**
-  - url accepts a bare hostname (auto-prepended https://), a full URL with any of the 15 supported schemes, or a public IPv4 literal (probe-only mode). The full set (SUPPORTED_PROTOCOLS in lib/scanner/execute-scan.ts) is http, https, ws, wss, ftp, ftps, ssh, sftp, smtp, smtps, imap, imaps, pop3, pop3s, mongodb. The 400 body this route returns on a rejected scheme is built from that same list, so it names all fifteen.
-  - teamIds (number[], optional) shares the resulting scan with those teams at once, and teamId (number, optional) is the original single-team form of the same thing. You may only name teams you hold manage_scans in. Neither appeared here before, so the capability existed and was invisible to anyone working from this page, which is a plausible reason nothing outside the web app ever sends them.
-  - Raw IPv4: web checks (headers, ssl, tls, cookies, content, info, configuration, code, secrets, api) are skipped, because there is no hostname context for them. DNS, email, and the portScan sweep still run.
-  - portScan is a boolean. Set it to true to run a curated sweep of common ports and services (the previous per-service probes array was removed and consolidated into this single flag). Each reachable service has its banner read and is reported for version disclosure and reachability.
-  - portScan is held to the same verified-domain gate as active-probes: port scanning from shared infrastructure is abuse, so a request setting portScan against a domain you have not verified is rejected with 403 before the scan starts.
-  - scanners (advanced) accepts category names to restrict web checks: headers, ssl, tls, content, cookies, configuration, information-disclosure, dns, email, api, code, secrets-extended, vibe-code, client-side, supply-chain, host-validation, reputation, active-probes. Omit to run all 17 default categories. reputation only produces findings when the deployment has WEB_RISK_API_KEY configured. active-probes is opt-in only: it submits real requests to the target (SQLi/XSS/SSTI/command-injection/open-redirect canary payloads, spoofed-Origin CORS reflection, dangerous HTTP methods, X-Forwarded-Host injection, a live GraphQL introspection query) and never runs unless you name it explicitly, even if scanners is omitted.
-  - active-probes additionally requires the target's domain (or its parent) to be a verified domain on your account -- see POST /domains below. A request naming active-probes against an unverified domain is rejected with 403 DOMAIN_NOT_VERIFIED before the scan starts.
-  - To run only some active probes, pass a scoped token in scanners instead of the bare category: active-probes:<id>, where id is one of xss, sqli, ssti, command-injection, open-redirect, graphql, cors, http-methods, x-forwarded-host. List several to select several; the bare active-probes runs them all.
-  - isPublic (boolean, optional) decides whether the finished scan is world-readable at its share URL and whether it feeds the public host-reputation cache. Omit it and the scan inherits your account's 'scans are private by default' setting, which is what an API caller gets silently today if they never set it. A request made from a browser extension or from any other browser with an API key is the exception: omit it there and the scan is private. Pass it explicitly when the answer matters.
-  - captureScreenshot (boolean, default false) renders a screenshot of the target page. It spins up a real, metered BrowserBase session, so it is never implied and only runs when you ask for it.
-  - The port sweep is independent of the URL scheme: it runs the same way on an https:// target or a raw IPv4.
-  - SSRF protection rejects localhost and private IP targets.
-  - A scan_history row is created before scanning starts, in status pending, then running. Poll GET /scan/status/{scanId} (see below) for progress and the completed result; there is no synchronous response body with findings on this endpoint anymore.
-  - Webhooks and scan-complete emails fire when the background job finishes, not when this request returns.
-
-- **Errors:**
-  - `400`: Missing or invalid URL, or scanners names a category the engine does not have
-  - `401`: Unauthorized (session cookie or Bearer API key required)
-  - `403`: active-probes or portScan was requested against a domain you haven't verified (DOMAIN_NOT_VERIFIED)
-  - `429`: Rate limit or daily quota exceeded
-  - `500`: Failed to create the scan job; retry
-
-#### `GET /scan/status/{id}`: Get Scan Job Status
-Poll a scan job started by POST /scan or POST /scan/crawl. Returns live progress while the job runs and the full result once it completes.
-
-- **Response (200):**
-```json
-{
-  "status": "running",
-  "currentCategory": "headers",
-  "categoriesCompleted": 4,
-  "categoriesTotal": 12,
-  "elapsedMs": 1820
-}
-```
-
-- **Path parameters:**
-  - `id` (number) required: Scan id
-
-- **Notes:**
-  - status is one of pending, running, completed, failed.
-  - When status is "completed", the response also includes result: { url, scannedAt, duration, findings, summary, responseHeaders, scanHistoryId, ...checksRun/other result metadata }.
-  - When status is "failed", the response also includes error: a human-readable failure reason (including "Cancelled" if you cancelled it yourself), and failureKind when the reason was recorded: cancelled, admin_cancelled, quota_refused, not_run, interrupted, stale, timeout, internal, or a target_ value (target_unreachable, target_timeout, target_tls, target_redirect_offhost, target_blocked). Branch on failureKind rather than parsing error.
-  - A scan that exceeds its time budget (300s for a single scan, 900s crawl, 1800s bulk) is force-failed by a server-side watchdog rather than left at running forever.
-  - Owner-only: returns 404 for a scan id that does not exist or belongs to another user.
-
-- **Errors:**
-  - `401`: Unauthorized
-  - `404`: Scan not found or access denied
-
-#### `DELETE /scan/status/{id}`: Cancel a Scan Job
-Cancel a scan that is still pending or running. Has no effect on a scan that already finished.
-
-- **Response (200):**
-```json
-{
-  "status": "failed",
-  "cancelled": true
-}
-```
-
-- **Path parameters:**
-  - `id` (number) required: Scan id
-
-- **Notes:**
-  - The scan is marked failed with error: "Cancelled" immediately; it does not wait for the background job to notice.
-
-- **Errors:**
-  - `401`: Unauthorized
-  - `404`: Scan not found or access denied
-  - `409`: The scan already reached a terminal state; there is nothing to cancel
-
-#### `POST /scan/authenticated`: Authenticated Scan
-Scan a single page after logging in first. Credentials are supplied in this one request and are never stored: they live only in memory for the duration of the call. Unlike POST /scan, this endpoint is synchronous (no polling) and scans exactly one page; it does not crawl.
-
-- **Request body:**
-```json
-{
-  "url": "https://example.com/dashboard",
-  "scanners": ["headers", "cookies", "content"],
-  "isPublic": false,
-  "auth": {
-    "method": "form",
-    "loginUrl": "https://example.com/login",
-    "username": "demo@example.com",
-    "password": "correct-horse-battery-staple"
-  }
-}
-```
-
-- **Response (200):**
-```json
-{
-  "scanHistoryId": 12345,
-  "url": "https://example.com/dashboard",
-  "scannedAt": "2026-08-05T15:30:00.000Z",
-  "duration": 2210,
-  "findings": [],
-  "summary": { "critical": 0, "high": 0, "medium": 1, "low": 0, "info": 0, "total": 1 },
-  "dangerScore": 5.4,
-  "engineConfidence": 91,
-  "responseHeaders": { "content-type": "text/html; charset=utf-8" },
-  "authReport": { "status": "authenticated", "method": "form" }
-}
-```
-
-- **Notes:**
-  - scanners (array of category names, optional) restricts the check set exactly as on POST /scan.
-  - isPublic (boolean, optional) defaults to FALSE here, unlike every other scan-creation path. An authenticated scan sees whatever a logged-in area renders, so it is private unless this request explicitly passes true: neither the account's 'scans are private by default' setting nor the normal is_public default can make it public from either direction.
-  - The response also carries dangerScore (0-10 aggregate risk, anchored to the safety tier) and engineConfidence (50-100, an integer percent), both computed over the same findings array.
-  - auth.method is "form", "header", or "cookie". Form auth opens an ephemeral, real browser session (via BrowserBase) so a JavaScript-rendered login page gets a chance to appear before the login form is located and submitted as a normal HTTP POST; header and cookie auth attach the given values directly to every request instead of logging in.
-  - teamIds (number[], optional) shares the resulting scan with those teams at once, and teamId (number, optional) is the original single-team form of the same thing. You may only name teams you hold manage_scans in. Neither appeared here before, so the capability existed and was invisible to anyone working from this page, which is a plausible reason nothing outside the web app ever sends them.
-  - Nothing under auth is ever written to a database table, a log line, or an audit record. The audit log and scan_history only record the non-secret fact that an authenticated scan ran, its method, and its outcome.
-  - authReport.status is "authenticated" on a normal run, "lost" if the authenticated session appears to have dropped partway through (e.g. a redirect back to the login page), or "failed" if login itself never succeeded, in which case authReport.reason explains why and no scan runs.
-  - If the login page turns out to be a Cloudflare challenge or a CAPTCHA, that is reported as a failed login with a reason describing the block, not silently treated like a wrong password.
-  - Runs the same detector set as an unauthenticated single-page scan: the per-category checks, the DNS/TLS/email async checks, and the page-content checks described below. This note used to say the page-content checks were not included, which was true of an older runner this route no longer calls.
-  - Gated by the "Authenticated scanning" admin setting; returns 403 if disabled on this deployment.
-
-- **Errors:**
-  - `400`: Invalid request body or URL blocked for security reasons
-  - `401`: Unauthorized
-  - `403`: Authenticated scanning is disabled on this deployment, or the target is not scannable
-  - `422`: Login failed or could not be confirmed; see authReport.reason
-  - `429`: Rate limit or daily quota exceeded
-  - `502`: Login succeeded but the target could not be reached afterward
-
-#### `POST /scan/bulk`: Bulk Scan
-Submit multiple URLs in one request, up to your plan's URLs-per-bulk-request limit (5/10/25/100 for free/core/pro/elite). Returns immediately with one queued scan id per accepted URL; poll /scan/status/{id} for each. Each URL counts as one dailyScans quota unit, consumed when its scan is queued, regardless of auth method.
-
-- **Request body:**
-```json
-{
-  "urls": [
-    "https://example.com",
-    "https://example.org",
-    "https://example.net"
-  ]
-}
-```
-
-- **Response (200):**
-```json
-{
-  "total": 3,
-  "queued": 2,
-  "failed": 1,
-  "skipped": 0,
-  "results": [
-    { "url": "https://example.com/", "success": true, "scanId": 1001, "status": "queued" },
-    { "url": "https://example.org/", "success": true, "scanId": 1002, "status": "queued" },
-    { "url": "https://example.net/", "success": false, "error": "Could not reach https://example.net/." }
-  ]
-}
-```
-
-- **Notes:**
-  - Max 100 URLs per request as an absolute server ceiling (CONFIG_MAX_URLS_BULK); your plan's own bulkScanUrls limit is usually lower and applies first.
-  - Returns as soon as every URL is queued, not when the scans finish. Each result carries a scanId to poll on /scan/status/{id}; the batch drains one scan at a time under CONFIG_BULK_SCAN_TIMEOUT_SECONDS.
-  - URLs beyond your remaining daily quota are reported in results with success: false rather than being scanned.
-  - teamIds (number[], optional) shares every scan in the batch with those teams at once, and teamId (number, optional) is the original single-team form. You may only name teams you hold manage_scans in.
-
-- **Errors:**
-  - `400`: Missing or invalid urls array
-  - `401`: Unauthorized
-  - `403`: Bulk scanning is disabled on this deployment, the API key is missing scan:write, or terms acceptance is pending
-  - `429`: Rate limit or daily quota
-
-#### `POST /scan/verify`: AI-Verify a Scan's Findings
-Re-run every finding on a scan you own through AI verification and persist the result: each finding gets aiVerdict (confirmed, possible_fp, or uncertain), aiConfidence, and aiReason written back onto the scan, so a later GET /scan/status/{scanId} or GET /history/{id} shows them in place.
-
-- **Request body:**
-```json
-{
-  "scanHistoryId": 12345
-}
-```
-
-- **Response (200):**
-```json
-{
-  "success": true,
-  "findings": [
-    {
-      "id": "hsts-missing",
-      "title": "HSTS Header Missing",
-      "aiVerdict": "confirmed",
-      "aiConfidence": 92,
-      "aiReason": "No Strict-Transport-Security header on any response checked."
-    }
-  ]
-}
-```
-
-- **Notes:**
-  - Owner-only: scanHistoryId must belong to the caller (session user or the API key's account).
-  - Shares its per-account rate limit with POST /scan/verify-batch, the next card.
-  - Bounded by the account's AI token quota per plan; a BYOK account (its own AI provider key configured) bypasses that cap entirely.
-
-- **Errors:**
-  - `400`: Missing or non-numeric scanHistoryId
-  - `401`: Unauthorized
-  - `403`: AI disabled in your settings, or the API key is missing scan:write
-  - `404`: Scan not found or access denied
-  - `429`: AI verification rate limit or AI token quota exceeded
-
-#### `POST /scan/verify-batch`: AI-Verify a Findings Array
-Run AI verification over a findings array you supply, without it having to belong to a stored scan. Same per-finding pipeline as POST /scan/verify; the difference is where the findings come from and that nothing is written back to a scan. Use this to verify results you already hold client-side, or findings from a scan you have exported.
-
-- **Request body:**
-```json
-{
-  "url": "https://example.com",
-  "findings": [
-    {
-      "id": "hsts-missing",
-      "title": "HSTS Header Missing",
-      "severity": "medium",
-      "category": "headers",
-      "description": "HTTP Strict Transport Security header is not set."
-    }
-  ]
-}
-```
-
-- **Response (200):**
-```json
-{
-  "findings": [
-    {
-      "id": "hsts-missing",
-      "title": "HSTS Header Missing",
-      "severity": "medium",
-      "category": "headers",
-      "description": "HTTP Strict Transport Security header is not set.",
-      "aiVerdict": "confirmed",
-      "aiConfidence": 92,
-      "aiReason": "No Strict-Transport-Security header on any response checked."
-    }
-  ],
-  "ai": {
-    "configured": true,
-    "verdicts": 1,
-    "attempted": 1
-  }
-}
-```
-
-- **Notes:**
-  - url and findings[] are both required. The response is the same array, enriched in place with aiVerdict, aiConfidence and aiReason. Nothing is persisted.
-  - ai says whether the pass ran, in the shape POST /scan/verify returns: configured is false when no AI endpoint is set up, verdicts counts the findings that came back with a verdict, and attempted counts the findings there were to judge (a skipped element, described below, is not counted). rateLimited is true when the AI provider rate-limited the pass, and budgetExhausted is true when your AI allowance ran out partway: the pass stopped at the first finding it could not pay for, and that finding and the ones after it carry no verdict.
-  - A finding element may have any id, including a number, an empty string or none at all, and may be null. A null element, and one whose id, title, category, severity, evidence or evidenceExcerpts cannot be converted to text, is skipped: it is not priced or sent to the AI, and comes back as it was sent, with no verdict, while the rest of the array is verified.
-  - Shares one rate-limit bucket with POST /scan/verify (RATE_LIMITS.aiVerify, keyed per account), so hitting both routes does not double your effective AI-verification quota.
-  - findings[] is hard-capped by the AI_VERIFY_BATCH_MAX_FINDINGS admin setting, which ships at 50. Unlike /scan/verify, which only ever processes findings already stored on one of your own scans, this route accepts an arbitrary array, so the cap is what stops one request forcing unbounded AI spend. Over the cap is a 400 naming the limit.
-  - Bounded by the account's AI token quota per plan; a BYOK account (its own AI provider key configured) bypasses that cap entirely.
-  - Bearer callers need scan:write, not scan:read: this is treated as part of the active scanning workflow it enriches.
-  - Long-running. maxDuration is 1140 seconds, so set a generous client timeout for a large array.
-
-- **Errors:**
-  - `400`: Unparseable body, missing url or findings[], a url that is not an http or https address, or more findings than AI_VERIFY_BATCH_MAX_FINDINGS
-  - `401`: Unauthorized, or invalid API key
-  - `403`: AI disabled in your settings, or the API key is missing scan:write
-  - `429`: AI verification rate limit, an AI token quota that cannot cover the first finding, or an allowance that ran out before any finding was verified. A pass the allowance stopped partway is a 200 with ai.budgetExhausted.
-
-#### `POST /history/{id}/summary`: Generate an AI Scan Summary
-Generate a short plain-English summary of a completed scan you own and persist it onto the scan's result_meta.aiSummary. A plain call returns the cached summary (no AI call, no rate-limit cost) once one already exists; pass ?regenerate=true to force a fresh one.
-
-- **Response (200):**
-```json
-{
-  "success": true,
-  "summary": "This scan of example.com found 4 issues, none critical. The most notable is a missing HSTS header, which leaves the first request on a network exposed to downgrade attacks.",
-  "cached": true
-}
-```
-
-- **Path parameters:**
-  - `id` (number) required: Scan (scan_history) id
-
-- **Query parameters:**
-  - `regenerate` (boolean) default false: Force a fresh AI call and overwrite the cached summary
-
-- **Notes:**
-  - Owner-only: {id} must belong to the caller (session user or the API key's account).
-  - Unmetered against the AI token quota (summaries are free/unmetered), but still rate-limited per account.
-
-- **Errors:**
-  - `400`: Invalid scan id
-  - `401`: Unauthorized
-  - `403`: AI disabled in your settings, or the API key is missing scan:write
-  - `404`: Scan not found or access denied
-  - `429`: AI summary rate limit exceeded
-  - `502`: AI provider unavailable or returned nothing usable
-
-#### `POST /scan/crawl`: Deep Crawl Scan
-Crawl the target and scan each discovered page. Either provide a pre-selected URL list or let the crawler discover links. The page cap depends on your plan. Like POST /scan, this runs as a background job: the call returns immediately with a scan id, and you poll GET /scan/status/{scanId} for progress and the final aggregate result.
-
-- **Request body:**
-```json
-{
-  "url": "https://example.com",
-  "urls": ["https://example.com/about", "https://example.com/contact"],
-  "scanners": ["headers", "ssl", "content"],
-  "captureScreenshot": false,
-  "portScan": false,
+  "scanners": ["headers", "ssl", "dns"],
   "isPublic": false
 }
 ```
 
-- **Response (200):**
+- **Response (202):**
 ```json
 {
-  "scanId": 12346,
-  "status": "running"
+  "id": "9f2c1a7e4b8d4c3a8e1f5a6b7c8d9e0f",
+  "status": "pending",
+  "quota": {
+    "scans": { "limit": 25, "used": 1, "remaining": 24, "resetsAt": "2026-12-09T00:00:00.000Z" },
+    "requests": { "limit": 25, "used": 1, "remaining": 24, "resetsAt": "2026-12-09T09:30:00.000Z" }
+  }
 }
 ```
 
+- **Body parameters:**
+  - `url` (string) required: A hostname, full URL or public IPv4. https:// is added when the scheme is left out.
+  - `scanners` (string[]): Categories of checks to run. Leave it out for all of the defaults. active-probes is opt-in and needs a verified domain.
+  - `isPublic` (boolean): Whether the result is listed publicly. Leave it out for the account default.
+  - `captureScreenshot` (boolean): Capture a screenshot of the page with the findings.
+  - `portScan` (boolean): Also sweep common ports and services. Needs the target's domain to be verified on the account, like active-probes.
+  - `teamIds` (integer[]): Teams to share the scan with when it is created. You must be a member of each.
+
 - **Notes:**
-  - Page cap per crawl is set by your plan: Free 25, Core 50, Pro 100, Elite 250 (lib/billing/crawl-page-limits.ts). A self-hosted instance with billing disabled is uncapped. Each page scanned counts as one scan against your daily limit.
-  - scanners, captureScreenshot and portScan work exactly as they do on POST /scan, including portScan's verified-domain gate. captureScreenshot and portScan apply to the main URL / main host only, not once per crawled page.
-  - isPublic behaves as on POST /scan for a logged-out crawl: omit it and the account default decides. An AUTHENTICATED crawl (one carrying an auth block) is the exception, and is private unless this request sets isPublic: true. It sees whatever a logged-in area renders, so neither the account default nor the normal is_public default is allowed to make it public.
-  - auth (object, optional) turns this into an authenticated crawl. It takes the same block, the same admin toggle, and the same limits as POST /scan/authenticated: the session is established once and threaded through every page fetch. Nothing under auth is stored or logged.
-  - All pages must share the entry URL's hostname (same-origin).
-  - Each scanned page counts as one daily quota unit, for session auth and Bearer auth alike. A 25-page crawl spends 25 units. Discovery itself is free: only pages that are actually scanned are charged, so a crawl that stops early because the cap was reached charges only for what it got through.
-  - Poll GET /scan/status/{scanId}: the completed result's result.crawl field carries { pagesDiscovered, pagesScanned, pagesSkipped, pagesUnreachable, pages: [...] } alongside the aggregate findings and summary. pagesScanned and pages cover only the pages that were actually read. pagesUnreachable lists { url, reason } for pages that were found but could not be read (the fetch failed, or the site answered with a bot challenge): they are not saved as scans of their own and carry no findings because nothing was checked. pagesSkipped counts pages that were found and never attempted. pagesScanned, the length of pagesUnreachable and pagesSkipped add up to pagesDiscovered, and rows saved before pagesUnreachable existed lack that field.
-  - A crawl that runs short of its time budget or your daily limit stops taking new pages and still completes with the pages it has. It says so by adding crawl-time-limit or crawl-quota-limit to result.incomplete, and pages it never started are neither scanned nor charged.
+  - The answer is a 202 that comes straight back, with the scan carrying on in the background. The Location header names the status URL to poll, and the finished scan sends its webhook and email when the job ends, not when this call returns.
+  - url is a bare hostname (https:// is added), a full URL with one of the 15 protocols (http, https, ws, wss, ftp, ftps, ssh, sftp, smtp, smtps, imap, imaps, pop3, pop3s, mongodb), or a public IPv4 address. An address skips the web checks, which need a hostname, and runs DNS, email and the port sweep. localhost and private ranges are refused.
+  - scanners picks categories (headers, ssl, tls, content, cookies, configuration, information-disclosure, dns, email, api, code, secrets-extended, vibe-code, client-side, supply-chain, host-validation, reputation). Leave it out to run all 17. active-probes is never in that default: name it, or one probe as active-probes:xss.
+  - portScan and active-probes send real requests at the target, so they need its domain verified on your account. Without that the call is a 403 with DOMAIN_NOT_VERIFIED before anything starts, and no scan is spent.
+  - Leave isPublic out and the scan follows your account's private-by-default setting. A request from the browser extension is private unless it sends isPublic: true.
 
 - **Errors:**
-  - `400`: Missing or invalid URL, or scanners names a category the engine does not have
-  - `401`: Unauthorized
-  - `403`: active-probes, portScan or a form-login auth block was requested against a domain you haven't verified (DOMAIN_NOT_VERIFIED)
-  - `429`: Rate limit or daily quota
+  - `400`: The request is not valid: INVALID_REQUEST, or INVALID_ID for a path id that is not 32 hex characters.
+  - `401`: No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403.
+  - `403`: The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT).
+  - `429`: A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long.
+  - `500`: INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing.
+  - `503`: SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After.
 
-#### `POST /scan/crawl/discover`: Discover URLs
-Discover links from a target without scanning them. Useful for previewing what a crawl would cover.
+#### `GET /scan/status/{id}`: Get a scan's progress and result
+Progress while the scan runs and the full result under result once it has completed. A scan that failed is still a 200, with status failed, errorMessage and failureKind.
 
+- **Auth:** An API key with scan:read, or a signed-in session
+- **Response (200):**
+```json
+{
+  "id": "9f2c1a7e4b8d4c3a8e1f5a6b7c8d9e0f",
+  "status": "completed",
+  "currentCategory": null,
+  "categoriesCompleted": 12,
+  "categoriesTotal": 12,
+  "elapsedMs": 2841,
+  "outcome": "complete",
+  "result": {
+    "id": "9f2c1a7e4b8d4c3a8e1f5a6b7c8d9e0f",
+    "url": "https://example.com",
+    "scannedAt": "2026-12-08T10:14:03.000Z",
+    "duration": 2841,
+    "summary": { "critical": 0, "high": 0, "medium": 1, "low": 0, "info": 0, "total": 1 },
+    "findings": [
+      {
+        "id": "hsts-missing--v03177",
+        "title": "Missing HTTP Strict Transport Security (HSTS)",
+        "severity": "medium",
+        "category": "headers",
+        "evidence": "Header 'Strict-Transport-Security' is not present in the response.",
+        "fixSteps": ["Add Strict-Transport-Security to every HTTPS response."]
+      }
+    ],
+    "siteGrade": "B",
+    "outcome": "complete"
+  }
+}
+```
+
+- **Path parameters:**
+  - `id` (string) required: A scan id, 32 lowercase hex characters. Any other form is a 400 with code INVALID_ID.
+
+- **Notes:**
+  - status is pending, running, completed or failed. While it runs, the answer carries progress and partialFindings, a list of { severity, title } for what has been found so far. A completed one carries result, the Scan resource.
+  - A scan that could not run is still a 200. Its status is failed, errorMessage says why, and failureKind is one of cancelled, admin_cancelled, quota_refused, not_run, interrupted, stale, timeout, target_unreachable, target_timeout, target_tls, target_redirect_offhost, target_blocked, internal. Branch on the kind, not on the sentence.
+  - outcome says whether the scan looked at what it was asked to: complete, partial (see result.incomplete), blocked or unreachable. Only complete makes a clean result a clean site.
+  - A scan that runs past its time budget (300 seconds for one page, 900 for a crawl, 1800 for a bulk batch) is failed by the server with timeout, not left running. Polling costs nothing from your daily scans or the key's request budget.
+
+- **Errors:**
+  - `400`: The request is not valid: INVALID_REQUEST, or INVALID_ID for a path id that is not 32 hex characters.
+  - `401`: No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403.
+  - `403`: The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT).
+  - `404`: SCAN_NOT_FOUND: no such scan, or not one this key may see. The two look the same on purpose.
+  - `429`: A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long.
+  - `500`: INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing.
+  - `503`: SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After.
+
+#### `DELETE /scan/status/{id}`: Cancel a scan
+Stop a scan that is still pending or running. It stays in history as failed, with failureKind cancelled. Cancelling does not count against the daily scans.
+
+- **Auth:** An API key with scan:write, or a signed-in session
+- **Response (200):**
+```json
+{
+  "id": "9f2c1a7e4b8d4c3a8e1f5a6b7c8d9e0f",
+  "status": "failed",
+  "failureKind": "cancelled"
+}
+```
+
+- **Path parameters:**
+  - `id` (string) required: A scan id, 32 lowercase hex characters. Any other form is a 400 with code INVALID_ID.
+
+- **Notes:**
+  - Only a scan that is still pending or running can be cancelled. A finished one is a 409 with SCAN_NOT_CANCELLABLE: read its result instead.
+
+- **Errors:**
+  - `400`: The request is not valid: INVALID_REQUEST, or INVALID_ID for a path id that is not 32 hex characters.
+  - `401`: No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403.
+  - `403`: The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT).
+  - `404`: SCAN_NOT_FOUND: no such scan, or not one this key may see. The two look the same on purpose.
+  - `409`: The scan has already finished (SCAN_NOT_CANCELLABLE).
+  - `429`: A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long.
+  - `500`: INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing.
+  - `503`: SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After.
+
+#### `POST /scan/authenticated`: Scan a page behind a login
+Log in, then scan one page. Unlike POST /scan this waits for the result, so there is nothing to poll. The login details stay in memory for the length of the call and are never written to a table, a log line or an audit record. The scan is private unless isPublic is true.
+
+- **Auth:** An API key with scan:write, or a signed-in session
+- **Request body:**
+```json
+{
+  "url": "https://example.com/account",
+  "auth": {
+    "method": "form",
+    "username": "scanner",
+    "password": "a-throwaway-password"
+  }
+}
+```
+
+- **Response (200):**
+```json
+{
+  "id": "9f2c1a7e4b8d4c3a8e1f5a6b7c8d9e0f",
+  "url": "https://example.com/account",
+  "scannedAt": "2026-12-08T10:14:03.000Z",
+  "duration": 6120,
+  "summary": { "critical": 0, "high": 0, "medium": 1, "low": 0, "info": 0, "total": 1 },
+  "findings": [
+    {
+        "id": "hsts-missing--v03177",
+        "title": "Missing HTTP Strict Transport Security (HSTS)",
+        "severity": "medium",
+        "category": "headers",
+        "evidence": "Header 'Strict-Transport-Security' is not present in the response.",
+        "fixSteps": ["Add Strict-Transport-Security to every HTTPS response."]
+      }
+  ],
+  "authenticated": true,
+  "outcome": "complete",
+  "persisted": true
+}
+```
+
+- **Body parameters:**
+  - `url` (string) required: 
+  - `scanners` (string[]): Categories of checks to run. Leave it out for all of the defaults. active-probes is opt-in and needs a verified domain.
+  - `isPublic` (boolean) default false: false unless sent as true, whatever the account default: a page behind a login can show anything.
+  - `auth` (object) required: 
+
+- **Notes:**
+  - Use a throwaway account on a site you own. The login details stay in memory for the length of the call and are never written to a table, a log line or an audit record, but they travel in this request.
+  - This call waits for the result, so it answers 200 with the finished scan and there is nothing to poll. persisted says whether it was saved; id is null when it was not.
+  - auth.method is form (username and password), header (a header sent with every same-origin request) or cookie (a list of name and value pairs). Cookies and headers are dropped on any redirect to another origin.
+  - A login that did not work is a 422 with AUTH_FAILED. A login that worked but left the page unreachable is a 502.
+
+- **Errors:**
+  - `400`: The request is not valid: INVALID_REQUEST, or INVALID_ID for a path id that is not 32 hex characters.
+  - `401`: No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403.
+  - `403`: The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT).
+  - `422`: The login failed or could not be confirmed (AUTH_FAILED).
+  - `429`: A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long.
+  - `500`: INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing.
+  - `502`: The login worked but the page could not be reached afterwards.
+  - `503`: SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After.
+
+#### `POST /scan/bulk`: Start a scan of several URLs
+Queue a one-page scan for each URL, up to the plan's per-request cap. Each URL is one daily scan. Every URL gets a row in results, queued with its scan id or refused with an error code, and submitted counts every entry sent.
+
+- **Auth:** An API key with scan:write, or a signed-in session
+- **Request body:**
+```json
+{
+  "urls": ["https://example.com", "https://example.org", "not a url"]
+}
+```
+
+- **Response (202):**
+```json
+{
+  "submitted": 3,
+  "queued": 2,
+  "failed": 1,
+  "skipped": 0,
+  "results": [
+    { "url": "https://example.com", "success": true, "id": "9f2c1a7e4b8d4c3a8e1f5a6b7c8d9e0f", "status": "pending" },
+    { "url": "https://example.org", "success": true, "id": "3b7e5d1a9c2f4e6a8d0b1c3e5f7a9b2d", "status": "pending" },
+    { "url": "not a url", "success": false, "error": "Not a URL this scanner can scan.", "code": "INVALID_REQUEST" }
+  ]
+}
+```
+
+- **Body parameters:**
+  - `urls` (string[]) required: 
+  - `isPublic` (boolean): 
+  - `teamIds` (integer[]): 
+
+- **Notes:**
+  - Every entry gets a row in results, in the order sent: queued with its scan id, or refused with a code. Poll each queued id as you would one from POST /scan. Each URL spends one daily scan.
+  - Bulk ignores scanners, portScan and captureScreenshot. Use POST /scan per URL for those.
+  - URLs not started within 1800 seconds fail with failureKind not_run. Their daily scan is already spent.
+  - One request takes up to 100 URLs, and your plan caps it lower: bulkScanUrls on GET /auth/me says by how much, with null for no cap. More than that is a 400.
+  - URLs are normalised before they run, so a queued row's url is the canonical address and can differ from the one you sent, while a refused row echoes yours. isPublic and teamIds apply to the whole batch, and skipped counts URLs your remaining daily scans did not cover.
+
+- **Errors:**
+  - `400`: The request is not valid: INVALID_REQUEST, or INVALID_ID for a path id that is not 32 hex characters.
+  - `401`: No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403.
+  - `403`: The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT).
+  - `429`: A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long.
+  - `500`: INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing.
+  - `503`: SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After.
+
+#### `POST /scan/crawl`: Start a crawl
+Scan several pages of one site, up to the plan's crawl page limit: the pages in urls, or the ones the crawler finds. Each page scanned counts against the plan's daily scans. Poll GET /scan/status/{id} with the id it returns.
+
+- **Auth:** An API key with scan:write, or a signed-in session
+- **Request body:**
+```json
+{
+  "url": "https://example.com",
+  "urls": ["https://example.com/", "https://example.com/pricing"]
+}
+```
+
+- **Response (202):**
+```json
+{
+  "id": "9f2c1a7e4b8d4c3a8e1f5a6b7c8d9e0f",
+  "status": "pending",
+  "quota": {
+    "scans": { "limit": 25, "used": 1, "remaining": 24, "resetsAt": "2026-12-09T00:00:00.000Z" },
+    "requests": { "limit": 25, "used": 1, "remaining": 24, "resetsAt": "2026-12-09T09:30:00.000Z" }
+  }
+}
+```
+
+- **Body parameters:**
+  - `url` (string) required: A hostname, full URL or public IPv4. https:// is added when the scheme is left out.
+  - `scanners` (string[]): Categories of checks to run. Leave it out for all of the defaults. active-probes is opt-in and needs a verified domain.
+  - `isPublic` (boolean): Whether the result is listed publicly. Leave it out for the account default.
+  - `captureScreenshot` (boolean): Capture a screenshot of the page with the findings.
+  - `portScan` (boolean): Also sweep common ports and services. Needs the target's domain to be verified on the account, like active-probes.
+  - `teamIds` (integer[]): Teams to share the scan with when it is created. You must be a member of each.
+  - `urls` (string[]): The pages to scan, usually picked from POST /scan/crawl/discover. Leave it out to let the crawler choose.
+  - `auth` (object): 
+
+- **Notes:**
+  - Leave urls out and the crawler picks the pages. Send the ones you want and it scans only those, up to your plan's crawl page limit; more is a 403 with CRAWL_PAGE_LIMIT. Each page spent is one daily scan.
+  - The finished scan has a crawl block with a row per page, and a finding seen on several pages is reported once with affectedPages. A crawl is held to 900 seconds.
+  - Send auth (the same object as on POST /scan/authenticated) to crawl behind a login. A login that failed is a 422.
+
+- **Errors:**
+  - `400`: The request is not valid: INVALID_REQUEST, or INVALID_ID for a path id that is not 32 hex characters.
+  - `401`: No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403.
+  - `403`: The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT).
+  - `422`: auth was sent and the login failed or could not be confirmed (AUTH_FAILED).
+  - `429`: A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long.
+  - `500`: INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing.
+  - `503`: SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After.
+
+#### `POST /scan/crawl/discover`: List the pages a crawl would scan
+The same-host links a crawl would cover, without scanning any of them, so it costs no daily scan. Pass the ones you want to POST /scan/crawl as urls.
+
+- **Auth:** An API key with scan:write, or a signed-in session
 - **Request body:**
 ```json
 {
@@ -3240,38 +3195,35 @@ Discover links from a target without scanning them. Useful for previewing what a
 - **Response (200):**
 ```json
 {
-  "urls": [
-    "https://example.com",
-    "https://example.com/about",
-    "https://example.com/contact",
-    "https://example.com/blog"
-  ]
+  "urls": ["https://example.com/", "https://example.com/pricing", "https://example.com/docs"]
 }
 ```
 
+- **Body parameters:**
+  - `url` (string) required: Where to start. http and https only. Discovery stays on this hostname.
+  - `auth` (object): Log in first, to find the pages behind the login. A form login needs the domain to be verified on the account.
+
 - **Notes:**
-  - Capped by the CRAWL_DISCOVER_MAX_PAGES admin setting, which ships at 500. Discovery is not plan-aware: every plan discovers up to the same number.
-  - The response body is exactly { urls }. There is no total field; read urls.length. An earlier version of this example showed one.
-  - Rate limited at the scan cap (100 requests / 60 min by default, RATE_LIMIT_SCAN_REQUESTS + RATE_LIMIT_SCAN_WINDOW_MINUTES) but keyed per USER, not per IP, and in its own bucket (crawl-discover:{userId}) separate from POST /scan's. Rotating source IPs does not reset it; discovery calls do not consume the scan endpoint's allowance either.
-  - Does NOT consume a daily scan quota unit. Discovery only reads pages, it does not scan them. This card previously claimed it counted as one.
-  - Same-origin only: sitemap URLs plus a depth-bounded link crawl, all pinned to the entry hostname, so no subdomain or cross-host URL can enter the list.
-  - Only http and https URLs are accepted here (unlike POST /scan, which takes the wider protocol set).
+  - It lists same-host links without scanning any of them, so it costs no daily scan. Pass the ones you want to POST /scan/crawl as urls. Discovery stays on the hostname you gave and follows http and https only.
 
 - **Errors:**
-  - `400`: Missing URL, URL over MAX_URL_LENGTH, unparseable URL, or a non-http(s) scheme
-  - `401`: Unauthorized, or invalid/revoked API key
-  - `403`: API key missing the scan:write scope, or terms acceptance pending
-  - `429`: Rate limit
+  - `400`: The request is not valid: INVALID_REQUEST, or INVALID_ID for a path id that is not 32 hex characters.
+  - `401`: No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403.
+  - `403`: The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT).
+  - `422`: auth was sent and the login failed or could not be confirmed (AUTH_FAILED).
+  - `429`: A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long.
+  - `500`: INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing.
+  - `503`: SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After.
 
-#### `POST /scan/discover`: Discover Subdomains
-Enumerate subdomains for a domain. Aggregates nine passive sources (crt.sh, HackerTarget, Subdomain.Center, RapidDNS, AlienVault OTX, Anubis, CertSpotter, urlscan.io, and the Wayback Machine) plus prefix DNS brute-force.
+#### `POST /scan/discover`: Find subdomains
+Subdomains of a domain from passive sources and a DNS sweep of common names. Answers are cached per domain for 4 hours. The call waits until discovery finishes; send a progressToken to follow it meanwhile.
 
+- **Auth:** An API key with scan:write, or a signed-in session
 - **Request body:**
 ```json
 {
-  "url": "https://example.com",
-  "forceRefresh": false,
-  "requestId": "a3f9c1e2-7b04-4d8a-9c31-5e6f0b2a8d47"
+  "url": "https://www.example.com",
+  "progressToken": "discover-1"
 }
 ```
 
@@ -3279,1162 +3231,712 @@ Enumerate subdomains for a domain. Aggregates nine passive sources (crt.sh, Hack
 ```json
 {
   "domain": "example.com",
-  "total": 3,
-  "reachable": 2,
   "subdomains": [
-    {
-      "subdomain": "www.example.com",
-      "url": "https://www.example.com",
-      "reachable": true,
-      "statusCode": 200,
-      "sources": ["crt.sh", "certspotter"]
-    },
-    {
-      "subdomain": "api.example.com",
-      "url": "https://api.example.com",
-      "reachable": true,
-      "statusCode": 403,
-      "sources": ["rapiddns"]
-    },
-    {
-      "subdomain": "staging.example.com",
-      "url": "https://staging.example.com",
-      "reachable": false,
-      "sources": ["brute-force"]
-    }
+    { "host": "www.example.com", "source": "certificate-transparency", "reachable": true },
+    { "host": "staging.example.com", "source": "dns", "reachable": false }
   ],
-  "sources": { "crt.sh": 2, "rapiddns": 1, "brute-force": 1 },
+  "total": 2,
+  "reachable": 1,
   "cached": false
 }
 ```
 
+- **Body parameters:**
+  - `url` (string) required: A hostname or URL. Its registrable domain is searched.
+  - `forceRefresh` (boolean): Search again instead of answering from the cache.
+  - `progressToken` (string): A token you choose for this call. Poll GET /scan/discover/progress/{progressToken} with it while the call runs; without one there is nothing to poll.
+
 - **Notes:**
-  - forceRefresh: true bypasses the subdomain_cache table.
-  - Results are cached per domain for CONFIG_SUBDOMAIN_CACHE_TTL_HOURS, which defaults to 4 hours and is admin-configurable. A cached response carries cached: true with cachedAt and expiresAt; a fresh one carries a sources tally instead.
-  - requestId (string, optional) is a caller-generated id for THIS request. Supply one and you can poll GET /scan/discover/progress/{requestId} while this POST is still in flight to watch which of the passive sources it is working through. Omit it and there is nothing to poll: the progress endpoint has no other way to find the run. This call still blocks until discovery finishes either way.
+  - The input is reduced to its registrable domain, and the results cover the whole root, not the host you typed.
+  - The call waits until discovery ends. Send a progressToken of your own choosing and poll GET /scan/discover/progress/{progressToken} meanwhile. Answers are cached per domain for 4 hours; forceRefresh searches again.
 
 - **Errors:**
-  - `400`: Missing or invalid URL, or unparseable body
-  - `401`: Unauthorized
-  - `429`: Rate limit
+  - `400`: The request is not valid: INVALID_REQUEST, or INVALID_ID for a path id that is not 32 hex characters.
+  - `401`: No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403.
+  - `403`: The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT).
+  - `429`: A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long.
+  - `500`: INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing.
+  - `503`: SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After.
 
-#### `GET /scan/discover/progress/{requestId}`: Discovery Progress
-Read-only peek at an in-flight POST /scan/discover, for the requestId that call was given. Poll it while the POST is still open to show real progress instead of a spinner. It never changes the POST's behaviour, and the POST's own response stays the source of truth for the result.
+#### `GET /scan/discover/progress/{progressToken}`: Follow a subdomain discovery
+The stage a POST /scan/discover with this progressToken has reached. Read-only: the POST's own answer is the result. An unknown token reports queued, so a poll that starts early looks the same as a typo. Progress is kept in memory on the instance that runs the discovery and is dropped soon after it ends.
 
+- **Auth:** An API key with scan:read, or a signed-in session
 - **Response (200):**
 ```json
 {
   "stage": "dns_resolution",
-  "stageIndex": 2,
-  "stagesTotal": 4
+  "stageIndex": 3,
+  "stagesTotal": 6
 }
 ```
 
 - **Path parameters:**
-  - `requestId` (string) required: The same requestId you passed in the POST /scan/discover body
+  - `progressToken` (string) required: The progressToken sent with POST /scan/discover. Not a scan id.
 
 - **Notes:**
-  - stage runs querying_sources -> brute_force -> dns_resolution -> reachability, then "done". Before the run reaches this process it reads "queued".
-  - stagesTotal is 4 (DISCOVERY_STAGES in lib/scanner/discovery-progress.ts). stageIndex is that stage's 0-based position, and 4 once stage is "done", so stageIndex / stagesTotal is a usable progress fraction.
-  - An unknown requestId returns stage: "queued", stageIndex 0 rather than a 404, so a poll that starts before the POST registers looks the same as one with a typo in the id.
-  - Progress lives in process memory and is dropped 2 minutes after the last update. It is not shared between instances, so behind a load balancer a poll can land on a server that never saw the POST.
-  - Requires scan:read on the Bearer path (session auth also works).
+  - An unknown token answers queued, so a poll that starts early looks the same as a typo. Progress lives in memory on the instance running the discovery and is dropped soon after it ends: the POST's own answer is the result.
 
 - **Errors:**
-  - `401`: Unauthorized
-  - `403`: API key missing the scan:read scope
+  - `401`: No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403.
+  - `403`: The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT).
+  - `429`: A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long.
+  - `500`: INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing.
+  - `503`: SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After.
 
-#### `GET /history`: List Scan History
-The authenticated user's own scans, most recent first, 100 per page by default. Retention is a per-plan admin setting and ships as unlimited on every plan, so by default nothing is aged out. GitHub repo scans are excluded from this list.
+#### `POST /scan/verify`: AI-check a scan's findings
+Run every finding of a scan you own past the AI check and save its verdict, confidence and reason onto the scan. Uses the account's AI allowance unless it has its own AI provider key. Shares its rate limit with POST /scan/verify-batch. Long-running, so allow a generous client timeout.
+
+- **Auth:** An API key with scan:write, or a signed-in session
+- **Request body:**
+```json
+{
+  "scanId": "9f2c1a7e4b8d4c3a8e1f5a6b7c8d9e0f"
+}
+```
 
 - **Response (200):**
 ```json
 {
-  "scans": [
+  "findings": [
     {
-      "id": "4f3a91c07b2d4e6a8c15d0e2b7a93f68",
-      "url": "https://example.com",
-      "summary": { "critical": 0, "high": 1, "medium": 2, "low": 3, "info": 1, "total": 7 },
-      "findings_count": 7,
-      "duration": 1423,
-      "scanned_at": "2026-03-10T15:30:00.000Z",
-      "source": "api",
-      "status": "completed",
-      "tags": ["production", "weekly-scan"]
+      "id": "hsts-missing--v03177",
+      "title": "Missing HTTP Strict Transport Security (HSTS)",
+      "severity": "medium",
+      "category": "headers",
+      "aiVerdict": "confirmed",
+      "aiConfidence": 91,
+      "aiReason": "The response sets no Strict-Transport-Security header over HTTPS."
     }
   ],
-  "total": 143,
-  "matched": 143,
-  "q": null,
-  "tag": null,
-  "limit": 100,
-  "offset": 0,
-  "maxLimit": 100,
-  "truncated": true
+  "ai": { "configured": true, "verdicts": 1, "attempted": 1 }
 }
 ```
 
-- **Query parameters:**
-  - `limit` (number) default 100 (the deployment's maxLimit): Rows to return. Clamped to maxLimit rather than rejected if you ask for more.
-  - `offset` (number) default 0: Rows to skip. This is how you reach page 2.
-  - `q` (string) default none: Case-insensitive substring of the scanned URL. Matched in SQL across your whole retention window, not just this page. % and _ are literal characters, not wildcards. Also accepted as search.
-  - `tag` (string) default none: Exact tag, matched against your own tags on each scan. Combines with q as AND.
+- **Body parameters:**
+  - `scanId` (string) required: A scan id: 32 lowercase hex characters.
 
 - **Notes:**
-  - id is an opaque, non-enumerable string. Treat it as a token, not a number: /history/{id} also accepts the legacy integer id, but this list only ever returns the opaque form.
-  - total is every scan on the account inside retention, not the length of this page. truncated means there are rows AFTER this page: walk them with ?offset=100, ?offset=200 and so on until it goes false. Before pagination existed this endpoint reported truncated: true and gave you no way to act on it.
-  - matched is how many rows q and tag select, and is what truncated and your paging are measured against. With neither filter set it equals total. total stays the unfiltered account count on purpose, so a client can show both without a search making the account look smaller than it is.
-  - limit is the page size actually applied to your request, and maxLimit is the largest this deployment will serve. A self-hosted instance may have raised or lowered maxLimit, so read it rather than assuming 100.
-  - status distinguishes a finished scan from one still pending or running, or one that failed. A pending row carries an empty summary and findings_count 0, which is not the same thing as a clean result.
-  - This list is your own scans only. There is no team clause on the query. For a teammate's scans use GET /api/v3/teams/member-scans?teamId=&userId=, and for a single scan a teammate owns use GET /history/{id}, which does honour team access.
-  - Use /history/{id} for full details (findings, response headers).
+  - ai says whether the AI pass really ran. verdicts: 0 next to attempted: 1 means nothing was judged, not that everything was cleared. rateLimited and budgetExhausted appear when the pass stopped early.
+  - It uses your AI allowance unless the account has its own provider key, and shares its rate limit with POST /scan/verify-batch. It is slow, so give your client a generous timeout. See AI features.
 
 - **Errors:**
-  - `401`: Unauthorized, or invalid/revoked API key
-  - `403`: API key is missing the scan:read scope, or the account has not accepted the current Terms
-  - `429`: API key daily limit reached
+  - `400`: The request is not valid: INVALID_REQUEST, or INVALID_ID for a path id that is not 32 hex characters.
+  - `401`: No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403.
+  - `403`: The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT).
+  - `404`: SCAN_NOT_FOUND: no such scan, or not one this key may see. The two look the same on purpose.
+  - `429`: A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long.
+  - `500`: INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing.
+  - `503`: SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After.
 
-#### `GET /history/{id}`: Get Scan Details
-Return full scan details: findings, response headers, scan metadata. Owner or same-team member can view.
+#### `POST /scan/verify-batch`: AI-check findings you send
+The same check as POST /scan/verify over findings that need not belong to a stored scan. Nothing is saved: the answer is your findings with the verdicts added. A pass the AI allowance stopped partway is a 200 with ai.budgetExhausted; one it stopped before any verdict is a 429. Long-running, so allow a generous client timeout.
 
-- **Response (200):**
+- **Auth:** An API key with scan:write, or a signed-in session
+- **Request body:**
 ```json
 {
   "url": "https://example.com",
-  "scannedAt": "2026-03-10T15:30:00.000Z",
-  "duration": 1423,
-  "summary": { "critical": 0, "high": 1, "medium": 2, "low": 3, "info": 1, "total": 7 },
   "findings": [
-    { /* full Vulnerability object, see /scan response */ }
-  ],
-  "responseHeaders": {
-    "content-type": "text/html; charset=utf-8",
-    "server": "nginx/1.18.0"
-  }
-}
-```
-
-- **Path parameters:**
-  - `id` (string) required: The opaque scan id returned by GET /history. The legacy integer id is still accepted.
-
-- **Errors:**
-  - `401`: Unauthorized
-  - `404`: Scan not found or access denied
-
-#### `DELETE /history`: Delete All Scan History
-Permanently delete the authenticated user's scans and tags. Cannot be undone. GitHub repo scans are not touched: delete those individually.
-
-- **Response (200):**
-```json
-{
-  "message": "Resource deleted successfully"
-}
-```
-
-- **Notes:**
-  - The response carries no success flag and no count. A 200 is the confirmation.
-  - With a Bearer token this needs the scan:delete scope, which new keys do NOT get by default. Grant it in Profile -> Developer -> API Keys.
-
-- **Errors:**
-  - `401`: Unauthorized, or invalid/revoked API key
-  - `403`: API key is missing the scan:delete scope, or the account has not accepted the current Terms
-  - `429`: API key daily limit reached
-
-#### `GET /history/{id}/report?format={format}`: Export a Scan Report
-Generate a report over a completed scan, server-side, in the format you ask for. These are the same generators the UI runs in the browser, exposed here so CI can pull a SARIF file for GitHub code scanning, or a PDF or Markdown report, without driving a browser. See /docs/reports for what each format contains.
-
-- **Response (200):**
-```json
-# Response is the report file itself, not a JSON envelope.
-# Content-Type and Content-Disposition are set per format:
-
-format=sarif      -> application/sarif+json      vulnradar-example.com.sarif
-format=md         -> text/markdown; charset=utf-8 vulnradar-example.com.md
-format=compliance -> text/markdown; charset=utf-8 vulnradar-example.com-compliance.md
-format=pdf        -> application/pdf             vulnradar-example.com.pdf
-format=csv        -> text/csv; charset=utf-8     vulnradar-example.com.csv
-format=json       -> application/json            vulnradar-example.com.json
-```
-
-- **Path parameters:**
-  - `id` (string) required: The opaque scan id from GET /history. The legacy integer id is still accepted.
-
-- **Query parameters:**
-  - `format` (string) default json: json | sarif | pdf | md (alias: markdown) | compliance | csv. Anything else is a 400 naming the valid set.
-  - `includeSuppressed` (boolean) default false: Include findings you marked a false positive. Off by default, matching the dashboard.
-  - `applyTriage` (boolean) default false: Mark accepted-risk and won't-fix findings as SARIF suppressions, which Code Scanning reads as dismissed. Off by default: it changes what a CI gate counts.
-
-- **Notes:**
-  - Same auth and access model as GET /history/{id}: a Bearer key with scan:read, or a session cookie. Owner, or a team member with read access to the scan.
-  - Every response carries Content-Disposition: attachment with a filename derived from the scanned host, so a browser or curl -O writes a sensibly named file.
-  - The owner's export has cross-rescan remediation status attached to each finding. A team-read viewer gets the stored findings as-is, because remediation state is private to the owner.
-  - summary is recomputed from the findings actually in the response, not read from storage, so an export can never print a different count than the list under it.
-  - compliance is the PCI DSS / SOC 2 / ISO 27001 / OWASP ASVS / HIPAA / GDPR crosswalk, as Markdown.
-  - A scan the caller cannot read returns 404, not 403, so this endpoint cannot be used to probe which scan ids exist.
-  - Both auth paths are throttled. A Bearer call spends one of the key's daily requests; a session call spends from a separate per-user report-export bucket, because every format is generated synchronously over the whole findings array. Either can answer 429.
-  - format=pdf is behind the FEATURE_PDF_REPORTS admin setting and returns 403 when an operator has turned it off. The check runs before the scan lookup, so a disabled format costs nothing.
-
-- **Errors:**
-  - `400`: Unsupported format (the body names the valid set)
-  - `401`: Unauthorized, or invalid/revoked API key
-  - `403`: API key is missing the scan:read scope, terms acceptance is pending, or format=pdf with PDF reports disabled on this deployment
-  - `404`: Scan not found, or no read access
-  - `429`: API key daily limit reached, or too many session-authenticated exports
-
-#### `GET /scan/reputation?host={host}`: Host Reputation Lookup
-Look up the cached reputation of a host from public scans, without scanning it. This is what the browser extension calls to badge the site you are on. A lightweight read, not a scan trigger.
-
-- **Response (200):**
-```json
-{
-  "known": true,
-  "host": "example.com",
-  "dangerScore": 5.4,
-  "verdict": "caution",
-  "severityCounts": { "critical": 0, "high": 1, "medium": 3, "low": 2, "info": 4 },
-  "lastScannedAt": "2026-08-05T15:30:00.000Z",
-  "scanId": 12345,
-  "matchType": "exact",
-  "scannedUrl": "https://example.com/pricing"
-}
-```
-
-- **Query parameters:**
-  - `host` (string) required: Hostname to look up. Normalized server-side.
-  - `url` (string): The exact page you are asking about, when you have it. Prefers an exact-page match over the host-level fallback.
-
-- **Notes:**
-  - known: false means no public scan covers this host yet. Every other field is null in that case, including matchType.
-  - verdict is the canonical safe | caution | unsafe tier. Read it directly rather than re-deriving a tier from severityCounts: a naive "any high means unsafe" rule cannot tell an exploitable high from a hardening one like a missing HSTS header, so it flags hosts the scorer considers safe.
-  - matchType is "exact" when the result comes from a scan of the precise url you passed, and "host" when it is the host-level fallback: a scan of a DIFFERENT page on the same host. Pass url whenever you have it, because a scan of one page on a host like github.com is not the reputation of every other page on it.
-  - scannedUrl is only ever set for an "exact" match, where it just echoes back the url you supplied. It is null for a "host" match on purpose: returning someone else's scanned URL verbatim would leak whatever that URL contained, for instance a token in a password-reset link.
-  - Built only from PUBLIC scans. A scan created with isPublic: false never feeds this cache.
-  - Rate limited at the general API cap (100 requests / 60 min by default) keyed per user, not the heavier scan cap.
-  - Bearer callers need scan:read.
-
-- **Errors:**
-  - `400`: Missing or unparseable host parameter
-  - `401`: Unauthorized, or invalid/revoked API key
-  - `403`: API key missing the scan:read scope, or terms acceptance pending
-  - `429`: Rate limit
-
-#### `DELETE /history/{id}`: Delete a Single Scan
-Permanently delete a single scan. Needs write access: the owner, or a teammate whose team role carries manage_scans on a scan shared with that team.
-
-- **Response (200):**
-```json
-{
-  "success": true
-}
-```
-
-- **Path parameters:**
-  - `id` (string) required: The scan's opaque id, as returned by GET /history. A legacy numeric id still resolves.
-
-- **Errors:**
-  - `401`: Unauthorized
-  - `403`: Forbidden: no write access to this scan
-  - `404`: Scan not found
-
-#### `PATCH /history/{id}`: Update a Scan's Notes, Visibility, or Teams
-Edit one past scan. Send only the fields you want to change; an absent field is left alone, and a body with none of them is a 400. This card used to document notes alone, which is why isPublic and team sharing looked like UI-only actions.
-
-- **Request body:**
-```json
-{
-  "notes": "Investigating HSTS issue with infra team",
-  "isPublic": false,
-  "teamIds": [7, 9]
-}
-```
-
-- **Response (200):**
-```json
-{
-  "notes": "Investigating HSTS issue with infra team",
-  "isPublic": false,
-  "teamId": 7,
-  "teamIds": [7, 9]
-}
-```
-
-- **Path parameters:**
-  - `id` (string) required: Scan public id (the legacy numeric id also works)
-
-- **Notes:**
-  - The response is flat. There is no { success: true } wrapper, and this card previously claimed there was.
-  - teamIds is a full REPLACEMENT set, not a list of teams to add. Send [] to unshare the scan entirely. Because omitting a team is how you remove it, every id in the array and every id being dropped is permission-checked, so you cannot drop a team you do not manage by leaving it out.
-  - teamId (a single number, or null) is still accepted for clients written before multi-team sharing and means the same as a one- or zero-element teamIds. It also comes back in the response as the primary team, which is simply the first entry of teamIds.
-  - teamIds is reported whether or not this request changed it, so an absent field in your request never leaves you guessing whether it means 'unchanged' or 'shared with nobody'.
-  - notes is truncated at 2000 characters rather than rejected.
-  - Setting isPublic to false revokes the existing share link, and also drops the scan from the public /host page if it was that host's current source.
-  - Notes and visibility need write access, which a team member with a write role has. Changing the team set is owner-only: sharing is an ownership decision, not a collaboration one.
-
-- **Errors:**
-  - `400`: Nothing to update, a non-string notes, a non-boolean isPublic, or a teamIds entry you cannot share into
-  - `401`: Unauthorized
-  - `403`: Read access but not write access, or not the owner when changing teamIds
-  - `404`: Scan not found, or no access to it at all
-
-#### `POST /browser/sessions`: Start a Browser Session
-Open an ephemeral BrowserBase session so the user can view the scanned site from a remote, sandboxed browser. Sessions are time-limited and end automatically when the popup closes. Only enabled when BROWSERBASE_API_KEY + BROWSERBASE_PROJECT_ID are configured on the server.
-
-- **Request body:**
-```json
-{
-  "url": "https://example.com",
-  "ttlSeconds": 360,
-  "viewport": { "width": 1920, "height": 1080 }
-}
-```
-
-- **Response (200):**
-```json
-{
-  "session": {
-    "id": "01HXY...",
-    "status": "RUNNING",
-    "url": "https://example.com",
-    "debuggerUrl": "https://www.browserbase.com/devtools/inspector.html?wss=connect.browserbase.com%2Fdebug%2F...",
-    "debuggerFullscreenUrl": "https://www.browserbase.com/devtools-fullscreen/inspector.html?wss=connect.browserbase.com%2Fdebug%2F...",
-    "connectUrl": "wss://connect.browserbase.com/debug/...",
-    "liveViewerUrl": "https://www.browserbase.com/devtools-fullscreen/inspector.html?wss=...&navbar=false",
-    "expiresAt": "2026-06-26T18:25:55.722+00:00"
-  },
-  "expiresInSeconds": 360
-}
-```
-
-- **Notes:**
-  - ttlSeconds is clamped to Math.max(30, Math.min(requested, BROWSERBASE_MAX_TTL_SECONDS)): a 30 second floor and a ceiling that ships at 360 (6 minutes), admin-configurable. Omit it and you get BROWSERBASE_DEFAULT_TTL_SECONDS, which also ships at 360. Both were previously documented as 300, and the floor was not documented at all.
-  - ttl is accepted as a legacy alias for ttlSeconds. ttlSeconds wins if both are present.
-  - viewport ({ width, height }) sets the remote browser's resolution and defaults to 1920x1080. BrowserBase's own default is much larger, which makes everything look tiny inside the embedded viewer, so leave this alone unless you are rendering somewhere other than the popup.
-  - expiresInSeconds echoes back the clamped TTL that was actually applied, not what you asked for. Read it rather than assuming your ttlSeconds was honoured.
-  - Open the returned session.id at /browser/{id}?expiresIn={expiresInSeconds} to view in the popup. The iframe src is session.liveViewerUrl (debuggerFullscreenUrl + &navbar=false).
-  - Under the hood: we POST /v1/sessions to BrowserBase (with projectId + timeout + browserSettings, no startUrl), then open a CDP WebSocket (Node 22 built-in, to the create response's connectUrl) to send Page.navigate to the target URL, then GET /v1/sessions/{id}/debug for the iframe-embed URL. Best-effort: if CDP fails the browser stays on about:blank.
-  - BrowserBase does NOT accept a `?goto=` parameter: navigation must go through CDP. See https://docs.browserbase.com/platform/browser/observability/session-live-view for the embed pattern.
-  - Server-only: the BrowserBase API key is never sent to the client.
-  - The two 503s mean opposite things and a client must branch on the message. 'not configured' is permanent for this deployment, so retrying never helps; 'capacity is full' is transient, so retrying in a moment does. This card used to list only one 503.
-  - The 402 is the only one in the whole API. It fires when the plan's monthly BrowserBase minute allowance is spent, and no amount of retrying clears it before the next billing period.
-
-- **Errors:**
-  - `400`: url is neither a public http(s) URL nor a public IPv4, or it failed the SSRF target check
-  - `401`: Unauthorized
-  - `402`: The plan's monthly BrowserBase minute quota is exhausted (permanent until the quota resets)
-  - `429`: Per-user session-creation rate limit (20 / 60 min by default)
-  - `500`: The session started but its ownership row could not be written, so it was torn back down
-  - `502`: BrowserBase returned a session with no id
-  - `503`: Two meanings, distinguished by the message. 'BrowserBase is not configured on this server' is permanent for this deployment: do not retry. 'Live-browser capacity is full right now' is transient: retry in a moment.
-
-#### `GET /browser/sessions?id={id}`: Read Browser Session
-Fetch the latest BrowserBase session metadata (status, current URL, viewer URL). Used by the popup page to refresh after the user reconnects.
-
-- **Response (200):**
-```json
-{
-  "session": {
-    "id": "bb_session_abc123",
-    "status": "RUNNING",
-    "url": "https://example.com/login",
-    "liveViewerUrl": "https://app.browserbase.com/..."
-  }
-}
-```
-
-- **Query parameters:**
-  - `id` (string) required: BrowserBase session id
-
-- **Notes:**
-  - Ownership is enforced against the browser_sessions row: another user's session id is a 403, not a 404.
-
-- **Errors:**
-  - `400`: Missing session id
-  - `401`: Unauthorized
-  - `403`: That session belongs to another user
-  - `502`: Stated as 502 for convenience, but a BrowserBase failure is forwarded with ITS OWN status, which may be 401, 404, 429 or 500. Read the status from the response rather than assuming this one.
-  - `503`: BrowserBase is not configured on this server
-
-#### `GET /browser/sessions/logs?id={id}`: Browser Session Network Log
-The requests a browser session has made, for the network panel on the session viewer. Live CDP capture is the primary source; a session that has just ended falls back to BrowserBase's own post-session log, which is why the same call works during and shortly after a session.
-
-- **Response (200):**
-```json
-{
-  "requests": [
     {
-      "requestId": "1000012.5",
-      "url": "https://example.com/api/me",
-      "method": "GET",
-      "host": "example.com",
-      "path": "/api/me",
-      "status": 200,
-      "mimeType": "application/json",
-      "timestamp": 1757942400123
+      "id": "hsts-missing--v03177",
+      "title": "Missing HTTP Strict Transport Security (HSTS)",
+      "severity": "medium",
+      "category": "headers",
+      "evidence": "Header 'Strict-Transport-Security' is not present in the response."
     }
   ]
 }
 ```
 
-- **Query parameters:**
-  - `id` (string) required: The session id returned by POST /browser/sessions
-
-- **Notes:**
-  - This endpoint existed and was documented nowhere, while its three siblings were. It is the one named in the repo's own STYLE.md alongside them.
-  - requests is empty rather than an error while a session is still warming up: the live capture simply has nothing yet.
-  - failed: true appears instead of a status when the request never completed.
-  - Ownership fails CLOSED, unlike the other session endpoints' best-effort ownership row. This streams live traffic (hosts, paths and query strings), so a session whose ownership row is missing or unreadable is refused rather than served: losing the network panel is the right trade against serving somebody else's browsing.
-
-- **Errors:**
-  - `400`: Missing session id
-  - `401`: Unauthorized
-  - `403`: That session belongs to another user, or its ownership could not be established
-  - `503`: BrowserBase is not configured on this server
-
-#### `DELETE /browser/sessions?id={id}`: End Browser Session
-End a BrowserBase session early. Idempotent, so it is safe to call from window.onbeforeunload.
-
 - **Response (200):**
 ```json
 {
-  "ended": true,
-  "id": "bb_session_abc123"
+  "findings": [
+    {
+      "id": "hsts-missing--v03177",
+      "title": "Missing HTTP Strict Transport Security (HSTS)",
+      "severity": "medium",
+      "category": "headers",
+      "evidence": "Header 'Strict-Transport-Security' is not present in the response.",
+      "aiVerdict": "confirmed",
+      "aiConfidence": 91,
+      "aiReason": "The response sets no Strict-Transport-Security header over HTTPS."
+    }
+  ],
+  "ai": { "configured": true, "verdicts": 1, "attempted": 1 }
+}
+```
+
+- **Body parameters:**
+  - `url` (string) required: 
+  - `findings` (object[]) required: The findings to check, up to the deployment's batch cap. Over it is a 400 that names the cap.
+
+- **Notes:**
+  - Nothing is saved. Every element of findings must be an object whose id is a non-empty string of at most 200 characters, and whose title, category, severity and evidence are strings when present. Anything else is a 400 that names the first bad element in details.index.
+  - A pass the AI allowance stopped partway is a 200 with ai.budgetExhausted; one stopped before any verdict is a 429.
+
+- **Errors:**
+  - `400`: The request is not valid: INVALID_REQUEST, or INVALID_ID for a path id that is not 32 hex characters.
+  - `401`: No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403.
+  - `403`: The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT).
+  - `429`: A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long.
+  - `500`: INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing.
+  - `503`: SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After.
+
+#### `GET /scan/reputation`: Look up a host's reputation
+Whether the host has been scanned by anyone, and what the latest scan found. Pass url too for an exact-page answer where one exists. A host-level answer never echoes the URL someone else scanned.
+
+- **Auth:** An API key with scan:read, or a signed-in session
+- **Response (200):**
+```json
+{
+  "known": true,
+  "host": "example.com",
+  "dangerScore": 3.2,
+  "verdict": "caution",
+  "severityCounts": { "critical": 0, "high": 0, "medium": 2, "low": 1, "info": 4 },
+  "lastScannedAt": "2026-12-08T10:14:03.000Z",
+  "scanId": "9f2c1a7e4b8d4c3a8e1f5a6b7c8d9e0f",
+  "matchType": "host",
+  "scannedUrl": null
 }
 ```
 
 - **Query parameters:**
-  - `id` (string) required: BrowserBase session id
+  - `host` (string) required: The hostname to look up.
+  - `url` (string): A full URL on that host. A scan of this exact page wins over the host-level answer, and matchType is then exact.
 
 - **Notes:**
-  - Ownership is enforced the same way as on GET: another user's session id is a 403.
-  - This call is what bills the session's metered seconds and releases its concurrency slot. A session nobody ends explicitly is reclaimed by the periodic cleanup sweep instead, so calling this promptly frees capacity for everyone on the deployment.
+  - A host nobody has scanned answers 200 with known: false and nulls, not a 404. A host-level answer never echoes the URL someone else scanned.
 
 - **Errors:**
-  - `400`: Missing session id
-  - `401`: Unauthorized
-  - `403`: That session belongs to another user
-  - `503`: BrowserBase is not configured on this server
+  - `400`: The request is not valid: INVALID_REQUEST, or INVALID_ID for a path id that is not 32 hex characters.
+  - `401`: No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403.
+  - `403`: The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT).
+  - `429`: A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long.
+  - `500`: INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing.
+  - `503`: SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After.
 
-#### `GET /api/version (not under /api/v3)`: Version Check
-Compare this server's version against the latest GitHub release. The exact versions and the comparison go to signed-in staff only; everyone else gets the same keys without them. To find out which API versions to call, use GET /api/health instead. Like /api/health it does NOT sit under the /api/v3 base URL: the full path is https://vulnradar.dev/api/version, and composing it against the base URL would give you https://vulnradar.dev/api/v3/api/version, which 404s.
+#### `GET /history`: List scan history
+The caller's own past scans, most recent first, a page at a time. Compare offset + scans.length with matched, or read truncated, to know whether there is another page.
+
+- **Auth:** An API key with scan:read, or a signed-in session
+- **Response (200):**
+```json
+{
+  "scans": [
+    {
+      "id": "9f2c1a7e4b8d4c3a8e1f5a6b7c8d9e0f",
+      "url": "https://example.com",
+      "summary": { "critical": 0, "high": 0, "medium": 1, "low": 0, "info": 0, "total": 1 },
+      "findingsCount": 1,
+      "duration": 2841,
+      "scannedAt": "2026-12-08T10:14:03.000Z",
+      "source": "api",
+      "status": "completed",
+      "errorMessage": null,
+      "incomplete": false,
+      "tags": [{ "tag": "production", "source": "user" }]
+    }
+  ],
+  "total": 14,
+  "matched": 14,
+  "q": null,
+  "tag": null,
+  "limit": 20,
+  "offset": 0,
+  "maxLimit": 100,
+  "truncated": false
+}
+```
+
+- **Query parameters:**
+  - `limit` (integer): Rows to return. Clamped to the deployment's largest page, which the answer reports as maxLimit.
+  - `offset` (integer) default 0: Rows to skip.
+  - `q` (string): Only scans whose URL contains this text.
+  - `tag` (string): Only scans carrying this tag.
+
+- **Notes:**
+  - Every key is camelCase. tags is a list of { tag, source }, where the source is auto or user. limit is clamped to maxLimit, the deployment's largest page, and truncated says there is more.
+  - A row with incomplete: true is a scan that did not check everything, so a zero in findingsCount on it is not a clean result.
+  - Reading history costs one request from the key's budget, and a spent budget is a 429 with Retry-After, like any other call.
+
+- **Errors:**
+  - `401`: No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403.
+  - `403`: The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT).
+  - `429`: A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long.
+  - `500`: INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing.
+  - `503`: SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After.
+
+#### `GET /history/{id}`: Get one scan
+One past scan with its full result. Owner, or a member of a team it is shared with.
+
+- **Auth:** An API key with scan:read, or a signed-in session
+- **Response (200):**
+```json
+{
+    "id": "9f2c1a7e4b8d4c3a8e1f5a6b7c8d9e0f",
+    "url": "https://example.com",
+    "scannedAt": "2026-12-08T10:14:03.000Z",
+    "duration": 2841,
+    "summary": { "critical": 0, "high": 0, "medium": 1, "low": 0, "info": 0, "total": 1 },
+    "findings": [
+      {
+        "id": "hsts-missing--v03177",
+        "title": "Missing HTTP Strict Transport Security (HSTS)",
+        "severity": "medium",
+        "category": "headers",
+        "evidence": "Header 'Strict-Transport-Security' is not present in the response.",
+        "fixSteps": ["Add Strict-Transport-Security to every HTTPS response."]
+      }
+    ],
+    "siteGrade": "B",
+    "outcome": "complete",
+    "tags": [{ "tag": "production", "source": "user" }],
+    "notes": "Fixed in the next deploy.",
+    "isPublic": false,
+    "teamIds": []
+  }
+```
+
+- **Path parameters:**
+  - `id` (string) required: A scan id, 32 lowercase hex characters. Any other form is a 400 with code INVALID_ID.
+
+- **Notes:**
+  - It is the Scan resource plus the fields only the history read carries: notes, isPublic and teamIds. The owner, or a member of a team the scan is shared with, can read it.
+  - A scan's screenshot is a reference (size and capture time), not the image.
+
+- **Errors:**
+  - `400`: The request is not valid: INVALID_REQUEST, or INVALID_ID for a path id that is not 32 hex characters.
+  - `401`: No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403.
+  - `403`: The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT).
+  - `404`: SCAN_NOT_FOUND: no such scan, or not one this key may see. The two look the same on purpose.
+  - `429`: A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long.
+  - `500`: INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing.
+  - `503`: SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After.
+
+#### `PATCH /history/{id}`: Update a scan's notes, visibility or teams
+Send only the fields to change: a field left out is kept, and a body with none of them is a 400. Only the owner may change isPublic, and turning it off revokes the share link. teamIds is the complete set of teams to share with, not a list to add.
+
+- **Auth:** An API key with scan:write, or a signed-in session
+- **Request body:**
+```json
+{
+  "notes": "Fixed in the next deploy.",
+  "isPublic": false,
+  "teamIds": []
+}
+```
 
 - **Response (200):**
 ```json
-// Signed-in staff
 {
-  "current": "4.0.0",
-  "engine": "3.5.0",
-  "latest": "4.0.0",
-  "status": "up-to-date",
-  "message": "You're running the latest version.",
-  "release_url": "https://github.com/VulnRadar/vulnradar.dev/releases/tag/v4.0.0"
+  "notes": "Fixed in the next deploy.",
+  "isPublic": false,
+  "teamIds": []
 }
+```
 
-// Everyone else
+- **Path parameters:**
+  - `id` (string) required: A scan id, 32 lowercase hex characters. Any other form is a 400 with code INVALID_ID.
+
+- **Body parameters:**
+  - `notes` (string): Your notes on the scan. Cut at 2000 characters.
+  - `isPublic` (boolean): Whether the scan has a public share link. false revokes the link. Owner only.
+  - `teamIds` (integer[]): Every team the scan is shared with. [] unshares it. A team you cannot share into fails the whole request.
+
+- **Notes:**
+  - Send only the fields to change. A field left out is kept, and a body with none of them is a 400.
+  - isPublic: false revokes the share link at once, and teamIds is the complete set of teams, so [] unshares it. Only the owner may change visibility.
+
+- **Errors:**
+  - `400`: The request is not valid: INVALID_REQUEST, or INVALID_ID for a path id that is not 32 hex characters.
+  - `401`: No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403.
+  - `403`: The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT).
+  - `404`: SCAN_NOT_FOUND: no such scan, or not one this key may see. The two look the same on purpose.
+  - `429`: A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long.
+  - `500`: INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing.
+  - `503`: SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After.
+
+#### `DELETE /history/{id}`: Delete one scan
+Remove one past scan. Owner only. It cannot be undone.
+
+- **Auth:** An API key with scan:delete, or a signed-in session
+- **Response (200):**
+```json
 {
-  "current": "<value>",
-  "engine": null,
-  "latest": null,
-  "status": "unknown",
-  "message": "Sign in as staff to compare this server with the latest release.",
-  "release_url": "https://github.com/VulnRadar/vulnradar.dev/releases"
+  "success": true,
+  "message": "Scan deleted."
+}
+```
+
+- **Path parameters:**
+  - `id` (string) required: A scan id, 32 lowercase hex characters. Any other form is a 400 with code INVALID_ID.
+
+- **Notes:**
+  - Owner only, and it cannot be undone.
+
+- **Errors:**
+  - `400`: The request is not valid: INVALID_REQUEST, or INVALID_ID for a path id that is not 32 hex characters.
+  - `401`: No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403.
+  - `403`: The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT).
+  - `404`: SCAN_NOT_FOUND: no such scan, or not one this key may see. The two look the same on purpose.
+  - `429`: A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long.
+  - `500`: INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing.
+  - `503`: SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After.
+
+#### `DELETE /history`: Clear all scan history
+Delete every one of the caller's own past scans, not only the page GET returns. It cannot be undone.
+
+- **Auth:** An API key with scan:delete, or a signed-in session
+- **Response (200):**
+```json
+{
+  "success": true,
+  "message": "History cleared."
 }
 ```
 
 - **Notes:**
-  - status: up-to-date | behind | ahead | unknown
-  - Why the split: an exact version, or a behind verdict, tells anyone which published advisories apply to this server. Staff also see both in the admin Updater.
-  - For everyone else, current is only the release line and engine is null. Both keys stay for 4.0.x because shipped clients read them; they are removed in 4.1.
-  - For staff, current is the compiled APP_VERSION on every path. When status is unknown (GitHub answered non-2xx, or the call threw or timed out) latest is null and release_url points at the releases index. The GitHub call is cached for an hour, and a cache hit gives a normal status, never unknown. The staff answer is sent with Cache-Control: private, no-store.
-  - Always 200. The failure modes are reported in the body via status: unknown, not as an HTTP error.
+  - It deletes every one of your scans, not only the page GET /history returns, and it cannot be undone.
 
-#### `GET /api/health (not under /api/v3)`: API and Client Versions
-Which API versions this server answers, which one is retiring and when, and which client releases are current. No sign-in. Ask it before you know which version to call: it sits outside every versioned base URL, at https://vulnradar.dev/api/health, and will not move.
+- **Errors:**
+  - `401`: No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403.
+  - `403`: The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT).
+  - `429`: A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long.
+  - `500`: INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing.
+  - `503`: SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After.
 
+#### `GET /history/{id}/report`: Export a scan report
+One scan rendered as JSON, SARIF, PDF, Markdown, CSV or a compliance summary. The file is the answer, in the format's own media type.
+
+- **Auth:** An API key with scan:read, or a signed-in session
 - **Response (200):**
 ```json
 {
-  "status": "ok",
-  "api": {
-    "current": "v4",
-    "supported": <value>,
-    "deprecated": []
-  },
-  "clients": <value>
+  "url": "https://example.com",
+  "scannedAt": "2026-12-08T10:14:03.000Z",
+  "summary": { "critical": 0, "high": 0, "medium": 1, "low": 0, "info": 0, "total": 1 },
+  "findings": [
+    {
+        "id": "hsts-missing--v03177",
+        "title": "Missing HTTP Strict Transport Security (HSTS)",
+        "severity": "medium",
+        "category": "headers",
+        "evidence": "Header 'Strict-Transport-Security' is not present in the response.",
+        "fixSteps": ["Add Strict-Transport-Security to every HTTPS response."]
+      }
+  ]
+}
+```
+
+- **Path parameters:**
+  - `id` (string) required: A scan id, 32 lowercase hex characters. Any other form is a 400 with code INVALID_ID.
+
+- **Query parameters:**
+  - `format` (json | sarif | pdf | md | markdown | compliance | csv) default "json": markdown is the same as md.
+  - `includeSuppressed` (boolean) default false: Include findings marked a false positive. summary always counts the findings actually returned.
+  - `applyTriage` (boolean) default false: Mark findings closed as accepted risk or won't fix as SARIF suppressions, which GitHub Code Scanning reads as dismissed. Turning it on changes what a CI gate counts.
+
+- **Notes:**
+  - The answer is the file itself, in the format's own media type. The example is the json format. A scan that has not completed is a 409. See Reports and compliance for what is in each format.
+  - includeSuppressed brings back findings you marked a false positive, and summary always counts the findings actually returned. applyTriage marks accepted-risk and won't-fix findings as SARIF suppressions, which GitHub code scanning reads as dismissed. It changes what a CI gate counts.
+
+- **Errors:**
+  - `400`: The request is not valid: INVALID_REQUEST, or INVALID_ID for a path id that is not 32 hex characters.
+  - `401`: No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403.
+  - `403`: The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT).
+  - `404`: SCAN_NOT_FOUND: no such scan, or not one this key may see. The two look the same on purpose.
+  - `409`: The scan has not completed (CONFLICT). Export it once it has.
+  - `429`: A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long.
+  - `500`: INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing.
+  - `503`: SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After.
+
+#### `POST /history/{id}/summary`: Summarise a scan in plain English
+An AI summary of a completed scan you own, saved onto the scan. Once one exists a plain call returns it without a new AI call; pass regenerate=true to replace it.
+
+- **Auth:** An API key with scan:write, or a signed-in session
+- **Response (200):**
+```json
+{
+  "success": true,
+  "summary": "The site is mostly in good shape. One medium finding: it does not send an HSTS header, so a visitor can be moved to plain HTTP on first contact."
+}
+```
+
+- **Path parameters:**
+  - `id` (string) required: A scan id, 32 lowercase hex characters. Any other form is a 400 with code INVALID_ID.
+
+- **Query parameters:**
+  - `regenerate` (boolean) default false: Write a fresh summary over the saved one.
+
+- **Notes:**
+  - It writes the summary onto the scan. Once one exists, a plain call returns it with cached: true and makes no AI call; regenerate=true replaces it.
+  - A 409 means the account's saved AI provider key cannot be read, and a 502 means the provider returned nothing usable.
+
+- **Errors:**
+  - `400`: The request is not valid: INVALID_REQUEST, or INVALID_ID for a path id that is not 32 hex characters.
+  - `401`: No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403.
+  - `403`: The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT).
+  - `404`: SCAN_NOT_FOUND: no such scan, or not one this key may see. The two look the same on purpose.
+  - `409`: The account's saved AI provider key can no longer be read. Save it again, or switch back to the deployment's AI.
+  - `429`: A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long.
+  - `500`: INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing.
+  - `502`: The AI provider returned nothing usable.
+  - `503`: SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After.
+
+#### `GET /auth/me`: Identify the API key
+Who the key belongs to, the key itself and its scopes, and where the account stands on its daily scans and on the key's request budget. Any valid key may call it, and it does not spend the request budget, so it is the check to run before anything else. The quota figures are cached briefly per key and can lag a moment behind. quota is left out when it could not be read; everything else is still answered. Limited per key: a 429 here is that limit, never a sign the key stopped working.
+
+- **Auth:** An API key with any scope
+- **Response (200):**
+```json
+{
+  "userId": 42,
+  "email": "dev@localhost",
+  "name": "Dev",
+  "plan": "free",
+  "role": "user",
+  "totpEnabled": false,
+  "twoFactorMethod": null,
+  "avatarUrl": null,
+  "scansPrivateByDefault": true,
+  "bulkScanUrls": 5,
+  "key": { "id": 7, "name": "CI", "scopes": ["scan:read", "scan:write"] },
+  "quota": {
+    "scans": { "limit": 25, "used": 1, "remaining": 24, "resetsAt": "2026-12-09T00:00:00.000Z" },
+    "requests": { "limit": 25, "used": 1, "remaining": 24, "resetsAt": "2026-12-09T09:30:00.000Z" }
+  }
 }
 ```
 
 - **Notes:**
-  - A client stays pinned to the API version it was built for and never switches on its own. It uses this answer to warn: a newer release is out (latest), its own release is below minimum, or its API version is listed under deprecated with the date it retires. Moving to a newer API version means installing a newer client.
-  - deprecated lists { "version", "sunset" } pairs and is empty until a retirement is scheduled. sunset is the same date the Sunset response header carries.
-  - status is ok, or degraded when the database did not answer. Nothing else about the server is reported: no app, engine, framework or dependency version, and no build or commit. This is not a readiness probe; point a load balancer at /api/v3/health.
-  - Cached for 60 seconds (Cache-Control: public, max-age=60). A degraded answer is sent with no-store.
-  - Limited to 60 requests per IP address every 60 seconds (an IPv6 address counts by its /64). Over that it answers 429 with Retry-After.
+  - Run it first. It does not spend the key's request budget, so it is the cheap way to check a key and read its scopes. A session cookie alone is a 401.
+  - null in limit, remaining or bulkScanUrls means unlimited. quota is left out when it could not be read, and the figures can lag a moment behind. This call is limited per key, and a 429 here is that limit, never a sign the key stopped working.
 
 - **Errors:**
-  - `429`: Too many requests from this address; wait Retry-After seconds
+  - `401`: No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403.
+  - `429`: A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long.
+  - `500`: INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing.
+  - `503`: SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After.
 
-#### `GET /finding-types`: Finding Types
-Returns the full catalogue of detection checks. Use this to display human-readable titles, categorize findings, or build SDKs that know every check ID ahead of time.
+#### `GET /finding-types`: List finding types
+Every check the engine can report: id, type, title, category, severity and description, with per-category counts. Read the count from the answer rather than hardcoding it. The same body is served at /api/v3/finding-types, which keeps working after API v3 is retired.
 
+- **Auth:** None. Anyone can call it.
 - **Response (200):**
 ```json
 {
   "success": true,
   "count": 846,
   "categories": {
-    "content": 155,
-    "headers": 145,
-    "code": 121,
-    "secrets-extended": 62,
-    "information-disclosure": 53,
-    "vibe-code": 37,
-    "cookies": 37,
-    "api": 36,
-    "client-side": 26,
-    "configuration": 24,
-    "email": 22,
-    "supply-chain": 21,
-    "dns": 19,
-    "host-validation": 13,
-    "tls": 11,
-    "ssl": 7,
-    "active-probes": 5,
-    "reputation": 3
+    "headers": 122,
+    "ssl": 14,
+    "tls": 24
   },
   "data": [
     {
       "id": "hsts-missing",
-      "type": "header",
-      "title": "HSTS Header Missing",
+      "type": "combined",
+      "title": "Missing HTTP Strict Transport Security (HSTS)",
       "category": "headers",
       "severity": "medium",
-      "description": "HTTP Strict Transport Security header is not set."
+      "description": "The server does not send the Strict-Transport-Security header, which tells browsers to only connect via HTTPS."
     },
     {
       "id": "csp-missing",
-      "type": "header",
-      "title": "Content Security Policy Header Missing",
+      "type": "header-missing",
+      "title": "Missing Content Security Policy (CSP)",
       "category": "headers",
       "severity": "medium",
-      "description": "Content Security Policy header is not set."
+      "description": "No Content-Security-Policy header was found. CSP helps prevent cross-site scripting (XSS) and data injection attacks."
     }
   ]
 }
 ```
 
 - **Notes:**
-  - Unauthenticated.
-  - Backed by lib/scanner/checks-data/*.json (798 legacy checks) plus lib/scanner/checks/page-checks/ (55 checks on the newer PageCheck architecture, described in Architecture): 845+ entries across 18 categories at the time of writing. Read count from the response rather than hardcoding it.
-  - Each legacy category has its own JSON file and a matching detector module under lib/scanner/checks/. The newer page-content checks declare their own metadata inline instead of a JSON file.
-  - type values come from the per-category JSON schema: header, combined, content, and so on.
+  - Read count from the answer instead of typing a number. The example is cut to two entries. Entries for live probes carry idPrefix, and a write-up no scan reports under its own id carries emitted: false and emittedAs.
+  - Split a finding's id on the last -- to get the check id this list holds. The same answer is served at the v3 address, which keeps working after v3 is retired.
 
-#### `GET /keys`: List API Keys
-List API keys for the authenticated user. Secret values are never returned.
+- **Errors:**
+  - `500`: INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing.
+  - `503`: SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After.
+
+#### `POST /demo-scan`: Run a demo scan
+A quick anonymous scan of one page, the one the landing page runs. Nothing is stored, and the answer arrives in the response rather than by polling. The budget is small and per visitor: remaining and limit in the answer say how much of it is left.
+
+- **Auth:** None. Anyone can call it.
+- **Request body:**
+```json
+{
+  "url": "https://example.com"
+}
+```
 
 - **Response (200):**
 ```json
 {
-  "keys": [
+  "url": "https://example.com",
+  "scannedAt": "2026-12-08T10:14:03.000Z",
+  "duration": 1930,
+  "findings": [
     {
-      "id": 1,
-      "key_prefix": "vr_live_abc12345",
-      "name": "CI",
-      "daily_limit": 100,
-      "created_at": "2026-03-10T15:30:00.000Z",
-      "last_used_at": "2026-03-10T16:00:00.000Z",
-      "revoked_at": null,
-      "scopes": ["scan:write", "scan:read"],
-      "bound_ip": null,
-      "usage_today": 12
-    }
-  ]
+        "id": "hsts-missing--v03177",
+        "title": "Missing HTTP Strict Transport Security (HSTS)",
+        "severity": "medium",
+        "category": "headers",
+        "evidence": "Header 'Strict-Transport-Security' is not present in the response.",
+        "fixSteps": ["Add Strict-Transport-Security to every HTTPS response."]
+      }
+  ],
+  "summary": { "critical": 0, "high": 0, "medium": 1, "low": 0, "info": 0, "total": 1 },
+  "remaining": 4,
+  "limit": 5
+}
+```
+
+- **Body parameters:**
+  - `url` (string) required: An http or https URL.
+
+- **Notes:**
+  - The landing page's scan. Nothing is stored and the answer comes in the response, so there is no id to poll. The budget is small and per visitor: remaining and limit say how much is left. A target that could not be fetched is a 422.
+
+- **Errors:**
+  - `400`: The request is not valid: INVALID_REQUEST, or INVALID_ID for a path id that is not 32 hex characters.
+  - `403`: The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT).
+  - `422`: The target could not be fetched.
+  - `429`: A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long.
+  - `500`: INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing.
+  - `503`: SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After.
+
+#### `GET /openapi.json`: Get this document
+The OpenAPI 3.1 description of API v4, this document. The v3 one stays at /api/v3/openapi.json.
+
+- **Auth:** None. Anyone can call it.
+- **Response (200):**
+```json
+{
+  "openapi": "3.1.0",
+  "info": { "title": "VulnRadar API", "version": "4.0.0" },
+  "servers": [{ "url": "/api/v4" }],
+  "paths": {}
 }
 ```
 
 - **Notes:**
-  - The prefix field is named key_prefix, not prefix.
-  - usage_today counts requests in the last 24 hours, not since midnight.
-  - scopes is null on keys created before scopes existed. A null there means the key behaves as if it had every scope.
-  - bound_ip is the network the key pinned itself to the first time it was used, or null. It only exists when the deployment has API_KEY_IP_BINDING_ENABLED on, and it is the answer to the most confusing failure this API has: a key that worked yesterday returning 403 today because the request came from somewhere else. POST /keys/{id}/reset-binding clears it.
+  - The answer is cut short here. It is the document this page is built from, and the one to import into Postman, Insomnia or Bruno.
 
 - **Errors:**
-  - `401`: Unauthorized (session required)
+  - `500`: INTERNAL_ERROR. Retry a few times on a growing delay, and quote the requestId if it keeps failing.
+  - `503`: SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After.
 
-#### `POST /keys`: Create API Key
-Generate a new API key. The raw value is returned ONLY in this response, so copy and store it immediately. The number of active keys you can hold depends on your plan.
+#### `GET /api/v3/health`: Readiness check
+Whether this deployment can serve traffic: the database answers and its schema is ready. 200 when it can and 503 when it cannot, so an orchestrator can act on the status alone. This URL keeps working whatever API version is current.
 
-- **Request body:**
-```json
-{
-  "name": "CI",
-  "scopes": ["scan:write", "scan:read"]
-}
-```
-
+- **Auth:** None. Anyone can call it.
 - **Response (200):**
 ```json
-{
-  "key": {
-    "id": 1,
-    "key_prefix": "vr_live_abc12345",
-    "name": "CI",
-    "daily_limit": 100,
-    "created_at": "2026-03-10T15:30:00.000Z",
-    "scopes": ["scan:write", "scan:read"],
-    "raw_key": "vr_live_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
-  }
-}
+{ "status": "ok" }
 ```
 
 - **Notes:**
-  - Returns HTTP 201, not 200. There is no top-level id or name: everything is under key.
-  - raw_key is shown exactly once. The server stores only the encrypted form + a SHA-256 fingerprint.
-  - daily_limit is your plan's API request allowance, not a per-key setting: 25 on Free, 100 on Core Supporter, 5,000 on Pro Supporter, effectively unlimited on Elite Supporter. It follows your plan: change plan and every existing key enforces the new number on its next request, with nothing to rotate or recreate.
-  - scopes is optional and defaults to scan:write + scan:read. scan:delete is deliberately not a default: request it explicitly if the key needs to delete history.
+  - 200 when the database answers and its schema is ready, 503 when it is not, so an orchestrator can act on the status alone. This address is permanent: it keeps answering whatever API version is current.
 
 - **Errors:**
-  - `400`: Active-key limit for your plan reached, unknown scope requested, empty scope list, or invalid body
-  - `401`: Unauthorized
-  - `403`: API keys are disabled on this deployment
-  - `429`: Too many keys created too quickly; carries Retry-After
+  - `503`: Not ready (status: degraded or unhealthy)
 
-#### `POST /keys/{id}/rotate`: Rotate API Key
-Replace the key's secret in place. The row is updated, not deleted and recreated: the id, name and scopes are preserved. Returns the new raw key once.
+#### `GET /api/health`: API versions and client releases
+Which API versions this server speaks, the retirement date of any that is deprecated, and the current and minimum release of each first-party client, for a client deciding whether to warn its user. It never tells a client to switch API version. This URL keeps working whatever API version is current.
 
+- **Auth:** None. Anyone can call it.
 - **Response (200):**
 ```json
 {
-  "success": true,
-  "key": {
-    "id": 1,
-    "key_prefix": "vr_live_def67890",
-    "name": "CI",
-    "daily_limit": 100,
-    "created_at": "2026-03-10T15:30:00.000Z",
-    "raw_key": "vr_live_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
-    "scopes": ["scan:write", "scan:read"]
-  }
-}
-```
-
-- **Path parameters:**
-  - `id` (number) required: Key ID to rotate
-
-- **Notes:**
-  - The id does not change. Anything keyed on it (audit records, per-key dashboards, allow-lists) keeps working across a rotation.
-  - Because the row survives, so does its usage history: today's consumed quota carries over to the rotated key rather than resetting.
-  - On deployments with API key IP binding switched on, rotating also clears the key's bound_ip. The first request made with the new secret pins the network again.
-  - daily_limit reports your current plan's allowance. Rotation is not how a plan change reaches a key: every key is checked against your live plan on each request.
-  - Note the envelope differs from POST /keys: this one wraps the key in { success: true, key } and returns 200.
-
-- **Errors:**
-  - `400`: Invalid key ID
-  - `401`: Unauthorized
-  - `404`: Key not found or already revoked
-
-#### `POST /keys/{id}/revoke`: Revoke API Key
-Set revoked_at on the key. The key stops working immediately.
-
-- **Response (200):**
-```json
-{
-  "success": true
-}
-```
-
-- **Path parameters:**
-  - `id` (number) required: Key ID to revoke
-
-- **Errors:**
-  - `400`: Invalid key ID
-  - `401`: Unauthorized
-  - `404`: Key not found
-
-#### `POST /keys/{id}/reset-binding`: Clear a Key's IP Binding
-Forget the IP a key pinned itself to on first use. Only relevant on deployments that have API-key IP binding switched on; on every other deployment there is nothing bound and this is a no-op that still returns 200.
-
-- **Response (200):**
-```json
-{
-  "success": true
-}
-```
-
-- **Path parameters:**
-  - `id` (number) required: Key ID whose binding to clear
-
-- **Notes:**
-  - Rotating the key used to be the only way out of a binding mismatch, which forces every consumer of that key to be reconfigured for what is usually just a CI runner getting a different address this morning.
-  - The next successful request re-adopts whichever subnet it comes from. This is a recovery action, not a way to switch the feature off.
-  - Session cookie auth. A key cannot clear its own binding, which would defeat the point.
-
-- **Errors:**
-  - `400`: Invalid key ID
-  - `401`: Unauthorized
-  - `404`: Key not found or already revoked
-
-#### `GET /domains`: List Domains
-Your verified and pending domains, plus any assigned to a team you belong to.
-
-- **Response (200):**
-```json
-{
-  "domains": [
-    {
-      "id": 12,
-      "domain": "example.com",
-      "team_id": null,
-      "status": "verified",
-      "verification_method": "dns_txt",
-      "created_at": "2026-08-01T00:00:00.000Z",
-      "verified_at": "2026-08-01T00:05:00.000Z",
-      "last_checked_at": "2026-08-01T00:05:00.000Z",
-      "last_check_error": null,
-      "verificationRecordName": "_vulnradar-verify.example.com"
-    }
-  ]
-}
-```
-
-- **Errors:**
-  - `401`: Unauthorized
-
-#### `POST /domains`: Add a Domain
-Add a domain (or subdomain) pending verification. Returns a fresh DNS TXT record to publish. Verifying a domain covers every subdomain under it; it does not require ownership proof up front, since publishing the returned token in DNS is exactly what proves it.
-
-- **Request body:**
-```json
-{
-  "domain": "example.com"
-}
-```
-
-- **Response (200):**
-```json
-{
-  "id": 12,
-  "domain": "example.com",
-  "status": "pending",
-  "createdAt": "2026-08-01T00:00:00.000Z",
-  "verificationRecordName": "_vulnradar-verify.example.com",
-  "verificationRecordValue": "vulnradar-verify=<64-char token>"
-}
-```
-
-- **Notes:**
-  - domain accepts a bare domain, a www.-prefixed domain, or a full URL (only its hostname is used). It is NOT collapsed to its registrable root: adding blog.example.com verifies exactly that (and everything under it), not example.com.
-  - Publish the returned value as a TXT record at the returned name, then call POST /domains/{id}/verify.
-  - Re-adding a domain you already have a row for returns that row's existing instructions instead of creating a duplicate (status 200, alreadyExists: true).
-  - Rate-limited per account, 20 additions per hour by default. It is an admin setting, so a self-hosted instance may have raised or lowered it.
-
-- **Errors:**
-  - `400`: Missing or invalid domain
-  - `401`: Unauthorized
-  - `403`: Domain verification is disabled on this deployment
-  - `429`: Rate limit exceeded
-
-#### `POST /domains/{id}/verify`: Verify a Domain Now
-Looks up the DNS TXT record right now and updates the domain's status. Safe to call repeatedly while fixing a typo'd record.
-
-- **Response (200):**
-```json
-{
-  "verified": true,
-  "status": "verified"
-}
-```
-
-- **Path parameters:**
-  - `id` (number) required: Domain ID to verify
-
-- **Notes:**
-  - DNS changes can take a few minutes to propagate -- a failed check is not final, just retry once the record has had time to spread.
-  - Rate-limited per account, 30 attempts per hour by default. It is an admin setting, so a self-hosted instance may have raised or lowered it.
-  - A verified domain is also periodically re-checked in the background (roughly every 30 days). If the TXT record no longer resolves -- the domain changed hands, DNS was repointed, or it expired -- status moves to reverify_failed and active-probes scope for it is revoked automatically until this endpoint is called again successfully.
-
-- **Errors:**
-  - `400`: Invalid domain id
-  - `401`: Unauthorized
-  - `403`: Domain verification is disabled on this deployment, or you don't have write access to this domain
-  - `404`: Domain not found
-  - `429`: Rate limit exceeded
-  - `503`: DNS did not answer, so the domain's status was left unchanged. Retry in a moment.
-
-#### `DELETE /domains?id={id}`: Remove a Domain
-Removes a domain. Active Probing stops being allowed against it (and its subdomains) immediately.
-
-- **Response (200):**
-```json
-{
-  "success": true
-}
-```
-
-- **Query parameters:**
-  - `id` (number) required: Domain ID to remove
-
-- **Errors:**
-  - `400`: Missing domain id
-  - `401`: Unauthorized
-  - `403`: You don't have permission to remove this domain
-  - `404`: Domain not found
-
-#### `PATCH /domains/{id}`: Assign a Domain to a Team
-Share a verified domain with a team so its members' scans can use it, or send teamId: null to make it personal again.
-
-- **Request body:**
-```json
-{
-  "teamId": 7
-}
-```
-
-- **Response (200):**
-```json
-{
-  "id": 12,
-  "domain": "example.com",
-  "team_id": 7,
-  "status": "verified",
-  "verification_method": "dns_txt",
-  "created_at": "2026-08-01T00:00:00.000Z",
-  "verified_at": "2026-08-01T00:12:00.000Z",
-  "last_checked_at": "2026-08-30T04:00:00.000Z",
-  "last_check_error": null
-}
-```
-
-- **Path parameters:**
-  - `id` (number) required: Domain ID to reassign
-
-- **Notes:**
-  - Owner-only, matching the rule on webhooks. A team member with write access may USE a shared domain, but deciding who a proof of ownership is shared with belongs to whoever proved it.
-  - teamId must name a team you can write into. A team you only have read access to, or one you are not in at all, is a 400 rather than a silent no-op.
-  - A domain that is not yours returns 404, not 403. There is no read-only variant of this action, so a non-owner learns nothing about whether the id is real.
-  - The response is the updated row, flat, using its database column names.
-
-- **Errors:**
-  - `400`: Body carried no teamId, teamId was neither an integer nor null, or it names a team you cannot write into
-  - `401`: Unauthorized
-  - `404`: Domain not found, or you are not its owner
-
-#### `GET /webhooks`: List Webhooks
-Your webhooks plus any assigned to a team you belong to. Team co-membership alone is enough to read them; all team roles can view, but a teammate who cannot edit a webhook sees url_host instead of its full URL.
-
-- **Response (200):**
-```json
-{
-  "webhooks": [
-    {
-      "id": 3,
-      "url": "https://hooks.example.com/vulnradar",
-      "url_host": "hooks.example.com",
-      "name": "CI alerts",
-      "type": "generic",
-      "active": true,
-      "team_id": null,
-      "events": ["scan.completed", "scan.regressed"],
-      "min_severity": null,
-      "consecutive_failures": 0,
-      "paused_by_system": false,
-      "created_at": "2026-08-01T00:00:00.000Z"
-    }
-  ]
-}
-```
-
-- **Notes:**
-  - url is null for a teammate without write access to the webhook, because a Discord or Slack webhook URL is the credential for posting to that channel. url_host names the host either way.
-  - The signing secret is never returned here. It is shown once when the webhook is created and once more when it is rotated, the same contract an API key's raw value has.
-  - Session cookie auth: an API key cannot reach the webhook routes.
-  - consecutive_failures counts failed events in a row; at 5, or at once on a 410 Gone, the webhook pauses itself and paused_by_system is true.
-
-- **Errors:**
-  - `401`: Unauthorized
-
-#### `POST /webhooks`: Create a Webhook
-Register a public HTTPS endpoint to be called when a scan completes.
-
-- **Request body:**
-```json
-{
-  "url": "https://hooks.example.com/vulnradar",
-  "name": "CI alerts",
-  "type": "auto",
-  "events": ["scan.completed", "scan.regressed"],
-  "min_severity": null
-}
-```
-
-- **Response (200):**
-```json
-{
-  "id": 3,
-  "url": "https://hooks.example.com/vulnradar",
-  "name": "CI alerts",
-  "type": "generic",
-  "active": true,
-  "created_at": "2026-08-01T00:00:00.000Z",
-  "secret": "<64 hex chars, shown once>"
-}
-```
-
-- **Notes:**
-  - secret is returned exactly once, in this response. Store it now: nothing else ever returns it. The only way to get a new one is to rotate, either with POST /webhooks/{id}/rotate-secret or with the rotate button on the Webhooks page.
-  - Sign-check every delivery against it. That is the only thing separating a real delivery from anyone who learned your endpoint URL.
-  - type is "auto" (or omitted) to detect the payload format from the URL, or one of "discord", "slack", "generic" to force it. Any other value is a 400: it used to be stored verbatim, and since delivery only recognises those three names, a webhook saved as "Discord" silently received generic JSON forever.
-  - https only, and the URL is checked against the same private-address guard the scanner uses, so localhost, link-local and private-range targets are refused.
-  - The number of webhooks you can hold is capped by your plan.
-  - events is optional: a non-empty list of scan.completed and scan.regressed. Without it a Discord or Slack webhook gets scan.regressed only and any other webhook gets both. min_severity is optional too: a severity name below which nothing is sent.
-
-- **Errors:**
-  - `400`: Missing or unparseable URL, a non-HTTPS or blocked target, or the plan limit is reached
-  - `401`: Unauthorized
-  - `403`: Webhooks are disabled on this deployment
-
-#### `PATCH /webhooks`: Send a Test Payload
-Deliver a one-off test payload so you can confirm a webhook is wired up. This does NOT edit the webhook; PATCH /webhooks/{id} does that.
-
-- **Request body:**
-```json
-{
-  "id": 3
-}
-```
-
-- **Response (200):**
-```json
-{
-  "success": true,
-  "message": "Test webhook sent successfully"
-}
-```
-
-- **Notes:**
-  - The two PATCH routes are easy to confuse: PATCH /webhooks with { id } in the body sends a test, PATCH /webhooks/{id} with the id in the path edits the resource.
-  - The stored URL is re-validated against the private-address guard before the call, since DNS may have moved since registration.
-  - A failed test comes back as { success: false, error }, not the bare { error } most of this API uses. When your endpoint answered with an error status, the text names that status and the start of what it returned.
-  - Needs write access: a viewer-role co-member gets 403.
-  - Limited per account and per destination. A 429 carries Retry-After.
-
-- **Errors:**
-  - `400`: Missing id, or the target is now refused
-  - `401`: Unauthorized
-  - `403`: No write access to this webhook, or webhooks are disabled on this deployment
-  - `404`: Webhook not found
-  - `429`: Too many test deliveries
-  - `502`: Your endpoint answered with an error, or could not be reached
-  - `504`: Your endpoint did not answer in time
-
-#### `PATCH /webhooks/{id}`: Edit, Pause, or Reassign a Webhook
-Update a webhook in place. Send at least one of active, url, name, type or teamId; an absent field is left alone.
-
-- **Request body:**
-```json
-{
-  "active": false
-}
-```
-
-- **Response (200):**
-```json
-{
-  "id": 3,
-  "url": "https://hooks.example.com/vulnradar",
-  "name": "CI alerts",
-  "type": "generic",
-  "active": false,
-  "team_id": null,
-  "created_at": "2026-08-01T00:00:00.000Z"
-}
-```
-
-- **Path parameters:**
-  - `id` (number) required: Webhook ID to edit
-
-- **Notes:**
-  - active: false pauses delivery while keeping the id and the secret, which is what you want during an incident on the receiving side. Deleting and recreating changes both.
-  - teamId, url and type are owner-only; active and name need write access. A read-only co-member gets 403 because they legitimately know the webhook exists; a caller with no access at all gets 404.
-  - A new url is re-validated the same way POST /webhooks validates it. Sending url: null, or the url_host from GET, is refused.
-
-- **Errors:**
-  - `400`: Invalid id, a body with nothing to update, or a blocked URL
-  - `401`: Unauthorized
-  - `403`: Read access but not write access
-  - `404`: Webhook not found
-
-#### `POST /webhooks/{id}/rotate-secret`: Rotate a Webhook's Signing Secret
-Issue a new HMAC signing secret in place: same row, same id, same URL.
-
-- **Response (200):**
-```json
-{
-  "id": 3,
-  "url": "https://hooks.example.com/vulnradar",
-  "name": "CI alerts",
-  "type": "generic",
-  "active": true,
-  "created_at": "2026-08-01T00:00:00.000Z",
-  "secret": "<new 64 hex chars, shown once>"
-}
-```
-
-- **Path parameters:**
-  - `id` (number) required: Webhook ID whose secret to replace
-
-- **Notes:**
-  - Before this existed, a leaked signing secret could only be dealt with by deleting the webhook and creating a new one, which changes the id and breaks the consumer's configuration for what should be a credential swap.
-  - Every signature your consumer is currently verifying becomes invalid the moment this returns. Deploy the new secret first, or accept a gap.
-  - Owner-only, not merely team-write: a team member with write access can edit or pause a webhook, but this is an ownership-level decision.
-
-- **Errors:**
-  - `400`: Invalid webhook id
-  - `401`: Unauthorized
-  - `404`: Webhook not found, or you are not its owner
-
-#### `GET /webhooks/{id}/deliveries`: Read a Webhook's Delivery Log
-The 50 most recent delivery attempts, newest first, so a failing webhook can be diagnosed from what actually came back rather than by guessing.
-
-- **Response (200):**
-```json
-{
-  "deliveries": [
-    {
-      "id": 981,
-      "event_type": "scan.completed",
-      "http_status": 200,
-      "response_snippet": "ok",
-      "attempted_at": "2026-08-30T04:00:03.120Z"
+  "status": "ok",
+  "api": { "current": "v4", "supported": ["v3", "v4"], "deprecated": [] },
+  "clients": {
+    "python-sdk": {
+      "minimum": "3.0.0b1",
+      "latest": "3.0.0b1"
     },
-    {
-      "id": 980,
-      "event_type": "scan.completed",
-      "http_status": null,
-      "response_snippet": "Blocked: target resolves to a private address",
-      "attempted_at": "2026-08-29T04:00:02.480Z"
+    "cli": {
+      "minimum": "0.3.0",
+      "latest": "0.3.0"
+    },
+    "extension": {
+      "minimum": "0.2.5",
+      "latest": "0.2.5"
     }
-  ]
-}
-```
-
-- **Path parameters:**
-  - `id` (number) required: Webhook ID whose attempts to read
-
-- **Notes:**
-  - http_status is null on a network error or a blocked target; response_snippet then carries the error text instead of a body.
-  - Neither field ever contains the request payload, so the log is safe to read without exposing what was sent.
-  - Fixed at 50 rows with no paging. There is no older page: this is a recent-attempts view, not an audit trail.
-  - Read access follows the list: the owner, or a co-member of the team the webhook is assigned to. A teammate without write access gets response_snippet: null, because a receiver's error page can echo the path it was called on.
-
-- **Errors:**
-  - `400`: Invalid webhook id
-  - `401`: Unauthorized
-  - `404`: Webhook not found, or no access to it
-
-#### `DELETE /webhooks`: Delete a Webhook
-Remove a webhook so it stops being called.
-
-- **Request body:**
-```json
-{
-  "id": 3
-}
-```
-
-- **Response (200):**
-```json
-{
-  "success": true
+  }
 }
 ```
 
 - **Notes:**
-  - The id goes in the body, not the path or the query string, unlike DELETE /domains.
-  - Prefer PATCH /webhooks/{id} with active: false if you only want to stop deliveries for a while: deleting loses the id and the secret.
+  - For a client deciding whether to warn its user: which versions this server speaks, when a deprecated one retires, and the current and minimum release of each first-party client. It never tells a client to switch versions. This address is permanent.
 
 - **Errors:**
-  - `401`: Unauthorized
-  - `403`: No write access to this webhook
-  - `404`: No webhook with that id, or one you cannot see. Both answer 404 on purpose, so a caller cannot use the status to learn which ids exist.
+  - `429`: A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long.
 
 ### Headings
 - Getting a key
+- Severity
+- Category
 - Try these calls in your browser
-- GitLab CI
-- Headers on a successful response
-- Body of a 429
 
 ### Notes
-- Every endpoint on this page lives under https://vulnradar.dev/api/v3/. This build answers (CONFIG_API_SUPPORTED_VERSIONS) and advertises v4 as current. There is no /api/v1 or /api/v2 route tree to fall back to.
-- Authentication is either the session cookie the web app already holds, or a Bearer API key prefixed vr_live_ ( CONFIG_API_KEY_PREFIX). Which one you use changes how quota is counted, so read Rate Limits before you wire this into CI.
-- Prefer a machine-readable spec? The OpenAPI 3.1 description of this API lives at /api/v3/openapi.json. Import it into Postman, Insomnia, or Bruno, or try calls right in the browser on the API playground .
-- Each plan caps how many active keys you can hold (one on the free tier, more on paid plans). Keep them out of version control and rotate with POST /api/v3/keys/[id]/rotate, which swaps the secret in place: the old secret stops working immediately, and the key's id, name, scopes and today's usage count carry over.
-- Each key carries scopes: scan:write (start scans), scan:read (read history and reports), and scan:delete (delete scans). New keys default to write and read; choose the set when you create a key under Profile > Developer > API Keys. A route you call without the scope it needs returns 403 naming the missing one.
-- The API Playground loads this same spec and sends real requests: pick an endpoint, paste a key, and read the live response. Your key stays in the browser and is never stored.
-- The same three calls in curl, JavaScript, and Python. Swap the placeholder key and they run as-is. The curl tab needs bash and jq. The Python tab uses plain requests. The vulnradar package on PyPI targets the retired v2 API and does not work against v3 or v4; use requests until it is rebuilt. Starting a scan is two steps: the create call returns a scan id, and you poll GET /scan/status/{scanId} every 2 to 5 seconds until it finishes. That poll does not consume daily quota.
-- Finding IDs are stable, so a scan can gate a pull request: fail the build when critical or high findings show up, without hand-rolling the poll loop yourself.
-- Store your API key as a repo secret named VULNRADAR_TOKEN, never hardcoded in the workflow. Self-hosting? Point api-base-url at your own deployment's /api/v3.
-- This is a composite action: its only step is a shell block that runs inside your job, with your job's full secret set and GITHUB_TOKEN in the environment. Pinning to @main means every push to this repository's default branch executes in your pipeline immediately, unreviewed by you. Pin a release tag as shown, or a full 40-character commit SHA, which is stronger still because a tag can be moved:
-- The same gate as a GitLab CI job. Add VULNRADAR_TOKEN as a masked CI/CD variable, then include the template and set the URL:
-- Prefer not to include a remote file? Copy the job straight from the template into your own .gitlab-ci.yml. Self-hosting? Override VR_API_BASE with your deployment's /api/v3.
-- The template and the GitHub Action exit the way the CLI does: 1 when the scan ran and a threshold was exceeded, 2 when it could not run. To let an outage through while findings still block, add allow_failure: exit_codes: [2] to the job. The GitHub Action separates the two from v4.0.0; a pin to an older release exits 1 for both.
-- A per-key daily quota, plus per-IP burst limits on the auth endpoints. The numbers, the reset semantics, and worked backoff code are on the Rate Limits page. What follows is the part you need while reading this reference.
-- These three go out on a Bearer-authenticated POST /scan and POST /scan/crawl. POST /scan/bulk on the session path also sends X-RateLimit-Used and X-RateLimit-Policy: daily. Nothing else sends rate-limit headers on a 200: not the session path of /scan, and not any /history or /scan/status read.
-- A 429 from a spent key quota is uniform: all five headers plus Retry-After, on /scan, /scan/crawl, /scan/bulk, /scan/authenticated and every /history read. The history reads used to answer that same limiter with a bare { error } and no Retry-After, so one retry path could not cover both. A 429 from a session-path daily quota still carries the five X-RateLimit-* headers but no Retry-After: that counter resets at midnight UTC, which X-RateLimit-Reset already tells you.
-- A scan run from the web app decrements a per-user counter. A scan run with a Bearer key decrements that key's counter. The reset is midnight UTC for sessions and a rolling 24 hours for keys. Only the Bearer path reports its counters in headers on a successful scan; the session path returns the quota state in the 429 body when you run out.
-- Standard HTTP status codes. Every error body carries at least an error string; quota errors add the counters shown above.
-- Everything the web app calls for itself, such as sign-in, API keys, domains, webhooks, teams, billing and settings, lives under /api/internal. Those routes carry no contract: they can change shape or disappear in any release without a notice. Manage those things in the app. If you need one of them as a public endpoint, ask on the issue tracker.
+- API v3 still answers, with Deprecation and Sunset headers on the routes that moved, and stops on . The permanent URLs are not part of that. Move to v4 before then: the migration guide lists every difference, and versioning has the dates.
+- The cards on this page and the OpenAPI document are the supported integrator surface. Every other route is the web app's back end: unversioned, unsupported, and free to change in any release. The old cards for those routes are listed under Moved to internal .
+- Every operation lives under . This deployment answers , and an additive change to v4 never breaks a client: ignore fields you do not know. Coming from v3? See Migrating to v4 . New here? Start with the API quickstart .
+- Authentication is a Bearer API key prefixed vr_live_. Quota is counted per key, so read Rate Limits before you wire this into CI, and API Errors for what to retry.
+- The API sends no CORS headers and answers no preflight request, so call it from a server, a script or CI, not from a page on another site. A call that carries a key and an Origin header from another site is refused with CSRF_REJECTED.
+- POST /scan, POST /scan/crawl and POST /scan/bulk each spend daily scans, and a timeout does not tell you whether the server accepted the call. Do not retry them blind: look for the URL in GET /history first, and start again only if it is not there. Reads and cancels are safe to repeat.
+- Each plan caps how many active keys you can hold. Keep them out of version control, and rotate one at Profile > Developer > API Keys: the old secret stops working at once, and the key keeps its id, name, scopes and today's usage. Rotating, revoking and binding a key to a network are done in the app, not over the API.
+- scan:write starts and cancels scans, scan:read reads history, status and reports, and scan:delete deletes scans. Each card names the one it needs. A call without it is a 403 with SCOPE_MISSING. Call GET /auth/me to see what a key may do.
+- A scan's findings are the same objects in a status result, a history read, a report and a verify answer. One fully populated finding:
+- The id is <checkId>--<hash>. The hash follows the URL the check ran on, so one check has a different id on every page. To get the check id, split on the last -- and look the part before it up in the list GET /finding-types returns. Join and deduplicate on the check id, and use the whole id only for one check on one URL.
+- , most serious first. A summary counts one of each.
+- The API Playground loads the same document and sends real requests: pick an operation, paste a key, and read the live answer. Your key stays in the browser and is never stored.
+- Every error is the same object: { error, code, requestId, details? }. Branch on code, never on the sentence, and treat a code you do not know as the generic one for its status. The full list is on API Errors , and the numbers behind each limit are on Rate Limits .
+- Everything the web app calls for itself, such as sign-in, API keys, domains, webhooks, teams, billing and settings, lives under . Those routes carry no contract: they can change shape or disappear in any release without notice, and nothing on this page covers them. Do the same things in the app. If you need one as a public operation, ask on the issue tracker. A link to one of these routes still lands on its line below, and the list goes when the internal aliases do.
 
 ### Code examples
 ```http
 Authorization: Bearer YOUR_API_KEY_HERE
 ```
 
-```yaml
-jobs:
-  vulnradar:
-    runs-on: ubuntu-latest
-    # A scan finishes in minutes; this stops a stuck one holding a runner.
-    timeout-minutes: 15
-    # The gate reads nothing from the repository and writes nothing to it.
-    permissions:
-      contents: read
-    steps:
-      - uses: VulnRadar/vulnradar.dev/.github/actions/scan-gate@v4.0.0 # pinned to this release
-        with:
-          url: https://your-staging-url.com
-          api-key: <value>}
-          # Optional, both default to 0:
-          max-critical: 0
-          max-high: 0
-```
-
-```yaml
-include:
-  - remote: "https://vulnradar.dev/gitlab/vulnradar-scan.gitlab-ci.yml"
-
-vulnradar_scan:
-  variables:
-    VR_URL: "https://your-staging-url.com"
-    # Optional, both default to 0:
-    VR_MAX_CRITICAL: "0"
-    VR_MAX_HIGH: "0"
-```
-
-```http
-HTTP/1.1 200 OK
-X-RateLimit-Limit: 150
-X-RateLimit-Remaining: 147
-X-RateLimit-Reset: 2026-03-12T00:00:00.000Z
-```
-
 ```json
 {
-  "error": "Daily scan limit reached. Resets at 2026-03-12T00:00:00Z.",
-  "limit": 150,
-  "used": 150,
-  "remaining": 0,
-  "resets_at": "2026-03-12T00:00:00Z"
+  "id": "hsts-missing--v03177",
+  "title": "Missing HTTP Strict Transport Security (HSTS)",
+  "severity": "medium",
+  "category": "headers",
+  "description": "The page does not tell browsers to use HTTPS only.",
+  "evidence": "Header 'Strict-Transport-Security' is not present in the response.",
+  "riskImpact": "A visitor on a hostile network can be moved to plain HTTP before the first secure request.",
+  "explanation": "HSTS makes a browser refuse plain HTTP for your domain for a set time. Without it, the first request of every visit can be intercepted.",
+  "fixSteps": [
+    "Add Strict-Transport-Security to every HTTPS response.",
+    "Set max-age to at least 31536000."
+  ],
+  "codeExamples": [
+    {
+      "label": "nginx",
+      "language": "nginx",
+      "code": "add_header Strict-Transport-Security \"max-age=31536000; includeSubDomains\" always;"
+    }
+  ],
+  "references": ["https://developer.mozilla.org/docs/Web/HTTP/Headers/Strict-Transport-Security"],
+  "cwe": "CWE-319",
+  "owasp": "A02:2021",
+  "confidence": 95,
+  "detectionMethod": "HTTP header presence check",
+  "evidenceExcerpts": [
+    { "label": "Response headers", "value": "server: nginx; content-type: text/html" }
+  ],
+  "cvssVector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:U/C:L/I:L/A:N",
+  "cvssScore": 4.2
 }
 ```
 
@@ -4452,7 +3954,7 @@ Send real requests to the VulnRadar API from your browser and copy the same call
 > Requests run against your own account. A POST /scan starts an actual scan and counts against your quota, and a DELETE removes real data, so both ask before they send.
 
 ### Notes
-- Paste an API key to send calls that take one. Make it under Profile > Developer > API Keys with Create key. The key stays in this browser tab, is sent only to /api/v3, and is never stored or logged. Operations marked Session only are the ones the web app owns: they take your signed-in session, not a key, so sign in first and the playground sends them without one. Public operations need neither. Prefer the raw contract? The OpenAPI 3.1 spec is JSON you can import into Postman, Insomnia, or Bruno.
+- Paste an API key to send calls that take one. Make it under Profile > Developer > API Keys with Create key. The key stays in this browser tab, is sent only to , and is never stored or logged. Operations marked Public need no key and are sent without one. Prefer the raw contract? The OpenAPI 3.1 spec is JSON you can import into Postman, Insomnia, or Bruno.
 - Requests run against your own account. A POST /scan starts an actual scan and counts against your quota, and a DELETE removes real data, so both ask before they send.
 
 ## API Errors

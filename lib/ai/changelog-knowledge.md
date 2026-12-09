@@ -1031,9 +1031,9 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Eye] **[ACCESSIBILITY]** **Docs Readability**
   Body text is one size at every width, links are underlined at rest, and anchored headings no longer land far down the screen.
 - [Code] **[FIXED]** **API Docs Code Examples**
-  The curl, JavaScript and Python examples on the API reference now check every response, poll the scan status every few seconds with a deadline, and wait out a rate limit using Retry-After. The Python tab uses plain requests because the published vulnradar package targets the retired v2 API.
+  The curl, JavaScript and Python examples in the API quickstart now check every response, poll the scan status every few seconds with a deadline, and wait out a rate limit using Retry-After. The Python tab uses plain requests because the published vulnradar package targets the retired v2 API.
 - [Key] **[FIXED]** **API Docs Webhook and Key Guidance**
-  The API reference now says that polling scan status costs no daily quota and that webhooks do not fire for failed, cancelled or timed-out scans. It also names the real place to create a key: Profile > Developer > API Keys > Create key.
+  The API docs now say that polling scan status costs no daily quota and that webhooks do not fire for failed, cancelled or timed-out scans. It also names the real place to create a key: Profile > Developer > API Keys > Create key.
 - [RefreshCw] **[SELFHOST]** **Self-Hosting Rollback**
   The rollback steps now restore over an existing database with the replace option, which works in one transaction. Only a managed database is dropped and recreated.
 - [Mail] **[SELFHOST]** **Example .env No Longer Locks Out the First Admin**
@@ -1930,6 +1930,20 @@ The largest release since 3.0, and a pass over the whole product rather than one
   The administration docs now explain every kind of audit row, its severity, how long each class is kept (staff actions 365 days and archived, routine system events 90 days, warnings and critical events 365 days, neither archived), the Former staff member label, and that the ops role reads system events but not staff actions on accounts.
 - [FileText] **[CHANGED]** **Privacy Policy Describes the Audit Log, the Extension and the AI Chat More Precisely**
   The privacy policy now states the retention of system events, that your own security events are in your data export, that the extension sends the page address without its query string or fragment for Site Alerts, and what the AI chat looks up, that it always uses the operator's key, and that its tool-call record is deleted with the conversation and exported.
+- [Activity] **[ADMIN]** **Boots, Backups and Updates in the Audit Log**
+  The audit log now records every app start with its version and any version change, guarded schema migrations, schema steps that failed, repaired id sequences and boot backfills that changed rows. It also records each backup's outcome, whether a staff member or the schedule started it, each update's outcome, an update installed without a signature check, and a newly available release. These outcomes used to exist only in memory until the next restart.
+- [Database] **[SELFHOST]** **Restores and Migrations Are Recorded**
+  npm run db:restore and npm run db:migrate now write an audit row to the database they changed: which backup file was restored, or which schema versions a migration went between and how long it took.
+- [Crown] **[SECURITY]** **Super Admin Bootstrap Shown as a System Action**
+  When the first account is made super admin at startup, the audit log now shows the app doing it, as a critical system event. It used to show the account promoting itself.
+- [Database] **[FIXED]** **db:create Copies Every Table**
+  npm run db:create no longer leaves behind the rows of tables it had just created, such as team members, team invites, support replies and shared tickets. It now stops with the table names if the source has rows in a table the new schema really lacks, and --target names the new database when it runs without prompts.
+- [BookOpen] **[API]** **API Reference Rebuilt for v4**
+  The API reference now documents the supported v4 operations, built from the same OpenAPI document the API serves. It adds the finding object with every field, a status code table, and a note under each operation on how it differs from v3. Routes only the web app calls are listed as internal and unsupported.
+- [Code] **[FIXED]** **Playground Sends Permanent URLs to the Right Address**
+  The API playground now defaults to the v4 document and sends the health and API version checks to their own permanent addresses instead of under the versioned prefix.
+- [Link2] **[IMPROVED]** **Old API Reference Links Still Land**
+  Links to the removed code examples, CI/CD, rate limiting, error handling and best practices sections of the API reference now forward to the pages that own them.
 
 ---
 
@@ -4238,6 +4252,6 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 ## Quick reference
 
 - **Total releases:** 73
-- **Total changes documented:** 1811
+- **Total changes documented:** 1818
 - **Latest:** v4.0.0 (Unreleased) - The Things That Were Written Down Twice
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release
