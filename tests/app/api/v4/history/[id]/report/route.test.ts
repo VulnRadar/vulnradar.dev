@@ -169,6 +169,17 @@ describe("GET /api/v3/history/[id]/report", () => {
     expect(res.headers.get("content-disposition")).toContain(".sarif");
   });
 
+  it("keeps a quote in the scanned hostname out of the Content-Disposition filename", async () => {
+    mockResolveScanRow.mockResolvedValue({
+      ...SCAN,
+      url: 'https://a"b.example/',
+    });
+    const res = await GET(req("sarif"), params);
+    const disposition = res.headers.get("content-disposition") ?? "";
+    expect(disposition.match(/"/g)).toHaveLength(2);
+    expect(disposition).toContain("ab.example");
+  });
+
   // A row inserted as pending (or left failed) has no findings, so a CI job
   // that polled too early got a green SARIF with nothing in it.
   it.each(["pending", "running", "failed", "cancelled"])(

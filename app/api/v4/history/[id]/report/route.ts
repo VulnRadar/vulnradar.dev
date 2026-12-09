@@ -80,7 +80,9 @@ function scanNotFound(request: Request): NextResponse {
 function fileBase(url: string): string {
   let host = "scan";
   try {
-    host = new URL(url).hostname || "scan";
+    // The name goes inside filename="..." unescaped, and a WHATWG hostname may
+    // hold a double quote, so keep only what a DNS name or IPv4 can contain.
+    host = new URL(url).hostname.replace(/[^A-Za-z0-9.-]/g, "") || "scan";
   } catch {
     /* keep default */
   }
