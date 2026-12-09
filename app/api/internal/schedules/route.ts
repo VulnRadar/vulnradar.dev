@@ -374,8 +374,8 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
      ), ins AS (
        INSERT INTO scheduled_scans
          (user_id, url, frequency, preferred_hour_utc, preferred_day_of_week, preferred_day_of_month, next_run_at,
-          is_public, mode, scanners, port_scan, capture_screenshot)
-       SELECT $1, $2, $3, $4, $5, $6, NOW(), $8, $9, $10::jsonb, $11, $12
+          is_public, mode, scanners, port_scan, capture_screenshot, watch)
+       SELECT $1, $2, $3, $4, $5, $6, NOW(), $8, $9, $10::jsonb, $11, $12, $14
        WHERE NOT EXISTS (SELECT 1 FROM dup)
          AND ($7::int IS NULL
               OR (SELECT COUNT(*) FROM scheduled_scans WHERE user_id = $1) < $7::int)
@@ -397,6 +397,7 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
         portScan,
         captureScreenshot,
         siteForms,
+        watch === true,
       ],
     );
     await client.query("COMMIT");

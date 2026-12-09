@@ -206,7 +206,10 @@ export default function ScheduledScansDocsPage() {
           <li>
             <strong className="text-foreground">Scheduled scans email:</strong>{" "}
             after each completed run, if you have that notification on. It is
-            its own preference, distinct from the routine scan finished email.
+            its own preference, distinct from the routine scan finished email. A
+            site you started watching with the one-click Watch button is the
+            exception: it sends no report after a run, only the new critical or
+            high finding alert and the certificate expiry warning.
           </li>
           <li>
             <strong className="text-foreground">No scan-finished spam:</strong>{" "}

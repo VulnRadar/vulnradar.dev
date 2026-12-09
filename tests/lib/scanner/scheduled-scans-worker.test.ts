@@ -598,6 +598,42 @@ describe("processSchedule", () => {
     );
   });
 
+  it("sends no report email for a watched site, and still runs the scan with the alert path open", async () => {
+    const schedule = makeSchedule({ id: 26, frequency: "weekly", watch: true });
+    mockPoolQuery.mockImplementation(async (sql: string) => {
+      if (sql.includes("INSERT INTO scan_history")) {
+        return { rows: [{ id: 556 }], rowCount: 1 };
+      }
+      if (sql.includes("SELECT summary, duration, status")) {
+        return {
+          rows: [
+            {
+              summary: JSON.stringify({ critical: 1, total: 1 }),
+              duration: 900,
+              status: "completed",
+            },
+          ],
+        };
+      }
+      if (sql.includes("SELECT email FROM users")) {
+        return { rows: [{ email: "owner@example.com" }] };
+      }
+      return { rows: [], rowCount: 1 };
+    });
+
+    await processSchedule(schedule);
+
+    expect(mockScheduledScanCompleteEmail).not.toHaveBeenCalled();
+    expect(mockSendNotificationEmail).not.toHaveBeenCalledWith(
+      expect.objectContaining({ type: "schedules" }),
+    );
+    // The new-serious-finding alert and the certificate warning are sent by the
+    // scan itself, which a watch never silences beyond the routine email.
+    expect(mockExecuteScan).toHaveBeenCalledWith(
+      expect.objectContaining({ silenceRoutineEmail: true }),
+    );
+  });
+
   /**
    * A failed run used to be silent. executeScan does not throw for an ordinary
    * failure (target down, DNS gone, timed out): it records the failure and

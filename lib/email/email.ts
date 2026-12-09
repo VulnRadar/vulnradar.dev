@@ -3278,7 +3278,7 @@ export function watchReminderEmail(
   const open = site.criticalCount + site.highCount;
   const openLine = `${site.criticalCount} critical and ${site.highCount} high`;
   const watching =
-    "Watching it runs this scan once a week and emails you the report, plus a separate alert whenever a critical or high finding appears that the scan before did not have.";
+    "Watching it runs this scan once a week and emails you only when a critical or high finding shows up that the scan before did not have.";
   return {
     template: "watchReminder",
     subject: `Watch ${site.host} weekly`,

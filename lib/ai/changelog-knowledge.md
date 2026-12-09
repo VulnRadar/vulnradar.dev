@@ -2009,7 +2009,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Database] **[SELFHOST]** **Storage for Off-Site Backup Targets**
   Self-hosted instances gain a table for off-site backup destinations (S3, Azure Blob, SFTP, WebDAV), with credentials encrypted at rest and covered by key rotation and the database diagnose tool. The admin screens that use it arrive in the same release.
 - [CalendarClock] **[ADDED]** **Watch a Site in One Step, Never Twice**
-  Watching a site now takes one request, which sets up a private weekly quick scan. Scheduling a site you already have an active schedule for, under http or https, gives back that schedule instead of creating a second one, so one site is not scanned and mailed twice.
+  Watching a site now takes one request, which sets up a private weekly quick scan. Scheduling a site you already have an active schedule for, under http or https, gives back that schedule instead of creating a second one, so one site is not scanned and mailed twice. A watched site sends no report after each run: you are emailed only for a new critical or high finding, and when its certificate is close to expiring.
 - [CheckCheck] **[ADDED]** **Getting-Started Progress**
   The account can now report which first steps are done: a first scan, a verified domain, a watched site, an alert channel, two-factor sign-in, and the API or CI. Steps for features switched off on the deployment are left out.
 - [BarChart3] **[ADDED]** **How a Result Compares**

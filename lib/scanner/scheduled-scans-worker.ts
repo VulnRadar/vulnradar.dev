@@ -189,6 +189,8 @@ export interface DueSchedule {
   scanners?: unknown;
   port_scan?: boolean | null;
   capture_screenshot?: boolean | null;
+  /** Made by the one-click watch: no per-run report email. */
+  watch?: boolean | null;
 }
 
 export interface ProcessOutcome {
@@ -244,7 +246,7 @@ export async function claimDueSchedules(
     // row would also move its next_run_at for nothing.
     const { rows } = await client.query<DueSchedule>(
       `SELECT id, user_id, url, frequency, preferred_hour_utc, preferred_day_of_week, preferred_day_of_month, team_id, is_public,
-              mode, scanners, port_scan, capture_screenshot
+              mode, scanners, port_scan, capture_screenshot, watch
        FROM scheduled_scans s
        WHERE active = true AND next_run_at <= NOW()
          AND EXISTS (SELECT 1 FROM users u
@@ -892,7 +894,9 @@ export async function processSchedule(
     // silenceRoutineEmail suppresses above, so a schedule that reruns every
     // hour doesn't spam the manual-scan template. A user who finds this one
     // too frequent for a sub-daily schedule can turn the toggle off.
-    if (succeeded && row) {
+    // A watched site is quiet by promise: the new-serious-finding alert and the
+    // certificate warning come from the scan itself, not from here.
+    if (succeeded && row && schedule.watch !== true) {
       try {
         const summary =
           typeof row.summary === "string"

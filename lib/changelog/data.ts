@@ -6208,7 +6208,7 @@ const CHANGELOG: Release[] = [
       {
         icon: CalendarClock,
         label: "Watch a Site in One Step, Never Twice",
-        desc: "Watching a site now takes one request, which sets up a private weekly quick scan. Scheduling a site you already have an active schedule for, under http or https, gives back that schedule instead of creating a second one, so one site is not scanned and mailed twice.",
+        desc: "Watching a site now takes one request, which sets up a private weekly quick scan. Scheduling a site you already have an active schedule for, under http or https, gives back that schedule instead of creating a second one, so one site is not scanned and mailed twice. A watched site sends no report after each run: you are emailed only for a new critical or high finding, and when its certificate is close to expiring.",
         category: "added",
       },
       {
