@@ -206,6 +206,22 @@ describeIntegration("lifecycle mail selection, against the real schema", () => {
     expect(sentTo(back)).toEqual([]);
   });
 
+  it("sends no second dormant note when the key moved but the absence did not", async () => {
+    const id = await account();
+    await scan(id, "https://moved.example.test/", 75);
+    // The note went out under a later sign-in's date; that sessions row has
+    // since been pruned, so the key now falls back to the scan date.
+    await pool.query(
+      `INSERT INTO lifecycle_emails (user_id, kind, subject_key, sent_at)
+       VALUES ($1, 'dormant_note', to_char(NOW() - INTERVAL '65 days', 'YYYY-MM-DD'), NOW() - INTERVAL '2 days')`,
+      [id],
+    );
+
+    await runLifecycleMail();
+
+    expect(sentTo(id)).toEqual([]);
+  });
+
   it("sends no dormant note when the last scan is older than 90 days, even after a sign-in in the window", async () => {
     const stale = await account();
     await scan(stale, "https://stale.example.test/", 120);

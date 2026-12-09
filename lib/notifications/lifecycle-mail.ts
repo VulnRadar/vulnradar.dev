@@ -86,9 +86,10 @@ export const WATCH_REMINDER_SQL = `
 /**
  * Accounts with at least one completed scan and no active schedule whose
  * latest scan and newest sign-in are both 60 to 90 days old; impersonated
- * sessions are staff, not the user. subject_key is the newer of the two, so an
- * absence gets one note and only a return followed by another absence gets a
- * second.
+ * sessions are staff, not the user. subject_key is the newer of the two. An
+ * absence is skipped once a note was sent after its last activity, not only
+ * when the key matches: pruning the sign-in row mid-absence moves the key back
+ * to the scan date, and that must not read as a second absence.
  *
  * shortcut: expired sessions are pruned within minutes, so a sign-in older
  * than the session lifetime is not seen and no sign-in row counts as an old
@@ -107,7 +108,7 @@ export const DORMANT_NOTE_SQL = `
              SELECT 1 FROM scheduled_scans s WHERE s.user_id = u.id AND s.active)
   ),
   keyed AS MATERIALIZED (
-    SELECT a.id, a.email,
+    SELECT a.id, a.email, GREATEST(a.last_scan, a.last_sign_in) AS last_active,
            to_char(GREATEST(a.last_scan, a.last_sign_in) AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS subject_key
       FROM activity a
      WHERE a.last_scan BETWEEN NOW() - INTERVAL '90 days' AND NOW() - INTERVAL '60 days'
@@ -120,7 +121,7 @@ export const DORMANT_NOTE_SQL = `
      WHERE NOT EXISTS (
              SELECT 1 FROM lifecycle_emails le
               WHERE le.user_id = k.id AND le.kind = 'dormant_note'
-                AND le.subject_key = k.subject_key)
+                AND le.sent_at >= k.last_active)
      ORDER BY k.id
      LIMIT $1
   )
