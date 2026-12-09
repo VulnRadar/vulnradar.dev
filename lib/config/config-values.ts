@@ -411,9 +411,11 @@ export const CONFIG_SEO_GITHUB_URL = `https://github.com/${CONFIG_APP_REPO}`;
 // Empty is the correct SHIPPED default whatever the deployment does: a token
 // proves ownership of one property, so a fork or a self-hoster publishing
 // VulnRadar's token in their own <head> would be claiming a site they do not
-// own. Set them per deployment via NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION and
-// NEXT_PUBLIC_BING_SITE_VERIFICATION (see lib/config/constants.ts), or verify
-// by DNS TXT record instead and leave these alone.
+// own. Set them per deployment via GOOGLE_SITE_VERIFICATION and
+// BING_SITE_VERIFICATION on the running server (read on each request, see
+// getSiteVerification() in lib/config/constants.ts; the NEXT_PUBLIC_* names
+// still work when baked in at build time), or verify by DNS TXT record
+// instead and leave these alone.
 export const CONFIG_SEO_GOOGLE_VERIFICATION = "";
 export const CONFIG_SEO_BING_VERIFICATION = "";
 

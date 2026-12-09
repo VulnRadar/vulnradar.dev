@@ -337,7 +337,11 @@ import {
  * rebuild picks up the source constant, never the saved row. A build-tier
  * entry is a *reference* record of a compiled value: the running app uses
  * the compiled default (or, for keys with `env`, that build-time override)
- * until someone edits lib/config/config-values.ts and rebuilds. The admin
+ * until someone edits lib/config/config-values.ts and rebuilds. The one
+ * exception is an `env` that is a server-only name rather than NEXT_PUBLIC_*:
+ * it is read on each request with no rebuild (today only the two
+ * search-engine verification tokens, SEO_GOOGLE_VERIFICATION and
+ * SEO_BING_VERIFICATION). The admin
  * settings page shows these read-only, naming CONFIG_<KEY> and `env`, and
  * the admin API refuses to save one (see isWritableSetting). APP_URL is the
  * one exception: serverAppUrl() in lib/config/server-app-url.ts reads the
@@ -900,8 +904,8 @@ export const SETTINGS_REGISTRY = {
     default: CONFIG_SEO_GOOGLE_VERIFICATION,
     group: "SEO",
     label: "Google verification token",
-    help: "Search Console ownership token. Leave empty to skip the meta tag.",
-    env: "NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION",
+    help: "Search Console ownership token. Leave empty to skip the meta tag. GOOGLE_SITE_VERIFICATION on the running server is read on each request, so it needs no rebuild; NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION still works when set at build time.",
+    env: "GOOGLE_SITE_VERIFICATION",
     max: 128,
   },
   SEO_BING_VERIFICATION: {
@@ -910,8 +914,8 @@ export const SETTINGS_REGISTRY = {
     default: CONFIG_SEO_BING_VERIFICATION,
     group: "SEO",
     label: "Bing verification token",
-    help: "Bing Webmaster ownership token. Leave empty to skip the meta tag.",
-    env: "NEXT_PUBLIC_BING_SITE_VERIFICATION",
+    help: "Bing Webmaster ownership token. Leave empty to skip the meta tag. BING_SITE_VERIFICATION on the running server is read on each request, so it needs no rebuild; NEXT_PUBLIC_BING_SITE_VERIFICATION still works when set at build time.",
+    env: "BING_SITE_VERIFICATION",
     max: 128,
   },
   SEO_LOCALE: {
