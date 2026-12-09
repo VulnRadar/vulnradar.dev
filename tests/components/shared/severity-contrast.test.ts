@@ -11,6 +11,7 @@ import { describe, expect, it } from "vitest";
 import {
   THEMES,
   contrast,
+  luminance,
   over,
   read,
   rgbToken,
@@ -50,6 +51,39 @@ describe("severity badge text on its own tint", () => {
           expect(contrast(colour, tinted)).toBeGreaterThanOrEqual(4.5);
         });
       }
+    }
+  }
+});
+
+describe("severity levels stay apart in lightness", () => {
+  // Critical and high once had the same luminance on the dark theme (1.01:1
+  // between them), so only hue told them apart.
+  const MIN_STEP = 1.3;
+  const ORDER = [...LEVELS];
+
+  it("dark: adjacent severities differ in luminance", () => {
+    for (let i = 0; i < ORDER.length - 1; i++) {
+      const [a, b] = [ORDER[i], ORDER[i + 1]].map((l) =>
+        luminance(rgbToken("dark", `severity-${l}`)),
+      );
+      const [hi, lo] = [Math.max(a, b), Math.min(a, b)];
+      expect(
+        (hi + 0.05) / (lo + 0.05),
+        `${ORDER[i]} vs ${ORDER[i + 1]}`,
+      ).toBeGreaterThanOrEqual(MIN_STEP);
+    }
+  });
+});
+
+describe("--warning on its own tint", () => {
+  // InlineAlert paints warning text and icon at /10, the watch cards at /8.
+  for (const alpha of [0.08, 0.1]) {
+    for (const surface of SURFACES) {
+      it(`light: --warning over its ${alpha} tint on ${surface} is at least 4.5:1`, () => {
+        const colour = rgbToken("light", "warning");
+        const tinted = over(colour, rgbToken("light", surface), alpha);
+        expect(contrast(colour, tinted)).toBeGreaterThanOrEqual(4.5);
+      });
     }
   }
 });

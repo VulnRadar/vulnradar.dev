@@ -637,10 +637,13 @@
        surface token silently drops it under. 24% measures 5.38:1 on
        --background, 6.08:1 on --card and 4.76:1 on --muted, so it now clears
        the surface --warning and the severity tokens beside it do not.
-       --warning stays at 28% (4.74:1) and is the next one to watch. */
+       --warning was at 28% (4.74:1 on --background) and was the one to
+       watch: as text on its own 8% tint, which is how InlineAlert and the
+       watch cards paint it, it measured 4.27:1 and the icon 4.28:1. 24%
+       clears 4.5:1 on that tint over every surface. */
     --success: 142 71% 24%;
     --success-foreground: 0 0% 100%;
-    --warning: 38 92% 28%;
+    --warning: 38 92% 24%;
     --warning-foreground: 0 0% 100%;
   }
 
@@ -722,7 +725,12 @@
     --tile-contrast-border: 224 11% 28%;
     --tile-contrast-surface: 224 13% 20%;
 
-    --severity-critical: 0 84% 70%;
+    /* Critical and high sat at 70% and 53% with the same relative luminance
+       (0.323 vs 0.327), so on the dark theme they read as one lightness. The
+       light theme fixed this in its second pass; here critical goes up to
+       80% (the lighter, pinker end) and high stays put, 1.4:1 apart, with
+       both still over 4.5:1 on all three surfaces. */
+    --severity-critical: 0 84% 80%;
     --severity-high: 25 95% 53%;
     --severity-medium: 45 93% 47%;
     --severity-low: 210 90% 61%;

@@ -441,7 +441,7 @@ export const SEVERITY_PALETTE = [
     token: "severity-critical",
     name: "Critical",
     light: { hsl: "0 84% 33%", hex: "#9b0d0d" },
-    dark: { hsl: "0 84% 70%", hex: "#f37272" },
+    dark: { hsl: "0 84% 80%", hex: "#f7a1a1" },
   },
   {
     token: "severity-high",
