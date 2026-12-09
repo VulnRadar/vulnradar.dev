@@ -187,11 +187,15 @@ describe("structured data", () => {
     expect(article.dateModified).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 
-  it("leaves dateModified off when no date is passed", async () => {
+  it("leaves dateModified off for a page with no date passed and no registry date", async () => {
     const { TechArticleStructuredData } =
       await import("@/components/seo/structured-data");
     const html = renderToStaticMarkup(
-      <TechArticleStructuredData title="t" description="d" path="/docs" />,
+      <TechArticleStructuredData
+        title="t"
+        description="d"
+        path="/not-a-docs-page"
+      />,
     );
     expect(jsonLd(html, "TechArticle")).not.toHaveProperty("dateModified");
   });
