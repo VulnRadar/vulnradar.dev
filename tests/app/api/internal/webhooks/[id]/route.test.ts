@@ -245,6 +245,40 @@ describe("PATCH /api/v3/webhooks/[id]", () => {
     ]);
   });
 
+  it.each([
+    ["a pinned teams type", { type: "teams" }],
+    ["auto-detection", {}],
+  ])(
+    "stores a Teams Workflows URL as teams through %s",
+    async (_label, extra) => {
+      const url =
+        "https://prod-27.westus.logic.azure.com:443/workflows/abc/triggers/manual/paths/invoke?sig=x";
+      mockQuery.mockResolvedValueOnce({
+        rows: [{ user_id: 7, team_id: null }],
+      });
+      mockQuery.mockResolvedValueOnce({
+        rows: [
+          {
+            id: 10,
+            url,
+            name: "Teams alerts",
+            type: "teams",
+            active: true,
+            team_id: null,
+            created_at: new Date().toISOString(),
+          },
+        ],
+      });
+
+      const res = await PATCH(patchRequest({ url, ...extra }), params("10"));
+
+      expect(res.status).toBe(200);
+      const [sql, sqlParams] = mockQuery.mock.calls[1];
+      expect(sql).toContain("type = $");
+      expect(sqlParams).toContain("teams");
+    },
+  );
+
   describe("a new URL at rest (enc-2)", () => {
     const SECRET_URL = "https://hooks.slack.com/services/T0/B0/s3cr3t-token";
     let previous: string | undefined;

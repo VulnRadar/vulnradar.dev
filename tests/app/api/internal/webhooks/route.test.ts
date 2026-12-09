@@ -296,6 +296,10 @@ describe("PATCH /api/v3/webhooks (test send): limits and failure answers", () =>
     "https://discord.com/api/webhooks/123/s3cr3t-token/github",
     "https://discord.com/api/webhooks/123/s3cr3t-token/slack",
     "https://hooks.slack.com/services/T0/B0/s3cr3t-token",
+    // Every tenant's Teams workflow shares Microsoft's Logic Apps and Power
+    // Platform domains.
+    "https://prod-27.westus.logic.azure.com:443/workflows/abc/triggers/manual/paths/invoke?sig=s3cr3t-token",
+    "https://default1.2.environment.api.powerplatform.com/powerautomate/automations/direct/workflows/abc/triggers/manual/paths/invoke?sig=s3cr3t-token",
   ])("counts %s per webhook, not per shared domain", async (url) => {
     mockQuery.mockResolvedValueOnce({ rows: [{ ...STORED, url }] });
     const safeFetch = await fetchMock();
@@ -624,6 +628,24 @@ describe("PATCH /api/v3/webhooks (send a test payload)", () => {
       "discord",
       "https://discord.com/api/webhooks/1/tok",
       (body) => expect(body).toHaveProperty("embeds"),
+    ],
+    [
+      "a Teams Workflows webhook gets one Adaptive Card naming the webhook",
+      "teams",
+      "https://prod-27.westus.logic.azure.com/workflows/a/triggers/manual/paths/invoke",
+      (body) => {
+        expect(body.type).toBe("message");
+        const [attachment] = body.attachments as {
+          contentType: string;
+          content: { type: string; body: unknown[] };
+        }[];
+        expect(attachment.contentType).toBe(
+          "application/vnd.microsoft.card.adaptive",
+        );
+        expect(attachment.content.type).toBe("AdaptiveCard");
+        expect(JSON.stringify(attachment.content.body)).toContain("Prod");
+        expect(body).not.toHaveProperty("event");
+      },
     ],
     [
       "a discord type pinned on a proxy is kept",

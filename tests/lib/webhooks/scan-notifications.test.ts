@@ -459,6 +459,26 @@ describe("notifyScanComplete: Discord's compatibility endpoints", () => {
     expect(Array.isArray(bodies.get(`${lookalike}/`)?.embeds)).toBe(true);
   });
 
+  it("sends a teams row the Adaptive Card, not the generic envelope", async () => {
+    installQueryMock({
+      webhooks: [
+        {
+          id: 1,
+          url: "https://prod-27.westus.logic.azure.com/workflows/a/triggers/manual/paths/invoke",
+          type: "teams",
+          secret: null,
+        },
+      ],
+    });
+    await notifyScanComplete(baseParams());
+    const body = JSON.parse(mockDeliverWebhook.mock.calls[0][2] as string);
+    expect(body.type).toBe("message");
+    expect(body.attachments[0].contentType).toBe(
+      "application/vnd.microsoft.card.adaptive",
+    );
+    expect(body).not.toHaveProperty("event");
+  });
+
   it("gives the Slack regression alert the same text fallback", () => {
     const body = JSON.parse(
       buildScanRegressedBody(

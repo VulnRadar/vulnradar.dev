@@ -37,7 +37,8 @@
  */
 
 import pool from "@/lib/database/db";
-import { APP_NAME } from "@/lib/config/constants";
+import { APP_NAME, ROUTES } from "@/lib/config/constants";
+import { serverAppUrl } from "@/lib/config/server-app-url";
 import { sendNotificationEmail } from "@/lib/notifications/notifications";
 import { scanCompleteEmail, criticalFindingsEmail } from "@/lib/email/email";
 import {
@@ -48,6 +49,7 @@ import {
   getSafetyRating,
   type SafetyRating,
 } from "@/lib/scanner/safety-rating";
+import { getSiteGrade, type SiteGrade } from "@/lib/scanner/site-grade";
 import type { CheckOverrideSnapshot } from "@/lib/scanner/check-overrides";
 import type { Vulnerability } from "@/lib/scanner/types";
 import { deliverWebhook } from "@/lib/webhooks/delivery";
@@ -66,6 +68,7 @@ import {
 } from "@/lib/webhooks/events";
 import { SEVERITY_ORDER } from "@/lib/config/client-constants";
 import { pluralize } from "@/lib/ui/plural";
+import { teamsCardMessage } from "@/lib/net/teams-webhook";
 
 /** Webhook event names this module can emit. */
 export { SCAN_COMPLETED_EVENT, SCAN_REGRESSED_EVENT };
@@ -127,11 +130,16 @@ export interface ScanNotificationParams {
    * (see RegressionCheckParams.checkOverrides).
    */
   checkOverrides?: CheckOverrideSnapshot;
+  /**
+   * The grade the scan row stores, scored without the findings the owner
+   * marked as false positives. Omitted, the grade is taken from `findings`.
+   */
+  siteGrade?: SiteGrade;
 }
 
 /**
- * The generic body's top-level keys beside `event` and `data`. Discord and
- * Slack reject or ignore what they do not expect, so only the generic format
+ * The generic body's top-level keys beside `event` and `data`. Discord, Slack
+ * and Teams reject or ignore what they do not expect, so only the generic format
  * carries these; their deliveries are still identified by the headers.
  */
 export interface ScanDeliveryEnvelope extends DeliveryEnvelope {
@@ -179,13 +187,45 @@ function targetLabel(target: ScanNotificationTarget): string {
 }
 
 /**
- * The `scan.completed` body for one webhook platform. Discord and Slack get
- * their native rich formats; everything else gets `{ event, data }`.
+ * Where the result opens, or null when the scan row could not be read or no
+ * origin was given. `appUrl` is serverAppUrl(), the running instance's origin:
+ * the build-time APP_URL is the upstream one on a self-hosted image.
+ */
+function resultLink(
+  envelope: ScanDeliveryEnvelope,
+  appUrl: string | undefined,
+): string | null {
+  return envelope.scan_public_id && appUrl
+    ? `${appUrl}${ROUTES.HISTORY}?scan=${encodeURIComponent(envelope.scan_public_id)}`
+    : null;
+}
+
+/** The card's one button, or none when there is no result to open. */
+function teamsResultAction(
+  envelope: ScanDeliveryEnvelope,
+  appUrl: string | undefined,
+): object[] {
+  const url = resultLink(envelope, appUrl);
+  return url ? [{ type: "Action.OpenUrl", title: "View the result", url }] : [];
+}
+
+function teamsHeading(text: string): object {
+  return { type: "TextBlock", text, weight: "Bolder", size: "Medium" };
+}
+
+function teamsText(text: string): object {
+  return { type: "TextBlock", text, wrap: true };
+}
+
+/**
+ * The `scan.completed` body for one webhook platform. Discord, Slack and Teams
+ * get their native rich formats; everything else gets `{ event, data }`.
  */
 export function buildScanCompletedBody(
   webhookType: string,
   params: ScanNotificationParams,
   envelope: ScanDeliveryEnvelope,
+  appUrl?: string,
 ): string {
   const { target, summary, findings, duration, scannedAt } = params;
   const incomplete = params.incomplete ?? [];
@@ -239,6 +279,45 @@ export function buildScanCompletedBody(
         },
       ],
     });
+  }
+
+  if (webhookType === "teams") {
+    // The grade is a whole-site letter, so a repository scan carries none
+    // rather than one that grades something that is not a site.
+    const grade =
+      target.kind === "url"
+        ? [
+            {
+              title: "Grade",
+              value: params.siteGrade ?? getSiteGrade(findings),
+            },
+          ]
+        : [];
+    return JSON.stringify(
+      teamsCardMessage(
+        [
+          teamsHeading(`${APP_NAME} Scan Complete`),
+          {
+            type: "FactSet",
+            facts: [
+              { title: targetLabel(target), value: target.value },
+              ...grade,
+              { title: "Critical", value: String(summary.critical) },
+              { title: "High", value: String(summary.high) },
+              { title: "Medium", value: String(summary.medium) },
+              { title: "Low", value: String(summary.low) },
+              { title: "Info", value: String(summary.info) },
+              { title: "Total", value: String(summary.total) },
+              { title: "Duration", value: `${(duration / 1000).toFixed(1)}s` },
+            ],
+          },
+          ...(incomplete.length > 0
+            ? [teamsText(incompleteNote(incomplete))]
+            : []),
+        ],
+        teamsResultAction(envelope, appUrl),
+      ),
+    );
   }
 
   if (webhookType === "slack") {
@@ -336,6 +415,7 @@ export function buildScanRegressedBody(
   params: ScanNotificationParams,
   regression: RegressionCheckResult,
   envelope: ScanDeliveryEnvelope,
+  appUrl?: string,
 ): string {
   const { target, scannedAt } = params;
   const newCount = regression.newFindings.length;
@@ -375,6 +455,32 @@ export function buildScanRegressedBody(
         },
       ],
     });
+  }
+
+  if (webhookType === "teams") {
+    return JSON.stringify(
+      teamsCardMessage(
+        [
+          teamsHeading(`${APP_NAME} Regression Detected`),
+          teamsText(`${headline} since the previous scan.`),
+          {
+            type: "FactSet",
+            facts: [
+              { title: targetLabel(target), value: target.value },
+              {
+                title: "Still outstanding",
+                value: String(regression.outstandingFindings.length),
+              },
+            ],
+          },
+          // One block per finding, so each is its own line without leaning
+          // on how a card's markdown treats line breaks.
+          ...list.map((line) => teamsText(line)),
+          ...(overflow > 0 ? [teamsText(`and ${overflow} more`)] : []),
+        ],
+        teamsResultAction(envelope, appUrl),
+      ),
+    );
   }
 
   if (webhookType === "slack") {
@@ -638,6 +744,9 @@ async function deliverScanWebhooks(
     [params.userId, params.scanId],
   );
 
+  // Only the Teams card links to the result, and a link is not worth failing
+  // a delivery over.
+  const appUrl = await serverAppUrl().catch(() => undefined);
   await Promise.all(
     rows.map(async (row) => {
       // Opened once per webhook for both events. A row that does not open
@@ -674,7 +783,7 @@ async function deliverScanWebhooks(
           await deliverWebhook(
             target,
             SCAN_COMPLETED_EVENT,
-            buildScanCompletedBody(format, params, envelope),
+            buildScanCompletedBody(format, params, envelope, appUrl),
             envelope.id,
           );
         } catch (err) {
@@ -700,7 +809,7 @@ async function deliverScanWebhooks(
         await deliverWebhook(
           target,
           SCAN_REGRESSED_EVENT,
-          buildScanRegressedBody(format, params, regression, envelope),
+          buildScanRegressedBody(format, params, regression, envelope, appUrl),
           envelope.id,
         );
       } catch (err) {

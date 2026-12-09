@@ -9,14 +9,15 @@ import {
   discordWebhookPattern,
   isDiscordHost,
 } from "@/lib/net/discord-webhook";
+import { isTeamsWorkflowHost } from "@/lib/net/teams-webhook";
 
 /**
- * The three values that can be stored.
+ * The values that can be stored.
  *
  * `auto` is not one of them: it is an input value meaning "work it out from
  * the URL", and it is resolved to one of these before anything is written.
  */
-export const WEBHOOK_TYPES = ["discord", "slack", "generic"] as const;
+export const WEBHOOK_TYPES = ["discord", "slack", "teams", "generic"] as const;
 export type WebhookType = (typeof WEBHOOK_TYPES)[number];
 
 export function isWebhookType(value: unknown): value is WebhookType {
@@ -74,6 +75,7 @@ export function detectWebhookType(url: string): WebhookType {
     if (DISCORD_WEBHOOK_PATH.test(parsed.pathname)) return "discord";
   }
   if (host === "hooks.slack.com") return "slack";
+  if (isTeamsWorkflowHost(host)) return "teams";
   return "generic";
 }
 

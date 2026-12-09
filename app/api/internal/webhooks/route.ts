@@ -16,6 +16,7 @@ import { getSetting } from "@/lib/config/runtime-config";
 import { safeFetch, validateScanTarget } from "@/lib/scanner/safe-fetch";
 import { extractRootDomain } from "@/lib/scanner/root-domain";
 import { isDiscordHost } from "@/lib/net/discord-webhook";
+import { isTeamsWorkflowHost, teamsCardMessage } from "@/lib/net/teams-webhook";
 import { checkRateLimit } from "@/lib/rate-limiting/rate-limit";
 import { getClientIp } from "@/lib/api/request-utils";
 import { burstLimitedResponse } from "@/lib/api/rate-limit-response";
@@ -85,11 +86,12 @@ function testRateLimited(rl: { retryAfterSeconds: number }) {
 /**
  * The bucket for the place a test is sent. Normally the registrable domain, so
  * that subdomains cannot be used to dodge it, and the whole address for an IP,
- * whose last two octets are not a domain. Discord and Slack are the exception:
- * every webhook on the deployment shares those domains, and one bucket there
- * would let a single account spend everybody's Test button, so those count per
- * webhook. By id, because the URL is a credential and this key is stored in
- * plain text.
+ * whose last two octets are not a domain. Discord, Slack and Teams are the
+ * exception: every webhook on the deployment shares those domains (a Teams
+ * workflow URL is on Microsoft's logic.azure.com or powerplatform.com, along
+ * with every other tenant's), and one bucket there would let a single account
+ * spend everybody's Test button, so those count per webhook. By id, because
+ * the URL is a credential and this key is stored in plain text.
  *
  * Discord goes by its host rather than the detected type: its /github endpoint
  * is detected as generic and would otherwise land in one discord.com bucket.
@@ -102,7 +104,10 @@ function testTargetLimitKey(webhookId: number, url: string): string {
     ? parsedHost.slice(0, -1)
     : parsedHost;
   const perWebhook =
-    !hostname || isDiscordHost(hostname) || detectWebhookType(url) === "slack";
+    !hostname ||
+    isDiscordHost(hostname) ||
+    isTeamsWorkflowHost(hostname) ||
+    detectWebhookType(url) === "slack";
   const scope = perWebhook
     ? `id-${webhookId}`
     : isIP(hostname)
@@ -267,8 +272,8 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
     );
   }
 
-  // Detected from the URL unless the caller pinned one of the three real
-  // types. Anything else is refused rather than stored: see
+  // Detected from the URL unless the caller pinned one of the real types
+  // (WEBHOOK_TYPES). Anything else is refused rather than stored: see
   // resolveWebhookType for what silently accepting it used to cost.
   const webhookType = resolveWebhookType(userType, url);
   if (webhookType === null) {
@@ -565,13 +570,34 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
               },
             ],
           }
-        : {
-            ...envelope,
-            event: "test",
-            message: `This is a test webhook from ${APP_NAME}`,
-            webhook_name: webhook.name,
-            timestamp: new Date().toISOString(),
-          };
+        : format === "teams"
+          ? teamsCardMessage([
+              {
+                type: "TextBlock",
+                text: `${APP_NAME} Test Webhook`,
+                weight: "Bolder",
+                size: "Medium",
+              },
+              {
+                type: "TextBlock",
+                text: `This is a test message from ${APP_NAME} to verify your webhook is working correctly.`,
+                wrap: true,
+              },
+              {
+                type: "FactSet",
+                facts: [
+                  { title: "Status", value: "Connected" },
+                  { title: "Webhook Name", value: webhook.name.slice(0, 1024) },
+                ],
+              },
+            ])
+          : {
+              ...envelope,
+              event: "test",
+              message: `This is a test webhook from ${APP_NAME}`,
+              webhook_name: webhook.name,
+              timestamp: new Date().toISOString(),
+            };
 
   try {
     const body = JSON.stringify(testPayload);

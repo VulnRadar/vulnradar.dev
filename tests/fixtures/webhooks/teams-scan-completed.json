@@ -1,0 +1,43 @@
+{
+  "type": "message",
+  "attachments": [
+    {
+      "contentType": "application/vnd.microsoft.card.adaptive",
+      "contentUrl": null,
+      "content": {
+        "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+        "type": "AdaptiveCard",
+        "version": "1.4",
+        "body": [
+          {
+            "type": "TextBlock",
+            "text": "VulnRadar Scan Complete",
+            "weight": "Bolder",
+            "size": "Medium"
+          },
+          {
+            "type": "FactSet",
+            "facts": [
+              { "title": "URL", "value": "https://example.com/" },
+              { "title": "Grade", "value": "F" },
+              { "title": "Critical", "value": "1" },
+              { "title": "High", "value": "1" },
+              { "title": "Medium", "value": "0" },
+              { "title": "Low", "value": "2" },
+              { "title": "Info", "value": "0" },
+              { "title": "Total", "value": "4" },
+              { "title": "Duration", "value": "1.4s" }
+            ]
+          }
+        ],
+        "actions": [
+          {
+            "type": "Action.OpenUrl",
+            "title": "View the result",
+            "url": "{APP_URL}/history?scan=a1b2c3d4"
+          }
+        ]
+      }
+    }
+  ]
+}
