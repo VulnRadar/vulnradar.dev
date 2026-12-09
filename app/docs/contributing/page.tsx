@@ -626,7 +626,7 @@ npm run lint:fix    # oxlint --fix, then eslint --fix`}
   npm run typecheck &&
   npm run test:coverage &&
   npm run build:knowledge &&
-  git diff --exit-code --ignore-matching-lines='compiled from' -- lib/ai lib/config/check-stats.generated.ts lib/seo/check-page-ids.generated.ts public/docs-search-index.json`}
+  git diff --exit-code --ignore-matching-lines='compiled from' -- lib/ai lib/config/check-stats.generated.ts lib/seo/check-page-ids.generated.ts lib/seo/checks-last-modified.generated.json public/docs-search-index.json`}
         />
         <p>
           The last two lines are the generated-knowledge check: the assistant

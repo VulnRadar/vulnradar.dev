@@ -1980,6 +1980,16 @@
           "docker compose build app, or npm run build"
         ],
         [
+          "NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION",
+          "Google verification token. A fallback only: set GOOGLE_SITE_VERIFICATION on the running container instead, which needs no rebuild.",
+          "npm run build. Not a Docker build arg, so under Docker set GOOGLE_SITE_VERIFICATION on the container instead"
+        ],
+        [
+          "NEXT_PUBLIC_BING_SITE_VERIFICATION",
+          "Bing verification token. A fallback only: set BING_SITE_VERIFICATION on the running container instead, which needs no rebuild.",
+          "npm run build. Not a Docker build arg, so under Docker set BING_SITE_VERIFICATION on the container instead"
+        ],
+        [
           "NEXT_PUBLIC_IPV4_ECHO_URL",
           "IPv4 capture on dual-stack sign-ins.",
           "npm run build. Not a Docker build arg, so under Docker add it to the Dockerfile and to build.args in docker-compose.yml first"
@@ -2058,16 +2068,6 @@
           "NEXT_PUBLIC_SEO_TWITTER_HANDLE",
           "Twitter handle",
           "npm run build. Not a Docker build arg, so under Docker edit CONFIG_SEO_TWITTER_HANDLE in lib/config/config-values.ts, then docker compose build app"
-        ],
-        [
-          "NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION",
-          "Google verification token",
-          "npm run build. Not a Docker build arg, so under Docker edit CONFIG_SEO_GOOGLE_VERIFICATION in lib/config/config-values.ts, then docker compose build app"
-        ],
-        [
-          "NEXT_PUBLIC_BING_SITE_VERIFICATION",
-          "Bing verification token",
-          "npm run build. Not a Docker build arg, so under Docker edit CONFIG_SEO_BING_VERIFICATION in lib/config/config-values.ts, then docker compose build app"
         ]
       ]
     },
