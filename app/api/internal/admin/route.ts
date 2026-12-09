@@ -16,6 +16,7 @@ import {
 import { hashPassword } from "@/lib/auth/auth";
 import { issueResetLinkToken } from "@/lib/auth/password-reset-token";
 import { replaceAccountEmail } from "@/lib/admin/account-email";
+import { readActivationFunnel } from "@/lib/admin/activation-funnel";
 import { reauthRefusal, verifyReauthPassword } from "@/lib/auth/reauth";
 import {
   secondFactorRefusal,
@@ -430,8 +431,12 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
   // from the panel's first request as "you have no admin access at all", so a
   // role without VIEW_USERS (ops) must be able to read this. They are
   // aggregates and name no account.
+  //
+  // activation is the second statement: whether the last 30 days of signups
+  // came back, counted from stored rows (lib/admin/activation-funnel.ts).
   if (section === "stats") {
-    const statsResult = await pool.query(`
+    const [statsResult, activation] = await Promise.all([
+      pool.query(`
       SELECT
         (SELECT COUNT(*)::int FROM users) as total_users,
         (SELECT COUNT(*)::int FROM scan_history) as total_scans,
@@ -443,8 +448,12 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
         (SELECT COUNT(*)::int FROM users WHERE created_at > NOW() - INTERVAL '7 days') as new_users_7d,
         (SELECT COUNT(*)::int FROM users WHERE disabled_at IS NOT NULL) as disabled_users,
         (SELECT COUNT(*)::int FROM scan_history WHERE share_token IS NOT NULL) as shared_scans
-    `);
-    return NextResponse.json({ stats: statsResult.rows[0] });
+    `),
+      readActivationFunnel(),
+    ]);
+    return NextResponse.json({
+      stats: { ...statsResult.rows[0], activation },
+    });
   }
 
   // Default (and section=users): the user list, and nothing else.

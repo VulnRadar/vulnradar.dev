@@ -477,20 +477,26 @@ describe("GET /api/v3/admin", () => {
     it("section=stats returns the counters and nothing else", async () => {
       queueRole("support");
       mockQuery.mockResolvedValueOnce({ rows: [{ total_users: 5 }] });
+      mockQuery.mockResolvedValueOnce({ rows: [{ new_accounts_30d: 2 }] });
       const res = await GET(
         getRequest("http://localhost/api/v3/admin?section=stats"),
       );
       const json = await res.json();
       expect(res.status).toBe(200);
-      expect(json).toEqual({ stats: { total_users: 5 } });
-      // The role lookup and the one counter statement: no list, no count.
-      expect(mockQuery).toHaveBeenCalledTimes(2);
+      expect(json).toEqual({
+        stats: { total_users: 5, activation: { new_accounts_30d: 2 } },
+      });
+      // The role lookup, the counters and the activation counts: no list, no
+      // count.
+      expect(mockQuery).toHaveBeenCalledTimes(3);
       expect(String(mockQuery.mock.calls[1][0])).toContain("total_users");
+      expect(String(mockQuery.mock.calls[2][0])).toContain("new_accounts_30d");
     });
 
     it("section=stats is readable by a role without VIEW_USERS (ops), which the panel's first request depends on", async () => {
       queueRole("ops");
       mockQuery.mockResolvedValueOnce({ rows: [{ total_users: 5 }] });
+      mockQuery.mockResolvedValueOnce({ rows: [{}] });
       const res = await GET(
         getRequest("http://localhost/api/v3/admin?section=stats"),
       );
@@ -512,6 +518,7 @@ describe("GET /api/v3/admin", () => {
     it("section=stats writes no audit row", async () => {
       queueRole("admin");
       mockQuery.mockResolvedValueOnce({ rows: [{ total_users: 1 }] });
+      mockQuery.mockResolvedValueOnce({ rows: [{}] });
       await GET(getRequest("http://localhost/api/v3/admin?section=stats"));
       expect(mockLogAction).not.toHaveBeenCalled();
     });

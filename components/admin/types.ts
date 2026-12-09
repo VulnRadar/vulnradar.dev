@@ -5,6 +5,7 @@ import type {
   AuditSeverity,
   AuditSubsystem,
 } from "@/lib/audit/events";
+import type { ActivationFunnel } from "@/lib/admin/activation-funnel";
 
 export type { AuditStats } from "@/lib/admin/audit-query";
 
@@ -19,6 +20,8 @@ export interface AdminStats {
   new_users_7d: number;
   disabled_users: number;
   shared_scans: number;
+  /** Whether the last 30 days of signups came back. */
+  activation: ActivationFunnel;
 }
 
 export interface AdminUser {

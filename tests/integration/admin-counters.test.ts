@@ -49,8 +49,10 @@ describeIntegration("admin counters", () => {
       "disabled_users",
       "shared_scans",
     ];
-    expect(Object.keys(stats).sort()).toEqual([...keys].sort());
+    expect(Object.keys(stats).sort()).toEqual([...keys, "activation"].sort());
     for (const key of keys) expect(typeof stats[key], key).toBe("number");
+    for (const [key, value] of Object.entries(stats.activation))
+      expect(typeof value, key).toBe("number");
     expect(stats.total_users).toBeGreaterThan(0);
   });
 

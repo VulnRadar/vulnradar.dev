@@ -106,6 +106,67 @@ function BillingChip({ user }: { user: AdminUser }) {
   );
 }
 
+/** "12 (40%)": a count and its share of the group it was drawn from. */
+function share(count: number, of: number): string | number {
+  return count === 0 || of === 0
+    ? count
+    : `${count.toLocaleString()} (${Math.round((count / of) * 100)}%)`;
+}
+
+/**
+ * Whether people come back: the last 30 days of signups and how far they got,
+ * then the two lifecycle emails and how many of their recipients acted on
+ * them. No icons, so it reads as a second tier under the totals above.
+ */
+function ActivationLine({
+  activation: a,
+}: {
+  activation: AdminStats["activation"];
+}) {
+  const headingId = useId();
+  const cohort = a.new_accounts_30d;
+  return (
+    <section aria-labelledby={headingId} className="space-y-2 pt-1">
+      <p id={headingId} className="text-xs font-medium text-muted-foreground">
+        Signups in the last 30 days, and the emails sent to bring people back
+      </p>
+      <StatBar
+        items={[
+          { label: "Signed up (30d)", value: cohort },
+          { label: "Ran a scan", value: share(a.with_completed_scan, cohort) },
+          {
+            label: "Active schedule",
+            value: share(a.with_active_schedule, cohort),
+          },
+          {
+            label: "Active webhook",
+            value: share(a.with_active_webhook, cohort),
+          },
+          {
+            label: "Back a week later",
+            value: share(a.returned_after_7d, cohort),
+          },
+          { label: "2FA on", value: share(a.with_two_factor, cohort) },
+        ]}
+      />
+      <StatBar
+        items={[
+          { label: "Watch reminders", value: a.watch_reminded },
+          {
+            label: "Scheduled within 7d",
+            value: share(a.watch_reminded_scheduled, a.watch_reminded),
+          },
+          { label: "Dormant notes", value: a.dormant_noted },
+          {
+            label: "Scanned within 14d",
+            value: share(a.dormant_noted_returned, a.dormant_noted),
+          },
+        ]}
+      />
+    </section>
+  );
+}
+
 /**
  * Admin > People > Users: the growth strip, the directory table and its
  * mobile list.
@@ -252,6 +313,7 @@ export function UsersTab({
               },
             ]}
           />
+          <ActivationLine activation={stats.activation} />
         </div>
       )}
 

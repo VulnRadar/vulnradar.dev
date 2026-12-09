@@ -48,6 +48,13 @@ describe("admin counters", () => {
     );
     expect(sql.match(/COUNT\(/g)).toHaveLength(10);
     expect(uncastCounts(sql)).toEqual([]);
+    const activation = String(
+      mockQuery.mock.calls.find((c) =>
+        /new_accounts_30d/.test(String(c[0])),
+      )![0],
+    );
+    expect(activation.match(/COUNT\(/g)).toHaveLength(10);
+    expect(uncastCounts(activation)).toEqual([]);
   });
 
   it("casts the team total and each member_count to int", async () => {
