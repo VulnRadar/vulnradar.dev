@@ -67,6 +67,42 @@ The AI answers in the reader's language and is told the same rule (see
 `lib/ai/system-prompt.ts`), so a finding ID or a header name in an answer
 stays what it is.
 
+## URLs and search
+
+The 4.0.0 decision: **one URL per page, in every language.** Only the interface
+is translated (see `messages/en/`: the navigation, footer, scan form, results
+summary and dashboard). The documentation, the check guides, pricing and the
+legal text stay in English. A `/es/` copy of a page would therefore be the
+English page with a Spanish menu, which Google folds back into the original, so
+it would add a URL to maintain and no result in Spanish.
+
+- **Crawlers always get English.** They send no cookie and no `Accept-Language`,
+  so negotiation (`config.ts`) lands on English for them without a special case.
+- **A URL's head never changes with the reader's language.** Title,
+  description, canonical and the `hreflang` pair in `pageMetadata` are the same
+  for everyone, so what a crawler indexed is what a reader sees at that URL.
+
+What reopens it: a page's main content, title and description translated and
+reviewed for a locale, or Search Console showing demand for the product in that
+market. Until one of those is true, do not add a locale to the URL.
+
+The shape when it does reopen:
+
+- A lowercase locale prefix (`/es/pricing`) for that page and that locale only.
+  English stays unprefixed, so no existing link changes.
+- A visible link from the English page to the translation, and no redirect by
+  cookie or `Accept-Language`: a redirect hides one of the two pages from
+  whoever cannot send the header.
+- `pageAlternates` in `lib/seo/alternates.ts` is the one place the new URL is
+  added, so the `hreflang` set and the canonicals stay in step. It already
+  builds the `en` and `x-default` pair that the page head
+  (`lib/seo/metadata.ts`) and the sitemap (`lib/seo/sitemap-xml.ts`) both
+  publish, so a translated URL added there changes both together.
+- If next-intl's routing is used for it: `localePrefix: "as-needed"`,
+  `localeDetection: false`, `alternateLinks: false` (the `hreflang` links come
+  from `pageAlternates`, not from the middleware), and keep the `vr_locale`
+  cookie as the reader's saved choice.
+
 ## Writing a string
 
 Put the whole sentence in one key. Do not build a sentence from fragments: the
