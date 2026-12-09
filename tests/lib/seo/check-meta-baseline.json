@@ -138,7 +138,6 @@
     "options-method-exposed",
     "origin-agent-cluster-invalid-value",
     "osv-vulnerable-library",
-    "outdated-js-libs",
     "permissions-policy-attribution-reporting-blocked",
     "phoenix-debug-error-exposed",
     "pragma-no-cache-legacy",
