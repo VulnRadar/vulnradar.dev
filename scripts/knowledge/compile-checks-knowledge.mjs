@@ -13,10 +13,20 @@
 // Auto-run: hooked as prebuild + predev in package.json.
 
 import { readFileSync, readdirSync, writeFileSync, existsSync } from "node:fs";
-import { execFileSync } from "node:child_process";
 import { dirname, join, resolve as pathResolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { collectPageIds, renderPageIdsModule } from "./check-page-ids.mjs";
+import {
+  alternativeEntries,
+  alternativeHash,
+  alternativesIndexHash,
+  alternativesShared,
+  buildLastModifiedMap,
+  categoryHash,
+  checkHash,
+  checksIndexHash,
+  objectEntry,
+} from "./seo-last-modified.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = pathResolve(__dirname, "..", "..");
@@ -24,6 +34,12 @@ const CHECKS_DIR = join(ROOT, "lib", "scanner", "checks-data");
 const PAGE_CHECKS_DIR = join(ROOT, "lib", "scanner", "checks", "page-checks");
 const STATS_OUTPUT = join(ROOT, "lib", "config", "check-stats.generated.ts");
 const PAGE_IDS_OUTPUT = join(ROOT, "lib", "seo", "check-page-ids.generated.ts");
+const LAST_MODIFIED_OUTPUT = join(
+  ROOT,
+  "lib",
+  "seo",
+  "checks-last-modified.generated.json",
+);
 
 // Floor assertions. A checks-data category that stops parsing, gets renamed or
 // is deleted used to shrink the compiled knowledge silently: the build stayed
@@ -59,119 +75,6 @@ function pageCheckIds() {
   return ids;
 }
 
-// ── Sitemap <lastmod> source dates ────────────────────────────────────────
-//
-// app/sitemap.ts used to stamp one build timestamp on all ~820 URLs, so every
-// deploy told crawlers that the whole site changed at the same instant.
-// Google only uses lastmod when it is consistently accurate and ignores the
-// field site-wide otherwise, so the field was worse than absent. The real
-// modification date of a per-check page is the last commit that touched its
-// category JSON, which is what these two functions read.
-//
-// Two environments cannot produce that date and must NOT overwrite it:
-//
-//  - A shallow clone. actions/checkout defaults to fetch-depth 1, where
-//    `git log` sees a single commit and reports the checkout date for every
-//    file, which would reintroduce the exact "everything changed at once"
-//    problem AND fail CI's regenerate-and-diff drift gate on every run.
-//  - The Docker build, which copies the source without .git (and whose
-//    builder image has no git binary at all).
-//
-// Both keep whatever dates are already committed in check-stats.generated.ts.
-function gitHistoryAvailable() {
-  try {
-    const shallow = execFileSync(
-      "git",
-      ["rev-parse", "--is-shallow-repository"],
-      {
-        cwd: ROOT,
-        encoding: "utf8",
-        stdio: ["ignore", "pipe", "ignore"],
-      },
-    ).trim();
-    return shallow === "false";
-  } catch {
-    return false;
-  }
-}
-
-/** The `{ category: "YYYY-MM-DD" }` map already committed to the stats file. */
-function committedCategoryDates() {
-  let src;
-  try {
-    src = readFileSync(STATS_OUTPUT, "utf8");
-  } catch (error) {
-    if (error.code === "ENOENT") return {};
-    throw error;
-  }
-  const block = src.match(
-    /CHECK_CATEGORY_LAST_MODIFIED[^=]*=\s*\{([\s\S]*?)\n\};/,
-  );
-  if (!block) return {};
-  const out = {};
-  // Keys are emitted quoted only where they have to be (see quoteKey below),
-  // so both forms have to parse back out.
-  for (const [, quoted, bare, date] of block[1].matchAll(
-    /(?:"([^"]+)"|([A-Za-z_$][\w$]*)):\s*"(\d{4}-\d{2}-\d{2})"/g,
-  )) {
-    out[quoted ?? bare] = date;
-  }
-  return out;
-}
-
-// Prettier's default quoteProps is "as-needed" and CI runs `format:check`, so
-// the emitted object literal has to already be in the shape Prettier would
-// produce: bare keys where they are valid identifiers, quoted where they are
-// not ("client-side", "vibe-code"). Emitting them all quoted made the
-// generated file fail formatting the moment it was regenerated.
-function quoteKey(key) {
-  return /^[A-Za-z_$][\w$]*$/.test(key) ? key : `"${key}"`;
-}
-
-function categoryLastModified(categories) {
-  const committed = committedCategoryDates();
-  if (!gitHistoryAvailable()) return committed;
-
-  const out = {};
-  for (const cat of categories) {
-    const relative = `lib/scanner/checks-data/${cat}.json`;
-    let dirty = false;
-    let committedDate = "";
-    try {
-      // A category edited but not yet committed would otherwise be stamped
-      // with its PREVIOUS commit date, which is wrong the moment the edit
-      // lands. Today's date is what that commit will carry, and the `%cI`
-      // below is the committer's LOCAL date, so this has to be the local date
-      // too: the UTC date runs a day ahead for hours of every evening west of
-      // UTC, and the drift gate then disagrees with a commit made that evening.
-      dirty =
-        execFileSync("git", ["status", "--porcelain", "--", relative], {
-          cwd: ROOT,
-          encoding: "utf8",
-          stdio: ["ignore", "pipe", "ignore"],
-        }).trim().length > 0;
-      committedDate = execFileSync(
-        "git",
-        ["log", "-1", "--format=%cI", "--", relative],
-        { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] },
-      )
-        .trim()
-        .slice(0, 10);
-    } catch {
-      // Leave both at their defaults; the fallbacks below cover it.
-    }
-
-    const date = dirty
-      ? new Date().toLocaleDateString("sv-SE")
-      : committedDate || committed[cat];
-    // A category with no commit and no previously recorded date is left out
-    // rather than given an invented one: lib/seo/routes.ts falls back to the
-    // build timestamp for any route with no source date.
-    if (date) out[cat] = date;
-  }
-  return out;
-}
-
 // Returns { data } or { error }. It used to swallow the parse error and hand
 // back null, which the caller turned into a console.warn and a `continue`: an
 // entire check category could stop parsing and the build would still succeed
@@ -182,6 +85,58 @@ function readJson(path) {
   } catch (err) {
     return { error: err.message };
   }
+}
+
+// The sitemap's lastmod and a check page's dateModified. See
+// seo-last-modified.mjs for why this is a hash map and not git.
+function writeLastModified(byCategory) {
+  const read = (...parts) => readFileSync(join(ROOT, ...parts), "utf8");
+  const contentSource = read("lib", "seo", "checks-content.ts");
+  const metaSource = read("lib", "scanner", "category-meta.ts");
+  const alternativesSource = read("lib", "seo", "alternatives.ts");
+
+  // Disabled duplicates have no page (lib/seo/checks-content.ts).
+  const documented = Object.fromEntries(
+    Object.entries(byCategory).map(([cat, checks]) => [
+      cat,
+      checks.filter((c) => !c.title.includes("(disabled duplicate)")),
+    ]),
+  );
+
+  const hashes = { "/checks": checksIndexHash(documented, metaSource) };
+  for (const [cat, checks] of Object.entries(documented)) {
+    for (const check of checks) hashes[check.id] = checkHash(check);
+    hashes[`/checks/category/${cat}`] = categoryHash(
+      checks,
+      objectEntry(contentSource, "export const CATEGORY_SEO", cat),
+      objectEntry(metaSource, "export const CATEGORY_META", cat),
+    );
+  }
+  const entries = alternativeEntries(alternativesSource);
+  const shared = alternativesShared(alternativesSource);
+  hashes["/alternatives"] = alternativesIndexHash(entries, shared);
+  for (const [slug, entry] of Object.entries(entries)) {
+    hashes[`/alternatives/${slug}`] = alternativeHash(entry, shared);
+  }
+
+  let previous = {};
+  try {
+    previous = JSON.parse(readFileSync(LAST_MODIFIED_OUTPUT, "utf8"));
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+  }
+  // The local date, like the commit date it replaces: the UTC date runs a day
+  // ahead for hours of every evening west of UTC.
+  const today = new Date().toLocaleDateString("sv-SE");
+  const map = buildLastModifiedMap(hashes, previous, today);
+  writeFileSync(
+    LAST_MODIFIED_OUTPUT,
+    `${JSON.stringify(map, null, 2)}\n`,
+    "utf8",
+  );
+  console.log(
+    `[compile-checks-knowledge] wrote ${LAST_MODIFIED_OUTPUT.replace(ROOT + "\\", "")} (${Object.keys(map).length} pages)`,
+  );
 }
 
 async function build() {
@@ -248,7 +203,6 @@ async function build() {
     .filter((c) => pageIdSet.has(c.id)).length;
   const exactCheckCount = totalChecks + pageCheckCount - documentedPageChecks;
   const roundedLabel = roundDownForLabel(exactCheckCount);
-  const lastModified = categoryLastModified(files);
   const statsLines = [
     "// AUTO-GENERATED by scripts/knowledge/compile-checks-knowledge.mjs -- do not hand-edit.",
     "// Regenerated on every `npm run build` / `npm run dev` (prebuild/predev hooks).",
@@ -259,23 +213,13 @@ async function build() {
     `export const EXACT_CHECK_CATEGORY_COUNT = ${files.length};`,
     `export const GENERATED_CHECKS_LABEL = "${roundedLabel}+";`,
     "",
-    "/**",
-    " * Last commit date of each `lib/scanner/checks-data/<category>.json`, used",
-    " * as the sitemap <lastmod> for that category's per-check pages. A category",
-    " * missing here has no recorded source date and falls back to the build",
-    " * timestamp in lib/seo/routes.ts.",
-    " */",
-    "export const CHECK_CATEGORY_LAST_MODIFIED: Record<string, string> = {",
-    ...Object.keys(lastModified)
-      .sort()
-      .map((cat) => `  ${quoteKey(cat)}: "${lastModified[cat]}",`),
-    "};",
-    "",
   ];
   writeFileSync(STATS_OUTPUT, statsLines.join("\n"), "utf8");
   console.log(
     `[compile-checks-knowledge] wrote ${STATS_OUTPUT.replace(ROOT + "\\", "")} (EXACT_CHECK_COUNT=${exactCheckCount}, label=${roundedLabel}+)`,
   );
+
+  writeLastModified(byCategory);
 
   const pageIds = collectPageIds(byCategory);
   writeFileSync(PAGE_IDS_OUTPUT, renderPageIdsModule(pageIds), "utf8");

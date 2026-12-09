@@ -35,7 +35,7 @@ import {
   type CheckEmission,
 } from "@/lib/scanner/check-emission";
 import { APP_NAME, ROUTES } from "@/lib/config/constants";
-import { CHECK_CATEGORY_LAST_MODIFIED } from "@/lib/config/check-stats.generated";
+import { pageDate } from "@/lib/seo/page-dates";
 
 // The root layout reads headers() for its CSP nonce, so the whole app already
 // renders per-request. This page itself reads no request state: its JSON-LD
@@ -179,7 +179,7 @@ export default async function CheckPage({
         description={clampText(check.description, 300)}
         path={checkPath(check.id)}
         // The date the sitemap publishes for this page, so the two agree.
-        dateModified={CHECK_CATEGORY_LAST_MODIFIED[check.category]}
+        dateModified={pageDate(check.id)}
       />
       <BreadcrumbStructuredData items={breadcrumb} />
 

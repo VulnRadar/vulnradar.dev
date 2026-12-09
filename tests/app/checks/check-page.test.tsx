@@ -9,7 +9,7 @@ import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { CHECK_CATEGORY_LAST_MODIFIED } from "@/lib/config/check-stats.generated";
+import { pageDate } from "@/lib/seo/page-dates";
 import {
   getCheckById,
   getChecksInCategory,
@@ -180,12 +180,11 @@ describe("explanation", () => {
 });
 
 describe("structured data", () => {
-  it("publishes the category's last-modified date as dateModified", async () => {
+  it("publishes the check's own date as dateModified, the one the sitemap carries", async () => {
     const check = getCheckById("cors-origin-reflection")!;
     const article = jsonLd(await renderCheck(check.id), "TechArticle");
-    expect(article.dateModified).toBe(
-      CHECK_CATEGORY_LAST_MODIFIED[check.category],
-    );
+    expect(article.dateModified).toBe(pageDate(check.id));
+    expect(article.dateModified).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 
   it("leaves dateModified off when no date is passed", async () => {

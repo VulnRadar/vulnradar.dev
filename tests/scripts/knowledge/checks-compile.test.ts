@@ -29,6 +29,18 @@ import {
  */
 
 const REAL_ROOT = process.cwd();
+
+// The page dates hash what the SEO pages render, which the compiler reads from
+// these TypeScript sources as text.
+function copySeoSources(to: string) {
+  for (const file of [
+    "lib/seo/checks-content.ts",
+    "lib/seo/alternatives.ts",
+    "lib/scanner/category-meta.ts",
+  ]) {
+    cpSync(path.join(REAL_ROOT, file), path.join(to, file));
+  }
+}
 let root = "";
 let output = "";
 
@@ -43,9 +55,10 @@ beforeAll(() => {
       recursive: true,
     });
   }
-  for (const dir of ["lib/ai", "lib/config", "lib/seo"]) {
+  for (const dir of ["lib/ai", "lib/config", "lib/seo", "lib/scanner"]) {
     mkdirSync(path.join(root, dir), { recursive: true });
   }
+  copySeoSources(root);
   output = execFileSync(
     process.execPath,
     [path.join(root, "scripts/knowledge/compile-checks-knowledge.mjs")],
@@ -155,15 +168,15 @@ describe("find_checks covers what the retired index listed", () => {
   });
 });
 
-describe("the dates of a category that is edited but not committed", () => {
-  // `git log --format=%cI` gives the committer's local date, so a dirty
-  // category has to be stamped with the local date as well. Pick the zone
+describe("the page dates", () => {
+  // A new page takes the compile date, and that is the local date: the UTC date
+  // runs a day ahead for hours of every evening west of UTC. Pick the zone
   // whose calendar day differs from UTC right now, or the test proves nothing.
   const zone =
     new Date().getUTCHours() >= 10 ? "Pacific/Kiritimati" : "Etc/GMT+12";
 
-  it("stamps the local date, not the UTC one", () => {
-    const tmp = mkdtempSync(path.join(tmpdir(), "checks-dirty-"));
+  it("dates a page with no earlier entry by the local date, with no git history needed", () => {
+    const tmp = mkdtempSync(path.join(tmpdir(), "checks-dates-"));
     try {
       for (const dir of [
         "scripts/knowledge",
@@ -174,12 +187,10 @@ describe("the dates of a category that is edited but not committed", () => {
           recursive: true,
         });
       }
-      for (const dir of ["lib/ai", "lib/config", "lib/seo"]) {
+      for (const dir of ["lib/ai", "lib/config", "lib/seo", "lib/scanner"]) {
         mkdirSync(path.join(tmp, dir), { recursive: true });
       }
-      // A repository with no commits: every category file is untracked, so
-      // every one is dirty and none has a commit date to fall back on.
-      execFileSync("git", ["init", "-q"], { cwd: tmp });
+      copySeoSources(tmp);
       execFileSync(
         process.execPath,
         [path.join(tmp, "scripts/knowledge/compile-checks-knowledge.mjs")],
@@ -188,13 +199,39 @@ describe("the dates of a category that is edited but not committed", () => {
       const localToday = new Date().toLocaleDateString("sv-SE", {
         timeZone: zone,
       });
-      const stats = readFileSync(
-        path.join(tmp, "lib/config/check-stats.generated.ts"),
-        "utf8",
+      const map = JSON.parse(
+        readFileSync(
+          path.join(tmp, "lib/seo/checks-last-modified.generated.json"),
+          "utf8",
+        ),
       );
-      expect(stats).toContain(`content: "${localToday}"`);
+      expect(map["/checks"].lastModified).toBe(localToday);
+      expect(map["/checks/category/headers"].lastModified).toBe(localToday);
+      expect(map["/alternatives/detectify"].lastModified).toBe(localToday);
+      expect(map["cors-origin-reflection"].lastModified).toBe(localToday);
     } finally {
       rmSync(tmp, { recursive: true, force: true });
     }
+  });
+
+  it("keeps the committed map in step with the data", () => {
+    // The compiler ran in beforeAll against a copy with no earlier map, so
+    // every entry is new there. Every hash must still match the committed one,
+    // or a page changed without its date moving.
+    const fresh = JSON.parse(
+      readFileSync(
+        path.join(root, "lib/seo/checks-last-modified.generated.json"),
+        "utf8",
+      ),
+    );
+    const committed = JSON.parse(
+      readFileSync(
+        path.join(REAL_ROOT, "lib/seo/checks-last-modified.generated.json"),
+        "utf8",
+      ),
+    );
+    const hashes = (map: Record<string, { hash: string }>) =>
+      Object.fromEntries(Object.entries(map).map(([k, v]) => [k, v.hash]));
+    expect(hashes(committed)).toEqual(hashes(fresh));
   });
 });

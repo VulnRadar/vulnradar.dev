@@ -1,35 +1,60 @@
 // Single source of truth for which routes exist, which ones search engines
-// should index, and how important each one is.
+// should index, and the date each one last changed.
 //
-// app/sitemap.ts and app/robots.ts both read from here, so a new public page
-// only has to be added once and cannot end up in the sitemap while being
-// disallowed in robots.txt.
+// lib/seo/sitemap-xml.ts (the /sitemap.xml route) and app/robots.ts both read
+// from here, so a new public page only has to be added once and cannot end up
+// in the sitemap while being disallowed in robots.txt. There is no changefreq
+// and no priority: Google ignores both.
 
 import { getAllChecks, SEO_CATEGORIES } from "@/lib/seo/checks-content";
 import { getAllAlternatives } from "@/lib/seo/alternatives";
 import { DOCS_PAGES } from "@/components/docs/docs-nav";
-import { CHECK_CATEGORY_LAST_MODIFIED } from "@/lib/config/check-stats.generated";
+import { DOCS_LAST_MODIFIED } from "@/lib/docs/last-modified.generated";
+import { pageDate } from "@/lib/seo/page-dates";
+import { TERMS_UPDATED_AT } from "@/lib/config/constants";
 import { CHANGELOG } from "@/lib/changelog/data";
+import { releaseIsoDate } from "@/components/changelog/release-meta";
 import {
   CHANGELOG_PAGE_COUNT,
   changelogPageHref,
   releaseHref,
 } from "@/components/changelog/pagination";
-import { releaseIsoDate } from "@/components/changelog/release-meta";
 
 export interface PublicRoute {
   path: string;
-  /** Relative priority within the site, 0 to 1. */
-  priority: number;
-  changeFrequency:
-    "always" | "hourly" | "daily" | "weekly" | "monthly" | "yearly" | "never";
   /**
-   * `YYYY-MM-DD` of the last real change to the page's source data, where we
-   * can derive one. Omitted otherwise, and app/sitemap.ts then publishes no
-   * lastmod for the route rather than a made-up one.
+   * `YYYY-MM-DD` of the last real change to what the page renders from data,
+   * where one is known. Omitted otherwise, and the sitemap then publishes no
+   * lastmod for the route rather than a made-up one. Never a build time.
    */
   lastModified?: string;
 }
+
+// The history is paginated newest first, so a new release shifts every page:
+// each one changed when the newest release did. Until that release has a real
+// date (4.0.0 reads "Unreleased" until the release is cut) the list pages
+// publish none, never an older release's date and never the build time.
+const CHANGELOG_LIST_DATE = releaseIsoDate(CHANGELOG[0]?.date ?? "");
+
+/**
+ * Pages whose content is page code with no data behind it, so a date for them
+ * could only be a guess. Google allows a sitemap entry with no lastmod, and a
+ * guessed one is worse: it stops trusting the field for the whole site.
+ */
+export const UNDATED_ROUTES: readonly string[] = [
+  "/",
+  "/pricing",
+  "/demo",
+  "/tools",
+  "/tools/api-scanner",
+  "/tools/link-checker",
+  "/contact",
+  "/security",
+  "/brand",
+  "/donate",
+  "/signup",
+  "/login",
+];
 
 /**
  * Hand-listed pages that should be crawled and indexed. Ordered roughly by
@@ -40,28 +65,31 @@ export interface PublicRoute {
 export const STATIC_PUBLIC_ROUTES: readonly PublicRoute[] = [
   // The ROOT, not /landing. "/" serves the home page and /landing serves the
   // same page with "/" as its canonical, so "/" is the one URL listed.
-  { path: "/", priority: 1.0, changeFrequency: "weekly" },
-  { path: "/pricing", priority: 0.9, changeFrequency: "weekly" },
-  { path: "/demo", priority: 0.9, changeFrequency: "weekly" },
-  { path: "/checks", priority: 0.8, changeFrequency: "monthly" },
-  { path: "/alternatives", priority: 0.7, changeFrequency: "monthly" },
-  { path: "/tools", priority: 0.7, changeFrequency: "monthly" },
-  { path: "/tools/api-scanner", priority: 0.7, changeFrequency: "monthly" },
-  { path: "/tools/link-checker", priority: 0.7, changeFrequency: "monthly" },
-  { path: "/changelog", priority: 0.6, changeFrequency: "weekly" },
-  { path: "/contact", priority: 0.5, changeFrequency: "yearly" },
-  { path: "/security", priority: 0.5, changeFrequency: "yearly" },
-  { path: "/brand", priority: 0.4, changeFrequency: "yearly" },
-  { path: "/donate", priority: 0.4, changeFrequency: "yearly" },
-  { path: "/signup", priority: 0.6, changeFrequency: "monthly" },
-  { path: "/login", priority: 0.4, changeFrequency: "monthly" },
-  { path: "/legal", priority: 0.3, changeFrequency: "yearly" },
-  { path: "/legal/terms", priority: 0.3, changeFrequency: "yearly" },
-  { path: "/legal/privacy", priority: 0.3, changeFrequency: "yearly" },
-  { path: "/legal/acceptable-use", priority: 0.2, changeFrequency: "yearly" },
-  { path: "/legal/disclaimer", priority: 0.2, changeFrequency: "yearly" },
-  { path: "/legal/accessibility", priority: 0.2, changeFrequency: "yearly" },
-  { path: "/legal/dmca", priority: 0.2, changeFrequency: "yearly" },
+  { path: "/" },
+  { path: "/pricing" },
+  { path: "/demo" },
+  { path: "/checks", lastModified: pageDate("/checks") },
+  { path: "/alternatives", lastModified: pageDate("/alternatives") },
+  { path: "/tools" },
+  { path: "/tools/api-scanner" },
+  { path: "/tools/link-checker" },
+  { path: "/changelog", lastModified: CHANGELOG_LIST_DATE },
+  { path: "/contact" },
+  { path: "/security" },
+  { path: "/brand" },
+  { path: "/donate" },
+  { path: "/signup" },
+  { path: "/login" },
+  // The "Last updated" date each legal page shows by default.
+  ...[
+    "/legal",
+    "/legal/terms",
+    "/legal/privacy",
+    "/legal/acceptable-use",
+    "/legal/disclaimer",
+    "/legal/accessibility",
+    "/legal/dmca",
+  ].map((path) => ({ path, lastModified: TERMS_UPDATED_AT })),
 ];
 
 // Generated SEO routes. Built from the exact same loaders the pages use, so
@@ -70,32 +98,27 @@ export const STATIC_PUBLIC_ROUTES: readonly PublicRoute[] = [
 
 // The docs set used to be hand-typed here, and it drifted: DOCS_NAV had grown
 // to 20 entries while this file still listed 11, so nine indexable docs pages
-// (/docs/cli, /docs/github, /docs/teams, /docs/triage, /docs/sharing,
-// /docs/reports, /docs/ai, /docs/scheduled-scans, /docs/account-security) had
-// their own metadata and JSON-LD but no sitemap entry. Deriving them from the
-// same table that renders the sidebar makes that impossible to repeat.
-// docs-nav.ts is a plain data module with no client-only imports.
+// had their own metadata and JSON-LD but no sitemap entry. Deriving them from
+// the same table that renders the sidebar makes that impossible to repeat.
+// docs-nav.ts is a plain data module with no client-only imports. The date is
+// the page file's last commit (scripts/docs/last-modified.mjs), cut to the
+// day; a page with no entry there has no date.
 const DOCS_ROUTES: readonly PublicRoute[] = DOCS_PAGES.map((page) => ({
   path: page.href,
-  priority: page.href === "/docs" ? 0.8 : 0.7,
-  changeFrequency: "monthly" as const,
+  lastModified: DOCS_LAST_MODIFIED[page.source]?.slice(0, 10),
 }));
 
 const CATEGORY_ROUTES: readonly PublicRoute[] = SEO_CATEGORIES.map(
   (category) => ({
     path: `/checks/category/${category}`,
-    priority: 0.6,
-    changeFrequency: "monthly" as const,
-    // Same source file as every check page it lists.
-    lastModified: CHECK_CATEGORY_LAST_MODIFIED[category],
+    lastModified: pageDate(`/checks/category/${category}`),
   }),
 );
 
 const ALTERNATIVE_ROUTES: readonly PublicRoute[] = getAllAlternatives().map(
   (alt) => ({
     path: `/alternatives/${alt.slug}`,
-    priority: 0.6,
-    changeFrequency: "monthly" as const,
+    lastModified: pageDate(`/alternatives/${alt.slug}`),
   }),
 );
 
@@ -103,15 +126,10 @@ const ALTERNATIVE_ROUTES: readonly PublicRoute[] = getAllAlternatives().map(
 // else in the sitemap, which claimed all ~820 URLs changed at the same instant
 // on every deploy: Google's documented response to a lastmod that is not
 // consistently accurate is to ignore the field for the entire site. A check
-// page's content is its entry in lib/scanner/checks-data/<category>.json, so
-// the last commit that touched that file is its real modification date.
-// Per-category is the finest granularity git gives us here, which still
-// separates a category edited this week from one untouched for months.
+// page's date moves only when that check's own rendered fields change.
 const CHECK_ROUTES: readonly PublicRoute[] = getAllChecks().map((check) => ({
   path: `/checks/${check.id}`,
-  priority: 0.5,
-  changeFrequency: "monthly" as const,
-  lastModified: CHECK_CATEGORY_LAST_MODIFIED[check.category],
+  lastModified: pageDate(check.id),
 }));
 
 // The history is server-rendered as numbered pages and one page per release,
@@ -123,16 +141,13 @@ const CHANGELOG_PAGE_ROUTES: readonly PublicRoute[] = Array.from(
   { length: CHANGELOG_PAGE_COUNT - 1 },
   (_, i) => ({
     path: changelogPageHref(i + 2),
-    priority: 0.3,
-    changeFrequency: "monthly" as const,
+    lastModified: CHANGELOG_LIST_DATE,
   }),
 );
 
 const CHANGELOG_RELEASE_ROUTES: readonly PublicRoute[] = CHANGELOG.map(
   (release) => ({
     path: releaseHref(release.version),
-    priority: 0.5,
-    changeFrequency: "monthly" as const,
     lastModified: releaseIsoDate(release.date),
   }),
 );
