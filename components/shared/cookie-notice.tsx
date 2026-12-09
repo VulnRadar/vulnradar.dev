@@ -1,13 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { ROUTES } from "@/lib/config/client-constants";
 import { cn } from "@/lib/ui/utils";
-
-const STORAGE_KEY = "vr-cookie-notice-dismissed";
+import { COOKIE_NOTICE_STORAGE_KEY as STORAGE_KEY } from "./cookie-notice-storage";
 
 /**
  * Whether a modal has put this bar out of reach.
@@ -25,17 +24,29 @@ export function isCoveredByModal(
   return el.getAttribute("aria-hidden") === "true" || el.hasAttribute("inert");
 }
 
+const link = (chunks: ReactNode) => (
+  <a href={ROUTES.LEGAL_PRIVACY} className="text-primary hover:underline">
+    {chunks}
+  </a>
+);
+
 /**
  * Dismissible cookie notice, shown once until dismissed (persisted in
  * localStorage). VulnRadar sets only strictly-necessary cookies (session, CSRF,
  * theme, consent), so this is an informational bottom bar, not a
- * blocking accept/reject consent gate. SSR-safe: renders nothing on the server
- * and on the first client render (so hydration matches), then appears on mount
- * only if it hasn't been dismissed.
+ * blocking accept/reject consent gate.
+ *
+ * Server-rendered, so it is in the first HTML and can paint with the page
+ * instead of mounting after hydration, where it kept becoming the LCP element
+ * on content-light pages. The server cannot read localStorage, so the head
+ * script in app/layout.tsx stamps data-vr-cookie-dismissed on <html> before
+ * first paint for a visitor who already answered, and a rule in
+ * app/globals.css hides .vr-cookie-notice under it. The effect below then
+ * removes the element for real once the page is interactive.
  */
 export function CookieNotice() {
   const t = useTranslations("cookie");
-  const [visible, setVisible] = useState(false);
+  const [visible, setVisible] = useState(true);
   const [covered, setCovered] = useState(false);
   const barRef = useRef<HTMLDivElement>(null);
 
@@ -46,8 +57,8 @@ export function CookieNotice() {
     } catch {
       // Storage blocked (private mode, etc.): show it; dismiss just won't persist.
     }
-    // oxlint-disable-next-line react/set-state-in-effect -- one-shot post-mount reveal based on localStorage; keeps SSR/first-render output empty
-    if (!dismissed) setVisible(true);
+    // oxlint-disable-next-line react/set-state-in-effect -- one-shot post-mount read of localStorage; the server markup is always the visible bar
+    if (dismissed) setVisible(false);
   }, []);
 
   // Publish the bar's real height the way site-notifications.tsx publishes
@@ -125,22 +136,18 @@ export function CookieNotice() {
       // z-60, above the z-50 floating save bars, so the two never tie on
       // paint order; they offset above it via --vr-cookie-h.
       className={cn(
-        "fixed inset-x-0 bottom-0 z-60 border-t border-border bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/80",
+        "vr-cookie-notice fixed inset-x-0 bottom-0 z-60 border-t border-border bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/80",
         covered && "invisible",
       )}
     >
       <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:gap-4 sm:px-6">
+        {/* Two renderings of the same notice: the full sentence is three
+            lines at 375px and made the bar 161px tall, so a phone gets the
+            short one. The unused one is display:none, so a screen reader
+            hears it once. */}
         <p className="flex-1 text-sm text-muted-foreground">
-          {t.rich("body", {
-            link: (chunks) => (
-              <a
-                href={ROUTES.LEGAL_PRIVACY}
-                className="text-primary hover:underline"
-              >
-                {chunks}
-              </a>
-            ),
-          })}
+          <span className="sm:hidden">{t.rich("bodyShort", { link })}</span>
+          <span className="hidden sm:inline">{t.rich("body", { link })}</span>
         </p>
         {/* Both controls at 44px on a phone, stepping back down from sm. This
             bar sits over the bottom of every page in the product and its two

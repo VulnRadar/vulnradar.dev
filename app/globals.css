@@ -1231,9 +1231,26 @@
    available afterwards, and nothing is lost by not stacking them. Above 640px
    the circle sits in a corner the content does not reach, so it stays. */
 @media (width < 40rem) {
-  :root[data-cookie-notice="open"] .vr-chat-launcher {
+  :root[data-cookie-notice="open"]:not([data-vr-cookie-dismissed])
+    .vr-chat-launcher {
     display: none;
   }
+}
+
+/* The notice is in the server HTML (it is the page's first paint, not a
+   post-hydration mount), so a visitor who already dismissed it would see it
+   flash. The head script in app/layout.tsx stamps this attribute from
+   localStorage before first paint; the component removes the element itself
+   once it has hydrated. */
+:root[data-vr-cookie-dismissed] .vr-cookie-notice {
+  display: none;
+}
+
+/* Without JavaScript the head script never stamps data-vr-js, and the notice
+   could not be dismissed, so it would cover the bottom of every page for good.
+   Before it was server-rendered it never appeared without JavaScript either. */
+:root:not([data-vr-js]) .vr-cookie-notice {
+  display: none;
 }
 
 /* Site toast countdown bar. A scaleX animation instead of a state value

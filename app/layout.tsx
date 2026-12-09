@@ -14,6 +14,10 @@ import { StaffHeartbeat } from "@/components/admin/staff-heartbeat";
 import { ImpersonationBanner } from "@/components/admin/impersonation-banner";
 import { SiteNotificationsWrapper } from "@/components/shared/site-notifications";
 import { CookieNotice } from "@/components/shared/cookie-notice";
+import {
+  COOKIE_NOTICE_DISMISSED_ATTR,
+  COOKIE_NOTICE_STORAGE_KEY,
+} from "@/components/shared/cookie-notice-storage";
 import { Ipv4Capture } from "@/components/shared/ipv4-capture";
 import { OfflineBanner } from "@/components/shared/offline-banner";
 import { CommandPaletteMount } from "@/components/shared/command-palette-mount";
@@ -29,10 +33,10 @@ import {
   SEO_OG_IMAGE,
   SEO_OG_IMAGE_WIDTH,
   SEO_OG_IMAGE_HEIGHT,
+  SEO_OG_IMAGE_ALT,
   SEO_TWITTER_HANDLE,
   SEO_LOCALE,
-  SEO_GOOGLE_VERIFICATION,
-  SEO_BING_VERIFICATION,
+  getSiteVerification,
   BRANDING_PRIMARY_COLOR,
 } from "@/lib/config/constants";
 import { OrganizationStructuredData } from "@/components/seo/structured-data";
@@ -54,94 +58,96 @@ import "./globals.css";
 
 const SITE_TITLE = `${APP_NAME} - ${SEO_TAGLINE}`;
 
-export const metadata: Metadata = {
-  title: {
-    default: SITE_TITLE,
-    template: `%s | ${APP_NAME}`,
-  },
-  description: APP_DESCRIPTION,
-  applicationName: APP_NAME,
-  keywords: [...SEO_KEYWORDS],
-  authors: [{ name: APP_NAME, url: APP_URL }],
-  creator: APP_NAME,
-  publisher: APP_NAME,
-  // No site-wide canonical. Every public page names its own through
-  // pageMetadata(), and the only pages that inherited this one were the 404
-  // and error pages, which told Google a missing URL was a copy of the home
-  // page.
-  // The rasters are drawn from public/favicon.svg by
-  // scripts/assets/build-brand-kit.mjs, and every one of them is the round
-  // mark on a transparent square, exactly as the SVG draws it. No tile behind
-  // the disc, on purpose: iOS paints a home-screen icon's transparent corners
-  // black and Android sets an icon on a plate of its own, and that frame is
-  // the platform's, not part of the logo. The ICO declares 32x32 rather than
-  // "any" because Chrome picks an icon marked "any" over the SVG; it holds
-  // 16, 32 and 48. Google Search reads the ICO or the PNG (it does not use an
-  // SVG favicon) and wants one at least 48px.
-  icons: {
-    icon: [
-      { url: "/favicon.ico", sizes: "32x32" },
-      { url: "/favicon.svg", type: "image/svg+xml" },
-      { url: "/icon-192.png", type: "image/png", sizes: "192x192" },
-    ],
-    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180" }],
-  },
-  manifest: "/manifest.webmanifest",
-  openGraph: {
-    title: SITE_TITLE,
+// A function, not a constant, so the verification tokens are read from the
+// running container's environment on each render instead of from whatever the
+// build saw. See getSiteVerification().
+export function generateMetadata(): Metadata {
+  const { google, bing } = getSiteVerification();
+  return {
+    title: {
+      default: SITE_TITLE,
+      template: `%s | ${APP_NAME}`,
+    },
     description: APP_DESCRIPTION,
-    siteName: APP_NAME,
-    type: "website",
-    url: APP_URL,
-    locale: SEO_LOCALE,
-    images: [
-      {
-        url: SEO_OG_IMAGE,
-        width: SEO_OG_IMAGE_WIDTH,
-        height: SEO_OG_IMAGE_HEIGHT,
-        alt: SITE_TITLE,
-      },
-    ],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: SITE_TITLE,
-    description: APP_DESCRIPTION,
-    // Previously `"@" + APP_NAME`, which published a handle that does not
-    // necessarily exist. Omitted unless one is configured.
-    ...(SEO_TWITTER_HANDLE ? { site: SEO_TWITTER_HANDLE } : {}),
-    images: [SEO_OG_IMAGE],
-  },
-  robots: {
-    index: true,
-    follow: true,
-    googleBot: {
+    applicationName: APP_NAME,
+    keywords: [...SEO_KEYWORDS],
+    authors: [{ name: APP_NAME, url: APP_URL }],
+    creator: APP_NAME,
+    publisher: APP_NAME,
+    // No site-wide canonical. Every public page names its own through
+    // pageMetadata(), and the only pages that inherited this one were the 404
+    // and error pages, which told Google a missing URL was a copy of the home
+    // page.
+    // The rasters are drawn from public/favicon.svg by
+    // scripts/assets/build-brand-kit.mjs, and every one of them is the round
+    // mark on a transparent square, exactly as the SVG draws it. No tile behind
+    // the disc, on purpose: iOS paints a home-screen icon's transparent corners
+    // black and Android sets an icon on a plate of its own, and that frame is
+    // the platform's, not part of the logo. The ICO declares 32x32 rather than
+    // "any" because Chrome picks an icon marked "any" over the SVG; it holds
+    // 16, 32 and 48. Google Search reads the ICO or the PNG (it does not use an
+    // SVG favicon) and wants one at least 48px.
+    icons: {
+      icon: [
+        { url: "/favicon.ico", sizes: "32x32" },
+        { url: "/favicon.svg", type: "image/svg+xml" },
+        { url: "/icon-192.png", type: "image/png", sizes: "192x192" },
+      ],
+      apple: [{ url: "/apple-touch-icon.png", sizes: "180x180" }],
+    },
+    manifest: "/manifest.webmanifest",
+    openGraph: {
+      title: SITE_TITLE,
+      description: APP_DESCRIPTION,
+      siteName: APP_NAME,
+      type: "website",
+      url: APP_URL,
+      locale: SEO_LOCALE,
+      images: [
+        {
+          url: SEO_OG_IMAGE,
+          width: SEO_OG_IMAGE_WIDTH,
+          height: SEO_OG_IMAGE_HEIGHT,
+          alt: SEO_OG_IMAGE_ALT,
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: SITE_TITLE,
+      description: APP_DESCRIPTION,
+      // Previously `"@" + APP_NAME`, which published a handle that does not
+      // necessarily exist. Omitted unless one is configured.
+      ...(SEO_TWITTER_HANDLE ? { site: SEO_TWITTER_HANDLE } : {}),
+      images: [{ url: SEO_OG_IMAGE, alt: SEO_OG_IMAGE_ALT }],
+    },
+    robots: {
       index: true,
       follow: true,
-      "max-image-preview": "large",
-      "max-snippet": -1,
-      "max-video-preview": -1,
+      googleBot: {
+        index: true,
+        follow: true,
+        "max-image-preview": "large",
+        "max-snippet": -1,
+        "max-video-preview": -1,
+      },
     },
-  },
-  // Ownership tokens. Omitted entirely when unset, since an empty verification
-  // tag reads as a failed check.
-  ...(SEO_GOOGLE_VERIFICATION || SEO_BING_VERIFICATION
-    ? {
-        verification: {
-          ...(SEO_GOOGLE_VERIFICATION
-            ? { google: SEO_GOOGLE_VERIFICATION }
-            : {}),
-          ...(SEO_BING_VERIFICATION
-            ? { other: { "msvalidate.01": SEO_BING_VERIFICATION } }
-            : {}),
-        },
-      }
-    : {}),
-  other: {
-    "security-contact": `${APP_URL}/.well-known/security.txt`,
-  },
-  metadataBase: new URL(APP_URL),
-};
+    // Ownership tokens. Omitted entirely when unset, since an empty verification
+    // tag reads as a failed check.
+    ...(google || bing
+      ? {
+          verification: {
+            ...(google ? { google } : {}),
+            ...(bing ? { other: { "msvalidate.01": bing } } : {}),
+          },
+        }
+      : {}),
+    other: {
+      "security-contact": `${APP_URL}/.well-known/security.txt`,
+    },
+    metadataBase: new URL(APP_URL),
+  };
+}
 
 export const viewport: Viewport = {
   // The brand blue, matching the same config value app/manifest.ts uses for
@@ -249,6 +255,13 @@ export default async function RootLayout({
             // its own. <html> already carries suppressHydrationWarning, which
             // is exactly what makes an attribute safe to set here.
             //
+            // The same trick for the cookie notice (components/shared/
+            // cookie-notice.tsx). The notice is in the server HTML so it can
+            // paint with the page; a visitor who already dismissed it gets the
+            // attribute here, before first paint, and globals.css hides it.
+            // data-vr-js is stamped first, outside any try: without JavaScript
+            // the notice could never be dismissed, so it stays hidden there.
+            //
             // The staff-role list must match isStaffRole()
             // (lib/auth/permissions-client.ts), which auth-provider.tsx uses
             // post-hydration for the same .vr-staff-only class. Derived from
@@ -256,7 +269,7 @@ export default async function RootLayout({
             // there does not also need remembering here, the way the SSR
             // fast-path drifted before (a 3-role hardcoded list, missing 5 of
             // the then-current 8 staff roles).
-            __html: `try{var d=localStorage.getItem("vr_auth_cache");if(d&&d.length>2){var p=JSON.parse(d),e=document.documentElement;if(p&&p.userId){e.setAttribute("data-vr-auth","1");if(p.role&&${JSON.stringify(Object.values(STAFF_ROLES).filter((r) => r !== STAFF_ROLES.USER))}.includes(p.role)){e.setAttribute("data-vr-staff","1")}}}}catch(e){}`,
+            __html: `document.documentElement.setAttribute("data-vr-js","1");try{var d=localStorage.getItem("vr_auth_cache");if(d&&d.length>2){var p=JSON.parse(d),e=document.documentElement;if(p&&p.userId){e.setAttribute("data-vr-auth","1");if(p.role&&${JSON.stringify(Object.values(STAFF_ROLES).filter((r) => r !== STAFF_ROLES.USER))}.includes(p.role)){e.setAttribute("data-vr-staff","1")}}}}catch(e){}try{if(localStorage.getItem(${JSON.stringify(COOKIE_NOTICE_STORAGE_KEY)})==="1")document.documentElement.setAttribute(${JSON.stringify(COOKIE_NOTICE_DISMISSED_ATTR)},"1")}catch(e){}`,
           }}
         />
       </head>
