@@ -11,6 +11,7 @@ import { validateScanTarget } from "@/lib/scanner/safe-fetch";
 import { parseScannerSelection } from "@/lib/scanner/scanner-selection";
 import { requestsActiveProbing } from "@/lib/scanner/active-probe-catalog";
 import { isUrlOwnedByUser } from "@/lib/domains/scope";
+import { urlForms } from "@/lib/scanner/previous-scan";
 import { getClientIp } from "@/lib/api/request-utils";
 import {
   getUserPlanLimits,
@@ -140,6 +141,27 @@ async function scheduleUrlRefusal(url: string): Promise<NextResponse | null> {
   return null;
 }
 
+/**
+ * Every stored spelling of the site `url` names, over both schemes. One site
+ * is one schedule: watching http://example.com after https://example.com is
+ * the same request twice, and a second schedule would scan and mail it twice.
+ */
+function sameSiteForms(url: string): string[] {
+  const other = url.replace(/^(https?):/i, (_m, scheme: string) =>
+    scheme.toLowerCase() === "https" ? "http:" : "https:",
+  );
+  return [...new Set([url, ...urlForms(url), ...urlForms(other)])];
+}
+
+/** The one-click watch: a weekly quick scan nobody else can see. */
+const WATCH_SETTINGS: ScanSettingsPatch = {
+  isPublic: false,
+  mode: "quick",
+  scanners: null,
+  portScan: false,
+  captureScreenshot: false,
+};
+
 /** A deep schedule crawls, and a plan whose crawl page cap is 0 has no crawl
  *  to give. Any other cap is applied by the run itself. */
 async function deepRefusal(
@@ -152,6 +174,15 @@ async function deepRefusal(
     return bad("Your plan does not include deep scans.");
   }
   return null;
+}
+
+/** 200 rather than 201, and no "schedule created" mail: nothing was made. */
+async function existingSchedule(id: number): Promise<NextResponse> {
+  const { rows } = await pool.query(
+    `SELECT ${SCHEDULE_COLUMNS} FROM scheduled_scans WHERE id = $1`,
+    [id],
+  );
+  return NextResponse.json({ schedule: rows[0], existing: true });
 }
 
 export const GET = withErrorHandling(async () => {
@@ -193,21 +224,29 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
 
   const parsed = await readJsonObject(request);
   if (!parsed.ok) return parsed.response;
+  const { url, watch } = parsed.data;
+  if (!url || typeof url !== "string") {
+    return NextResponse.json({ error: "URL is required" }, { status: 400 });
+  }
+  if (watch !== undefined && typeof watch !== "boolean") {
+    return bad("watch must be a boolean");
+  }
+  // The watch shorthand fixes every option whatever else the body says, so one
+  // click can never publish a result or start a port sweep. Leaving the
+  // preferred times out makes them today's hour and weekday.
   const {
-    url,
     frequency,
     preferredHourUtc,
     preferredDayOfWeek,
     preferredDayOfMonth,
-  } = parsed.data;
-  if (!url || typeof url !== "string") {
-    return NextResponse.json({ error: "URL is required" }, { status: 400 });
-  }
+  }: Record<string, unknown> = watch ? { frequency: "weekly" } : parsed.data;
 
   const urlRefusal = await scheduleUrlRefusal(url);
   if (urlRefusal) return urlRefusal;
 
-  const scanSettings = parseScanSettings(parsed.data);
+  const scanSettings = watch
+    ? { ok: true as const, settings: WATCH_SETTINGS }
+    : parseScanSettings(parsed.data);
   if (!scanSettings.ok) return scanSettings.response;
   // is_public stays NULL when the caller says nothing: the worker reads NULL as
   // private, so a schedule nobody chose a visibility for never publishes.
@@ -238,10 +277,24 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
     Math.min(now.getUTCDate(), 28),
   );
 
-  const countRes = await pool.query(
-    "SELECT COUNT(*)::int as count FROM scheduled_scans WHERE user_id = $1",
-    [session.userId],
+  // The same owner already watching this site gets that schedule back rather
+  // than a second one. Checked before the plan cap, so a repeat at the cap
+  // answers with the schedule it already has instead of an upgrade message.
+  const siteForms = sameSiteForms(url);
+  const countRes = await pool.query<{
+    count: number;
+    existing_id: number | null;
+  }>(
+    `SELECT COUNT(*)::int AS count,
+            (SELECT id FROM scheduled_scans
+              WHERE user_id = $1 AND active AND url = ANY($2::text[])
+              ORDER BY created_at LIMIT 1) AS existing_id
+       FROM scheduled_scans WHERE user_id = $1`,
+    [session.userId, siteForms],
   );
+  if (countRes.rows[0].existing_id) {
+    return existingSchedule(countRes.rows[0].existing_id);
+  }
   const planLimits = await getUserPlanLimits(session.userId);
   if (
     planLimits &&
@@ -283,29 +336,65 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
     planLimits && planLimits.scheduledScans !== -1
       ? planLimits.scheduledScans
       : null;
-  const insertRes = await pool.query<{ id: number }>(
-    `INSERT INTO scheduled_scans
-       (user_id, url, frequency, preferred_hour_utc, preferred_day_of_week, preferred_day_of_month, next_run_at,
-        is_public, mode, scanners, port_scan, capture_screenshot)
-     SELECT $1, $2, $3, $4, $5, $6, NOW(), $8, $9, $10::jsonb, $11, $12
-     WHERE $7::int IS NULL
-        OR (SELECT COUNT(*) FROM scheduled_scans WHERE user_id = $1) < $7::int
-     RETURNING id`,
-    [
-      session.userId,
-      url,
-      freq,
-      hourUtc,
-      dayOfWeekUtc,
-      dayOfMonthUtc,
-      scheduleCap,
-      isPublic,
-      mode,
-      scanners === null ? null : JSON.stringify(scanners),
-      portScan,
-      captureScreenshot,
-    ],
-  );
+  //
+  // The duplicate check is repeated in the same statement for the same reason:
+  // two clicks on Watch that both passed the check above would otherwise both
+  // insert. One that loses to a committed twin gets the twin's id back.
+  //
+  // Neither guard holds on its own under READ COMMITTED: a racing twin that has
+  // inserted but not committed is invisible to this statement's snapshot. The
+  // per-owner advisory lock makes the twin commit first, and the INSERT, run
+  // after the lock is granted, takes a fresh snapshot that sees it.
+  const client = await pool.connect();
+  let insertRes: { rows: { id: number; existing?: boolean }[] };
+  try {
+    await client.query("BEGIN");
+    await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [
+      `schedule-create:${session.userId}`,
+    ]);
+    insertRes = await client.query<{ id: number; existing?: boolean }>(
+      `WITH dup AS (
+       SELECT id FROM scheduled_scans
+        WHERE user_id = $1 AND active AND url = ANY($13::text[])
+        ORDER BY created_at LIMIT 1
+     ), ins AS (
+       INSERT INTO scheduled_scans
+         (user_id, url, frequency, preferred_hour_utc, preferred_day_of_week, preferred_day_of_month, next_run_at,
+          is_public, mode, scanners, port_scan, capture_screenshot)
+       SELECT $1, $2, $3, $4, $5, $6, NOW(), $8, $9, $10::jsonb, $11, $12
+       WHERE NOT EXISTS (SELECT 1 FROM dup)
+         AND ($7::int IS NULL
+              OR (SELECT COUNT(*) FROM scheduled_scans WHERE user_id = $1) < $7::int)
+       RETURNING id
+     )
+     SELECT id, false AS existing FROM ins
+     UNION ALL SELECT id, true AS existing FROM dup`,
+      [
+        session.userId,
+        url,
+        freq,
+        hourUtc,
+        dayOfWeekUtc,
+        dayOfMonthUtc,
+        scheduleCap,
+        isPublic,
+        mode,
+        scanners === null ? null : JSON.stringify(scanners),
+        portScan,
+        captureScreenshot,
+        siteForms,
+      ],
+    );
+    await client.query("COMMIT");
+  } catch (err) {
+    await client.query("ROLLBACK").catch(() => {});
+    throw err;
+  } finally {
+    client.release();
+  }
+  if (insertRes.rows[0]?.existing) {
+    return existingSchedule(insertRes.rows[0].id);
+  }
   if (insertRes.rows.length === 0) {
     // The guard refused: another request took the last slot between the
     // count above and this statement.

@@ -18,9 +18,24 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 import { NextRequest } from "next/server";
 
 const mockQuery = vi.fn();
-vi.mock("@/lib/database/db", () => ({
-  default: { query: (...args: unknown[]) => mockQuery(...args) },
-}));
+vi.mock("@/lib/database/db", () => {
+  const query = (...args: unknown[]) => mockQuery(...args);
+  // POST's INSERT runs in a transaction under a per-owner lock. The bracketing
+  // statements answer nothing, so mockQuery sees the same sequence as before.
+  const txControl = /^(BEGIN|COMMIT|ROLLBACK|SELECT pg_advisory_xact_lock)/;
+  return {
+    default: {
+      query,
+      connect: async () => ({
+        query: (sql: string, ...rest: unknown[]) =>
+          txControl.test(sql)
+            ? Promise.resolve({ rows: [] })
+            : query(sql, ...rest),
+        release: () => {},
+      }),
+    },
+  };
+});
 
 const mockGetSession = vi.fn();
 vi.mock("@/lib/auth", () => ({
@@ -1012,7 +1027,7 @@ describe("what a schedule reports and carries", () => {
     expect((await res.json()).mode).toBe("deep");
     const [insertSql, params] = mockQuery.mock.calls[1];
     expect(insertSql).toContain("is_public, mode, scanners");
-    expect(params.slice(7)).toEqual([
+    expect(params.slice(7, 12)).toEqual([
       false,
       "deep",
       JSON.stringify(["headers", "ssl"]),
@@ -1027,7 +1042,7 @@ describe("what a schedule reports and carries", () => {
 
     await post({ url: "https://example.com" });
 
-    expect(mockQuery.mock.calls[1][1].slice(7)).toEqual([
+    expect(mockQuery.mock.calls[1][1].slice(7, 12)).toEqual([
       null,
       "quick",
       null,
