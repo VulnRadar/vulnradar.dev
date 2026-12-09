@@ -221,6 +221,31 @@ describe("sync now", () => {
     expect(screen.queryByText("unrelated line")).toBeNull();
   });
 
+  it("stops waiting when another backup has taken over the job slot", async () => {
+    stub({
+      [`POST ${API.ADMIN_BACKUP_TARGET_SYNC}`]: () => ({
+        status: 202,
+        body: { jobId: "job-1" },
+      }),
+      [JOB_STATUS]: () => ({
+        body: { job: { id: "job-2", status: "running", error: null, log: [] } },
+      }),
+    });
+    await renderPanel();
+    fireEvent.click(screen.getByRole("button", { name: /Sync now/ }));
+    expect(
+      await screen.findByText(
+        /Each target's row shows the result/,
+        {},
+        { timeout: 4000 },
+      ),
+    ).toBeTruthy();
+    expect(
+      (screen.getByRole("button", { name: /Sync now/ }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(false);
+  });
+
   it("shows the server's reason when the sync cannot start", async () => {
     stub({
       [`POST ${API.ADMIN_BACKUP_TARGET_SYNC}`]: () => ({

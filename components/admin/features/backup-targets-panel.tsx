@@ -230,8 +230,17 @@ export function BackupTargetsPanel() {
       const res = await fetch(`${API.ADMIN}/backup`);
       if (!res.ok) return;
       const { job } = (await res.json()) as { job: SyncJob | null };
-      if (!job || job.id !== syncJob || job.status === "running") return;
-      finishSync(reportFromJob(job));
+      if (job && job.id === syncJob && job.status === "running") return;
+      // Another backup took the slot before the next poll: this sync is over,
+      // and its outcome is on each target's row.
+      finishSync(
+        job && job.id === syncJob
+          ? reportFromJob(job)
+          : {
+              ok: true,
+              lines: ["The sync finished. Each target's row shows the result."],
+            },
+      );
     } catch {
       // Keep polling: a missed answer is not the end of the job.
     }
