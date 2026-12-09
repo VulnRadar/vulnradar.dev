@@ -28,6 +28,7 @@ import {
 import { InlineAlert } from "@/components/shared/inline-alert";
 import { InfoHint } from "@/components/shared/info-hint";
 import { API } from "@/lib/config/client-constants";
+import { BackupTargetsPanel } from "./backup-targets-panel";
 
 interface BackupJob {
   id: string;
@@ -479,6 +480,8 @@ export function BackupManager() {
           )}
         </CardContent>
       </Card>
+
+      <BackupTargetsPanel />
     </div>
   );
 }

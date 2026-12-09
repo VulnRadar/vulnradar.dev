@@ -515,6 +515,174 @@ docker compose up -d app`}
         </DocsCallout>
       </DocsSection>
 
+      <DocsSection id="offsite-backups" title="Off-site backups">
+        <p>
+          A backup that sits on the machine it protects goes down with that
+          machine. Admin, Backup, Off-site copies sends every backup the app
+          makes (the Back up now button and the scheduled run) to storage you
+          choose, on top of the local backup directory. A super admin sets
+          targets up. Any admin who can open the Backup tab can test a target,
+          list what it holds and sync now.
+        </p>
+
+        <DocsSubSection id="offsite-targets" title="Targets and presets">
+          <p>
+            Pick a provider, fill the form, press Test, then switch the target
+            on. Test writes a small probe file named{" "}
+            <InlineCode>vulnradar-probe-&lt;random&gt;</InlineCode>, reads its
+            size back and deletes it, on the form as it stands, before you save
+            anything. Each backup goes to every target that is on. The panel
+            shows how many may be on at once.
+          </p>
+          <ul className="list-disc space-y-1 pl-5">
+            <li>
+              <strong className="text-foreground">S3-compatible:</strong> AWS
+              S3, Cloudflare R2, Backblaze B2, Wasabi, MinIO, DigitalOcean
+              Spaces, Akamai (Linode) Object Storage, Hetzner Object Storage,
+              Scaleway, OVHcloud, Vultr, IDrive e2, Storj (S3 gateway) and
+              Custom S3-compatible. A preset only fills in the endpoint pattern
+              and the addressing style, and tells you where that provider hands
+              out keys. It is the same code underneath.
+            </li>
+            <li>
+              <strong className="text-foreground">Azure Blob Storage:</strong>{" "}
+              account, container, an optional prefix, and either a SAS token or
+              the account key.
+            </li>
+            <li>
+              <strong className="text-foreground">SFTP:</strong> host, user,
+              password or private key, a remote folder and a pinned host key,
+              see below.
+            </li>
+            <li>
+              <strong className="text-foreground">WebDAV:</strong> a base URL, a
+              user and a password or app password. The Nextcloud and ownCloud
+              presets fill in the <InlineCode>remote.php/dav/files</InlineCode>{" "}
+              path for you.
+            </li>
+          </ul>
+          <p>
+            Credentials are sealed with{" "}
+            <InlineCode>API_KEY_ENCRYPTION_KEY</InlineCode> and never shown
+            again: the form says Saved, ends in the last four characters, and an
+            empty field keeps what is stored. If that key changes and the stored
+            secret can no longer be opened, the target is skipped and asks for
+            the secret again.
+          </p>
+        </DocsSubSection>
+
+        <DocsSubSection
+          id="offsite-encryption"
+          title="Only encrypted backups leave"
+        >
+          <p>
+            Set <InlineCode>BACKUP_ENCRYPTION_KEY</InlineCode> first. Without it
+            nothing is uploaded, the run records that the off-site copy was
+            skipped because backups are not encrypted, and the switches in the
+            panel stay off. Objects are named{" "}
+            <InlineCode>&lt;folder&gt;/&lt;the local file name&gt;</InlineCode>,
+            and the file name carries its timestamp, so an upload never
+            overwrites an earlier one. A target that fails is marked with its
+            last error and counts as a failed run for the scheduled backup
+            alert. The other targets still get their copy.
+          </p>
+        </DocsSubSection>
+
+        <DocsSubSection id="offsite-retention" title="Retention">
+          <p>
+            Each target can keep the newest N backups, delete the ones older
+            than D days, or both. It runs after a successful upload and only
+            looks inside the target&apos;s own folder, at names that match the
+            backup file pattern from end to end. Anything else in the bucket or
+            folder is left alone, even when it is old, and so is a sibling
+            folder whose name starts with yours (
+            <InlineCode>backups</InlineCode> and{" "}
+            <InlineCode>backups-old</InlineCode>). Deleting a target in the
+            panel never deletes remote files.
+          </p>
+        </DocsSubSection>
+
+        <DocsSubSection
+          id="offsite-private-network"
+          title="Storage on your own network"
+        >
+          <p>
+            By default a target must resolve to a public address. A MinIO or
+            Nextcloud on your LAN needs the private network allowance, which
+            only a super admin can switch on. The panel asks first, because it
+            lets the server connect to addresses on its own network for that
+            target, and the change is written to the audit log. Link-local and
+            cloud metadata addresses are refused whatever the allowance says,
+            and redirects are not followed.
+          </p>
+        </DocsSubSection>
+
+        <DocsSubSection id="offsite-sftp" title="SFTP host key pinning">
+          <p>
+            There is no accept-unknown-key option. With no key pinned, Test
+            connects, shows the fingerprint the server offered and uploads
+            nothing. Compare it with the one on the server before you pin it:
+          </p>
+          <CodeBlock
+            shell="host"
+            language="bash"
+            code="ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub"
+            title="On the SFTP server"
+          />
+          <p>
+            Pin it, save, and any other key is refused before the login
+            completes.
+          </p>
+        </DocsSubSection>
+
+        <DocsSubSection
+          id="offsite-cli"
+          title="The standalone script keeps its own upload"
+        >
+          <p>
+            <InlineCode>npm run db:backup</InlineCode> from cron or the command
+            line still uses <InlineCode>BACKUP_OFFSITE_UPLOAD_URL</InlineCode>,
+            a single presigned URL. That is a fine stop-gap, but it expires (an
+            S3 presigned URL lasts at most seven days) and every backup
+            overwrites the same object, so it is not a history. Targets apply to
+            backups the app makes itself.
+          </p>
+        </DocsSubSection>
+
+        <DocsSubSection
+          id="offsite-restore"
+          title="Restoring when the database is gone"
+        >
+          <p>
+            With the app running, Backups under a target lists what it holds.
+            Download saves the encrypted file in your browser, and Fetch to this
+            server copies it into the backup directory and shows the command to
+            run. No button replaces a live database: the restore stays a
+            terminal command with its own prompts.
+          </p>
+          <p>
+            When the database itself is gone the app cannot start, so there is
+            no panel. Download the object from your provider&apos;s console or
+            with its own tool, set the same{" "}
+            <InlineCode>BACKUP_ENCRYPTION_KEY</InlineCode> the backup was made
+            with, and run the same command against the file:
+          </p>
+          <CodeBlock
+            shell="host"
+            language="bash"
+            code="npm run db:restore -- --file=./backups/<the file you downloaded>"
+            title="Restore"
+          />
+          <p>
+            The flags and what a restore does are on{" "}
+            <Link href="/docs/self-hosting/upgrades#restore" className={LINK}>
+              Restore a backup
+            </Link>
+            . Try it once on a throwaway database before you need it.
+          </p>
+        </DocsSubSection>
+      </DocsSection>
+
       <DocsSection id="node-host" title="Running on a Node host">
         <p>
           <strong className="text-foreground">
