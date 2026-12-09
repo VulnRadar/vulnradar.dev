@@ -26,6 +26,7 @@ import {
 } from "@/lib/config/client-constants";
 import { refreshAuthCache } from "@/components/providers/auth-provider";
 import { ProfileTours } from "@/components/shared/tour/profile-tours";
+import { GettingStartedSwitch } from "@/components/dashboard/getting-started";
 import type { ProfileTabProps, ProfileUser } from "../types";
 import { useConfirm } from "@/components/shared/use-confirm";
 import { EditDialog } from "@/components/shared/edit-dialog";
@@ -694,6 +695,9 @@ export function ProfileGeneralTab({
           </p>
         </div>
         <ProfileTours />
+        <div className="mt-3">
+          <GettingStartedSwitch />
+        </div>
       </section>
 
       {/* A quiet pointer to the two settings people go looking for right

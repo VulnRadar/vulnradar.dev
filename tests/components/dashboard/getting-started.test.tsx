@@ -14,6 +14,7 @@ import { getMessages } from "@/lib/i18n/messages";
 import {
   CHECKLIST_ORDER,
   GettingStarted,
+  GettingStartedSwitch,
   orderChecklist,
 } from "@/components/dashboard/getting-started";
 
@@ -198,6 +199,34 @@ describe("the checklist", () => {
     await view();
     fireEvent.click(await screen.findByRole("button", { name: "Dismiss" }));
     expect(await screen.findByText("3 of 6 done")).toBeTruthy();
+    expect(env.refresh).not.toHaveBeenCalled();
+  });
+});
+
+describe("the Profile switch", () => {
+  it("shows the list again after Dismiss with one PATCH", async () => {
+    env.me = { userId: 7, uiState: { checklistDismissed: true } };
+    render(<GettingStartedSwitch />);
+    const toggle = screen.getByRole("switch", {
+      name: "Show the getting-started list on the dashboard",
+    });
+    expect(toggle.getAttribute("aria-checked")).toBe("false");
+    fireEvent.click(toggle);
+    await waitFor(() => expect(env.refresh).toHaveBeenCalledTimes(1));
+    const sent = patches();
+    expect(sent).toHaveLength(1);
+    expect(JSON.parse((sent[0][1] as RequestInit).body as string)).toEqual({
+      checklistDismissed: false,
+    });
+  });
+
+  it("says so when the change could not be saved", async () => {
+    patchOk = false;
+    render(<GettingStartedSwitch />);
+    fireEvent.click(screen.getByRole("switch"));
+    expect(
+      await screen.findByText("That did not save. Try again in a moment."),
+    ).toBeTruthy();
     expect(env.refresh).not.toHaveBeenCalled();
   });
 });

@@ -3,6 +3,9 @@
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { InlineAlert } from "@/components/shared/inline-alert";
 import { inlineLinkClass } from "@/components/shared/inline-link";
 import {
   refreshAuthCache,
@@ -85,13 +88,15 @@ async function fetchChecklist(): Promise<ChecklistEntry[] | null> {
   }
 }
 
-/** Hides the list for good, on every device: the same ui_state key Profile switches back on. */
-export async function dismissChecklist(): Promise<boolean> {
+/** Hides or shows the list on every device: Dismiss here, the switch in Profile. */
+export async function setChecklistDismissed(
+  dismissed: boolean,
+): Promise<boolean> {
   try {
     const res = await fetch(API.ACCOUNT_UI_STATE, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ checklistDismissed: true }),
+      body: JSON.stringify({ checklistDismissed: dismissed }),
     });
     return res.ok;
   } catch {
@@ -132,7 +137,7 @@ export function GettingStarted() {
 
   async function dismiss() {
     setHidden(true);
-    if (await dismissChecklist()) refreshAuthCache();
+    if (await setChecklistDismissed(true)) refreshAuthCache();
     else setHidden(false);
   }
 
@@ -207,5 +212,47 @@ export function GettingStarted() {
         })}
       </ol>
     </section>
+  );
+}
+
+/**
+ * Profile's way back to the list after Dismiss. It applies at once and flips
+ * straight back, so it does not confirm.
+ */
+export function GettingStartedSwitch() {
+  const { me } = useAuth();
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const shown = me?.uiState?.checklistDismissed !== true;
+
+  async function toggle(show: boolean) {
+    setBusy(true);
+    setFailed(false);
+    const ok = await setChecklistDismissed(!show);
+    if (ok) refreshAuthCache();
+    else setFailed(true);
+    setBusy(false);
+  }
+
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3">
+        <Label
+          htmlFor="getting-started-switch"
+          className="text-sm font-medium text-foreground"
+        >
+          Show the getting-started list on the dashboard
+        </Label>
+        <Switch
+          id="getting-started-switch"
+          checked={shown}
+          disabled={busy || !me?.userId}
+          onCheckedChange={toggle}
+        />
+      </div>
+      {failed && (
+        <InlineAlert>That did not save. Try again in a moment.</InlineAlert>
+      )}
+    </div>
   );
 }
