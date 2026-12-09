@@ -253,15 +253,19 @@ jobs:
         # lib/config/check-stats.generated.ts). The /checks page ids a finding
         # links to are generated too (lib/seo/check-page-ids.generated.ts): a
         # stale mapping would send a finding to the wrong fix guide, and the
-        # unit tests only check that its entries are valid. If someone edits
-        # the source (changelog data, checks, docs, legal) without
+        # unit tests only check that its entries are valid. The date each
+        # check and listing page last changed is generated too
+        # (lib/seo/checks-last-modified.generated.json): the sitemap's lastmod
+        # and a check page's dateModified read it, so an edit committed
+        # without regenerating it would keep publishing the old date. If
+        # someone edits the source (changelog data, checks, docs, legal) without
         # regenerating, the AI ships stale knowledge. Regenerate here and fail
         # on any content drift.
         # The compile date line is the only nondeterministic output, so it is
         # ignored -- a real content change still fails the diff.
         run: |
           npm run build:knowledge
-          git diff --exit-code --ignore-matching-lines='compiled from' -- lib/ai lib/config/check-stats.generated.ts lib/seo/check-page-ids.generated.ts public/docs-search-index.json
+          git diff --exit-code --ignore-matching-lines='compiled from' -- lib/ai lib/config/check-stats.generated.ts lib/seo/check-page-ids.generated.ts lib/seo/checks-last-modified.generated.json public/docs-search-index.json
 
   test:
     name: Test
@@ -882,14 +886,28 @@ jobs:
           "
 
       # Every page the sitemap lists, fetched as Googlebot from the container
-      # just booted: a 200, one title in <head>, a description, a canonical
-      # equal to the sitemap URL, og tags with a working image, JSON-LD, one
-      # h1, no noindex, and the same title and canonical for a browser, which
-      # Next serves streamed into <body>. Then every same-origin
-      # link they carry. The script refuses any URL that is not
-      # localhost:3000. Known problems are named, with a reason, in
-      # .github/site-checks/baseline.json, which can only shrink: a finding
-      # that is not in it fails, and an entry that no longer occurs fails too.
+      # just booted, then every same-origin link they carry. It covers:
+      # - the sitemap: the sitemaps.org grammar with the xhtml extension, no
+      #   changefreq or priority, every lastmod a YYYY-MM-DD date that is not
+      #   in the future, and the CSS stylesheet instruction, with /sitemap.css served as text/css and
+      #   allowed by the CSP sent on /sitemap.xml (whether a browser really
+      #   applies it is Site checks' render step);
+      # - hreflang: the same set in each page's head and in the sitemap, the
+      #   page itself and one x-default in it, valid codes, reciprocal;
+      # - the head of every page: one title, a description, a canonical equal
+      #   to the sitemap URL, no noindex, one h1, served in <head> to
+      #   crawlers, and the same metadata in every shipped language;
+      # - the Open Graph and Twitter cards, with an image that answers and
+      #   measures 1200 by 630;
+      # - JSON-LD against the schema.org vocabulary and Google's rules, with
+      #   sameAs held to .github/site-checks/same-as.json and no repository
+      #   but VulnRadar's;
+      # - the private pages: never indexable, never hidden from their noindex
+      #   by robots.txt, while every public page is in the sitemap.
+      # The script refuses any URL that is not localhost:3000. Known problems
+      # are named, with a reason, in .github/site-checks/baseline.json, which
+      # can only shrink: a finding that is not in it fails, and an entry that
+      # no longer occurs fails too.
       - name: Check every sitemap page (SEO and links)
         run: >-
           node scripts/ci/site-checks/check-site.mjs
