@@ -30,7 +30,6 @@ const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 
 const BOOT = "the audit-emit-boot-backup-updater work";
-const UNCLAIMED = "a later change (the retention work did not take it)";
 
 const str = (max: number) => ({ type: "string", max }) as const;
 const host = { type: "string", max: 253, as: "host" } as const;
@@ -203,7 +202,6 @@ export const PLATFORM_AUDIT_EVENTS = {
     fields: { counts, archivedAuditRows: num },
     dedupe: { windowMs: HOUR, by: [] },
     archive: false,
-    pending: UNCLAIMED,
   },
   "browser.session_reclaimed": {
     subsystem: "browser",
@@ -213,7 +211,6 @@ export const PLATFORM_AUDIT_EVENTS = {
     sentence: "Reclaimed {count} browser sessions",
     fields: { count: num, seconds: num },
     archive: false,
-    pending: UNCLAIMED,
   },
 
   "domain.reverify_downgraded": {
