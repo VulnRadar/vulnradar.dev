@@ -3249,6 +3249,133 @@ export function apiKeyExpiringEmail(
   };
 }
 
+/** The site a lifecycle message is about, as its last completed scan saw it. */
+export interface LifecycleSite {
+  host: string;
+  url: string;
+  /** result_meta.siteGrade of that scan; null on a scan from before it was stored. */
+  grade: string | null;
+}
+
+function gradeRow(grade: string | null): EmailDetailRow[] {
+  return grade ? [{ label: "Last grade", value: escapeHtml(grade) }] : [];
+}
+
+/**
+ * The one reminder a week after a first scan, sent only to an account with no
+ * schedule (lib/notifications/lifecycle-mail.ts). watchUrl opens the schedule
+ * form already filled in with this site.
+ */
+export function watchReminderEmail(
+  site: LifecycleSite & {
+    scanCount: number;
+    criticalCount: number;
+    highCount: number;
+  },
+  watchUrl: string,
+) {
+  const safeHost = escapeHtml(site.host);
+  const open = site.criticalCount + site.highCount;
+  const openLine = `${site.criticalCount} critical and ${site.highCount} high`;
+  const watching =
+    "Watching it runs this scan once a week and emails you the report, plus a separate alert whenever a critical or high finding appears that the scan before did not have.";
+  return {
+    template: "watchReminder",
+    subject: `Watch ${site.host} weekly`,
+    preheader: `${site.grade ? `Last grade ${site.grade}, ` : ""}${openLine} open on its last scan.`,
+    text: `${site.host} is the site you have scanned most, ${pluralize(site.scanCount, "time")} so far.\n\nSite: ${site.url}\n${site.grade ? `Last grade: ${site.grade}\n` : ""}Open critical and high findings: ${open}\n\n${watching}\n\nWatch ${site.host} weekly: ${watchUrl}\n\nThis is the only reminder of its kind you will get.`,
+    html: `
+      ${emailHeading(`Watch ${safeHost} weekly`)}
+      ${emailLead(`${safeHost} is the site you have scanned most, ${pluralize(site.scanCount, "time")} so far.`)}
+      ${emailDetailPanel([
+        {
+          label: "Site",
+          value: escapeHtml(site.url),
+          mono: true,
+          accent: "brand",
+        },
+        ...gradeRow(site.grade),
+        {
+          label: "Open critical and high",
+          value: `${open}`,
+          ...(open > 0 ? { accent: "bad" as const } : {}),
+        },
+      ])}
+      ${emailParagraph(watching)}
+      ${emailButton(watchUrl, `Watch ${safeHost} weekly`)}
+      ${emailParagraph(emailQuiet("This is the only reminder of its kind you will get."))}
+    `,
+  };
+}
+
+/**
+ * The one note to an account nobody has used for two months
+ * (lib/notifications/lifecycle-mail.ts): the site it scanned last, the grade it
+ * had then, and a rescan link. Nothing about features it did not ask about.
+ */
+export function dormantNoteEmail(
+  site: LifecycleSite & { scannedAt: Date | string },
+  rescanUrl: string,
+) {
+  const safeHost = escapeHtml(site.host);
+  const when = formatDate(site.scannedAt);
+  const gradeText = site.grade ? ` It graded ${site.grade} then.` : "";
+  return {
+    template: "dormantNote",
+    subject: `${site.host} has not been scanned since ${when}`,
+    preheader: `Sites change without telling anyone.${gradeText} One click rescans it.`,
+    text: `Your last scan with ${APP_NAME} was ${site.url}, on ${when}.${gradeText}\n\nSites change without telling anyone: a deploy, a new plugin, a certificate renewal. A rescan shows where it stands today.\n\nRescan ${site.host}: ${rescanUrl}\n\nWe will not send this again unless you come back and then go quiet for another two months.`,
+    html: `
+      ${emailHeading(`${safeHost} has not been scanned since ${escapeHtml(when)}`)}
+      ${emailLead(`Your last scan with ${APP_NAME} was this site.${escapeHtml(gradeText)}`)}
+      ${emailDetailPanel([
+        {
+          label: "Site",
+          value: escapeHtml(site.url),
+          mono: true,
+          accent: "brand",
+        },
+        ...gradeRow(site.grade),
+        { label: "Scanned", value: escapeHtml(when) },
+      ])}
+      ${emailParagraph("Sites change without telling anyone: a deploy, a new plugin, a certificate renewal. A rescan shows where it stands today.")}
+      ${emailButton(rescanUrl, `Rescan ${safeHost}`)}
+      ${emailParagraph(emailQuiet("We will not send this again unless you come back and then go quiet for another two months."))}
+    `,
+  };
+}
+
+/**
+ * A TLS certificate on a site the recipient watches is close to its end date
+ * (lib/notifications/cert-expiry.ts), at 14, 7 and 1 days. A renewed
+ * certificate has a new end date, so it stops the warnings on its own.
+ */
+export function certExpiryEmail(
+  host: string,
+  notAfter: Date | string,
+  daysLeft: number,
+) {
+  const safeHost = escapeHtml(host);
+  const date = formatDate(notAfter);
+  const left = daysLeft < 1 ? "less than a day" : pluralize(daysLeft, "day");
+  return {
+    template: "certExpiry",
+    subject: `The certificate for ${host} expires on ${date}`,
+    preheader: `${sentenceCase(left)} left. Browsers block the site once it lapses.`,
+    text: `The TLS certificate for ${host} expires on ${date}, ${left} from now. Once it lapses, browsers show a full-page warning instead of the site.\n\nRenew it with whoever issued it. If renewal is automatic, check that it ran: the next scan of ${host} reads the new end date, and these warnings stop.`,
+    html: `
+      ${emailHeading(`The certificate for ${safeHost} expires soon`)}
+      ${emailLead(`Once it lapses, browsers show a full-page warning instead of the site.`)}
+      ${emailDetailPanel([
+        { label: "Site", value: safeHost, mono: true, accent: "brand" },
+        { label: "Expires", value: escapeHtml(date), accent: "warn" },
+        { label: "Time left", value: escapeHtml(left), accent: "warn" },
+      ])}
+      ${emailParagraph(`Renew it with whoever issued it. If renewal is automatic, check that it ran: the next scan of ${safeHost} reads the new end date, and these warnings stop.`)}
+    `,
+  };
+}
+
 // Sent when a webhook's signing secret is rotated. Every receiver verifying
 // signatures starts rejecting deliveries the moment this happens, which makes
 // it the webhook change most worth an email, and it was the one with none.

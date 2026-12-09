@@ -20,6 +20,8 @@ const armed = vi.hoisted(() => ({
   schedulePeriodicDomainReverify: vi.fn(),
   schedulePeriodicBackup: vi.fn(),
   schedulePeriodicApiKeyExpiryWarnings: vi.fn(),
+  schedulePeriodicLifecycleMail: vi.fn(),
+  schedulePeriodicCertExpiryWarnings: vi.fn(),
 }));
 
 vi.mock("@/lib/config/constants", async (importOriginal) => ({
@@ -33,6 +35,8 @@ const stopped = vi.hoisted(() => ({
   stopPeriodicDomainReverify: vi.fn(),
   stopPeriodicBackup: vi.fn(),
   stopPeriodicApiKeyExpiryWarnings: vi.fn(),
+  stopPeriodicLifecycleMail: vi.fn(),
+  stopPeriodicCertExpiryWarnings: vi.fn(),
 }));
 const performDatabaseCleanup = vi.hoisted(() => vi.fn());
 
@@ -92,6 +96,14 @@ vi.mock("@/lib/api/api-key-expiry", () => ({
   schedulePeriodicApiKeyExpiryWarnings:
     armed.schedulePeriodicApiKeyExpiryWarnings,
   stopPeriodicApiKeyExpiryWarnings: stopped.stopPeriodicApiKeyExpiryWarnings,
+}));
+vi.mock("@/lib/notifications/lifecycle-mail", () => ({
+  schedulePeriodicLifecycleMail: armed.schedulePeriodicLifecycleMail,
+  stopPeriodicLifecycleMail: stopped.stopPeriodicLifecycleMail,
+}));
+vi.mock("@/lib/notifications/cert-expiry", () => ({
+  schedulePeriodicCertExpiryWarnings: armed.schedulePeriodicCertExpiryWarnings,
+  stopPeriodicCertExpiryWarnings: stopped.stopPeriodicCertExpiryWarnings,
 }));
 vi.mock("@/lib/backup/scheduled-backup-worker", () => ({
   schedulePeriodicBackup: armed.schedulePeriodicBackup,

@@ -10,13 +10,14 @@ import { getSetting } from "@/lib/config/runtime-config";
  *
  * Producers so far: a team invite sent to an email address that already has
  * an account (app/api/v3/teams/members/route.ts), a staff reply on a
- * support ticket (app/api/v3/support-tickets/[id]/route.ts), and a verified
+ * support ticket (app/api/v3/support-tickets/[id]/route.ts), a verified
  * domain the re-verification worker could no longer verify
- * (lib/domains/reverify-worker.ts).
+ * (lib/domains/reverify-worker.ts), and a TLS certificate on a watched site
+ * close to its end date (lib/notifications/cert-expiry.ts).
  */
 
 export type UserNotificationType =
-  "team_invite" | "support_reply" | "domain_reverify_failed";
+  "team_invite" | "support_reply" | "domain_reverify_failed" | "cert_expiry";
 
 export interface CreateUserNotificationInput {
   userId: number;

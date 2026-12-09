@@ -38,10 +38,7 @@ const BROADCAST_ONLY: Partial<Record<NotificationType, string>> = {
  * An entry may only stay while nothing sends under it: the cluster that adds
  * the sender removes it here, which the last test below enforces.
  */
-const SENDER_BUILT_LATER: Partial<Record<NotificationType, string>> = {
-  reminders: "lifecycle-mail, wave 8e3",
-  cert_expiry: "lifecycle-mail, wave 8e3",
-};
+const SENDER_BUILT_LATER: Partial<Record<NotificationType, string>> = {};
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(join(process.cwd(), dir), {
@@ -134,13 +131,14 @@ describe("notification producers", () => {
     }
   });
 
-  it.each(Object.keys(SENDER_BUILT_LATER))(
-    "%s still waits for its sender, or comes off the waiting list",
-    (type) => {
-      expect(types as string[]).toContain(type);
-      expect(producers.has(type)).toBe(false);
-    },
-  );
+  // A loop rather than it.each, so the check keeps running while the list is
+  // empty instead of becoming an empty table.
+  it("lists only categories that still wait for their sender", () => {
+    for (const type of Object.keys(SENDER_BUILT_LATER)) {
+      expect(types as string[], type).toContain(type);
+      expect(producers.has(type), type).toBe(false);
+    }
+  });
 
   it("names no type that does not exist", () => {
     for (const type of producers) {

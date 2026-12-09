@@ -276,6 +276,38 @@ export async function buildTemplateCorpus(
       }),
     },
 
+    // Lifecycle
+    {
+      name: "watchReminder",
+      ...e.watchReminderEmail(
+        {
+          host: "shop.example.dev",
+          url: "https://shop.example.dev/",
+          grade: "C",
+          scanCount: 4,
+          criticalCount: 1,
+          highCount: 2,
+        },
+        "https://vulnradar.dev/profile?tab=developer&dtab=schedules&schedule=https%3A%2F%2Fshop.example.dev%2F",
+      ),
+    },
+    {
+      name: "dormantNote",
+      ...e.dormantNoteEmail(
+        {
+          host: "app.example.dev",
+          url: "https://app.example.dev/",
+          grade: "B",
+          scannedAt: WHEN,
+        },
+        "https://vulnradar.dev/dashboard?url=https%3A%2F%2Fapp.example.dev%2F",
+      ),
+    },
+    {
+      name: "certExpiry",
+      ...e.certExpiryEmail("shop.example.dev", "2026-09-15T12:00:00.000Z", 7),
+    },
+
     // Teams
     {
       name: "teamInvite",
