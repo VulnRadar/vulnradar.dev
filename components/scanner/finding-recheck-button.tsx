@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/ui/utils";
 import { API } from "@/lib/config/client-constants";
 import { formatTime } from "@/lib/ui/format-date";
+import { tourAnchor } from "@/lib/tour/anchors";
 
 type RecheckResult =
   | { kind: "gone"; checkedAt: string }
@@ -92,7 +93,10 @@ export function FindingRecheckButton({
   if (!showButton && !result) return null;
 
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-border bg-card px-4 py-3">
+    <div
+      {...tourAnchor("findingRecheck")}
+      className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-border bg-card px-4 py-3"
+    >
       {showButton && (
         <Button
           type="button"

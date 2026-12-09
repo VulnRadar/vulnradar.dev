@@ -13,6 +13,7 @@ import { useNow } from "@/lib/ui/clock";
 import { formatDate } from "@/lib/ui/format-date";
 import { parseUrl } from "@/lib/ui/parse-url";
 import { cn } from "@/lib/ui/utils";
+import { tourAnchor } from "@/lib/tour/anchors";
 import { scheduleStatus } from "@/components/profile/tabs/developer/schedule-form-utils";
 import {
   WATCH_LINKS,
@@ -95,6 +96,7 @@ export function WatchedSitesPanel({
   return (
     <section
       id="watched-sites"
+      {...tourAnchor("watchCard")}
       className="flex flex-col overflow-hidden rounded-xl border border-border bg-card"
     >
       <div className="flex items-center justify-between gap-2 border-b border-border bg-muted/30 px-4 py-2.5">

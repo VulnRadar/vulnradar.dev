@@ -58,9 +58,6 @@ export const TOUR_ANCHORS = {
   findingEvidence: "finding-evidence",
   findingFix: "finding-fix",
   findingTriage: "finding-triage",
-  // Placed by components that arrive in the same wave as the tours (the
-  // dashboard's watch card, the finding re-check control). Until they carry
-  // the attribute the step is skipped like any other with no target.
   findingRecheck: "finding-recheck",
 
   // The dashboard's card for sites kept under watch.

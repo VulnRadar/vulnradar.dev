@@ -52,19 +52,6 @@ function sourceFiles(): { path: string; source: string }[] {
 const FILES = sourceFiles();
 
 /**
- * Anchors whose elements are placed by components that land in the same wave
- * as the tours (the dashboard's watch card, the finding re-check control).
- * A step on one of them is skipped until the attribute exists, which is the
- * runtime rule for any missing target, so the two checks below let them pass
- * without a placement. Empty this list when those components carry the
- * attributes.
- */
-const PLACED_BY_OTHER_CLUSTERS: readonly TourAnchor[] = [
-  "watchCard",
-  "findingRecheck",
-];
-
-/**
  * Whether a source text places this anchor on an element. Three spellings
  * count: `tourAnchor("x")`, the hand-written `data-tour="x"`, and, for a table
  * that reaches `tourAnchor()` as a variable (the header nav), the anchor name
@@ -94,6 +81,7 @@ const RENDERED_BY: Record<TourId, string[]> = {
     "components/scanner/scan-summary.tsx",
     "components/scanner/results-list.tsx",
     "components/scanner/dashboard-results.tsx",
+    "components/dashboard/watched-sites-panel.tsx",
   ],
   "scan-result": [
     "app/dashboard/page.tsx",
@@ -102,6 +90,7 @@ const RENDERED_BY: Record<TourId, string[]> = {
     "components/scanner/results-list.tsx",
     "components/scanner/issue-detail.tsx",
     "components/scanner/dashboard-results.tsx",
+    "components/scanner/finding-recheck-button.tsx",
   ],
   history: [
     "app/history/page.tsx",
@@ -182,7 +171,6 @@ describe("every step's anchor is on the page that renders its tour", () => {
   );
 
   it.each(cases)("%s: %s", (id, anchor) => {
-    if (PLACED_BY_OTHER_CLUSTERS.includes(anchor)) return;
     const files = RENDERED_BY[id];
     expect(files.length).toBeGreaterThan(0);
     const hit = files.some((path) => places(read(path), anchor));
@@ -204,7 +192,6 @@ describe("every declared anchor exists in the product", () => {
   const names = Object.keys(TOUR_ANCHORS) as TourAnchor[];
 
   it.each(names)("%s is placed on a real element", (anchor) => {
-    if (PLACED_BY_OTHER_CLUSTERS.includes(anchor)) return;
     // An anchor declared and never placed is a step that will always be
     // skipped, and nothing else in the suite would ever say so.
     const found = FILES.filter(
