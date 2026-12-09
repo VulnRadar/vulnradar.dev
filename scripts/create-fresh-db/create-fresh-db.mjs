@@ -763,6 +763,7 @@ Without --target the new database is named <source>_v<major>.
   // TRANSIENT_TABLES (scripts/_lib/_lib.table-copy.mjs) with the reason.
   if (willMigrate && plan.missingInTarget.length > 0) {
     error(missingTablesMessage(plan.missingInTarget, targetVersion));
+    warn(`${newDbName} was created with the schema and holds no data.`);
     await newPool.end();
     await sourcePool.end();
     process.exit(1);

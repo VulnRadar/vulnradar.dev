@@ -14,7 +14,7 @@ them means editing those files in the same change.
 
 ```
 scripts/
-├── _lib/                          # Shared helpers (27 files). Highlights:
+├── _lib/                          # Shared helpers (28 files). Highlights:
 │   ├── _lib.mjs                   # Barrel that re-exports the rest
 │   ├── _lib.output.mjs            # Colours, banner, section, log/info/success/warn/error
 │   ├── _lib.prompts.mjs           # ask, askYesNo, askDanger, askExact
@@ -31,6 +31,7 @@ scripts/
 │   ├── _lib.meta.mjs              # getProjectMeta, formatBytes, formatDuration
 │   ├── _lib.intro.mjs             # confirmIntro
 │   ├── _lib.backup.mjs            # The pg_dump migrate.mjs takes into BACKUP_DIR/pre-migration before any DDL
+│   ├── _lib.audit-event.mjs       # The audit row db:restore and db:migrate write, same columns as the app's
 │   ├── _lib.corruption-orchestrator.mjs  # Drives every check-*.mjs below
 │   ├── _lib.check-*.mjs           # cross-column, encrypted-columns, enums, fk-orphans,
 │   │                              # json-shape, timestamps
