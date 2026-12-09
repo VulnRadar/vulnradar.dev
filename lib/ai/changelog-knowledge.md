@@ -1914,8 +1914,6 @@ The largest release since 3.0, and a pass over the whole product rather than one
   You ask Vera in plain words now. Show my recent scans, what changed in the latest release or how do I self-host all work as typed, and she looks the answer up herself. The command row and the / menu in the chat are gone, and a message that starts with a slash is read as ordinary text.
 - [Bot] **[PERFORMANCE]** **Assistant Prompt Is Smaller and Cheaper**
   Vera no longer carries a typed copy of the plan table, the API reference, the self-hosting guide and the scan verdict fields in every step of a reply. The core instructions are about a third of their previous size, and plans, limits, categories and exports are read from live settings and the code when you ask about them.
-- [Sparkles] **[IMPROVED]** **Product Tour Teaches Plain Questions**
-  The assistant chapter of the tour now has three steps. The two steps about typing a slash are replaced by one that shows how to ask in plain words.
 - [BookOpen] **[CHANGED]** **Docs Say What the Assistant Looks Up**
   The AI docs page now lists what Vera reads for you, which is your scans, plan and quota, API key names and verified domains, and says she always runs on the operator's provider and key. The slash commands section is removed.
 - [Layout] **[IMPROVED]** **Page Intros Moved Behind Info Hints**
@@ -2026,6 +2024,48 @@ The largest release since 3.0, and a pass over the whole product rather than one
   Scan results can now go to a Microsoft Teams channel through a Teams Workflows webhook. Teams is detected from the URL and gets a card with the site, its grade, the counts, new findings and a link to the result. The alerts docs walk through the setup.
 - [Zap] **[IMPROVED]** **One-Click Alert Setup**
   The Webhooks tab now has Slack, Discord and Microsoft Teams buttons. Each one explains where to get the URL, only accepts that service's address, and sends a test message before it finishes. Other pages can link straight to a service's setup dialog.
+- [Mail] **[ADDED]** **Watch Reminder**
+  A week after your first scan, if you are not watching any site yet, you get one email naming the site you scanned most, its last grade and open critical and high findings, with a button that opens the weekly schedule form already filled in. It is sent once per account and follows the Reminders email preference.
+- [BellRing] **[ADDED]** **Certificate Expiry Warnings**
+  Sites you watch on a schedule now get a warning by email and in the notification bell 14, 7 and 1 day before their TLS certificate expires. A renewed certificate stops the warnings on its own. Scans now record the certificate end date for this; v3 scan results gain a tlsNotAfter field, and v4 results do not carry it.
+- [MailOpen] **[ADDED]** **Note After a Quiet Spell**
+  An account with no scan and no sign-in for two months gets one short note naming its last site and the grade it had then, with a button that opens the dashboard with that site filled in. It is sent once per absence and follows the Reminders email preference.
+- [Eye] **[ADDED]** **Watch a Site After a Scan**
+  A finished scan now offers to watch the site: one click sets up a weekly private rescan and tells you when the next one runs. The dashboard also lists every site you watch, with the grade of your latest completed scan of it and its next run.
+- [CheckCheck] **[ADDED]** **Getting-Started List**
+  New accounts get a short getting-started list on the dashboard: first scan, watch a site, alerts to Slack, Discord or Teams, two-factor, a verified domain, and the API or CI. It tracks progress, and dismissing it hides it on every device until you switch it back on in Profile.
+- [Gauge] **[IMPROVED]** **Progress Under the Grade**
+  Results show how your site compares with others scanned here in the last 90 days and how its grade moved since the previous scan, on the dashboard and in scan history. A grade of A or B also links to the badge and the share dialog.
+- [Fingerprint] **[IMPROVED]** **Two-Factor Reminder**
+  Accounts without two-factor see one short explanation and the set-up buttons at the top of the Security tab in Profile.
+- [RefreshCw] **[ADDED]** **Re-Check a Finding From Its Detail**
+  The finding detail has a Re-check this finding button next to the triage controls. It runs just that check again on your site and says right there whether the issue is gone. If it is, the finding is marked as fixed and the list updates without a reload. Run a full scan afterwards to update the grade.
+- [Link2] **[ADDED]** **Keep Your Demo Site Through Signup**
+  The demo's result band now sends you to sign up with the site you just scanned carried along. After you create and verify your account, the dashboard opens with that address already filled in and the Scan button focused. Nothing is scanned until you press it, and the anonymous demo result is not stored.
+- [BookOpen] **[CHANGED]** **Page Tours**
+  The long first-sign-in walkthrough is replaced by a short tour of the dashboard on first sign-in and an optional tour of at most six steps on every other main page. Each page offers its tour once with a small Start or No thanks card, the header has a Tour this page control (an icon on very wide screens, a menu row on phones and tablets), and Profile lists every tour with Replay. Steps that point at something not on your screen are skipped. Which tours you finished or skipped follows your account to other devices.
+- [Keyboard] **[ACCESSIBILITY]** **Tours You Can Drive With the Keyboard**
+  A tour moves focus into its callout, keeps Tab inside it, ends on Escape, reads each step aloud to screen readers and gives focus back to where you were. On phones the controls are 44px and the callout fits a 320px screen.
+- [Database] **[SELFHOST]** **Off-Site Backup Targets**
+  Admin > Backup can now copy every backup to up to three off-site targets: S3-compatible storage (Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, MinIO and more), Azure Blob Storage, SFTP, or WebDAV such as Nextcloud and ownCloud. Only encrypted backups are sent, each copy is kept under its own timestamped name, and each target can keep the newest backups or delete old ones without touching anything else in the bucket.
+- [Lock] **[SECURITY]** **Off-Site Credentials Stay Sealed**
+  Target credentials are stored encrypted and only their last four characters are ever shown. A target on a private network needs a super admin's approval, and cloud metadata addresses are always refused.
+- [Download] **[ADMIN]** **Fetch a Backup Back to the Server**
+  A backup stored on a target can be copied back to the server, where it is checked against the backup encryption key before it is kept, and the panel shows the exact restore command to run. Super admins can also download it, still encrypted.
+- [Server] **[ADDED]** **SFTP Backup Target**
+  Off-site backups can go to any SFTP server, using a password or a private key. The server's host key fingerprint is pinned: a server that offers a different key is refused before the login is sent. A new target shows the server's fingerprint to check and save, and nothing is uploaded until it is saved.
+- [ServerCog] **[SELFHOST]** **Safe SFTP Uploads**
+  An SFTP backup is written under a temporary name and renamed only once every byte has arrived, then its size is checked, so an interrupted transfer never looks like a finished backup.
+- [Settings] **[ADMIN]** **Off-Site Backup Targets in the Admin Panel**
+  Admin > Backup now has an Off-site copies section. Add a target, test it before saving, switch it on, and sync the newest backup on demand. Each target lists the backups it holds; download one through the browser, or fetch it to the server and copy the restore command. Credentials are never shown again after saving.
+- [BookOpen] **[SELFHOST]** **Self-Hosting Docs: Off-Site Backups**
+  The production guide now covers off-site targets, the encrypted-only rule, retention, storage on a private network, SFTP host key pinning, the standalone script's upload URL, and restoring when the database is gone.
+- [BarChart3] **[ADMIN]** **Admin: Are New Accounts Coming Back**
+  The Users tab now shows, for accounts created in the last 30 days, how many ran a scan, set up a schedule or webhook, turned on two-factor and came back a week or more later. It also shows how many people who got a watch reminder or a dormant note acted on it. Every number is counted from data the product already stores, with no tracking added.
+- [Palette] **[ACCESSIBILITY]** **Critical and High Are Easier to Tell Apart in Dark Mode**
+  In the dark theme, critical findings now use a lighter red so they no longer look the same brightness as high findings. Both still meet the 4.5:1 contrast minimum.
+- [Palette] **[ACCESSIBILITY]** **Warning Text Meets Contrast on Its Own Tint**
+  Warning text and icons on a tinted warning background are now dark enough to reach 4.5:1 contrast in the light theme.
 
 ---
 
@@ -4334,6 +4374,6 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 ## Quick reference
 
 - **Total releases:** 73
-- **Total changes documented:** 1859
+- **Total changes documented:** 1879
 - **Latest:** v4.0.0 (Unreleased) - The Things That Were Written Down Twice
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release

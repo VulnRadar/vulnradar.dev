@@ -3491,6 +3491,7 @@ Put a working VulnRadar install behind TLS, turn on the services you use, and cl
 - **Email (SMTP)** (`#email`)
 - **Stripe billing** (`#stripe`)
 - **AI providers** (`#ai`)
+- **Off-site backups** (`#offsite-backups`)
 - **Running on a Node host** (`#node-host`)
 - **Renaming a fork** (`#renaming`)
 - **Hardening checklist** (`#checklist`)
@@ -3550,6 +3551,18 @@ Put a working VulnRadar install behind TLS, turn on the services you use, and cl
 - That route is the only code that compares the endpoint's events with the list above and adds what is missing, and it only gets that far while STRIPE_WEBHOOK_SECRET is still unset. Once the secret is in .env it answers configured: true without calling Stripe, and nothing runs it at boot, so a restart never re-checks anything. When a release adds an event to the list, add it to the existing endpoint in the Stripe dashboard yourself.
 - Chat, finding verification, and audit summaries are off unless you point them at an AI endpoint. Add to .env: AI_BASE_URL (or the AI_PROVIDER shorthand), AI_MODEL, and AI_API_KEY. Full variable reference and a real per-model context-window / max-output-token table are on Configuration → AI Providers & Models .
 - These features load actual scan output into the prompt, not a short chat message. As a floor, use a model with around 300,000 tokens of context. A small local model, e.g. Ollama's default llama3.2, does not have that headroom and will degrade or break outright once enough context is loaded.
+- A backup that sits on the machine it protects goes down with that machine. Admin, Backup, Off-site copies sends every backup the app makes (the Back up now button and the scheduled run) to storage you choose, on top of the local backup directory. A super admin sets targets up. Any admin who can open the Backup tab can test a target, list what it holds and sync now.
+- Pick a provider, fill the form, press Test, then switch the target on. Test writes a small probe file named vulnradar-probe-<random>, reads its size back and deletes it, on the form as it stands, before you save anything. Each backup goes to every target that is on. The panel shows how many may be on at once.
+- Credentials are sealed with API_KEY_ENCRYPTION_KEY and never shown again: the form says Saved, ends in the last four characters, and an empty field keeps what is stored. If that key changes and the stored secret can no longer be opened, the target is skipped and asks for the secret again.
+- Set BACKUP_ENCRYPTION_KEY first. Without it nothing is uploaded, the run records that the off-site copy was skipped because backups are not encrypted, and the switches in the panel stay off. Objects are named <folder>/<the local file name>, and the file name carries its timestamp, so an upload never overwrites an earlier one. A target that fails is marked with its last error and counts as a failed run for the scheduled backup alert. The other targets still get their copy.
+- Each target can keep the newest N backups, delete the ones older than D days, or both. It runs after a successful upload and only looks inside the target's own folder, at names that match the backup file pattern from end to end. Anything else in the bucket or folder is left alone, even when it is old, and so is a sibling folder whose name starts with yours ( backups and backups-old). Deleting a target in the panel never deletes remote files.
+- By default a target must resolve to a public address. A MinIO or Nextcloud on your LAN needs the private network allowance, which only a super admin can switch on. The panel asks first, because it lets the server connect to addresses on its own network for that target, and the change is written to the audit log. Link-local and cloud metadata addresses are refused whatever the allowance says, and redirects are not followed.
+- There is no accept-unknown-key option. With no key pinned, Test connects, shows the fingerprint the server offered and uploads nothing. Compare it with the one on the server before you pin it:
+- Pin it, save, and any other key is refused before the login completes.
+- npm run db:backup from cron or the command line still uses BACKUP_OFFSITE_UPLOAD_URL, a single presigned URL. That is a fine stop-gap, but it expires (an S3 presigned URL lasts at most seven days) and every backup overwrites the same object, so it is not a history. Targets apply to backups the app makes itself.
+- With the app running, Backups under a target lists what it holds. Download saves the encrypted file in your browser, and Fetch to this server copies it into the backup directory and shows the command to run. No button replaces a live database: the restore stays a terminal command with its own prompts.
+- When the database itself is gone the app cannot start, so there is no panel. Download the object from your provider's console or with its own tool, set the same BACKUP_ENCRYPTION_KEY the backup was made with, and run the same command against the file:
+- The flags and what a restore does are on Restore a backup . Try it once on a throwaway database before you need it.
 - Serverless hosts are not supported. Background workers and detached scans never run there. Docker is the supported way to run VulnRadar. A Linux server with Node 22 LTS and PostgreSQL 14+ works too: clone the release tag, install with npm ci, fill in .env , run npm run build, then keep it running under systemd or PM2 behind the reverse proxy above.
 - npm start runs server.mjs, the same process the image runs. Use it, or node server.mjs, in every service file, panel startup command and process manager. A hand-written next start is the wrong command: it skips the step that replaces a forged X-Forwarded-For, so a client can choose the IP address that the per-IP limits and the audit rows use, and the app prints an error at boot when it happens. -p and -H still work when you pass them to node server.mjs, and TRUSTED_PROXY_CIDR is what tells it which proxies to believe.
 - Set User and WorkingDirectory for your server, and the ExecStart path to what which npm prints. The app reads .env from the working directory. Then:
@@ -3614,26 +3627,12 @@ curl -b cookies.txt https://scanner.yourdomain.com<value>
 docker compose up -d app
 ```
 
-```ini
-[Unit]
-Description=VulnRadar server
-After=network.target postgresql.service
-
-[Service]
-User=vulnradar
-WorkingDirectory=/opt/vulnradar.dev
-Environment=NODE_ENV=production
-Environment=PORT=3000
-ExecStart=/usr/bin/npm start
-Restart=on-failure
-
-[Install]
-WantedBy=multi-user.target
+```bash
+ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub
 ```
 
 ```bash
-sudo systemctl daemon-reload
-sudo systemctl enable --now vulnradar
+npm run db:restore -- --file=./backups/<the file you downloaded>
 ```
 
 ## Backups, upgrades and rollback
