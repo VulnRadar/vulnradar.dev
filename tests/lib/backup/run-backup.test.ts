@@ -7,6 +7,19 @@ vi.mock("node:child_process", () => ({
 }));
 const audit = vi.hoisted(() => ({ emitAuditEvent: vi.fn() }));
 vi.mock("@/lib/audit/record", () => audit);
+const offsite = vi.hoisted(() => ({
+  uploadNewestBackup: vi.fn(
+    async (): Promise<{
+      attempted: number;
+      failed: number;
+      skipped?: string;
+    }> => ({
+      attempted: 0,
+      failed: 0,
+    }),
+  ),
+}));
+vi.mock("@/lib/backup/targets/upload-after-backup", () => offsite);
 
 const { runBackupJob } = await import("@/lib/backup/run-backup");
 const { createJob, getJob, __resetForTests } =
@@ -29,6 +42,7 @@ function fakeChild(): FakeChild {
 beforeEach(() => {
   __resetForTests();
   mockSpawn.mockReset();
+  offsite.uploadNewestBackup.mockClear();
 });
 
 describe("runBackupJob", () => {
@@ -165,6 +179,85 @@ describe("runBackupJob", () => {
 
     const finished = getJob(job.id)!;
     expect(finished.error).toBe("spawn failure");
+  });
+});
+
+/**
+ * The off-site step: after a backup that worked, the newest file goes to every
+ * enabled target, and a target that did not get it is reported to the caller
+ * (the scheduled worker escalates it) without turning the local backup into a
+ * failed one.
+ */
+describe("runBackupJob: the off-site copy", () => {
+  it("copies after a successful run, into the job log, before the job finishes", async () => {
+    const job = createJob(1)!;
+    const child = fakeChild();
+    mockSpawn.mockReturnValue(child);
+    offsite.uploadNewestBackup.mockImplementationOnce(
+      async (...args: unknown[]) => {
+        expect(getJob(job.id)!.status).toBe("running");
+        (args[0] as (line: string) => void)('Off-site copy: uploaded to "R2".');
+        return { attempted: 1, failed: 0 };
+      },
+    );
+
+    const promise = runBackupJob(job.id, "/app");
+    child.emit("close", 0);
+    expect(await promise).toEqual({ ok: true });
+    expect(offsite.uploadNewestBackup).toHaveBeenCalledTimes(1);
+    expect(getJob(job.id)!.status).toBe("success");
+    expect(getJob(job.id)!.log.join("")).toContain('uploaded to "R2"');
+  });
+
+  it("reports a failed or skipped copy as offsiteFailed, keeping the run a success", async () => {
+    for (const outcome of [
+      { attempted: 2, failed: 1 },
+      { attempted: 0, failed: 0, skipped: "Off-site copy skipped: x" },
+    ]) {
+      __resetForTests();
+      const job = createJob(1)!;
+      const child = fakeChild();
+      mockSpawn.mockReturnValue(child);
+      offsite.uploadNewestBackup.mockResolvedValueOnce(outcome);
+      const promise = runBackupJob(job.id, "/app");
+      child.emit("close", 0);
+      expect(await promise).toEqual({ ok: true, offsiteFailed: true });
+      expect(getJob(job.id)!.status).toBe("success");
+    }
+  });
+
+  it("counts an off-site step that throws as failed, and logs it", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const job = createJob(1)!;
+      const child = fakeChild();
+      mockSpawn.mockReturnValue(child);
+      offsite.uploadNewestBackup.mockRejectedValueOnce(new Error("db down"));
+      const promise = runBackupJob(job.id, "/app");
+      child.emit("close", 0);
+      expect(await promise).toEqual({ ok: true, offsiteFailed: true });
+      expect(errorSpy).toHaveBeenCalledWith(
+        "[backup] Off-site copy failed:",
+        "db down",
+      );
+    } finally {
+      errorSpy.mockRestore();
+    }
+  });
+
+  it("sends nothing when the backup itself failed", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const job = createJob(1)!;
+      const child = fakeChild();
+      mockSpawn.mockReturnValue(child);
+      const promise = runBackupJob(job.id, "/app");
+      child.emit("close", 1);
+      await promise;
+      expect(offsite.uploadNewestBackup).not.toHaveBeenCalled();
+    } finally {
+      errorSpy.mockRestore();
+    }
   });
 });
 

@@ -57,15 +57,7 @@ const BASES: Record<string, string> = {
  * against the registry like any other entry; only the route file may still
  * be missing. Remove an entry once its route has landed.
  */
-const ROUTE_BUILT_LATER: Record<string, string> = {
-  ADMIN_BACKUP_TARGETS: "backup-targets-core, wave 8e3",
-  ADMIN_BACKUP_TARGET: "backup-targets-core, wave 8e3",
-  ADMIN_BACKUP_TARGET_TEST: "backup-targets-core, wave 8e3",
-  ADMIN_BACKUP_TARGET_SYNC: "backup-targets-core, wave 8e3",
-  ADMIN_BACKUP_TARGET_OBJECTS: "backup-targets-core, wave 8e3",
-  ADMIN_BACKUP_TARGET_FETCH: "backup-targets-core, wave 8e3",
-  ADMIN_BACKUP_TARGET_DOWNLOAD: "backup-targets-core, wave 8e3",
-};
+const ROUTE_BUILT_LATER: Record<string, string> = {};
 
 const all = leaves(API, "").map((leaf) =>
   leaf.name in BASES ? { ...leaf, value: `${leaf.value}/token-1` } : leaf,

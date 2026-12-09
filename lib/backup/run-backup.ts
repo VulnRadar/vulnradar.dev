@@ -40,10 +40,34 @@ const BACKUP_TIMEOUT_MS = 30 * 60 * 1000;
 export interface BackupRunResult {
   ok: boolean;
   error?: string;
+  /** The local backup worked but an enabled off-site target did not get it. */
+  offsiteFailed?: boolean;
 }
 
 /** Who asked: a staff member in the admin panel, or the scheduled worker. */
 export type BackupTrigger = "manual" | "scheduled";
+
+/**
+ * Copy the backup that just finished to every enabled off-site target. Loaded
+ * lazily, like the audit writer below: the targets live in the database, and a
+ * local backup must still finish when the database cannot be read. Never
+ * rejects; anything that goes wrong is an off-site failure, not a lost run.
+ */
+async function copyOffsite(jobId: string): Promise<boolean> {
+  try {
+    const { uploadNewestBackup } =
+      await import("./targets/upload-after-backup");
+    const result = await uploadNewestBackup((line) =>
+      appendLog(jobId, `${line}\n`),
+    );
+    return result.failed > 0 || result.skipped !== undefined;
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    appendLog(jobId, `Off-site copy failed: ${message}\n`);
+    console.error("[backup] Off-site copy failed:", message);
+    return true;
+  }
+}
 
 /**
  * The outcome as an audit row: the job store forgets it on restart and after
@@ -142,8 +166,14 @@ export function runBackupJob(
       settled = true;
       clearTimeout(killTimer);
       if (code === 0) {
-        finishJob(jobId, "success");
-        resolveJob({ ok: true });
+        // The job stays running until the off-site copies are done, so the
+        // single-flight slot keeps a second backup from starting under them.
+        void copyOffsite(jobId).then((offsiteFailed) => {
+          finishJob(jobId, "success");
+          resolveJob(
+            offsiteFailed ? { ok: true, offsiteFailed } : { ok: true },
+          );
+        });
         return;
       }
       const error = `Backup script exited with code ${code}`;

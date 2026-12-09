@@ -34,6 +34,19 @@ vi.mock("@/lib/database/db", () => ({
 const audit = vi.hoisted(() => ({ emitAuditEvent: vi.fn() }));
 vi.mock("@/lib/audit/record", () => audit);
 
+const offsite = vi.hoisted(() => ({
+  uploadNewestBackup: vi.fn(async () => ({ attempted: 0, failed: 0 })),
+}));
+vi.mock("@/lib/backup/targets/upload-after-backup", () => offsite);
+
+const escalator = vi.hoisted(() => ({
+  recordFailure: vi.fn(),
+  recordSuccess: vi.fn(),
+}));
+vi.mock("@/lib/admin/failure-escalation", () => ({
+  createFailureEscalator: () => escalator,
+}));
+
 const mockReaddir = vi.fn();
 const mockStat = vi.fn();
 vi.mock("node:fs/promises", async (importOriginal) => ({
@@ -151,6 +164,22 @@ describe("runScheduledBackupPass", () => {
     } finally {
       errorSpy.mockRestore();
     }
+  });
+
+  it("returns 'offsite_failed' when the backup worked but a target did not get it", async () => {
+    mockGetSetting.mockResolvedValue(true);
+    const child = fakeChild();
+    mockSpawn.mockReturnValue(child);
+    offsite.uploadNewestBackup.mockResolvedValueOnce({
+      attempted: 2,
+      failed: 1,
+    });
+
+    const promise = runScheduledBackupPass();
+    await vi.waitFor(() => expect(mockSpawn).toHaveBeenCalled());
+    child.emit("close", 0);
+    expect(await promise).toBe("offsite_failed");
+    expect(getLatestJob()?.status).toBe("success");
   });
 
   it("skips (does not spawn a second pg_dump) when a job is already active", async () => {
@@ -299,6 +328,28 @@ describe("schedulePeriodicBackup / stopPeriodicBackup", () => {
       expect(mockSpawn).toHaveBeenCalledTimes(1);
     });
     expect(BACKUP_BOOT_CHECK_DELAY_MS).toBeLessThan(BACKUP_TICK_MS);
+  });
+
+  it("raises the backup alert when a scheduled copy did not reach a target", async () => {
+    backupsAged({ "vulnradar-backup-a.sql.gz": 30 });
+    const child = fakeChild();
+    mockSpawn.mockReturnValue(child);
+    offsite.uploadNewestBackup.mockResolvedValueOnce({
+      attempted: 1,
+      failed: 1,
+    });
+    escalator.recordFailure.mockClear();
+    escalator.recordSuccess.mockClear();
+    await afterBoot(async () => {
+      await vi.advanceTimersByTimeAsync(BACKUP_BOOT_CHECK_DELAY_MS);
+      child.emit("close", 0);
+      await vi.waitFor(() =>
+        expect(escalator.recordFailure).toHaveBeenCalledWith(
+          expect.stringMatching(/^Off-site backup copies are failing/),
+        ),
+      );
+    });
+    expect(escalator.recordSuccess).not.toHaveBeenCalled();
   });
 
   it("skips a 2-hour-old backup after boot and on every tick", async () => {
