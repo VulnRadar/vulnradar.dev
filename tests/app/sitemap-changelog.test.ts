@@ -1,11 +1,11 @@
 import { describe, it, expect } from "vitest";
-import sitemap from "@/app/sitemap";
+import { sitemapEntries } from "@/lib/seo/sitemap-xml";
 import { APP_URL } from "@/lib/config/constants";
 import { CHANGELOG } from "@/lib/changelog/data";
 import { CHANGELOG_PAGE_COUNT } from "@/components/changelog/pagination";
 
 describe("sitemap.xml changelog entries", () => {
-  const urls = sitemap().map((entry) => entry.url);
+  const urls = sitemapEntries(APP_URL).map((entry) => entry.url);
 
   it("lists the changelog index once", () => {
     expect(urls.filter((u) => u === `${APP_URL}/changelog`)).toHaveLength(1);
@@ -28,14 +28,14 @@ describe("sitemap.xml changelog entries", () => {
   });
 
   it("dates a release by when it shipped, and leaves an unreleased one undated", () => {
-    const entries = sitemap();
+    const entries = sitemapEntries(APP_URL);
     const shipped = CHANGELOG.find(
       (r) => !Number.isNaN(Date.parse(`${r.date} UTC`)),
     )!;
     const entry = (version: string) =>
       entries.find((e) => e.url === `${APP_URL}/changelog/${version}`)!;
-    expect(entry(shipped.version).lastModified).toEqual(
-      new Date(`${shipped.date} UTC`),
+    expect(entry(shipped.version).lastModified).toBe(
+      new Date(`${shipped.date} UTC`).toISOString().slice(0, 10),
     );
     const unreleased = CHANGELOG.find((r) =>
       Number.isNaN(Date.parse(`${r.date} UTC`)),

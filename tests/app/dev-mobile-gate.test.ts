@@ -89,8 +89,8 @@ describe("app/dev/mobile is development only", () => {
   });
 
   it("is not in the sitemap", async () => {
-    const sitemap = (await import("@/app/sitemap")).default;
-    for (const entry of await sitemap()) {
+    const { sitemapEntries } = await import("@/lib/seo/sitemap-xml");
+    for (const entry of sitemapEntries("https://example.test")) {
       expect(new URL(entry.url).pathname.startsWith("/dev")).toBe(false);
     }
   });

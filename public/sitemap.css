@@ -1,0 +1,83 @@
+@namespace url(http://www.sitemaps.org/schemas/sitemap/0.9);
+@namespace xhtml url(http://www.w3.org/1999/xhtml);
+
+/* Styles the sitemap for a person who opens /sitemap.xml in a browser.
+   Crawlers ignore it. CSS rather than XSL, which Chrome no longer runs. */
+
+urlset {
+  display: block;
+  max-width: 56rem;
+  margin: 0 auto;
+  padding: 2rem 1rem 4rem;
+  font:
+    15px/1.5 system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+  color: #111827;
+  background: #ffffff;
+}
+
+urlset::before {
+  display: block;
+  margin-bottom: 1.5rem;
+  font-size: 1.25rem;
+  font-weight: 600;
+  content: "Sitemap: every page we ask search engines to index, with the date it last changed and its language versions.";
+}
+
+url {
+  display: block;
+  padding: 0.75rem 0;
+  border-top: 1px solid #e5e7eb;
+}
+
+loc {
+  display: block;
+  font-weight: 500;
+  color: #1d4ed8;
+  overflow-wrap: anywhere;
+}
+
+lastmod {
+  display: block;
+  font-size: 0.8125rem;
+  color: #4b5563;
+}
+
+xhtml|link {
+  display: block;
+  font:
+    0.75rem/1.5 ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    Consolas,
+    monospace;
+  color: #4b5563;
+  overflow-wrap: anywhere;
+}
+
+xhtml|link::before {
+  content: attr(hreflang) " " attr(href);
+}
+
+@media (prefers-color-scheme: dark) {
+  urlset {
+    color: #e5e7eb;
+    background: #0b0f17;
+  }
+
+  url {
+    border-top-color: #1f2937;
+  }
+
+  loc {
+    color: #60a5fa;
+  }
+
+  lastmod,
+  xhtml|link {
+    color: #9ca3af;
+  }
+}
