@@ -630,7 +630,8 @@ export const detectors: Record<string, DetectFn> = {
 
   "x-runtime-exposed": (_url, headers) => {
     if (!hasHeader(headers, "x-runtime")) return null;
-    return `X-Runtime header exposes request processing time: ${h(headers, "x-runtime")}ms.`;
+    // Rack reports seconds, other stacks milliseconds, so no unit is claimed.
+    return `X-Runtime header exposes request processing time: ${h(headers, "x-runtime")}.`;
   },
 
   "x-backend-server-exposed": (_url, headers) => {
