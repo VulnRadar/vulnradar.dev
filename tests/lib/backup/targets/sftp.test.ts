@@ -12,6 +12,8 @@ const fake = vi.hoisted(() => ({
   failWriteAfter: null as number | null,
   /** Drop the connection on the first write, the way a network failure does. */
   drop: false,
+  /** Drop the connection at the first mkdir; later requests never answer. */
+  dropAtMkdir: false,
   client: null as import("node:events").EventEmitter | null,
   ended: 0,
 }));
@@ -33,6 +35,10 @@ vi.mock("ssh2", async () => {
   const sftp = {
     mkdir(path: string, cb: (err?: Error) => void) {
       fake.ops.push(`mkdir ${path}`);
+      if (fake.dropAtMkdir) {
+        fake.client?.emit("close");
+        return;
+      }
       cb();
     },
     rename(from: string, to: string, cb: (err?: Error) => void) {
@@ -78,6 +84,7 @@ vi.mock("ssh2", async () => {
       let seen = 0;
       return new W({
         write(chunk: Buffer, _e, done) {
+          if (fake.dropAtMkdir) return;
           if (fake.drop) {
             fake.client?.emit("close");
             return done(new Error("No response from server"));
@@ -197,6 +204,7 @@ beforeEach(() => {
   fake.files = new Map();
   fake.failWriteAfter = null;
   fake.drop = false;
+  fake.dropAtMkdir = false;
   fake.client = null;
   fake.ended = 0;
   lookup.mockReset();
@@ -272,7 +280,15 @@ describe("upload", () => {
     fake.drop = true;
     await expect(
       createSftpClient(settings()).upload(body(BYTES), KEY),
-    ).rejects.toThrow("The upload failed");
+    ).rejects.toThrow("The connection to the server closed.");
+    expect(fake.ops.some((op) => op.startsWith("rename"))).toBe(false);
+  });
+
+  it("fails instead of hanging when the connection drops before the write", async () => {
+    fake.dropAtMkdir = true;
+    await expect(
+      createSftpClient(settings()).upload(body(BYTES), KEY),
+    ).rejects.toThrow("The connection to the server closed.");
     expect(fake.ops.some((op) => op.startsWith("rename"))).toBe(false);
   });
 

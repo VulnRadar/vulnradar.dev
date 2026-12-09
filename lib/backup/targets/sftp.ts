@@ -244,12 +244,20 @@ export function createSftpClient(settings: TargetSettings): TargetClient {
             done(null, chunk);
           },
         });
+        // A connection that closed during the mkdirs never answers the open,
+        // so the write waits on the close too, and the streams are torn down.
+        const stop = new AbortController();
+        session.gone.catch(() => stop.abort());
         try {
-          await pipeline(
-            Readable.fromWeb(body.open() as NodeReadableStream<Uint8Array>),
-            count,
-            sftp.createWriteStream(partial),
-          );
+          await Promise.race([
+            pipeline(
+              Readable.fromWeb(body.open() as NodeReadableStream<Uint8Array>),
+              count,
+              sftp.createWriteStream(partial),
+              { signal: stop.signal },
+            ),
+            session.gone,
+          ]);
           if (written !== body.size) {
             throw new BackupTargetError(
               `The upload stopped after ${written} of ${body.size} bytes.`,
