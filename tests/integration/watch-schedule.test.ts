@@ -35,7 +35,7 @@ vi.mock("@/lib/api/request-utils", async (importOriginal) => {
   return { ...actual, getClientIp: async () => "127.0.0.1" };
 });
 
-const { POST } = await import("@/app/api/internal/schedules/route");
+const { GET, POST } = await import("@/app/api/internal/schedules/route");
 
 function post(body: Record<string, unknown>) {
   return POST(
@@ -157,5 +157,35 @@ describeIntegration("one-click watch and the duplicate rule", () => {
     ).toBe(201);
     expect(await schedulesOf(user.id)).toHaveLength(3);
     expect(await schedulesOf(other.id)).toHaveLength(1);
+  });
+
+  it("lists each schedule with the caller's own latest completed grade for that URL", async () => {
+    const user = await createUser();
+    const other = await createUser();
+    mockGetSession.mockResolvedValue({ userId: user.id, email: user.email });
+    const site = `https://${unique("grade")}.example.test/`;
+    expect((await post({ url: site, watch: true })).status).toBe(201);
+
+    const scan = (
+      userId: number,
+      grade: string,
+      status: string,
+      daysAgo: number,
+    ) =>
+      pool.query(
+        `INSERT INTO scan_history (user_id, url, status, result_meta, scanned_at)
+         VALUES ($1, $2, $3, jsonb_build_object('siteGrade', $4::text),
+                 NOW() - make_interval(days => $5))`,
+        [userId, site, status, grade, daysAgo],
+      );
+    await scan(user.id, "B", "completed", 3);
+    await scan(user.id, "A", "completed", 2);
+    await scan(user.id, "F", "failed", 1);
+    await scan(other.id, "C", "completed", 0);
+
+    const body = await (await GET()).json();
+    expect(body.schedules).toEqual([
+      expect.objectContaining({ url: site, last_grade: "A" }),
+    ]);
   });
 });

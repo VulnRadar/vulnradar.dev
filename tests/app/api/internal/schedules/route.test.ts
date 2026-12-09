@@ -216,6 +216,16 @@ describe("GET /api/v3/schedules", () => {
     const [sql] = mockQuery.mock.calls[0];
     expect(sql).toContain("user_id, team_id");
   });
+
+  it("adds the caller's own latest completed grade for each schedule's URL", async () => {
+    mockQuery.mockResolvedValueOnce({ rows: [] });
+
+    await GET();
+
+    const [sql] = mockQuery.mock.calls[0];
+    expect(sql).toContain("last_grade");
+    expect(sql).toContain("h.user_id = $1 AND h.url = s.url");
+  });
 });
 
 describe("POST /api/v3/schedules", () => {

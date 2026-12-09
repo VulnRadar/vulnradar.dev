@@ -193,10 +193,21 @@ export const GET = withErrorHandling(async () => {
       { status: 401 },
     );
 
+  // last_grade is the caller's own latest completed scan of the exact URL,
+  // never a teammate's: a team schedule must not reveal the grade of a scan
+  // its creator kept private.
   const result = await pool.query(
-    `SELECT ${SCHEDULE_COLUMNS} FROM scheduled_scans
-     WHERE user_id = $1 OR team_id IN (SELECT team_id FROM team_members WHERE user_id = $1)
-     ORDER BY created_at DESC`,
+    `SELECT s.*, g.last_grade
+       FROM (SELECT ${SCHEDULE_COLUMNS} FROM scheduled_scans
+              WHERE user_id = $1 OR team_id IN (SELECT team_id FROM team_members WHERE user_id = $1)) s
+       LEFT JOIN LATERAL (
+         SELECT h.result_meta->>'siteGrade' AS last_grade
+           FROM scan_history h
+          WHERE h.user_id = $1 AND h.url = s.url AND h.status = 'completed'
+          ORDER BY h.scanned_at DESC
+          LIMIT 1
+       ) g ON true
+      ORDER BY s.created_at DESC`,
     [session.userId],
   );
   // Named-key envelope, matching every other collection endpoint
