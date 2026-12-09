@@ -14,6 +14,7 @@ import {
 import { MOVED_ROWS, STATUS_ROWS } from "@/app/docs/api/moved-data";
 import { toc } from "@/components/docs/toc/api";
 import { ERROR_CODE_NAMES } from "@/lib/api/error-codes";
+import { errorHeaders } from "@/lib/api/error-envelope";
 import { buildOpenApiSpec } from "@/lib/api/openapi-spec";
 import { findOperationBySlug } from "@/lib/api/playground";
 import { OP_NAMES } from "@/lib/api/v4/types";
@@ -325,6 +326,22 @@ describe("what the page claims in prose agrees with the code", () => {
     expect(flat).toContain("SERVICE_PAUSED");
     expect(flat).toContain("SERVICE_UNAVAILABLE");
     expect(flat).toContain("Reads are limited too");
+  });
+
+  it("says every 503 carries Retry-After, as errorHeaders sends it", () => {
+    const detail = STATUS_ROWS.find((row) => row.status === "503")!.detail;
+    expect(detail).toContain("always carry Retry-After");
+    expect(detail).not.toContain("when the time is known");
+    for (const code of ["SERVICE_PAUSED", "SERVICE_UNAVAILABLE"] as const) {
+      const headers = errorHeaders({
+        status: 503,
+        code,
+        version: "v4",
+        message: "down",
+        requestId: "req_test",
+      });
+      expect(Number(headers.get("Retry-After"))).toBeGreaterThanOrEqual(1);
+    }
   });
 });
 

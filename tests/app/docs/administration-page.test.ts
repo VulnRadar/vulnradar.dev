@@ -61,3 +61,14 @@ describe("/docs/administration backup sidecar", () => {
     expect(page).toContain("written before the header existed");
   });
 });
+
+describe("/docs/administration boot super admin promotion", () => {
+  it("says the promotion row is a system event that is not archived", () => {
+    const page = readFileSync(
+      "app/docs/administration/page.tsx",
+      "utf8",
+    ).replace(/\s+/g, " ");
+    expect(page).toContain("as a critical system event");
+    expect(page).toContain("is not archived, so it is not a permanent record");
+  });
+});

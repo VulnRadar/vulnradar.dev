@@ -423,6 +423,23 @@ describeIntegration("admin_audit_log retention by class", () => {
     await clearSettings();
   });
 
+  it("keeps the newest boot.started row past its window so the next boot can read the version", async () => {
+    await pool.query(
+      `INSERT INTO admin_audit_log (admin_id, action, actor_kind, severity, details, metadata, created_at)
+       VALUES (NULL, 'boot.started', 'system', 'info', $1, '{"appVersion":"3.9.0"}', NOW() - INTERVAL '200 days'),
+              (NULL, 'boot.started', 'system', 'info', $2, '{"appVersion":"3.9.1"}', NOW() - INTERVAL '150 days')`,
+      [`${marker}:boot-old`, `${marker}:boot-newest`],
+    );
+
+    await pruneExpiredAuditEvents(pool, 90, 365);
+
+    const left = await pool.query<{ details: string }>(
+      "SELECT details FROM admin_audit_log WHERE details LIKE $1 AND action = 'boot.started'",
+      [`${marker}:boot-%`],
+    );
+    expect(left.rows.map((r) => r.details)).toEqual([`${marker}:boot-newest`]);
+  });
+
   it("archives staff actions on the staff window and deletes events by severity without archiving", async () => {
     const insert = (sql: string, params: unknown[] = []) =>
       pool.query(sql, params);

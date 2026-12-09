@@ -122,6 +122,9 @@ describe("pruneExpiredAuditEvents", () => {
       "CASE WHEN severity = 'info' THEN $2::int ELSE $3::int END",
     );
     expect(sql).not.toContain("admin_audit_log_archive");
+    expect(sql).toMatch(
+      /id IS DISTINCT FROM \(\s*SELECT MAX\(id\) FROM admin_audit_log WHERE action = 'boot\.started'/,
+    );
     expect(params).toEqual([
       UNARCHIVED_AUDIT_EVENTS,
       90,

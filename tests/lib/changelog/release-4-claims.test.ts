@@ -127,3 +127,33 @@ describe("4.0.0 exact-version CVE lookup", () => {
     ]);
   });
 });
+
+describe("4.0.0 super admin bootstrap row", () => {
+  // The row is a system event, so owner decision D4 keeps it for the critical
+  // window and never archives it. The old row was a staff action and was.
+  it("says it is kept for the critical window and not archived", () => {
+    const text = desc("Super Admin Bootstrap Shown as a System Action");
+    expect(text).toContain("365 days");
+    expect(text).toContain("not archived");
+  });
+});
+
+describe("4.0.0 boot audit rows", () => {
+  // recordBoot reads the previous version from the newest boot.started row, so
+  // an upgrade from a database that has none writes no version change.
+  it("scopes the version change to the previous recorded start", () => {
+    const text = desc("Boots, Backups and Updates in the Audit Log");
+    expect(text).toContain("since the previous recorded start");
+    expect(text).not.toContain("and any version change");
+  });
+});
+
+describe("4.0.0 API playground entries", () => {
+  // The playground defaults to the v4 document, which has no session-only
+  // operations, so the earlier entry cannot promise them.
+  it("does not promise session operations the v4 document does not have", () => {
+    const text = desc("API Playground Fixes");
+    expect(text).not.toMatch(/session/i);
+    expect(text).toContain("public operations are sent without a key");
+  });
+});

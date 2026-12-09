@@ -218,7 +218,7 @@ export const STATUS_ROWS: readonly StatusRow[] = [
     status: "503",
     meaning: "Service unavailable",
     detail:
-      "SERVICE_PAUSED when an operator paused the service or switched scanning off, and SERVICE_UNAVAILABLE when a dependency is down. Both carry Retry-After when the time is known.",
+      "SERVICE_PAUSED when an operator paused the service or switched scanning off, and SERVICE_UNAVAILABLE when a dependency is down. Both always carry Retry-After in whole seconds, so wait that long before retrying.",
   },
   {
     status: "504",

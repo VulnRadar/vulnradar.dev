@@ -119,7 +119,9 @@ export async function purgeExpiredAdminAuditLog(
  * archived: `info` rows after `infoDays`, `warning` and `critical` rows after
  * `elevatedDays` (owner decision D4: 90 and 365 by default). In batches of
  * AUDIT_RETENTION_BATCH_SIZE by ctid, until a batch comes back short or
- * `budgetMs` has passed; what is left is the next pass's. A ctid read and used
+ * `budgetMs` has passed; what is left is the next pass's. The newest
+ * boot.started row is never deleted, because the next boot reads the version
+ * it started on from that row to tell whether the version changed. A ctid read and used
  * inside one statement cannot point at another row: the snapshot that read it
  * keeps the old version from being vacuumed, and a row updated in between is
  * re-checked against the new version's ctid and skipped.
@@ -143,6 +145,9 @@ export async function pruneExpiredAuditEvents(
            AND created_at < NOW() - (
              CASE WHEN severity = 'info' THEN $2::int ELSE $3::int END
              * INTERVAL '1 day'
+           )
+           AND id IS DISTINCT FROM (
+             SELECT MAX(id) FROM admin_audit_log WHERE action = 'boot.started'
            )
          LIMIT $4
        ))`,

@@ -4584,7 +4584,7 @@ const CHANGELOG: Release[] = [
       {
         icon: Code,
         label: "API Playground Fixes",
-        desc: "Each operation shows whether it takes an API key, a session or nothing. Session and public operations can be sent without a key. There is a filter, groups, deep links, and a confirmation before a delete or a scan.",
+        desc: "Each operation shows whether it takes an API key or nothing, and public operations are sent without a key. There is a filter, groups, deep links, and a confirmation before a delete or a scan.",
         category: "improved",
       },
       {
@@ -5974,7 +5974,7 @@ const CHANGELOG: Release[] = [
       {
         icon: Activity,
         label: "Boots, Backups and Updates in the Audit Log",
-        desc: "The audit log now records every app start with its version and any version change, guarded schema migrations, schema steps that failed, repaired id sequences and boot backfills that changed rows. It also records each backup's outcome, whether a staff member or the schedule started it, each update's outcome, an update installed without a signature check, and a newly available release. These outcomes used to exist only in memory until the next restart.",
+        desc: "The audit log now records every app start with its version and a version change since the previous recorded start (the first start after upgrading from 3.x has no earlier row, so it records none), guarded schema migrations, schema steps that failed, repaired id sequences and boot backfills that changed rows. It also records each backup's outcome, whether a staff member or the schedule started it, each update's outcome, an update installed without a signature check, and a newly available release. These outcomes used to exist only in memory until the next restart.",
         category: "admin",
       },
       {
@@ -5986,7 +5986,7 @@ const CHANGELOG: Release[] = [
       {
         icon: Crown,
         label: "Super Admin Bootstrap Shown as a System Action",
-        desc: "When the first account is made super admin at startup, the audit log now shows the app doing it, as a critical system event. It used to show the account promoting itself.",
+        desc: "When the first account is made super admin at startup, the audit log now shows the app doing it, as a critical system event. It used to show the account promoting itself. Like every system event it is kept for the critical window (365 days by default) and is not archived.",
         category: "security",
       },
       {

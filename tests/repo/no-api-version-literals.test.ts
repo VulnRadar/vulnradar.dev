@@ -25,10 +25,9 @@ import ts from "typescript";
  * Two lists below. HOMES are the files whose job is to name paths, plus
  * strings that are not ours; they do not shrink. DEBT is every other file that
  * predates this test. It is keyed by file, so a literal added to a file that
- * is not listed fails even when its neighbours are listed. The one exception
- * is app/docs/api/ (a trailing slash means a directory), which the API
- * reference rewrite empties in one go; the rest of app/docs is clean and
- * tests/app/docs/no-api-literals.test.ts keeps it so, prose included. The last test fails when an entry no longer matches, so
+ * is not listed fails even when its neighbours are listed. app/docs is
+ * clean apart from one string in the errors guide, and
+ * tests/app/docs/no-api-literals.test.ts keeps the rest so, prose included. The last test fails when an entry no longer matches, so
  * fixing a file means deleting its line and the list can only shrink. Nothing
  * is added to it to make a new literal pass: use the API map.
  */
@@ -139,8 +138,8 @@ const HOMES: Record<string, string> = {
 
 /** Literals that predate this test. Delete a line when its file is clean. */
 const DEBT: Record<string, string> = {
-  "app/docs/api/":
-    "the errors guide and the migration page, which name paths on purpose; the reference, the playground and the quickstart are clear",
+  "app/docs/api/errors/error-guide.ts":
+    "the NOT_IN_V4 row says where that code is sent: a path under /api/v4",
   "components/admin/features/engine-feedback-manager.tsx":
     "an empty-state sentence naming a route",
   "lib/api/openapi-spec.ts": "the document's servers entry",
@@ -300,6 +299,18 @@ describe("no source file spells an API path", () => {
       fixed,
       "nothing under these entries spells an API path any more: delete them from DEBT",
     ).toEqual([]);
+  });
+
+  it("lists no directory under app/docs, so a new literal there fails", () => {
+    const docsEntries = Object.keys(DEBT).filter((entry) =>
+      entry.startsWith("app/docs/"),
+    );
+    expect(docsEntries.filter((entry) => entry.endsWith("/"))).toEqual([]);
+    expect(
+      Object.keys(DEBT).some((entry) =>
+        matchesEntry("app/docs/api/reference-data.tsx", entry),
+      ),
+    ).toBe(false);
   });
 
   it("keeps a file out of both lists", () => {

@@ -1471,7 +1471,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Timer] **[IMPROVED]** **Rate Limits Page Rewritten**
   The page now explains the two daily counters, when each resets, what each call spends, the per-target limit, concurrent scans per plan and the exact 429 bodies. Its retry sample now waits at least as long as Retry-After.
 - [Code] **[IMPROVED]** **API Playground Fixes**
-  Each operation shows whether it takes an API key, a session or nothing. Session and public operations can be sent without a key. There is a filter, groups, deep links, and a confirmation before a delete or a scan.
+  Each operation shows whether it takes an API key or nothing, and public operations are sent without a key. There is a filter, groups, deep links, and a confirmation before a delete or a scan.
 - [Copy] **[FIXED]** **Playground Code Samples**
   Copied samples now use full URLs, and quotes, newlines and backslashes in a request body no longer break the cURL, Python, Go, PHP or Ruby versions. The prefilled scan body no longer asks for a port scan that needs a verified domain.
 - [ShieldCheck] **[SECURITY]** **Updater signatures fail closed**
@@ -1931,11 +1931,11 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [FileText] **[CHANGED]** **Privacy Policy Describes the Audit Log, the Extension and the AI Chat More Precisely**
   The privacy policy now states the retention of system events, that your own security events are in your data export, that the extension sends the page address without its query string or fragment for Site Alerts, and what the AI chat looks up, that it always uses the operator's key, and that its tool-call record is deleted with the conversation and exported.
 - [Activity] **[ADMIN]** **Boots, Backups and Updates in the Audit Log**
-  The audit log now records every app start with its version and any version change, guarded schema migrations, schema steps that failed, repaired id sequences and boot backfills that changed rows. It also records each backup's outcome, whether a staff member or the schedule started it, each update's outcome, an update installed without a signature check, and a newly available release. These outcomes used to exist only in memory until the next restart.
+  The audit log now records every app start with its version and a version change since the previous recorded start (the first start after upgrading from 3.x has no earlier row, so it records none), guarded schema migrations, schema steps that failed, repaired id sequences and boot backfills that changed rows. It also records each backup's outcome, whether a staff member or the schedule started it, each update's outcome, an update installed without a signature check, and a newly available release. These outcomes used to exist only in memory until the next restart.
 - [Database] **[SELFHOST]** **Restores and Migrations Are Recorded**
   npm run db:restore and npm run db:migrate now write an audit row to the database they changed: which backup file was restored, or which schema versions a migration went between and how long it took.
 - [Crown] **[SECURITY]** **Super Admin Bootstrap Shown as a System Action**
-  When the first account is made super admin at startup, the audit log now shows the app doing it, as a critical system event. It used to show the account promoting itself.
+  When the first account is made super admin at startup, the audit log now shows the app doing it, as a critical system event. It used to show the account promoting itself. Like every system event it is kept for the critical window (365 days by default) and is not archived.
 - [Database] **[FIXED]** **db:create Copies Every Table**
   npm run db:create no longer leaves behind the rows of tables it had just created, such as team members, team invites, support replies and shared tickets. It now stops with the table names if the source has rows in a table the new schema really lacks, and --target names the new database when it runs without prompts.
 - [BookOpen] **[API]** **API Reference Rebuilt for v4**
