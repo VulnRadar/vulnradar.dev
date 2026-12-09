@@ -60,7 +60,6 @@ const BASELINE_TIER: Record<string, number> = {
   "app/dev/modals/workbench.tsx": 3,
   "app/shared/[token]/page.tsx": 1,
   "components/admin/shared/admin-mobile-toc.tsx": 1,
-  "components/admin/shared/panel-header.tsx": 1,
   "components/badge/badge-preview.tsx": 2,
   "components/badge/badge-scan-list.tsx": 1,
   "components/billing/credit-topup.tsx": 2,
