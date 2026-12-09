@@ -3584,7 +3584,7 @@ export const SETTINGS_REGISTRY = {
  */
 export const NEVER_CONFIGURABLE = {
   AI_BOT_NAME:
-    "The assistant introduces itself by this name in its own welcome message, in the aria-label of every control in the chat panel, and in the product tour's copy about it. All three are client components that read the build-time constant, so a runtime edit would rename it in a settings row and nowhere the reader can see. Edit it in config-values.ts and rebuild.",
+    "The assistant introduces itself by this name in its own welcome message, and in the aria-label of every control in the chat panel. Both are client components that read the build-time constant, so a runtime edit would rename it in a settings row and nowhere the reader can see. Edit it in config-values.ts and rebuild.",
   APP_VERSION:
     "Describes the running code. Editing it makes the app lie about itself.",
   EXTENSION_REPO:

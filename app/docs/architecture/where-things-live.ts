@@ -198,7 +198,7 @@ const NOTES: Record<RepoPath, { what: string; doc: string }> = {
     doc: "/docs/teams",
   },
   "lib/tour": {
-    what: "The product tour's steps and positioning.",
+    what: "The page tours: their steps, which page each belongs to, and what the account remembers about them.",
     doc: "/docs/architecture",
   },
   "lib/ui": {
