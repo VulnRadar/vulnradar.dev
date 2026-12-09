@@ -239,6 +239,10 @@ describeIntegration("admin_audit_log event columns", () => {
   it("the planner reaches each index for the query it exists for", async () => {
     const admin = await createUser();
     await inRolledBackTransaction(async (client) => {
+      // Rows other suites left behind (system events are stored now that
+      // admin_id can be NULL) would skew the mix the planner sees, so the
+      // table holds only this seed until the rollback puts them back.
+      await client.query("DELETE FROM admin_audit_log");
       // Enough rows, mostly ordinary ones, that every index is selective.
       await client.query(
         `INSERT INTO admin_audit_log (admin_id, action, actor_kind, severity, request_id)
