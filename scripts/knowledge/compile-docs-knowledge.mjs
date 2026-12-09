@@ -51,6 +51,7 @@ import {
 import {
   checkTables,
   extractDocsTables,
+  loadEndpointSnapshot,
   loadTableSnapshot,
   renderTable,
 } from "./docs-tables.mjs";
@@ -265,6 +266,8 @@ function normaliseEndpoint(e, ctx) {
     path: textOf(e.path, ctx),
     title: textOf(e.title, ctx),
     id: textOf(e.id, ctx),
+    successStatus:
+      typeof e.successStatus === "number" ? e.successStatus : undefined,
     description: textOf(e.description, ctx),
     auth:
       e.auth instanceof JsxText || typeof e.auth === "string"
@@ -510,7 +513,7 @@ export function renderPage(route, label, extracted, tableSnapshot) {
         lines.push("- **Request body:**", fence("json", e.requestBody), "");
       if (e.responseExample)
         lines.push(
-          "- **Response (200):**",
+          `- **Response (${e.successStatus ?? 200}):**`,
           fence("json", e.responseExample),
           "",
         );
@@ -626,6 +629,7 @@ export function compileDocs({
   const labels = uiPathLabels(root);
   const nav = readDocsNav(root, resolver);
   const snapshot = loadTableSnapshot(snapshotPath);
+  const endpointSnapshot = loadEndpointSnapshot(snapshotPath);
   const problems = [];
   const unresolved = new Map();
 
@@ -698,6 +702,11 @@ export function compileDocs({
       route: page.href,
     });
     const extracted = extractFromPage(source, ctx, snapshot);
+    if (extracted.endpoints.length === 0) {
+      extracted.endpoints = endpointSnapshot
+        .filter((e) => e.route === page.href)
+        .map(({ route: _route, ...endpoint }) => endpoint);
+    }
     problems.push(...extracted.problems);
     if (ctx.unresolved.size) unresolved.set(page.href, [...ctx.unresolved]);
     if (!extracted.hero && extracted.sections.length === 0) {

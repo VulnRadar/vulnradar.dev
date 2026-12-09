@@ -84,8 +84,9 @@ function SunsetBanner() {
   return (
     <DocsCallout variant="warning" title="API v3 is being retired">
       <p>
-        API v3 still answers, with a Deprecation header on every call, and stops
-        on {schedule.sunsetOn}. Move to v4 before then:{" "}
+        API v3 still answers, with Deprecation and Sunset headers on the routes
+        that moved, and stops on {schedule.sunsetOn}. The permanent URLs are not
+        part of that. Move to v4 before then:{" "}
         <Link href="/docs/api/migrate-v4" className={LINK}>
           the migration guide
         </Link>{" "}

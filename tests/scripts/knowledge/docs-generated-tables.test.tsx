@@ -20,6 +20,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import { createResolver } from "../../../scripts/knowledge/docs-source.mjs";
+import { extractFromPage } from "../../../scripts/knowledge/compile-docs-knowledge.mjs";
 import {
   extractDocsTables,
   sameTable,
@@ -33,6 +34,7 @@ interface Recorded {
 }
 
 const recorded = vi.hoisted(() => [] as unknown[]);
+const recordedCards = vi.hoisted(() => [] as unknown[]);
 
 vi.mock("@/components/docs/docs-table", async (importOriginal) => {
   const actual =
@@ -42,6 +44,19 @@ vi.mock("@/components/docs/docs-table", async (importOriginal) => {
     DocsTable: (props: Record<string, unknown>) => {
       recorded.push(props);
       return actual.DocsTable(props as never);
+    },
+  };
+});
+vi.mock("@/components/docs/docs-endpoint-card", async (importOriginal) => {
+  const actual =
+    await importOriginal<
+      typeof import("@/components/docs/docs-endpoint-card")
+    >();
+  return {
+    ...actual,
+    EndpointCard: (props: Record<string, unknown>) => {
+      recordedCards.push(props);
+      return actual.EndpointCard(props as never);
     },
   };
 });
@@ -114,6 +129,62 @@ async function renderPage(route: string): Promise<void> {
   renderToStaticMarkup(element as never);
 }
 
+interface RecordedCard {
+  id: string;
+  method: string;
+  path: string;
+  title: string;
+  description: string;
+  requestBody?: string;
+  responseExample: string;
+  successStatus?: number;
+  bodyParams?: unknown[];
+  queryParams?: unknown[];
+  pathParams?: unknown[];
+  errors?: { code: number; description: string }[];
+  notes?: (string | { body: ReactNode })[];
+  auth?: ReactNode;
+}
+
+/** A card shaped as the compiler's own reading of an endpoints array shapes it. */
+function cardRecord(route: string, card: RecordedCard) {
+  const params = (list: unknown[] | undefined) =>
+    (list ?? []).map((p) => {
+      const param = p as Record<string, unknown>;
+      return {
+        name: param.name,
+        type: plainText(param.type),
+        required: param.required === true,
+        ...(param.default === undefined
+          ? {}
+          : { default: plainText(param.default) }),
+        description: plainText(param.description),
+      };
+    });
+  return {
+    route,
+    method: card.method,
+    path: card.path,
+    title: card.title,
+    id: card.id,
+    description: plainText(card.description),
+    auth: card.auth === undefined ? false : plainText(card.auth),
+    ...(card.requestBody ? { requestBody: card.requestBody } : {}),
+    responseExample: card.responseExample,
+    ...(card.successStatus ? { successStatus: card.successStatus } : {}),
+    bodyParams: params(card.bodyParams),
+    pathParams: params(card.pathParams),
+    queryParams: params(card.queryParams),
+    notes: (card.notes ?? []).map((n) =>
+      plainText(typeof n === "string" ? n : n.body),
+    ),
+    errors: (card.errors ?? []).map((e) => ({
+      code: e.code,
+      description: plainText(e.description),
+    })),
+  };
+}
+
 async function generatedTables() {
   vi.stubEnv("NEXT_PUBLIC_APP_URL", "");
   const resolver = createResolver(ROOT);
@@ -123,6 +194,7 @@ async function generatedTables() {
     headers: string[];
     rows: string[][];
   }[] = [];
+  const endpoints: ReturnType<typeof cardRecord>[] = [];
 
   const pages = listDocPages(path.join(ROOT, "app", "docs")).sort(
     (a: { route: string }, b: { route: string }) =>
@@ -130,8 +202,16 @@ async function generatedTables() {
   );
   for (const page of pages) {
     recorded.length = 0;
+    recordedCards.length = 0;
     await renderPage(page.route);
     const source = readFileSync(page.path, "utf8");
+    // A page that writes its endpoints array in its own source is read from
+    // there. Only a page that builds its cards at render time needs the snapshot.
+    const scope = resolver.scopeFor(page.path, { route: page.route });
+    if (extractFromPage(source, scope, []).endpoints.length === 0) {
+      for (const card of recordedCards as RecordedCard[])
+        endpoints.push(cardRecord(page.route, card));
+    }
     const { literal } = extractDocsTables(
       source,
       resolver.scopeFor(page.path, { route: page.route }),
@@ -153,13 +233,13 @@ async function generatedTables() {
       tables.push(table);
     }
   }
-  return tables;
+  return { tables, endpoints };
 }
 
 describe("docs tables built at render time", () => {
   it("matches the committed snapshot the knowledge compiler reads", async () => {
-    const tables = await generatedTables();
-    const next = `${JSON.stringify({ tables }, null, 2)}\n`;
+    const { tables, endpoints } = await generatedTables();
+    const next = `${JSON.stringify({ tables, endpoints }, null, 2)}\n`;
     if (process.env.UPDATE_DOCS_TABLE_SNAPSHOT) {
       writeFileSync(SNAPSHOT, next, "utf8");
     }

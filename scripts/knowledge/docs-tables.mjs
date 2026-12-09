@@ -94,6 +94,17 @@ export function loadTableSnapshot(path) {
 }
 
 /**
+ * The endpoint cards of the pages that build them at render time (/docs/api
+ * reads them from the OpenAPI document), as the test that writes the snapshot
+ * recorded them. A page that writes its endpoints array in its own source
+ * never has an entry here.
+ */
+export function loadEndpointSnapshot(path) {
+  if (!existsSync(path)) return [];
+  return JSON.parse(readFileSync(path, "utf8")).endpoints ?? [];
+}
+
+/**
  * The problems with a page's tables, as messages. `snapshot` is the snapshot
  * entries for this route; `allow` is a Set of "<route>|<caption>" entries that
  * are deliberately left out of the knowledge file.
