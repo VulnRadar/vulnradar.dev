@@ -131,6 +131,61 @@ describe("GET /api/internal/admin/audit-log", () => {
     );
   });
 
+  // Ops has no VIEW_USERS. The rows it reads (a lockout, a payment, a key)
+  // name accounts, so it sees the address masked and no name or picture, and
+  // its search cannot find an account by address.
+  it("shows ops no unmasked address or name, and does not search by them", async () => {
+    as("ops");
+    mockQuery.mockResolvedValueOnce({
+      rows: [
+        {
+          id: 5,
+          action: "security.login_locked",
+          admin_email: null,
+          target_email: "alice.smith@example.com",
+          target_name: "Alice Smith",
+          target_avatar_url: "/avatars/alice.png",
+        },
+      ],
+    });
+    mockQuery.mockResolvedValueOnce({ rows: [{ count: 1 }] });
+    mockQuery.mockResolvedValueOnce({ rows: [{}] });
+    const res = await get("?q=alice.smith%40example.com");
+    expect(res.status).toBe(200);
+    const body = await res.text();
+    expect(body).not.toContain("alice.smith@example.com");
+    expect(body).not.toContain("Alice Smith");
+    expect(body).not.toContain("/avatars/alice.png");
+    expect(JSON.parse(body).logs[0]).toMatchObject({
+      target_email: "a*********h@example.com",
+      target_name: null,
+      target_avatar_url: null,
+      admin_email: null,
+    });
+
+    const [pageSql] = mockQuery.mock.calls[1] as [string];
+    const [countSql] = mockQuery.mock.calls[2] as [string];
+    expect(pageSql).toContain("al.details ILIKE");
+    for (const column of ["au.email", "au.name", "tu.email", "tu.name"]) {
+      expect(pageSql).not.toContain(`${column} ILIKE`);
+    }
+    expect(countSql).not.toContain("LEFT JOIN users");
+  });
+
+  it("still searches and shows people in full for a role with VIEW_AUDIT_LOG", async () => {
+    as("moderator");
+    mockQuery.mockResolvedValueOnce({
+      rows: [{ id: 5, target_email: "alice.smith@example.com" }],
+    });
+    mockQuery.mockResolvedValueOnce({ rows: [{ count: 1 }] });
+    mockQuery.mockResolvedValueOnce({ rows: [{}] });
+    const res = await get("?q=alice.smith%40example.com");
+    expect((await res.json()).logs[0].target_email).toBe(
+      "alice.smith@example.com",
+    );
+    expect(mockQuery.mock.calls[1][0]).toContain("tu.email ILIKE");
+  });
+
   it("leaves the list unnarrowed for a role with VIEW_AUDIT_LOG", async () => {
     as("moderator");
     mockQuery.mockResolvedValueOnce({ rows: [] });

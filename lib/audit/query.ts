@@ -3,6 +3,7 @@ import { globalSingleton } from "@/lib/runtime/global-singleton";
 import { parsePagination } from "@/lib/api/pagination";
 import { UNARCHIVED_AUDIT_EVENTS } from "@/lib/database/audit-log-archive";
 import { parseAuditFilters, type AuditFilterResult } from "./filters";
+import { maskEmail } from "./redact";
 
 /**
  * The audit log's reads: a page, one row, and the stat tiles. Here rather
@@ -27,9 +28,31 @@ export const AUDIT_DEPTH_ERROR =
  * role, owner decision D4): the names the registry does not archive, which
  * are the system, user and integration events. Defined by the same flag
  * retention uses, so a name unknown to the registry counts as a staff action
- * and stays out of the narrower view.
+ * and stays out of the narrower view. Its rows name people by masked address
+ * only, and its search does not match addresses or names: that reader has no
+ * access to the user directory.
  */
 export type AuditScope = "all" | "events";
+
+const maskedOrNull = (email: unknown) =>
+  typeof email === "string" ? maskEmail(email) : null;
+
+/** A row as the `events` scope may see it: addresses masked, no name or picture. */
+function scoped(
+  row: Record<string, unknown>,
+  scope: AuditScope,
+): Record<string, unknown> {
+  if (scope === "all") return row;
+  return {
+    ...row,
+    admin_email: maskedOrNull(row.admin_email),
+    admin_name: null,
+    admin_avatar_url: null,
+    target_email: maskedOrNull(row.target_email),
+    target_name: null,
+    target_avatar_url: null,
+  };
+}
 
 /** The filters, narrowed to `scope`: one more bound clause, never interpolation. */
 function inScope(
@@ -191,7 +214,7 @@ export async function fetchAuditPage(
   ]);
   const total = Number(totalRes.rows[0]?.count ?? 0);
   return {
-    rows: pageRes.rows,
+    rows: pageRes.rows.map((row) => scoped(row, scope)),
     total,
     totalCapped: total > AUDIT_MAX_DEPTH,
     stats,
@@ -228,7 +251,7 @@ export async function listAuditLog(
   if (page * limit > AUDIT_MAX_DEPTH) {
     return { ok: false, error: AUDIT_DEPTH_ERROR };
   }
-  const filter = parseAuditFilters(searchParams);
+  const filter = parseAuditFilters(searchParams, Date.now(), scope);
   if (!filter.ok) return filter;
   const result = await fetchAuditPage(filter, limit, offset, scope);
   return {
@@ -277,5 +300,8 @@ export async function fetchAuditEntry(
   const row = rows[0] as Record<string, unknown> | undefined;
   if (!row) return null;
   const { same_request_count, ...entry } = row;
-  return { ...entry, sameRequestCount: Number(same_request_count ?? 0) };
+  return {
+    ...scoped(entry, scope),
+    sameRequestCount: Number(same_request_count ?? 0),
+  };
 }

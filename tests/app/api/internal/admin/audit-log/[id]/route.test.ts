@@ -73,6 +73,26 @@ describe("GET /api/internal/admin/audit-log/[id]", () => {
       expect(sql).toContain("r.action = ANY($2::text[])");
     });
 
+    it("shows the account a system event names by masked address only", async () => {
+      as("ops");
+      mockQuery.mockResolvedValueOnce({
+        rows: [
+          {
+            id: 5,
+            action: "security.login_locked",
+            target_email: "alice.smith@example.com",
+            target_name: "Alice Smith",
+            same_request_count: 0,
+          },
+        ],
+      });
+      const res = await get("5");
+      expect((await res.json()).entry).toMatchObject({
+        target_email: "a*********h@example.com",
+        target_name: null,
+      });
+    });
+
     it("answers 404 for a staff action on an account, the same as a missing row", async () => {
       as("ops");
       rowNamed("set_role");

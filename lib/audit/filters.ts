@@ -8,6 +8,7 @@ import {
   AUDIT_SUBSYSTEMS,
 } from "./events";
 import { PLATFORM_AUDIT_EVENTS, getAuditEventDef } from "./registry";
+import type { AuditScope } from "./query";
 
 /**
  * The audit log's filters: one parser for the list, the single-row read and
@@ -116,11 +117,14 @@ function eventNamesIn(subsystems: readonly string[]): string[] {
  * `al` is admin_audit_log, `au` the acting admin and `tu` the target user: the
  * aliases every audit SELECT uses. `joinsUsers` says whether the WHERE reads
  * au/tu, so a COUNT that has no search can skip both joins. `now` is a
- * parameter so a test can pin the windows.
+ * parameter so a test can pin the windows. Under the `events` scope the
+ * search leaves out the people's addresses and names: that reader has no
+ * access to the user directory, and a search by address would be one.
  */
 export function parseAuditFilters(
   searchParams: URLSearchParams,
   now: number = Date.now(),
+  scope: AuditScope = "all",
 ): AuditFilterResult {
   const clauses: string[] = [];
   const params: unknown[] = [];
@@ -234,16 +238,14 @@ export function parseAuditFilters(
   if (to !== null) clauses.push(`al.created_at <= ${bind(to)}::timestamptz`);
 
   if (q) {
-    joinsUsers = true;
     const like = bind(`%${escapeLikePattern(q)}%`);
+    const columns = ["al.details", "al.action", "al.ip_address"];
+    if (scope === "all") {
+      joinsUsers = true;
+      columns.push("au.email", "au.name", "tu.email", "tu.name");
+    }
     clauses.push(
-      `(al.details ILIKE ${like} ESCAPE '\\'
-        OR al.action ILIKE ${like} ESCAPE '\\'
-        OR al.ip_address ILIKE ${like} ESCAPE '\\'
-        OR au.email ILIKE ${like} ESCAPE '\\'
-        OR au.name ILIKE ${like} ESCAPE '\\'
-        OR tu.email ILIKE ${like} ESCAPE '\\'
-        OR tu.name ILIKE ${like} ESCAPE '\\')`,
+      `(${columns.map((c) => `${c} ILIKE ${like} ESCAPE '\\'`).join(" OR ")})`,
     );
   }
 

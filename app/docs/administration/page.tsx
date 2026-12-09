@@ -462,8 +462,10 @@ export default function AdministrationPage() {
             The <InlineCode>ops</InlineCode> role reads the system, user and
             integration events (workers, boot, payments, key and domain changes)
             because it runs the servers. It does not read staff actions on
-            accounts, and it still has no access to the user directory. Every
-            role that reads the whole audit log reads the system events too.
+            accounts, and it still has no access to the user directory: an
+            account those rows name shows as a masked address with no name, and
+            its search does not match an address or a name. Every role that
+            reads the whole audit log reads the system events too.
           </p>
         </DocsSubSection>
         <DocsSubSection title="Two retention classes">

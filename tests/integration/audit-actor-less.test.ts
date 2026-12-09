@@ -369,6 +369,38 @@ describeIntegration("admin_audit_log rows with no acting account", () => {
     ]);
     await pool.query("DELETE FROM users WHERE id = $1", [staff.id]);
   });
+
+  it("gives that reader no way to find an account by address, and masks the one a row names", async () => {
+    const person = await createUser();
+    const marker = unique("scope-search");
+    await pool.query(
+      `INSERT INTO admin_audit_log (admin_id, target_user_id, action, actor_kind, details)
+       VALUES (NULL, $1, 'security.login_locked', 'system', $2)`,
+      [person.id, marker],
+    );
+    const search = (scope: "all" | "events") =>
+      listAuditLog(new URLSearchParams({ q: person.email }), scope);
+
+    const all = await search("all");
+    expect(all.ok && all.body.logs.map((l) => l.details)).toEqual([marker]);
+    const events = await search("events");
+    expect(events.ok && events.body.logs).toEqual([]);
+
+    const listed = await listAuditLog(
+      new URLSearchParams(`targetUserId=${person.id}`),
+      "events",
+    );
+    expect(JSON.stringify(listed)).not.toContain(person.email);
+    expect(listed.ok && listed.body.logs[0]).toMatchObject({
+      target_email: expect.stringMatching(/^[^@]+\*+[^@]*@example\.test$/),
+      target_name: null,
+    });
+
+    await pool.query("DELETE FROM admin_audit_log WHERE details = $1", [
+      marker,
+    ]);
+    await pool.query("DELETE FROM users WHERE id = $1", [person.id]);
+  });
 });
 
 describeIntegration("admin_audit_log retention by class", () => {
