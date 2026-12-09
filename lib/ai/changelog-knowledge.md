@@ -1457,7 +1457,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [FileText] **[ADDED]** **Changelog Atom Feed**
   Subscribe to new releases at /changelog/feed.xml. Every changelog page advertises the feed, and the newest 20 shipped releases are in it.
 - [Globe] **[IMPROVED]** **Changelog Pages in the Sitemap**
-  Every changelog page and every release page is listed in the sitemap with the date the release shipped, so search engines can find and date each one.
+  Every changelog page and every release page is listed in the sitemap. A release page carries the date that release shipped and the changelog list pages the date of the newest one, so search engines can find and date each one.
 - [Search] **[FIXED]** **Literal Search in the Assistant's Scan Lookup**
   Asking the assistant to list your scans for an address containing % or _ now matches those characters literally, instead of listing every scan or matching any character.
 - [Mail] **[FIXED]** **Accurate Failed-Payment Email**
@@ -1965,13 +1965,45 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [FileText] **[IMPROVED]** **Headers Check Pages Explain Themselves**
   The 41 thinnest pages in the headers category now say what makes the scanner report each finding, what a false positive looks like and the exact header value that fixes it. Several descriptions that did not match what the scanner checks, and some fix advice that did not work, are corrected. Each page also has its own search-result description.
 - [Link2] **[FIXED]** **Dead Reference Links Replaced**
-  Four reference links on header check pages that now return 404 point to the current MDN pages.
+  Forty-seven reference links on check pages that led to missing pages, among them moved MDN and OWASP articles and reorganised vendor docs, now point at the current page or are removed where nothing replaced them, and a test keeps them from coming back.
 - [Settings] **[CHANGED]** **Settings: Content Language and Social Card Alt Text**
   The setting formerly labelled HTML language is now Content language, because it sets the language published in the structured data and not the lang attribute of the page. A new Social card alt text setting holds the sentence that describes the default share image.
 - [Globe] **[FIXED]** **Structured Data Stops Asserting Two Unconfirmed Profiles**
   The shipped TikTok and Instagram links still appear in the footer and on the landing page, but they are no longer published as the organisation's own profiles in the structured data unless a deployment sets its own account. The founding year published there is now 2026.
 - [Search] **[FIXED]** **X-Runtime Finding No Longer Guesses the Unit**
   The X-Runtime finding quoted the header's value followed by ms, but Rails and other Rack applications report seconds. It now quotes the value as sent.
+- [FileText] **[IMPROVED]** **More Check Pages Explain Themselves**
+  Thirty-five more check pages, mostly in the code category, now say what triggers the finding, which cases are skipped, how to confirm it and what to change, and each has its own search result description. Several pages that described a neighbouring check now match what the scanner actually detects.
+- [CalendarClock] **[IMPROVED]** **Honest Dates in the Sitemap**
+  A check page's last-modified date now changes only when that check's own text changes, instead of whenever anything in its category was edited. Pages with no data behind them publish no date rather than a guessed one.
+- [Globe] **[IMPROVED]** **Sitemap With Language Links and a Readable View**
+  The sitemap now lists the English and default language version of every page and drops the change-frequency and priority hints that search engines ignore. Opening it in a browser shows a plain, styled list.
+- [Image] **[ACCESSIBILITY]** **Social Card Descriptions**
+  The default social card now describes what it actually shows (the wordmark and a sample scan report) for both Open Graph and Twitter, and Twitter cards now carry an image description too.
+- [Zap] **[PERFORMANCE]** **Cookie Notice No Longer Delays the First Paint**
+  The cookie notice now arrives with the page instead of appearing after it loads, which stops it from being the slowest-painting element on short pages. Visitors who already dismissed it never see it flash, phones get a one-line version of the text, and with JavaScript turned off it stays hidden, as before, because it could not be dismissed.
+- [Container] **[SELFHOST]** **Search Engine Verification Works on the Docker Image**
+  Self-hosters can now set GOOGLE_SITE_VERIFICATION and BING_SITE_VERIFICATION on the running container to publish the Search Console and Bing Webmaster verification tags, with no rebuild. The old NEXT_PUBLIC names still work as a fallback when baked in at build time.
+- [Search] **[ADDED]** **Comparisons With Free Scanners**
+  The comparison pages now cover three free tools, OWASP ZAP, Nikto and the MDN HTTP Observatory. Each says where that tool is the better pick and links the documentation the comparison was checked against.
+- [Shield] **[IMPROVED]** **Structured Data Only Claims What Is True**
+  The organisation's linked profiles are now limited to the GitHub organisation, the repository and the social accounts confirmed to be ours, and store listings no longer appear there. The browser extension is described as its own free app on its docs page, and paid plans are marked as monthly prices.
+- [BookOpen] **[IMPROVED]** **Key Pages Describe Themselves to Search Engines**
+  The demo, pricing, contact, donate, sign up, sign in, docs and changelog pages now publish a page description that names their own address, built from the same title and description as the page head.
+- [Languages] **[IMPROVED]** **llms.txt Says Which Languages Exist**
+  The llms.txt and llms-full.txt files now list the six interface languages and say that the documentation, check guides, pricing and legal text are English only.
+- [Package] **[CHANGED]** **Package Metadata Points at the Real Repository**
+  package.json now names the project repository, homepage and issue tracker, and a repository test fails if any file links to another project's repository.
+- [ScanSearch] **[IMPROVED]** **Site Checks Read What a Crawler Reads**
+  CI now checks the sitemap against the sitemaps.org grammar with its stylesheet and hreflang, one hreflang set across the head and the sitemap, the head in every shipped language, every social card and its image size, valid structured data with an allowlist of verified profiles, and that private pages stay out of search.
+- [Monitor] **[IMPROVED]** **The Sitemap Stylesheet Is Checked in Real Browsers**
+  Every pull request that touches the site now opens the sitemap in headless Chrome and Firefox and fails unless both apply its stylesheet, which also proves the content security policy allows it.
+- [ShieldCheck] **[SECURITY]** **Threat Model in the Security Policy**
+  The security policy now lists what VulnRadar protects, from whom, and for each of 22 threats the code that stops it and the tests that fail if it breaks, with the remaining open items and accepted risks stated plainly. A repository test fails when a named file disappears.
+- [ShieldAlert] **[SECURITY]** **Tests for SQL, Redirect and Mail Header Injection**
+  New tests fail when SQL text is built from a value outside a reviewed fixed set, when a sign-in destination skips the redirect check or a lookalike host gets through it, and when a line break in a mail subject or reply-to could add a recipient.
+- [FileDown] **[SECURITY]** **Report Downloads Keep a Safe File Name**
+  A downloaded report's file name is built from the scanned host with anything other than letters, digits, dots and hyphens removed, so an unusual host name cannot break out of the download header.
 
 ---
 
@@ -4280,6 +4312,6 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 ## Quick reference
 
 - **Total releases:** 73
-- **Total changes documented:** 1832
+- **Total changes documented:** 1848
 - **Latest:** v4.0.0 (Unreleased) - The Things That Were Written Down Twice
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release

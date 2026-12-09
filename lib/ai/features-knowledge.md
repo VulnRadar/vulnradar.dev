@@ -28,7 +28,7 @@ Access: public, no account needed
 Page title: Open-Source Scanner Alternatives Compared
 Heading on the page: How VulnRadar compares
 
-VulnRadar is an open-source, GPL-3.0 web vulnerability scanner you can self-host. Here is an honest look at where it fits next to the better-known commercial tools. No invented competitor prices, no disparagement.
+VulnRadar is an open-source, GPL-3.0 web vulnerability scanner you can self-host. Here is an honest look at where it fits next to the better-known commercial tools and the free ones. No invented competitor prices, no disparagement.
 
 ### Assets
 Route: /assets

@@ -6,30 +6,3 @@ export const EXACT_PAGE_CHECK_COUNT = 55;
 export const EXACT_CHECK_COUNT = 846;
 export const EXACT_CHECK_CATEGORY_COUNT = 18;
 export const GENERATED_CHECKS_LABEL = "845+";
-
-/**
- * Last commit date of each `lib/scanner/checks-data/<category>.json`, used
- * as the sitemap <lastmod> for that category's per-check pages. A category
- * missing here has no recorded source date and falls back to the build
- * timestamp in lib/seo/routes.ts.
- */
-export const CHECK_CATEGORY_LAST_MODIFIED: Record<string, string> = {
-  "active-probes": "2026-09-16",
-  api: "2026-11-11",
-  "client-side": "2026-12-08",
-  code: "2026-12-08",
-  configuration: "2026-11-11",
-  content: "2026-12-09",
-  cookies: "2026-12-06",
-  dns: "2026-11-11",
-  email: "2026-12-07",
-  headers: "2026-12-09",
-  "host-validation": "2026-08-13",
-  "information-disclosure": "2026-11-11",
-  reputation: "2026-08-12",
-  "secrets-extended": "2026-11-08",
-  ssl: "2026-09-16",
-  "supply-chain": "2026-12-08",
-  tls: "2026-11-11",
-  "vibe-code": "2026-12-08",
-};
