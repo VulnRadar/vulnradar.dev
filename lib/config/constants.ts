@@ -219,12 +219,26 @@ export const SEO_TWITTER_HANDLE =
 export const SEO_GITHUB_URL = CONFIG_SEO_GITHUB_URL;
 // Verification tokens are per-deployment, so env wins over the checked-in
 // default. A self-hoster sets these without touching the source.
-export const SEO_GOOGLE_VERIFICATION =
-  process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION ||
-  CONFIG_SEO_GOOGLE_VERIFICATION;
-export const SEO_BING_VERIFICATION =
-  process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION ||
-  CONFIG_SEO_BING_VERIFICATION;
+//
+// Read when called, not when the module loads, and from server-only names
+// first. NEXT_PUBLIC_* values are inlined into the bundle at build time and the
+// Docker image passes no build arguments for them, so a self-hoster on the
+// image could never emit the tag. The root layout renders per request (it
+// awaits headers() for the CSP nonce), so GOOGLE_SITE_VERIFICATION and
+// BING_SITE_VERIFICATION set on the running container take effect without a
+// rebuild. The public names stay as a fallback for a build that bakes them in.
+export function getSiteVerification(): { google: string; bing: string } {
+  return {
+    google:
+      process.env.GOOGLE_SITE_VERIFICATION ||
+      process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION ||
+      CONFIG_SEO_GOOGLE_VERIFICATION,
+    bing:
+      process.env.BING_SITE_VERIFICATION ||
+      process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION ||
+      CONFIG_SEO_BING_VERIFICATION,
+  };
+}
 export const SEO_LOCALE = CONFIG_SEO_LOCALE;
 export const SEO_LANGUAGE = CONFIG_SEO_LANGUAGE;
 export const SEO_ORG_FOUNDING_YEAR = CONFIG_SEO_ORG_FOUNDING_YEAR;
