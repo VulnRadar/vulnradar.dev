@@ -32,6 +32,7 @@ on:
       - ".github/zap/**"
       - ".github/lighthouse/**"
       - ".github/tools/**"
+      - scripts/ci/site-checks/render-sitemap.mjs
       - .github/workflows/site-checks.yml
   schedule:
     - cron: "30 3 * * 0"
@@ -532,6 +533,21 @@ jobs:
           echo "::error::the container never became healthy"
           docker logs vr-lighthouse
           exit 1
+
+      - name: Render the sitemap in Chrome and Firefox
+        # Opens /sitemap.xml headless through the runner's own chromedriver
+        # and geckodriver and fails unless each browser applied /sitemap.css:
+        # the urls and their hreflang alternates laid out as blocks with
+        # text. A stylesheet the CSP refused leaves the browser's defaults, so
+        # this also proves the policy lets it apply. The policy here differs
+        # from production only by upgrade-insecure-requests, which cannot
+        # block a same-origin stylesheet; the production policy itself is
+        # read by the Self-host smoke test's sitemap check. Safari does not
+        # run on these runners and is checked by hand after a deploy.
+        run: |
+          set -euo pipefail
+          node scripts/ci/site-checks/render-sitemap.mjs --base http://localhost:3000 --browser chrome
+          node scripts/ci/site-checks/render-sitemap.mjs --base http://localhost:3000 --browser firefox
 
       - name: Run Lighthouse on the public pages
         # Reports stay in GitHub: the results are uploaded as an artifact of
