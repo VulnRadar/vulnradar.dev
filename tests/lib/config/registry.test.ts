@@ -391,6 +391,33 @@ describe("SESSION_IP_BINDING_ENABLED help", () => {
   });
 });
 
+describe("SEO_LANGUAGE", () => {
+  // <html lang> follows each reader's language. This setting is the content
+  // language the JSON-LD publishes, so a label that said otherwise invited
+  // someone to switch it for a site whose content is English.
+  it("is labelled Content language and says where the value goes", () => {
+    const { label, help } = SETTINGS_REGISTRY.SEO_LANGUAGE;
+    expect(label).toBe("Content language");
+    expect(help).toMatch(/inLanguage/);
+    expect(help).toMatch(/availableLanguage/);
+    expect(help).not.toMatch(/sets? the lang attribute/i);
+    expect(help).not.toMatch(/^Value of the lang attribute/);
+  });
+});
+
+describe("the TikTok and Instagram help", () => {
+  // The shipped accounts are unconfirmed, so they are links only; any other URL
+  // is published in sameAs. Help that said every URL is published was false.
+  it.each(["SOCIAL_TIKTOK_URL", "SOCIAL_INSTAGRAM_URL"] as const)(
+    "%s says the shipped account is a link only and another URL is published",
+    (key) => {
+      const { help } = SETTINGS_REGISTRY[key];
+      expect(help).toMatch(/shipped VulnRadar account shows as a link only/);
+      expect(help).toMatch(/any other URL is also listed/);
+    },
+  );
+});
+
 describe("the named limits added for v4", () => {
   it.each([
     ["RATE_LIMIT_REPUTATION_REQUESTS", 600],

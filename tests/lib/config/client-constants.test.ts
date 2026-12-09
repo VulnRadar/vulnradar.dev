@@ -167,14 +167,80 @@ describe("SOCIAL_LINKS / SOCIAL_PROFILE_URLS (social account registry)", () => {
     }
   });
 
-  it("publishes exactly the configured profile URLs as sameAs", () => {
+  it("publishes exactly the configured profile URLs as sameAs, except the two nobody has confirmed", () => {
     // Derived from config-values, not from SOCIAL_LINKS: asserting one
     // export against the other would pass with the filter deleted.
     const expected = SOCIAL_PLATFORM_IDS.filter(
-      (id) => id !== "rss" && SHIPPED_URL[id] !== "",
+      (id) =>
+        id !== "rss" &&
+        id !== "tiktok" &&
+        id !== "instagram" &&
+        SHIPPED_URL[id] !== "",
     ).map((id) => SHIPPED_URL[id]);
 
     expect(SOCIAL_PROFILE_URLS).toEqual(expected);
+  });
+
+  it("ships sameAs as the YouTube, X and Discord URLs and keeps TikTok and Instagram as links", () => {
+    expect(SOCIAL_PROFILE_URLS).toEqual([
+      CONFIG_SOCIAL_YOUTUBE_URL,
+      CONFIG_SOCIAL_X_URL,
+      CONFIG_DISCORD_INVITE_URL,
+    ]);
+    const ids = SOCIAL_LINKS.map((link) => link.id);
+    expect(ids).toContain("tiktok");
+    expect(ids).toContain("instagram");
+    for (const id of ["tiktok", "instagram"] as const) {
+      const link = SOCIAL_LINKS.find((l) => l.id === id);
+      expect(link?.identity, id).toBe(false);
+      expect(SOCIAL_PROFILE_URLS, id).not.toContain(link?.url);
+    }
+  });
+
+  it("publishes a TikTok or Instagram account the deployment sets itself", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SOCIAL_TIKTOK_URL", "https://www.tiktok.com/@fork");
+    const onlyTiktok = await reimport();
+    expect(onlyTiktok.SOCIAL_PROFILE_URLS).toContain(
+      "https://www.tiktok.com/@fork",
+    );
+    expect(onlyTiktok.SOCIAL_PROFILE_URLS).not.toContain(
+      CONFIG_SOCIAL_INSTAGRAM_URL,
+    );
+
+    vi.unstubAllEnvs();
+    vi.stubEnv(
+      "NEXT_PUBLIC_SOCIAL_INSTAGRAM_URL",
+      "https://www.instagram.com/fork/",
+    );
+    const onlyInstagram = await reimport();
+    expect(onlyInstagram.SOCIAL_PROFILE_URLS).toContain(
+      "https://www.instagram.com/fork/",
+    );
+    expect(onlyInstagram.SOCIAL_PROFILE_URLS).not.toContain(
+      CONFIG_SOCIAL_TIKTOK_URL,
+    );
+  });
+
+  it("publishes a TikTok or Instagram account set by editing the CONFIG value", async () => {
+    // The Docker route: those two are not build args, so an operator edits
+    // config-values.ts and no env var is set.
+    vi.resetModules();
+    vi.doMock("@/lib/config/config-values", async (importActual) => ({
+      ...(await importActual<typeof import("@/lib/config/config-values")>()),
+      CONFIG_SOCIAL_TIKTOK_URL: "https://www.tiktok.com/@fork",
+      CONFIG_SOCIAL_INSTAGRAM_URL: "https://www.instagram.com/fork/",
+    }));
+    try {
+      const fresh = await import("@/lib/config/client-constants");
+      expect(fresh.SOCIAL_PROFILE_URLS).toContain(
+        "https://www.tiktok.com/@fork",
+      );
+      expect(fresh.SOCIAL_PROFILE_URLS).toContain(
+        "https://www.instagram.com/fork/",
+      );
+    } finally {
+      vi.doUnmock("@/lib/config/config-values");
+    }
   });
 
   it("keeps a configured RSS feed out of sameAs while still rendering it", async () => {

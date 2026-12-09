@@ -92,6 +92,11 @@ export const PUBLIC_PATHS = [
   // Search Console then reports the sitemap as "is HTML" because it
   // followed the redirect and got the login page back instead of XML.
   "/sitemap.xml",
+  // seo-honest-lastmod serves the sitemap's stylesheet from public/. It is a
+  // file for a machine that the middleware matcher does not skip, so without
+  // this entry an anonymous request, every crawler's included, gets a 307 to
+  // /login: the bug this list has fixed four times.
+  "/sitemap.css",
   "/robots.txt",
 
   // ─── AEO / GEO Files ─────────────────────────────────────────────

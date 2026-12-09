@@ -781,11 +781,31 @@ export interface SocialLink {
    * Whether this URL identifies the organisation, which is what schema.org's
    * sameAs means. True for a profile. False for the RSS feed: a document the
    * site publishes is not an account that is the site.
+   *
+   * Only an account confirmed to be VulnRadar's asserts identity. The shipped
+   * TikTok and Instagram profiles both name vulnradar.dev, but nobody confirmed
+   * on 2026-11-21 that VulnRadar controls them, so they render as links and
+   * stay out of sameAs until a deployment sets its own account, through
+   * NEXT_PUBLIC_SOCIAL_TIKTOK_URL or NEXT_PUBLIC_SOCIAL_INSTAGRAM_URL or, on
+   * Docker where those are not build args, through CONFIG_SOCIAL_TIKTOK_URL or
+   * CONFIG_SOCIAL_INSTAGRAM_URL. Setting identity back to true (and dropping
+   * the matching UNCONFIRMED_* constant) is the whole change once the owner
+   * confirms one.
    */
   identity: boolean;
   /** Our own short link, e.g. "/discord". Set by SOCIAL_LINKS below. */
   path?: string;
 }
+
+// The shipped TikTok and Instagram accounts are unconfirmed as VulnRadar's, so
+// they stay out of sameAs. Any other URL, from the env var or from an edit to
+// config-values.ts, is a deployment's own account and is published.
+const UNCONFIRMED_TIKTOK_URL = "https://www.tiktok.com/@vulnradar";
+const UNCONFIRMED_INSTAGRAM_URL = "https://www.instagram.com/vulnradar/";
+const tiktokUrl =
+  process.env.NEXT_PUBLIC_SOCIAL_TIKTOK_URL || CONFIG_SOCIAL_TIKTOK_URL;
+const instagramUrl =
+  process.env.NEXT_PUBLIC_SOCIAL_INSTAGRAM_URL || CONFIG_SOCIAL_INSTAGRAM_URL;
 
 // Render order, most-used first. Discord reads DISCORD_INVITE_URL rather than
 // a CONFIG_SOCIAL_DISCORD_URL of its own, so the invite lives in exactly one
@@ -801,16 +821,14 @@ const DECLARED_SOCIAL_LINKS: SocialLink[] = [
   {
     id: "tiktok",
     label: "TikTok",
-    url: process.env.NEXT_PUBLIC_SOCIAL_TIKTOK_URL || CONFIG_SOCIAL_TIKTOK_URL,
-    identity: true,
+    url: tiktokUrl,
+    identity: tiktokUrl !== UNCONFIRMED_TIKTOK_URL,
   },
   {
     id: "instagram",
     label: "Instagram",
-    url:
-      process.env.NEXT_PUBLIC_SOCIAL_INSTAGRAM_URL ||
-      CONFIG_SOCIAL_INSTAGRAM_URL,
-    identity: true,
+    url: instagramUrl,
+    identity: instagramUrl !== UNCONFIRMED_INSTAGRAM_URL,
   },
   {
     id: "x",

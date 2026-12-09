@@ -14,6 +14,13 @@ describe("PUBLIC_PATHS", () => {
     expect(PUBLIC_PATHS.filter((p) => p.startsWith("/api"))).toEqual([]);
   });
 
+  it("lists the sitemap stylesheet beside the sitemap", () => {
+    // A stylesheet for a machine, served from public/: the middleware matcher
+    // does not skip it, so without the entry every crawler gets a 307 to /login.
+    expect(PUBLIC_PATHS).toContain("/sitemap.xml");
+    expect(PUBLIC_PATHS).toContain("/sitemap.css");
+  });
+
   it("holds only absolute page paths without a fragment or query", () => {
     for (const path of PUBLIC_PATHS) {
       expect(path).toMatch(/^\//);

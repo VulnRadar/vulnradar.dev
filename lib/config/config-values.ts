@@ -210,9 +210,10 @@ export const CONFIG_APP_REPO = "VulnRadar/vulnradar.dev";
 export const CONFIG_EXTENSION_REPO = "VulnRadar/vulnradar-extension";
 export const CONFIG_CLI_REPO = "VulnRadar/vulnradar-cli";
 // The three values below are VulnRadar's OWN community and store listings,
-// not empty placeholders. That matters because components/seo/structured-
-// data.tsx puts all three into the JSON-LD Organization node's `sameAs`
-// array, and sameAs is an assertion of identity, not a link: a fork that
+// not empty placeholders. That matters because the structured data
+// (components/seo/structured-data.tsx) publishes whichever of them it uses as
+// VulnRadar's own, and a published profile URL is an assertion of identity,
+// not a link: a fork that
 // ships these unchanged tells Google and every answer engine that its
 // organisation and VulnRadar's are the same entity, and points its own
 // users at someone else's Discord and someone else's extension listing.
@@ -242,6 +243,16 @@ export const CONFIG_FIREFOX_ADDON_URL =
 // unchanged tells Google and every answer engine that its organisation and
 // VulnRadar's are the same entity, and sends its own visitors to someone
 // else's channel.
+//
+// One exception: the shipped TikTok and Instagram URLs are not published in
+// `sameAs`. Both profiles name vulnradar.dev, but nobody confirmed on
+// 2026-11-21 that VulnRadar controls them, and only an account confirmed to be
+// VulnRadar's may assert identity. They still render as footer and landing
+// links. A deployment that sets its own does publish it, through
+// NEXT_PUBLIC_SOCIAL_TIKTOK_URL or NEXT_PUBLIC_SOCIAL_INSTAGRAM_URL or, on
+// Docker, by editing the constant below: any URL other than the shipped one
+// is published. Once the owner confirms an account, setting that platform's
+// `identity` back to true in lib/config/client-constants.ts is the whole change.
 //
 // Each platform is independently optional and empty is a first-class value:
 // an empty string is the whole "off" switch, dropping that platform from the
@@ -375,6 +386,11 @@ export const CONFIG_SEO_KEYWORDS = [
 export const CONFIG_SEO_OG_IMAGE = `/og-image.png?v=${OG_IMAGE_HASH}`;
 export const CONFIG_SEO_OG_IMAGE_WIDTH = 1200;
 export const CONFIG_SEO_OG_IMAGE_HEIGHT = 630;
+// What the card draws, as one plain sentence for the image's alt text. The
+// findings are the ones public/og-image.svg shows as text, and
+// tests/lib/config/config-values.test.ts fails when the picture and this
+// sentence stop agreeing, so edit both together.
+export const CONFIG_SEO_OG_IMAGE_ALT = `${CONFIG_APP_NAME} wordmark and tagline beside a sample scan report with a risk score of 2 out of 10 and the top findings Missing Content-Security-Policy, HSTS not enforced, Server version disclosed, Cookie missing SameSite flag and TLS 1.3 supported.`;
 
 // Social handles. Leave a value empty to omit that tag entirely.
 //
@@ -406,7 +422,10 @@ export const CONFIG_SEO_LOCALE = "en_US";
 export const CONFIG_SEO_LANGUAGE = "en";
 
 // Organisation details for the JSON-LD Organization node.
-export const CONFIG_SEO_ORG_FOUNDING_YEAR = "2025";
+// The year of the first commit (2026-02-08) and of release 1.0.0 in the
+// changelog. tests/lib/config/config-values.test.ts ties it to the oldest
+// changelog entry.
+export const CONFIG_SEO_ORG_FOUNDING_YEAR = "2026";
 export const CONFIG_SEO_LICENSE = "GPL-3.0";
 
 // COOKIE CONFIGURATION - UPDATE IF NEEDED FOR YOUR DEPLOYMENT

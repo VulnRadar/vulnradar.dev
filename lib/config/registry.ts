@@ -47,6 +47,7 @@ import {
   CONFIG_SEO_OG_IMAGE,
   CONFIG_SEO_OG_IMAGE_WIDTH,
   CONFIG_SEO_OG_IMAGE_HEIGHT,
+  CONFIG_SEO_OG_IMAGE_ALT,
   CONFIG_SEO_TWITTER_HANDLE,
   CONFIG_SEO_GITHUB_URL,
   CONFIG_SEO_GOOGLE_VERIFICATION,
@@ -411,13 +412,22 @@ export interface SettingDefinition {
 }
 
 /**
- * Help text for one social-account entry. Nine of them say the same three
+ * Help text for one social-account entry. Most of them say the same three
  * things (what it does, where it appears, and that empty means off), so they
  * are built rather than pasted; only the platform name and the example URL
  * differ.
  */
 function socialHelp(platform: string, example: string): string {
   return `Your ${platform} account, shown as an icon link in the footer and on the landing page and listed in the site's structured data as an account of this organisation. Leave empty to hide it. Must be an absolute https URL, such as ${example}.`;
+}
+
+/**
+ * socialHelp for the two platforms whose shipped account is unconfirmed as
+ * VulnRadar's (see SocialLink.identity in client-constants.ts): the shipped
+ * URL is a link only, any other URL is published in the structured data.
+ */
+function unconfirmedSocialHelp(platform: string, example: string): string {
+  return `Your ${platform} account, shown as an icon link in the footer and on the landing page. The shipped VulnRadar account shows as a link only; any other URL is also listed in the site's structured data as an account of this organisation. Leave empty to hide it. Must be an absolute https URL, such as ${example}.`;
 }
 
 /**
@@ -640,7 +650,7 @@ export const SETTINGS_REGISTRY = {
     default: CONFIG_SOCIAL_TIKTOK_URL,
     group: "Social",
     label: "TikTok profile URL",
-    help: socialHelp("TikTok", "https://www.tiktok.com/@handle"),
+    help: unconfirmedSocialHelp("TikTok", "https://www.tiktok.com/@handle"),
     env: "NEXT_PUBLIC_SOCIAL_TIKTOK_URL",
     max: 200,
   },
@@ -650,7 +660,10 @@ export const SETTINGS_REGISTRY = {
     default: CONFIG_SOCIAL_INSTAGRAM_URL,
     group: "Social",
     label: "Instagram profile URL",
-    help: socialHelp("Instagram", "https://www.instagram.com/handle/"),
+    help: unconfirmedSocialHelp(
+      "Instagram",
+      "https://www.instagram.com/handle/",
+    ),
     env: "NEXT_PUBLIC_SOCIAL_INSTAGRAM_URL",
     max: 200,
   },
@@ -853,6 +866,16 @@ export const SETTINGS_REGISTRY = {
     min: 200,
     max: 4096,
   },
+  SEO_OG_IMAGE_ALT: {
+    tier: "build",
+    type: "string",
+    default: CONFIG_SEO_OG_IMAGE_ALT,
+    group: "SEO",
+    label: "Social card alt text",
+    help: "One plain sentence saying what the social card image shows, for people who cannot see it. Keep it under 420 characters.",
+    min: 1,
+    max: 420,
+  },
   SEO_TWITTER_HANDLE: {
     tier: "build",
     type: "string",
@@ -906,8 +929,8 @@ export const SETTINGS_REGISTRY = {
     type: "string",
     default: CONFIG_SEO_LANGUAGE,
     group: "SEO",
-    label: "HTML language",
-    help: 'Value of the lang attribute on the html element, for example "en".',
+    label: "Content language",
+    help: "The language the site's content is written in, for example \"en\". It is published as inLanguage and availableLanguage in the structured data. The lang attribute of the html element is separate and follows each reader's language.",
     min: 2,
     max: 16,
   },
