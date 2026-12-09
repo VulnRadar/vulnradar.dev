@@ -29,7 +29,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Code] **[BREAKING]** **Command-Line Tool Now Tells Failed Checks From Failed Runs**
   Our command-line tool sends a signal when it finishes, so automated pipelines can react to it. It used to send the same signal whether your site failed a security check or the tool itself could not run, for example because of an expired key or a network problem. Now those are different signals, so a pipeline can tell a real problem with your site apart from a tool error. If your pipeline treats any failure the same way, nothing changes; if it checks for a specific number, you may need to update it to also handle the new one.
 - [Webhook] **[BREAKING]** **Webhook Type Is Now Validated**
-  A webhook sends your scan alerts straight to Discord or Slack. The setting for which kind of webhook it is used to accept anything typed into it, but delivery only actually understands Discord and Slack: a webhook saved with the type spelled "Discord" instead of "discord" silently sent plain data instead of a formatted message, while still reporting success. The system now checks this field and rejects anything other than the four valid options. If you set up a webhook, use one of those values, or leave the type out so it is worked out from the web address.
+  A webhook sends your scan alerts straight to Discord or Slack. The setting for which kind of webhook it is used to accept anything typed into it, but delivery only actually understands Discord and Slack: a webhook saved with the type spelled "Discord" instead of "discord" silently sent plain data instead of a formatted message, while still reporting success. The system now checks this field and rejects anything that is not one of the valid options. If you set up a webhook, use one of those values, or leave the type out so it is worked out from the web address.
 - [ShieldCheck] **[SECURITY]** **Deleting a Webhook No Longer Reveals Which Ones Exist**
   Deleting a webhook used to respond differently depending on whether its identifying code belonged to someone else or simply did not exist at all: one case returned "not found", the other returned "success". Comparing the two responses let someone work out which webhook codes were real. Both cases now return the same "not found" response. If you delete a webhook twice, the second attempt will now show as "not found" rather than "success", which is expected and not an error.
 - [Lock] **[SECURITY]** **Completing a Password Reset Is Now Rate Limited**
@@ -2004,6 +2004,28 @@ The largest release since 3.0, and a pass over the whole product rather than one
   New tests fail when SQL text is built from a value outside a reviewed fixed set, when a sign-in destination skips the redirect check or a lookalike host gets through it, and when a line break in a mail subject or reply-to could add a recipient.
 - [FileDown] **[SECURITY]** **Report Downloads Keep a Safe File Name**
   A downloaded report's file name is built from the scanned host with anything other than letters, digits, dots and hyphens removed, so an unusual host name cannot break out of the download header.
+- [Bell] **[ADDED]** **Reminder and Certificate Expiry Email Switches**
+  Notifications and the unsubscribe page have two new switches, Reminders and Certificate expiry. Both start on, and the one-click unsubscribe in either kind of email turns off only its own switch.
+- [Users] **[IMPROVED]** **Tours and the Getting-Started List Can Follow Your Account**
+  Your account can now store which tours you finished or dismissed and whether you closed the getting-started list, so another device can remember them instead of only the browser you used.
+- [Database] **[SELFHOST]** **Storage for Off-Site Backup Targets**
+  Self-hosted instances gain a table for off-site backup destinations (S3, Azure Blob, SFTP, WebDAV), with credentials encrypted at rest and covered by key rotation and the database diagnose tool. The admin screens that use it arrive in the same release.
+- [CalendarClock] **[ADDED]** **Watch a Site in One Step, Never Twice**
+  Watching a site now takes one request, which sets up a private weekly quick scan. Scheduling a site you already have an active schedule for, under http or https, gives back that schedule instead of creating a second one, so one site is not scanned and mailed twice.
+- [CheckCheck] **[ADDED]** **Getting-Started Progress**
+  The account can now report which first steps are done: a first scan, a verified domain, a watched site, an alert channel, two-factor sign-in, and the API or CI. Steps for features switched off on the deployment are left out.
+- [BarChart3] **[ADDED]** **How a Result Compares**
+  A complete scan result can be compared with the latest results of other sites scanned on the same instance. It is built from scores only, is never shown below 100 sites, counts www and the bare name as one site, leaves out scans of chosen categories, crawls and signed-in scans, and never names another site.
+- [FileText] **[CHANGED]** **Privacy Policy on Benchmarks and Reminders**
+  The privacy policy now explains how the result comparison is calculated and the limits on reminder emails, and how to switch the reminders off.
+- [RefreshCw] **[ADDED]** **Re-Check One Finding**
+  A single finding can now be re-checked without a whole new scan: only the checks of its kind run again, it does not use your daily scan allowance or add a scan to history, and a finding that is gone is marked Fixed with the date it was confirmed. Each account gets 20 re-checks a day.
+- [Gauge] **[ENGINE]** **Grade Change Since the Last Scan**
+  Every full scan now stores the grade of the previous complete scan of the same site, so a result can show how the grade moved without loading anything else. It is left out on a first scan and when either scan was partial.
+- [Webhook] **[ADDED]** **Microsoft Teams Alerts**
+  Scan results can now go to a Microsoft Teams channel through a Teams Workflows webhook. Teams is detected from the URL and gets a card with the site, its grade, the counts, new findings and a link to the result. The alerts docs walk through the setup.
+- [Zap] **[IMPROVED]** **One-Click Alert Setup**
+  The Webhooks tab now has Slack, Discord and Microsoft Teams buttons. Each one explains where to get the URL, only accepts that service's address, and sends a test message before it finishes. Other pages can link straight to a service's setup dialog.
 
 ---
 
@@ -4312,6 +4334,6 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 ## Quick reference
 
 - **Total releases:** 73
-- **Total changes documented:** 1848
+- **Total changes documented:** 1859
 - **Latest:** v4.0.0 (Unreleased) - The Things That Were Written Down Twice
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release

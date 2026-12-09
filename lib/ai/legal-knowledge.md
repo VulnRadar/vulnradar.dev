@@ -329,6 +329,15 @@ audit trail, ends automatically after one hour, and shows a
 persistent on-screen banner in your account for as long as it is
 active.
 
+Benchmarks and reminders:
+the comparison on a scan result ("lower risk than most sites
+scanned here") is worked out from danger scores alone, one per
+site, across every account. It is not shown at all until at least
+{BENCHMARK_MIN_HOSTS} sites count, and it never names, counts or links
+any other site. We send at most one reminder to watch a site, ever,
+and one note after each long absence. You can switch them off under
+Notifications or from the link in the email.
+
 ### 4. Third-Party Service Providers
 We may share your information with service providers who help us
 operate the Service. These providers only have access to your data as

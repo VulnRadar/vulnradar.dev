@@ -296,9 +296,19 @@
           "On"
         ],
         [
+          "Certificate expiry",
+          "A TLS certificate on a site you watch is close to expiring. The warnings stop once it is renewed.",
+          "On"
+        ],
+        [
           "Posture digest",
           "A periodic summary across every site you have scanned: new critical and high findings, and whether your open count is going up or down.",
           "Off until you turn it on"
+        ],
+        [
+          "Reminders",
+          "One reminder a week after your first scan, only if you are not watching a site yet, and one note if you have not been back in a while.",
+          "On"
         ]
       ]
     },
@@ -329,7 +339,7 @@
         [
           "Test sends",
           "10 per 10 minutes per account, 30 per 60 minutes per destination",
-          "The test is refused for a while. Discord and Slack count per webhook, since every webhook there shares one domain."
+          "The test is refused for a while. Discord, Slack and Teams count per webhook, since every webhook there shares one domain."
         ],
         [
           "Who can see the address",
@@ -1165,6 +1175,11 @@
         "Written up in"
       ],
       "rows": [
+        [
+          "lib/account/",
+          "Per-account state the web app keeps: which tours are done and the getting-started list.",
+          "/docs/architecture"
+        ],
         [
           "lib/admin/",
           "Admin panel data: audit queries, usage reports, staff gates, the alert webhook.",

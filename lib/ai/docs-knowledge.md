@@ -410,14 +410,15 @@ Point a URL at a schedule and it is rescanned on its own: hourly, every 6 hours,
 - Adding a schedule does not run a scan. A background worker does, on a poll, and it is built to stay safe under a backlog or a crash rather than to fire on the exact second.
 - The poll interval, how many are claimed per tick and the batch concurrency are admin settings, so an operator can dial the worker up or down without a code change. Bulk scanning, the other way to scan many URLs, is on Scanning a Site .
 
-## Alerts: email, Discord, Slack
+## Alerts: email, Discord, Slack, Teams
 Route: /docs/alerts
 
-Get told when a scan finishes or a new critical or high finding turns up, in the channel your team already reads. Discord and Slack take four clicks each.
+Get told when a scan finishes or a new critical or high finding turns up, in the channel your team already reads. Discord, Slack and Teams each have a setup button that walks you through it.
 
 ### Sections
 - **Send scan alerts to Discord** (`#discord`)
 - **Send them to Slack** (`#slack`)
+- **Send them to Microsoft Teams** (`#teams`)
 - **Send them to your own endpoint** (`#generic`)
 - **Email alerts** (`#email`)
 - **Limits and gotchas** (`#limits`)
@@ -436,7 +437,9 @@ Get told when a scan finishes or a new critical or high finding turns up, in the
 | Critical findings | A finished scan found something rated critical. If that scan also sends the new critical or high findings alert, you only get the alert. Scheduled runs send this only for a new finding. | On |
 | New critical or high findings | A critical or high finding on a target that did not have it on the last scan, including the first scan of a target. | On |
 | Scheduled scans | Results from the scans you set to run on a schedule. | On |
+| Certificate expiry | A TLS certificate on a site you watch is close to expiring. The warnings stop once it is renewed. | On |
 | Posture digest | A periodic summary across every site you have scanned: new critical and high findings, and whether your open count is going up or down. | Off until you turn it on |
+| Reminders | One reminder a week after your first scan, only if you are not watching a site yet, and one note if you have not been back in a while. | On |
 
 **Table: Alert limits, their values and what happens when you reach one**
 
@@ -445,11 +448,11 @@ Get told when a scan finishes or a new critical or high finding turns up, in the
 | Webhooks per account | 1 on Free, 1 on Core Supporter, 5 on Pro Supporter, Unlimited on Elite Supporter | Adding another is refused until you delete one or move to a plan with more. |
 | Answer deadline | 10 seconds | A timeout, a 408, a 429 or a 5xx is tried once more after 5 seconds. Any other answer is final. |
 | Failed events in a row | 5 | The webhook pauses itself, or at once if the endpoint answers 410 Gone. The first failure of a streak emails you, and a good delivery resets the count. Resume it from its row. |
-| Test sends | 10 per 10 minutes per account, 30 per 60 minutes per destination | The test is refused for a while. Discord and Slack count per webhook, since every webhook there shares one domain. |
+| Test sends | 10 per 10 minutes per account, 30 per 60 minutes per destination | The test is refused for a while. Discord, Slack and Teams count per webhook, since every webhook there shares one domain. |
 | Who can see the address | Teams | A webhook can be handed to a team. Members who manage scans see the full address. Others see its host only, because the address is what lets someone post to your channel. |
 
 ### Notes
-- The add form asks what to send, with two boxes: Every completed scan, and Only new critical or high findings. Discord and Slack start with only the second, so a schedule that runs every hour does not post twenty-four times a day. Tick the first box as well to hear about every scan.
+- The add form asks what to send, with two boxes: Every completed scan, and Only new critical or high findings. Discord, Slack and Microsoft Teams start with only the second, so a schedule that runs every hour does not post twenty-four times a day. Tick the first box as well to hear about every scan.
 - Press the paper plane, Send test webhook, on its row. A short test message lands in the channel within a few seconds. If nothing arrives, open Recent deliveries on the same row to see what the destination answered.
 - In Discord, open the channel's settings, then Integrations, Webhooks, New Webhook, and press Copy Webhook URL. It starts with https://discord.com/api/webhooks/. Treat it like a password: anyone with it can post to that channel.
 - Open Profile > Developer > Webhooks. Give it a name, such as Discord Alerts, paste the address into the URL field and press Add. The service is recognised from the address. Your plan sets how many you can add: .
@@ -457,6 +460,10 @@ Get told when a scan finishes or a new critical or high finding turns up, in the
 - In Slack, create an app for your workspace, turn on Incoming Webhooks, choose Add New Webhook to Workspace, pick the channel, and copy the address. It starts with https://hooks.slack.com/.
 - Open Profile > Developer > Webhooks, name it, paste the address and press Add.
 - Slack gets a Block Kit message with the severity counts, plus a plain text line that shows in the notification preview.
+- In Teams, open the channel's menu (the three dots), choose Workflows, and pick the template Post to a channel when a webhook request is received. Finish its steps and copy the address it gives you at the end. It is on logic.azure.com or api.powerplatform.com. The old Office 365 connector addresses no longer work.
+- Open Profile > Developer > Webhooks and press Microsoft Teams above the form. Paste the address and save: the webhook is created and a test message is sent straight away. Slack and Discord have the same button.
+- The button sends only new critical or high findings. To hear about every completed scan as well, press Edit webhook on its row and tick Every completed scan.
+- Teams gets an Adaptive Card with the site, its grade, the severity counts and a button that opens the result. An alert for new findings lists up to ten of them.
 - Any other HTTPS address gets plain JSON, signed so you can check it came from here. A generic endpoint starts with both events, because it is a program rather than a channel people read. How to verify a delivery, what each header means and the payload for each event are on Webhooks .
 - A scan that failed, was cancelled or timed out never fires a webhook, so silence is not proof the site is fine. A scan that finished with some checks missing does fire one.
 - Email is separate from webhooks and is switched per category under Profile > Notifications, in the Scans section. The two to know are Critical findings, for a scan that found something critical, and New critical or high findings, which compares against the last scan of the same target. If a scan sends both, you get the second one only.
@@ -1350,7 +1357,7 @@ jobs:
 ## Webhooks
 Route: /docs/webhooks
 
-Each finished scan can be posted to your own endpoint as signed JSON. This page is for the code that receives it; to send alerts to Discord or Slack, see Alerts.
+Each finished scan can be posted to your own endpoint as signed JSON. This page is for the code that receives it; to send alerts to Discord, Slack or Microsoft Teams, see Alerts.
 
 ### Sections
 - **Overview** (`#overview`)
@@ -1394,25 +1401,28 @@ Each finished scan can be posted to your own endpoint as signed JSON. This page 
 ### Headings
 - Discord
 - Slack
+- Microsoft Teams
 - Generic: scan.completed
 - Generic: scan.regressed
 
 ### Notes
-- A webhook is an HTTPS address that gets one signed POST when a scan finishes, and a second when it finds a new critical or high finding. Managed in the app at Profile > Developer > Webhooks, where you create, test, pause, edit and delete one, rotate its secret and read its delivery history, and where the same rows carry the team picker; the Discord and Slack steps are on Alerts .
+- A webhook is an HTTPS address that gets one signed POST when a scan finishes, and a second when it finds a new critical or high finding. Managed in the app at Profile > Developer > Webhooks, where you create, test, pause, edit and delete one, rotate its secret and read its delivery history, and where the same rows carry the team picker; the Discord, Slack and Teams steps are on Alerts .
 - Each delivery is one POST with these headers. Check the signature before you trust the body, and answer with a 2xx within 10 seconds. A timeout, a network error, a 408, a 429 or a 5xx gets one retry after 5 seconds, and then the delivery is given up on. Any other answer, a 400, 401, 403, 404 or 410, is given up on at once.
 - No timestamp is signed in the first signature header, so a captured delivery still verifies later. Check that scanned_at is recent, or verify the V2 header when present and compare its t with your clock, which also covers the timestamp itself.
 - A retry can reach you after you already handled the first attempt, if your answer was lost on the way back. Treat the event together with data.scan_id as the idempotency key, or the X-VulnRadar-Delivery value, and ignore a repeat.
 - Every kind of scan fires them: a single-URL scan, a crawl (what --crawl runs in the CLI and the GitHub Action), a bulk run, an authenticated scan, and a GitHub repo scan. Failed, cancelled and timed-out scans never fire a webhook. The events above describe a scan that finished and was saved. A webhook assigned to a team fires on any scan shared with that team, for as long as the person who created it is still a member.
-- A generic endpoint receives this for test. Discord and Slack get a short message in their own format.
+- A generic endpoint receives this for test. Discord, Slack and Teams get a short message in their own format.
 - Both go to the same registered webhooks, and scan.regressed is sent after that scan's scan.completed, never instead of it. It is the same diff the critical-findings email is built from: a finding you have marked a false positive, accepted the risk of, or decided not to fix does not count as new, so a persistent finding on an hourly schedule does not re-alert every run.
-- It exists because scan.completed carries counts and not findings, so routing an alert to a person meant a second API call to work out what actually changed. scan.regressed carries the findings inline, which is what makes a Slack or Discord alert diff-driven rather than count-driven.
-- The shape follows the address. Discord addresses (discord.com or discordapp.com, and their subdomains) get embeds, except one ending in /slack, which gets the Slack payload, or /github, which gets the generic one. hooks.slack.com gets Block Kit. Any other HTTPS address gets the generic body, which is the one to write a receiver against. Adding an address is on Alerts .
-- Each platform receives a tailored payload. The summary object is the same in all three: critical, high, medium, low, info, total.
+- It exists because scan.completed carries counts and not findings, so routing an alert to a person meant a second API call to work out what actually changed. scan.regressed carries the findings inline, which is what makes a Slack, Discord or Teams alert diff-driven rather than count-driven.
+- The shape follows the address. Discord addresses (discord.com or discordapp.com, and their subdomains) get embeds, except one ending in /slack, which gets the Slack payload, or /github, which gets the generic one. hooks.slack.com gets Block Kit. An address on logic.azure.com or api.powerplatform.com, or a subdomain of either, gets a Microsoft Teams message with an Adaptive Card. Any other HTTPS address gets the generic body, which is the one to write a receiver against. Adding an address is on Alerts .
+- The add and edit forms always work the format out from the address, and have no way to pick one. So an Azure Logic App or a Power Platform flow that you built as a plain receiver of the generic body is sent the Teams card instead. To keep the generic body for such an address, create or edit the webhook with type set to generic in a request from a signed-in session (Bearer keys cannot manage webhooks). Changing the address in the app afterwards works the format out again.
+- Each platform receives a tailored payload. The summary counts are the same in all four: critical, high, medium, low, info, total.
 - What identifies the target depends on what was scanned. A web scan sends url (and normalizedUrl, the same value, kept for consumers written against the older payload). A GitHub repo scan has no URL, so it sends repository and no url key at all rather than a URL-shaped string that is not one. Branch on whichever key is present.
 - Embed color follows the scan's safety verdict, the same safe/caution/unsafe tier the badge and the host page use, not a raw severity count: 0x22c55e (green, safe), 0xeab308 (yellow, caution), 0xef4444 (red, unsafe). A count-based rule cannot tell an exploitable high from a hardening one like a missing HSTS header, so it used to paint scans red that the scorer calls safe.
+- This is the envelope the Workflows template "Post to a channel when a webhook request is received" reads. The grade is the one the scan row stores, so a finding you marked a false positive does not count. The link is left out when the scan row could not be read.
 - incomplete is present only when part of the scan did not finish, and it is the difference between "we found nothing" and "we could not finish looking". An area listed there was not checked, so treat a findings_count of 0 alongside it as unknown, not clean. When every branch ran the key is absent entirely, so a consumer that only tests for the key can tell the two apart. The Discord embed carries the same fact as a Coverage field and Slack as an extra section, since neither format has a key to read.
 - id is the same value as the X-VulnRadar-Delivery header. api_version is the version of this payload and moves separately from the REST API. scan_public_id is the id the app and its URLs use for the scan.
-- new_findings is what changed since the previous scan of this target: critical and high only, with anything you have already triaged removed. outstanding_findings is what was already there and still is. Finding id is stable across scans of the same URL, so it works as a deduplication key in your own alerting. Discord and Slack receive the same diff as a formatted message listing the first ten new findings.
+- new_findings is what changed since the previous scan of this target: critical and high only, with anything you have already triaged removed. outstanding_findings is what was already there and still is. Finding id is stable across scans of the same URL, so it works as a deduplication key in your own alerting. Discord, Slack and Teams receive the same diff as a formatted message listing the first ten new findings.
 
 ### Code examples
 ```javascript
@@ -1526,6 +1536,52 @@ def receive():
       "elements": [
         { "type": "mrkdwn", "text": "Sent by VulnRadar Security Scanner" }
       ]
+    }
+  ]
+}
+```
+
+```json
+{
+  "type": "message",
+  "attachments": [
+    {
+      "contentType": "application/vnd.microsoft.card.adaptive",
+      "contentUrl": null,
+      "content": {
+        "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+        "type": "AdaptiveCard",
+        "version": "1.4",
+        "body": [
+          {
+            "type": "TextBlock",
+            "text": "VulnRadar Scan Complete",
+            "weight": "Bolder",
+            "size": "Medium"
+          },
+          {
+            "type": "FactSet",
+            "facts": [
+              { "title": "URL", "value": "https://example.com/" },
+              { "title": "Grade", "value": "F" },
+              { "title": "Critical", "value": "1" },
+              { "title": "High", "value": "1" },
+              { "title": "Medium", "value": "0" },
+              { "title": "Low", "value": "2" },
+              { "title": "Info", "value": "0" },
+              { "title": "Total", "value": "4" },
+              { "title": "Duration", "value": "1.4s" }
+            ]
+          }
+        ],
+        "actions": [
+          {
+            "type": "Action.OpenUrl",
+            "title": "View the result",
+            "url": "https://your-instance.example/history?scan=a1b2c3d4"
+          }
+        ]
+      }
     }
   ]
 }
@@ -4807,6 +4863,7 @@ A tour of the VulnRadar codebase: how the pieces fit together, where config live
 
 | Directory | What is in it | Written up in |
 |---|---|---|
+| lib/account/ | Per-account state the web app keeps: which tours are done and the getting-started list. | /docs/architecture |
 | lib/admin/ | Admin panel data: audit queries, usage reports, staff gates, the alert webhook. | /docs/administration |
 | lib/ai/ | The chat, AI verification and summaries, and the generated knowledge files. | /docs/ai |
 | lib/api/ | Request helpers: API key auth, parseBody, Validate, ApiResponse. | /docs/architecture#api |
