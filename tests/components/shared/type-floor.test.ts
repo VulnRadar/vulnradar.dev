@@ -45,7 +45,6 @@ const BASELINE: Record<string, number> = {
   "components/scanner/third-party-lookups-panel.tsx": 1,
   "components/shared/notification-center.tsx": 1,
   "components/shared/response-readout.tsx": 1,
-  "components/shared/tour/tour-callout.tsx": 1,
   "components/shares/shares-row.tsx": 1,
 };
 

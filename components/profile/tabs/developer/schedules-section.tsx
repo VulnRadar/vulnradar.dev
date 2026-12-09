@@ -53,6 +53,7 @@ import {
 import type { ConfirmAction } from "./types";
 import { TeamAssignSelect } from "@/components/shared/team-assign-select";
 import type { AssignableTeamsResult } from "@/lib/hooks/use-assignable-teams";
+import { tourAnchor } from "@/lib/tour/anchors";
 
 const DAY_LABELS = [
   "Sunday",
@@ -599,7 +600,10 @@ export function SchedulesSection({
       <Card className="border-border/50 bg-card/50">
         <CardContent className="pt-6 space-y-4">
           {/* Add schedule form */}
-          <div className="flex flex-col gap-3 p-4 rounded-lg border border-border bg-secondary/30">
+          <div
+            {...tourAnchor("schedulesForm")}
+            className="flex flex-col gap-3 p-4 rounded-lg border border-border bg-secondary/30"
+          >
             <div className="flex flex-col sm:flex-row gap-2">
               <div className="flex-1 min-w-0">
                 <Label htmlFor="schedule-url" className="sr-only">
@@ -695,7 +699,10 @@ export function SchedulesSection({
               check.
             </p>
           ) : (
-            <div className="rounded-lg border border-border divide-y divide-border/60 overflow-hidden">
+            <div
+              {...tourAnchor("schedulesList")}
+              className="rounded-lg border border-border divide-y divide-border/60 overflow-hidden"
+            >
               {schedules.map((sch) => {
                 const nextRun = scheduleTimestamp(sch, "next_run");
                 const lastRun = scheduleTimestamp(sch, "last_run");

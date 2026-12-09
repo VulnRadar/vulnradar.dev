@@ -804,32 +804,34 @@ export default function TeamsPage() {
             />
           )}
 
-          <TeamMembersList
-            members={members}
-            invites={invites}
-            loading={membersLoading}
-            loadError={membersError}
-            currentRole={currentRole}
-            currentUserId={me?.userId}
-            onViewScans={handleViewMemberScans}
-            onChangeRole={handleChangeRole}
-            onRemoveMember={(userId) => {
-              const m = members.find((x) => x.user_id === userId);
-              askConfirmation({
-                kind: "removeMember",
-                userId,
-                label: m?.name || m?.email || "this member",
-              });
-            }}
-            onCancelInvite={(inviteId) => {
-              const invite = invites.find((x) => x.id === inviteId);
-              askConfirmation({
-                kind: "cancelInvite",
-                inviteId,
-                label: invite?.email || "this address",
-              });
-            }}
-          />
+          <div {...tourAnchor("teamsMembers")}>
+            <TeamMembersList
+              members={members}
+              invites={invites}
+              loading={membersLoading}
+              loadError={membersError}
+              currentRole={currentRole}
+              currentUserId={me?.userId}
+              onViewScans={handleViewMemberScans}
+              onChangeRole={handleChangeRole}
+              onRemoveMember={(userId) => {
+                const m = members.find((x) => x.user_id === userId);
+                askConfirmation({
+                  kind: "removeMember",
+                  userId,
+                  label: m?.name || m?.email || "this member",
+                });
+              }}
+              onCancelInvite={(inviteId) => {
+                const invite = invites.find((x) => x.id === inviteId);
+                askConfirmation({
+                  kind: "cancelInvite",
+                  inviteId,
+                  label: invite?.email || "this address",
+                });
+              }}
+            />
+          </div>
 
           {viewingMember && (
             <TeamMemberScans

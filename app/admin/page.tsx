@@ -61,6 +61,7 @@ import {
   type UserListFilters,
 } from "@/components/admin/users/user-filters";
 import { useAuth } from "@/components/providers/auth-provider";
+import { tourAnchor } from "@/lib/tour/anchors";
 import { meHasPassword } from "@/components/admin/shared/admin-reauth-dialog";
 import { useVisibleInterval } from "@/lib/hooks/use-visible-interval";
 import {
@@ -1631,7 +1632,7 @@ function AdminContent() {
                   same interaction as the docs mobile nav, instead of the
                   horizontal icon strip this replaces. The button itself
                   shows the active tab's icon and label. */}
-              <div className="lg:hidden mb-4">
+              <div {...tourAnchor("adminNav")} className="lg:hidden mb-4">
                 <AdminMobileSectionTrigger
                   icon={activeTabMeta?.icon ?? Users}
                   label={activeTabMeta?.label ?? "Admin Panel"}
@@ -1661,7 +1662,10 @@ function AdminContent() {
                 components/scanner/header.tsx does, or the nav paints over the
                 top of this sidebar. --vr-imp-banner-h matters here more than
                 anywhere: impersonation is started from this very panel. */}
-              <nav className="hidden lg:flex flex-col gap-5 sticky top-[calc(5rem+var(--vr-banner-h,0px)+var(--vr-imp-banner-h,0px))] self-start transition-[top] duration-300">
+              <nav
+                {...tourAnchor("adminNav")}
+                className="hidden lg:flex flex-col gap-5 sticky top-[calc(5rem+var(--vr-banner-h,0px)+var(--vr-imp-banner-h,0px))] self-start transition-[top] duration-300"
+              >
                 {NAV_GROUPS.map((group) => (
                   <div key={group.label}>
                     <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider px-2 mb-1.5">
@@ -1748,7 +1752,10 @@ function AdminContent() {
             </aside>
 
             {/* Main content */}
-            <div className="flex-1 min-w-0 flex flex-col gap-6">
+            <div
+              {...tourAnchor("adminContent")}
+              className="flex-1 min-w-0 flex flex-col gap-6"
+            >
               {/* Operations */}
               {activeTab === "overview" && (
                 <HealthOverview

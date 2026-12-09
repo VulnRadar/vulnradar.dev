@@ -50,6 +50,7 @@ const refreshAuthCache = vi.fn();
 vi.mock("@/components/providers/auth-provider", () => ({
   refreshAuthCache: () => refreshAuthCache(),
   clearAuthCache: () => {},
+  useAuth: () => ({ me: null, isStaff: false }),
 }));
 
 const {

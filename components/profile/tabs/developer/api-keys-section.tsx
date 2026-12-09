@@ -41,6 +41,7 @@ import {
   describeKeyExpiry,
   type ApiKeyLifetime,
 } from "@/lib/api/api-key-lifetime";
+import { tourAnchor } from "@/lib/tour/anchors";
 
 /** The repo secret every snippet below reads, the name the CI docs use. */
 const CI_SECRET_NAME = "VULNRADAR_TOKEN";
@@ -433,7 +434,10 @@ export function ApiKeysSection({
           )}
         </div>
       ) : activeKeys.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-border bg-muted/20 p-5 sm:p-6 flex flex-col gap-3">
+        <div
+          {...tourAnchor("apiKeysCreate")}
+          className="rounded-xl border border-dashed border-border bg-muted/20 p-5 sm:p-6 flex flex-col gap-3"
+        >
           <div>
             <p className="text-sm font-semibold text-foreground">
               Make your first key
@@ -508,7 +512,10 @@ export function ApiKeysSection({
               It keeps the empty state's dashed panel so the "make a new one"
               affordance looks the same in both states, and the slot counter
               sits with it because that is what explains a disabled button. */}
-          <div className="rounded-xl border border-dashed border-border bg-muted/20 p-4 sm:p-5 flex flex-col gap-3">
+          <div
+            {...tourAnchor("apiKeysCreate")}
+            className="rounded-xl border border-dashed border-border bg-muted/20 p-4 sm:p-5 flex flex-col gap-3"
+          >
             <div className="flex flex-col sm:flex-row gap-2 items-start sm:items-center">
               <div className="flex-1 w-full sm:w-auto">
                 <Label htmlFor="key-name" className="sr-only">
@@ -582,7 +589,7 @@ export function ApiKeysSection({
             </p>
           </div>
 
-          <ul className="flex flex-col gap-2">
+          <ul {...tourAnchor("apiKeysList")} className="flex flex-col gap-2">
             {activeKeys.map((key) => {
               // Sent by GET /keys, not yet on the shared ApiKey type.
               const expiresAt = (key as ApiKey & { expires_at?: string | null })

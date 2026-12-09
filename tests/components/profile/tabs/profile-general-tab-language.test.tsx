@@ -37,6 +37,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/components/providers/auth-provider", () => ({
   refreshAuthCache: () => {},
   clearAuthCache: () => {},
+  useAuth: () => ({ me: null, isStaff: false }),
 }));
 
 vi.mock("@/components/ui/dialog", () => {

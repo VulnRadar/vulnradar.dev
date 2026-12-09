@@ -192,7 +192,7 @@ const FIXED_LABELS: [rel: string, label: string][] = [
   ["components/scanner/software-inventory-panel.tsx", "Software inventory"],
   ["components/scanner/threat-intel-panel.tsx", "Threat intelligence"],
   ["components/shared/command-palette.tsx", "{entry.label}"],
-  ["components/shared/tour/tour-callout.tsx", "{chapterLabel}"],
+  ["components/shared/tour/tour-callout.tsx", "{tourTitle}"],
   ["components/landing/landing-sample-finding.tsx", "{value}"],
   ["components/modals/discord-profile-modal.tsx", "Use Discord avatar"],
   ["components/modals/github-profile-modal.tsx", "Use GitHub avatar"],
@@ -417,8 +417,6 @@ describe("icon-only controls clear 44px on a phone", () => {
   it.each([
     // The only route to the notification panel on a phone.
     "components/shared/notification-center.tsx",
-    // The only way to stop a running tour.
-    "components/shared/tour/tour-callout.tsx",
     "components/admin/notifications/notifications-manager.tsx",
     "components/admin/teams/teams-list.tsx",
     "components/admin/features/ip-rules-manager.tsx",

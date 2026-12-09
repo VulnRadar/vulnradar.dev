@@ -46,6 +46,7 @@ import {
   SCAN_REGRESSED_EVENT,
   WEBHOOK_EVENTS,
 } from "@/lib/webhooks/events";
+import { tourAnchor } from "@/lib/tour/anchors";
 
 /**
  * A row of the webhook list as the API returns it. The event filter and the
@@ -356,7 +357,10 @@ export function WebhooksSection({
           <WebhookPresets disabled={loadFailed} onCreated={onRetryLoad} />
 
           {/* Add webhook form */}
-          <div className="flex flex-col gap-3 p-4 rounded-lg border border-border bg-secondary/30">
+          <div
+            {...tourAnchor("webhooksForm")}
+            className="flex flex-col gap-3 p-4 rounded-lg border border-border bg-secondary/30"
+          >
             <div className="flex flex-col sm:flex-row gap-2">
               <div className="sm:w-44">
                 <Label htmlFor="webhook-name" className="sr-only">
@@ -430,7 +434,10 @@ export function WebhooksSection({
               does not post every hour; tick the other box for every scan.
             </p>
           ) : (
-            <div className="rounded-lg border border-border divide-y divide-border/60 overflow-hidden">
+            <div
+              {...tourAnchor("webhooksList")}
+              className="rounded-lg border border-border divide-y divide-border/60 overflow-hidden"
+            >
               {webhooks.map((wh) => {
                 const isToggling = togglingWebhookId === wh.id;
 

@@ -37,9 +37,9 @@ const ROWS: Row[] = [
   {
     id: "PT-03",
     file: GENERAL,
-    label: "About the product tour",
-    moved: ["Restarts the walkthrough"],
-    kept: ["The guided walkthrough new accounts see"],
+    label: "About page tours",
+    moved: ["Each tour belongs to one page"],
+    kept: ["Short walkthroughs, one per page"],
   },
   {
     id: "PT-04",

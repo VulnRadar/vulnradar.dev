@@ -28,6 +28,7 @@ import {
   type FeatureSurface,
 } from "@/lib/config/feature-surfaces";
 import { tourAnchor, type TourAnchor } from "@/lib/tour/anchors";
+import { TourThisPage } from "@/components/shared/tour/tour-this-page";
 
 // Deep-links straight to the Developer tab of the profile page. Scheduled
 // scans, Webhooks, Domains, and API keys all live there as sub-tabs
@@ -214,6 +215,7 @@ export function Header() {
             <NotificationBell />
             <LanguageMenu />
             <ThemeToggle />
+            <TourThisPage variant="icon" />
             <div className="hidden xl:block w-px h-5 bg-border mx-1" />
             <Button
               variant="ghost"
@@ -303,6 +305,10 @@ export function Header() {
                     {t("admin")}
                   </Link>
                 )}
+                <TourThisPage
+                  variant="row"
+                  onStarted={() => setMobileOpen(false)}
+                />
               </nav>
             </SheetBody>
             <SheetFooter className="p-3">

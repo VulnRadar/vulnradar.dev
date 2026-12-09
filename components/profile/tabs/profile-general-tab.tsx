@@ -3,7 +3,6 @@
 import React, { useState, useRef } from "react";
 import { InfoHint } from "@/components/shared/info-hint";
 import { LanguageSelect } from "@/components/shared/language-select";
-import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import Image from "next/image";
 import {
@@ -14,7 +13,6 @@ import {
   Camera,
   Loader2,
   Tag,
-  Radar,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -27,6 +25,7 @@ import {
   MAX_AVATAR_UPLOAD_BYTES,
 } from "@/lib/config/client-constants";
 import { refreshAuthCache } from "@/components/providers/auth-provider";
+import { ProfileTours } from "@/components/shared/tour/profile-tours";
 import type { ProfileTabProps, ProfileUser } from "../types";
 import { useConfirm } from "@/components/shared/use-confirm";
 import { EditDialog } from "@/components/shared/edit-dialog";
@@ -378,13 +377,11 @@ export function ProfileGeneralTab({
   onAvatarCrop,
   onSetCropDialog,
 }: ProfileGeneralTabProps) {
-  const router = useRouter();
   const t = useTranslations("language");
   const tCommon = useTranslations("common");
   const { confirm, confirmDialog } = useConfirm();
   const [editingDetails, setEditingDetails] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
-  const [replayingTour, setReplayingTour] = useState(false);
   const avatarInputRef = useRef<HTMLInputElement>(null);
 
   function handleAvatarFileSelect(e: React.ChangeEvent<HTMLInputElement>) {
@@ -441,27 +438,6 @@ export function ProfileGeneralTab({
       setError("Failed to remove profile picture.");
     } finally {
       setUploadingAvatar(false);
-    }
-  }
-
-  async function handleReplayTour() {
-    setReplayingTour(true);
-    setError(null);
-    try {
-      const res = await fetch(API.AUTH.ONBOARDING, { method: "DELETE" });
-      if (!res.ok) {
-        setError("Failed to restart the product tour.");
-        setReplayingTour(false);
-        return;
-      }
-      // onboardingCompleted is part of MeResponse; keep the app-wide
-      // useAuth() cache in sync before the dashboard re-checks it and
-      // auto-opens the tour on mount.
-      refreshAuthCache();
-      router.push(ROUTES.DASHBOARD);
-    } catch {
-      setError("Failed to restart the product tour.");
-      setReplayingTour(false);
     }
   }
 
@@ -700,47 +676,24 @@ export function ProfileGeneralTab({
         </Card>
       </section>
 
-      {/* Product tour */}
+      {/* Page tours */}
       <section>
         <div className="mb-4">
           <div className="flex items-center gap-2">
             <h2 className="text-base font-semibold tracking-tight text-foreground">
-              Product tour
+              Page tours
             </h2>
-            {/* No step count. This said "the eight-step tour" long after the
-                tour stopped being eight slides of prose, which is what a
-                number typed into copy about something that grows does. */}
-            <InfoHint label="About the product tour">
-              Restarts the walkthrough from the beginning on your dashboard. It
-              highlights real controls and waits for you, and you can end it
-              from any step.
+            <InfoHint label="About page tours">
+              Each tour belongs to one page and points at what is on it. Replay
+              takes you to that page and starts it there. What you have finished
+              or skipped follows your account to other devices.
             </InfoHint>
           </div>
           <p className="text-sm text-muted-foreground mt-0.5">
-            The guided walkthrough new accounts see on their first visit
+            Short walkthroughs, one per page, that you start yourself
           </p>
         </div>
-        <Card className="rounded-xl border-border bg-card">
-          <CardContent className="pt-6">
-            <Button
-              variant="outline"
-              size="sm"
-              className="bg-transparent gap-1.5 shrink-0"
-              onClick={handleReplayTour}
-              disabled={replayingTour}
-            >
-              {replayingTour ? (
-                <Loader2
-                  className="h-3.5 w-3.5 animate-spin"
-                  aria-hidden="true"
-                />
-              ) : (
-                <Radar className="h-3.5 w-3.5" aria-hidden="true" />
-              )}
-              {replayingTour ? "Starting..." : "Replay product tour"}
-            </Button>
-          </CardContent>
-        </Card>
+        <ProfileTours />
       </section>
 
       {/* A quiet pointer to the two settings people go looking for right
