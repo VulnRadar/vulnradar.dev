@@ -53,6 +53,7 @@ import {
   useQuerySeededState,
 } from "@/lib/ui/url-state";
 import { buildScanFormQuery } from "@/components/scanner/scan-form-query";
+import { parsePrefillUrl } from "@/components/scanner/scan-form-prefill";
 import {
   InlineAuthForm,
   type InlineAuthFormHandle,
@@ -184,7 +185,20 @@ export function ScanForm({
   const t = useTranslations("scan");
   const tf = useTranslations("scanForm");
   const tc = useTranslations("common");
-  const [url, setUrl] = useState(initialUrl ?? "");
+  // ?scan= (initialUrl) wins; otherwise ?url=, which the demo's sign-up link
+  // carries. Read after mount like the params below, so hydration matches.
+  const [url, setUrl] = useQuerySeededState<string>(
+    () => initialUrl ?? parsePrefillUrl(getQueryParam("url")) ?? "",
+    initialUrl ?? "",
+  );
+  const submitRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    // A target handed over by link puts the next action under the cursor
+    // instead of starting it.
+    if (!initialUrl && parsePrefillUrl(getQueryParam("url"))) {
+      submitRef.current?.focus();
+    }
+  }, [initialUrl]);
   const [error, setError] = useState("");
   // Set when the entered URL isn't a useful target (a search engine / results
   // page). We don't block -- the user can scan anyway -- we just warn first.
@@ -1008,6 +1022,7 @@ export function ScanForm({
               </Popover>
 
               <Button
+                ref={submitRef}
                 type="submit"
                 size="lg"
                 disabled={isScanning}

@@ -221,7 +221,7 @@ function DemoPageContent() {
                 />
               </div>
 
-              <DemoCTA />
+              <DemoCTA scanned={result.url} />
             </>
           )}
         </>

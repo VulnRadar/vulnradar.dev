@@ -91,7 +91,9 @@ describe("a /dashboard?scan=<url> link", () => {
     );
     const form = read("components/scanner/scan-form.tsx");
     expect(form).toContain("initialUrl?: string;");
-    expect(form).toContain('useState(initialUrl ?? "")');
+    expect(form).toContain(
+      'initialUrl ?? parsePrefillUrl(getQueryParam("url"))',
+    );
   });
 
   it("is armed by the controls that ask for a scan on purpose", () => {

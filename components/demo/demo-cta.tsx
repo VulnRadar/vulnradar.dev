@@ -5,10 +5,13 @@ import { Button } from "@/components/ui/button";
 import { ArrowRight, LayoutDashboard } from "lucide-react";
 import { BILLING_ENABLED, ROUTES } from "@/lib/config/client-constants";
 import { useAuth } from "@/components/providers/auth-provider";
+import { demoAccountLinks } from "./demo-account-links";
 
-export function DemoCTA() {
+/** `scanned` is the target of the result above the band, when there is one. */
+export function DemoCTA({ scanned }: { scanned?: string }) {
   const { me } = useAuth();
   const isLoggedIn = !!me?.userId;
+  const links = demoAccountLinks(scanned);
 
   return (
     // The same closing band /pricing ends on. It was a border-t over a
@@ -26,7 +29,9 @@ export function DemoCTA() {
             <p className="text-muted-foreground leading-relaxed max-w-xl">
               {isLoggedIn
                 ? "The dashboard scans any URL you control, keeps the history, and hands the same results to the API."
-                : "An account gets you your own URLs, saved history you can diff against later, and an API token for CI."}
+                : links
+                  ? `Create a free account to keep this result and get an email when ${links.host} changes.`
+                  : "An account gets you your own URLs, saved history you can diff against later, and an API token for CI."}
             </p>
           </div>
           <div className="flex flex-col sm:flex-row lg:flex-col gap-3 shrink-0">
@@ -37,9 +42,11 @@ export function DemoCTA() {
                 shape="pill"
                 className="h-11 px-6 gap-2"
               >
-                <Link href={ROUTES.DASHBOARD}>
+                <Link href={links?.dashboard ?? ROUTES.DASHBOARD}>
                   <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
-                  Go to Dashboard
+                  {links
+                    ? `Scan ${links.host} from your dashboard`
+                    : "Go to Dashboard"}
                 </Link>
               </Button>
             ) : (
@@ -50,7 +57,7 @@ export function DemoCTA() {
                   shape="pill"
                   className="h-11 px-6 gap-2"
                 >
-                  <Link href={ROUTES.SIGNUP}>
+                  <Link href={links?.signup ?? ROUTES.SIGNUP}>
                     Create a free account
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </Link>

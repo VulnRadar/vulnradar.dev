@@ -6,6 +6,7 @@ import { ArrowRight, LayoutDashboard, RefreshCw } from "lucide-react";
 import { ROUTES } from "@/lib/config/client-constants";
 import { useAuth } from "@/components/providers/auth-provider";
 import type { ScanResult } from "@/lib/scanner/types";
+import { demoAccountLinks } from "./demo-account-links";
 
 interface DemoResultsHeaderProps {
   result: ScanResult;
@@ -42,6 +43,7 @@ export function DemoResultsHeader({
   const issues = result.findings.filter((f) => f.severity !== "info").length;
   const isPassing = issues === 0;
   const target = result.url.replace(/^https?:\/\//, "").replace(/\/$/, "");
+  const links = demoAccountLinks(result.url);
 
   return (
     <section className="border-b border-border/50">
@@ -81,20 +83,29 @@ export function DemoResultsHeader({
           </Button>
           {isLoggedIn ? (
             <Button asChild shape="pill" className="gap-2">
-              <Link href={ROUTES.DASHBOARD}>
+              <Link href={links?.dashboard ?? ROUTES.DASHBOARD}>
                 <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
-                Go to Dashboard
+                {links
+                  ? `Scan ${links.host} from your dashboard`
+                  : "Go to Dashboard"}
               </Link>
             </Button>
           ) : (
             <Button asChild shape="pill" className="gap-2">
-              <Link href={ROUTES.SIGNUP}>
-                Scan your own site
+              <Link href={links?.signup ?? ROUTES.SIGNUP}>
+                Create a free account
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
             </Button>
           )}
         </div>
+
+        {!isLoggedIn && links && (
+          <p className="mt-4 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+            Create a free account to keep this result and get an email when{" "}
+            <span className="break-all font-mono">{links.host}</span> changes.
+          </p>
+        )}
       </div>
     </section>
   );
