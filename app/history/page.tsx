@@ -174,6 +174,8 @@ export default function HistoryPage() {
   // Whether the caller owns the open scan. v4's Scan names no owner, so this
   // comes from the resolver, which also tells an owner from a team reader.
   const [scanOwned, setScanOwned] = useState(false);
+  // Owner or a teammate with a write role: who the re-check route accepts.
+  const [scanCanWrite, setScanCanWrite] = useState(false);
   const [scanNotes, setScanNotes] = useState("");
   const [scanIsPublic, setScanIsPublic] = useState(true);
   const [scanDetailTags, setScanDetailTags] = useState<ScanTag[]>([]);
@@ -298,6 +300,7 @@ export default function HistoryPage() {
         setScanDetail(detail.result);
         setCrawlInfo(detail.crawl);
         setScanOwned(access.kind === "ok" && access.owned);
+        setScanCanWrite(access.kind === "ok" && access.canWrite);
         setScanNotes(detail.notes);
         setScanIsPublic(detail.isPublic);
         setScanDetailTags(detail.tags);
@@ -792,6 +795,11 @@ export default function HistoryPage() {
                         issue={selectedIssue}
                         onBack={() => setSelectedIssue(null)}
                         findingUrl={isOwner ? scanDetail.url : undefined}
+                        recheckUrl={
+                          currentUserId != null && scanCanWrite
+                            ? scanDetail.url
+                            : undefined
+                        }
                         scanHistoryId={selectedScanId}
                         onVerdictChanged={handleVerdictChanged}
                         onRemediationChanged={handleRemediationChanged}

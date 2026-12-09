@@ -216,6 +216,26 @@ describe("IssueDetail wiring", () => {
     expect(recheckButton()).toBeNull();
   });
 
+  it("shows it to a write teammate without the triage cards, and to nobody else", async () => {
+    mockPassiveFetches();
+    const { rerender } = render(
+      <IssueDetail
+        issue={ISSUE}
+        onBack={() => {}}
+        recheckUrl="https://example.com/"
+        scanHistoryId={7}
+      />,
+    );
+    await screen.findByRole("button", { name: /re-check this finding/i });
+    expect(fetchMock.mock.calls.map(([u]) => String(u))).not.toContainEqual(
+      expect.stringContaining(API.SCAN_REMEDIATION),
+    );
+
+    // A read-only teammate and a share-link viewer are handed no URL at all.
+    rerender(<IssueDetail issue={ISSUE} onBack={() => {}} scanHistoryId={7} />);
+    expect(recheckButton()).toBeNull();
+  });
+
   it("moves the triage badge to Fixed in place when the finding is gone", async () => {
     mockPassiveFetches();
     const onRemediationChanged = vi.fn();

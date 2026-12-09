@@ -31,24 +31,26 @@ describe("isLegacyScanId", () => {
 describe("resolveScanAccess: the resolver's three answers", () => {
   it("returns the public id and ownership for a scan the caller owns", async () => {
     vi.stubGlobal("fetch", fetchMock);
-    answer(200, { id: PUBLIC_ID, owned: true });
+    answer(200, { id: PUBLIC_ID, owned: true, canWrite: true });
 
     expect(await resolveScanAccess("456")).toEqual({
       kind: "ok",
       id: PUBLIC_ID,
       owned: true,
+      canWrite: true,
     });
     expect(fetchMock.mock.calls[0][0]).toBe(`${API.HISTORY_RESOLVE}?id=456`);
   });
 
   it("returns it as not owned for a scan the caller reads through a team", async () => {
     vi.stubGlobal("fetch", fetchMock);
-    answer(200, { id: PUBLIC_ID, owned: false });
+    answer(200, { id: PUBLIC_ID, owned: false, canWrite: true });
 
     expect(await resolveScanAccess("456")).toEqual({
       kind: "ok",
       id: PUBLIC_ID,
       owned: false,
+      canWrite: true,
     });
   });
 
@@ -80,6 +82,7 @@ describe("resolveScanAccess: when the answer cannot be used", () => {
       kind: "ok",
       id: PUBLIC_ID,
       owned: false,
+      canWrite: false,
     });
   });
 

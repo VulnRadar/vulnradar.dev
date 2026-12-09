@@ -23,8 +23,9 @@ const RECHECK_FAILED = "The re-check could not be completed. Try again.";
  * itself when it is gone, so this only reports that and tells the parent so the
  * triage badge can follow.
  *
- * Rendered only where IssueDetail already shows the triage cards (the scan
- * owner's own view), never on shared, public or host pages. A finding that is
+ * Rendered for the scan owner and for a teammate with a write role, the two
+ * the route accepts, never on shared, public or host pages or for a read-only
+ * teammate. A finding that is
  * already fixed gets no button; the answer of the check that just fixed it
  * stays on screen.
  *

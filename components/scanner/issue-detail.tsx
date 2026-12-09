@@ -788,6 +788,10 @@ interface IssueDetailProps {
    *  scan_finding_feedback lookup key (see FindingFeedback above) -- pass
    *  this only from an authenticated view of the caller's own scan. */
   findingUrl?: string;
+  /** The scanned URL for a viewer who may re-check findings but is not the
+   *  owner (a teammate with a write role). The re-check route accepts them,
+   *  the triage cards do not, so this enables the re-check alone. */
+  recheckUrl?: string;
   scanHistoryId?: string | number | null;
   /** Forwarded to FindingFeedback -- see its own doc comment. */
   onVerdictChanged?: () => void;
@@ -1023,6 +1027,7 @@ export function IssueDetail({
   issue,
   onBack,
   findingUrl,
+  recheckUrl,
   scanHistoryId,
   onVerdictChanged,
   onRemediationChanged,
@@ -1367,19 +1372,21 @@ export function IssueDetail({
         />
       )}
 
-      {findingUrl && scanHistoryId != null && scanHistoryId !== "" && (
-        <FindingRecheckButton
-          key={`recheck:${issue.id}`}
-          findingId={issue.id}
-          findingUrl={findingUrl}
-          scanId={scanHistoryId}
-          alreadyFixed={issue.remediation?.status === "fixed"}
-          onFixed={() => {
-            setRecheckedFixedId(issue.id);
-            onRemediationChanged?.(issue.id, { status: "fixed" });
-          }}
-        />
-      )}
+      {(findingUrl ?? recheckUrl) &&
+        scanHistoryId != null &&
+        scanHistoryId !== "" && (
+          <FindingRecheckButton
+            key={`recheck:${issue.id}`}
+            findingId={issue.id}
+            findingUrl={(findingUrl ?? recheckUrl) as string}
+            scanId={scanHistoryId}
+            alreadyFixed={issue.remediation?.status === "fixed"}
+            onFixed={() => {
+              setRecheckedFixedId(issue.id);
+              onRemediationChanged?.(issue.id, { status: "fixed" });
+            }}
+          />
+        )}
 
       {findingUrl && (
         <RemediationControl

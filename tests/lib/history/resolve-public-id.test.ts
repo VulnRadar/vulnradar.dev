@@ -122,6 +122,7 @@ describe("resolveScanForCaller", () => {
     expect(await resolveScanForCaller(7, "456")).toEqual({
       id: PUBLIC_ID,
       owned: true,
+      canWrite: true,
     });
   });
 
@@ -135,6 +136,7 @@ describe("resolveScanForCaller", () => {
     expect(await resolveScanForCaller(7, "456")).toEqual({
       id: PUBLIC_ID,
       owned: false,
+      canWrite: false,
     });
   });
 });

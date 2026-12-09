@@ -18,11 +18,11 @@ export function isLegacyScanId(raw: string): boolean {
  * message for both without being able to tell them apart.
  */
 export type ScanAccess =
-  | { kind: "ok"; id: string; owned: boolean }
+  | { kind: "ok"; id: string; owned: boolean; canWrite: boolean }
   | { kind: "notFound" }
   | { kind: "failed" };
 
-/** GET /api/internal/history/resolve?id=: the public id, and whether the caller owns the scan. */
+/** GET /api/internal/history/resolve?id=: the public id, whether the caller owns the scan, and whether they may manage it. */
 export async function resolveScanAccess(
   raw: string,
   signal?: AbortSignal,
@@ -37,9 +37,15 @@ export async function resolveScanAccess(
     const body = (await res.json().catch(() => null)) as {
       id?: unknown;
       owned?: unknown;
+      canWrite?: unknown;
     } | null;
     if (!isPublicScanId(body?.id)) return { kind: "failed" };
-    return { kind: "ok", id: body.id, owned: body.owned === true };
+    return {
+      kind: "ok",
+      id: body.id,
+      owned: body.owned === true,
+      canWrite: body.canWrite === true,
+    };
   } catch (error) {
     if (error instanceof Error && error.name === "AbortError") throw error;
     return { kind: "failed" };

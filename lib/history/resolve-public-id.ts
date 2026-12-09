@@ -26,13 +26,14 @@ export async function resolvePublicIdForCaller(
 
 /**
  * The same answer plus whether the caller owns the scan or only reads it
- * through a team. v4's Scan carries no owner (the caller already knows who
+ * through a team, and whether they may manage it (the owner, or a teammate with
+ * a write role). v4's Scan carries no owner (the caller already knows who
  * they are), so a page that shows owner-only controls asks here instead.
  */
 export async function resolveScanForCaller(
   userId: number,
   rawId: string,
-): Promise<{ id: string; owned: boolean } | null> {
+): Promise<{ id: string; owned: boolean; canWrite: boolean } | null> {
   if (!isPublicScanId(rawId) && parseIdParam(rawId) === null) return null;
 
   const scan = await resolveScanRow(rawId);
@@ -40,6 +41,10 @@ export async function resolveScanForCaller(
 
   const access = await getScanResourceAccess(userId, scan);
   return access.canRead
-    ? { id: scan.public_id, owned: scan.user_id === userId }
+    ? {
+        id: scan.public_id,
+        owned: scan.user_id === userId,
+        canWrite: access.canWrite,
+      }
     : null;
 }
