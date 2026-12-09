@@ -30,7 +30,6 @@ const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 
 const BOOT = "the audit-emit-boot-backup-updater work";
-const PLATFORM = "the audit-emit-platform work";
 const UNCLAIMED = "a later change (the retention work did not take it)";
 
 const str = (max: number) => ({ type: "string", max }) as const;
