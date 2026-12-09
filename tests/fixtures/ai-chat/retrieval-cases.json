@@ -22,7 +22,11 @@
     {
       "natural": "how do I create an api key",
       "keywords": "create api key bearer token",
-      "expectGroups": ["docs/API Reference", "docs/Contributing"]
+      "expectGroups": [
+        "docs/API Reference",
+        "docs/API quickstart",
+        "docs/Contributing"
+      ]
     },
     {
       "natural": "how do I add a webhook",

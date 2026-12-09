@@ -153,10 +153,9 @@ describe("searchKnowledge", () => {
   });
 
   it("returns the top hit's text when it is shorter than the smallest cut", () => {
-    const out = tools.searchKnowledge(
-      "rate limit response headers remaining",
-      "docs",
-    );
+    // The header name, not "rate limit": the v4 reference's demo-scan card
+    // also talks about a remaining budget and outranks the short section.
+    const out = tools.searchKnowledge("X-RateLimit-Remaining header", "docs");
     if (!out.found) throw new Error("nothing matched");
     expect(out.hits[0].chars).toBeLessThan(400);
     expect(out.top?.ref).toBe(out.hits[0].ref);
