@@ -497,3 +497,15 @@ describe("scripts/migrate/_registry.mjs", () => {
     }
   });
 });
+
+describe("lib/i18n/README.md", () => {
+  it("does not say pageAlternates is missing now that it exists and is read", () => {
+    const guide = read("lib/i18n/README.md");
+    expect(existsSync(path.join(ROOT, "lib/seo/alternates.ts"))).toBe(true);
+    expect(guide).not.toMatch(/It does not\s+exist yet/);
+    for (const reader of ["lib/seo/metadata.ts", "lib/seo/sitemap-xml.ts"]) {
+      expect(guide).toContain(reader);
+      expect(read(reader)).toContain("pageAlternates");
+    }
+  });
+});
