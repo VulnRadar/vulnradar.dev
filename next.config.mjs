@@ -46,6 +46,11 @@ const nextConfig = {
     // by default in Next 16.4.6), so a type error anywhere fails the build,
     // as it already fails CI.
   },
+  // ssh2 (the SFTP backup target) require()s an optional native .node
+  // binding, which Turbopack cannot place in a server chunk and fails the
+  // build on. Left external, Node loads it from node_modules at run time,
+  // which the Dockerfile and `next start` both ship.
+  serverExternalPackages: ["ssh2"],
   experimental: {
     // Next 16.4 stops `next dev` and `next build` once, with exit code 1,
     // when it detects a coding agent and the installed Next has a published
