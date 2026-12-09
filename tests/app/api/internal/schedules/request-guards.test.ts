@@ -8,9 +8,24 @@ import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockQuery = vi.fn();
-vi.mock("@/lib/database/db", () => ({
-  default: { query: (...args: unknown[]) => mockQuery(...args) },
-}));
+vi.mock("@/lib/database/db", () => {
+  const query = (...args: unknown[]) => mockQuery(...args);
+  // POST's INSERT runs in a transaction under a per-owner lock. The bracketing
+  // statements answer nothing, so mockQuery sees the same sequence as before.
+  const txControl = /^(BEGIN|COMMIT|ROLLBACK|SELECT pg_advisory_xact_lock)/;
+  return {
+    default: {
+      query,
+      connect: async () => ({
+        query: (sql: string, ...rest: unknown[]) =>
+          txControl.test(sql)
+            ? Promise.resolve({ rows: [] })
+            : query(sql, ...rest),
+        release: () => {},
+      }),
+    },
+  };
+});
 
 const mockGetSession = vi.fn();
 vi.mock("@/lib/auth", () => ({
