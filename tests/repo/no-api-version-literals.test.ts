@@ -139,10 +139,10 @@ const HOMES: Record<string, string> = {
 
 /** Literals that predate this test. Delete a line when its file is clean. */
 const DEBT: Record<string, string> = {
-  "app/docs/api/": "the API reference samples; wave 8 rewrites them against v4",
+  "app/docs/api/":
+    "the errors guide and the migration page, which name paths on purpose; the reference, the playground and the quickstart are clear",
   "components/admin/features/engine-feedback-manager.tsx":
     "an empty-state sentence naming a route",
-  "components/landing/landing-api-example.tsx": "the marketing request sample",
   "lib/api/openapi-spec.ts": "the document's servers entry",
   "lib/config/registry.ts": "setting help text that names routes",
   "lib/database/schema/01-core.mjs": "SQL comments that name route files",

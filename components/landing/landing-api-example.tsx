@@ -9,40 +9,53 @@ import {
   CopiedAnnouncement,
   useCopyFeedback,
 } from "@/components/shared/copy-feedback";
+import { apiPath } from "@/lib/api/api-path";
 import { BULK_URLS_FREE, BULK_URLS_TOP } from "./plan-facts";
 
-const API_BASE = APP_URL.replace(/\/$/, "");
+const API_BASE = `${APP_URL.replace(/\/$/, "")}${apiPath("")}`;
 
-const CURL = `curl -X POST ${API_BASE}/api/v3/scan \\
+const SCAN_ID = "9f2c1a7e4b8d4c3a8e1f5a6b7c8d9e0f";
+
+const CURL = `curl -X POST ${API_BASE}/scan \\
   -H "Authorization: Bearer $VULNRADAR_TOKEN" \\
   -H "Content-Type: application/json" \\
   -d '{
     "url": "https://example.com",
     "scanners": ["headers", "tls", "content"]
-  }'`;
+  }'
+# 202 Accepted: { "id": "${SCAN_ID}", "status": "pending" }
+
+curl ${API_BASE}/scan/status/${SCAN_ID} \\
+  -H "Authorization: Bearer $VULNRADAR_TOKEN"`;
 
 function responseSample(checksRun: number) {
   return `{
-  "url": "https://example.com",
-  "scannedAt": "2026-06-23T19:02:11Z",
-  "duration": 2841,
-  "checksRun": ${checksRun},
-  "summary": {
-    "high": 0, "medium": 4, "low": 2, "info": 4, "total": 10
-  },
-  "findings": [
-    {
-      "id": "hsts-missing",
-      "title": "Missing HTTP Strict Transport Security",
-      "severity": "medium",
-      "category": "headers",
-      "evidence": "Header 'Strict-Transport-Security' not present.",
-      "fixSteps": [
-        "Add Strict-Transport-Security to all HTTPS responses.",
-        "Set max-age to at least 31536000."
-      ]
-    }
-  ]
+  "id": "${SCAN_ID}",
+  "status": "completed",
+  "outcome": "complete",
+  "result": {
+    "id": "${SCAN_ID}",
+    "url": "https://example.com",
+    "scannedAt": "2026-06-23T19:02:11Z",
+    "duration": 2841,
+    "checksRun": ${checksRun},
+    "summary": {
+      "high": 0, "medium": 4, "low": 2, "info": 4, "total": 10
+    },
+    "findings": [
+      {
+        "id": "hsts-missing--v03177",
+        "title": "Missing HTTP Strict Transport Security",
+        "severity": "medium",
+        "category": "headers",
+        "evidence": "Header 'Strict-Transport-Security' not present.",
+        "fixSteps": [
+          "Add Strict-Transport-Security to all HTTPS responses.",
+          "Set max-age to at least 31536000."
+        ]
+      }
+    ]
+  }
 }`;
 }
 
@@ -97,14 +110,15 @@ export function LandingApiExample({ checkCount }: LandingApiExampleProps) {
 
           <div>
             <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight mb-4 text-balance">
-              One endpoint. Bearer token. JSON out.
+              Two calls. Bearer token. JSON out.
             </h2>
             <p className="text-muted-foreground leading-relaxed mb-6">
-              The engine behind the dashboard sits at{" "}
+              The engine behind the dashboard starts a scan at{" "}
               <code className="font-mono text-xs px-1.5 py-0.5 rounded bg-muted border border-border/60 text-foreground">
-                /api/v3/scan
+                {apiPath("/scan")}
               </code>
-              . Same IDs, same severities, same evidence you see in the
+              and answers with an id. Poll the status URL and the findings come
+              back with the same IDs, severities and evidence you see in the
               interface. Drop it in a GitHub Action or a cron job and stop
               opening the site to check.
             </p>
@@ -117,7 +131,7 @@ export function LandingApiExample({ checkCount }: LandingApiExampleProps) {
                 ],
                 [
                   "Bulk",
-                  `/api/v3/scan/bulk takes ${BULK_URLS_FREE} URLs per request on the free tier, ${BULK_URLS_TOP} on the top plan`,
+                  `${apiPath("/scan/bulk")} takes ${BULK_URLS_FREE} URLs per request on the free tier, ${BULK_URLS_TOP} on the top plan`,
                 ],
                 [
                   "Webhooks",
@@ -150,7 +164,7 @@ export function LandingApiExample({ checkCount }: LandingApiExampleProps) {
               </Link>
               <Link
                 href={ROUTES.DOCS_API}
-                className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline underline-offset-4 rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                className="inline-flex min-h-6 items-center gap-1.5 text-sm font-medium text-primary hover:underline underline-offset-4 rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
               >
                 Read the API docs
                 <ArrowRight className="h-3.5 w-3.5" />
