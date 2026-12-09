@@ -416,11 +416,11 @@ export default function AdministrationPage() {
           there is one, and when. Staff actions are the part everyone expects:
           settings changes and resets, user actions, broadcasts, blocked-data
           operations, backups, staff invites and revocations, impersonation
-          start and stop, and exporting the audit log itself. Since 4.0.0 the
-          log also records what the platform did on its own, so a worker that
-          stopped, a payment that failed, a lockout or an API key that changed
-          has a row too. A healthy worker pass writes nothing: rows record
-          changes of state and decisions, not ticks.
+          start and stop, and exporting the audit log itself. The log also
+          records what the platform did on its own, so a worker that stopped, a
+          payment that failed, a lockout or an API key that changed has a row
+          too. A healthy worker pass writes nothing: rows record changes of
+          state and decisions, not ticks.
         </p>
         <DocsTable
           caption="The four kinds of actor an audit row can name"
