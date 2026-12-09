@@ -21,6 +21,7 @@ import {
   History,
   RefreshCw,
   Users,
+  MessagesSquare,
 } from "lucide-react";
 import { useState } from "react";
 import type { WebhookItem } from "@/components/profile/types";
@@ -35,6 +36,7 @@ import {
 import { InfoHint } from "@/components/shared/info-hint";
 import { InlineAlert } from "@/components/shared/inline-alert";
 import { EditDialog } from "@/components/shared/edit-dialog";
+import { WebhookPresets } from "./webhook-presets";
 import { Checkbox } from "@/components/ui/checkbox";
 import { deliveryFormat } from "@/lib/webhooks/detect-type";
 import {
@@ -58,6 +60,10 @@ export type WebhookListItem = WebhookItem & {
   last_failure_at?: string | null;
   paused_by_system?: boolean;
 };
+
+// Teams' brand purple holds 4.5:1 on the light card and not on the dark one,
+// where its lighter brand tint does.
+const TEAMS_TEXT = "text-[#5B5FC7] dark:text-[#7B83EB]";
 
 /** What a webhook is sent, in the words the add form and the edit dialog use. */
 const EVENT_CHOICES = [
@@ -288,8 +294,8 @@ export function WebhooksSection({
           </InfoHint>
         </div>
         <p className="text-sm text-muted-foreground mt-0.5">
-          Send finished scans to Discord, Slack, or any endpoint that accepts
-          JSON.
+          Send finished scans to Discord, Slack, Microsoft Teams, or any
+          endpoint that accepts JSON.
         </p>
       </div>
 
@@ -345,6 +351,10 @@ export function WebhooksSection({
 
       <Card className="border-border/50 bg-card/50">
         <CardContent className="pt-6 space-y-4">
+          {/* A preset that creates a webhook refetches the list through the
+              same callback the failed-load Retry uses. */}
+          <WebhookPresets disabled={loadFailed} onCreated={onRetryLoad} />
+
           {/* Add webhook form */}
           <div className="flex flex-col gap-3 p-4 rounded-lg border border-border bg-secondary/30">
             <div className="flex flex-col sm:flex-row gap-2">
@@ -414,9 +424,9 @@ export function WebhooksSection({
             </div>
           ) : webhooks.length === 0 ? (
             <p className="text-sm text-muted-foreground py-2 max-w-prose leading-relaxed">
-              Nothing is listening yet. Paste a Discord or Slack webhook URL
-              above and we detect which service it is from the URL. Discord and
-              Slack start with new critical or high findings only, so a schedule
+              Nothing is listening yet. Pick a service above, or paste any
+              webhook URL and we detect Discord, Slack and Teams from it. Those
+              three start with new critical or high findings only, so a schedule
               does not post every hour; tick the other box for every scan.
             </p>
           ) : (
@@ -489,6 +499,11 @@ export function WebhooksSection({
                         >
                           <path d="M5.042 15.165a2.528 2.528 0 01-2.52 2.523A2.528 2.528 0 010 15.165a2.527 2.527 0 012.522-2.52h2.52v2.52zm1.271 0a2.527 2.527 0 012.521-2.52 2.527 2.527 0 012.521 2.52v6.313A2.528 2.528 0 018.834 24a2.528 2.528 0 01-2.521-2.522v-6.313zM8.834 5.042a2.528 2.528 0 01-2.521-2.52A2.528 2.528 0 018.834 0a2.528 2.528 0 012.521 2.522v2.52H8.834zm0 1.271a2.528 2.528 0 012.521 2.521 2.528 2.528 0 01-2.521 2.521H2.522A2.528 2.528 0 010 8.834a2.528 2.528 0 012.522-2.521h6.312zm10.122 2.521a2.528 2.528 0 012.522-2.521A2.528 2.528 0 0124 8.834a2.528 2.528 0 01-2.522 2.521h-2.522V8.834zm-1.268 0a2.528 2.528 0 01-2.523 2.521 2.527 2.527 0 01-2.52-2.521V2.522A2.527 2.527 0 0115.165 0a2.528 2.528 0 012.523 2.522v6.312zm-2.523 10.122a2.528 2.528 0 012.523 2.522A2.528 2.528 0 0115.165 24a2.527 2.527 0 01-2.52-2.522v-2.522h2.52zm0-1.268a2.527 2.527 0 01-2.52-2.523 2.526 2.526 0 012.52-2.52h6.313A2.527 2.527 0 0124 15.165a2.528 2.528 0 01-2.522 2.523h-6.313z" />
                         </svg>
+                      ) : format === "teams" ? (
+                        <MessagesSquare
+                          aria-hidden="true"
+                          className={cn("h-4 w-4 shrink-0", TEAMS_TEXT)}
+                        />
                       ) : (
                         <Globe className="h-4 w-4 text-primary shrink-0" />
                       )}
@@ -504,7 +519,12 @@ export function WebhooksSection({
                                 ? "bg-[#5865F2]/10 text-[#5865F2] border-[#5865F2]/20"
                                 : format === "slack"
                                   ? "bg-[#E01E5A]/10 text-[#E01E5A] border-[#E01E5A]/20"
-                                  : "bg-muted text-muted-foreground border-border",
+                                  : format === "teams"
+                                    ? cn(
+                                        "bg-[#5B5FC7]/10 border-[#5B5FC7]/20",
+                                        TEAMS_TEXT,
+                                      )
+                                    : "bg-muted text-muted-foreground border-border",
                             )}
                           >
                             {format}
@@ -907,7 +927,7 @@ export function WebhookEditDialog({
             >
               {unreadable
                 ? "The saved address can no longer be read, so nothing is delivered. Enter it again to start deliveries."
-                : "Discord and Slack URLs are detected from the address."}
+                : "Discord, Slack and Teams URLs are detected from the address."}
             </p>
           </div>
         ) : (

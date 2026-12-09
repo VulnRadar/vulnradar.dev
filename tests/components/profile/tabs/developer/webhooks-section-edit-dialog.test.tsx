@@ -44,6 +44,11 @@ vi.mock("@/components/shared/info-hint", () => ({
   InfoHint: () => null,
 }));
 
+// The presets row keeps its own state too, and renders after the section's.
+vi.mock("@/components/profile/tabs/developer/webhook-presets", () => ({
+  WebhookPresets: () => null,
+}));
+
 vi.mock("@/components/ui/dialog", () => {
   const Pass = ({ children }: { children?: ReactNode }) => <>{children}</>;
   return {
@@ -129,7 +134,9 @@ describe("the dialog opens on the saved webhook", () => {
     expect(html).toContain('for="edit-webhook-url"');
     expect(html).toContain('type="url"');
     expect(html).toContain('value="https://discord.com/api/webhooks/1/abc"');
-    expect(html).toContain("Discord and Slack URLs are detected from the");
+    expect(html).toContain(
+      "Discord, Slack and Teams URLs are detected from the",
+    );
     expect(html).toContain('aria-describedby="edit-webhook-url-hint"');
     expect(html).toContain('id="edit-webhook-url-hint"');
     // The dialog's fieldset has no gap of its own, so the fields bring one.
