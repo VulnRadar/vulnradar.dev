@@ -100,7 +100,8 @@ export const ADMIN_PANEL_SHAPES: Record<AdminTabKey, PanelShape> = {
   // Updater's second card only exists while an install job is running, so it
   // is not part of the resting shape.
   updater: { facts: 4 },
-  users: { stats: [5, 5], cards: [{ filterRows: 1, body: "table" }] },
+  // The two growth strips, then the activation strips under them.
+  users: { stats: [5, 5, 6, 4], cards: [{ filterRows: 1, body: "table" }] },
   teams: { cards: [{ filterRows: 1, body: "table" }] },
   admins: { stats: 5, cards: [{ body: "table" }] },
   // Two cards: the filter card carries the category chips and the search box
