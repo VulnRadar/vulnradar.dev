@@ -23,6 +23,12 @@ export const TOOL_LIMITS = {
   } as Record<string, number>,
 };
 
+/** Tool round trips per reply. Each one re-sends the conversation, so this is
+ *  also the ceiling on how much one message can cost. */
+export const MAX_STEPS = 5;
+/** Lookups run at once within one step; the SDK default is unlimited. */
+export const TOOL_CALL_CONCURRENCY = 3;
+
 /** Entries kept per reply, the same ceiling as the stored tool name list. */
 const MAX_AUDIT = 20;
 const MAX_ARG_CHARS = 120;

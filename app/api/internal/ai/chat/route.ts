@@ -21,7 +21,11 @@ import { recordProviderFailure } from "@/lib/ai/provider-failure";
 import { resolveChatModel } from "@/lib/ai/chat/model";
 import { buildChatTools } from "@/lib/ai/chat/tools";
 import { ACCOUNT_TOOL_NAMES } from "@/lib/ai/chat/account-tools";
-import { createToolRuntime } from "@/lib/ai/chat/tool-runtime";
+import {
+  MAX_STEPS,
+  TOOL_CALL_CONCURRENCY,
+  createToolRuntime,
+} from "@/lib/ai/chat/tool-runtime";
 import {
   CHAT_STREAM_CONTENT_TYPE,
   encodeChatEvent,
@@ -46,12 +50,7 @@ export const runtime = "nodejs";
 // slow provider, and a cut-off reply is worse than a slow one.
 export const maxDuration = 120;
 
-/** Tool round trips per reply. Each one re-sends the conversation, so this is
- *  also the ceiling on how much one message can cost. */
-const MAX_STEPS = 5;
 const MAX_CONVERSATION_MESSAGES = 60;
-/** Lookups run at once within one step; the SDK default is unlimited. */
-const TOOL_CALL_CONCURRENCY = 3;
 /** Inside maxDuration, so a stuck provider or query ends with a clean error
  *  rather than the platform killing the function mid-reply. Every attempt of
  *  one reply shares the total. */
