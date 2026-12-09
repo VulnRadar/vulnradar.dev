@@ -95,7 +95,7 @@ export async function runScheduledBackupPass(
   // unconditionally (the old shape) meant a backup that failed on every run
   // still looked like a clean pass to the escalator below, so the alert built
   // for a broken backup could never fire. Surface the failure instead.
-  const result = await runBackupJob(job.id);
+  const result = await runBackupJob(job.id, process.cwd(), "scheduled");
   return result.ok ? "started" : "failed";
 }
 

@@ -7,7 +7,6 @@ import {
   redactSecretSettingAuditRows,
   runBootBackfills,
 } from "@/lib/database/boot/backfills";
-import { isAuditAction } from "@/lib/admin/audit-actions";
 import { computeNextRunAt } from "@/lib/scanner/schedule-timing";
 
 const mockSyncPlan = vi.hoisted(() => vi.fn());
@@ -23,8 +22,16 @@ vi.mock("@/lib/uploads/avatar-migration", () => ({
   migrateAvatarFilesToDatabase: async () => {},
 }));
 vi.mock("@/lib/webhooks/secret", () => ({
-  migratePlaintextWebhookSecrets: async () => {},
+  migratePlaintextWebhookSecrets: async () => ({
+    encrypted: 0,
+    urlsEncrypted: 0,
+  }),
 }));
+const audit = vi.hoisted(() => ({
+  recordAuditEvent: vi.fn(async () => {}),
+  emitAuditEvent: vi.fn(),
+}));
+vi.mock("@/lib/audit/record", () => audit);
 
 /**
  * The unit tier fakes the pool, so this proves which rows the backfill
@@ -329,76 +336,138 @@ describe("redactSecretSettingAuditRows", () => {
 });
 
 describe("bootstrapSuperAdmin", () => {
+  /**
+   * A pool whose boot connection answers the bootstrap's statements. The
+   * statements are recorded in order, so the transaction around the promotion
+   * and its audit row shows.
+   */
   function bootstrapPool(opts: {
     superAdmins?: number;
     candidate?: { id: number; role: string | null };
+    failOn?: string;
   }) {
-    const query = vi.fn(async (sql: string, _params?: unknown[]) => {
-      if (sql.includes("role = 'super_admin' LIMIT 1")) {
+    const sent: string[] = [];
+    const release = vi.fn();
+    const clientQuery = vi.fn(async (config: { text: string }) => {
+      sent.push(config.text);
+      if (opts.failOn && config.text.includes(opts.failOn)) {
+        throw new Error("relation does not exist");
+      }
+      if (config.text.includes("role = 'super_admin' LIMIT 1")) {
         return { rows: [], rowCount: opts.superAdmins ?? 0 };
       }
-      if (sql.trimStart().startsWith("SELECT id, role")) {
+      if (config.text.trimStart().startsWith("SELECT id, role")) {
         return { rows: opts.candidate ? [opts.candidate] : [], rowCount: 1 };
       }
       return { rows: [], rowCount: 1 };
     });
-    return { pool: { query } as unknown as Pool, query };
+    const pool = {
+      query: vi.fn(),
+      connect: vi.fn(async () => ({ query: clientQuery, release })),
+    } as unknown as Pool;
+    return { pool, sent, release };
   }
 
-  beforeEach(() => mockSyncPlan.mockReset());
+  beforeEach(() => {
+    mockSyncPlan.mockReset();
+    audit.recordAuditEvent.mockClear();
+  });
 
   it("only considers a verified, non-disabled account, lowest id first", async () => {
-    const { pool, query } = bootstrapPool({});
+    const { pool, sent } = bootstrapPool({});
     await bootstrapSuperAdmin(pool, "App");
 
-    const select = query.mock.calls[1][0];
+    const select = sent.find((sql) => sql.includes("SELECT id, role"));
     expect(select).toContain("disabled_at IS NULL");
     expect(select).toContain("email_verified_at IS NOT NULL");
     expect(select).toContain("ORDER BY id ASC");
   });
 
-  it("promotes and writes the audit row in one statement, then syncs the plan", async () => {
-    const { pool, query } = bootstrapPool({
+  it("promotes and records it as a system event in one transaction, then syncs the plan", async () => {
+    const { pool, sent, release } = bootstrapPool({
       candidate: { id: 7, role: "user" },
     });
     await bootstrapSuperAdmin(pool, "App");
 
-    const [sql, params] = query.mock.calls[2] as [string, unknown[]];
-    expect(sql).toContain("UPDATE users");
-    expect(sql).toContain("INSERT INTO admin_audit_log");
-    expect(params[0]).toBe(7);
-    expect(isAuditAction(params[1] as string)).toBe(true);
-    expect(params[2]).toMatch(/super_admin/);
+    const update = sent.findIndex((sql) => sql.includes("UPDATE users"));
+    expect(sent[2]).toBe("BEGIN");
+    expect(update).toBeGreaterThan(2);
+    expect(sent.at(-1)).toBe("COMMIT");
+    expect(audit.recordAuditEvent).toHaveBeenCalledTimes(1);
+    const [input, opts] = audit.recordAuditEvent.mock.calls[0] as unknown as [
+      Record<string, unknown>,
+      { client?: unknown },
+    ];
+    expect(input).toMatchObject({
+      event: "boot.super_admin_bootstrapped",
+      targetUserId: 7,
+    });
+    expect(input).not.toHaveProperty("adminId");
+    // On the transaction's own connection, so the row commits with the role.
+    expect(opts.client).toBeDefined();
     expect(mockSyncPlan).toHaveBeenCalledWith(7, "user", "super_admin");
+    expect(release).toHaveBeenCalledWith(true);
   });
 
   it("does nothing while any account holds the role", async () => {
-    const { pool, query } = bootstrapPool({
+    const { pool, sent } = bootstrapPool({
       superAdmins: 1,
       candidate: { id: 7, role: "user" },
     });
     await bootstrapSuperAdmin(pool, "App");
 
-    expect(query).toHaveBeenCalledTimes(1);
+    expect(sent.some((sql) => sql.includes("UPDATE users"))).toBe(false);
+    expect(audit.recordAuditEvent).not.toHaveBeenCalled();
     expect(mockSyncPlan).not.toHaveBeenCalled();
   });
 
   it("writes nothing when no account qualifies", async () => {
-    const { pool, query } = bootstrapPool({});
+    const { pool, sent } = bootstrapPool({});
     await bootstrapSuperAdmin(pool, "App");
 
-    expect(query).toHaveBeenCalledTimes(2);
+    expect(sent.some((sql) => sql.includes("UPDATE users"))).toBe(false);
+    expect(audit.recordAuditEvent).not.toHaveBeenCalled();
     expect(mockSyncPlan).not.toHaveBeenCalled();
   });
 
-  it("does not throw when the query fails, so a boot is never stopped", async () => {
-    const pool = {
-      query: vi.fn(async () => {
-        throw new Error("relation does not exist");
-      }),
-    } as unknown as Pool;
+  it("rolls back and does not throw when a statement fails, so a boot is never stopped", async () => {
+    const { pool, sent } = bootstrapPool({
+      candidate: { id: 7, role: "user" },
+      failOn: "UPDATE users",
+    });
 
     await expect(bootstrapSuperAdmin(pool, "App")).resolves.toBeUndefined();
+    expect(sent.at(-1)).toBe("ROLLBACK");
+    expect(mockSyncPlan).not.toHaveBeenCalled();
     expect(console.error).toHaveBeenCalled();
+  });
+});
+
+describe("boot.backfill_applied", () => {
+  beforeEach(() => audit.emitAuditEvent.mockClear());
+
+  it("records a backfill that moved rows, by name and count", async () => {
+    const parked = row({ id: 7 });
+    const { pool } = fakePool([parked]);
+
+    await backfillSubDailyScheduleSlots(pool, "App");
+    await vi.dynamicImportSettled();
+
+    expect(audit.emitAuditEvent).toHaveBeenCalledTimes(1);
+    expect(audit.emitAuditEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        event: "boot.backfill_applied",
+        metadata: { name: "sub_daily_schedule_slots", count: 1 },
+      }),
+    );
+  });
+
+  it("records nothing for a boot with nothing to heal", async () => {
+    const { pool } = fakePool([]);
+
+    await backfillSubDailyScheduleSlots(pool, "App");
+    await vi.dynamicImportSettled();
+
+    expect(audit.emitAuditEvent).not.toHaveBeenCalled();
   });
 });

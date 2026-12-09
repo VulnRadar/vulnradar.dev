@@ -31,6 +31,9 @@ vi.mock("@/lib/database/db", () => ({
   default: { query: (...args: unknown[]) => mockQuery(...args) },
 }));
 
+const audit = vi.hoisted(() => ({ emitAuditEvent: vi.fn() }));
+vi.mock("@/lib/audit/record", () => audit);
+
 const mockReaddir = vi.fn();
 const mockStat = vi.fn();
 vi.mock("node:fs/promises", async (importOriginal) => ({
@@ -119,6 +122,14 @@ describe("runScheduledBackupPass", () => {
     const latest = getLatestJob();
     expect(latest?.startedByUserId).toBeNull();
     expect(latest?.status).toBe("success");
+    // Its audit row says the worker asked for it, not a staff member.
+    await vi.dynamicImportSettled();
+    expect(audit.emitAuditEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        event: "backup.completed",
+        metadata: expect.objectContaining({ trigger: "scheduled" }),
+      }),
+    );
   });
 
   it("returns 'failed' (not 'started') when the pg_dump exits non-zero", async () => {

@@ -1,10 +1,12 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { EventEmitter } from "node:events";
 
 const mockSpawn = vi.fn();
 vi.mock("node:child_process", () => ({
   spawn: (...args: unknown[]) => mockSpawn(...args),
 }));
+const audit = vi.hoisted(() => ({ emitAuditEvent: vi.fn() }));
+vi.mock("@/lib/audit/record", () => audit);
 
 const { runBackupJob } = await import("@/lib/backup/run-backup");
 const { createJob, getJob, __resetForTests } =
@@ -163,5 +165,98 @@ describe("runBackupJob", () => {
 
     const finished = getJob(job.id)!;
     expect(finished.error).toBe("spawn failure");
+  });
+});
+
+/**
+ * The outcome as an audit row (F4): the job store holds it for twenty jobs and
+ * forgets it on restart, and a scheduled run wrote no row at all. Each run
+ * writes exactly one row, whichever way it settles.
+ */
+describe("runBackupJob: the audit log", () => {
+  const emitted = async () => {
+    await vi.dynamicImportSettled();
+    return audit.emitAuditEvent.mock.calls.map(
+      (call) => (call as unknown as [{ event: string; metadata: object }])[0],
+    );
+  };
+
+  beforeEach(async () => {
+    await vi.dynamicImportSettled();
+    audit.emitAuditEvent.mockClear();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("records a completed backup with how it was asked for and how long it took", async () => {
+    const job = createJob(null)!;
+    const child = fakeChild();
+    mockSpawn.mockReturnValue(child);
+
+    const promise = runBackupJob(job.id, "/app", "scheduled");
+    child.emit("close", 0);
+    await promise;
+
+    expect(await emitted()).toEqual([
+      expect.objectContaining({
+        event: "backup.completed",
+        targetRef: job.id,
+        metadata: {
+          jobId: job.id,
+          trigger: "scheduled",
+          durationMs: expect.any(Number),
+        },
+      }),
+    ]);
+  });
+
+  it.each([
+    [
+      "a non-zero exit",
+      (child: FakeChild) => child.emit("close", 1),
+      "Backup script exited with code 1",
+    ],
+    [
+      "a spawn error, even when close follows it",
+      (child: FakeChild) => {
+        child.emit("error", new Error("ENOENT: node not found"));
+        child.emit("close", 1);
+      },
+      "ENOENT: node not found",
+    ],
+  ])("records %s as one backup.failed", async (_name, settle, error) => {
+    const job = createJob(1)!;
+    const child = fakeChild();
+    mockSpawn.mockReturnValue(child);
+
+    const promise = runBackupJob(job.id, "/app");
+    settle(child);
+    await promise;
+
+    expect(await emitted()).toEqual([
+      expect.objectContaining({
+        event: "backup.failed",
+        metadata: { jobId: job.id, trigger: "manual", error },
+      }),
+    ]);
+  });
+
+  it("records a spawn that throws before the child exists as one backup.failed", async () => {
+    const job = createJob(1)!;
+    mockSpawn.mockImplementation(() => {
+      throw new Error("ENOENT: uv_cwd");
+    });
+
+    await runBackupJob(job.id, "/app");
+
+    expect(await emitted()).toEqual([
+      expect.objectContaining({
+        event: "backup.failed",
+        metadata: { jobId: job.id, trigger: "manual", error: "ENOENT: uv_cwd" },
+      }),
+    ]);
   });
 });

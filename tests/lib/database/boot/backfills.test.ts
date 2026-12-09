@@ -38,6 +38,7 @@ vi.mock("@/lib/billing/staff-plan", () => ({
 vi.mock("@/lib/webhooks/secret", () => ({
   migratePlaintextWebhookSecrets: async () => {
     order.push("webhook-secrets");
+    return { encrypted: 0, urlsEncrypted: 0 };
   },
 }));
 
@@ -81,8 +82,13 @@ const SQL_PHASES: Array<[string, (sql: string) => boolean]> = [
   ["feedback-source", (sql) => sql.includes("UPDATE scan_finding_feedback")],
 ];
 
-/** The phases that walk whole tables, which the boot connection runs. */
+/**
+ * The phases that run on a boot connection: the ones that walk whole tables,
+ * and the super_admin bootstrap, whose promotion and audit row are one
+ * transaction.
+ */
 const TABLE_PHASES = [
+  "super-admin",
   "sub-daily-schedules",
   "scan-urls",
   "audit-redaction",

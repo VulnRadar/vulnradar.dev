@@ -18,6 +18,7 @@ import {
 } from "@/lib/database/request-context";
 import { buildErrorLogWhere } from "@/lib/admin/error-log-filter";
 import { createFailureEscalator } from "@/lib/admin/failure-escalation";
+import { APP_VERSION, ENGINE_VERSION } from "@/lib/config/constants";
 import {
   describeIntegration,
   createUser,
@@ -354,5 +355,38 @@ describeIntegration("GET /api/v3/admin/health", () => {
     });
     expect(row.intervalMs).toBe(2 * 60 * 1000);
     expect(row.updatedAt).not.toBeNull();
+  });
+});
+
+describeIntegration("the boot's audit rows", () => {
+  // The tier's global setup ran the real register() once against this
+  // database, and register() waits for its audit rows before it resolves.
+  it("left exactly one boot.started, a system row with the running versions", async () => {
+    const { rows } = await pool.query(
+      `SELECT admin_id, actor_kind, subsystem, severity, actor_label,
+              metadata ->> 'appVersion' AS app_version,
+              metadata ->> 'engineVersion' AS engine_version,
+              metadata -> 'pausedSwitches' AS paused
+         FROM admin_audit_log WHERE action = 'boot.started'`,
+    );
+    expect(rows).toEqual([
+      {
+        admin_id: null,
+        actor_kind: "system",
+        subsystem: "boot",
+        severity: "info",
+        actor_label: "boot",
+        app_version: APP_VERSION,
+        engine_version: ENGINE_VERSION,
+        paused: [],
+      },
+    ]);
+  });
+
+  it("claims no version change on the first boot the database has seen", async () => {
+    const { rows } = await pool.query(
+      "SELECT 1 FROM admin_audit_log WHERE action = 'boot.version_changed'",
+    );
+    expect(rows).toEqual([]);
   });
 });

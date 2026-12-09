@@ -62,6 +62,9 @@ vi.mock("@/lib/config/runtime-config", () => ({
   getSettings: async () => ({ UPDATER_NPM_CI_TIMEOUT_MS: 60_000 }),
 }));
 
+const audit = vi.hoisted(() => ({ emitAuditEvent: vi.fn() }));
+vi.mock("@/lib/audit/record", () => audit);
+
 const mockReadFile = vi.fn();
 const mockWriteFile = vi.fn();
 vi.mock("node:fs", async (importOriginal) => {
@@ -659,5 +662,71 @@ describe("runUpdateJob: the 3.9.x start script under a release that runs server.
 
     expect(writtenStart()).toBeUndefined();
     expect(getJob(job.id)!.status).toBe("completed");
+  });
+});
+
+/**
+ * An update's outcome as an audit row (F4). The job store keeps it in memory
+ * for twenty jobs and until the restart the update itself asks for, and an
+ * update replaces code on the host.
+ */
+describe("runUpdateJob: the audit log", () => {
+  beforeEach(async () => {
+    // A row an earlier test's update queued is not one of these.
+    await vi.dynamicImportSettled();
+    audit.emitAuditEvent.mockClear();
+  });
+
+  const emitted = async () => {
+    await vi.dynamicImportSettled();
+    return audit.emitAuditEvent.mock.calls.map(
+      (call) => (call as unknown as [{ event: string; metadata: object }])[0],
+    );
+  };
+
+  it("records a completed update with both versions", async () => {
+    const job = createJob("v9.9.9", 1)!;
+
+    await runUpdateJob(job.id, "v9.9.9");
+
+    expect(await emitted()).toEqual([
+      expect.objectContaining({
+        event: "updater.completed",
+        targetRef: job.id,
+        metadata: { jobId: job.id, from: APP_VERSION, to: "9.9.9" },
+      }),
+    ]);
+  });
+
+  it("records a failed update with the step it stopped at", async () => {
+    mockVerifyChecksum.mockReturnValue({ ok: false, error: "mismatch" });
+    const job = createJob("v9.9.9", 1)!;
+
+    await runUpdateJob(job.id, "v9.9.9");
+
+    expect(await emitted()).toEqual([
+      expect.objectContaining({
+        event: "updater.failed",
+        metadata: { jobId: job.id, step: "checksum", error: "mismatch" },
+      }),
+    ]);
+  });
+
+  it("records an unsigned install as a skipped signature, once, and still completes", async () => {
+    mockCosignAvailable.mockResolvedValue(false);
+    vi.stubEnv("VULNRADAR_UPDATER_ALLOW_UNSIGNED", "true");
+    const job = createJob("v9.9.9", 1)!;
+
+    await runUpdateJob(job.id, "v9.9.9");
+
+    const rows = await emitted();
+    expect(rows.map((row) => row.event)).toEqual([
+      "updater.signature_skipped",
+      "updater.completed",
+    ]);
+    expect(rows[0]).toMatchObject({
+      targetRef: job.id,
+      metadata: { jobId: job.id, tag: "v9.9.9" },
+    });
   });
 });

@@ -42,11 +42,46 @@ export interface BackupRunResult {
   error?: string;
 }
 
+/** Who asked: a staff member in the admin panel, or the scheduled worker. */
+export type BackupTrigger = "manual" | "scheduled";
+
+/**
+ * The outcome as an audit row: the job store forgets it on restart and after
+ * twenty jobs, and a scheduled run had no row at all. Imported when a run
+ * settles, so loading this module does not load the database pool.
+ */
+function recordOutcome(
+  jobId: string,
+  trigger: BackupTrigger,
+  startedAt: number,
+  result: BackupRunResult,
+): void {
+  void import("@/lib/audit/record")
+    .then((audit) =>
+      result.ok
+        ? audit.emitAuditEvent({
+            event: "backup.completed",
+            actorLabel: "backup",
+            targetRef: jobId,
+            metadata: { jobId, trigger, durationMs: Date.now() - startedAt },
+          })
+        : audit.emitAuditEvent({
+            event: "backup.failed",
+            actorLabel: "backup",
+            targetRef: jobId,
+            metadata: { jobId, trigger, error: result.error ?? "" },
+          }),
+    )
+    .catch(() => {});
+}
+
 export function runBackupJob(
   jobId: string,
   appRoot: string = process.cwd(),
+  trigger: BackupTrigger = "manual",
 ): Promise<BackupRunResult> {
-  return new Promise<BackupRunResult>((resolveJob) => {
+  const startedAt = Date.now();
+  const run = new Promise<BackupRunResult>((resolveJob) => {
     let child: ReturnType<typeof spawn>;
     try {
       const scriptPath = join(appRoot, "scripts", "backup-db.mjs");
@@ -116,5 +151,10 @@ export function runBackupJob(
       console.error(`[backup] ${error}`);
       resolveJob({ ok: false, error });
     });
+  });
+  // Every settle point resolves exactly once, so this writes one row a run.
+  return run.then((result) => {
+    recordOutcome(jobId, trigger, startedAt, result);
+    return result;
   });
 }

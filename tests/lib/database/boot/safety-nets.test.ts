@@ -136,7 +136,7 @@ describe("repairSequences", () => {
         throw new Error("permission denied");
       }),
     } as unknown as Pool;
-    await expect(repairSequences(pool, "App")).resolves.toBeUndefined();
+    await expect(repairSequences(pool, "App")).resolves.toEqual([]);
     expect(console.error).toHaveBeenCalled();
   });
 });

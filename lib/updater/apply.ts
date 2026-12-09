@@ -69,6 +69,16 @@ const SUMS_NAME = "sha256sums.txt";
 
 export class UpdaterError extends Error {}
 
+/**
+ * Write an audit row. The job store keeps an update's outcome in memory only,
+ * for twenty jobs and until the restart the update asks for, and an update
+ * replaces code on the host. Imported when a row is written, so loading this
+ * module does not load the database pool.
+ */
+function audit(write: (writer: typeof import("@/lib/audit/record")) => void) {
+  void import("@/lib/audit/record").then(write).catch(() => {});
+}
+
 interface FetchHooks {
   step(name: string, status: UpdaterStepStatus, detail?: string): void;
   log(line: string): void;
@@ -268,6 +278,21 @@ export async function runUpdateJob(
           if (name === "signature" && status !== "running") {
             setCosignResult(jobId, status === "done" ? "verified" : "unsigned");
           }
+          if (name === "signature" && status === "skipped") {
+            audit((writer) =>
+              writer.emitAuditEvent({
+                event: "updater.signature_skipped",
+                actorLabel: "updater",
+                targetRef: jobId,
+                metadata: {
+                  jobId,
+                  tag: release.tagName,
+                  reason:
+                    "cosign is not installed and VULNRADAR_UPDATER_ALLOW_UNSIGNED is set",
+                },
+              }),
+            );
+          }
         },
       },
     );
@@ -456,6 +481,14 @@ export async function runUpdateJob(
       `Update to ${release.tagName} applied: files updated, dependencies installed, database migrated (backed up first). Run \`npm run build\`, then restart your server process, to finish.`,
     );
     finishJob(jobId, "completed");
+    audit((writer) =>
+      writer.emitAuditEvent({
+        event: "updater.completed",
+        actorLabel: "updater",
+        targetRef: jobId,
+        metadata: { jobId, from: APP_VERSION, to: releaseVersion },
+      }),
+    );
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     if (currentStepName) {
@@ -464,6 +497,15 @@ export async function runUpdateJob(
     }
     appendLog(jobId, `ERROR: ${message}`);
     finishJob(jobId, "failed", message);
+    const step: string = currentStepName ?? "unknown";
+    audit((writer) =>
+      writer.emitAuditEvent({
+        event: "updater.failed",
+        actorLabel: "updater",
+        targetRef: jobId,
+        metadata: { jobId, step, error: message },
+      }),
+    );
   } finally {
     if (workDir) {
       const dir = workDir;

@@ -29,8 +29,6 @@ import type {
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 
-const BOOT = "the audit-emit-boot-backup-updater work";
-
 const str = (max: number) => ({ type: "string", max }) as const;
 const host = { type: "string", max: 253, as: "host" } as const;
 const num = { type: "number" } as const;
@@ -58,7 +56,6 @@ export const PLATFORM_AUDIT_EVENTS = {
       pausedSwitches: strings(20),
     },
     archive: false,
-    pending: BOOT,
   },
   "boot.version_changed": {
     subsystem: "boot",
@@ -68,7 +65,6 @@ export const PLATFORM_AUDIT_EVENTS = {
     sentence: "Upgraded from {from} to {to}",
     fields: { from: version, to: version },
     archive: false,
-    pending: BOOT,
   },
   "boot.schema_changed": {
     subsystem: "boot",
@@ -78,7 +74,6 @@ export const PLATFORM_AUDIT_EVENTS = {
     sentence: "Applied schema steps: {steps}",
     fields: { steps: strings(20) },
     archive: false,
-    pending: BOOT,
   },
   "boot.schema_step_failed": {
     subsystem: "boot",
@@ -89,7 +84,6 @@ export const PLATFORM_AUDIT_EVENTS = {
     fields: { step: str(100), message: str(200) },
     dedupe: { windowMs: HOUR, by: ["step"] },
     archive: false,
-    pending: BOOT,
   },
   "boot.backfill_applied": {
     subsystem: "boot",
@@ -100,7 +94,6 @@ export const PLATFORM_AUDIT_EVENTS = {
     fields: { name: str(100), count: num },
     dedupe: { windowMs: HOUR, by: ["name"] },
     archive: false,
-    pending: BOOT,
   },
   "boot.super_admin_bootstrapped": {
     subsystem: "boot",
@@ -109,7 +102,6 @@ export const PLATFORM_AUDIT_EVENTS = {
     label: "Super Admin Bootstrapped",
     sentence: "Made the first account the super admin",
     archive: false,
-    pending: BOOT,
   },
   "boot.sequences_repaired": {
     subsystem: "boot",
@@ -119,7 +111,6 @@ export const PLATFORM_AUDIT_EVENTS = {
     sentence: "Repaired the id sequences of {tables}",
     fields: { tables: strings(20) },
     archive: false,
-    pending: BOOT,
   },
   "migrate.applied": {
     subsystem: "boot",
@@ -129,7 +120,6 @@ export const PLATFORM_AUDIT_EVENTS = {
     sentence: "Migrated the database from {from} to {to}",
     fields: { from: version, to: version, durationMs: num },
     archive: false,
-    pending: BOOT,
   },
 
   "worker.failing": {
@@ -280,7 +270,6 @@ export const PLATFORM_AUDIT_EVENTS = {
     },
     targetType: "job",
     archive: false,
-    pending: BOOT,
   },
   "backup.failed": {
     subsystem: "backups",
@@ -291,7 +280,6 @@ export const PLATFORM_AUDIT_EVENTS = {
     fields: { jobId: str(64), trigger: str(32), error: str(200) },
     targetType: "job",
     archive: false,
-    pending: BOOT,
   },
   "backup.restored": {
     subsystem: "backups",
@@ -301,7 +289,6 @@ export const PLATFORM_AUDIT_EVENTS = {
     sentence: "Restored the backup {file}",
     fields: { file: str(200), rowsRestored: num },
     archive: false,
-    pending: BOOT,
   },
   "updater.completed": {
     subsystem: "updates",
@@ -312,7 +299,6 @@ export const PLATFORM_AUDIT_EVENTS = {
     fields: { jobId: str(64), from: version, to: version },
     targetType: "job",
     archive: false,
-    pending: BOOT,
   },
   "updater.failed": {
     subsystem: "updates",
@@ -323,7 +309,6 @@ export const PLATFORM_AUDIT_EVENTS = {
     fields: { jobId: str(64), step: str(64), error: str(200) },
     targetType: "job",
     archive: false,
-    pending: BOOT,
   },
   "updater.signature_skipped": {
     subsystem: "updates",
@@ -334,7 +319,6 @@ export const PLATFORM_AUDIT_EVENTS = {
     fields: { jobId: str(64), tag: str(64), reason: str(100) },
     targetType: "job",
     archive: false,
-    pending: BOOT,
   },
   "updater.release_available": {
     subsystem: "updates",
@@ -345,7 +329,6 @@ export const PLATFORM_AUDIT_EVENTS = {
     fields: { version },
     dedupe: { windowMs: HOUR, by: ["version"] },
     archive: false,
-    pending: BOOT,
   },
 
   "billing.subscription_started": {

@@ -2,6 +2,8 @@ import {
   fetchLatestRelease,
   type GithubRelease,
 } from "@/lib/updater/github-release";
+import { APP_VERSION } from "@/lib/config/constants";
+import { compareVersions } from "@/lib/updater/version-compare";
 
 /**
  * The latest release, remembered for an hour, for the admin panel's nav dot.
@@ -30,11 +32,32 @@ export async function getCachedLatestRelease(): Promise<GithubRelease | null> {
   const now = Date.now();
   if (cached && cached.expiresAt > now) return cached.release;
   const release = await fetchLatestRelease().catch(() => null);
+  if (release && release.tagName !== cached?.release?.tagName) {
+    recordIfNewer(release.tagName.replace(/^v/, ""));
+  }
   cached = {
     release,
     expiresAt: now + (release ? RELEASE_TTL_MS : FAILURE_TTL_MS),
   };
   return release;
+}
+
+/**
+ * A newly seen release ahead of the running version, as an audit row. Only
+ * when the remembered answer changes, so the hourly refresh of the same
+ * release writes nothing.
+ */
+function recordIfNewer(version: string): void {
+  if (compareVersions(APP_VERSION, version).status !== "behind") return;
+  void import("@/lib/audit/record")
+    .then((audit) =>
+      audit.emitAuditEvent({
+        event: "updater.release_available",
+        actorLabel: "updater",
+        metadata: { version },
+      }),
+    )
+    .catch(() => {});
 }
 
 /** For tests: forget what was remembered. */

@@ -41,7 +41,7 @@ import { createGunzip } from "node:zlib";
 import { createReadStream, createWriteStream } from "node:fs";
 import { open, readFile, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { Writable } from "node:stream";
 import { pipeline } from "node:stream/promises";
@@ -68,6 +68,7 @@ import {
   DUMP_LIMITS_NOTICE,
 } from "./_lib/_lib.sql-backup.mjs";
 import { repairAllSequences } from "./migrate/_runner.mjs";
+import { recordAuditEvent } from "./_lib/_lib.audit-event.mjs";
 
 // Tables printed back to the operator after a successful restore. A restore
 // that reports success but left the database empty is the failure this whole
@@ -391,6 +392,8 @@ export async function countPublicTables(pool) {
  * extension, an identity column whose sequence was created by its own
  * GENERATED clause on a server that renders it differently). It is forward
  * only, so it can never move a sequence backwards over the file's value.
+ *
+ * Returns the number of rows the dump put back.
  */
 async function restoreWithBuiltInReader(plaintextPath, { force, replace }) {
   const pool = createPool();
@@ -430,8 +433,33 @@ async function restoreWithBuiltInReader(plaintextPath, { force, replace }) {
         warn(`${table}: not present in this dump`);
       }
     }
+    return result.rows;
   } finally {
     client?.release();
+    await pool.end().catch(() => {});
+  }
+}
+
+/**
+ * The restore as an audit row in the database it restored, so the admin
+ * panel's audit log says when the data was replaced and from which file. The
+ * file by name only: its directory is a path on the operator's host.
+ */
+async function recordRestore(filePath, rowsRestored) {
+  const pool = createPool();
+  try {
+    await recordAuditEvent(
+      {
+        event: "backup.restored",
+        actorLabel: "cli:db-restore",
+        metadata: {
+          file: basename(filePath),
+          ...(rowsRestored === undefined ? {} : { rowsRestored }),
+        },
+      },
+      { pool },
+    );
+  } finally {
     await pool.end().catch(() => {});
   }
 }
@@ -535,7 +563,11 @@ async function runRestore() {
     const format = await detectBackupFormat(plaintextPath);
     if (format === "vulnradar-sql") {
       info("Format: VulnRadar built-in SQL dump.");
-      await restoreWithBuiltInReader(plaintextPath, { force, replace });
+      const rows = await restoreWithBuiltInReader(plaintextPath, {
+        force,
+        replace,
+      });
+      await recordRestore(filePath, rows);
       success("Restore complete.");
       return;
     }
@@ -633,6 +665,7 @@ async function runRestore() {
       info(`${table}: ${count.value} row(s)`);
     }
 
+    await recordRestore(filePath);
     success("Restore complete.");
   } finally {
     await releaseTlsFiles().catch(() => {});

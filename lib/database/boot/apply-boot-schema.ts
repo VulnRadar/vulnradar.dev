@@ -20,8 +20,39 @@
 
 import type { Pool } from "pg";
 import { applySchema } from "@/lib/database/schema/index.mjs";
+import { globalSingleton } from "@/lib/runtime/global-singleton";
 
-type SchemaStep = { id: string; moduleSource?: string; warning?: string };
+type SchemaStep = {
+  id: string;
+  moduleSource?: string;
+  warning?: string;
+  notice?: string;
+};
+
+/**
+ * What this boot's schema run changed and what it could not do. Collected
+ * here and written as audit rows by runBootSafetyNets, the last boot phase:
+ * on an upgrade the audit table gains the columns those rows need partway
+ * through this run.
+ */
+export interface BootSchemaReport {
+  /** Steps with a notice: the guarded migrations, which change something once. */
+  changed: string[];
+  failed: { step: string; message: string }[];
+}
+
+const report = globalSingleton<BootSchemaReport>(
+  "vulnradar.boot.schemaReport",
+  () => ({ changed: [], failed: [] }),
+);
+
+/** The report of the last applyBootSchema, handed over once. */
+export function takeBootSchemaReport(): BootSchemaReport {
+  const taken = { changed: report.changed, failed: report.failed };
+  report.changed = [];
+  report.failed = [];
+  return taken;
+}
 
 /**
  * How long one boot statement may run. The app pool's 30 seconds is right for
@@ -117,10 +148,18 @@ export async function applyBootSchema(
   pool: Pool,
   appName: string,
 ): Promise<void> {
+  takeBootSchemaReport();
   await withBootClient(pool, (executor) =>
     applySchema(executor, {
       onNotice: (message: string) => console.log(message),
+      onApplied: (step: SchemaStep) => {
+        if (step.notice) report.changed.push(step.id);
+      },
       onWarn: (step: SchemaStep, error: unknown) => {
+        report.failed.push({
+          step: step.id,
+          message: error instanceof Error ? error.message : String(error),
+        });
         console.error(
           `[${appName}] ${step.warning ?? `Schema step ${step.id} failed`} (non-fatal):`,
           error instanceof Error ? error.message : error,
