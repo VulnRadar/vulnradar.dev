@@ -53,7 +53,7 @@
       }
     ],
     "references": [
-      "https://owasp.org/www-community/vulnerabilities/Configuration_Security",
+      "https://owasp.org/Top10/A05_2021-Security_Misconfiguration/",
       "https://pip.pypa.io/en/stable/reference/requirements-file-format/"
     ],
     "cwe": "CWE-200",
@@ -145,7 +145,7 @@
       }
     ],
     "references": [
-      "https://getcomposer.org/doc/faqs/how-do-i-install-composer-programmatically.md",
+      "https://getcomposer.org/doc/faqs/how-to-install-composer-programmatically.md",
       "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/02-Configuration_and_Deployment_Management_Testing/04-Review_Old_Backup_and_Unreferenced_Files_for_Sensitive_Information"
     ],
     "cwe": "CWE-200",
@@ -207,7 +207,7 @@
       }
     ],
     "references": [
-      "https://owasp.org/www-community/vulnerabilities/Configuration_Security",
+      "https://owasp.org/Top10/A05_2021-Security_Misconfiguration/",
       "https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html"
     ],
     "cwe": "CWE-538",

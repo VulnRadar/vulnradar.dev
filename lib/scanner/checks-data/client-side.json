@@ -54,7 +54,7 @@
     ],
     "references": [
       "https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Content-Security-Policy/script-src#unsafe_eval_expressions",
-      "https://content-security-policy.com/unsafe-eval/"
+      "https://content-security-policy.com/script-src/"
     ],
     "cwe": "CWE-693",
     "owasp": "A05:2021"
@@ -262,8 +262,7 @@
       }
     ],
     "references": [
-      "https://portswigger.net/web-security/cors/same-origin-policy#relaxation-of-the-same-origin-policy",
-      "https://owasp.org/www-pdf-archive/Your_Browser_Is_Not_a_Secure_Application_Platform.pdf"
+      "https://portswigger.net/web-security/cors/same-origin-policy#relaxation-of-the-same-origin-policy"
     ],
     "cwe": "CWE-352",
     "owasp": "A01:2021"
@@ -323,7 +322,7 @@
     ],
     "references": [
       "https://angular.io/guide/security#trusting-safe-values",
-      "https://cheatsheetseries.owasp.org/cheatsheets/Angular_Cheat_Sheet.html"
+      "https://angular.dev/best-practices/security"
     ],
     "cwe": "CWE-79",
     "owasp": "A03:2021"
@@ -353,7 +352,7 @@
     ],
     "references": [
       "https://vuejs.org/guide/best-practices/security.html#html-injection",
-      "https://cheatsheetseries.owasp.org/cheatsheets/Vue.js_Cheat_Sheet.html"
+      "https://vuejs.org/guide/best-practices/security.html"
     ],
     "cwe": "CWE-79",
     "owasp": "A03:2021"
@@ -383,7 +382,7 @@
     ],
     "references": [
       "https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html",
-      "https://owasp.org/www-community/vulnerabilities/Key_Management_Cheat_Sheet"
+      "https://cheatsheetseries.owasp.org/cheatsheets/Key_Management_Cheat_Sheet.html"
     ],
     "cwe": "CWE-798",
     "owasp": "A07:2021"
@@ -413,7 +412,7 @@
     ],
     "references": [
       "https://nextjs.org/docs/pages/api-reference/functions/get-server-side-props#serializing-dates-and-other-non-json-data",
-      "https://cheatsheetseries.owasp.org/cheatsheets/Information_Exposure_Through_an_Error_Message_Cheat_Sheet.html"
+      "https://cheatsheetseries.owasp.org/cheatsheets/Error_Handling_Cheat_Sheet.html"
     ],
     "cwe": "CWE-489",
     "owasp": "A05:2021"
@@ -689,8 +688,7 @@
       }
     ],
     "references": [
-      "https://developer.mozilla.org/en-US/docs/Web/API/Document/domain",
-      "https://w3c.github.io/webappsec-origin-isolation/"
+      "https://developer.mozilla.org/en-US/docs/Web/API/Document/domain"
     ],
     "cwe": "CWE-346",
     "owasp": "A05:2021"

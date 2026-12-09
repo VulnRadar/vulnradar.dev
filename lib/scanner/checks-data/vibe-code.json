@@ -56,7 +56,7 @@
       }
     ],
     "references": [
-      "https://owasp.org/www-community/vulnerabilities/Leftover_Debug_Code"
+      "https://owasp.org/Top10/A05_2021-Security_Misconfiguration/"
     ]
   },
   {
@@ -113,7 +113,7 @@
       }
     ],
     "references": [
-      "https://owasp.org/www-community/vulnerabilities/Improper_Certificate_Validation",
+      "https://cheatsheetseries.owasp.org/cheatsheets/Transport_Layer_Security_Cheat_Sheet.html",
       "https://cwe.mitre.org/data/definitions/295.html"
     ],
     "cwe": "CWE-295",
@@ -386,7 +386,7 @@
       }
     ],
     "references": [
-      "https://owasp.org/www-project-top-ten/2021/A01_2021-Broken_Access_Control",
+      "https://owasp.org/Top10/A01_2021-Broken_Access_Control/",
       "https://cheatsheetseries.owasp.org/cheatsheets/Insecure_Direct_Object_Reference_Prevention_Cheat_Sheet.html"
     ]
   },
@@ -534,7 +534,6 @@
       }
     ],
     "references": [
-      "https://owasp.org/www-community/attacks/Unvalidated_Redirects_and_Forwards_Cheat_Sheet",
       "https://cheatsheetseries.owasp.org/cheatsheets/Unvalidated_Redirects_and_Forwards_Cheat_Sheet.html"
     ],
     "cwe": "CWE-601",
@@ -595,7 +594,7 @@
     ],
     "references": [
       "https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html",
-      "https://owasp.org/www-project-top-ten/2021/A03_2021-Injection"
+      "https://owasp.org/Top10/A03_2021-Injection/"
     ],
     "cwe": "CWE-20",
     "owasp": "A03:2021"
@@ -654,7 +653,7 @@
       }
     ],
     "references": [
-      "https://owasp.org/www-community/vulnerabilities/Leftover_Debug_Code",
+      "https://owasp.org/Top10/A05_2021-Security_Misconfiguration/",
       "https://cwe.mitre.org/data/definitions/489.html"
     ],
     "cwe": "CWE-489",
@@ -684,8 +683,7 @@
       }
     ],
     "references": [
-      "https://cheatsheetseries.owasp.org/cheatsheets/Mass_Assignment_Cheat_Sheet.html",
-      "https://owasp.org/www-community/vulnerabilities/Mass_Assignment"
+      "https://cheatsheetseries.owasp.org/cheatsheets/Mass_Assignment_Cheat_Sheet.html"
     ],
     "cwe": "CWE-915",
     "owasp": "A08:2021"
@@ -714,7 +712,6 @@
       }
     ],
     "references": [
-      "https://codahale.com/a-lesson-in-timing-attacks/",
       "https://nodejs.org/api/crypto.html#cryptotimingsafeequala-b"
     ],
     "cwe": "CWE-208",
@@ -1053,8 +1050,6 @@
         "code": "const MODULES: Record<string, () => Promise<unknown>> = {\n  invoice: () => import('./plugins/invoice'),\n  receipt: () => import('./plugins/receipt'),\n};\nconst loader = MODULES[req.params.plugin];\nif (!loader) throw new Error('Unknown plugin');\nconst mod = await loader();"
       }
     ],
-    "references": [
-      "https://cheatsheetseries.owasp.org/cheatsheets/Path_Traversal_Cheat_Sheet.html"
-    ]
+    "references": ["https://owasp.org/www-community/attacks/Path_Traversal"]
   }
 ]

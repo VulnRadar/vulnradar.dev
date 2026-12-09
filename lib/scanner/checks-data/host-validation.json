@@ -82,10 +82,7 @@
         "code": "# Reject requests with both TE and CL (defense)\nhttp {\n  # Keep backend on HTTP/1.1 and normalize chunked encoding\n  proxy_http_version 1.1;\n  proxy_set_header Connection '';\n  # Upgrade proxy-to-backend to HTTP/2 when possible\n}"
       }
     ],
-    "references": [
-      "https://portswigger.net/web-security/request-smuggling",
-      "https://owasp.org/www-community/attacks/HTTP_Request_Smuggling"
-    ],
+    "references": ["https://portswigger.net/web-security/request-smuggling"],
     "cwe": "CWE-444",
     "owasp": "A05:2021"
   },
@@ -114,7 +111,7 @@
     ],
     "references": [
       "https://developer.mozilla.org/en-US/docs/Web/HTTP/Authentication#basic_authentication_scheme",
-      "https://owasp.org/www-project-top-ten/2021/A02_2021-Cryptographic_Failures"
+      "https://owasp.org/Top10/A02_2021-Cryptographic_Failures/"
     ],
     "cwe": "CWE-319",
     "owasp": "A02:2021"
@@ -203,7 +200,7 @@
       }
     ],
     "references": [
-      "https://owasp.org/www-project-top-ten/2021/A01_2021-Broken_Access_Control",
+      "https://owasp.org/Top10/A01_2021-Broken_Access_Control/",
       "https://cheatsheetseries.owasp.org/cheatsheets/Insecure_Direct_Object_Reference_Prevention_Cheat_Sheet.html"
     ],
     "cwe": "CWE-639",

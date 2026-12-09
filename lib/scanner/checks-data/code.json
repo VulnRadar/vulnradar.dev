@@ -35,15 +35,16 @@
     "title": "Potential Prototype Pollution Sinks Detected",
     "category": "code",
     "severity": "medium",
-    "description": "Vulnerable library functions that could allow modification of Object.prototype.",
+    "description": "A script writes through __proto__ or constructor['prototype'] as a property key, or merges a request object into an empty object with Object.assign.",
+    "seoDescription": "Code that writes to __proto__ or merges request data into objects can pollute Object.prototype. How to confirm it and which libraries and keys to fix.",
     "evidence": "Prototype pollution sink patterns detected.",
-    "riskImpact": "Prototype pollution can lead to XSS, privilege escalation, or denial of service.",
-    "explanation": "Vulnerable functions like Lodash merge/set or jQuery.extend with deep merging can be exploited via __proto__ keys.",
+    "riskImpact": "If an attacker can choose the key, setting __proto__.isAdmin or a similar name adds that property to every object in the application. In the browser that turns into DOM XSS through libraries that read polluted properties, and on a Node server into privilege escalation, changed behavior or a crashed process.",
+    "explanation": "The patterns are specific: a key written as '__proto__' in an object literal or bracket, a chained .__proto__ access or assignment, constructor['prototype'], and Object.assign({}, req.body) style merges. A guard such as key === '__proto__' does not match, so the finding is not a filter doing its job. It does not prove an attacker can reach the code, and a __proto__ inside a polyfill or a framework's own helper is a false positive. To confirm, find where the key comes from, send {\"__proto__\":{\"polluted\":1}} to any merge, clone or query-string parser behind it, then check whether ({}).polluted is set.",
     "fixSteps": [
-      "Update vulnerable libraries: Lodash to 4.17.12+, jQuery to 3.4.0+.",
-      "Use Object.create(null) for dictionary objects.",
-      "Sanitize user input to reject __proto__ and constructor keys.",
-      "Use Map instead of plain objects for user-controlled data."
+      "Update libraries with known pollution bugs: lodash 4.17.21 or later for merge, set and defaultsDeep, and jQuery 3.4.0 or later for extend(true, ...).",
+      "Reject __proto__, constructor and prototype keys before merging anything that came from a request, and use Object.create(null) or a Map for dictionaries keyed by user input.",
+      "Parse query strings and JSON with libraries that ignore these keys, and freeze Object.prototype at startup or run Node with --disable-proto=delete.",
+      "Add a test that posts {\"__proto__\":{\"x\":1}} and asserts that ({}).x stays undefined."
     ],
     "codeExamples": [
       {
@@ -215,11 +216,17 @@
     "title": "eval() Usage in Inline Scripts",
     "category": "code",
     "severity": "medium",
-    "description": "Direct eval() calls found in inline scripts.",
+    "description": "An inline script calls eval(), and the same script does not use JSON.parse.",
+    "seoDescription": "eval() in an inline script runs strings as code and forces 'unsafe-eval' in your CSP. How to tell a real injection risk from a harmless call.",
     "evidence": "eval() detected in scripts.",
-    "riskImpact": "eval() can execute arbitrary code if input is attacker-controlled.",
-    "explanation": "eval() interprets strings as code, creating injection risks.",
-    "fixSteps": ["Replace eval() with JSON.parse() or safe alternatives."],
+    "riskImpact": "eval runs a string as code with the page's full privileges. If any part of the string comes from the URL, a cookie, storage or a response, the attacker's text runs as script on your origin, which is cross-site scripting with access to the session, the DOM and every request the page can make.",
+    "explanation": "The check reads each inline script and skips the ones that also call JSON.parse, because the common legacy use of eval is parsing JSON. It does not show that input reaches the call. Analytics and A/B testing snippets use eval internally, so find out which script owns the line before changing anything. eval also forces your Content-Security-Policy to allow 'unsafe-eval', which weakens the policy for every other script on the page. To confirm, trace the argument to its source: a constant string is a code smell, while a value built from location or document.cookie is a bug.",
+    "fixSteps": [
+      "Replace eval on data with JSON.parse, and on dynamic dispatch with a lookup table of known functions.",
+      "Use a template function or a framework binding instead of building code from strings.",
+      "If a vendor script needs eval, ask for a CSP-safe build or load it inside a sandboxed iframe.",
+      "Remove 'unsafe-eval' from script-src once none remain, and keep a report-only header on to catch regressions."
+    ],
     "codeExamples": [
       {
         "label": "Replace eval() with safe alternatives",
@@ -242,11 +249,15 @@
     "category": "code",
     "severity": "low",
     "description": "innerHTML is assigned a value read from the URL, storage or a message, or two or more values in the page's own script.",
+    "seoDescription": "innerHTML fed from the URL, storage or a message is a DOM XSS sink. How the check decides, how to confirm it, and the safer replacements.",
     "evidence": "innerHTML assignments found.",
-    "riskImpact": "A value an attacker can shape through a link or a message that reaches innerHTML can execute arbitrary scripts.",
-    "explanation": "innerHTML parses and executes HTML, making it a common XSS vector.",
+    "riskImpact": "A value an attacker can shape through a link or a message that reaches innerHTML can execute arbitrary scripts. innerHTML does not run <script> tags, but it does run event handlers on injected elements such as <img src=x onerror=...>, so the usual payload still works.",
+    "explanation": "The check is a taint heuristic. It counts an assignment on its own when the right-hand side reads location, document.referrer, a storage object or a postMessage event, and it counts plain assignments only when there are two or more in code the site wrote. Assignments passed through DOMPurify.sanitize, bundled vendor code, string literals and constants are skipped. A hit points at a place to read, not a proven injection. To confirm, put a harmless payload such as <img src=x onerror=alert(1)> in the parameter that reaches the assignment and see whether it fires.",
     "fixSteps": [
-      "Use textContent for text, or sanitize HTML before assignment."
+      "Use textContent for text, or build nodes with createElement and append.",
+      "Where HTML is required, sanitize it with DOMPurify.sanitize and keep the sanitized output out of any later string concatenation.",
+      "Deploy Trusted Types, which makes the browser reject a plain string assigned to innerHTML.",
+      "Add a CSP without 'unsafe-inline' so an injected event handler does not run even if one assignment slips through."
     ],
     "codeExamples": [
       {
@@ -270,11 +281,16 @@
     "title": "outerHTML DOM XSS Sink",
     "category": "code",
     "severity": "medium",
-    "description": "outerHTML assignment detected.",
+    "description": "A script assigns to .outerHTML with a value that is not a plain string literal.",
+    "seoDescription": "Assigning a non-literal value to outerHTML turns it into live markup. How to check whether input reaches it and what to use instead.",
     "evidence": "outerHTML assignment found.",
-    "riskImpact": "Similar to innerHTML, can execute arbitrary scripts.",
-    "explanation": "outerHTML replaces the element entirely with parsed HTML.",
-    "fixSteps": ["Avoid outerHTML with user input, use safe DOM methods."],
+    "riskImpact": "outerHTML parses its value as HTML and swaps the element for it, so attacker-controlled text becomes live markup with event handlers. The outcome is the same as with innerHTML: script running in your origin with access to the session and the page.",
+    "explanation": "The check matches `.outerHTML =` where the right side does not start with a quote, so it also flags assignments from a variable holding a trusted template, and it does not follow the data back to a source. Reading outerHTML is not flagged. It is a weaker signal than the innerHTML check, which looks for tainted sources. To confirm, find what the variable holds: if any part comes from the URL, storage, a message or an API field with user content, treat the line as a sink.",
+    "fixSteps": [
+      "Replace it with replaceWith() and nodes you build yourself: createElement and textContent, or a template element cloned from the page.",
+      "If markup is needed, pass DOMPurify.sanitize(value) and never text a user typed straight into the string.",
+      "Enable Trusted Types so that assigning a plain string throws instead of parsing it."
+    ],
     "codeExamples": [
       {
         "label": "Avoid outerHTML with user content",
@@ -328,12 +344,16 @@
     "title": "insertAdjacentHTML DOM Sink",
     "category": "code",
     "severity": "medium",
-    "description": "insertAdjacentHTML() usage detected.",
+    "description": "A script calls insertAdjacentHTML(), which parses its second argument as HTML and inserts it next to an element.",
+    "seoDescription": "insertAdjacentHTML() parses a string as HTML and is a DOM XSS sink when the string holds user text. How to confirm a hit and safer alternatives.",
     "evidence": "insertAdjacentHTML found.",
-    "riskImpact": "Can inject HTML at various positions in the DOM.",
-    "explanation": "Like innerHTML, this method parses HTML strings.",
+    "riskImpact": "If the string includes text a visitor controls, it becomes live markup with event handlers, and script runs in your origin. The position argument (beforebegin, afterbegin, beforeend, afterend) changes where it lands, not whether it runs.",
+    "explanation": "The check flags any call to insertAdjacentHTML whatever is passed, so it is the broadest of the DOM sink checks. A call with a constant string or a sanitized value is safe and is reported anyway. Frameworks, widgets and ad scripts use this method heavily, so first find which file the call lives in. To confirm a real issue, read the argument and where it comes from: location, document.referrer, storage, postMessage data, or an API field that holds user content.",
     "fixSteps": [
-      "Sanitize input or use insertAdjacentText for text-only insertion."
+      "Use insertAdjacentText for text, or insertAdjacentElement with a node you built.",
+      "For HTML, wrap the argument in DOMPurify.sanitize and keep the call next to it so a reviewer sees both.",
+      "Turn on Trusted Types in report-only mode to list every remaining string sink.",
+      "Leave calls that live in third-party widgets you cannot change, and track the vendor update instead."
     ],
     "codeExamples": [
       {
@@ -358,11 +378,15 @@
     "category": "code",
     "severity": "low",
     "description": "setAttribute sets an event handler from a computed value, or sets href, src or action from a value read from the URL, storage or a message.",
+    "seoDescription": "setAttribute with an on* handler or a tainted href, src or action can run script. What triggers the check and how to set attributes safely.",
     "evidence": "setAttribute with sensitive attributes.",
-    "riskImpact": "A javascript: URL or an event-handler string that an attacker can shape through a link runs script in the page.",
-    "explanation": "Event handler attributes execute JavaScript when triggered.",
+    "riskImpact": "A javascript: URL or an event-handler string that an attacker can shape through a link runs script in the page, with access to the session and the DOM. A form action set from outside input can also send the form's fields to another site.",
+    "explanation": "Two cases are reported. setAttribute('onclick', x) with anything other than a literal is code built as a string, so authored code is flagged, and inside bundled vendor code it counts only when the value reads from the URL, storage or a message. For href, src and action it reports only when the value is tainted by those sources. Lazy-loading swaps such as data-src to src, and image sources, are skipped. To confirm, look at the value: a javascript: scheme in an href runs on click, and a controlled action attribute redirects a submit.",
     "fixSteps": [
-      "Use property assignment or sanitize values before setAttribute."
+      "Do not set on* attributes from strings: attach a handler with addEventListener and a function.",
+      "Before setting href, src or action from outside input, parse it with new URL and accept only http: and https: or a relative path.",
+      "Allowlist form action targets to your own origins.",
+      "Add a CSP without 'unsafe-inline' so inline handler strings do not run."
     ],
     "codeExamples": [
       {
@@ -446,12 +470,16 @@
     "title": "Command Injection Parameter Names",
     "category": "code",
     "severity": "medium",
-    "description": "Command-related parameter names detected.",
+    "description": "The scanned URL has a query parameter named cmd, exec, command, run or shell.",
+    "seoDescription": "A URL with a cmd, exec, command, run or shell parameter may reach a shell. What the check sees, how to test it safely, and how to remove the risk.",
     "evidence": "Command injection indicators.",
-    "riskImpact": "Could execute arbitrary OS commands.",
-    "explanation": "Parameters named cmd, exec, etc. may be passed to shell.",
+    "riskImpact": "A parameter with one of these names often feeds a value to a shell or to an admin function. If it does, anyone who can send the request runs commands as the web server user. It is only a name, though: the scan did not test whether the value is executed.",
+    "explanation": "This check looks at the URL it was given, not at the page. Names like cmd and exec turn up in old admin panels, web shells, router firmware and debug endpoints, and also in harmless uses such as a command-palette query, so a hit is a lead and the severity stays medium. To confirm, on a test system change the value to something harmless and observable, such as a five second sleep, and watch for delay or output. The active scan's os-command-injection probe does this for you and reports confirmed results under that id.",
     "fixSteps": [
-      "Never pass user input to shell commands, use parameterized APIs."
+      "Find the handler behind the parameter and read how the value is used.",
+      "Drop the parameter if nothing needs it, or map it to a fixed list of allowed operations by key.",
+      "Never pass the value to a shell: use execFile or spawn with an argument array, validate against an allowlist, and put -- before it.",
+      "Take old admin, debug and web shell endpoints out of public routing, or put them behind authentication and an IP allowlist."
     ],
     "codeExamples": [
       {
@@ -531,11 +559,17 @@
     "title": "Sensitive Data in localStorage",
     "category": "code",
     "severity": "medium",
-    "description": "Sensitive data patterns being stored in localStorage.",
+    "description": "A script calls localStorage.setItem with a key that begins with token, jwt, auth, password, secret, session, api key, ssn or credit.",
+    "seoDescription": "Tokens, passwords and session data in localStorage can be read by any script on the page. How the check works and where to keep them instead.",
     "evidence": "Sensitive localStorage usage.",
-    "riskImpact": "Data accessible to any script on the page.",
-    "explanation": "localStorage is not encrypted and accessible via XSS.",
-    "fixSteps": ["Use secure, HttpOnly cookies for sensitive data."],
+    "riskImpact": "localStorage never expires and every script on the origin can read it. One XSS bug, or one compromised third-party script, copies the value and takes over the account from anywhere, and the data stays on a shared computer after logout.",
+    "explanation": "The check reads the key name passed to setItem, not the value, so setItem('authLang', ...) can trigger it and setItem('k', token) cannot. A match is a prompt to look at what is stored. Unlike a cookie, localStorage has no HttpOnly flag, so nothing keeps scripts away from it. Single-page apps keep tokens there for convenience, which trades away the protection of a server-set cookie. To confirm, open DevTools, then Application, then Local Storage, and read the entry. Related checks are sessionstorage-tokens and code-local-storage-pii.",
+    "fixSteps": [
+      "Move session and access tokens into a cookie the server sets with HttpOnly, Secure and SameSite.",
+      "If the app must hold a token in JavaScript, keep it in memory with a short lifetime and keep the refresh token in an HttpOnly cookie.",
+      "Remove personal and payment data from browser storage and fetch it from the API when it is shown.",
+      "Rename preference keys that only look like secrets, so a reviewer can tell them from real ones."
+    ],
     "codeExamples": [
       {
         "label": "Store tokens in HttpOnly cookies, not localStorage",
@@ -557,11 +591,17 @@
     "title": "Tokens in sessionStorage",
     "category": "code",
     "severity": "medium",
-    "description": "Authentication tokens stored in sessionStorage.",
+    "description": "A script calls sessionStorage.setItem with a key that begins with token, jwt, auth, access_token or refresh.",
+    "seoDescription": "Authentication tokens in sessionStorage are readable by any script and stolen by XSS. How the check matches, and safer ways to hold a session.",
     "evidence": "Tokens in sessionStorage.",
-    "riskImpact": "Vulnerable to XSS-based token theft.",
-    "explanation": "sessionStorage is accessible via JavaScript.",
-    "fixSteps": ["Store tokens in HttpOnly cookies."],
+    "riskImpact": "Any script that runs on the page, including an injected one, can read the token and send it away. A stolen access or refresh token works from the attacker's machine until it expires or is revoked.",
+    "explanation": "sessionStorage is cleared when the tab closes and is not shared between tabs, which makes it slightly safer than localStorage, but it is just as readable from JavaScript and has no HttpOnly equivalent. Like the localStorage check, the match is on the key name only, so a key such as authStep or tokenizer would trigger it. Refresh tokens are the worst thing to keep there, because they mint new access tokens. To confirm, open DevTools, then Application, then Session Storage.",
+    "fixSteps": [
+      "Keep the session in an HttpOnly, Secure, SameSite cookie that the server sets.",
+      "If a bearer token is unavoidable, hold it in a JavaScript variable rather than in storage and give it a short lifetime.",
+      "Never put refresh tokens in either storage object.",
+      "Add a strict CSP so an injected script cannot run, since protecting the token starts with stopping XSS."
+    ],
     "codeExamples": [
       {
         "label": "Prefer HttpOnly cookies over sessionStorage for tokens",
@@ -584,11 +624,17 @@
     "title": "IndexedDB Storing Sensitive Data",
     "category": "code",
     "severity": "low",
-    "description": "IndexedDB usage with potentially sensitive data.",
+    "description": "A script opens an IndexedDB database whose name contains token, password, secret, user or credentials.",
+    "seoDescription": "An IndexedDB database named after tokens, passwords or users may hold secrets that any script can read. How to inspect it and what to store instead.",
     "evidence": "IndexedDB sensitive data.",
-    "riskImpact": "Data persists and is accessible to scripts.",
-    "explanation": "IndexedDB can store large amounts of data.",
-    "fixSteps": ["Encrypt sensitive data before storing in IndexedDB."],
+    "riskImpact": "IndexedDB is readable by every script on the origin and survives browser restarts, so an XSS bug or a compromised script can read what the database holds. On a shared computer the data also stays on disk after the user logs out.",
+    "explanation": "The check looks at the database name in the indexedDB.open call and cannot see the contents. A database called user-preferences or users-cache is normal and will match, so this low severity finding is a prompt to look at what is stored. The real concern is access tokens, passwords, personal records or API keys saved unencrypted. Encrypting with the Web Crypto API protects the data at rest only if the key is out of reach of the same script, which is hard in a browser. To confirm, open DevTools, then Application, then IndexedDB, and look at the stores.",
+    "fixSteps": [
+      "List what each database holds in DevTools, under Application and IndexedDB.",
+      "Keep tokens and passwords out of IndexedDB: use an HttpOnly cookie or memory.",
+      "For offline data that has to include personal information, store the least you need and give it an expiry.",
+      "Clear the database on logout with indexedDB.deleteDatabase."
+    ],
     "codeExamples": [
       {
         "label": "Encrypt sensitive data before storing in IndexedDB",
@@ -610,11 +656,16 @@
     "title": "Data Storage in window.name",
     "category": "code",
     "severity": "medium",
-    "description": "window.name used for data storage.",
+    "description": "A script assigns window.name a value expression that mentions token, password, secret or user.",
+    "seoDescription": "Data kept in window.name survives navigation and can be read by the next page. How to spot a secret stored there and pass it safely instead.",
     "evidence": "window.name storage.",
-    "riskImpact": "Data persists across navigations and can leak.",
-    "explanation": "window.name is shared across origins in some cases.",
-    "fixSteps": ["Clear window.name, use proper storage APIs."],
+    "riskImpact": "window.name survives navigation within a tab, and older or embedded browsers keep it across sites too. Anything placed there can be read by the next page, for example one that a link, a redirect or an open redirect sent the visitor to.",
+    "explanation": "window.name was once used to pass data between pages and as a cross-domain transport. Current browsers clear it on a cross-site navigation, but it still survives navigations inside a site and in older browsers, so a secret stored there is exposed to whatever script runs on those pages. The check matches the assignment text, so window.name = userLabel matches because of the word user. To confirm, read what is assigned and decide whether it is a secret.",
+    "fixSteps": [
+      "Remove the assignment and pass the value another way: a short-lived server session, a POST body, or postMessage with an explicit target origin.",
+      "If you must keep it, clear it on arrival with window.name = ''.",
+      "Do not put tokens or credentials in the value, even briefly."
+    ],
     "codeExamples": [
       {
         "label": "Avoid window.name for cross-origin data passing",
@@ -636,11 +687,16 @@
     "title": "Service Worker Registration",
     "category": "code",
     "severity": "info",
-    "description": "Service worker registration detected.",
+    "description": "A script registers a service worker from a URL that starts with http://, not https://.",
+    "seoDescription": "A service worker registered over http:// can be swapped in transit and then controls every request. How the check works and how to register it safely.",
     "evidence": "Service worker found.",
-    "riskImpact": "Compromised SW can intercept all requests.",
-    "explanation": "Service workers are powerful and persistent.",
-    "fixSteps": ["Ensure SW is properly secured and scoped."],
+    "riskImpact": "Anyone on the network path can replace a worker script fetched over HTTP. A tampered service worker runs on your origin, sees every request the site makes, can answer them with anything, and persists until it is unregistered.",
+    "explanation": "Browsers allow service workers only on secure origins (HTTPS and localhost), so a registration with an http:// URL is blocked as mixed content on an HTTPS page and refused outright on an HTTP one. A hit is therefore mostly a bug: a hard-coded development URL, or a site still served over HTTP. The check matches only a literal http:// first argument, so a worker registered with a relative path is not flagged. To confirm, check the DevTools console for a registration error and find the register() call in source.",
+    "fixSteps": [
+      "Register the worker with a relative path such as /sw.js, so it always follows the page's scheme.",
+      "Serve the whole site over HTTPS, redirect HTTP, and add HSTS.",
+      "Scope the worker to the smallest path that works, and serve the script with Cache-Control: no-cache so updates reach users."
+    ],
     "codeExamples": [
       {
         "label": "Restrict Service Worker scope + add CSP",
@@ -659,11 +715,16 @@
     "title": "Debugger Statement in Code",
     "category": "code",
     "severity": "low",
-    "description": "JavaScript debugger statement found.",
+    "description": "A script contains a debugger statement.",
+    "seoDescription": "A debugger statement left in production code freezes the page for anyone with DevTools open and hints at other debug code. How to find and strip it.",
     "evidence": "Source-code pattern matched for `code-debugger-statement`.",
-    "riskImpact": "Pauses execution in dev tools.",
-    "explanation": "Debugger statements should be removed.",
-    "fixSteps": ["Remove debugger statements in production."],
+    "riskImpact": "Anyone with developer tools open stops at the statement, so the page seems to hang for them. It points to unfinished or unreviewed code in production, and the lines around it can disclose how internal logic works.",
+    "explanation": "The statement does nothing when DevTools is closed. It reaches production when the build does not strip it, and some sites add it on purpose to disrupt people inspecting the page, which does not stop anyone. The check matches the keyword followed by a semicolon outside a property access, so the word in prose or obj.debugger; is ignored, while a bare debugger; in a minified bundle is caught. Finding one often means other debug code survived the build, so look for console logging of tokens and for public source maps. To confirm, search the served scripts for debugger;.",
+    "fixSteps": [
+      "Delete the statement and enable the no-debugger ESLint rule as an error, so CI fails on it.",
+      "Strip it from production bundles: esbuild's drop: ['debugger'], terser's drop_debugger, or the equivalent in your bundler.",
+      "Check the same bundle for console logging of data and for publicly served source maps."
+    ],
     "codeExamples": [
       {
         "label": "Remove debugger statements from production code",
@@ -683,14 +744,19 @@
   {
     "id": "code-axios-defaults-baseurl",
     "type": "header",
-    "title": "axios.defaults.baseURL set to dev server",
+    "title": "axios.defaults.baseURL assigned globally",
     "category": "code",
     "severity": "info",
-    "description": "Hard-coded axios.defaults.baseURL = 'http://localhost:3000' will leak into production builds.",
+    "description": "A script assigns axios.defaults.baseURL, which sets one base address for every axios request the page makes afterwards.",
+    "seoDescription": "Assigning axios.defaults.baseURL sets one origin for every request. Check for dev URLs shipped to production and bases built from user input.",
     "evidence": "Source-code pattern matched for `code-axios-defaults-baseurl`.",
-    "riskImpact": "Move API base URLs to environment variables",
-    "explanation": "Hard-coded axios.defaults.baseURL = 'http://localhost:3000' will leak into production builds.",
-    "fixSteps": ["Move API base URLs to environment variables"],
+    "riskImpact": "A hard-coded localhost or staging address that reaches production breaks the app or sends production traffic, possibly credentials, to the wrong host. A base built from the URL, storage or a message lets an attacker point every relative request at their own server and collect the headers and tokens that go with it.",
+    "explanation": "The check matches any assignment to the global default, so a clean line such as axios.defaults.baseURL = '/api' is reported too, which is why the severity is info. What matters is the right-hand side. A literal origin you control is fine. A localhost value means a development setting escaped the build. A value derived from location, a query parameter or a stored setting is attacker-influenced. Because the default is global, one bad assignment affects every request, including ones that carry an Authorization header. To confirm, read the assignment in the served script.",
+    "fixSteps": [
+      "Create an instance with axios.create({ baseURL }) instead of changing the global defaults, so the setting is local and easy to find.",
+      "Read the base URL from a build-time variable such as NEXT_PUBLIC_API_URL, and fail the build when it is unset in production.",
+      "Never build the base from location, query parameters or storage. If it must vary, check it against a fixed allowlist of origins."
+    ],
     "codeExamples": [
       {
         "label": "Set baseURL to a specific origin",
@@ -738,11 +804,15 @@
     "category": "code",
     "severity": "medium",
     "description": "Object.assign(target, userInput) with a user-supplied source (the second argument) copies every enumerable key from userInput onto target, including __proto__ or unexpected fields the caller never intended to accept.",
+    "seoDescription": "Object.assign(target, req.body) copies every key a caller sends, including ones you never meant to accept. How to spot mass assignment and fix it.",
     "evidence": "Source-code pattern matched for `code-object-assign-from-user`.",
-    "riskImpact": "Never pass unsanitized user input as the Object.assign source (second argument); use an allowlist or spread with key filtering instead",
-    "explanation": "Object.assign(target, userInput) with a user-supplied source can pollute Object.prototype or let the caller overwrite fields on target that were never meant to be user-settable.",
+    "riskImpact": "Mass assignment: a caller who adds role, isAdmin, price or ownerId to the request body overwrites those fields on the target. A __proto__ key in an object from JSON.parse can also swap the target's prototype, which changes how it behaves in later code.",
+    "explanation": "The check matches Object.assign(target, req.body) and the same call with request, params, query, body or JSON.parse as the second argument. It does not run the code, and it only sees code that reaches the browser or a response, such as a server bundle or a source map. Treat it as a prompt to read the handler: the bug is real when the target is a database record, a settings object or an authorization context, and harmless when the target is a fresh object that is validated afterwards. To confirm, send an extra field such as role=admin and see whether it is saved.",
     "fixSteps": [
-      "Never pass unsanitized user input as the Object.assign source (second argument); use an allowlist or spread with key filtering instead"
+      "Pick the fields you accept, as in const { name, email } = req.body, and assign those instead of copying the whole object.",
+      "Validate the body with a schema (zod, joi, class-validator) that rejects unknown keys.",
+      "If a generic copy is unavoidable, skip __proto__, constructor and prototype and copy into an object created with Object.create(null).",
+      "Add a test that sends an extra privileged field and asserts it is ignored."
     ],
     "codeExamples": [
       {
@@ -761,12 +831,16 @@
     "title": "Spread into globals",
     "category": "code",
     "severity": "low",
-    "description": "Spreading user input into a globals object can leak fields like __proto__.",
+    "description": "An object literal spreads a request object (req, request, params, query or body) into a new object with {...}.",
+    "seoDescription": "Spreading req.body into an object lets callers set any field on it. How the check matches, how to confirm mass assignment, and an allowlist fix.",
     "evidence": "Source-code pattern matched for `code-spread-into-globals`.",
-    "riskImpact": "Sanitize keys; reject any that contain __proto__, constructor, prototype",
-    "explanation": "Spreading user input into a globals object can leak fields like __proto__.",
+    "riskImpact": "Every key the caller sends becomes a field on the new object. If that object is a configuration, a database update or a user record, the caller can set fields you never meant to expose, such as role or price. This is mass assignment.",
+    "explanation": "The title says globals, but the check matches any `{ ...req`, `{ ...body` or similar spread and cannot tell where the new object goes. If it feeds a database update, or is merged into a config that other requests share, a caller can overwrite those fields. If it only reads validated fields, it is harmless. Spread copies a key named __proto__ as an ordinary own property, so on its own it does not pollute the prototype, but a later deep merge of the copy can. To confirm, send an extra field and see whether it persists.",
     "fixSteps": [
-      "Sanitize keys; reject any that contain __proto__, constructor, prototype"
+      "Take named fields instead of spreading the request: { name: body.name, email: body.email }.",
+      "Validate with a schema that strips unknown keys before the object is used.",
+      "Never merge request data into an object shared between requests, such as a module-level config.",
+      "If you deep-merge later, use a merge that ignores __proto__, constructor and prototype."
     ],
     "codeExamples": [
       {
@@ -786,11 +860,14 @@
     "category": "code",
     "severity": "low",
     "description": "A script writes a session-like cookie with document.cookie. A cookie created from JavaScript can never be HttpOnly, so any script on the page can read it.",
+    "seoDescription": "A session cookie written with document.cookie can never be HttpOnly, so any script can read it. How the check finds it and how to set it server-side.",
     "evidence": "Source-code pattern matched for `code-cookie-write-without-httponly`.",
-    "riskImpact": "A cross-site scripting bug on this page can read the session value and send it away.",
-    "explanation": "A script writes a session-like cookie with document.cookie. A cookie created from JavaScript can never be HttpOnly, so any script on the page can read it.",
+    "riskImpact": "A cross-site scripting bug on this page can read the session value and send it away, and the attacker then uses it from their own machine until the session expires.",
+    "explanation": "HttpOnly is a flag only a Set-Cookie response header can set, so document.cookie = 'session=...' always produces a cookie scripts can read. The check looks for writes with a literal cookie name that looks like a session or auth cookie, and ignores cookies for preferences, consent or analytics. Cookies the server sends in Set-Cookie are judged separately by cookie-httponly-missing, so this finding covers only cookies the browser-side code creates. To confirm, search the served scripts for document.cookie, note the name written, then look in DevTools, Application, Cookies: the HttpOnly column will be empty.",
     "fixSteps": [
-      "Issue the session cookie from the server with Set-Cookie and HttpOnly instead of writing it from a script."
+      "Issue the session cookie from the server with Set-Cookie: session=...; HttpOnly; Secure; SameSite=Lax, and delete the document.cookie line.",
+      "If the script needs something from the session, expose a separate non-sensitive field or return it from an API call.",
+      "Reload the page and confirm the cookie now shows HttpOnly in DevTools."
     ],
     "codeExamples": [
       {
@@ -814,11 +891,17 @@
     "title": "document.cookie write missing SameSite",
     "category": "code",
     "severity": "low",
-    "description": "Cookies without SameSite are sent on cross-site requests (CSRF).",
+    "description": "A script writes a session-like cookie with document.cookie and the write sets no SameSite attribute.",
+    "seoDescription": "A session cookie written by script with no SameSite attribute relies on browser defaults against CSRF. How to add Lax or Strict and what each changes.",
     "evidence": "Source-code pattern matched for `code-cookie-write-without-samesite`.",
-    "riskImpact": "Add SameSite=Lax or SameSite=Strict",
-    "explanation": "Cookies without SameSite are sent on cross-site requests (CSRF).",
-    "fixSteps": ["Add SameSite=Lax or SameSite=Strict"],
+    "riskImpact": "In a browser that sends cookies on cross-site requests, a form or image on another site can make a request that carries the session, which is cross-site request forgery. Chrome and Edge treat a missing attribute as Lax, but not every browser does, so the behavior should not be left to defaults.",
+    "explanation": "SameSite=Lax sends the cookie on top-level navigations but not on cross-site subrequests or POSTs. SameSite=Strict withholds it from every cross-site request, including a link click, which signs people out when they follow a link to you. This check covers cookies a script creates, and only names that look like a session or auth cookie. Cookies from a Set-Cookie header are judged by cookie-samesite-missing. To confirm, find the document.cookie assignment and look for SameSite= in the string.",
+    "fixSteps": [
+      "Append ; SameSite=Lax to the cookie string, or Strict if no cross-site entry point needs the session.",
+      "Prefer to set the session cookie on the server with Set-Cookie, where HttpOnly and Secure can be set too.",
+      "Use SameSite=None only when a cross-site embed needs the cookie, and always add Secure with it.",
+      "Keep a CSRF token on state-changing requests, because SameSite is a second line of defense."
+    ],
     "codeExamples": [
       {
         "label": "Set SameSite on all cookies",
@@ -841,11 +924,16 @@
     "title": "window.open() without noopener",
     "category": "code",
     "severity": "low",
-    "description": "window.open(url, '_blank') without 'noopener' lets the new tab navigate the source page.",
+    "description": "A script calls window.open() with an address on another host and does not pass noopener or noreferrer in the features string.",
+    "seoDescription": "window.open() to another site without noopener gives that page control of your tab through window.opener. How to open external links safely.",
     "evidence": "Source-code pattern matched for `code-window-open-without-noopener`.",
-    "riskImpact": "Use window.open(url, '_blank', 'noopener,noreferrer')",
-    "explanation": "window.open(url, '_blank') without 'noopener' lets the new tab navigate the source page.",
-    "fixSteps": ["Use window.open(url, '_blank', 'noopener,noreferrer')"],
+    "riskImpact": "The new tab gets a window.opener reference to your page. The other site can set window.opener.location to a lookalike login page, which is reverse tabnabbing, and the visitor sees your tab change while they read the other one.",
+    "explanation": "Browsers made target=_blank links noopener by default, but window.open() still hands over window.opener unless you pass noopener in the features. The check reads each call on its own and skips ones that open a blank window, replace the current one (_self, _parent, _top), open a URL on the same host, pass a features string with noopener or noreferrer, or set opener to null right after. A match is a call to something that is not obviously yours. To confirm, find the call and the URL: if it comes from user-submitted content, the risk is higher.",
+    "fixSteps": [
+      "Pass the features string: window.open(url, '_blank', 'noopener,noreferrer').",
+      "Open a window without noopener only for URLs on your own origin, when you need the window handle.",
+      "Treat URLs from user content as untrusted: check that the scheme is http or https before opening them."
+    ],
     "codeExamples": [
       {
         "label": "Always add noopener noreferrer to window.open",
@@ -899,11 +987,16 @@
     "title": "jQuery global event handler",
     "category": "code",
     "severity": "low",
-    "description": "$(document).on('click', sel, fn) can be triggered by an attacker-controlled selector.",
+    "description": "A script binds a delegated handler on document or body whose selector is a variable, not a string literal.",
+    "seoDescription": "A jQuery handler delegated on document with a variable selector can be steered by user text. How the check matches and how to scope handlers safely.",
     "evidence": "Source-code pattern matched for `code-jquery-global-event`.",
-    "riskImpact": "Bind handlers to specific elements, not document",
-    "explanation": "$(document).on('click', sel, fn) can be triggered by an attacker-controlled selector.",
-    "fixSteps": ["Bind handlers to specific elements, not document"],
+    "riskImpact": "If the selector is built from the URL, storage or any text an attacker can set, it decides which elements the handler fires for, and an invalid or very complex selector can throw or slow every click on the page. It is also a sign that user text reaches the selector engine.",
+    "explanation": "A delegated handler on document runs for every matching element anywhere in the page, so the selector decides what the handler sees. The check matches $(document).on('event', selector, ...) when the selector argument is not a literal. Most hits are harmless, such as a selector assembled from constants, and only matter if the variable is derived from location, a query parameter, or text from a user. To confirm, trace the selector variable back to its source. Attaching to document also costs performance and makes event order surprising.",
+    "fixSteps": [
+      "Use a literal selector, or pick from a fixed list of known selectors keyed by the user's choice.",
+      "Bind to the closest container you own, as in $('#app').on('click', '.btn-action', handler), not document.",
+      "Never concatenate URL, storage or user text into a selector. If you must, escape it with $.escapeSelector."
+    ],
     "codeExamples": [
       {
         "label": "Scope event handlers to specific elements",
@@ -922,12 +1015,16 @@
     "title": "localStorage storing PII",
     "category": "code",
     "severity": "medium",
-    "description": "localStorage is not encrypted and is readable by any JS that runs in the same origin.",
+    "description": "A script calls localStorage.setItem with a key that begins with email, name, phone, address, ssn or user.",
+    "seoDescription": "Names, emails and phone numbers in localStorage are readable by any script on the page. How the key-name check works and what to keep server-side.",
     "evidence": "Source-code pattern matched for `code-local-storage-pii`.",
-    "riskImpact": "Don't store PII, tokens, or session identifiers in localStorage",
-    "explanation": "localStorage is not encrypted and is readable by any JS that runs in the same origin.",
+    "riskImpact": "Anything in localStorage can be read by every script on the origin and stays on the device until someone clears it. An XSS bug or a malicious third-party script copies the names, emails and phone numbers of every visitor, and a shared computer keeps the data after logout.",
+    "explanation": "The check reads the key name, not the stored value, so a key such as username or userId triggers it even when the value is harmless, and personal data stored under an unrelated key is missed. It is aimed at personal data, which is also a privacy matter: a copy kept in the browser is hard to find and delete when someone asks you to. To confirm, open DevTools, then Application, then Local Storage, and read the values. Credentials and tokens are covered by localstorage-sensitive.",
     "fixSteps": [
-      "Don't store PII, tokens, or session identifiers in localStorage"
+      "Keep personal data on the server and fetch it when the page needs it.",
+      "Store only an opaque identifier or a preference such as a theme in localStorage.",
+      "Delete what is already there with localStorage.removeItem on load, so existing users are cleaned up as well.",
+      "Clear browser storage on logout."
     ],
     "codeExamples": [
       {
@@ -950,11 +1047,16 @@
     "title": "Service worker registered without CSP",
     "category": "code",
     "severity": "low",
-    "description": "Service workers can intercept any request on the same origin. CSP without worker-src / script-src leaves them open.",
+    "description": "A page registers a service worker and the response carries no Content-Security-Policy header.",
+    "seoDescription": "A service worker registered on a page with no Content-Security-Policy can be hijacked by injected script. How to add worker-src and script-src.",
     "evidence": "Source-code pattern matched for `code-service-worker-no-csp`.",
-    "riskImpact": "Add worker-src 'self'; restrict script-src to your origin",
-    "explanation": "Service workers can intercept any request on the same origin. CSP without worker-src / script-src leaves them open.",
-    "fixSteps": ["Add worker-src 'self'; restrict script-src to your origin"],
+    "riskImpact": "A service worker sits between the page and the network for its whole scope. If an injected script registers or replaces one, it can intercept and rewrite every later request and response, and it keeps working after the XSS bug is fixed, until the worker is removed.",
+    "explanation": "The check combines two signals: a call to navigator.serviceWorker.register in the body, and no Content-Security-Policy header on the same response. It does not test the worker file. The page's policy decides which scripts may register a worker, through script-src and worker-src, so without one an XSS attacker can register a hostile worker of their own. The worker script runs under the policy of its own response. To confirm, run curl -I against the page and look for Content-Security-Policy.",
+    "fixSteps": [
+      "Send a Content-Security-Policy header on the page, with script-src 'self' and worker-src 'self', so only workers from your origin can register.",
+      "Serve the worker script itself with a CSP too, because the worker runs under the policy of its own response.",
+      "Register with the narrowest scope that works, for example register('/sw.js', { scope: '/app/' })."
+    ],
     "codeExamples": [
       {
         "label": "Add Content-Security-Policy to Service Worker scope",
@@ -973,11 +1075,16 @@
     "title": "jQuery cookie plugin usage",
     "category": "code",
     "severity": "low",
-    "description": "jQuery.cookie() sets cookies via JS and bypasses HttpOnly-equivalent protections.",
+    "description": "A script calls the jQuery cookie plugin, $.cookie(), which writes cookies from JavaScript.",
+    "seoDescription": "The jQuery cookie plugin writes cookies from script, so they can never be HttpOnly. How to tell harmless preference cookies from session cookies.",
     "evidence": "Source-code pattern matched for `code-cookie-write-via-jquery`.",
-    "riskImpact": "Use the server's Set-Cookie header instead",
-    "explanation": "jQuery.cookie() sets cookies via JS and bypasses HttpOnly-equivalent protections.",
-    "fixSteps": ["Use the server's Set-Cookie header instead"],
+    "riskImpact": "A cookie written from script can never carry HttpOnly, so any script on the page can read it. If the cookie holds a session or token, an XSS bug steals it. Plugin cookies also tend to go out without Secure or SameSite unless every call passes them.",
+    "explanation": "The check matches the plugin call $.cookie( and fires when the page text mentions HttpOnly nowhere. It does not look at which cookie is written, so $.cookie('theme', 'dark') is reported as well, and that one is harmless. The finding matters when the name is a session, token or auth cookie. The plugin is also abandoned: the jquery.cookie project was archived and points to js-cookie. To confirm, search the scripts for $.cookie( and read the first argument.",
+    "fixSteps": [
+      "Set session and auth cookies from the server with Set-Cookie, using HttpOnly, Secure and SameSite.",
+      "For preference cookies that scripts do need, pass secure: true, and sameSite: 'Lax' with js-cookie.",
+      "Replace the archived plugin with js-cookie or plain document.cookie, where the call is easy to read."
+    ],
     "codeExamples": [
       {
         "label": "Set cookies with Secure and HttpOnly via server",
@@ -1000,11 +1107,16 @@
     "title": "Stripe publishable key exposed",
     "category": "code",
     "severity": "info",
-    "description": "Stripe publishable keys (pk_live_*) are designed to be client-side. Not a secret.",
+    "description": "The page source contains a Stripe publishable key: pk_live_ or pk_test_ followed by at least 20 characters.",
+    "seoDescription": "A Stripe pk_live_ or pk_test_ key in page source is meant to be public. How to confirm it is not a secret key and keep test keys out of production.",
     "evidence": "Source-code pattern matched for `code-stripe-publishable-key`.",
-    "riskImpact": "This is informational",
-    "explanation": "Stripe publishable keys (pk_live_*) are designed to be client-side. Not a secret.",
-    "fixSteps": ["This is informational"],
+    "riskImpact": "None on its own. A publishable key can only create tokens and payment methods for your account, and Stripe expects it in client code. The risk is a mix-up: a secret key (sk_live_) or restricted key (rk_live_) pasted in its place, or a test key left in a live checkout so payments fail.",
+    "explanation": "This is an informational check. It reports a pk_live_ key as a fact about the page, and a pk_test_ key as a leftover setting that belongs in an environment variable. Stripe designed publishable keys to be public: with one an attacker can start a tokenization against your account, but cannot read customers or charge a card. Secret keys are a different matter and are reported by stripe-key-exposed as a high severity finding. To confirm, make sure the string starts with pk_ and not sk_ or rk_.",
+    "fixSteps": [
+      "Confirm the key starts with pk_. If it starts with sk_ or rk_, treat it as leaked and roll it in the Stripe dashboard right away.",
+      "Load the publishable key from an environment variable, so test and live keys cannot be swapped by editing source.",
+      "Keep pk_test_ keys out of production builds, and serve pk_live_ keys only on pages that take real payments."
+    ],
     "codeExamples": [
       {
         "label": "Stripe publishable key is safe in browser (verify server-side)",
@@ -1021,11 +1133,16 @@
     "title": "React ref + innerHTML",
     "category": "code",
     "severity": "medium",
-    "description": "Setting element.innerHTML via a ref after hydration bypasses React's rendering.",
+    "description": "A script assigns to this.refs.<name>.innerHTML, writing markup straight into a DOM node that a React class component holds through a legacy string ref.",
+    "seoDescription": "Setting innerHTML through a legacy this.refs ref bypasses React's escaping and invites DOM XSS. How to render the content safely instead.",
     "evidence": "Source-code pattern matched for `code-react-refs-innerhtml`.",
-    "riskImpact": "Use React state to update DOM instead of mutating via refs",
-    "explanation": "Setting element.innerHTML via a ref after hydration bypasses React's rendering.",
-    "fixSteps": ["Use React state to update DOM instead of mutating via refs"],
+    "riskImpact": "The value goes in as raw HTML and React's escaping is bypassed. Text that can come from a visitor, a URL or an API field then runs as script through event-handler attributes, and React does not re-render over it, so the injected markup stays.",
+    "explanation": "String refs such as ref=\"box\" and this.refs.box belong to old class components and are deprecated. The check matches the exact text this.refs.name.innerHTML =, so the same bug written with createRef or useRef is not caught here: the innerHTML sink check covers that case when the value is tainted. A hit shows legacy code that sidesteps React's rendering, which is where escaping normally happens. To confirm, find the assignment and read what feeds it.",
+    "fixSteps": [
+      "Render the content through state and JSX so React escapes it, as in <div>{text}</div>.",
+      "When raw HTML is truly needed, pass DOMPurify.sanitize(html) to dangerouslySetInnerHTML, so the risk is visible in code review.",
+      "Move off string refs to useRef or createRef, and enable the react/no-string-refs ESLint rule."
+    ],
     "codeExamples": [
       {
         "label": "Sanitize before setting innerHTML via ref",
@@ -1048,12 +1165,16 @@
     "title": "Angular interpolation bypass",
     "category": "code",
     "severity": "medium",
-    "description": "AngularJS (1.x) template injection: user-controlled values rendered via {{ }} or ng-bind-html-unsafe are XSS sinks.",
+    "description": "The page binds [innerHTML], [ngStyle] or [ngClass] on an element, which renders a string as HTML or builds styles and classes from a map made at runtime.",
+    "seoDescription": "[innerHTML], [ngStyle] and [ngClass] bindings are safe by default in Angular until the value is bypassed or built from user input. How to review them.",
     "evidence": "Source-code pattern matched for `code-angular-interpolation-bypass`.",
-    "riskImpact": "Migrate off AngularJS 1.x; never bind user data into ng-bind-html-unsafe",
-    "explanation": "AngularJS (1.x) template injection: user-controlled values rendered via {{ }} or ng-bind-html-unsafe are XSS sinks.",
+    "riskImpact": "Angular escapes {{ }} interpolation, so text bindings are safe. [innerHTML] renders HTML, and although Angular sanitizes it, a developer who wraps the value in bypassSecurityTrustHtml turns that protection off and any user text in it runs as script. A class or style map built from user input can pull in attacker-chosen CSS.",
+    "explanation": "Angular's built-in sanitizer strips scripts from [innerHTML] values, so a bare [innerHTML] binding is not a vulnerability in itself. The check cannot see component code and matches the binding syntax in what the server sends, which mostly happens with development builds, JIT compilation or exposed source, so it is a lead. It matters if the same value passes through DomSanitizer.bypassSecurityTrustHtml, which the angular-bypass-security check reports. For [ngStyle] and [ngClass], look at whether the keys come from user input. To confirm, find the component, read the bound property, and test it with <img src=x onerror=alert(1)>.",
     "fixSteps": [
-      "Migrate off AngularJS 1.x; never bind user data into ng-bind-html-unsafe"
+      "Prefer interpolation, {{ value }}, for text, which Angular escapes for you.",
+      "Leave [innerHTML] to Angular's sanitizer, and never pass the value through bypassSecurityTrustHtml unless it comes from your own build.",
+      "Build class and style maps from a fixed set of keys, not from user input.",
+      "Ship AOT production builds with ng build, so templates are not served as text."
     ],
     "codeExamples": [
       {
@@ -1517,7 +1638,7 @@
         "code": "// BAD\nconst q = `SELECT * FROM orders WHERE user_id = ${userId}`;\n\n// GOOD: parameter placeholder\nconst q = \"SELECT * FROM orders WHERE user_id = $1\";\nconst result = await pool.query(q, [userId]);"
       }
     ],
-    "references": ["https://github.com/Poordeveloper/node-sql-template-tag"],
+    "references": ["https://github.com/blakeembrey/sql-template-tag"],
     "_idx": 84,
     "cwe": "CWE-89",
     "owasp": "A03:2021"
@@ -1904,7 +2025,7 @@
       }
     ],
     "references": [
-      "https://owasp.org/www-community/attacks/Unvalidated_Redirects_and_Forwards_Cheat_Sheet"
+      "https://cheatsheetseries.owasp.org/cheatsheets/Unvalidated_Redirects_and_Forwards_Cheat_Sheet.html"
     ],
     "_idx": 102,
     "cwe": "CWE-601",
@@ -2236,7 +2357,7 @@
       }
     ],
     "references": [
-      "https://cheatsheetseries.owasp.org/cheatsheets/Credential_Storage_Cheat_Sheet.html"
+      "https://cheatsheetseries.owasp.org/cheatsheets/HTML5_Security_Cheat_Sheet.html"
     ],
     "_idx": 117,
     "cwe": "CWE-312",

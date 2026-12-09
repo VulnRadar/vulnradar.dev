@@ -9,12 +9,10 @@
  * entries to the one list.
  */
 
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
-
-import { ALL_CATEGORIES } from "@/lib/scanner/types";
 
 interface DeadReference {
   url: string;
@@ -25,6 +23,12 @@ interface DeadReference {
 }
 
 const DIR = join(process.cwd(), "lib", "scanner", "checks-data");
+
+// A category is a checks-data file: active-probes.json has no entry in
+// ALL_CATEGORIES but its reference links are as capable of dying as any other.
+const CATEGORIES = readdirSync(DIR)
+  .filter((name) => name.endsWith(".json"))
+  .map((name) => name.replace(/\.json$/, ""));
 
 const dead = JSON.parse(
   readFileSync(
@@ -52,9 +56,7 @@ describe("dead reference links", () => {
     expect(dead.length).toBeGreaterThan(0);
     for (const entry of dead) {
       expect(entry.url, entry.url).toMatch(/^https:\/\//);
-      expect(ALL_CATEGORIES as readonly string[], entry.url).toContain(
-        entry.category,
-      );
+      expect(CATEGORIES, entry.url).toContain(entry.category);
       expect(
         entry.replacement === null || entry.replacement.startsWith("https://"),
         entry.url,

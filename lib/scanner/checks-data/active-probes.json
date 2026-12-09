@@ -84,7 +84,6 @@
       }
     ],
     "references": [
-      "https://owasp.org/www-community/vulnerabilities/Server-Side_Template_Injection",
       "https://portswigger.net/research/server-side-template-injection"
     ],
     "cwe": "CWE-1336",
@@ -144,7 +143,7 @@
       }
     ],
     "references": [
-      "https://owasp.org/www-community/attacks/Unvalidated_Redirects_and_Forwards_Cheat_Sheet",
+      "https://cheatsheetseries.owasp.org/cheatsheets/Unvalidated_Redirects_and_Forwards_Cheat_Sheet.html",
       "https://portswigger.net/kb/issues/00500100_open-redirection-reflected"
     ],
     "cwe": "CWE-601",

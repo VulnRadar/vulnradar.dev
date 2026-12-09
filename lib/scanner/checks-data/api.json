@@ -46,14 +46,16 @@
     "title": "REST endpoint allows DELETE",
     "category": "api",
     "severity": "info",
-    "description": "REST endpoint exposes DELETE without authentication.",
+    "description": "The Allow header on this response lists DELETE, so the endpoint advertises that it accepts requests that remove a resource.",
+    "seoDescription": "An Allow header that lists DELETE shows an endpoint accepts deletions. Confirm it needs a login and an ownership check before anyone can remove data.",
     "evidence": "Server Allow header for {{url}} lists DELETE - authentication was not tested by this scan; verify separately that DELETE requires proper auth.",
-    "riskImpact": "Unauthenticated DELETE endpoints allow any internet-reachable client to permanently destroy resources, enabling data-loss attacks or cascading failures in downstream systems that depend on those records.",
-    "explanation": "REST endpoint exposes DELETE without authentication.",
+    "riskImpact": "If DELETE is not behind authentication and an ownership check, anyone who can reach the URL can destroy the record it points to. The scan never sent a DELETE, so this is a prompt to verify, not a confirmed hole.",
+    "explanation": "The server sends an Allow header on a 405 response and in reply to OPTIONS, and it lists every method the route registered. DELETE in that list is normal for a REST API. The bug it can point to is a route that registered the verb but never got the guard, which happens when authentication is applied per verb or per router and a new handler lands outside it. To confirm, send an unauthenticated DELETE to a throwaway record on a staging copy and expect 401 or 403. Then try a valid low-privilege token against another user's record, since a missing ownership check is the more common mistake.",
     "fixSteps": [
-      "Require authentication on all state-changing verbs (DELETE, PATCH, PUT, POST)",
-      "Return 401 for missing tokens and 403 for insufficient scope",
-      "Use middleware to enforce auth before any route handler runs"
+      "Require authentication on every state-changing method, applied at the router or middleware level so a new handler inherits it.",
+      "Check that the caller owns the record or has permission to delete it, not only that they are logged in.",
+      "Answer 401 for a missing token and 403 for a valid token without permission.",
+      "Drop DELETE from the Allow header on routes that do not support it."
     ],
     "codeExamples": [
       {
@@ -81,14 +83,16 @@
     "title": "GraphQL introspection field suggestions",
     "category": "api",
     "severity": "low",
-    "description": "Field suggestions on error responses let attackers enumerate the schema.",
+    "description": "A GraphQL error response answers a misspelled field with a 'Did you mean' suggestion, which lets a caller discover field names one guess at a time.",
+    "seoDescription": "GraphQL 'Did you mean' suggestions in error messages let anyone map your schema field by field. How to confirm it and switch suggestions off.",
     "evidence": "GraphQL error response at {{url}} contains a 'Did you mean ...' suggestion, confirming field suggestions are enabled.",
-    "riskImpact": "Field suggestions in GraphQL error messages let attackers enumerate valid field names one request at a time, reconstructing the schema even when introspection is disabled, exposing internal data models and admin-only fields.",
-    "explanation": "Field suggestions on error responses let attackers enumerate the schema.",
+    "riskImpact": "With introspection switched off, suggestions are the remaining way to learn the schema. An attacker sends misspelled names, reads the corrections, and maps types and fields, including admin-only ones, before looking for a missing authorization check on any of them.",
+    "explanation": "graphql-js adds the suggestion to errors[].message when a query names a field that does not exist, in the form 'Did you mean \"user\"?'. Apollo Server and most servers built on graphql-js do this by default. The check fires only when the response looks like GraphQL (a /graphql URL or an errors array) and the message carries a quoted suggestion, so a site search box that says 'Did you mean' does not trigger it. To confirm, send { usr } to the endpoint and read the error. Turning introspection off does not turn suggestions off, which is why they need their own fix.",
     "fixSteps": [
-      "Disable field suggestions using Apollo's formatError hook in production",
-      "In Yoga, configure maskedErrors to replace suggestion text with a generic message",
-      "Log full errors server-side only; return a generic message to clients"
+      "Remove suggestions at the server: in Apollo Server 4 set hideSchemaDetailsFromClientErrors, or strip the text in formatError.",
+      "In GraphQL Yoga, mask validation errors in production, or add a plugin that blocks field suggestions.",
+      "Keep introspection off in production too, because either one alone still leaks the schema.",
+      "Send a query with a misspelled field again and confirm the error no longer names a correction."
     ],
     "codeExamples": [
       {
@@ -103,7 +107,7 @@
       }
     ],
     "references": [
-      "https://www.apollographql.com/docs/apollo-server/security/errors/",
+      "https://www.apollographql.com/docs/apollo-server/data/errors",
       "https://owasp.org/API-Security/editions/2023/en/0xa8-security-misconfiguration/"
     ],
     "_idx": 2,
@@ -116,14 +120,16 @@
     "title": "GraphQL endpoint has no rate-limit headers",
     "category": "api",
     "severity": "medium",
-    "description": "GraphQL POST endpoints need rate-limiting because one query can touch many resolvers.",
+    "description": "A GraphQL endpoint answered without any rate-limit header (X-RateLimit-Limit, RateLimit-Limit or Retry-After), which suggests nothing is counting requests.",
+    "seoDescription": "A GraphQL endpoint with no rate-limit headers may let one cheap request trigger heavy work. Confirm it and limit by query cost, not request count.",
     "evidence": "GraphQL endpoint at {{url}} returned no rate-limit headers (X-RateLimit-*, RateLimit-*) after repeated requests.",
-    "riskImpact": "A single GraphQL request can fan out to dozens of resolvers, consuming database connections and CPU far beyond what a per-request IP limit catches, letting attackers exhaust server resources with a small number of cheap HTTP calls.",
-    "explanation": "GraphQL POST endpoints need rate-limiting because one query can touch many resolvers.",
+    "riskImpact": "A single GraphQL request can fan out to dozens of resolvers, or carry hundreds of aliased copies of one expensive field. A limit that counts HTTP requests misses this, so an attacker can exhaust database connections and CPU, or brute-force a login mutation, with a small number of cheap calls.",
+    "explanation": "Rate limiting per request fits GraphQL badly, because the cost of a request depends on the query inside it. The check reads response headers from a /graphql URL, so a limiter that works without announcing itself looks the same as no limiter, and a limit applied by a CDN or gateway in front of the app counts even though the app sends no headers. To confirm, send the same expensive query in a loop from a test client and see whether a 429 ever arrives, then try the same query inside a batch or with many aliases.",
     "fixSteps": [
-      "Rate-limit by query cost and depth, not just request count",
-      "Use graphql-rate-limit or a token-bucket middleware keyed on the authenticated user",
-      "Return 429 with Retry-After when limits are exceeded"
+      "Limit by query cost and depth as well as request count, and reject queries over a set depth or size before executing them.",
+      "Key the limit on the authenticated user or API key, and fall back to IP address only for anonymous callers.",
+      "Answer 429 with Retry-After when the limit is hit, and send RateLimit-Limit and RateLimit-Remaining so clients can back off.",
+      "Cap the number of operations in a batch and the number of aliases in one query."
     ],
     "codeExamples": [
       {
@@ -151,14 +157,16 @@
     "title": "OpenAPI server URL leaks internal host",
     "category": "api",
     "severity": "low",
-    "description": "swagger.json often contains the internal / staging host in the 'servers' array.",
+    "description": "A public OpenAPI or Swagger document lists a server URL that starts with localhost, a private address (127.0.0.1, 10., 192.168.), internal or staging.",
+    "seoDescription": "An OpenAPI document whose servers list names localhost, staging or a private address leaks internal hosts. How to find it and publish a clean spec.",
     "evidence": "OpenAPI document at {{url}} contains a 'servers' entry with a private or staging hostname.",
-    "riskImpact": "Internal hostnames in public OpenAPI documents reveal network topology, staging infrastructure, and internal DNS naming conventions, information that aids targeted reconnaissance and phishing attacks against internal services.",
-    "explanation": "swagger.json often contains the internal / staging host in the 'servers' array.",
+    "riskImpact": "Anyone who fetches the document learns about hosts that were never meant to be public: a staging environment, which often runs weaker authentication on real data, or address ranges used inside the network. That narrows reconnaissance, and each hostname can be probed for open access or a dangling DNS record.",
+    "explanation": "The servers array tells API clients where to send requests. It is usually written once for development and copied into the published spec, or generated from framework config, so the staging URL ships by accident. The check reads the servers array and matches entries whose host begins with one of those names. A spec that lists staging on purpose for partners is a false positive, although a public staging host still needs its own access control. To confirm, open the spec URL, read servers, and check whether those hosts resolve and answer from outside your network.",
     "fixSteps": [
-      "Generate environment-specific OpenAPI documents; exclude internal hosts from the public document",
-      "Use relative server URLs (/ or /api) in the public-facing document",
-      "Strip servers[] from public docs using a build-time transform or swagger-combine"
+      "Publish a spec built for production: generate it with only the public server URL, or use relative URLs such as /api/v1.",
+      "Keep staging and local servers in a separate document served only on the internal network or behind login.",
+      "Add a build check that fails if the published spec contains localhost, a private address range, or the words internal or staging.",
+      "If a staging host was public, review its access control and logs, since the spec may already have been indexed."
     ],
     "codeExamples": [
       {
@@ -186,13 +194,15 @@
     "title": "CORS preflight result not cached",
     "category": "api",
     "severity": "low",
-    "description": "Missing Access-Control-Max-Age forces browsers to send preflight OPTIONS on every cross-origin request.",
+    "description": "A CORS preflight response carries Access-Control-Allow-Origin and Access-Control-Allow-Methods but no Access-Control-Max-Age, so browsers cache the answer for only five seconds.",
+    "seoDescription": "A CORS preflight with no Access-Control-Max-Age is cached for five seconds, so browsers repeat OPTIONS requests. How to set a sensible max age.",
     "evidence": "CORS preflight response at {{url}} is missing the Access-Control-Max-Age header.",
-    "riskImpact": "Without preflight caching, every cross-origin API call from browser clients triggers an extra OPTIONS round-trip, doubling perceived latency for API consumers and increasing server load under heavy traffic.",
-    "explanation": "Missing Access-Control-Max-Age forces browsers to send preflight OPTIONS on every cross-origin request.",
+    "riskImpact": "This is a performance finding, not a hole. Every cross-origin call that needs a preflight (a PUT or DELETE, a JSON content type, an Authorization header) pays an extra OPTIONS round trip once the short cache runs out, which slows single-page apps and adds load on the API.",
+    "explanation": "The Fetch standard says a browser that sees no Access-Control-Max-Age caches the preflight result for five seconds, so a client making calls back to back repeats the OPTIONS request constantly. Browsers also cap the value they honour, Chrome at two hours and Firefox at 24 hours, so a larger number buys nothing. Only a real preflight response is flagged, one with both Allow-Origin and Allow-Methods, so an ordinary API response without CORS headers is not reported. To confirm, send OPTIONS with Origin and Access-Control-Request-Method headers and read the response.",
     "fixSteps": [
-      "Add Access-Control-Max-Age: 600 (10 minutes) for stable CORS configs",
-      "Do not set it above 86400 (24 hours); a stale policy can block legitimate requests after a config change"
+      "Add Access-Control-Max-Age: 600 to preflight responses, which is ten minutes and suits a stable configuration.",
+      "Stay at or under 7200, the largest value Chrome honours, and never go above 86400.",
+      "Shorten it while you are changing allowed origins or headers, because browsers keep the old answer until it expires."
     ],
     "codeExamples": [
       {
@@ -448,14 +458,16 @@
     "title": "GraphQL error response leaks stack trace",
     "category": "api",
     "severity": "medium",
-    "description": "Stack traces in error.extensions.stacktrace expose file paths, framework versions, and SQL fragments to any unauthenticated caller.",
+    "description": "A GraphQL error response includes a stacktrace field inside extensions, which prints file paths and code locations to whoever triggered the error.",
+    "seoDescription": "A GraphQL error that returns extensions.stacktrace exposes file paths and versions to any caller. Find it and turn stack traces off in production.",
     "evidence": "GraphQL error response at {{url}} contains a stacktrace field in error.extensions with internal file paths or SQL.",
-    "riskImpact": "Stack traces embedded in API responses reveal internal file system paths, framework versions, database schema details, and SQL fragments, giving attackers the reconnaissance needed to craft targeted injection or path traversal attacks.",
-    "explanation": "Stack traces in error.extensions.stacktrace expose file paths, framework versions, and SQL fragments to any unauthenticated caller.",
+    "riskImpact": "Stack traces in API responses reveal internal file paths, framework and library versions, and sometimes SQL fragments or connection details. That gives an attacker the reconnaissance needed to craft targeted injection or path traversal attempts and to pick known bugs in the exact versions in use.",
+    "explanation": "Apollo Server puts a stacktrace in extensions of each error unless NODE_ENV is production or test, or includeStacktraceInErrorResponses is false, so the usual cause is a production deploy that never set NODE_ENV. The check fires only for GraphQL-shaped responses (a /graphql URL, or a body with an extensions object) that hold a stacktrace string, so a stack trace from an unrelated API is handled by other checks. To confirm, send a malformed query or trigger a resolver error and read errors[0].extensions.",
     "fixSteps": [
-      "Use Apollo's formatError hook to strip stack traces in production",
-      "Log full errors server-side and return only a generic message to clients",
-      "Gate stack traces on NODE_ENV: development only"
+      "In Apollo Server 4 set includeStacktraceInErrorResponses to false, and make sure NODE_ENV=production in the deployed environment.",
+      "Use formatError to return only the message and an error code, and log the full error on the server.",
+      "On other servers (Yoga, Mercurius, Hot Chocolate) switch on their error masking or production mode.",
+      "Trigger a failing query again and confirm extensions holds a code but no stacktrace, paths or SQL."
     ],
     "codeExamples": [
       {
@@ -465,7 +477,7 @@
       }
     ],
     "references": [
-      "https://www.apollographql.com/docs/apollo-server/security/errors/",
+      "https://www.apollographql.com/docs/apollo-server/data/errors",
       "https://owasp.org/API-Security/editions/2023/en/0xa8-security-misconfiguration/"
     ],
     "_idx": 13,
@@ -709,7 +721,6 @@
       }
     ],
     "references": [
-      "https://owasp.org/www-community/vulnerabilities/XML_External_Entity_Processing",
       "https://cheatsheetseries.owasp.org/cheatsheets/XML_External_Entity_Prevention_Cheat_Sheet.html"
     ],
     "_idx": 21,
@@ -951,7 +962,7 @@
     ],
     "references": [
       "https://owasp.org/www-project-web-security-testing-guide/v42/4-Web_Application_Security_Testing/10-Business_Logic_Testing/",
-      "https://wordpress.org/documentation/article/xml-rpc-support/"
+      "https://developer.wordpress.org/apis/xml-rpc/"
     ],
     "cwe": "CWE-611",
     "owasp": "A05:2021",

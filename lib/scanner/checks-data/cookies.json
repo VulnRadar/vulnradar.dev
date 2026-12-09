@@ -435,7 +435,7 @@
       }
     ],
     "references": [
-      "https://developer.mozilla.org/en-US/docs/Web/HTTP/Cookies/SameSite",
+      "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie",
       "https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html"
     ],
     "cwe": "CWE-1275",
@@ -492,7 +492,7 @@
       }
     ],
     "references": [
-      "https://developer.mozilla.org/en-US/docs/Web/HTTP/Cookies/SameSite",
+      "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie",
       "https://datatracker.ietf.org/doc/html/draft-ietf-httpbis-rfc6265bis#section-5.3.7"
     ],
     "cwe": "CWE-1275",
