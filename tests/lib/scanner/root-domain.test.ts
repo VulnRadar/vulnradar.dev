@@ -24,6 +24,14 @@ describe("extractRootDomain", () => {
     expect(extractRootDomain("tenant.github.io")).toBe("github.io");
   });
 
+  // The per-site scan limit keys on this, so a name tldts would refuse
+  // (underscore label, trailing dot) must not get a bucket of its own.
+  it("gives underscore and trailing-dot hosts the same key as the site", () => {
+    for (const host of ["a_1.x.test", "a_2.x.test", "x.test.", "shop.x.test"]) {
+      expect(extractRootDomain(host)).toBe("x.test");
+    }
+  });
+
   it("returns what the list cannot place unchanged", () => {
     expect(extractRootDomain("co.uk")).toBe("co.uk");
     expect(extractRootDomain("localhost")).toBe("localhost");
