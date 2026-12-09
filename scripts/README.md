@@ -66,6 +66,7 @@ scripts/
 │   ├── compile-changelog-knowledge.mjs  # -> changelog-knowledge.md
 │   ├── compile-checks-knowledge.mjs  # -> lib/config/check-stats.generated.ts
 │   │                                 #    and lib/seo/check-page-ids.generated.ts
+│   │                                 #    and lib/seo/checks-last-modified.generated.json
 │   ├── compile-legal-knowledge.mjs
 │   ├── compile-features-knowledge.mjs  # the routes under app/ -> features-knowledge.md
 │   └── compile-knowledge-index.mjs     # BM25 index over the above -> knowledge-index.json
@@ -91,7 +92,7 @@ scripts/
 │   ├── smoke-api-aliases.mjs      # Self-host job: the v3 aliases, permalinks and v4 through the booted image
 │   ├── prune-glibc-natives.mjs    # Dockerfile: drops glibc builds of native packages; --check in the Self-host job
 │   ├── golden-replay.mjs          # Golden replay job (manual dispatch): 3.9.1 and this commit through the v3 aliases
-│   ├── site-checks/               # Self-host job: SEO and link checks over every sitemap page (check-site.mjs)
+│   ├── site-checks/               # Self-host job: SEO and link checks over every sitemap page (check-site.mjs); Site checks: the sitemap stylesheet in headless Chrome and Firefox (render-sitemap.mjs)
 │   ├── extract-action-script.mjs  # Pulls the scan-gate Action's script out for shellcheck (ci.yml)
 │   ├── audit-report.mjs           # The daily dependency audit report (scheduled.yml)
 │   └── outdated-report.mjs        # The weekly outdated packages and waiting pull requests report (scheduled.yml)

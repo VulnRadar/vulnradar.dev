@@ -53,8 +53,8 @@ export default async function AlternativesIndexPage() {
           <p className="mt-4 text-base sm:text-lg text-muted-foreground leading-relaxed">
             {APP_NAME} is an open-source, GPL-3.0 web vulnerability scanner you
             can self-host. Here is an honest look at where it fits next to the
-            better-known commercial tools. No invented competitor prices, no
-            disparagement.
+            better-known commercial tools and the free ones. No invented
+            competitor prices, no disparagement.
           </p>
           {/* Its own paragraph on purpose: the features-knowledge compiler
               quotes the one under the h1, and discards it whole if it holds an
