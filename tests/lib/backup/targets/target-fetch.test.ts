@@ -5,6 +5,7 @@ vi.mock("node:dns/promises", () => ({ lookup: mockLookup }));
 
 const {
   isAlwaysRefusedAddress,
+  isoTime,
   resolveTargetAddress,
   targetFetch,
   xmlElements,
@@ -167,5 +168,25 @@ describe("xmlElements", () => {
       '<d:Contents x="1"><Key>c</Key></d:Contents><Contents><Key>d</Key></r>';
     const found = xmlElements(xml, "Contents");
     expect(found.map((inner) => xmlText(inner, "Key"))).toEqual(["a&b", "c"]);
+  });
+
+  it("reads a self-closing element as empty instead of running on to the next one", () => {
+    const xml = "<r><NextMarker /><x><NextMarker>m2</NextMarker></x></r>";
+    expect(xmlElements(xml, "NextMarker")).toEqual(["", "m2"]);
+    expect(xmlText(xml, "NextMarker")).toBe("");
+  });
+
+  it("keeps an entity past U+10FFFF as written rather than failing the listing", () => {
+    expect(xmlText("<Key>a&#x110000;b</Key>", "Key")).toBe("a&#x110000;b");
+  });
+});
+
+describe("isoTime", () => {
+  it("turns a remote date into ISO and something unreadable into null", () => {
+    expect(isoTime("Wed, 09 Dec 2026 10:00:00 GMT")).toBe(
+      "2026-12-09T10:00:00.000Z",
+    );
+    expect(isoTime("not a date")).toBeNull();
+    expect(isoTime(null)).toBeNull();
   });
 });

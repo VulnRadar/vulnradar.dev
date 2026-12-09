@@ -9,6 +9,7 @@
 import { createHmac } from "node:crypto";
 import {
   errorText,
+  isoTime,
   targetFetch,
   TRANSFER_TIMEOUT_MS,
   xmlElements,
@@ -181,12 +182,11 @@ export function createAzureBlobClient({
         const xml = await res.text();
         for (const blob of xmlElements(xml, "Blob")) {
           const key = xmlText(blob, "Name") ?? "";
-          const modified = xmlText(blob, "Last-Modified");
           out.push({
             key,
             name: key.slice(key.lastIndexOf("/") + 1),
             size: Number(xmlText(blob, "Content-Length") ?? 0),
-            modifiedAt: modified ? new Date(modified).toISOString() : null,
+            modifiedAt: isoTime(xmlText(blob, "Last-Modified")),
           });
         }
         marker = xmlText(xml, "NextMarker") || null;

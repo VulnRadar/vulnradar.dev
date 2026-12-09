@@ -205,9 +205,17 @@ function decodeXml(value: string): string {
         e[1] === "x" || e[1] === "X"
           ? parseInt(e.slice(2), 16)
           : parseInt(e.slice(1), 10);
-      return String.fromCodePoint(code);
+      // fromCodePoint throws past U+10FFFF, and one bad entity from the
+      // remote end must not fail the whole listing.
+      return code <= 0x10ffff ? String.fromCodePoint(code) : `&${e};`;
     },
   );
+}
+
+/** A remote timestamp as ISO, or null when the remote sent something unreadable. */
+export function isoTime(value: string | null): string | null {
+  const t = value ? Date.parse(value) : NaN;
+  return Number.isNaN(t) ? null : new Date(t).toISOString();
 }
 
 /**
@@ -222,6 +230,12 @@ export function xmlElements(xml: string, tag: string): string[] {
   const open = new RegExp(`<([A-Za-z][\\w.-]*:)?${tag}(?:\\s[^>]*)?>`, "g");
   const out: string[] = [];
   for (let m = open.exec(xml); m; m = open.exec(xml)) {
+    // <NextMarker />: empty, and searching on for its closing tag would take
+    // in whatever element of the same name comes next.
+    if (m[0].endsWith("/>")) {
+      out.push("");
+      continue;
+    }
     const close = xml.indexOf(`</${m[1] ?? ""}${tag}>`, open.lastIndex);
     if (close === -1) break;
     out.push(xml.slice(open.lastIndex, close));

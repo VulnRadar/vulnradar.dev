@@ -11,6 +11,7 @@
 
 import {
   errorText,
+  isoTime,
   targetFetch,
   TRANSFER_TIMEOUT_MS,
   xmlElements,
@@ -170,12 +171,11 @@ export function createWebdavClient({
         if (/<(?:[\w.-]+:)?collection\b/.test(entry)) continue;
         const name = lastSegment(xmlText(entry, "href") ?? "");
         if (!name) continue;
-        const modified = xmlText(entry, "getlastmodified");
         out.push({
           key: prefix ? `${prefix}/${name}` : name,
           name,
           size: Number(xmlText(entry, "getcontentlength") ?? 0),
-          modifiedAt: modified ? new Date(modified).toISOString() : null,
+          modifiedAt: isoTime(xmlText(entry, "getlastmodified")),
         });
       }
       return out;
