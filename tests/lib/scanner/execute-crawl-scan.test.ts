@@ -116,6 +116,7 @@ vi.mock("@/lib/scanner/software-inventory", async (importOriginal) => ({
   correlateSoftwareCves: (...args: unknown[]) => mockCorrelate(...args),
 }));
 
+const { recordSslGrade } = await import("@/lib/scanner/ssl-grade");
 const { executeCrawlScan, crawlSoftDeadlineMs } =
   await import("@/lib/scanner/execute-crawl-scan");
 const { userAgentOf } = await import("./_user-agent-of");
@@ -894,6 +895,14 @@ describe("executeCrawlScan (authenticated)", () => {
     expect(resultMeta.siteGrade).toBe(
       scoreToGrade[resultMeta.dangerScore as number],
     );
+  });
+
+  it("stores the certificate end date on the tracker row for the expiry warnings", async () => {
+    recordSslGrade("example.com", "A", "2027-03-01T12:00:00.000Z");
+
+    await executeCrawlScan(baseParams({ scanId: 62 }));
+
+    expect(completedMeta(62).tlsNotAfter).toBe("2027-03-01T12:00:00.000Z");
   });
 
   it("writes no incomplete marker when every branch completed", async () => {

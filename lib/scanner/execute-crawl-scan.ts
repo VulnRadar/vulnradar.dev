@@ -25,7 +25,7 @@ import {
   type AsyncCheckResult,
 } from "./async-checks";
 import { startAsyncPhase } from "./async-phase";
-import { readSslGrade } from "./ssl-grade";
+import { readSslGrade, readTlsNotAfter } from "./ssl-grade";
 import { readThreatIntel } from "./reputation-lookup";
 import { readDnsRecords } from "./dns-records";
 import { readSubdomains, autoDiscoverSubdomains } from "./subdomain-auto";
@@ -1105,8 +1105,11 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
     // rather than only for the tracker below, because each page row carries it
     // too.
     let hostSslGrade: string | undefined;
+    let hostTlsNotAfter: string | undefined;
     try {
-      hostSslGrade = readSslGrade(new URL(normalizedMainUrl).hostname);
+      const mainHost = new URL(normalizedMainUrl).hostname;
+      hostSslGrade = readSslGrade(mainHost);
+      hostTlsNotAfter = readTlsNotAfter(mainHost);
     } catch {
       /* malformed URL: no grade */
     }
@@ -1277,6 +1280,9 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
         ...(incomplete.length > 0 ? { incomplete } : {}),
         ...(erroredChecks.length > 0 ? { erroredChecks } : {}),
         ...(sslGrade ? { sslGrade } : {}),
+        // What the certificate expiry warnings read; a deep schedule runs
+        // through here, so without it those sites never get one.
+        ...(hostTlsNotAfter ? { tlsNotAfter: hostTlsNotAfter } : {}),
         ...(dnsRecords ? { dnsRecords } : {}),
         ...(subdomains ? { subdomains } : {}),
         ...(screenshot ? { screenshot } : {}),
