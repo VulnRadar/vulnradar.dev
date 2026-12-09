@@ -37,11 +37,10 @@ const PAID_PRICE_LIST =
 //     column is a shrug is a doorway page that drags down the four beside it
 //     (AUDIT-014#seo-17). Deleting the entry also removes its sitemap entry,
 //     its static param and its llms.txt line, since all three derive from
-//     getAllAlternatives(). Higher-value additions, when someone has the
-//     facts to hand: OWASP ZAP and Nuclei (the open-source self-hostable
-//     comparisons) and Mozilla Observatory, Security Headers and SSL Labs
-//     (the single-URL free scanners this product is genuinely searched
-//     against).
+//     getAllAlternatives(). Still open: Nuclei, Security Headers and SSL Labs.
+//   - The free tools (OWASP ZAP, Nikto, the MDN HTTP Observatory) are written
+//     from their own documentation, each entry names the pages it was read
+//     from in `docs`, and the copy says where the tool is the better pick.
 
 export interface ComparisonRow {
   /** What is being compared, e.g. "Licensing". */
@@ -69,6 +68,8 @@ export interface Alternative {
   differentiators: string[];
   /** FAQ, feeds FaqStructuredData. */
   faq: { question: string; answer: string }[];
+  /** The tool's own documentation the facts above were read from. */
+  docs?: { label: string; url: string }[];
 }
 
 // Shared VulnRadar-side answers so every table states the same facts.
@@ -361,6 +362,210 @@ const COMPETITORS: Alternative[] = [
         question: `Can ${APP_NAME} run inside my own environment?`,
         answer:
           "Yes. It is GPL-3.0 and self-hostable, so you can run the scanner entirely on your own infrastructure with no plan limits.",
+      },
+    ],
+  },
+  {
+    slug: "owasp-zap",
+    name: "OWASP ZAP",
+    category: "Open-source proxy and DAST scanner",
+    summary:
+      "ZAP (Zed Attack Proxy, long known as OWASP ZAP and now published by Checkmarx) is a free, open-source web application scanner and intercepting proxy under the Apache-2.0 license. It runs as a desktop app, as a daemon, or from Docker, and it can crawl a site, scan it passively, and run active attacks against it.",
+    positioning: `ZAP is the better tool when you are doing hands-on testing: it sits between your browser and the app, lets you replay and edit requests, and runs active attacks you control. ${APP_NAME} is the quicker answer to "what is wrong with this URL right now": paste it, read the findings with fix steps, and skip installing and tuning anything. Plenty of teams reasonably use both.`,
+    rows: [
+      {
+        feature: "Licensing",
+        vulnradar: VR.licensing,
+        them: "Open source, Apache-2.0.",
+      },
+      {
+        feature: "Hosting",
+        vulnradar: VR.hosting,
+        them: "You run it: desktop app, daemon, or Docker image.",
+      },
+      {
+        feature: "Pricing model",
+        vulnradar: VR.pricing,
+        them: "Free.",
+      },
+      {
+        feature: "Best for",
+        vulnradar: "A fast first pass on a URL, with fixes written out.",
+        them: "Manual testing through a proxy, and scripted DAST in a pipeline.",
+      },
+      {
+        feature: "Getting started",
+        vulnradar: VR.onboarding,
+        them: "Install it or pull the Docker image, then configure the scan you want.",
+      },
+      {
+        feature: "Attacking the target",
+        vulnradar:
+          "A scan reads the page and its responses and sends no attack payloads. Active probes are opt-in and need a verified domain.",
+        them: "The baseline script crawls for one minute by default, then reports what passive rules found, with no attacks. Its full scan does attack.",
+      },
+      credentialsRow(
+        "Authenticated scanning is set up in your own ZAP install, so the login stays on your machine. ZAP documents its authentication methods, and it can drive more kinds of login flow than a hosted scan can.",
+      ),
+      reportsRow(
+        "The baseline script writes HTML, Markdown, XML and JSON reports.",
+      ),
+    ],
+    differentiators: [
+      "No install, no proxy to configure, no scan policy to tune: a URL goes in and findings come out.",
+      "Findings name the fix, and most checks have a public page with a copyable snippet.",
+      "The same check IDs on every run, so a CI gate can fail on one specific ID and two scans diff cleanly.",
+      "Hosted history, scheduled scans and webhooks without running a server yourself.",
+    ],
+    faq: [
+      {
+        question: `Should I use ${APP_NAME} or ZAP?`,
+        answer: `If you need to intercept and edit traffic, script an attack, or test a logged-in flow step by step, use ZAP: that is what it is built for and ${APP_NAME} does not replace it. If you want a quick read on a site, a fix list, and scans that repeat the same way each time, ${APP_NAME} is less work to set up. They answer different questions, and running ZAP's baseline scan next to a ${APP_NAME} scan is a sensible setup.`,
+      },
+      {
+        question: `Is ${APP_NAME} a ZAP alternative for CI?`,
+        answer: `For a baseline-style check, yes: ${APP_NAME} has a REST API and webhooks on every tier and exports SARIF into GitHub code scanning. ZAP also runs in a pipeline from its Docker image and has more scan modes than ${APP_NAME} does, so if you already run it and it works, there is no reason to switch.`,
+      },
+      {
+        question: `Are both free?`,
+        answer: `ZAP is free. ${APP_NAME} is open source with a free tier, and you can self-host it with no plan limits. The difference is who runs it: ZAP you always run yourself, while ${APP_NAME} is also available hosted.`,
+      },
+    ],
+    docs: [
+      { label: "ZAP documentation", url: "https://www.zaproxy.org/docs/" },
+      {
+        label: "ZAP baseline scan",
+        url: "https://www.zaproxy.org/docs/docker/baseline-scan/",
+      },
+      { label: "ZAP on GitHub", url: "https://github.com/zaproxy/zaproxy" },
+    ],
+  },
+  {
+    slug: "nikto",
+    name: "Nikto",
+    category: "Open-source web server scanner",
+    summary:
+      "Nikto is a free, open-source web server scanner: a Perl script you run from the command line against a host. It looks for dangerous or default files, outdated server software and server misconfiguration, and its options group tests into categories such as information disclosure, injection and administrative consoles. It writes CSV, JSON, HTML, SQL, text and XML output.",
+    positioning: `Nikto is the better pick when you want a command-line sweep of a web server you run, for default files and server configuration, and you are happy to read the output yourself. ${APP_NAME} looks at the site a visitor sees (headers, cookies, TLS, exposed files, client-side code) and explains each finding with a fix. If your worry is the server, use Nikto; if it is the site on top of it, start with ${APP_NAME}.`,
+    rows: [
+      {
+        feature: "Licensing",
+        vulnradar: VR.licensing,
+        them: "Open source under the GPL v3. Its test database files are not GPL and ship only inside the official package.",
+      },
+      {
+        feature: "Hosting",
+        vulnradar: VR.hosting,
+        them: "You run it: a Perl script on your own machine.",
+      },
+      {
+        feature: "Pricing model",
+        vulnradar: VR.pricing,
+        them: "Free to download and run. Its licensing page sets the terms for commercial use.",
+      },
+      {
+        feature: "Focus",
+        vulnradar: "Web and application-layer checks on a URL.",
+        them: "The web server: dangerous and default files, outdated software, misconfiguration.",
+      },
+      {
+        feature: "Getting started",
+        vulnradar: VR.onboarding,
+        them: "Install Perl and Nikto, then run it against a host from the command line.",
+      },
+      credentialsRow(
+        "It runs on your own machine, so anything you pass it stays there. See its wiki for which authentication options it offers.",
+      ),
+      reportsRow(
+        "CSV, JSON, HTML, SQL, text and XML output. No compliance mapping is described in its documentation.",
+      ),
+    ],
+    differentiators: [
+      "Findings come with the risk and fix steps, not just the line that matched.",
+      "Covers cookies, security headers, TLS and client-side code in the same scan, not only the server.",
+      "A hosted dashboard with history and scan-to-scan diffs, so a fix is visible as a fix.",
+      "SARIF output for GitHub code scanning, on the free tier.",
+    ],
+    faq: [
+      {
+        question: `Is ${APP_NAME} a Nikto alternative?`,
+        answer: `For checking a website, largely yes: it covers server exposure like leftover files and version disclosure, and it also covers headers, cookies, TLS and the page itself, with a fix for each finding. Nikto stays useful when you want a plain command-line scan of a server you control, with no account and no hosted service involved.`,
+      },
+      {
+        question: `Can ${APP_NAME} run inside my own network like Nikto?`,
+        answer: `Yes. It is self-hostable and has a REST API, so a scan can run entirely on your infrastructure. It is a heavier thing to stand up than a single Perl script, which is a fair reason to pick Nikto for a one-off.`,
+      },
+    ],
+    docs: [
+      { label: "Nikto wiki", url: "https://github.com/sullo/nikto/wiki" },
+      { label: "Nikto on GitHub", url: "https://github.com/sullo/nikto" },
+      { label: "Nikto licensing", url: "https://cirt.net/Nikto-Licensing" },
+    ],
+  },
+  {
+    slug: "mdn-observatory",
+    name: "MDN HTTP Observatory",
+    category: "Free security header grader",
+    summary:
+      "The HTTP Observatory, run by Mozilla and hosted on MDN, is a free service that checks one host's security-relevant HTTP headers and returns a letter grade, a numeric score and the counts of tests passed and failed. Its backend is open source under MPL-2.0, and it can be used from the web page, from a command line, or through its API.",
+    positioning: `The Observatory is the right tool when the only question is whether your security headers are set properly: it does that one job well, it is free, and the grade is easy to share. ${APP_NAME} checks the same header family as one part of a larger scan, then goes on to cookies, TLS, exposed files, DNS and email records, and client-side code, with a fix for each finding. Use the Observatory for a quick header grade and ${APP_NAME} when you want the rest.`,
+    rows: [
+      {
+        feature: "Licensing",
+        vulnradar: VR.licensing,
+        them: "Backend open source under MPL-2.0.",
+      },
+      {
+        feature: "Hosting",
+        vulnradar: VR.hosting,
+        them: "Hosted by MDN. The backend can also be run on your own infrastructure.",
+      },
+      {
+        feature: "Pricing model",
+        vulnradar: VR.pricing,
+        them: "Free.",
+      },
+      {
+        feature: "Scope",
+        vulnradar: "The whole page and its responses, not only headers.",
+        them: "Security headers and related behavior such as the HTTP to HTTPS redirect. Its FAQ says it does not test for outdated software or SQL injection.",
+      },
+      {
+        feature: "Getting started",
+        vulnradar: VR.onboarding,
+        them: "Enter a host name. A command-line client and an API are also available.",
+      },
+      credentialsRow(
+        "It checks a public host's response headers, so there is no login to hand over.",
+      ),
+      reportsRow(
+        "A grade, a score and per-test results, available as JSON from its API.",
+      ),
+    ],
+    differentiators: [
+      "Header checks are one category of many, so a clean header grade is not mistaken for a clean site.",
+      "Cookies, TLS, DNS, email and exposed-file checks run in the same scan.",
+      "Most failed checks link to a page with the fix and a copyable snippet.",
+      "Scheduled rescans, webhooks and history, so a header that regresses gets noticed.",
+    ],
+    faq: [
+      {
+        question: `Is ${APP_NAME} a replacement for the HTTP Observatory?`,
+        answer: `For header checking, ${APP_NAME} covers the same ground and then keeps going. The Observatory is still the simplest option if all you want is its grade for one host, and its own FAQ is clear that a top grade does not mean a site is secure, because many issues are outside what it tests.`,
+      },
+      {
+        question: `Does ${APP_NAME} give a full TLS report?`,
+        answer: `It checks the certificate and TLS setup as part of a scan and reports what it finds. If you need a protocol-by-protocol TLS report, use a tester built for that alongside it.`,
+      },
+    ],
+    docs: [
+      {
+        label: "HTTP Observatory FAQ",
+        url: "https://developer.mozilla.org/en-US/observatory/docs/faq",
+      },
+      {
+        label: "HTTP Observatory backend on GitHub",
+        url: "https://github.com/mdn/mdn-http-observatory",
       },
     ],
   },
