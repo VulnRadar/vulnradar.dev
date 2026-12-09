@@ -32,6 +32,7 @@
 - [ ] Build passes (`npm run build`)
 - [ ] `node --version` is **v22.x.x** (run `nvm use` in the repo root; CI runs Node 22 LTS)
 - [ ] Manual testing performed (describe below)
+- [ ] Changed a mitigation or a test named in SECURITY.md's threat model? Update the section in the same pull request.
 
 ### Manual test steps
 
