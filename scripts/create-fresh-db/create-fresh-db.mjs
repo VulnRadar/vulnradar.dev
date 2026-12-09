@@ -8,20 +8,21 @@
  *
  *   1. Lets you pick which schema version to start with (v1, v2, or v3).
  *   2. Lets you pick which database to copy FROM (or skip the copy).
- *   3. Asks for a name for the NEW database.
+ *   3. Asks for a name for the NEW database (or takes --target).
  *   4. Creates the target database via the admin connection.
  *   5. Applies the schema for the chosen version.
  *   6. Seeds default badges (v2 only).
  *   7. Optionally copies user data table-by-table. The set is derived from
  *      what the two databases actually contain, not from a list in this
  *      file: everything the source and the target both have is copied, in
- *      foreign-key order, and anything skipped is named on screen with a
- *      reason (transient data, or a table the target schema lacks).
+ *      foreign-key order. Transient data is skipped and named on screen; a
+ *      source table with rows the target schema lacks stops the run.
  *   8. Writes the meta row so the migrator sees the new schema version.
  *
  * Usage:
- *   npm run db:create              # interactive (full flow)
- *   npm run db:create:dry-run      # preview only, no DB changes
+ *   npm run db:create                         # interactive (full flow)
+ *   npm run db:create:dry-run                 # preview only, no DB changes
+ *   npm run db:create -- --target <name>      # name the new database
  *
  * Requires DATABASE_URL in the environment, .env.local or .env.
  */
@@ -64,6 +65,9 @@ import { planTableCopy } from "../_lib/_lib.table-copy.mjs";
 import {
   carryLegacyTriageMark,
   copyTableData,
+  newDatabaseNameProblem,
+  planCloneCopy,
+  schemaTableNames,
   verifyCopiedCounts,
 } from "./copy-table-data.mjs";
 import {
@@ -74,8 +78,8 @@ import { DEFAULT_BADGES_SQL } from "../../lib/database/schema/seeds.mjs";
 
 const SCHEMAS_DIR = resolve(import.meta.dirname, "schemas");
 
-// Only two flags: --dry-run (preview) and --help. The schema version is
-// always picked interactively.
+// Set by --dry-run (preview). The schema version is always picked
+// interactively; see the flag loop in main().
 let DRY_RUN = false;
 
 // Where each known schema version comes from.
@@ -129,13 +133,10 @@ function schemaSourceLabel(version) {
 function tallyStatements(statements, tally) {
   for (const stmt of statements) {
     const upper = stmt.toUpperCase();
-    if (upper.includes("CREATE TABLE")) {
-      const m = stmt.match(/CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(\w+)/i);
-      if (m) {
-        success(`  Created table: ${m[1]}`);
-        tally.tables++;
-        tally.tableNames.push(m[1]);
-      }
+    const created = schemaTableNames([stmt]);
+    if (created.length > 0) {
+      for (const name of created) success(`  Created table: ${name}`);
+      tally.tables += created.length;
     } else if (/CREATE\s+(?:UNIQUE\s+)?INDEX/.test(upper)) {
       // A CREATE UNIQUE INDEX statement's uppercased text doesn't contain the
       // literal substring "CREATE INDEX" (UNIQUE sits in between), so a plain
@@ -149,9 +150,9 @@ async function applySchemaToNewPool(newPool, version) {
   const source = SCHEMA_SOURCES[version];
   if (!source) {
     error(`No schema source registered for version ${version}.`);
-    return { tables: 0, indexes: 0, tableNames: [] };
+    return { tables: 0, indexes: 0 };
   }
-  const tally = { tables: 0, indexes: 0, tableNames: [] };
+  const tally = { tables: 0, indexes: 0 };
 
   if (source.snapshot === null) {
     // The live schema. Same module, same ordered steps, same guards
@@ -210,6 +211,17 @@ async function applySchemaToNewPool(newPool, version) {
 /**
  * Write the initial meta row so the migrator sees the new database at
  * the chosen schema version. Replaces any existing row (idempotent).
+ *
+ * app_version is the version of THIS tree, not the source's, even when a
+ * 3.x database is copied by 4.0.0. The column records which app's schema
+ * built the database, and the data's origin is not part of that. The boot
+ * never reads it (ensureSchemaVersion checks schema_version alone, and
+ * boot.started takes the previous version from the audit log); db:migrate
+ * reads it in assessSameVersionRun as "this database should already have
+ * everything app vX's schema creates". Here this tree's schema steps just ran,
+ * so that is true. Recording the source's older version would turn a step that
+ * warned during this run into "pending the next boot" instead of the
+ * incomplete database it is.
  */
 async function writeInitialMetaRow(newPool, schemaVersion, appVersion) {
   try {
@@ -297,18 +309,17 @@ async function migrateData(originalPool, newPool, plan) {
       );
     }
   }
-  if (plan.missingInTarget.length > 0) {
-    log("");
-    for (const { table, count } of plan.missingInTarget) {
-      warn(
-        `  ${c.red}!${c.reset} ${c.bold}${table}${c.reset} ${c.dim}(${count} source rows)${c.reset}: ${c.red}table does not exist in target schema, NOT copied${c.reset}`,
-      );
-    }
-  }
-
   log("");
   success("Data migration complete.");
   return { copied, refused };
+}
+
+/** Why a copy stops: the source tables with rows the new schema lacks. */
+function missingTablesMessage(missing, targetVersion) {
+  const list = missing
+    .map(({ table, count }) => `${table} (${count} rows)`)
+    .join(", ");
+  return `Stopping: ${missing.length} source table(s) with rows do not exist in the v${targetVersion} schema, so their rows would be lost: ${list}. Nothing was copied. Pick a schema version that has these tables, or, if their rows are safe to leave behind, add them to TRANSIENT_TABLES in scripts/_lib/_lib.table-copy.mjs with the reason.`;
 }
 
 /**
@@ -363,15 +374,27 @@ function showDataMigrationPlan(plan) {
 async function main() {
   const meta = getProjectMeta();
 
-  // Args — only two flags: --dry-run and --help. The version is always
-  // picked interactively (no --version flag on purpose; the user wanted
-  // a simple command surface).
+  // Args. The version is always picked interactively (no --version flag on
+  // purpose; the user wanted a simple command surface). --target names the
+  // new database, which is the one answer non-interactive mode (no terminal,
+  // or --yes) cannot otherwise give: there every prompt takes its default.
   const args = process.argv.slice(2);
   let targetVersion = null;
+  let targetName = null;
   for (let i = 0; i < args.length; i++) {
     const a = args[i];
     if (a === "--dry-run" || a === "-n") {
       DRY_RUN = true;
+    } else if (a === "--yes") {
+      // Read by _lib.prompts.mjs's NON_INTERACTIVE; accepted here so it is
+      // not refused as unknown.
+    } else if (a === "--target" || a.startsWith("--target=")) {
+      targetName = a === "--target" ? (args[++i] ?? "") : a.slice(9);
+      const problem = newDatabaseNameProblem(targetName);
+      if (problem) {
+        error(problem);
+        process.exit(1);
+      }
     } else if (a === "--help" || a === "-h") {
       log(`
 VulnRadar: Safe Database Migration (Side-by-Side)
@@ -379,12 +402,17 @@ VulnRadar: Safe Database Migration (Side-by-Side)
 Usage:
   npm run db:create                        # interactive (full flow)
   npm run db:create:dry-run                # preview only, no DB changes
+  npm run db:create -- --target <name>     # name the new database
+  npm run db:create -- --yes               # take every default, no prompts
 
 The script will ask which schema version to start at (1.0.0, 2.0.0, or 3.0.0).
+Without --target the new database is named <source>_v<major>.
 `);
       process.exit(0);
     } else {
-      error(`Unknown flag: ${a}. Only --dry-run and --help are supported.`);
+      error(
+        `Unknown flag: ${a}. Only --dry-run, --target, --yes and --help are supported.`,
+      );
       process.exit(1);
     }
   }
@@ -412,7 +440,8 @@ The script will ask which schema version to start at (1.0.0, 2.0.0, or 3.0.0).
     // latest known schema.
     targetVersion = LATEST_VERSION;
     const dryRunSource = sourceParsed.database;
-    const dryRunTarget = `${dryRunSource}_v${targetVersion.split(".")[0]}_dryrun`;
+    const dryRunTarget =
+      targetName ?? `${dryRunSource}_v${targetVersion.split(".")[0]}_dryrun`;
     log(`  ${c.dim}Would create:${c.reset} ${c.bold}${dryRunTarget}${c.reset}`);
     log(
       `  ${c.dim}Would apply schema:${c.reset} ${c.bold}v${targetVersion}${c.reset} ${c.dim}(${schemaSourceLabel(targetVersion)})${c.reset}`,
@@ -430,19 +459,18 @@ The script will ask which schema version to start at (1.0.0, 2.0.0, or 3.0.0).
     }
     const source = await getDatabaseSummary(sourcePool);
 
-    // The same statement list the real run executes, so the preview cannot
-    // promise a different set of tables than the run creates.
-    const targetTables = new Set();
-    const previewStatements =
-      SCHEMA_SOURCES[targetVersion].snapshot === null
-        ? bootSchemaStatements()
-        : readSchemaStatements(SCHEMA_SOURCES[targetVersion].snapshot);
-    for (const stmt of previewStatements) {
-      const m = /CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?"?(\w+)"?/i.exec(
-        stmt,
-      );
-      if (m) targetTables.add(m[1]);
-    }
+    // The same statement list the real run executes, read by the same
+    // function as its progress list, so the preview cannot promise a
+    // different set of tables than the run creates.
+    // tests/integration/db-create-copy.test.ts holds this list equal to the
+    // tables a database built from the schema really has.
+    const targetTables = new Set(
+      schemaTableNames(
+        SCHEMA_SOURCES[targetVersion].snapshot === null
+          ? bootSchemaStatements()
+          : readSchemaStatements(SCHEMA_SOURCES[targetVersion].snapshot),
+      ),
+    );
 
     // No target database exists yet, so there are no foreign keys to read:
     // the preview lists tables alphabetically. The real run orders them
@@ -466,6 +494,11 @@ The script will ask which schema version to start at (1.0.0, 2.0.0, or 3.0.0).
       `    ${c.dim}Source: ${dryRunSource} (${source.tables.length} tables, ${source.totalRows} total rows)${c.reset}`,
     );
     showDataMigrationPlan(plan);
+    if (plan.missingInTarget.length > 0) {
+      error(
+        `A real run that copies data would stop here. ${missingTablesMessage(plan.missingInTarget, targetVersion)}`,
+      );
+    }
 
     success(
       "[DRY-RUN] No changes were made. Run `npm run db:create` to apply.",
@@ -594,12 +627,12 @@ The script will ask which schema version to start at (1.0.0, 2.0.0, or 3.0.0).
   log("");
 
   const defaultNewName = `${chosenSource}_v${targetVersion.split(".")[0]}`;
-  const newDbName = await ask(
-    "Enter name for the NEW database",
-    defaultNewName,
-  );
-  if (newDbName === chosenSource) {
-    error("New database name cannot be the same as the source.");
+  const newDbName =
+    targetName ??
+    (await ask("Enter name for the NEW database", defaultNewName)).trim();
+  const nameProblem = newDatabaseNameProblem(newDbName, chosenSource);
+  if (nameProblem) {
+    error(nameProblem);
     await sourcePool.end();
     process.exit(1);
   }
@@ -690,28 +723,22 @@ The script will ask which schema version to start at (1.0.0, 2.0.0, or 3.0.0).
 
   // ── Step 2: apply schema ─────────────────────────────────────────────────
   section(`Step 2: Creating Schema (v${targetVersion})`);
-  const { tables, tableNames } = await applySchemaToNewPool(
-    newPool,
-    targetVersion,
-  );
+  const { tables } = await applySchemaToNewPool(newPool, targetVersion);
   log("");
   success(
     `Created ${tables} table(s) + 1 meta table in ${c.bold}${newDbName}${c.reset}.`,
   );
-  // Add the meta table to the in-memory list (it's created in Step 4 below,
-  // but we want the data-migration plan to know it exists).
-  const newDbTables = [...tableNames, "vulnradar_schema_meta"];
 
   // ── Step 3: optionally migrate data ───────────────────────────────────────
   // The plan is derived from what the two databases actually contain, not
-  // from a list in this file (AUDIT-013 migrate-02). Foreign keys come from
-  // the TARGET, since that is where the inserts land.
-  const plan = planTableCopy({
-    sourceTables: source.tables,
-    targetTables: newDbTables,
-    counts: source.counts,
-    fkEdges: await readTargetForeignKeys(newPool),
-  });
+  // from a list in this file (AUDIT-013 migrate-02): the target's tables are
+  // read from the new database itself. Foreign keys come from the TARGET too,
+  // since that is where the inserts land.
+  const plan = await planCloneCopy(
+    source,
+    newPool,
+    await readTargetForeignKeys(newPool),
+  );
   const hasSourceData =
     plan.copy.length > 0 ||
     plan.transient.length > 0 ||
@@ -727,8 +754,19 @@ The script will ask which schema version to start at (1.0.0, 2.0.0, or 3.0.0).
   }
 
   const willMigrate =
-    plan.copy.length > 0 &&
+    (plan.copy.length > 0 || plan.missingInTarget.length > 0) &&
     (await askYesNo("Migrate data from source database?", true));
+
+  // A table with rows that the new schema really lacks would lose those rows.
+  // That is never a warning to scroll past: name the tables and stop, before
+  // anything is copied. A table that is safe to leave behind is named in
+  // TRANSIENT_TABLES (scripts/_lib/_lib.table-copy.mjs) with the reason.
+  if (willMigrate && plan.missingInTarget.length > 0) {
+    error(missingTablesMessage(plan.missingInTarget, targetVersion));
+    await newPool.end();
+    await sourcePool.end();
+    process.exit(1);
+  }
 
   // Seed defaults ONLY if we're not bringing our own badges. Otherwise the
   // source user_badges rows would reference source badge IDs that don't match
@@ -825,11 +863,6 @@ The script will ask which schema version to start at (1.0.0, 2.0.0, or 3.0.0).
     if (plan.transient.length > 0) {
       log(
         `    ${c.cyan}•${c.reset} ${c.dim}Skipped ${plan.transient.length} transient table(s) on purpose${c.reset}`,
-      );
-    }
-    if (plan.missingInTarget.length > 0) {
-      log(
-        `    ${c.cyan}•${c.reset} ${c.red}Skipped ${plan.missingInTarget.length} table(s)${c.reset} ${c.dim}(not in v${targetVersion})${c.reset}`,
       );
     }
     if (refused.length > 0) {
