@@ -35,7 +35,7 @@ export function changeTitle(change: MigrationChange): string {
 export function MigrationText({ text }: { text: string }) {
   return (
     <>
-      {text.split("`").map((part, i) =>
+      {text.split("\u0060").map((part, i) =>
         // Backticks pair up, so every odd piece sits between a pair.
         i % 2 === 1 ? (
           <InlineCode key={i}>{part}</InlineCode>
