@@ -232,7 +232,7 @@
         {
           "tool": "search_knowledge",
           "args": {
-            "query": "staff impersonation support access",
+            "query": "impersonation admin sign in as your account",
             "source": "legal"
           }
         }
