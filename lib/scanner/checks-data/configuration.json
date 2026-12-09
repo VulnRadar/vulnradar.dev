@@ -368,13 +368,15 @@
     "title": "X-Netlify-Cache Exposes CDN Cache State",
     "category": "configuration",
     "severity": "info",
-    "description": "Netlify's X-Netlify-Cache header exposes HIT/MISS/PASS/REVALIDATE cache status on responses, confirming Netlify infrastructure usage.",
+    "description": "Netlify's X-Netlify-Cache header exposes the cache result of a response (HIT, MISS, PASS or REVALIDATE), which confirms Netlify is serving the site.",
+    "seoDescription": "The X-Netlify-Cache header reveals cache state and that the site runs on Netlify. How to check it, whether it can be removed, and how much it matters.",
     "evidence": "Configuration-level finding for `configuration-x-netlify-cache-exposed` against {{url}}.",
-    "riskImpact": "Confirms Netlify as the hosting platform, helping attackers target Netlify-specific misconfigurations (redirect rules, identity misconfiguration, function endpoint enumeration).",
-    "explanation": "X-Netlify-Cache is added by Netlify's CDN layer for debugging purposes. In production, it provides no user value and leaks CDN infrastructure identity.",
+    "riskImpact": "It confirms Netlify as the hosting platform, which helps an attacker aim at Netlify-specific weak spots such as redirect rules, Netlify Identity settings and function endpoints. The header does not open a hole by itself.",
+    "explanation": "Netlify's CDN adds X-Netlify-Cache for debugging cache behavior, and production traffic gets no benefit from it. The check reports that the header is present in the response, nothing more. Hiding it alone does not hide the platform, because a CNAME to a netlify.app address, the certificate and other platform headers say the same thing, so this is an informational finding that is mostly a matter of tidiness. To confirm, run curl -I against the site and look for the header.",
     "fixSteps": [
-      "Add a custom response header rule in netlify.toml or the Netlify UI to strip X-Netlify-Cache.",
-      "Use a Netlify Edge Function to delete the header."
+      "Netlify adds this header at its edge, and a [[headers]] rule in netlify.toml cannot delete it, so removal takes an Edge Function that deletes it from the response.",
+      "Check with curl -I afterwards: headers that the platform adds after your code runs cannot be removed.",
+      "If the cache state is not a concern, accept the finding and spend the time on higher severity items."
     ],
     "codeExamples": [
       {

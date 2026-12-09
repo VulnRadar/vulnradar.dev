@@ -50,7 +50,6 @@
     "code-deser-php-unserialize",
     "code-jwt-hs256-weak-secret",
     "code-jwt-none-algorithm",
-    "code-object-assign-from-user",
     "code-proto-pollution-object-assign-proto",
     "code-proto-pollution-recursive-merge",
     "code-redirect-window-location-href",
