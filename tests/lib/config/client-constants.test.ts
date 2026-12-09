@@ -504,6 +504,14 @@ describe("API helpers keep the value inside its own path segment", () => {
     ["AVATAR", (v) => API.AVATAR(v)],
     ["HOST", (v) => API.HOST(v)],
     ["HOST_TREND", (v) => API.HOST_TREND(v)],
+    ["HISTORY_BENCHMARK", (v) => API.HISTORY_BENCHMARK(v)],
+    ["ADMIN_BACKUP_TARGET", (v) => API.ADMIN_BACKUP_TARGET(v)],
+    ["ADMIN_BACKUP_TARGET_OBJECTS", (v) => API.ADMIN_BACKUP_TARGET_OBJECTS(v)],
+    ["ADMIN_BACKUP_TARGET_FETCH", (v) => API.ADMIN_BACKUP_TARGET_FETCH(v)],
+    [
+      "ADMIN_BACKUP_TARGET_DOWNLOAD",
+      (v) => API.ADMIN_BACKUP_TARGET_DOWNLOAD(v),
+    ],
   ];
 
   /** What the browser would actually request for a helper's output. */

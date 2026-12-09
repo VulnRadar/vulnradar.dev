@@ -9,6 +9,7 @@ import { getPlanLimitsForPlan, planRank } from "@/lib/billing/plan-limits";
 import { resolveEffectivePlan } from "@/lib/rate-limiting/daily-limits";
 import { checkRateLimit, RATE_LIMITS } from "@/lib/rate-limiting/rate-limit";
 import { logError } from "@/lib/logging/log";
+import { readUiState } from "@/lib/account/ui-state";
 
 /**
  * GET /auth/me answers two audiences with two bodies: an API key (the
@@ -185,7 +186,7 @@ export async function meForSession() {
                 (password_hash IS NOT NULL) AS has_password,
                 google_id, google_email, google_name, google_avatar_url,
                 github_id, github_email, github_name, github_avatar_url, github_login,
-                scans_private_by_default
+                scans_private_by_default, ui_state
            FROM users WHERE id = $1`,
         [session.userId],
       ),
@@ -276,6 +277,9 @@ export async function meForSession() {
     // password" wording in the profile Security tab.
     hasPassword: user?.has_password ?? true,
     onboardingCompleted: user?.onboarding_completed || false,
+    // Tours finished or dismissed, hints seen and the getting-started list,
+    // so they read it without a request of their own.
+    uiState: readUiState(user?.ui_state),
     backupCodesInvalid,
     // Discord. Two distinct flows land here and only one of them writes to
     // discord_connections: signing in with Discord writes discord_id,

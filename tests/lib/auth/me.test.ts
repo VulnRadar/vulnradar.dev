@@ -244,3 +244,44 @@ describe("meForSession", () => {
     expect(mockValidateApiKey).not.toHaveBeenCalled();
   });
 });
+
+describe("meForSession: uiState", () => {
+  async function meWith(uiState: unknown) {
+    const { getSession } = await import("@/lib/auth");
+    vi.mocked(getSession).mockResolvedValueOnce({
+      userId: 7,
+      email: "u@example.com",
+      name: "U",
+    } as Awaited<ReturnType<typeof getSession>>);
+    mockQuery.mockImplementation(async (...args: unknown[]) => {
+      const sql = String(args[0]);
+      return {
+        rows: sql.includes("FROM users WHERE id")
+          ? [{ ui_state: uiState, plan: "free", role: "user" }]
+          : [],
+      };
+    });
+    try {
+      const res = await meForSession();
+      expect(res.status).toBe(200);
+      return (await res.json()).uiState;
+    } finally {
+      mockQuery.mockImplementation(async () => ({ rows: [] }));
+    }
+  }
+
+  it("carries the stored tour and checklist state, so no second request is needed", async () => {
+    const stored = {
+      tours: { dashboard: "done" },
+      tourHints: { history: true },
+      checklistDismissed: true,
+    };
+    expect(await meWith(stored)).toEqual(stored);
+  });
+
+  it("answers the empty state for the column's default and for a value it does not recognise", async () => {
+    const empty = { tours: {}, tourHints: {}, checklistDismissed: false };
+    expect(await meWith({})).toEqual(empty);
+    expect(await meWith({ tours: { dashboard: "maybe" } })).toEqual(empty);
+  });
+});

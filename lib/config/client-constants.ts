@@ -342,6 +342,9 @@ export const API = {
    *  through a team (GET ?id=), for a bookmark or ?scan= link that predates
    *  the public ids. */
   HISTORY_RESOLVE: int("/history/resolve"),
+  /** How one scan's score compares with other hosts' (GET). */
+  HISTORY_BENCHMARK: (id: string | number) =>
+    int(`/history/${segment(id)}/benchmark`),
   /** Server-generated report for one scan. */
   HISTORY_REPORT: (id: number | string, format: HistoryReportFormat) =>
     pub(`/history/${segment(id)}/report?format=${encodeURIComponent(format)}`),
@@ -424,6 +427,24 @@ export const API = {
    *  one (audited as demote_ai_tag). */
   ADMIN_PROMOTED_TAGS: int("/admin/engine-feedback/promoted-tags"),
   ADMIN: int("/admin"),
+  /** Off-site backup targets: GET to list, POST to add one. */
+  ADMIN_BACKUP_TARGETS: int("/admin/backup/targets"),
+  /** One backup target: edit (PATCH) or remove (DELETE). */
+  ADMIN_BACKUP_TARGET: (id: number | string) =>
+    int(`/admin/backup/targets/${segment(id)}`),
+  /** Test a saved target, or a draft before it is saved (POST). */
+  ADMIN_BACKUP_TARGET_TEST: int("/admin/backup/targets/test"),
+  /** Upload the latest backup to every enabled target now (POST). */
+  ADMIN_BACKUP_TARGET_SYNC: int("/admin/backup/targets/sync"),
+  /** The backups stored on one target (GET). */
+  ADMIN_BACKUP_TARGET_OBJECTS: (id: number | string) =>
+    int(`/admin/backup/targets/${segment(id)}/objects`),
+  /** Copy one stored backup back to this instance (POST). */
+  ADMIN_BACKUP_TARGET_FETCH: (id: number | string) =>
+    int(`/admin/backup/targets/${segment(id)}/objects/fetch`),
+  /** Download one stored backup through this instance (GET). */
+  ADMIN_BACKUP_TARGET_DOWNLOAD: (id: number | string) =>
+    int(`/admin/backup/targets/${segment(id)}/objects/download`),
   /** One team as staff see it (GET). */
   ADMIN_TEAM: (id: number | string) => int(`/admin/teams/${segment(id)}`),
   /** One site notification: edit (PUT or PATCH) or delete (DELETE). */
@@ -454,6 +475,11 @@ export const API = {
   /** Account-level posture-digest email opt-in. */
   ACCOUNT_POSTURE_DIGEST: int("/account/posture-digest"),
   ACCOUNT_AI_CONFIG: int("/account/ai-config"),
+  /** Tours, tour hints and the getting-started list, kept on the account
+   *  (GET, or PATCH one change). Also on /auth/me as uiState. */
+  ACCOUNT_UI_STATE: int("/account/ui-state"),
+  /** What the getting-started list shows as done and still to do (GET). */
+  ACCOUNT_GETTING_STARTED: int("/account/getting-started"),
   /** Disconnect a linked Google/GitHub sign-in identity (DELETE). */
   ACCOUNT_OAUTH_DISCONNECT: (provider: string) =>
     int(`/account/oauth/${segment(provider)}`),
@@ -483,6 +509,8 @@ export const API = {
   /** Apply one remediation change (status + optional assignee/due) to many
    *  findings at once (the results-list bulk bar). POST only. */
   SCAN_REMEDIATION_BULK: int("/scan/remediation/bulk"),
+  /** Run the check behind one finding again, without a whole scan (POST). */
+  SCAN_FINDING_RECHECK: int("/scan/finding-recheck"),
   /** Public, unauthenticated: the whole check catalogue (id, type, title,
    *  category, severity, description) plus per-category counts. */
   FINDING_TYPES: pub("/finding-types"),

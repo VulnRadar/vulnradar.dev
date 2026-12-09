@@ -12,6 +12,7 @@ export const REPO_DIRS = {
     "tests",
   ],
   lib: [
+    "account",
     "admin",
     "ai",
     "api",

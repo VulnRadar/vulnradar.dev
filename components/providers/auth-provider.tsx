@@ -8,6 +8,7 @@ import {
   useMemo,
 } from "react";
 import useSWR, { mutate as swrMutate } from "swr";
+import type { UiState } from "@/lib/account/ui-state";
 import { API } from "@/lib/config/client-constants";
 import {
   isStaffRole,
@@ -41,6 +42,8 @@ export interface MeResponse {
   role: string;
   avatarUrl: string | null;
   onboardingCompleted: boolean;
+  /** Tours, tour hints and the getting-started list (lib/account/ui-state.ts). */
+  uiState: UiState;
   backupCodesInvalid: boolean;
   /** Account-level "scans are private by default" setting (Profile ->
    *  Privacy). Seeds the pre-scan "Keep this scan private" toggle's

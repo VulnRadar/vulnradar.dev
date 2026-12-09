@@ -74,12 +74,12 @@ describe("app/api after the move", () => {
     );
   });
 
-  it("counts 178 route files: 10 permalinks, 19 v4, 145 internal, 3 unversioned and the catch-all", () => {
+  it("counts 182 route files: 10 permalinks, 19 v4, 149 internal, 3 unversioned and the catch-all", () => {
     expect(inSpace("v3")).toHaveLength(10);
     expect(inSpace("v4")).toHaveLength(19);
-    expect(inSpace("internal")).toHaveLength(145);
+    expect(inSpace("internal")).toHaveLength(149);
     expect(inSpace("root")).toHaveLength(4);
-    expect(routes).toHaveLength(178);
+    expect(routes).toHaveLength(182);
   });
 });
 

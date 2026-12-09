@@ -51,6 +51,22 @@ const BASES: Record<string, string> = {
   SHARED: "a shared report is this base plus its token",
 };
 
+/**
+ * Entries added ahead of the route that answers them, so the clusters that
+ * build those routes in parallel share one set of names. Each is checked
+ * against the registry like any other entry; only the route file may still
+ * be missing. Remove an entry once its route has landed.
+ */
+const ROUTE_BUILT_LATER: Record<string, string> = {
+  ADMIN_BACKUP_TARGETS: "backup-targets-core, wave 8e3",
+  ADMIN_BACKUP_TARGET: "backup-targets-core, wave 8e3",
+  ADMIN_BACKUP_TARGET_TEST: "backup-targets-core, wave 8e3",
+  ADMIN_BACKUP_TARGET_SYNC: "backup-targets-core, wave 8e3",
+  ADMIN_BACKUP_TARGET_OBJECTS: "backup-targets-core, wave 8e3",
+  ADMIN_BACKUP_TARGET_FETCH: "backup-targets-core, wave 8e3",
+  ADMIN_BACKUP_TARGET_DOWNLOAD: "backup-targets-core, wave 8e3",
+};
+
 const all = leaves(API, "").map((leaf) =>
   leaf.name in BASES ? { ...leaf, value: `${leaf.value}/token-1` } : leaf,
 );
@@ -79,17 +95,40 @@ describe("the API map against the route registry", () => {
     },
   );
 
-  it.each(all.map((leaf) => [leaf.name, leaf] as const))(
-    "API.%s is served by a route file",
-    (_name, { value }) => {
-      const path = pathOf(value);
+  it("only waits for routes the map really names", () => {
+    const names = new Set(all.map((leaf) => leaf.name));
+    for (const name of Object.keys(ROUTE_BUILT_LATER)) {
+      expect(names.has(name), name).toBe(true);
+    }
+  });
+
+  // The waiting list expires: a route that has landed, at the mapped path or
+  // anywhere else the entry could be served from, fails here until its entry is
+  // removed and the normal check below takes over. Without this a route built
+  // at a different path than the map says would pass silently.
+  it.each(Object.keys(ROUTE_BUILT_LATER))(
+    "API.%s still waits for its route file, or comes off the waiting list",
+    (name) => {
+      const leaf = all.find((l) => l.name === name)!;
+      const path = pathOf(leaf.value);
       const r = resolveApiPath(path, false, CONFIG_API_SUPPORTED_VERSIONS);
       const canonical = r.kind === "alias" ? r.to : path;
-      const served = servingRouteFile(canonical);
-      expect(served, canonical).not.toBeNull();
-      expect(exportedHttpMethods(served!.abs).length).toBeGreaterThan(0);
+      expect(servingRouteFile(canonical), canonical).toBeNull();
     },
   );
+
+  it.each(
+    all
+      .filter((leaf) => !(leaf.name in ROUTE_BUILT_LATER))
+      .map((leaf) => [leaf.name, leaf] as const),
+  )("API.%s is served by a route file", (_name, { value }) => {
+    const path = pathOf(value);
+    const r = resolveApiPath(path, false, CONFIG_API_SUPPORTED_VERSIONS);
+    const canonical = r.kind === "alias" ? r.to : path;
+    const served = servingRouteFile(canonical);
+    expect(served, canonical).not.toBeNull();
+    expect(exportedHttpMethods(served!.abs).length).toBeGreaterThan(0);
+  });
 });
 
 describe("the public and the internal entries", () => {
@@ -121,6 +160,17 @@ describe("the public and the internal entries", () => {
     "SCAN_REFRESH_DNS",
     "SCAN_REFRESH_PORTS",
     "SCAN_REFRESH_SCREENSHOT",
+    "ACCOUNT_UI_STATE",
+    "ACCOUNT_GETTING_STARTED",
+    "HISTORY_BENCHMARK",
+    "SCAN_FINDING_RECHECK",
+    "ADMIN_BACKUP_TARGETS",
+    "ADMIN_BACKUP_TARGET",
+    "ADMIN_BACKUP_TARGET_TEST",
+    "ADMIN_BACKUP_TARGET_SYNC",
+    "ADMIN_BACKUP_TARGET_OBJECTS",
+    "ADMIN_BACKUP_TARGET_FETCH",
+    "ADMIN_BACKUP_TARGET_DOWNLOAD",
   ];
   const byName = new Map(all.map((leaf) => [leaf.name, leaf.value]));
 

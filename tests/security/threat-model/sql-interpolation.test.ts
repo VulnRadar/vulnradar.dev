@@ -42,6 +42,10 @@ const REVIEWED: Record<string, { sites: number; why: string }> = {
     sites: 1,
     why: "columns are the body keys that are in ALL_COLUMNS, values are $n",
   },
+  "app/api/internal/account/ui-state/route.ts": {
+    sites: 1,
+    why: "the new value is one of three fixed jsonb expressions picked by the parsed change's kind; the tour id, state and flag are $n",
+  },
   "app/api/internal/admin/audit-log/export/route.ts": {
     sites: 2,
     why: "WHERE from parseAuditFilters (fixed clauses, values bound as $n) plus a keyset of placeholders",

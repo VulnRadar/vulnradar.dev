@@ -53,6 +53,10 @@ const NOTES: Record<RepoPath, { what: string; doc: string }> = {
     doc: "tests/README.md",
   },
 
+  "lib/account": {
+    what: "Per-account state the web app keeps: which tours are done and the getting-started list.",
+    doc: "/docs/architecture",
+  },
   "lib/admin": {
     what: "Admin panel data: audit queries, usage reports, staff gates, the alert webhook.",
     doc: "/docs/administration",
