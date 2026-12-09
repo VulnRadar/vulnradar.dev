@@ -21,14 +21,15 @@ describe("/docs/alerts", () => {
     const section = DOCS_NAV.find((s) => s.id === "use-guides");
     expect(section?.items.map((i) => i.href)).toContain("/docs/alerts");
     expect(entry?.template).toBe("guide");
-    expect(entry?.label).toBe("Alerts: email, Discord, Slack");
-    expect(flat).toContain('title="Alerts: email, Discord, Slack"');
+    expect(entry?.label).toBe("Alerts: email, Discord, Slack, Teams");
+    expect(flat).toContain('title="Alerts: email, Discord, Slack, Teams"');
   });
 
-  it("opens with Discord, then Slack, then a generic endpoint", () => {
-    expect(entry?.toc.slice(0, 3).map((item) => item.id)).toEqual([
+  it("opens with Discord, then Slack, then Teams, then a generic endpoint", () => {
+    expect(entry?.toc.slice(0, 4).map((item) => item.id)).toEqual([
       "discord",
       "slack",
+      "teams",
       "generic",
     ]);
     expect(entry?.toc[0].label).toBe("Send scan alerts to Discord");
@@ -62,11 +63,14 @@ describe("/docs/alerts", () => {
   it("says what each service starts with, as the code does", () => {
     expect(defaultWebhookEvents("discord")).toEqual(["scan.regressed"]);
     expect(defaultWebhookEvents("slack")).toEqual(["scan.regressed"]);
+    expect(defaultWebhookEvents("teams")).toEqual(["scan.regressed"]);
     expect(defaultWebhookEvents("generic")).toEqual([
       "scan.completed",
       "scan.regressed",
     ]);
-    expect(flat).toContain("Discord and Slack start with only the second");
+    expect(flat).toContain(
+      "Discord, Slack and Microsoft Teams start with only the second",
+    );
     expect(flat).toContain("starts with both events");
   });
 
@@ -116,5 +120,21 @@ describe("/docs/alerts", () => {
     expect(read("app/docs/scheduled-scans/page.tsx")).toContain(
       'id="delivery"',
     );
+  });
+});
+
+describe("the alerts guide title names every channel it covers", () => {
+  const TITLE = "Alerts: email, Discord, Slack, Teams";
+  const files = [
+    "app/docs/alerts/layout.tsx",
+    "app/docs/scheduled-scans/page.tsx",
+    "app/docs/teams/page.tsx",
+    "app/docs/webhooks/page.tsx",
+    "components/docs/docs-nav.ts",
+  ];
+
+  it.each(files)("%s uses the full title", (file) => {
+    expect(read(file)).toContain(TITLE);
+    expect(read(file)).not.toContain('Alerts: email, Discord, Slack"');
   });
 });

@@ -132,7 +132,7 @@ export const DOCS_NAV: NavSection[] = [
         template: "guide",
         source: "app/docs/alerts/page.tsx",
         toc: alertsToc,
-        label: "Alerts: email, Discord, Slack",
+        label: "Alerts: email, Discord, Slack, Teams",
         summary:
           "Send finished scans and new critical findings to a channel, in four clicks",
       },

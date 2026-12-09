@@ -440,7 +440,7 @@ export default function TeamsPage() {
             },
             {
               href: "/docs/alerts",
-              label: "Alerts: email, Discord, Slack",
+              label: "Alerts: email, Discord, Slack, Teams",
               reason: "Point a team webhook at the channel the team reads.",
             },
           ]}

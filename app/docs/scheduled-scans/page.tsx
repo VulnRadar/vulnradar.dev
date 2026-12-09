@@ -385,7 +385,7 @@ export default function ScheduledScansDocsPage() {
           steps={[
             {
               href: "/docs/alerts",
-              label: "Alerts: email, Discord, Slack",
+              label: "Alerts: email, Discord, Slack, Teams",
               reason: "Choose where a scheduled run tells you what it found.",
             },
             {

@@ -87,7 +87,7 @@ export default function WebhooksPage() {
       <DocsHero
         id="top"
         title="Webhooks"
-        description={`Each finished scan can be posted to your own endpoint as signed JSON. This page is for the code that receives it; to send alerts to Discord or Slack, see Alerts.`}
+        description={`Each finished scan can be posted to your own endpoint as signed JSON. This page is for the code that receives it; to send alerts to Discord, Slack or Microsoft Teams, see Alerts.`}
       />
 
       <DocsRelated
@@ -107,7 +107,7 @@ export default function WebhooksPage() {
           Managed in the app at <DocsUiPath to="profile.developer.webhooks" />,
           where you create, test, pause, edit and delete one, rotate its secret
           and read its delivery history, and where the same rows carry the team
-          picker; the Discord and Slack steps are on{" "}
+          picker; the Discord, Slack and Teams steps are on{" "}
           <Link href="/docs/alerts" className={LINK}>
             Alerts
           </Link>
@@ -246,7 +246,7 @@ export default function WebhooksPage() {
         </p>
         <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
           A generic endpoint receives this for <InlineCode>test</InlineCode>.
-          Discord and Slack get a short message in their own format.
+          Discord, Slack and Teams get a short message in their own format.
         </p>
         <CodeBlock
           code={`{
@@ -274,8 +274,8 @@ export default function WebhooksPage() {
           counts and not findings, so routing an alert to a person meant a
           second API call to work out what actually changed.{" "}
           <InlineCode>scan.regressed</InlineCode> carries the findings inline,
-          which is what makes a Slack or Discord alert diff-driven rather than
-          count-driven.
+          which is what makes a Slack, Discord or Teams alert diff-driven rather
+          than count-driven.
         </p>
       </DocsSection>
 
@@ -285,17 +285,30 @@ export default function WebhooksPage() {
           discordapp.com, and their subdomains) get embeds, except one ending in{" "}
           <InlineCode>/slack</InlineCode>, which gets the Slack payload, or{" "}
           <InlineCode>/github</InlineCode>, which gets the generic one.{" "}
-          <InlineCode>hooks.slack.com</InlineCode> gets Block Kit. Any other
-          HTTPS address gets the generic body, which is the one to write a
+          <InlineCode>hooks.slack.com</InlineCode> gets Block Kit. An address on{" "}
+          <InlineCode>logic.azure.com</InlineCode> or{" "}
+          <InlineCode>api.powerplatform.com</InlineCode>, or a subdomain of
+          either, gets a Microsoft Teams message with an Adaptive Card. Any
+          other HTTPS address gets the generic body, which is the one to write a
           receiver against. Adding an address is on{" "}
           <Link href="/docs/alerts" className={LINK}>
             Alerts
           </Link>
           .
         </p>
+        <p className="max-w-[68ch] text-sm text-muted-foreground">
+          The add and edit forms always work the format out from the address,
+          and have no way to pick one. So an Azure Logic App or a Power Platform
+          flow that you built as a plain receiver of the generic body is sent
+          the Teams card instead. To keep the generic body for such an address,
+          create or edit the webhook with <InlineCode>type</InlineCode> set to{" "}
+          <InlineCode>generic</InlineCode> in a request from a signed-in session
+          (Bearer keys cannot manage webhooks). Changing the address in the app
+          afterwards works the format out again.
+        </p>
         <p className="text-sm text-muted-foreground">
           Each platform receives a tailored payload. The{" "}
-          <InlineCode>summary</InlineCode> object is the same in all three:
+          <InlineCode>summary</InlineCode> counts are the same in all four:
           critical, high, medium, low, info, total.
         </p>
         <p className="max-w-[68ch] text-sm text-muted-foreground">
@@ -382,6 +395,63 @@ export default function WebhooksPage() {
 }`}
             language="json"
           />
+        </Card>
+
+        <Card className="p-6">
+          <h3 className="text-base font-semibold mb-4">Microsoft Teams</h3>
+          <CodeBlock
+            code={`{
+  "type": "message",
+  "attachments": [
+    {
+      "contentType": "application/vnd.microsoft.card.adaptive",
+      "contentUrl": null,
+      "content": {
+        "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+        "type": "AdaptiveCard",
+        "version": "1.4",
+        "body": [
+          {
+            "type": "TextBlock",
+            "text": "${APP_NAME} Scan Complete",
+            "weight": "Bolder",
+            "size": "Medium"
+          },
+          {
+            "type": "FactSet",
+            "facts": [
+              { "title": "URL", "value": "https://example.com/" },
+              { "title": "Grade", "value": "F" },
+              { "title": "Critical", "value": "1" },
+              { "title": "High", "value": "1" },
+              { "title": "Medium", "value": "0" },
+              { "title": "Low", "value": "2" },
+              { "title": "Info", "value": "0" },
+              { "title": "Total", "value": "4" },
+              { "title": "Duration", "value": "1.4s" }
+            ]
+          }
+        ],
+        "actions": [
+          {
+            "type": "Action.OpenUrl",
+            "title": "View the result",
+            "url": "https://your-instance.example/history?scan=a1b2c3d4"
+          }
+        ]
+      }
+    }
+  ]
+}`}
+            language="json"
+          />
+          <p className="text-xs text-muted-foreground mt-3">
+            This is the envelope the Workflows template &ldquo;Post to a channel
+            when a webhook request is received&rdquo; reads. The grade is the
+            one the scan row stores, so a finding you marked a false positive
+            does not count. The link is left out when the scan row could not be
+            read.
+          </p>
         </Card>
 
         <Card className="p-6 border-border/40">
@@ -477,8 +547,8 @@ export default function WebhooksPage() {
             <InlineCode>outstanding_findings</InlineCode> is what was already
             there and still is. Finding <InlineCode>id</InlineCode> is stable
             across scans of the same URL, so it works as a deduplication key in
-            your own alerting. Discord and Slack receive the same diff as a
-            formatted message listing the first ten new findings.
+            your own alerting. Discord, Slack and Teams receive the same diff as
+            a formatted message listing the first ten new findings.
           </p>
         </Card>
       </DocsSection>
@@ -585,7 +655,7 @@ export default function WebhooksPage() {
           steps={[
             {
               href: "/docs/alerts",
-              label: "Alerts: email, Discord, Slack",
+              label: "Alerts: email, Discord, Slack, Teams",
               reason:
                 "Add a webhook for a channel your team reads, in four clicks.",
             },

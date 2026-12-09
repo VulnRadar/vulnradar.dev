@@ -187,3 +187,27 @@ describe("/docs/webhooks after the reorder", () => {
     expect(alerts).toContain('id="discord"');
   });
 });
+
+describe("/docs/webhooks, Microsoft Teams payloads", () => {
+  it("names the two Teams hosts the detector recognises", async () => {
+    const { detectWebhookType } = await import("@/lib/webhooks/detect-type");
+    for (const host of ["logic.azure.com", "api.powerplatform.com"]) {
+      expect(PROSE).toContain(`<InlineCode>${host}</InlineCode>`);
+      expect(detectWebhookType(`https://prod-1.${host}/workflows/x`)).toBe(
+        "teams",
+      );
+    }
+  });
+
+  it("shows a Teams card and counts four formats, not three", () => {
+    expect(PAGE).toContain("application/vnd.microsoft.card.adaptive");
+    expect(PROSE).toContain("the same in all four");
+    expect(PROSE).not.toContain("the same in all three");
+  });
+
+  it("says a Logic App used as a plain receiver needs type generic", () => {
+    expect(PROSE.replace(/\{" "\}/g, "")).toContain(
+      "<InlineCode>type</InlineCode> set to <InlineCode>generic</InlineCode>",
+    );
+  });
+});

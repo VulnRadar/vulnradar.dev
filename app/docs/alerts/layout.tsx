@@ -7,7 +7,7 @@ import {
 } from "@/components/seo/structured-data";
 
 const DESCRIPTION =
-  "Send finished scans and new critical findings to a Discord or Slack channel, to your own endpoint, or by email, and choose which events each one gets.";
+  "Send finished scans and new critical findings to a Discord, Slack or Microsoft Teams channel, to your own endpoint, or by email, and choose which events each one gets.";
 
 export const metadata: Metadata = pageMetadata({
   title: "Alerts: Discord, Slack and Email Notifications for Scans",
@@ -32,12 +32,15 @@ export default async function Layout({
         items={[
           { name: "Home", path: "/" },
           { name: "Docs", path: "/docs" },
-          { name: "Alerts: email, Discord, Slack", path: "/docs/alerts" },
+          {
+            name: "Alerts: email, Discord, Slack, Teams",
+            path: "/docs/alerts",
+          },
         ]}
         nonce={nonce}
       />
       <TechArticleStructuredData
-        title="Alerts: email, Discord, Slack"
+        title="Alerts: email, Discord, Slack, Teams"
         description={DESCRIPTION}
         path="/docs/alerts"
         nonce={nonce}
