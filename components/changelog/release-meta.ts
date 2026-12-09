@@ -5,12 +5,34 @@ export function releaseSlug(version: string): string {
   return `v${version.replace(/[^a-zA-Z0-9]+/g, "-")}`;
 }
 
-/** "August 29, 2026" as a machine-readable date, or nothing if it will not parse. */
+const MONTHS = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+
+/**
+ * "February 9, 2026" as "2026-02-09". Read from the month name, day and year,
+ * never through new Date(), whose parsing of a free-form string is
+ * engine-specific. "Unreleased" and anything else that is not a date gives
+ * undefined. The one parser for the sitemap, the release page, the Atom feed
+ * and the <time> element, so they cannot disagree.
+ */
 export function releaseIsoDate(date: string): string | undefined {
-  const parsed = new Date(`${date} UTC`);
-  return Number.isNaN(parsed.getTime())
-    ? undefined
-    : parsed.toISOString().slice(0, 10);
+  const match = /^([A-Za-z]+) (\d{1,2}), (\d{4})$/.exec(date.trim());
+  const month = match ? MONTHS.indexOf(match[1]) + 1 : 0;
+  const day = match ? Number(match[2]) : 0;
+  if (!match || month === 0 || day < 1 || day > 31) return undefined;
+  return `${match[3]}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 }
 
 /** Characters of text a release puts on the page when rendered in full. */
