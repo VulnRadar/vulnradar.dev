@@ -11,6 +11,7 @@ import { stat } from "node:fs/promises";
 import { Readable } from "node:stream";
 import { azureBlobProvider } from "./azure-blob";
 import { s3Provider } from "./s3";
+import { sftpProvider } from "./sftp";
 import { webdavProvider } from "./webdav";
 import {
   BackupTargetError,
@@ -25,6 +26,7 @@ export const BACKUP_TARGET_PROVIDERS: Readonly<
 > = {
   s3: s3Provider,
   azure_blob: azureBlobProvider,
+  sftp: sftpProvider,
   webdav: webdavProvider,
 };
 

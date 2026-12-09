@@ -11,7 +11,7 @@
  * forms from the same definitions the server validates with.
  */
 
-export type BackupTargetProviderId = "s3" | "azure_blob" | "webdav";
+export type BackupTargetProviderId = "s3" | "azure_blob" | "sftp" | "webdav";
 
 export type FieldKind = "text" | "number" | "boolean" | "secret" | "select";
 

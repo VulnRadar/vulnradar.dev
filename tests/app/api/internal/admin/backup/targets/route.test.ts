@@ -160,6 +160,7 @@ describe("GET /admin/backup/targets", () => {
     expect(body.providers.map((p: { id: string }) => p.id).sort()).toEqual([
       "azure_blob",
       "s3",
+      "sftp",
       "webdav",
     ]);
     expect(body.maxEnabled).toBe(3);

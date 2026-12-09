@@ -17,10 +17,11 @@ import {
 } from "@/lib/backup/targets";
 
 describe("the registry", () => {
-  it("has the three providers this cluster builds, each with config and secret fields", () => {
+  it("has the four providers, each with config and secret fields", () => {
     expect(Object.keys(BACKUP_TARGET_PROVIDERS).sort()).toEqual([
       "azure_blob",
       "s3",
+      "sftp",
       "webdav",
     ]);
     for (const p of Object.values(BACKUP_TARGET_PROVIDERS)) {
