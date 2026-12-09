@@ -1960,6 +1960,18 @@ The largest release since 3.0, and a pass over the whole product rather than one
   The endpoint index tables on the API reference stack on a phone, with the description under the method and path instead of off-screen. A screenshot inside a docs step no longer shifts out of its column.
 - [ShieldCheck] **[CHANGED]** **Docs Template Check Now Fails the Test Run**
   The check that each docs page fits its guide, reference or quickstart layout now fails the test run instead of printing a warning, and links that stand on their own on a docs page are held to a 24 pixel target, with a per-page allowance that can only shrink.
+- [Smartphone] **[IMPROVED]** **Mobile Audit Harness**
+  A new developer tool measures pages in a headless phone-sized Chrome. It fails when a page lays out wider than the device or leaves an element past the right edge, and it holds the counts of small tap targets, small text and small inputs to per-page budgets that can only come down. It runs by hand from a new Mobile audit workflow against a host you run, and writes a table to the job summary with screenshots attached.
+- [FileText] **[IMPROVED]** **Headers Check Pages Explain Themselves**
+  The 41 thinnest pages in the headers category now say what makes the scanner report each finding, what a false positive looks like and the exact header value that fixes it. Several descriptions that did not match what the scanner checks, and some fix advice that did not work, are corrected. Each page also has its own search-result description.
+- [Link2] **[FIXED]** **Dead Reference Links Replaced**
+  Four reference links on header check pages that now return 404 point to the current MDN pages.
+- [Settings] **[CHANGED]** **Settings: Content Language and Social Card Alt Text**
+  The setting formerly labelled HTML language is now Content language, because it sets the language published in the structured data and not the lang attribute of the page. A new Social card alt text setting holds the sentence that describes the default share image.
+- [Globe] **[FIXED]** **Structured Data Stops Asserting Two Unconfirmed Profiles**
+  The shipped TikTok and Instagram links still appear in the footer and on the landing page, but they are no longer published as the organisation's own profiles in the structured data unless a deployment sets its own account. The founding year published there is now 2026.
+- [Search] **[FIXED]** **X-Runtime Finding No Longer Guesses the Unit**
+  The X-Runtime finding quoted the header's value followed by ms, but Rails and other Rack applications report seconds. It now quotes the value as sent.
 
 ---
 
@@ -4268,6 +4280,6 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 ## Quick reference
 
 - **Total releases:** 73
-- **Total changes documented:** 1826
+- **Total changes documented:** 1832
 - **Latest:** v4.0.0 (Unreleased) - The Things That Were Written Down Twice
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release

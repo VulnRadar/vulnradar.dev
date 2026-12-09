@@ -6061,6 +6061,42 @@ const CHANGELOG: Release[] = [
         desc: "The check that each docs page fits its guide, reference or quickstart layout now fails the test run instead of printing a warning, and links that stand on their own on a docs page are held to a 24 pixel target, with a per-page allowance that can only shrink.",
         category: "changed",
       },
+      {
+        icon: Smartphone,
+        label: "Mobile Audit Harness",
+        desc: "A new developer tool measures pages in a headless phone-sized Chrome. It fails when a page lays out wider than the device or leaves an element past the right edge, and it holds the counts of small tap targets, small text and small inputs to per-page budgets that can only come down. It runs by hand from a new Mobile audit workflow against a host you run, and writes a table to the job summary with screenshots attached.",
+        category: "improved",
+      },
+      {
+        icon: FileText,
+        label: "Headers Check Pages Explain Themselves",
+        desc: "The 41 thinnest pages in the headers category now say what makes the scanner report each finding, what a false positive looks like and the exact header value that fixes it. Several descriptions that did not match what the scanner checks, and some fix advice that did not work, are corrected. Each page also has its own search-result description.",
+        category: "improved",
+      },
+      {
+        icon: Link2,
+        label: "Dead Reference Links Replaced",
+        desc: "Four reference links on header check pages that now return 404 point to the current MDN pages.",
+        category: "fixed",
+      },
+      {
+        icon: Settings,
+        label: "Settings: Content Language and Social Card Alt Text",
+        desc: "The setting formerly labelled HTML language is now Content language, because it sets the language published in the structured data and not the lang attribute of the page. A new Social card alt text setting holds the sentence that describes the default share image.",
+        category: "changed",
+      },
+      {
+        icon: Globe,
+        label: "Structured Data Stops Asserting Two Unconfirmed Profiles",
+        desc: "The shipped TikTok and Instagram links still appear in the footer and on the landing page, but they are no longer published as the organisation's own profiles in the structured data unless a deployment sets its own account. The founding year published there is now 2026.",
+        category: "fixed",
+      },
+      {
+        icon: Search,
+        label: "X-Runtime Finding No Longer Guesses the Unit",
+        desc: "The X-Runtime finding quoted the header's value followed by ms, but Rails and other Rack applications report seconds. It now quotes the value as sent.",
+        category: "fixed",
+      },
     ],
   },
   {
