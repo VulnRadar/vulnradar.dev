@@ -154,3 +154,47 @@ describe("find_checks covers what the retired index listed", () => {
     expect(findChecks({ query: title }, 15).map((r) => r.id)).toContain(id);
   });
 });
+
+describe("the dates of a category that is edited but not committed", () => {
+  // `git log --format=%cI` gives the committer's local date, so a dirty
+  // category has to be stamped with the local date as well. Pick the zone
+  // whose calendar day differs from UTC right now, or the test proves nothing.
+  const zone =
+    new Date().getUTCHours() >= 10 ? "Pacific/Kiritimati" : "Etc/GMT+12";
+
+  it("stamps the local date, not the UTC one", () => {
+    const tmp = mkdtempSync(path.join(tmpdir(), "checks-dirty-"));
+    try {
+      for (const dir of [
+        "scripts/knowledge",
+        "lib/scanner/checks-data",
+        "lib/scanner/checks/page-checks",
+      ]) {
+        cpSync(path.join(REAL_ROOT, dir), path.join(tmp, dir), {
+          recursive: true,
+        });
+      }
+      for (const dir of ["lib/ai", "lib/config", "lib/seo"]) {
+        mkdirSync(path.join(tmp, dir), { recursive: true });
+      }
+      // A repository with no commits: every category file is untracked, so
+      // every one is dirty and none has a commit date to fall back on.
+      execFileSync("git", ["init", "-q"], { cwd: tmp });
+      execFileSync(
+        process.execPath,
+        [path.join(tmp, "scripts/knowledge/compile-checks-knowledge.mjs")],
+        { encoding: "utf8", env: { ...process.env, TZ: zone } },
+      );
+      const localToday = new Date().toLocaleDateString("sv-SE", {
+        timeZone: zone,
+      });
+      const stats = readFileSync(
+        path.join(tmp, "lib/config/check-stats.generated.ts"),
+        "utf8",
+      );
+      expect(stats).toContain(`content: "${localToday}"`);
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+});

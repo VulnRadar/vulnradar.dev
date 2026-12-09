@@ -140,7 +140,10 @@ function categoryLastModified(categories) {
     try {
       // A category edited but not yet committed would otherwise be stamped
       // with its PREVIOUS commit date, which is wrong the moment the edit
-      // lands. Today's date is what that commit will carry.
+      // lands. Today's date is what that commit will carry, and the `%cI`
+      // below is the committer's LOCAL date, so this has to be the local date
+      // too: the UTC date runs a day ahead for hours of every evening west of
+      // UTC, and the drift gate then disagrees with a commit made that evening.
       dirty =
         execFileSync("git", ["status", "--porcelain", "--", relative], {
           cwd: ROOT,
@@ -159,7 +162,7 @@ function categoryLastModified(categories) {
     }
 
     const date = dirty
-      ? new Date().toISOString().slice(0, 10)
+      ? new Date().toLocaleDateString("sv-SE")
       : committedDate || committed[cat];
     // A category with no commit and no previously recorded date is left out
     // rather than given an invented one: lib/seo/routes.ts falls back to the
