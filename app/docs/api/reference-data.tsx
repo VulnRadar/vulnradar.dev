@@ -989,7 +989,7 @@ export const SHARED_ERRORS: Record<string, string> = {
 };
 
 function stripBackticks(text: string): string {
-  return text.replaceAll("`", "");
+  return text.replaceAll("\u0060", "");
 }
 
 function typeLabel(schema: SchemaNode | undefined): string {
