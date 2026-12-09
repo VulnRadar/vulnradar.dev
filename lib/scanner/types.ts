@@ -253,6 +253,19 @@ export interface ScanResult {
    */
   siteGrade?: SiteGrade;
   /**
+   * The `siteGrade` of the previous complete scan of the same site, stored in
+   * result_meta.previousGrade so the result can say "Grade C to B since 12
+   * Nov" without a second request (the date is diffAgainst.previousScannedAt).
+   * Absent on a first scan, on a scan of chosen categories or one that did
+   * not finish, and when the previous scan was one of those.
+   */
+  previousGrade?: SiteGrade;
+  /**
+   * The categories a scan of chosen categories ran, stored in
+   * result_meta.scanners. Absent on a full scan.
+   */
+  scanners?: string[];
+  /**
    * SSL Labs-style TLS letter grade for the scanned host: "A+", "A", "B",
    * "C", "D", or "F". Computed by lib/scanner/ssl-grade.ts from the TLS
    * handshake (protocol, key strength, cipher, certificate trust) and stored

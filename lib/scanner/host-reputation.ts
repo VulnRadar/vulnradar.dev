@@ -184,8 +184,10 @@ export async function upsertHostReputation(
     ...scoreMeta(score),
   };
   // diffAgainst names the scanning account's own previous scan and what
-  // changed since it, which is nobody else's business.
+  // changed since it, which is nobody else's business. previousGrade is that
+  // scan's grade, scored under the account's own false-positive verdicts.
   delete publicMeta.diffAgainst;
+  delete publicMeta.previousGrade;
   // Same taxonomy a scan owner's own auto-tags come from (lib/tags/
   // auto-tags.ts), run against the same findings this row is about to
   // store. Base rules only, no admin-promoted rules or the AI fallback --

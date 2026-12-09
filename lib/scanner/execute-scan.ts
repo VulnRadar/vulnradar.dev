@@ -50,7 +50,12 @@ import {
 import type { Category, Vulnerability } from "./types";
 import { SEVERITY_PRIORITY } from "@/lib/config/constants";
 import pool from "@/lib/database/db";
-import { scoreFindings, scoreMeta } from "./score-findings";
+import {
+  resultMetaIsIncomplete,
+  scoreFindings,
+  scoreMeta,
+} from "./score-findings";
+import type { SiteGrade } from "./site-grade";
 import { getFalsePositiveIds } from "./remediation-store";
 import { diffFindingsByKey } from "./finding-diff";
 import { getPreviousCompletedScan } from "./previous-scan";
@@ -320,6 +325,43 @@ async function diffAgainstPreviousScan(
       userId,
     });
     return null;
+  }
+}
+
+/**
+ * The letter grade of the previous scan, for "Grade C to B since 12 Nov",
+ * when that scan graded the same thing this one did: complete (nothing listed
+ * as not checked), not a crawl, and the same number of planned categories,
+ * which is how a scan of a few chosen categories shows on its row. Absent
+ * otherwise, and on any failure.
+ */
+async function previousCompleteGrade(
+  previousScanId: number,
+  categoriesTotal: number,
+): Promise<SiteGrade | undefined> {
+  try {
+    const { rows } = await pool.query<{
+      result_meta: Record<string, unknown> | null;
+      categories_total: number | null;
+    }>("SELECT result_meta, categories_total FROM scan_history WHERE id = $1", [
+      previousScanId,
+    ]);
+    const meta = rows[0]?.result_meta;
+    if (
+      !meta ||
+      rows[0].categories_total !== categoriesTotal ||
+      meta.crawl ||
+      resultMetaIsIncomplete(meta) ||
+      typeof meta.siteGrade !== "string"
+    ) {
+      return undefined;
+    }
+    return meta.siteGrade as SiteGrade;
+  } catch (err) {
+    logError("scan", "could not read the previous scan's grade", err, {
+      previousScanId,
+    });
+    return undefined;
   }
 }
 
@@ -948,6 +990,19 @@ async function runScan(params: ExecuteScanParams): Promise<void> {
       checkOverrides,
     );
 
+    // Only a full scan compares grades: a few chosen categories, or a scan
+    // that did not finish, grades less than the whole site.
+    const previousGrade =
+      diffAgainst &&
+      !selectedScanners?.length &&
+      incomplete.length === 0 &&
+      !asyncResult.timedOut
+        ? await previousCompleteGrade(
+            diffAgainst.previousScanId,
+            categoriesTotal,
+          )
+        : undefined;
+
     // SSL/TLS letter grade, computed inside checkTLSCert during the TLS branch
     // and left in a per-host side channel (lib/scanner/ssl-grade.ts). Absent
     // for HTTP-only or unreachable targets, so it is only stored when present
@@ -1044,6 +1099,10 @@ async function runScan(params: ExecuteScanParams): Promise<void> {
         ...scoreMeta(score),
         ...(pageInfo ? { page: pageInfo } : {}),
         ...(diffAgainst ? { diffAgainst } : {}),
+        ...(previousGrade ? { previousGrade } : {}),
+        // A chosen subset grades less than the whole site, so the benchmark
+        // leaves this scan out of its samples.
+        ...(selectedScanners?.length ? { scanners: selectedScanners } : {}),
         // Stored so the next scan's diff and regression alert can tell a check
         // an admin hid or showed as info from one the site fixed or broke.
         ...(Object.keys(checkOverrides).length > 0 ? { checkOverrides } : {}),
@@ -1156,6 +1215,7 @@ async function runScan(params: ExecuteScanParams): Promise<void> {
       incomplete,
       silenceRoutineEmail,
       checkOverrides,
+      siteGrade: score.siteGrade,
     });
   } catch (error) {
     if (timedOut) {

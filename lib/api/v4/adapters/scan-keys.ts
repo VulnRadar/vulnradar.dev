@@ -81,6 +81,14 @@ export const SCAN_KEYS = {
     readBy: "scan-summary, history, /host, extension badge and card",
   },
   siteGrade: { v4: "kept", readBy: "scan-summary, /host" },
+  previousGrade: {
+    v4: "dropped",
+    why: "No first-party client reads it yet; the grade-change line that will (wave 8e3) keeps it, with its schema and type entries",
+  },
+  scanners: {
+    v4: "dropped",
+    why: "Which categories a scan of chosen categories ran, kept so the benchmark can leave the scan out. The client that started the scan already knows what it chose",
+  },
   safetyRating: {
     v4: "dropped",
     why: "No first-party client reads it from a scan; the reputation lookup carries the same verdict",
