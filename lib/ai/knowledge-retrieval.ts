@@ -9,9 +9,10 @@ import { tokenize } from "@/lib/ai/knowledge-tokens.mjs";
  * The assistant used to know only what the user had loaded by slash command.
  * Someone who asked "can we do GitHub repo scanning?" without typing anything
  * else got an answer built from no product knowledge, and the model said no
- * about a feature that has shipped. The slash commands stay, as an explicit
- * "load all of X"; this is what runs on every message so a bare question works
- * on its own.
+ * about a feature that has shipped. This is what runs on every message, and
+ * behind the search_knowledge tool, which can narrow a search to one of the
+ * sources (features, docs, changelog, legal), so a bare question works on its
+ * own.
  *
  * Why keyword scoring and not embeddings: the chat is provider-agnostic on
  * purpose (lib/ai/provider.ts: Anthropic, any OpenAI-compatible endpoint,
@@ -195,8 +196,9 @@ function readSection(file: string, offset: number, length: number): string {
 export interface RetrieveOptions {
   maxChars?: number;
   maxSections?: number;
-  /** Only sections from these files, by their slash-command name (features,
-   *  docs, changelog, legal). Omitted or empty means every file. */
+  /** Only sections from these files, by the source name search_knowledge
+   *  takes (features, docs, changelog, legal). Omitted or empty means every
+   *  file. */
   sources?: readonly string[];
   /** A section must match at least this many distinct query terms (capped at
    *  the number the query has). One common word such as "fix" otherwise
