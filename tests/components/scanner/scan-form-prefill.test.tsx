@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * /dashboard?url=<target>&watch=1 is where the demo's sign-up link ends. The
+ * /dashboard?url=<target> is where the demo's sign-up link ends. The
  * form shows the target and waits: a scan spends the daily allowance, so it is
  * never started from a link. Anyone can write that query, so only an http or
  * https URL of a sane length gets in.
@@ -100,7 +100,7 @@ describe("parsePrefillUrl", () => {
 describe("ScanForm ?url=", () => {
   it("fills the box and focuses Scan, without starting a scan", async () => {
     const { onScan } = await mount(
-      `?url=${encodeURIComponent("https://example.com/shop")}&watch=1`,
+      `?url=${encodeURIComponent("https://example.com/shop")}`,
     );
     expect(box().value).toBe("https://example.com/shop");
     expect(document.activeElement).toBe(submit());
@@ -126,12 +126,11 @@ describe("ScanForm ?url=", () => {
     expect(box().value).toBe("other.test");
   });
 
-  it("keeps url and watch on the address until the first result clears them", async () => {
-    await mount(`?url=${encodeURIComponent("https://example.com")}&watch=1`);
+  it("keeps url on the address until the first result clears it", async () => {
+    await mount(`?url=${encodeURIComponent("https://example.com")}`);
     const params = new URLSearchParams(window.location.search);
-    expect(params.get("watch")).toBe("1");
     expect(params.get("url")).toBe("https://example.com");
-    // The form's own mirror ran (mode is always spelled out) and left them be.
+    // The form's own mirror ran (mode is always spelled out) and left it be.
     expect(params.get("mode")).toBe("quick");
   });
 });

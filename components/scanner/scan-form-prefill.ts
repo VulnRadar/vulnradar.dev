@@ -3,7 +3,7 @@ import { SCANNING } from "@/lib/config/client-constants";
 /**
  * The target ?url= may put in the scan box, or null.
  *
- * The demo's sign-up link lands on /dashboard?url=<scanned site>&watch=1, and
+ * The demo's sign-up link lands on /dashboard?url=<scanned site>, and
  * anyone can write that query by hand, so the value is judged before it is
  * shown: an explicit http or https URL, no longer than the scanner accepts, no
  * whitespace or control characters. Anything else (javascript:, data:, a bare

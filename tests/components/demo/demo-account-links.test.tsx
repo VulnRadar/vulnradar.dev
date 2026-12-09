@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
  * The demo result is not stored, so what crosses sign-up is the target. The
- * links carry it as /dashboard?url=<target>&watch=1 inside signup's redirect,
+ * links carry it as /dashboard?url=<target> inside signup's redirect,
  * and that redirect has to come out of safeRedirect unchanged, or the whole
  * trip quietly lands on the plain dashboard.
  */
@@ -35,7 +35,7 @@ describe("demoAccountLinks", () => {
     const links = demoAccountLinks(SCANNED)!;
     expect(links.host).toBe("example.com");
     expect(links.dashboard).toBe(
-      `${ROUTES.DASHBOARD}?url=${encodeURIComponent(SCANNED)}&watch=1`,
+      `${ROUTES.DASHBOARD}?url=${encodeURIComponent(SCANNED)}`,
     );
     const redirect = redirectOf(links.signup);
     expect(redirect).toBe(links.dashboard);

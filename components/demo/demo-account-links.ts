@@ -16,8 +16,8 @@ export interface DemoAccountLinks {
  *
  * The demo result belongs to an anonymous visitor and is not stored, so what
  * travels through sign-up is the target, not the report: the dashboard opens
- * with the address filled in and the person presses Scan. watch=1 asks the
- * first result there to offer a watch on the site. The redirect rides in
+ * with the address filled in and the person presses Scan; the first result
+ * there offers a watch on the site by itself. The redirect rides in
  * ?redirect=, which /signup (and the verify and OAuth steps after it) pass
  * through safeRedirect, so it has to stay a plain path on this origin under
  * that function's length limit; a long address falls back to its origin
@@ -38,7 +38,7 @@ export function demoAccountLinks(
   if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return null;
 
   const to = (target: string) =>
-    `${ROUTES.DASHBOARD}?url=${encodeURIComponent(target)}&watch=1`;
+    `${ROUTES.DASHBOARD}?url=${encodeURIComponent(target)}`;
   let dashboard = to(parsed.href);
   if (dashboard.length > REDIRECT_LIMIT) dashboard = to(parsed.origin);
 
