@@ -1085,6 +1085,37 @@ describe("domain ownership gate", () => {
     expect(res.status).toBe(200);
     expect(mockEstablishScanSession).toHaveBeenCalledTimes(1);
   });
+
+  // The benchmark leaves out any scan whose result_meta names scanners: a
+  // chosen subset grades far better than the whole site. Every writer has to
+  // record it, this one included.
+  it("records the chosen categories in result_meta.scanners", async () => {
+    mockEstablishScanSession.mockResolvedValue({
+      ok: true,
+      session: { lost: false, reason: null },
+    });
+    mockQuery.mockResolvedValueOnce({ rows: [{ id: 3 }] });
+    const res = await POST(
+      postRequest({ ...FORM_AUTH_BODY, scanners: ["headers", "cookies"] }),
+    );
+    expect(res.status).toBe(200);
+    expect(persistedResultMeta(mockQuery.mock.calls).scanners).toEqual([
+      "headers",
+      "cookies",
+    ]);
+  });
+
+  it("stores no scanners key for a scan of everything", async () => {
+    mockEstablishScanSession.mockResolvedValue({
+      ok: true,
+      session: { lost: false, reason: null },
+    });
+    mockQuery.mockResolvedValueOnce({ rows: [{ id: 4 }] });
+    await POST(postRequest(FORM_AUTH_BODY));
+    expect(persistedResultMeta(mockQuery.mock.calls)).not.toHaveProperty(
+      "scanners",
+    );
+  });
 });
 
 /**
