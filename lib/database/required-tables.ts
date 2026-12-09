@@ -58,4 +58,11 @@ export const REQUIRED_TABLES = [
   // so without the table every payment, failed renewal and refund is
   // dropped with nothing but a log line, and the revenue page reads empty.
   "billing_events",
+  // The send-once ledger. A lifecycle sender mails only after claiming its
+  // row here, so without the table every reminder and certificate warning
+  // fails its claim and nothing is sent.
+  "lifecycle_emails",
+  // Off-site backup destinations. Without it the admin Backup panel and the
+  // upload after every backup fail, and the instance's only copy stays local.
+  "backup_targets",
 ] as const;
