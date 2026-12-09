@@ -67,6 +67,7 @@ function serve({
     if (sql.includes("INSERT INTO lifecycle_emails")) {
       return { rows: claimWins ? [{ user_id: 1 }] : [] };
     }
+    if (sql.includes("DELETE FROM lifecycle_emails")) return { rows: [] };
     throw new Error(`unexpected query: ${sql}`);
   });
 }
@@ -186,6 +187,34 @@ describe("runLifecycleMail", () => {
     const stats = await runLifecycleMail();
 
     expect(stats).toMatchObject({ sent: 1, errors: 1 });
+  });
+
+  it("releases the claim when the send throws, so the next pass retries it", async () => {
+    serve({ reminders: [reminderRow] });
+    mockSend.mockRejectedValueOnce(new Error("smtp down"));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+
+    await runLifecycleMail();
+
+    const releases = mockQuery.mock.calls.filter(([sql]) =>
+      String(sql).includes("DELETE FROM lifecycle_emails"),
+    );
+    expect(releases.map(([, params]) => params)).toEqual([
+      [7, "watch_reminder", "first"],
+    ]);
+  });
+
+  it("keeps the claim when the mail is held back on purpose", async () => {
+    serve({ reminders: [reminderRow] });
+    mockSend.mockResolvedValue(false);
+
+    await runLifecycleMail();
+
+    expect(
+      mockQuery.mock.calls.some(([sql]) =>
+        String(sql).includes("DELETE FROM lifecycle_emails"),
+      ),
+    ).toBe(false);
   });
 });
 

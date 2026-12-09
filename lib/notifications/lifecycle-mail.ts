@@ -10,7 +10,8 @@
  *
  * Every message is claimed in lifecycle_emails before it is sent, and sent only
  * when the claim returned a row, so two instances cannot both mail it. A claim
- * stays even when the mail is then held back: the message is never retried.
+ * stays when the mail is held back on purpose (the message is never retried),
+ * and is released when the send throws, so a relay outage retries next pass.
  * The selection repeats the preference and address tests so a claim is rarely
  * spent on a mail that cannot go.
  */
@@ -31,6 +32,9 @@ import {
 } from "./lifecycle-constants";
 
 const HOST = hostOfSql("h.url");
+
+const RELEASE_SQL = `DELETE FROM lifecycle_emails
+  WHERE user_id = $1 AND kind = $2 AND subject_key = $3`;
 
 /** A crawl's page rows are part of one scan, not scans of their own. */
 const OWN_COMPLETED_SCAN = `h.user_id = u.id AND h.status = 'completed' AND h.crawl_parent_id IS NULL`;
@@ -176,10 +180,12 @@ async function claimAndSend(
   subjectKey: string,
   build: () => EmailContent,
 ): Promise<void> {
+  let owned = false;
   try {
     const claimed = await pool.query(CLAIM_SQL, [userId, kind, subjectKey]);
     // Another pass or another instance took it first.
     if (claimed.rows.length === 0) return;
+    owned = true;
     const delivered = await sendNotificationEmail({
       userId,
       userEmail: email,
@@ -194,6 +200,15 @@ async function claimAndSend(
       userId,
       kind,
     });
+    // A send that threw never reached the user, so the next pass retries it.
+    if (owned) {
+      await pool.query(RELEASE_SQL, [userId, kind, subjectKey]).catch((e) =>
+        logError("lifecycle-mail", "could not release a failed claim", e, {
+          userId,
+          kind,
+        }),
+      );
+    }
   }
 }
 
