@@ -90,6 +90,21 @@ describeIntegration(
       sent.length = 0;
     });
 
+    it("does not read a host out of a backslash authority", async () => {
+      // The fetcher reads victim\@evil as a scan of evil.test, so a schedule
+      // spelled that way names no host the expiry query may trust.
+      const { id } = await createUser();
+      await pool.query(
+        "INSERT INTO scheduled_scans (user_id, url, active) VALUES ($1, $2, true)",
+        [id, String.raw`https://victim.example.test\@backslash.example.test/`],
+      );
+      await scanWithCert(id, "backslash.example.test", inDays(5));
+
+      await runCertExpiryWarnings();
+
+      expect(sentTo(id)).toHaveLength(0);
+    });
+
     it("warns at 14 days, and not again while the same certificate has 13 left", async () => {
       const host = "fourteen.example.test";
       const id = await watched(host);

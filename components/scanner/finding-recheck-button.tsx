@@ -7,6 +7,7 @@ import { cn } from "@/lib/ui/utils";
 import { API } from "@/lib/config/client-constants";
 import { formatTime } from "@/lib/ui/format-date";
 import { tourAnchor } from "@/lib/tour/anchors";
+import { hostOf } from "./watch-site-card";
 
 type RecheckResult =
   | { kind: "gone"; checkedAt: string }
@@ -14,14 +15,6 @@ type RecheckResult =
   | { kind: "error"; message: string };
 
 const RECHECK_FAILED = "The re-check could not be completed. Try again.";
-
-function hostOf(url: string): string {
-  try {
-    return new URL(url).hostname.replace(/^www\./, "");
-  } catch {
-    return url.replace(/^https?:\/\//, "");
-  }
-}
 
 /**
  * Re-runs the one check behind a finding against the scanned URL and says
@@ -127,8 +120,8 @@ export function FindingRecheckButton({
         {!running && result?.kind === "gone" && (
           <>
             <span className="font-medium text-foreground">
-              Fixed. This check no longer finds it on {hostOf(findingUrl)}.
-              Marked as fixed.
+              Fixed. This check no longer finds it on{" "}
+              {hostOf(findingUrl) ?? findingUrl}. Marked as fixed.
             </span>{" "}
             Run a full scan to update the grade.
           </>

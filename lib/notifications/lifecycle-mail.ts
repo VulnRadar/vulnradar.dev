@@ -23,15 +23,15 @@ import { dormantNoteEmail, watchReminderEmail } from "@/lib/email/email";
 import { sendNotificationEmail } from "@/lib/notifications/notifications";
 import { createFailureEscalator } from "@/lib/admin/failure-escalation";
 import { logError } from "@/lib/logging/log";
+import { hostOfUrlSql } from "@/lib/database/sql-fragments";
 import { globalSingleton } from "@/lib/runtime/global-singleton";
 import {
   CLAIM_SQL,
   LIFECYCLE_MAIL_INTERVAL_MS,
   LIFECYCLE_MAIL_MAX_PER_RUN,
-  hostOfSql,
 } from "./lifecycle-constants";
 
-const HOST = hostOfSql("h.url");
+const HOST = hostOfUrlSql("h.url");
 
 const RELEASE_SQL = `DELETE FROM lifecycle_emails
   WHERE user_id = $1 AND kind = $2 AND subject_key = $3`;

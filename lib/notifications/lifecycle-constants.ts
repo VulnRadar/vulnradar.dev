@@ -1,6 +1,6 @@
 /**
  * What the lifecycle mail jobs (lifecycle-mail.ts, cert-expiry.ts) share:
- * their cadence, the per-run ceiling, the host expression and the claim.
+ * their cadence, the per-run ceiling and the claim.
  *
  * In a module of their own, with no imports, because the admin worker
  * overview (lib/admin/worker-registry.ts) judges each job's staleness against
@@ -18,15 +18,6 @@ export const CERT_EXPIRY_INTERVAL_MS = 6 * 60 * 60 * 1000;
 
 /** At most this many messages a run, so a deploy never bursts the mail provider. */
 export const LIFECYCLE_MAIL_MAX_PER_RUN = 200;
-
-/**
- * The lower-cased host of a URL column, in SQL. Scheme and userinfo optional,
- * since a schedule may hold what the user typed and scan_history holds the
- * normalised form, and both have to land on the same host.
- */
-export function hostOfSql(column: string): string {
-  return `lower(substring(${column} from '^(?:[a-zA-Z][a-zA-Z0-9+.-]*://)?(?:[^@/]*@)?([^/:?#]+)'))`;
-}
 
 /**
  * Claims one message in the send-once ledger. A row back means this caller

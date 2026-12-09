@@ -22,6 +22,7 @@ import { sendNotificationEmail } from "@/lib/notifications/notifications";
 import { createUserNotification } from "@/lib/notifications/user-notifications";
 import { createFailureEscalator } from "@/lib/admin/failure-escalation";
 import { logError } from "@/lib/logging/log";
+import { hostOfUrlSql } from "@/lib/database/sql-fragments";
 import { globalSingleton } from "@/lib/runtime/global-singleton";
 import { formatDate } from "@/lib/ui/format-date";
 import { pluralize } from "@/lib/ui/plural";
@@ -29,7 +30,6 @@ import {
   CERT_EXPIRY_INTERVAL_MS,
   CLAIM_SQL,
   LIFECYCLE_MAIL_MAX_PER_RUN,
-  hostOfSql,
 } from "./lifecycle-constants";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -41,7 +41,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
  */
 export const CERT_EXPIRY_SQL = `
   WITH watched AS MATERIALIZED (
-    SELECT DISTINCT s.user_id, u.email, ${hostOfSql("s.url")} AS host
+    SELECT DISTINCT s.user_id, u.email, ${hostOfUrlSql("s.url")} AS host
       FROM scheduled_scans s
       JOIN users u ON u.id = s.user_id
      WHERE s.active AND u.disabled_at IS NULL
@@ -54,7 +54,7 @@ export const CERT_EXPIRY_SQL = `
           FROM scan_history h
          WHERE h.user_id = w.user_id AND h.status = 'completed'
            AND h.crawl_parent_id IS NULL
-           AND ${hostOfSql("h.url")} = w.host
+           AND ${hostOfUrlSql("h.url")} = w.host
          ORDER BY h.scanned_at DESC
          LIMIT 1
       ) last
