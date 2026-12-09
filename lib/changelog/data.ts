@@ -5840,13 +5840,13 @@ const CHANGELOG: Release[] = [
       {
         icon: Timer,
         label: "Retention for System Events",
-        desc: "Routine system, user and integration events in the audit log are now removed after a configurable number of days, 90 by default. Warning and critical events are kept for a year. Neither is archived; only staff actions on accounts go to the permanent archive.",
+        desc: "Routine system, user and integration events in the audit log are now removed after a configurable number of days, 90 by default. Warning and critical events are kept for a year. Neither is archived; only staff actions on accounts go to the permanent archive. A cleanup pass that removes rows on a retention window now leaves one audit entry, at most hourly, with the count for each table and the rows archived, and reclaiming abandoned browser sessions leaves one too.",
         category: "admin",
       },
       {
         icon: Users,
         label: "Ops Can Read System Events",
-        desc: "The ops role can now open the audit log and see system events, such as worker failures, boot and billing events. It cannot see what staff did to accounts.",
+        desc: "The ops role can now open the audit log and see system events, such as worker failures, boot and billing events. It cannot see what staff did to accounts, sees the accounts an event names only as a masked address with no name, and cannot search the log by address or name.",
         category: "admin",
       },
       {

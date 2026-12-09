@@ -1887,9 +1887,9 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [FileText] **[FIXED]** **Staff Audit Entries Survive Account Deletion**
   Deleting a staff account no longer deletes the audit entries it wrote. They stay in the log and show the author as Former staff member, with no name, address or id.
 - [Timer] **[ADMIN]** **Retention for System Events**
-  Routine system, user and integration events in the audit log are now removed after a configurable number of days, 90 by default. Warning and critical events are kept for a year. Neither is archived; only staff actions on accounts go to the permanent archive.
+  Routine system, user and integration events in the audit log are now removed after a configurable number of days, 90 by default. Warning and critical events are kept for a year. Neither is archived; only staff actions on accounts go to the permanent archive. A cleanup pass that removes rows on a retention window now leaves one audit entry, at most hourly, with the count for each table and the rows archived, and reclaiming abandoned browser sessions leaves one too.
 - [Users] **[ADMIN]** **Ops Can Read System Events**
-  The ops role can now open the audit log and see system events, such as worker failures, boot and billing events. It cannot see what staff did to accounts.
+  The ops role can now open the audit log and see system events, such as worker failures, boot and billing events. It cannot see what staff did to accounts, sees the accounts an event names only as a masked address with no name, and cannot search the log by address or name.
 - [FileDown] **[ADDED]** **Security Events in Your Data Export**
   Your data export now lists the security and billing events recorded about your account, such as lockouts, payment failures, plan changes and API key changes. It gives the name and time of each event, without details.
 - [Activity] **[ADMIN]** **Worker and Alert History in the Audit Log**
