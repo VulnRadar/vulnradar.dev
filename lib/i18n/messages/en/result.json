@@ -51,5 +51,12 @@
   "siteGradeSummaryD": "Exploitable high-severity issues found.",
   "siteGradeSummaryF": "Critical exploitable vulnerabilities found.",
   "diffSince": "{newCount, plural, one {# new} other {# new}}, {fixedCount, plural, one {# fixed} other {# fixed}} since {date}",
-  "diffSinceEarlier": "{newCount, plural, one {# new} other {# new}}, {fixedCount, plural, one {# fixed} other {# fixed}} since the previous scan"
+  "diffSinceEarlier": "{newCount, plural, one {# new} other {# new}}, {fixedCount, plural, one {# fixed} other {# fixed}} since the previous scan",
+  "benchmarkLine": "Safer than {percent}% of sites scanned here in the last 90 days.",
+  "gradeChanged": "Grade {from} to {to} since {since}.",
+  "gradeUnchanged": "Still grade {grade} since {since}.",
+  "sincePreviousScan": "the previous scan",
+  "goodGradeLine": "A grade of {grade} is worth showing.",
+  "goodGradeBadge": "Get the badge",
+  "goodGradeShare": "Share this result"
 }

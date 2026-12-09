@@ -51,5 +51,12 @@
   "siteGradeSummaryD": "Ausnutzbare Probleme mit hohem Schweregrad gefunden.",
   "siteGradeSummaryF": "Kritische, ausnutzbare Schwachstellen gefunden.",
   "diffSince": "{newCount, plural, one {# neu} other {# neu}}, {fixedCount, plural, one {# behoben} other {# behoben}} seit {date}",
-  "diffSinceEarlier": "{newCount, plural, one {# neu} other {# neu}}, {fixedCount, plural, one {# behoben} other {# behoben}} seit dem vorherigen Scan"
+  "diffSinceEarlier": "{newCount, plural, one {# neu} other {# neu}}, {fixedCount, plural, one {# behoben} other {# behoben}} seit dem vorherigen Scan",
+  "benchmarkLine": "Sicherer als {percent} % der hier gescannten Seiten in den letzten 90 Tagen.",
+  "gradeChanged": "Note {from} zu {to} seit {since}.",
+  "gradeUnchanged": "Weiterhin Note {grade} seit {since}.",
+  "sincePreviousScan": "dem vorherigen Scan",
+  "goodGradeLine": "Note {grade} kann sich sehen lassen.",
+  "goodGradeBadge": "Badge holen",
+  "goodGradeShare": "Ergebnis teilen"
 }

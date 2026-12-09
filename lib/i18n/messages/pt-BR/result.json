@@ -51,5 +51,12 @@
   "siteGradeSummaryD": "Problemas exploráveis de gravidade alta encontrados.",
   "siteGradeSummaryF": "Vulnerabilidades críticas exploráveis encontradas.",
   "diffSince": "{newCount, plural, one {# novo} other {# novos}}, {fixedCount, plural, one {# corrigido} other {# corrigidos}} desde {date}",
-  "diffSinceEarlier": "{newCount, plural, one {# novo} other {# novos}}, {fixedCount, plural, one {# corrigido} other {# corrigidos}} desde o escaneamento anterior"
+  "diffSinceEarlier": "{newCount, plural, one {# novo} other {# novos}}, {fixedCount, plural, one {# corrigido} other {# corrigidos}} desde o escaneamento anterior",
+  "benchmarkLine": "Mais seguro que {percent}% dos sites escaneados aqui nos últimos 90 dias.",
+  "gradeChanged": "Nota {from} para {to} desde {since}.",
+  "gradeUnchanged": "Continua na nota {grade} desde {since}.",
+  "sincePreviousScan": "o escaneamento anterior",
+  "goodGradeLine": "Uma nota {grade} vale mostrar.",
+  "goodGradeBadge": "Obter o selo",
+  "goodGradeShare": "Compartilhar o resultado"
 }

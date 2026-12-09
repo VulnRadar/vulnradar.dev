@@ -51,5 +51,12 @@
   "siteGradeSummaryD": "悪用可能で重大度が高い問題が見つかりました。",
   "siteGradeSummaryF": "悪用可能な致命的な脆弱性が見つかりました。",
   "diffSince": "新規 {newCount, plural, other {#}} 件、修正済み {fixedCount, plural, other {#}} 件 ({date} 以降)",
-  "diffSinceEarlier": "新規 {newCount, plural, other {#}} 件、修正済み {fixedCount, plural, other {#}} 件 (前回のスキャン以降)"
+  "diffSinceEarlier": "新規 {newCount, plural, other {#}} 件、修正済み {fixedCount, plural, other {#}} 件 (前回のスキャン以降)",
+  "benchmarkLine": "過去90日間にここでスキャンされたサイトの {percent}% より安全です。",
+  "gradeChanged": "{since}から評価が {from} から {to} に変わりました。",
+  "gradeUnchanged": "{since}から評価は {grade} のままです。",
+  "sincePreviousScan": "前回のスキャン",
+  "goodGradeLine": "評価 {grade} は見せる価値があります。",
+  "goodGradeBadge": "バッジを取得",
+  "goodGradeShare": "結果を共有"
 }

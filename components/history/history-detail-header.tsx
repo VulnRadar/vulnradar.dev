@@ -3,6 +3,7 @@
 import { ArrowLeft } from "lucide-react";
 import { ScanActionsMenu } from "@/components/scanner/scan-actions-menu";
 import { AuthenticatedBadge } from "@/components/scanner/authenticated-badge";
+import { ResultProgressLines } from "@/components/scanner/result-next-steps";
 import type { ScanResult, Vulnerability } from "@/lib/scanner/types";
 import { CopyableHeading } from "@/components/shared/copyable-heading";
 
@@ -76,6 +77,8 @@ export function HistoryDetailHeader({
           />
         </div>
       </div>
+
+      <ResultProgressLines result={scanDetail} scanId={scanId} />
     </div>
   );
 }

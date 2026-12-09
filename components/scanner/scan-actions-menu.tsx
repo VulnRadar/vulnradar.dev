@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { cn, safeHref } from "@/lib/ui/utils";
@@ -64,6 +64,7 @@ import {
 } from "@/lib/hooks/use-assignable-teams";
 import { useGithubConnected } from "@/lib/hooks/use-github-connected";
 import { isSurfaceEnabled } from "@/lib/config/feature-surfaces";
+import { OPEN_SHARE_EVENT } from "./share-request";
 import { canOfferAiReview } from "./ai-review-gate";
 import {
   loadAiSummaryModal,
@@ -683,6 +684,18 @@ export function ScanActionsMenu({
       setShareLoading(false);
     }
   }
+
+  // A line elsewhere on the page (the badge and share offer under a good
+  // grade) asks for this menu's share flow rather than rebuilding it.
+  const openShareFromPage = useEffectEvent(() => void requestShare());
+  useEffect(() => {
+    const onOpen = (event: Event) => {
+      const detail = (event as CustomEvent<{ scanId?: string }>).detail;
+      if (scanId && detail?.scanId === String(scanId)) openShareFromPage();
+    };
+    window.addEventListener(OPEN_SHARE_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_SHARE_EVENT, onOpen);
+  }, [scanId]);
 
   // The two visibility controls below both used to fail in complete silence:
   // this one animated the switch on and back off within a few hundred

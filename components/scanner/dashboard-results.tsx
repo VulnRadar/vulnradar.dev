@@ -17,6 +17,7 @@ import {
 import { AuthenticatedBadge } from "./authenticated-badge";
 import { SubdomainDiscovery } from "./subdomain-discovery";
 import { ScanResultDetail, type CrawlInfo } from "./scan-result-detail";
+import { ResultNextSteps } from "./result-next-steps";
 import { CopyableHeading } from "@/components/shared/copyable-heading";
 import { tourAnchor } from "@/lib/tour/anchors";
 import { API } from "@/lib/config/client-constants";
@@ -264,6 +265,9 @@ export function DashboardResults({
         result={{ ...displayResult, findings: findingsWithRemediation }}
         onSelectIssue={onSelectIssue}
         canRemediate
+        afterSummary={
+          <ResultNextSteps result={displayResult} scanId={scanId} />
+        }
         compareScanId={scanId}
         crawlInfo={crawlInfo}
         screenshotSrc={

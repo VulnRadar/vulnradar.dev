@@ -29,6 +29,8 @@ import {
   severityTone,
 } from "@/components/scanner/severity-badge";
 import { Button } from "@/components/ui/button";
+import { GettingStarted } from "@/components/dashboard/getting-started";
+import { WatchedSitesPanel } from "@/components/dashboard/watched-sites-panel";
 import { EmptyState } from "@/components/shared/empty-state";
 import { StatStrip, StatStripSkeleton } from "@/components/shared/stat-strip";
 import {
@@ -467,6 +469,8 @@ export function Dashboard() {
         )}
       </div>
 
+      <GettingStarted />
+
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
         {/* Recent scans: the list people actually click. */}
         <section className="flex flex-col overflow-hidden rounded-xl border border-border bg-card">
@@ -573,6 +577,8 @@ export function Dashboard() {
         </section>
 
         <div className="flex flex-col gap-4">
+          <WatchedSitesPanel latestUrl={recentScans[0]?.url ?? null} />
+
           {/* Severity totals across every scan */}
           <section className="rounded-xl border border-border bg-card">
             <div className="flex items-center justify-between gap-2 border-b border-border bg-muted/30 px-4 py-2.5">

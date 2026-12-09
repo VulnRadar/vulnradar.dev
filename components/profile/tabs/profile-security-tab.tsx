@@ -47,6 +47,7 @@ import {
   CopiedAnnouncement,
 } from "@/components/shared/copy-feedback";
 import { pluralize } from "@/lib/ui/plural";
+import { Callout } from "@/components/shared/callout";
 
 // The API issues this many backup codes per set. Kept as one named value so
 // the copy and the progress readout cannot drift apart.
@@ -105,6 +106,20 @@ function Section({
       </div>
       {children}
     </section>
+  );
+}
+
+/**
+ * Why to turn two-factor on, for an account that has not. One sentence above
+ * the set-up buttons the section already has: no modal, no banner elsewhere.
+ */
+export function TwoFactorNudge({ enabled }: { enabled: boolean }) {
+  if (enabled) return null;
+  return (
+    <Callout title="Why turn this on">
+      A scanner account holds the map of your weak spots. Two-factor keeps
+      someone with your password out.
+    </Callout>
   );
 }
 
@@ -1429,6 +1444,7 @@ export function ProfileSecurityTab(props: ProfileSecurityTabProps) {
           </StatusPill>
         }
       >
+        <TwoFactorNudge enabled={totpEnabled} />
         <div className="flex flex-col gap-3">
           {/* ── Authenticator app ── */}
           <div
