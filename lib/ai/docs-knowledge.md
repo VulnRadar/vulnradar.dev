@@ -4898,7 +4898,7 @@ A tour of the VulnRadar codebase: how the pieces fit together, where config live
 | lib/support/ | Support tickets and contact submissions. | /docs/administration |
 | lib/tags/ | Scan tags and the rules that apply them automatically. | /docs/triage |
 | lib/teams/ | Team helpers: the plan gate, scan sharing, team audit rows. | /docs/teams |
-| lib/tour/ | The product tour's steps and positioning. | /docs/architecture |
+| lib/tour/ | The page tours: their steps, which page each belongs to, and what the account remembers about them. | /docs/architecture |
 | lib/ui/ | Client helpers: animation tokens, dates, plurals, clipboard. | /docs/architecture |
 | lib/updater/ | In-app updates: release lookup, checksum and signature checks, apply. | /docs/self-hosting |
 | lib/uploads/ | Avatar validation and storage. | /docs/account-security |

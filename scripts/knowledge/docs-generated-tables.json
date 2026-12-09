@@ -1357,7 +1357,7 @@
         ],
         [
           "lib/tour/",
-          "The product tour's steps and positioning.",
+          "The page tours: their steps, which page each belongs to, and what the account remembers about them.",
           "/docs/architecture"
         ],
         [
