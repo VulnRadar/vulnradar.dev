@@ -74,6 +74,17 @@ describe("ProfileNotificationsTab", () => {
     expect(html).toContain('aria-label="Critical findings"');
   });
 
+  it("draws a switch for certificate expiry with the scans and for reminders with the product mail", () => {
+    const scans = html.indexOf(">Scans<");
+    const apiSection = html.indexOf(">API and webhooks<");
+    const product = html.indexOf(">Product<");
+    const cert = html.indexOf('aria-label="Certificate expiry"');
+    const reminders = html.indexOf('aria-label="Reminders"');
+    expect(cert).toBeGreaterThan(scans);
+    expect(cert).toBeLessThan(apiSection);
+    expect(reminders).toBeGreaterThan(product);
+  });
+
   it("names the badge the row really has", () => {
     expect(html).toContain("marked Always on");
     expect(html).not.toContain("Recommended");

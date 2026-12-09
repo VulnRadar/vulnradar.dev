@@ -59,6 +59,7 @@ export const PREF_GROUPS: PrefGroup[] = [
       "email_regression_alert",
       "email_schedules",
       "email_posture_digest",
+      "email_cert_expiry",
     ),
   },
   {
@@ -80,6 +81,6 @@ export const PREF_GROUPS: PrefGroup[] = [
   },
   {
     label: "Product",
-    rows: rows("email_product_updates", "email_tips_guides"),
+    rows: rows("email_product_updates", "email_tips_guides", "email_reminders"),
   },
 ];

@@ -238,7 +238,11 @@ import {
   PUBLIC_HOST_SQL,
   URL_ORIGIN_PATH_SQL,
 } from "../../../lib/database/schema/sql-fragments.mjs";
-import { CHECK_OVERRIDES_SQL } from "../../../lib/database/schema/02-features.mjs";
+import {
+  BACKUP_TARGETS_SQL,
+  CHECK_OVERRIDES_SQL,
+  LIFECYCLE_EMAILS_SQL,
+} from "../../../lib/database/schema/02-features.mjs";
 import {
   BILLING_EVENTS_BACKFILL_SQL,
   BILLING_EVENTS_SQL,
@@ -962,7 +966,9 @@ export const upgrade = {
     "kept anonymised after account deletion), mrr_snapshots, " +
     "subscription_amount_cents on users, and the billing_events backfill " +
     "from billing_history. check_overrides: an admin's expiring per-check " +
-    "override from the Engine Feedback panel.",
+    "override from the Engine Feedback panel. lifecycle_emails, the " +
+    "send-once ledger for reminder and certificate mail, and " +
+    "backup_targets, the off-site backup destinations.",
 
   addTables: [
     { name: "ai_conversations", sql: V3_NEW_TABLES.ai_conversations },
@@ -1015,6 +1021,8 @@ export const upgrade = {
     { name: "billing_events", sql: BILLING_EVENTS_SQL },
     { name: "mrr_snapshots", sql: MRR_SNAPSHOTS_SQL },
     { name: "check_overrides", sql: CHECK_OVERRIDES_SQL },
+    { name: "lifecycle_emails", sql: LIFECYCLE_EMAILS_SQL },
+    { name: "backup_targets", sql: BACKUP_TARGETS_SQL },
   ],
 
   addColumns: [
@@ -1698,6 +1706,23 @@ export const upgrade = {
       table: "email_2fa_codes",
       column: "purpose",
       definition: "TEXT NOT NULL DEFAULT 'login'",
+    },
+    // The reminder and certificate expiry email categories, and the tour and
+    // checklist state that follows an account across devices.
+    {
+      table: "notification_preferences",
+      column: "email_reminders",
+      definition: "BOOLEAN NOT NULL DEFAULT true",
+    },
+    {
+      table: "notification_preferences",
+      column: "email_cert_expiry",
+      definition: "BOOLEAN NOT NULL DEFAULT true",
+    },
+    {
+      table: "users",
+      column: "ui_state",
+      definition: "JSONB NOT NULL DEFAULT '{}'::jsonb",
     },
   ],
 
@@ -2603,7 +2628,12 @@ export const downgrade = {
     "ledger (billing_events, mrr_snapshots, users.subscription_amount_cents), " +
     "including the anonymised payment records of deleted accounts, which " +
     "nothing else holds. Also DELETES every admin check override " +
-    "(check_overrides), so a hidden check is shown again. Also DELETES what kind of " +
+    "(check_overrides), so a hidden check is shown again. Also DELETES " +
+    "the record of which reminder and certificate mail was sent " +
+    "(lifecycle_emails), so a newer release sent again would repeat them, " +
+    "every off-site backup target with its sealed credentials " +
+    "(backup_targets), the two email preferences for that mail, and each " +
+    "account's tour and getting-started state (users.ui_state). Also DELETES what kind of " +
     "actor wrote each audit row, its severity, non-user target, request " +
     "id and structured detail (the rows themselves survive). Also DELETES a pending email " +
     "change, each schedule's last outcome and stored scan settings, each " +
@@ -2641,6 +2671,8 @@ export const downgrade = {
     "billing_events",
     "mrr_snapshots",
     "check_overrides",
+    "lifecycle_emails",
+    "backup_targets",
     // AUDIT-009 migration-01: missing from this file. host_reputation's
     // findings/response_headers/result_meta/authenticated/scanned_url
     // columns and user_ai_configs' ai_disabled column are NOT listed
@@ -2789,6 +2821,9 @@ export const downgrade = {
     { table: "api_keys", column: "expires_at" },
     { table: "api_keys", column: "expiry_warning_sent_at" },
     { table: "email_2fa_codes", column: "purpose" },
+    { table: "notification_preferences", column: "email_reminders" },
+    { table: "notification_preferences", column: "email_cert_expiry" },
+    { table: "users", column: "ui_state" },
   ],
 
   // AUDIT-011#drift-17: the five dead columns the upgrade drops existed at

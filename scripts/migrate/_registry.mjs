@@ -196,7 +196,7 @@ export const VERSIONS = [
   },
   {
     name: "3.0.0",
-    label: "v3.0 / production schema (74 tables)",
+    label: "v3.0 / production schema (76 tables)",
     // Squashed target: this used to be reached via nine intermediate
     // schema versions (3.0.0 through 5.9.0 under the old numbering), none
     // of which ever ran in production. This fingerprint is the exact NET
@@ -223,9 +223,11 @@ export const VERSIONS = [
       introducedThisRelease: new Set([
         "ai_chat_events",
         "ai_message_feedback",
+        "backup_targets",
         "billing_events",
         "broadcast_templates",
         "check_overrides",
+        "lifecycle_emails",
         "mrr_snapshots",
       ]),
       tables: new Set([
@@ -249,6 +251,7 @@ export const VERSIONS = [
         "api_keys",
         "api_usage",
         "auto_tag_dismissals",
+        "backup_targets",
         "badges",
         "billing_events",
         "billing_history",
@@ -276,6 +279,7 @@ export const VERSIONS = [
         "github_review_usage",
         "host_badges",
         "host_reputation",
+        "lifecycle_emails",
         "mrr_snapshots",
         "notification_preferences",
         "password_reset_tokens",

@@ -66,6 +66,10 @@ const ANONYMISED_ON_PURPOSE = new Map<string, string>([
     "an expiring switch on a scanner check that applies to every user; the override and its reason are the product's, the person who set it is recorded in the audit log",
   ],
   [
+    "backup_targets.created_by",
+    "an off-site backup destination for the whole instance; the target is the product's and outlives the admin who added it, who is recorded in the audit log, and the row holds no personal data of theirs",
+  ],
+  [
     "broadcast_messages.created_by",
     "the announcement itself is ours and stays; the recipient rows that name people cascade",
   ],

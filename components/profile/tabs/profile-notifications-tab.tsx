@@ -22,6 +22,8 @@ import {
   ShieldAlert,
   Sparkles,
   GraduationCap,
+  Hourglass,
+  BellRing,
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
@@ -330,7 +332,8 @@ export function ProfileNotificationsTab({
                 Scans
               </h2>
               <p className="text-sm text-muted-foreground mt-0.5">
-                Results, critical findings, and scheduled runs.
+                Results, critical findings, scheduled runs, and certificate
+                expiry.
               </p>
             </div>
             <Card className="border-border/50 bg-card/50">
@@ -351,6 +354,10 @@ export function ProfileNotificationsTab({
                   {
                     key: "email_schedules" as const,
                     icon: CalendarClock,
+                  },
+                  {
+                    key: "email_cert_expiry" as const,
+                    icon: Hourglass,
                   },
                 ] as const).map(({ key, icon: Icon, label, desc }) => (
                   <div
@@ -547,9 +554,11 @@ export function ProfileNotificationsTab({
       {featureEmailNotifications && (
         <>
           {/* --- PRODUCT ---
-          These two columns exist in notification_preferences and are accepted
-          by PUT /api/v3/account/notifications, but the only place they could
-          be changed was the token-gated /unsubscribe page reached from an
+          Reminders sit here too: they are about using the product, not about
+          a scan result. Tips and product updates exist in
+          notification_preferences and are accepted by PUT
+          /api/v3/account/notifications, but the only place they could be
+          changed was the token-gated /unsubscribe page reached from an
           email footer. So marketing email was manageable from an email link
           and nowhere else, and a user who unsubscribed could not opt back in
           from their own account. Mirrors app/unsubscribe/page.tsx's Product
@@ -560,7 +569,8 @@ export function ProfileNotificationsTab({
                 Product
               </h2>
               <p className="text-sm text-muted-foreground mt-0.5">
-                Release notes and occasional guidance. Never sales email.
+                Release notes, reminders, and occasional guidance. Never sales
+                email.
               </p>
             </div>
             <Card className="border-border/50 bg-card/50">
@@ -573,6 +583,10 @@ export function ProfileNotificationsTab({
                   {
                     key: "email_tips_guides" as const,
                     icon: GraduationCap,
+                  },
+                  {
+                    key: "email_reminders" as const,
+                    icon: BellRing,
                   },
                 ] as const).map(({ key, icon: Icon, label, desc }) => (
                   <div

@@ -32,6 +32,17 @@ const BROADCAST_ONLY: Partial<Record<NotificationType, string>> = {
   tips_guides: "email_tips_guides",
 };
 
+/**
+ * Categories whose preference column and switch land one wave ahead of the
+ * mail itself, so the sender is built against a column that already exists.
+ * An entry may only stay while nothing sends under it: the cluster that adds
+ * the sender removes it here, which the last test below enforces.
+ */
+const SENDER_BUILT_LATER: Partial<Record<NotificationType, string>> = {
+  reminders: "lifecycle-mail, wave 8e3",
+  cert_expiry: "lifecycle-mail, wave 8e3",
+};
+
 function sourceFiles(dir: string): string[] {
   return readdirSync(join(process.cwd(), dir), {
     recursive: true,
@@ -104,12 +115,13 @@ describe("notification producers", () => {
     expect(producers.has("login_alerts")).toBe(true);
   });
 
-  it.each(types.filter((type) => !(type in BROADCAST_ONLY)))(
-    "%s has a sender in app/ or lib/",
-    (type) => {
-      expect(producers.has(type)).toBe(true);
-    },
-  );
+  it.each(
+    types.filter(
+      (type) => !(type in BROADCAST_ONLY) && !(type in SENDER_BUILT_LATER),
+    ),
+  )("%s has a sender in app/ or lib/", (type) => {
+    expect(producers.has(type)).toBe(true);
+  });
 
   it("keeps broadcast-only categories on the composer's audience list", () => {
     const composer = readFileSync(
@@ -121,6 +133,14 @@ describe("notification producers", () => {
       expect(composer).toContain(`value: "${column}"`);
     }
   });
+
+  it.each(Object.keys(SENDER_BUILT_LATER))(
+    "%s still waits for its sender, or comes off the waiting list",
+    (type) => {
+      expect(types as string[]).toContain(type);
+      expect(producers.has(type)).toBe(false);
+    },
+  );
 
   it("names no type that does not exist", () => {
     for (const type of producers) {

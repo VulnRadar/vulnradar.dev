@@ -57,6 +57,14 @@ const DELIBERATELY_EXCLUDED = new Map<string, string>([
     "staff action, as above: created_by records which admin hid or downgraded a check for the whole instance",
   ],
   [
+    "backup_targets",
+    "staff action, as above: created_by records which admin added an off-site backup destination for the instance",
+  ],
+  [
+    "lifecycle_emails",
+    "a send-once marker for reminder and certificate mail; every message it allowed is in email_logs, which is exported",
+  ],
+  [
     "broadcast_messages",
     "the message itself is ours; the recipient row that names the user IS exported",
   ],

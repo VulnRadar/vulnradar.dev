@@ -40,6 +40,7 @@ const SCAN_EMAIL_KEYS = [
   "email_critical_findings",
   "email_regression_alert",
   "email_schedules",
+  "email_cert_expiry",
 ] as const;
 
 const EMAIL_ROWS = [
@@ -54,14 +55,20 @@ const EMAIL_ROWS = [
     // Its opt-in is a separate switch that starts off, not the preference column.
     on: "Off until you turn it on",
   },
+  {
+    category: PREFERENCE_COPY.email_reminders.label,
+    when: PREFERENCE_COPY.email_reminders.description,
+    on: DEFAULT_PREFERENCES.email_reminders ? "On" : "Off",
+  },
 ];
 
 const EventChoices = (
   <p>
     The add form asks what to send, with two boxes: Every completed scan, and
-    Only new critical or high findings. Discord and Slack start with only the
-    second, so a schedule that runs every hour does not post twenty-four times a
-    day. Tick the first box as well to hear about every scan.
+    Only new critical or high findings. Discord, Slack and Microsoft Teams start
+    with only the second, so a schedule that runs every hour does not post
+    twenty-four times a day. Tick the first box as well to hear about every
+    scan.
   </p>
 );
 
@@ -79,8 +86,8 @@ export default function AlertsDocsPage() {
       <DocsTocSpy />
       <DocsHero
         id="top"
-        title="Alerts: email, Discord, Slack"
-        description="Get told when a scan finishes or a new critical or high finding turns up, in the channel your team already reads. Discord and Slack take four clicks each."
+        title="Alerts: email, Discord, Slack, Teams"
+        description="Get told when a scan finishes or a new critical or high finding turns up, in the channel your team already reads. Discord, Slack and Teams each have a setup button that walks you through it."
       />
 
       <DocsRelated
@@ -151,6 +158,42 @@ export default function AlertsDocsPage() {
         <p>
           Slack gets a Block Kit message with the severity counts, plus a plain
           text line that shows in the notification preview.
+        </p>
+      </DocsSection>
+
+      <DocsSection id="teams" title="Send them to Microsoft Teams">
+        <DocsSteps>
+          <DocsStep title="Make a workflow in Teams">
+            <p>
+              In Teams, open the channel&apos;s menu (the three dots), choose
+              Workflows, and pick the template Post to a channel when a webhook
+              request is received. Finish its steps and copy the address it
+              gives you at the end. It is on{" "}
+              <InlineCode>logic.azure.com</InlineCode> or{" "}
+              <InlineCode>api.powerplatform.com</InlineCode>. The old Office 365
+              connector addresses no longer work.
+            </p>
+          </DocsStep>
+          <DocsStep title="Add it here">
+            <p>
+              Open <DocsUiPath to="profile.developer.webhooks" /> and press
+              Microsoft Teams above the form. Paste the address and save: the
+              webhook is created and a test message is sent straight away. Slack
+              and Discord have the same button.
+            </p>
+          </DocsStep>
+          <DocsStep title="Choose what it is sent">
+            <p>
+              The button sends only new critical or high findings. To hear about
+              every completed scan as well, press Edit webhook on its row and
+              tick Every completed scan.
+            </p>
+          </DocsStep>
+        </DocsSteps>
+        <p>
+          Teams gets an Adaptive Card with the site, its grade, the severity
+          counts and a button that opens the result. An alert for new findings
+          lists up to ten of them.
         </p>
       </DocsSection>
 
@@ -238,7 +281,7 @@ export default function AlertsDocsPage() {
               limit: "Test sends",
               value: `${TEST_SEND_USER_LIMIT.maxAttempts} per ${TEST_SEND_USER_LIMIT.windowSeconds / 60} minutes per account, ${TEST_SEND_TARGET_LIMIT.maxAttempts} per ${TEST_SEND_TARGET_LIMIT.windowSeconds / 60} minutes per destination`,
               happens:
-                "The test is refused for a while. Discord and Slack count per webhook, since every webhook there shares one domain.",
+                "The test is refused for a while. Discord, Slack and Teams count per webhook, since every webhook there shares one domain.",
             },
             {
               limit: "Who can see the address",
