@@ -1,10 +1,13 @@
 import { describe, it, expect } from "vitest";
 import { pageMetadata, privatePageMetadata } from "@/lib/seo/metadata";
+import { pageAlternates } from "@/lib/seo/alternates";
+import { PUBLIC_ROUTES } from "@/lib/seo/routes";
 import {
   APP_NAME,
   APP_URL,
   APP_DESCRIPTION,
   SEO_OG_IMAGE,
+  SEO_OG_IMAGE_ALT,
   SEO_OG_IMAGE_WIDTH,
   SEO_OG_IMAGE_HEIGHT,
   SEO_TWITTER_HANDLE,
@@ -136,18 +139,20 @@ describe("pageMetadata", () => {
     expect(meta.keywords).toEqual(["scanner", "security"]);
   });
 
-  it("uses the configured OG image and dimensions by default", () => {
+  it("uses the configured OG image and dimensions by default, with the alt that describes that card", () => {
     const meta = pageMetadata({ title: "Home", description: "d", path: "/" });
     expect(meta.openGraph?.images).toEqual([
       {
         url: SEO_OG_IMAGE,
         width: SEO_OG_IMAGE_WIDTH,
         height: SEO_OG_IMAGE_HEIGHT,
-        alt: `Home | ${APP_NAME}`,
+        alt: SEO_OG_IMAGE_ALT,
         type: "image/png",
       },
     ]);
-    expect(meta.twitter?.images).toEqual([SEO_OG_IMAGE]);
+    expect(meta.twitter?.images).toEqual([
+      { url: SEO_OG_IMAGE, alt: SEO_OG_IMAGE_ALT },
+    ]);
   });
 
   it("uses a custom image override when given", () => {
@@ -166,7 +171,9 @@ describe("pageMetadata", () => {
         type: "image/png",
       },
     ]);
-    expect(meta.twitter?.images).toEqual(["/custom.png"]);
+    expect(meta.twitter?.images).toEqual([
+      { url: "/custom.png", alt: `Home | ${APP_NAME}` },
+    ]);
   });
 
   it("includes publishedTime in openGraph only when given", () => {
@@ -273,6 +280,24 @@ describe("pageMetadata: home title and hreflang", () => {
       canonical: url,
       languages: { en: url, "x-default": url },
     });
+  });
+
+  it("builds the hreflang set from pageAlternates for every public route", () => {
+    for (const route of PUBLIC_ROUTES) {
+      const meta = pageMetadata({
+        title: "T",
+        description: "d",
+        path: route.path,
+      });
+      expect(meta.alternates?.languages, route.path).toEqual(
+        pageAlternates(route.path),
+      );
+    }
+  });
+
+  it("lists no other locale in openGraph, since no other language has a URL", () => {
+    const meta = pageMetadata({ title: "T", description: "d", path: "/" });
+    expect(meta.openGraph).not.toHaveProperty("alternateLocale");
   });
 
   it("declares no languages on a noindex page", () => {

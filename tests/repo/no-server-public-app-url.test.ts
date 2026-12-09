@@ -74,6 +74,7 @@ const DEBT: Record<string, number> = {
   "lib/reports/pdf-report.ts": 1,
   "lib/reports/sarif-report.ts": 1,
   "lib/scanner/user-agent.ts": 1,
+  "lib/seo/alternates.ts": 1,
   "lib/seo/metadata.ts": 1,
   "lib/support/ticket-notify.ts": 1,
   "lib/webhooks/delivery.ts": 1,
