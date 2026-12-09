@@ -126,6 +126,14 @@ describe("when the card shows", () => {
     expect(posts()).toHaveLength(0);
   });
 
+  it("keeps both buttons 44px tall on a phone", async () => {
+    await renderCard();
+    for (const name of ["Watch weekly", "Not now"]) {
+      const button = await screen.findByRole("button", { name });
+      expect(button.className).toContain("h-11");
+    }
+  });
+
   it("stays away when nobody is signed in", async () => {
     env.me = null;
     await renderCard();

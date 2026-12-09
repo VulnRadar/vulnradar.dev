@@ -236,7 +236,7 @@ export function WatchSiteCard({ url }: { url: string }) {
         <div className="flex shrink-0 items-center gap-2">
           <Button
             size="sm"
-            className="h-8"
+            className="h-11 sm:h-8"
             disabled={busy}
             onClick={() => void watch()}
           >
@@ -245,7 +245,7 @@ export function WatchSiteCard({ url }: { url: string }) {
           <Button
             variant="ghost"
             size="sm"
-            className="h-8"
+            className="h-11 sm:h-8"
             disabled={busy}
             onClick={() => {
               rememberDismissedHost(host);

@@ -149,6 +149,14 @@ describe("the list", () => {
 });
 
 describe("the empty state", () => {
+  it("keeps the Watch button 44px tall on a phone", async () => {
+    await view();
+    const button = await screen.findByRole("button", {
+      name: "Watch latest.example.test",
+    });
+    expect(button.className).toContain("h-11");
+  });
+
   it("offers the same Watch action for the most recent scan and then lists it", async () => {
     await view();
     fireEvent.click(

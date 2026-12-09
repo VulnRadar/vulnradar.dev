@@ -123,7 +123,7 @@ export function WatchedSitesPanel({
             <Button
               variant="outline"
               size="sm"
-              className="h-8 bg-transparent"
+              className="h-11 sm:h-8 bg-transparent"
               disabled={busy}
               onClick={() => void watchLatest()}
             >
