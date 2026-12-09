@@ -135,15 +135,18 @@ describe("useScrollActiveIntoView", () => {
   });
 });
 
-describe("the two scrolling strips use it", () => {
+describe("the scrolling strips use it", () => {
   it.each([
     ["components/history/history-view-tabs.tsx", "stripRef"],
     ["app/profile/page.tsx", "mobileTabStripRef"],
+    ["components/docs/docs-tab-strip.tsx", "listRef"],
   ])("%s", (file, ref) => {
     const src = read(file);
     expect(src).toContain('from "@/lib/hooks/use-scroll-active-into-view"');
     expect(src).toContain(`useScrollActiveIntoView(${ref},`);
     expect(src).toContain(`ref={${ref}}`);
     expect(src).toContain("data-[fade-end=true]:[mask-image:");
+    // One copy of the centring, not one per strip.
+    expect(src).not.toMatch(/\.scrollLeft\s*=/);
   });
 });
