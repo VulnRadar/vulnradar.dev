@@ -270,7 +270,10 @@ export function computeSslGrade(input: SslGradeInput): SslGradeResult | null {
 // ════════════════════════════════════════════════════════════════════════════
 
 const GRADE_TTL_MS = 5 * 60 * 1000;
-const gradeStore = new Map<string, { grade: string; at: number }>();
+const gradeStore = new Map<
+  string,
+  { grade: string; notAfter?: string; at: number }
+>();
 
 function pruneGradeStore(now: number): void {
   for (const [key, entry] of gradeStore) {
@@ -278,20 +281,55 @@ function pruneGradeStore(now: number): void {
   }
 }
 
-/** Stash a freshly computed grade for `hostname` (called from checkTLSCert). */
-export function recordSslGrade(hostname: string, grade: string): void {
-  const now = Date.now();
-  pruneGradeStore(now);
-  gradeStore.set(hostname.toLowerCase(), { grade, at: now });
-}
-
-/** Read back the grade recorded for `hostname`, or undefined if none/stale. */
-export function readSslGrade(hostname: string): string | undefined {
+function freshEntry(hostname: string) {
   const entry = gradeStore.get(hostname.toLowerCase());
   if (!entry) return undefined;
   if (Date.now() - entry.at > GRADE_TTL_MS) {
     gradeStore.delete(hostname.toLowerCase());
     return undefined;
   }
-  return entry.grade;
+  return entry;
+}
+
+/**
+ * Stash a freshly computed grade for `hostname` (called from checkTLSCert),
+ * with the leaf certificate's end date as an ISO string when the handshake
+ * gave a readable one. The end date rides here rather than in a store of its
+ * own because it comes from the same handshake and expires with the grade.
+ */
+export function recordSslGrade(
+  hostname: string,
+  grade: string,
+  notAfter?: string,
+): void {
+  const now = Date.now();
+  pruneGradeStore(now);
+  gradeStore.set(hostname.toLowerCase(), {
+    grade,
+    ...(notAfter ? { notAfter } : {}),
+    at: now,
+  });
+}
+
+/** Read back the grade recorded for `hostname`, or undefined if none/stale. */
+export function readSslGrade(hostname: string): string | undefined {
+  return freshEntry(hostname)?.grade;
+}
+
+/** The certificate end date recorded beside the grade, or undefined. */
+export function readTlsNotAfter(hostname: string): string | undefined {
+  return freshEntry(hostname)?.notAfter;
+}
+
+/**
+ * A certificate's valid_to as Node prints it ("Mar  1 12:00:00 2027 GMT"),
+ * turned into an ISO timestamp. Undefined for a missing or unreadable value,
+ * so nothing downstream ever stores "Invalid Date".
+ */
+export function certNotAfterIso(
+  validTo: string | undefined,
+): string | undefined {
+  if (!validTo) return undefined;
+  const at = new Date(validTo);
+  return Number.isNaN(at.getTime()) ? undefined : at.toISOString();
 }

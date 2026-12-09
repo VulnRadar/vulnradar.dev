@@ -95,6 +95,10 @@ export const SCAN_KEYS = {
   },
   engineConfidence: { v4: "kept", readBy: "scan-summary, /host, extension" },
   sslGrade: { v4: "kept", readBy: "scan-summary, /host" },
+  tlsNotAfter: {
+    v4: "dropped",
+    why: "Stored for the certificate expiry warnings, which read it from the database; no client reads it from a scan body",
+  },
   incomplete: {
     v4: "kept",
     readBy:

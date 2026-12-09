@@ -274,6 +274,14 @@ export interface ScanResult {
    */
   sslGrade?: string;
   /**
+   * When the scanned host's leaf TLS certificate stops being valid, as an ISO
+   * timestamp, read from the same handshake as `sslGrade` and stored in
+   * result_meta.tlsNotAfter. The certificate expiry warnings for watched
+   * sites read it (lib/notifications/cert-expiry.ts). Absent when TLS was
+   * never reached or the end date could not be read.
+   */
+  tlsNotAfter?: string;
+  /**
    * Full structured DNS record set (A, AAAA, CNAME, MX, NS, TXT, CAA, SOA)
    * for the scanned host, resolved during the DNS branch by
    * lib/scanner/dns-records.ts and stored in result_meta.dnsRecords. This is

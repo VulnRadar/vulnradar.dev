@@ -37,7 +37,11 @@ import {
   isPlatformSubdomain,
   mailDomainFor,
 } from "@/lib/scanner/platform-hosts";
-import { computeSslGrade, recordSslGrade } from "@/lib/scanner/ssl-grade";
+import {
+  certNotAfterIso,
+  computeSslGrade,
+  recordSslGrade,
+} from "@/lib/scanner/ssl-grade";
 import {
   resolveDnsRecords,
   recordDnsRecords,
@@ -3160,7 +3164,9 @@ export async function checkTLSCert(
         cipherName: cipher?.name,
         daysUntilExpiry: gradeDaysUntilExpiry,
       });
-      if (graded) recordSslGrade(hostname, graded.grade);
+      if (graded) {
+        recordSslGrade(hostname, graded.grade, certNotAfterIso(cert?.valid_to));
+      }
     } catch {
       /* grade is best-effort and never affects findings */
     }

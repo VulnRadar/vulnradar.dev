@@ -23,7 +23,7 @@ import { BOT_CHALLENGE_INCOMPLETE, detectBotChallenge } from "./bot-challenge";
 import { detectUnusablePage } from "./response-classifier";
 import { describeResponse } from "./response-scope";
 import { SCANNER_UA } from "./user-agent";
-import { readSslGrade } from "./ssl-grade";
+import { readSslGrade, readTlsNotAfter } from "./ssl-grade";
 import { readThreatIntel } from "./reputation-lookup";
 import { readDnsRecords } from "./dns-records";
 import { readSubdomains, autoDiscoverSubdomains } from "./subdomain-auto";
@@ -1006,10 +1006,15 @@ async function runScan(params: ExecuteScanParams): Promise<void> {
     // SSL/TLS letter grade, computed inside checkTLSCert during the TLS branch
     // and left in a per-host side channel (lib/scanner/ssl-grade.ts). Absent
     // for HTTP-only or unreachable targets, so it is only stored when present
-    // -- a missing grade must never render as "F".
+    // -- a missing grade must never render as "F". The certificate's end date
+    // comes from the same handshake and is kept the same way, for the expiry
+    // warnings (lib/notifications/cert-expiry.ts).
     let sslGrade: string | undefined;
+    let tlsNotAfter: string | undefined;
     try {
-      sslGrade = readSslGrade(new URL(normalizedUrl).hostname);
+      const host = new URL(normalizedUrl).hostname;
+      sslGrade = readSslGrade(host);
+      tlsNotAfter = readTlsNotAfter(host);
     } catch {
       /* malformed URL: no grade */
     }
@@ -1107,6 +1112,7 @@ async function runScan(params: ExecuteScanParams): Promise<void> {
         // an admin hid or showed as info from one the site fixed or broke.
         ...(Object.keys(checkOverrides).length > 0 ? { checkOverrides } : {}),
         ...(sslGrade ? { sslGrade } : {}),
+        ...(tlsNotAfter ? { tlsNotAfter } : {}),
         ...(dnsRecords ? { dnsRecords } : {}),
         ...(subdomains ? { subdomains } : {}),
         ...(screenshot ? { screenshot } : {}),
