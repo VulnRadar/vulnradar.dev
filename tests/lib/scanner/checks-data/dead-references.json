@@ -1,0 +1,8 @@
+[
+  {
+    "url": "https://owasp.org/www-community/attacks/Magecart",
+    "category": "content",
+    "status": 404,
+    "replacement": "https://cheatsheetseries.owasp.org/cheatsheets/Third_Party_Javascript_Management_Cheat_Sheet.html"
+  }
+]
