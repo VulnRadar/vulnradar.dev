@@ -128,10 +128,10 @@ describe("the v3 window", () => {
 });
 
 describe("the nav entries for the versioning and migration pages", () => {
-  const api = DOCS_NAV.find((section) => section.id === "api-reference")!;
+  const api = DOCS_NAV.find((section) => section.id === "build-reference")!;
   const hrefs = api.items.map((item) => item.href);
 
-  it("sit in the API reference group after the errors page", () => {
+  it("sit in the Build reference group after the errors page", () => {
     expect(api.audience).toBe("build");
     expect(hrefs.indexOf("/docs/api/versioning")).toBe(
       hrefs.indexOf("/docs/api/errors") + 1,

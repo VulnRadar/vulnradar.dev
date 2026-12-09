@@ -13,6 +13,7 @@ vi.mock("next/link", () => ({
     createElement("a", { href }, children as never),
 }));
 
+import { plainCode } from "@/tests/components/docs/_plain-code";
 import { DOCS_PAGES } from "@/components/docs/docs-nav";
 import { ERROR_CODES } from "@/lib/api/error-codes";
 import { SCANNING } from "@/lib/config/constants";
@@ -20,7 +21,7 @@ import ApiQuickstartPage from "@/app/docs/api/quickstart/page";
 
 const source = readFileSync("app/docs/api/quickstart/page.tsx", "utf8");
 const html = renderToStaticMarkup(createElement(ApiQuickstartPage));
-const text = html
+const text = plainCode(html)
   .replace(/<[^>]+>/g, " ")
   .replace(/&quot;/g, '"')
   .replace(/&#x27;/g, "'")

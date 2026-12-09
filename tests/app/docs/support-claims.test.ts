@@ -74,14 +74,16 @@ describe("the tickets left triage", () => {
   });
 });
 
-describe("the Reference group", () => {
-  const section = DOCS_NAV.find((s) => s.id === "reference");
+describe("the Reference for everyone group", () => {
+  const section = DOCS_NAV.find((s) => s.id === "shared");
 
-  it("lists the four pages for every audience", () => {
+  it("lists the six pages for every audience", () => {
     expect(section?.audience).toBe("shared");
     expect(section?.items.map((i) => i.href)).toEqual([
-      "/docs/results",
       "/docs/checks",
+      "/docs/rate-limits",
+      "/docs/billing",
+      "/docs/troubleshooting",
       "/docs/glossary",
       "/docs/support",
     ]);
@@ -94,7 +96,9 @@ describe("the Reference group", () => {
 
   it("gives each page the template its job has", () => {
     expect(section?.items.map((i) => i.template)).toEqual([
-      "concept",
+      "reference",
+      "reference",
+      "reference",
       "reference",
       "reference",
       "guide",

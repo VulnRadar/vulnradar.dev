@@ -15,12 +15,9 @@ function between(from: string, to: string): string {
 describe("/docs/quickstart", () => {
   const entry = DOCS_PAGES.find((item) => item.href === "/docs/quickstart");
 
-  it("is in the Start here group, as a quickstart, right after the home", () => {
-    const section = DOCS_NAV.find((s) => s.id === "start-here");
-    expect(section?.items.map((i) => i.href).slice(0, 2)).toEqual([
-      "/docs",
-      "/docs/quickstart",
-    ]);
+  it("is step 1 of the Use path, as a quickstart", () => {
+    const section = DOCS_NAV.find((s) => s.id === "use-path");
+    expect(section?.items[0].href).toBe("/docs/quickstart");
     expect(entry?.template).toBe("quickstart");
     expect(entry?.label).toBe("Run your first scan");
     expect(flat).toContain('title="Run your first scan"');

@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { ListSearchInput } from "@/components/shared/list-filter-bar";
 import { pluralize } from "@/lib/ui/plural";
-import { DocsDetails, DocsTable } from "@/components/docs";
+import { DocsDetails } from "@/components/docs/docs-page-blocks";
+import { DocsTable } from "@/components/docs/docs-table";
 
 export type SettingsRow = {
   setting: string;

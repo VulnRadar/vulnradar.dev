@@ -1,5 +1,5 @@
 import { DocsCallout } from "./docs-callout";
-import { InlineCode } from "./docs-code-block";
+import { InlineCode } from "./docs-inline-code";
 
 /**
  * The privacy default a reader most needs before a first scan, said once so the

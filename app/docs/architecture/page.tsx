@@ -14,7 +14,6 @@ import {
   EXACT_PAGE_CHECK_COUNT,
   EXACT_CHECK_CATEGORY_COUNT,
 } from "@/lib/config/check-stats.generated";
-import type { TocItem } from "@/components/docs/docs-types";
 import { DocsTocSpy } from "../docs-toc-spy";
 import {
   DocsHero,
@@ -40,30 +39,12 @@ const WHERE_COLUMNS = [
   { key: "doc", header: "Written up in", className: "whitespace-nowrap" },
 ];
 
-const tocItems: TocItem[] = [
-  { id: "overview", label: "Overview" },
-  { id: "layout", label: "Where things live" },
-  { id: "subsystems", label: "Key Subsystems" },
-  { id: "config", label: "Configuration", level: 2 },
-  { id: "database", label: "Database", level: 2 },
-  { id: "auth", label: "Authentication", level: 2 },
-  { id: "scanner", label: "Scanner Engine", level: 2 },
-  { id: "api", label: "API Layer", level: 2 },
-  { id: "permanent-urls", label: "URLs that never change", level: 2 },
-  { id: "billing", label: "Billing", level: 2 },
-  { id: "permissions", label: "Permissions", level: 2 },
-  { id: "lifecycle", label: "Request Lifecycle" },
-  { id: "api-marker", label: "The API marker header", level: 2 },
-  { id: "cicd", label: "CI/CD" },
-];
-
 export default function ArchitecturePage() {
   return (
     <div className="space-y-12 sm:space-y-16">
-      <DocsTocSpy items={tocItems} />
+      <DocsTocSpy />
       <DocsHero
         id="top"
-        badge="Internals"
         title="Architecture"
         description={`A tour of the ${APP_NAME} codebase: how the pieces fit together, where config lives, and how a request flows from browser to database.`}
       />

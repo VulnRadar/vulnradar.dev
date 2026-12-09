@@ -42,7 +42,7 @@ export default function TriageDocsPage() {
       <DocsTocSpy />
       <DocsHero
         id="top"
-        title="Triage & Remediation"
+        title="Fixing and tracking findings"
         description="A scan tells you what is wrong. This is what happens next: give each finding a status, an assignee and a due date, and see what changed between two scans. Your decisions carry over to the next rescan of the same target."
       />
 
@@ -404,7 +404,7 @@ export default function TriageDocsPage() {
             },
             {
               href: "/docs/reports",
-              label: "Reports & Compliance",
+              label: "Reports and exports",
               reason: "Export the triaged result as SARIF, PDF or Markdown.",
             },
             {

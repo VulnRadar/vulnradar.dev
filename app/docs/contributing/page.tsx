@@ -183,6 +183,10 @@ const SCRIPT_ROWS = [
     what: "Regenerate lib/ai/docs-knowledge.md only",
   },
   {
+    cmd: "npm run docs:last-modified",
+    what: "Rewrite the last-updated dates the docs pages show, from git history. Needs a full clone, and is run after a page lands, not as part of the build",
+  },
+  {
     cmd: "npm run changelog:compile",
     what: "Regenerate the changelog knowledge file only",
   },

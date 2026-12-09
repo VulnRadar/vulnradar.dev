@@ -11,16 +11,13 @@ import { cn } from "@/lib/ui/utils";
 import { pluralize } from "@/lib/ui/plural";
 import { API, APP_NAME } from "@/lib/config/client-constants";
 import { apiPath } from "@/lib/api/api-path";
-import {
-  DocsHero,
-  DocsSection,
-  DocsSubSection,
-  DocsUiPath,
-  DocsCallout,
-  CodeBlock,
-  InlineCode,
-  METHOD_COLORS,
-} from "@/components/docs";
+import { DocsHero } from "@/components/docs/docs-hero";
+import { DocsSection, DocsSubSection } from "@/components/docs/docs-section";
+import { DocsUiPath } from "@/components/docs/docs-ui-path";
+import { DocsCallout } from "@/components/docs/docs-callout";
+import { CodeBlockFrame } from "@/components/docs/docs-code-frame";
+import { InlineCode } from "@/components/docs/docs-inline-code";
+import { METHOD_COLORS } from "@/components/docs/docs-types";
 import { PasswordToggle } from "@/components/auth/password-toggle";
 import { useDocsContext } from "@/components/docs/docs-shell";
 import { toc } from "@/components/docs/toc/api-playground";
@@ -311,7 +308,6 @@ export default function ApiPlaygroundPage() {
   return (
     <div className="space-y-12 sm:space-y-16">
       <DocsHero
-        badge="v4 API"
         title="API Playground"
         description={`Send real requests to the ${APP_NAME} API from your browser and copy the same call as ready-to-run code in your language. Driven by the live OpenAPI spec, so it never drifts from the real API.`}
       />
@@ -684,7 +680,7 @@ function OperationCard({
                 </button>
               ))}
             </div>
-            <CodeBlock code={sample} language={sampleLang} />
+            <CodeBlockFrame code={sample} language={sampleLang} />
           </div>
 
           <div className="flex items-center gap-2">

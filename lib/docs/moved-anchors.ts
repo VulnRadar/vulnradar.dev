@@ -7,6 +7,16 @@
  * anchors are keyed on the redirect's destination rather than on the old URL.
  */
 export const MOVED_ANCHORS: Record<string, Record<string, string>> = {
+  // The home became a router of three paths, so the sections it used to carry
+  // forward to the page that owns each one. #documentation was the list of
+  // every page, which the sidebar and the shelf on the home now replace.
+  "/docs": {
+    "quick-start": "/docs/quickstart",
+    coverage: "/docs/checks",
+    "exclude-from-scan": "/docs/scanning#robots",
+    support: "/docs/support",
+    documentation: "/docs",
+  },
   // The support ticket sections left the triage guide for their own page.
   // tickets-api has no section on the new page: the endpoints are session-only,
   // so the support page says to manage tickets in the app.

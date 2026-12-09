@@ -1,389 +1,352 @@
 import Link from "next/link";
+import { cn } from "@/lib/ui/utils";
 import { Button } from "@/components/ui/button";
 import {
   APP_NAME,
+  APP_REPO,
   APP_URL,
   APP_VERSION,
-  APP_REPO,
   ENGINE_VERSION,
   TOTAL_CHECKS_LABEL,
   API_CURRENT_VERSION,
   ROUTES,
   RELEASES_URL,
 } from "@/lib/config/constants";
-import {
-  CHECK_CATEGORY_LAST_MODIFIED,
-  EXACT_CHECK_CATEGORY_COUNT,
-} from "@/lib/config/check-stats.generated";
-import { COMMON_PORT_COUNT } from "@/lib/scanner/port-scan";
-import { apiPath } from "@/lib/api/api-path";
-import { PLANS } from "@/lib/billing/catalog";
-import type { TocItem } from "@/components/docs/docs-types";
+import { EXACT_CHECK_CATEGORY_COUNT } from "@/lib/config/check-stats.generated";
+import nav from "@/lib/i18n/messages/en/nav.json";
+import { DOCS_PAGES, DOCS_SHARED_PAGES } from "@/components/docs/docs-nav";
+import { DocsHero } from "@/components/docs/docs-hero";
 import { DocsPublicByDefault } from "@/components/docs/docs-public-by-default";
-import { DocsTocSpy } from "./docs-toc-spy";
-import {
-  DocsHero,
-  DocsSection,
-  DocsSteps,
-  CodeBlock,
-  InlineCode,
-  DOCS_NAV,
-  type Step,
-} from "@/components/docs";
+import { DocsSearchButton } from "@/components/docs/docs-search";
 
-const tocItems: TocItem[] = [
-  { id: "overview", label: "Overview" },
-  { id: "quick-start", label: "First scan" },
-  { id: "documentation", label: "The documentation set" },
-  { id: "coverage", label: "What gets checked" },
-  { id: "exclude-from-scan", label: "Keeping pages out of a scan" },
-  { id: "support", label: "Support and versions" },
-];
+// The docs home is a router, not a page to read: it sends each reader down one
+// of three paths and keeps the reference shelf in reach. It lists no page
+// that is not in the registry, and it takes every page name from there, so a
+// rename in components/docs/docs-nav.ts shows up here without a second edit.
+// Glosses are the only copy typed in this file.
 
-// Step 1 is the no-account path on purpose. Most people arriving on /docs are
-// deciding whether this is worth their time, not integrating yet, and the old
-// step 1 ("create an account") asked them to sign up before they had seen
-// anything run.
-const API_KEY_ALLOWANCE = PLANS.map(
-  (plan) =>
-    `${plan.limits.apiKeys === -1 ? "unlimited" : plan.limits.apiKeys} on ${plan.name}`,
-).join(", ");
+const eyebrow =
+  "font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-primary";
+// The padding is on the link and the negative margin keeps the row as tall as
+// it was, so the target is 24px or more without moving anything (CLAUDE.md,
+// "Target size").
+const rowLink =
+  "-my-1.5 block rounded-sm py-1.5 text-sm font-medium text-foreground hover:text-primary focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring";
+const inlineLink =
+  "rounded-sm text-[hsl(var(--primary-text))] underline decoration-primary/40 underline-offset-2 hover:decoration-primary focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring";
 
-const quickStartSteps: Step[] = [
+function labelOf(href: string): string {
+  const page = DOCS_PAGES.find((entry) => entry.href === href);
+  if (!page) throw new Error(`${href} is not in the docs registry`);
+  return page.label;
+}
+
+function PathLink({ href }: { href: string }) {
+  return (
+    <Link href={href} className={rowLink}>
+      {labelOf(href)}
+    </Link>
+  );
+}
+
+/** "scheduled scans, alerts, teams": a sentence of links with their own words. */
+function LinkList({ links }: { links: { href: string; text: string }[] }) {
+  return links.map((link, i) => (
+    <span key={link.href}>
+      <Link href={link.href} className={inlineLink}>
+        {link.text}
+      </Link>
+      {i < links.length - 1 ? ", " : "."}
+    </span>
+  ));
+}
+
+const USE_PATH: { href: string; gloss: string }[] = [
   {
-    step: 1,
-    title: "Scan one URL, no account",
-    description:
-      "Open /demo and run a scan. It is the same engine as everything below; an account adds your own history, an API key, and higher limits.",
+    href: "/docs/quickstart",
+    gloss: "Paste a URL. No account, about a minute.",
   },
   {
-    step: 2,
-    title: "Create an account",
-    description:
-      "Sign up on the hosted instance, or self-host and register the first user through the normal signup form.",
+    href: "/docs/results",
+    gloss: "Severity, verdict, danger score, grade.",
   },
+  { href: "/docs/scanning", gloss: "Crawl, bulk, signed-in, ports." },
   {
-    step: 3,
-    title: "Generate an API key",
-    description: `Profile > Developer > API Keys, then Create key. The raw key is shown once and never again. How many active keys you may hold is set by your plan: ${API_KEY_ALLOWANCE}.`,
-  },
-  {
-    step: 4,
-    title: "Start the scan",
-    description: `POST the target to ${apiPath("/scan")} with your key as a Bearer token. A bare hostname works: https:// is prepended for you. The answer is a 202 that comes straight back with the scan id and the status pending, and the scan carries on in the background.`,
-  },
-  {
-    step: 5,
-    title: "Poll until it finishes",
-    description: `GET ${apiPath("/scan/status/SCAN_ID")} with the same key every 2 to 5 seconds, using the 32 character id from the create response. Stop when status is completed or failed.`,
-  },
-  {
-    step: 6,
-    title: "Read the findings",
-    description:
-      "A completed response carries result. Each entry in result.findings has a stable id, a severity, the evidence that triggered it, and fix steps with a copyable snippet.",
+    href: "/docs/triage",
+    gloss: "Open to fixed, false positives.",
   },
 ];
 
-// Rendered from the generated per-category map rather than hand-listed. That
-// map's keys ARE the lib/scanner/checks-data/*.json files the compiler walked,
-// so this list and EXACT_CHECK_CATEGORY_COUNT cannot disagree with each other
-// or with what the engine ships. Note it includes `active-probes`, which
-// ALL_CATEGORIES deliberately omits (see lib/scanner/types.ts).
-const CHECK_CATEGORIES = Object.keys(CHECK_CATEGORY_LAST_MODIFIED);
+const USE_ALSO = [
+  { href: "/docs/scheduled-scans", text: "scheduled scans" },
+  { href: "/docs/alerts", text: "alerts" },
+  { href: "/docs/teams", text: "teams" },
+  { href: "/docs/sharing", text: "sharing" },
+  { href: "/docs/reports", text: "reports" },
+  { href: "/docs/github", text: "GitHub repos" },
+  { href: "/docs/ai", text: "AI" },
+  { href: "/docs/extension", text: "the browser extension" },
+];
+
+const BUILD_PATH = ["/docs/api/quickstart", "/docs/ci", "/docs/webhooks"];
+const BUILD_THEN = [
+  { href: "/docs/api", text: "API reference" },
+  { href: "/docs/cli", text: "CLI" },
+  { href: "/docs/api/playground", text: "playground" },
+  { href: "/docs/api/migrate-v4", text: "moving from API v3" },
+];
+
+const RUN_PATH = [
+  "/docs/self-hosting",
+  "/docs/self-hosting/production",
+  "/docs/self-hosting/upgrades",
+];
+const RUN_THEN = [
+  { href: "/docs/config", text: "configuration" },
+  { href: "/docs/administration", text: "administration" },
+  { href: "/docs/contributing", text: "contributing" },
+];
+
+/**
+ * The header's own words for each place in the app, with the page that
+ * explains it. The keys are the ones components/scanner/header.tsx reads from
+ * the "nav" messages, and a test holds the two lists together.
+ */
+const WHERE_IN_APP: { key: keyof typeof nav; href: string }[] = [
+  { key: "scanner", href: "/docs/scanning" },
+  { key: "history", href: "/docs/triage" },
+  { key: "repos", href: "/docs/github" },
+  { key: "compare", href: "/docs/triage#compare" },
+  { key: "shared", href: "/docs/sharing" },
+  { key: "teams", href: "/docs/teams" },
+  { key: "badge", href: "/docs/sharing#badges" },
+  { key: "profile", href: "/docs/account-security" },
+];
+
+// The shelf is the registry's "Reference for everyone" section, so it cannot
+// drift from the sidebar heading it shares. A page with no gloss here falls
+// back to its registry summary.
+const SHELF_GLOSS: Record<string, string> = {
+  "/docs/checks": `${TOTAL_CHECKS_LABEL} checks in ${EXACT_CHECK_CATEGORY_COUNT} categories`,
+  "/docs/rate-limits": "Daily quotas, resets at 00:00 UTC, the 429",
+  "/docs/billing": "Limits, credits, cancelling",
+  "/docs/troubleshooting": "Every failure message and what to do",
+  "/docs/glossary": "Every term the product uses, one line each",
+};
+const SHELF = DOCS_SHARED_PAGES.map(({ href, summary }) => ({
+  href,
+  gloss: SHELF_GLOSS[href] ?? summary,
+}));
+
+const REPORT_URL = `https://github.com/${APP_REPO}/issues/new?${new URLSearchParams(
+  {
+    title: "Docs: problem on /docs",
+    body: `Page: ${APP_URL}/docs\n\nWhat is wrong:\n`,
+  },
+).toString()}`;
 
 export default function DocsPage() {
-  const curlExample = `curl -X POST "${APP_URL}${apiPath("/scan")}" \\
-  -H "Authorization: Bearer YOUR_API_KEY" \\
-  -H "Content-Type: application/json" \\
-  -d '{"url": "example.com"}'`;
-
-  const startResponse = `{
-  "id": "9f2c1a7e4b8d4c3a8e1f5a6b7c8d9e0f",
-  "status": "pending",
-  "quota": { "...": "..." }
-}`;
-
-  const pollExample = `curl "${APP_URL}${apiPath("/scan/status/9f2c1a7e4b8d4c3a8e1f5a6b7c8d9e0f")}" \\
-  -H "Authorization: Bearer YOUR_API_KEY"`;
-
-  const completedResponse = `{
-  "status": "completed",
-  "result": {
-    "url": "https://example.com",
-    "summary": { "critical": 0, "high": 0, "medium": 1, "low": 0, "info": 0, "total": 1 },
-    "findings": [
-      {
-        "id": "hsts-missing--9f2c1a",
-        "title": "Missing HTTP Strict Transport Security (HSTS)",
-        "severity": "medium",
-        "category": "headers",
-        "evidence": "Header 'Strict-Transport-Security' is not present in the response.",
-        "fixSteps": ["..."]
-      }
-    ]
-  }
-}`;
-
   return (
-    <div className="space-y-12 sm:space-y-16">
-      <DocsTocSpy items={tocItems} />
-      <DocsHero
-        badge={`v${APP_VERSION}`}
-        title={`${APP_NAME} documentation`}
-        description={`Paste a URL, get a ranked list of what is wrong with it and how to fix each one. These pages cover the REST API, webhooks, quotas, self-hosting, and the internals if you want to add a check of your own.`}
-        stats={[
-          { value: TOTAL_CHECKS_LABEL, label: "checks" },
-          { value: String(EXACT_CHECK_CATEGORY_COUNT), label: "categories" },
-          { value: String(COMMON_PORT_COUNT), label: "ports swept" },
-          { value: API_CURRENT_VERSION, label: "API version" },
-        ]}
-      />
-
-      {/* The two no-setup paths, above the fold. Both were previously only
-          reachable from the sidebar, well below an API-key quickstart. */}
-      <div className="-mt-8 flex flex-wrap gap-2 sm:-mt-10">
-        <Link
-          href={ROUTES.DEMO}
-          className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/5 px-3 py-1.5 text-xs font-medium text-primary transition-colors hover:bg-primary/10"
-        >
-          Scan a URL now, no account
-        </Link>
-        <Link
-          href="/docs/extension"
-          className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/40 px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted"
-        >
-          Browser extension
-        </Link>
+    <div className="max-w-5xl space-y-12 sm:space-y-14">
+      <div>
+        {/* The kicker is "Documentation": the home's section in the registry. */}
+        <DocsHero
+          title={`${APP_NAME} documentation`}
+          description="Three ways in. Pick the one that sounds like you: each is three or four pages read in order, and all three lean on the same reference shelf."
+        />
+        <DocsSearchButton className="mt-6 sm:max-w-lg" />
       </div>
 
-      <DocsSection id="quick-start" title="First scan">
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-10">
-          <div className="min-w-0">
-            <DocsSteps steps={quickStartSteps} />
+      <div>
+        <h2 className="sr-only">Choose a path</h2>
+        <div className="grid gap-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-10">
+          <div className="min-w-0 space-y-6">
+            <section
+              aria-labelledby="use-heading"
+              className="rounded-xl border border-border bg-card p-5 sm:p-6"
+            >
+              <p id="use-heading" className={cn(eyebrow, "mb-2")}>
+                Use {APP_NAME}
+              </p>
+              <p className="mb-5 max-w-[50ch] text-[15px] leading-relaxed text-foreground/85">
+                Scan your own sites, read what comes back, fix what matters.
+              </p>
+              <ol className="list-decimal space-y-3 pl-5 marker:tabular-nums marker:text-muted-foreground">
+                {USE_PATH.map((step, i) => (
+                  <li key={step.href}>
+                    <PathLink href={step.href} />
+                    <span
+                      className={cn(
+                        "block text-[13px] leading-relaxed text-muted-foreground",
+                        i > 0 && "hidden sm:block",
+                      )}
+                    >
+                      {step.gloss}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+              <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-5">
+                <Button
+                  asChild
+                  size="lg"
+                  shape="pill"
+                  className="h-11 px-6 gap-2"
+                >
+                  <Link href="/docs/quickstart">
+                    {labelOf("/docs/quickstart")}
+                  </Link>
+                </Button>
+                <span className="text-[13px] text-muted-foreground">
+                  or skip the reading:{" "}
+                  <Link href={ROUTES.DEMO} className={inlineLink}>
+                    scan now
+                  </Link>
+                </span>
+              </div>
+              <p className="mt-6 max-w-[60ch] border-t border-border/50 pt-4 text-[13px] leading-relaxed text-muted-foreground">
+                Also for you: <LinkList links={USE_ALSO} />
+              </p>
+            </section>
+
+            <DocsPublicByDefault />
           </div>
-          {/* Sibling blocks, because a DocsSteps description is a plain string
-              and cannot hold code. */}
-          <div className="min-w-0 space-y-3">
-            <CodeBlock
-              code={curlExample}
-              language="bash"
-              filename="Start the scan"
-            />
-            <CodeBlock code={startResponse} filename="Response" />
-            <CodeBlock
-              code={pollExample}
-              language="bash"
-              filename="Poll until it finishes"
-            />
-            <CodeBlock
-              code={completedResponse}
-              filename="Read the findings (trimmed)"
-            />
-            <p className="text-xs leading-relaxed text-muted-foreground">
-              Add <InlineCode>&quot;portScan&quot;: true</InlineCode> for the
-              port sweep. It needs a verified domain: a request that sets it for
-              a domain you have not verified is refused with a{" "}
-              <InlineCode>403</InlineCode>. Full request and response shapes are
-              on the{" "}
-              <Link
-                href="/docs/api"
-                className="text-primary underline-offset-2 hover:underline"
-              >
-                API reference
-              </Link>
-              .
-            </p>
+
+          <div className="min-w-0 space-y-6">
+            <section aria-labelledby="build-heading">
+              <p id="build-heading" className={cn(eyebrow, "mb-2")}>
+                Build on it
+              </p>
+              <p className="mb-4 max-w-[44ch] text-[15px] leading-relaxed text-foreground/85">
+                Call the API, fail a build, receive webhooks.
+              </p>
+              <ol className="list-decimal space-y-2 pl-5 marker:tabular-nums marker:text-muted-foreground">
+                {BUILD_PATH.map((href) => (
+                  <li key={href}>
+                    <PathLink href={href} />
+                  </li>
+                ))}
+              </ol>
+              <p className="mt-4 text-[13px] leading-relaxed text-muted-foreground">
+                Then: <LinkList links={BUILD_THEN} />
+              </p>
+            </section>
+
+            <section
+              aria-labelledby="run-heading"
+              className="border-t border-border/50 pt-6"
+            >
+              <p id="run-heading" className={cn(eyebrow, "mb-2")}>
+                Run your own
+              </p>
+              <p className="mb-4 max-w-[44ch] text-[15px] leading-relaxed text-foreground/85">
+                GPL-3.0, the same code that runs vulnradar.dev, on your server.
+              </p>
+              <ol className="list-decimal space-y-2 pl-5 marker:tabular-nums marker:text-muted-foreground">
+                {RUN_PATH.map((href) => (
+                  <li key={href}>
+                    <PathLink href={href} />
+                  </li>
+                ))}
+              </ol>
+              <p className="mt-4 text-[13px] leading-relaxed text-muted-foreground">
+                Then: <LinkList links={RUN_THEN} />
+              </p>
+            </section>
           </div>
         </div>
-        <DocsPublicByDefault />
-      </DocsSection>
+      </div>
 
-      <DocsSection id="documentation" title="The documentation set">
-        <div className="space-y-8">
-          {DOCS_NAV.map((section) => (
-            <div key={section.title}>
-              <h3 className="mb-3 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-                {section.title}
-              </h3>
-              <dl className="divide-y divide-border/50 border-t border-border/50">
-                {section.items.map((item) => (
-                  <div
-                    key={item.href}
-                    className="grid grid-cols-1 gap-1 py-3 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)] sm:gap-4"
-                  >
-                    <dt>
-                      <Link
-                        href={item.href}
-                        // block + py: the row is 44px tall but the tappable
-                        // part was the 19px of text inside it, which is under
-                        // WCAG 2.2's 24px minimum on the page that is the way
-                        // into every other doc. The negative margin keeps the
-                        // row exactly as tall as it was.
-                        className="-my-1.5 block rounded-sm py-1.5 text-sm font-medium text-foreground hover:text-primary focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-                      >
-                        {item.label}
-                      </Link>
-                    </dt>
-                    <dd className="text-sm leading-relaxed text-muted-foreground">
-                      {item.summary}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
+      <section aria-labelledby="where-heading">
+        <h2
+          id="where-heading"
+          className="mb-4 text-base font-semibold tracking-tight text-foreground"
+        >
+          Find a page by where you are in the app
+        </h2>
+        <dl className="grid gap-x-10 border-t border-border/50 sm:grid-cols-2">
+          {WHERE_IN_APP.map(({ key, href }) => (
+            <div
+              key={key}
+              className="grid grid-cols-[6rem_minmax(0,1fr)] items-baseline gap-3 border-b border-border/50 py-3"
+            >
+              <dt className="text-sm text-muted-foreground">{nav[key]}</dt>
+              <dd>
+                <Link href={href} className={rowLink}>
+                  {labelOf(href.split("#")[0])}
+                </Link>
+              </dd>
             </div>
           ))}
-        </div>
-      </DocsSection>
+        </dl>
+      </section>
 
-      <DocsSection id="coverage" title="What gets checked">
-        <div className="max-w-[68ch] space-y-4 text-sm leading-relaxed text-muted-foreground">
-          <p>
-            {TOTAL_CHECKS_LABEL} detections live in{" "}
-            <InlineCode>lib/scanner/checks-data/</InlineCode>, one JSON file per
-            category, each paired with a detector module in{" "}
-            <InlineCode>lib/scanner/checks/</InlineCode>. Every check has a
-            stable id, so a finding you triage today keeps the same id on the
-            next scan and in the API response.
-          </p>
-          <p>
-            The {EXACT_CHECK_CATEGORY_COUNT} categories are{" "}
-            {CHECK_CATEGORIES.map((category, i) => (
-              <span key={category}>
-                <InlineCode>{category}</InlineCode>
-                {i < CHECK_CATEGORIES.length - 1 ? ", " : ""}
-              </span>
-            ))}
-            . Pass <InlineCode>scanners</InlineCode> on a scan request to run a
-            subset.
-          </p>
-          <p>
-            The port sweep is separate and opt-in behind the single{" "}
-            <InlineCode>portScan</InlineCode> boolean. It opens a bounded TCP
-            socket against each of {COMMON_PORT_COUNT} curated well-known ports,
-            reads whatever greeting comes back, and reports reachability and
-            version disclosure per service. It does not depend on the URL
-            scheme: SSH on port 22 is probed the same way whether you asked for
-            an <InlineCode>https://</InlineCode> target or not.
-          </p>
-          <p>
-            Beyond the check catalogue, every scan also fingerprints the
-            software the host runs (server, framework, CDN, analytics, and
-            client-side libraries) and correlates any version it can read
-            against known CVEs through OSV.dev and the NVD, enriched with CISA
-            KEV and FIRST.org EPSS. A vulnerable version raises one aggregated
-            finding that lists its CVE IDs.
-          </p>
-          <p>
-            The full catalogue is served, unauthenticated, from{" "}
-            <InlineCode>GET {apiPath("/finding-types")}</InlineCode>. Use it if
-            you are building an SDK and want every id ahead of time. See{" "}
-            <Link
-              href="/docs/sdk#finding-types"
-              className="text-primary underline-offset-2 hover:underline"
+      <section aria-labelledby="shelf-heading">
+        <h2
+          id="shelf-heading"
+          className="mb-4 text-base font-semibold tracking-tight text-foreground"
+        >
+          Reference for everyone
+        </h2>
+        <dl className="divide-y divide-border/50 border-y border-border/50">
+          {SHELF.map(({ href, gloss }) => (
+            <div
+              key={href}
+              className="grid gap-1 py-3 sm:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] sm:gap-4"
             >
-              Building an SDK
-            </Link>{" "}
-            for the payload shape.
-          </p>
-        </div>
-      </DocsSection>
+              <dt>
+                <PathLink href={href} />
+              </dt>
+              <dd className="text-sm leading-relaxed text-muted-foreground">
+                {gloss}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </section>
 
-      <DocsSection id="exclude-from-scan" title="Keeping pages out of a scan">
-        <div className="max-w-[68ch] space-y-4 text-sm leading-relaxed text-muted-foreground">
-          <p>
-            When {APP_NAME} crawls a site for a multi-page scan, its crawler
-            identifies itself as <InlineCode>{APP_NAME}</InlineCode> and reads{" "}
-            <InlineCode>/robots.txt</InlineCode> before discovering pages. To
-            keep specific paths out of a {APP_NAME} scan, add a group that names{" "}
-            <InlineCode>{APP_NAME}</InlineCode> with{" "}
-            <InlineCode>Disallow</InlineCode> rules:
-          </p>
-          <CodeBlock
-            language="text"
-            filename="robots.txt"
-            code={`User-agent: ${APP_NAME}\nDisallow: /checks\nDisallow: /generated/`}
-          />
-          <p>
-            Only a group that names <InlineCode>{APP_NAME}</InlineCode>{" "}
-            specifically is honored. A blanket{" "}
-            <InlineCode>User-agent: *</InlineCode> rule does not fence the
-            scanner out, so a site&rsquo;s general bot policy never quietly
-            narrows a security scan you asked for. Rules are matched as standard
-            robots.txt path prefixes.
-          </p>
-          <p>
-            This affects page discovery only. Search engines follow their own{" "}
-            <InlineCode>*</InlineCode> rules, so anything you disallow for{" "}
-            {APP_NAME} stays fully indexable for them. And a URL you enter
-            directly is always scanned, robots.txt or not: the rule shapes what
-            the crawler wanders into, not what you deliberately point it at.
-          </p>
-        </div>
-      </DocsSection>
-
-      <DocsSection id="support" title="Support and versions">
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
-          <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
-            If something here is wrong or missing, say so. Bug reports and doc
-            corrections go to the issue tracker; anything account-specific goes
-            through the contact form or a ticket, as{" "}
-            <Link
-              href="/docs/support"
-              className="text-primary underline-offset-2 hover:underline"
-            >
-              Getting help
-            </Link>{" "}
-            explains. Legal terms, the privacy policy, and the acceptable-use
-            rules for scanning targets you do not own are on the{" "}
-            <Link
-              href="/legal"
-              className="text-primary underline-offset-2 hover:underline"
-            >
-              legal pages
-            </Link>
-            . These docs are in English only. The app, the sign-up email and the
-            Vera assistant follow your account language.
-          </p>
-          <div className="flex flex-wrap gap-2">
-            <Button asChild variant="outline" size="sm">
-              <Link href="/contact">Contact support</Link>
-            </Button>
-            <Button asChild variant="outline" size="sm">
-              <a
-                href={`https://github.com/${APP_REPO}`}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                GitHub
-              </a>
-            </Button>
-          </div>
-        </div>
-
-        <dl className="flex flex-wrap items-baseline gap-x-6 gap-y-2 border-t border-border/50 pt-4 font-mono text-xs">
-          <div className="flex items-baseline gap-1.5">
-            <dt className="text-muted-foreground">app</dt>
-            <dd className="text-foreground">{APP_VERSION}</dd>
-          </div>
-          <div className="flex items-baseline gap-1.5">
-            <dt className="text-muted-foreground">engine</dt>
-            <dd className="text-foreground">{ENGINE_VERSION}</dd>
-          </div>
-          <div className="flex items-baseline gap-1.5">
-            <dt className="text-muted-foreground">api</dt>
-            <dd className="text-foreground">{API_CURRENT_VERSION}</dd>
-          </div>
+      <footer className="space-y-3 border-t border-border/50 pt-6 text-[13px] text-muted-foreground">
+        <p>
+          Stuck?{" "}
+          <Link href="/docs/support" className={inlineLink}>
+            {labelOf("/docs/support")}
+          </Link>
+          . Wrong page?{" "}
+          <a
+            href={REPORT_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={inlineLink}
+          >
+            Report it on GitHub
+          </a>
+          . These docs are in English only.
+        </p>
+        <div className="flex flex-wrap items-baseline gap-x-6 gap-y-2 font-mono text-xs">
+          <dl className="flex flex-wrap items-baseline gap-x-6 gap-y-2">
+            <div className="flex items-baseline gap-1.5">
+              <dt>app</dt>
+              <dd className="text-foreground">{APP_VERSION}</dd>
+            </div>
+            <div className="flex items-baseline gap-1.5">
+              <dt>engine</dt>
+              <dd className="text-foreground">{ENGINE_VERSION}</dd>
+            </div>
+            <div className="flex items-baseline gap-1.5">
+              <dt>API</dt>
+              <dd className="text-foreground">{API_CURRENT_VERSION}</dd>
+            </div>
+          </dl>
           <a
             href={RELEASES_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="rounded-sm font-sans text-primary underline-offset-2 hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+            className={cn(inlineLink, "-my-1.5 py-1.5 font-sans")}
           >
-            Latest release
+            Check for a newer release
           </a>
-        </dl>
-      </DocsSection>
+        </div>
+      </footer>
     </div>
   );
 }

@@ -36,6 +36,8 @@ interface Link {
   line: number;
   /** Enclosing JSX elements, nearest first, with their className text. */
   ancestors: { tag: string; classText: string }[];
+  /** True when the link shares its parent with words: it sits inside a sentence. */
+  inSentence: boolean;
 }
 
 function classTextOf(
@@ -93,8 +95,18 @@ function linksIn(rel: string): Link[] {
             });
           }
         }
+        const element = ts.isJsxOpeningElement(node) ? node.parent : node;
+        const container = element.parent;
+        const inSentence =
+          ts.isJsxElement(container) &&
+          container.children.some(
+            (c) =>
+              ts.isJsxText(c) &&
+              /[A-Za-z]/.test(c.getText(sf).replace(/\s+/g, " ")),
+          );
         found.push({
           tag,
+          inSentence,
           text,
           classText: classTextOf(node, sf),
           line: sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1,
@@ -257,6 +269,91 @@ describe.each(Object.keys(INLINE_IN_SENTENCE))("%s", (rel) => {
   });
 });
 
+/**
+ * Every docs file, not a hand-kept list: a page added later is held to the
+ * floor without anyone remembering to register it. The shared components are
+ * clean and stay at zero. A page file may still carry standalone links that
+ * are under the floor; those are counted here per file, so the number only
+ * shrinks. Fixing one without lowering its entry fails too, which is what
+ * keeps the baseline from rotting. Links inside a sentence are exempt, as
+ * everywhere else.
+ */
+const DOCS_LINK_BASELINE: Record<string, number> = {
+  "app/docs/account-security/page.tsx": 1,
+  "app/docs/ai/page.tsx": 3,
+  "app/docs/alerts/page.tsx": 2,
+  "app/docs/api/migrate-v4/page.tsx": 1,
+  "app/docs/api/quickstart/page.tsx": 4,
+  "app/docs/api/reference-data.tsx": 2,
+  "app/docs/api/versioning/page.tsx": 1,
+  "app/docs/checks/page.tsx": 1,
+  "app/docs/ci/page.tsx": 5,
+  "app/docs/contributing/page.tsx": 4,
+  "app/docs/github/page.tsx": 1,
+  "app/docs/page.tsx": 1,
+  "app/docs/quickstart/page.tsx": 5,
+  "app/docs/reports/page.tsx": 2,
+  "app/docs/scanning/page.tsx": 3,
+  "app/docs/scheduled-scans/page.tsx": 1,
+  "app/docs/sdk/page.tsx": 2,
+  "app/docs/self-hosting/page.tsx": 6,
+  "app/docs/self-hosting/production/page.tsx": 6,
+  "app/docs/self-hosting/upgrades/page.tsx": 3,
+  "app/docs/sharing/page.tsx": 1,
+  "app/docs/support/page.tsx": 2,
+  "app/docs/teams/page.tsx": 1,
+  "app/docs/troubleshooting/page.tsx": 5,
+};
+
+function docsFiles(): string[] {
+  const out: string[] = [];
+  const walk = (dir: string) => {
+    for (const entry of fs.readdirSync(path.join(ROOT, dir), {
+      withFileTypes: true,
+    })) {
+      const rel = `${dir}/${entry.name}`;
+      if (entry.isDirectory()) walk(rel);
+      else if (entry.name.endsWith(".tsx")) out.push(rel);
+    }
+  };
+  walk("app/docs");
+  walk("components/docs");
+  return out.sort();
+}
+
+describe("the docs, every file", () => {
+  const offenders = new Map<string, string[]>();
+  for (const rel of docsFiles()) {
+    const bad = linksIn(rel)
+      .filter(
+        (l) =>
+          !l.inSentence &&
+          l.ancestors[0]?.tag !== "Button" &&
+          !clearsTargetFloor(l.classText),
+      )
+      .map((l) => `${rel}:${l.line} <${l.tag}> "${l.text}"`);
+    if (bad.length > 0) offenders.set(rel, bad);
+  }
+
+  it("is actually reading the docs", () => {
+    expect(docsFiles().length).toBeGreaterThan(40);
+  });
+
+  it("no file carries more under-floor links than its baseline", () => {
+    const over = [...offenders]
+      .filter(([rel, bad]) => bad.length > (DOCS_LINK_BASELINE[rel] ?? 0))
+      .flatMap(([, bad]) => bad);
+    expect(over).toEqual([]);
+  });
+
+  it("a fixed file has its baseline entry lowered", () => {
+    const stale = Object.entries(DOCS_LINK_BASELINE)
+      .filter(([rel, n]) => (offenders.get(rel)?.length ?? 0) < n)
+      .map(([rel]) => rel);
+    expect(stale).toEqual([]);
+  });
+});
+
 describe("the helpers", () => {
   const link = (classText: string, ancestors: Link["ancestors"]): Link => ({
     tag: "a",
@@ -264,6 +361,7 @@ describe("the helpers", () => {
     classText,
     line: 1,
     ancestors,
+    inSentence: false,
   });
 
   it("flags a pulled-back block link in a plain <li> inside a space-y list", () => {

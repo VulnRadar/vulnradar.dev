@@ -224,7 +224,11 @@ describe("?op= deep links", () => {
     const { container } = await loaded();
     const btn = card(container, "post-scan").querySelector("button")!;
     expect(btn.getAttribute("aria-expanded")).toBe("true");
-    expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
+    // The scroll runs in the card's passive effect, which a loaded machine can
+    // flush after the expanded state is already in the DOM.
+    await waitFor(() =>
+      expect(Element.prototype.scrollIntoView).toHaveBeenCalled(),
+    );
   });
 
   it("accepts the reference's spelling that leaves out the parameter", async () => {

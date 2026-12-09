@@ -15,7 +15,7 @@
       "natural": "does vulnradar scan github repos",
       "keywords": "github repository scanning",
       "expectGroups": [
-        "docs/GitHub Scanning",
+        "docs/Scanning a GitHub repo",
         "features/Product features > Repos"
       ]
     },
@@ -46,7 +46,7 @@
     {
       "natural": "how do I export a pdf report",
       "keywords": "export report pdf",
-      "expectGroups": ["docs/Reports & Compliance"]
+      "expectGroups": ["docs/Reports and exports"]
     },
     {
       "natural": "can I invite teammates to a team",
@@ -61,7 +61,7 @@
     {
       "natural": "how do i enable two factor authentication",
       "keywords": "2fa authenticator app sign in",
-      "expectGroups": ["docs/Account Security"]
+      "expectGroups": ["docs/Account and sign-in"]
     },
     {
       "natural": "how do I get a refund",
@@ -78,7 +78,7 @@
       "keywords": "status badge",
       "expectGroups": [
         "features/Product features > Status badge",
-        "docs/Sharing & Public Pages"
+        "docs/Sharing and public pages"
       ]
     },
     {
@@ -87,13 +87,13 @@
       "expectGroups": [
         "docs/Fail a build on findings",
         "docs/API Reference",
-        "docs/CLI"
+        "docs/Command-line interface (CLI)"
       ]
     },
     {
       "natural": "does vulnradar have a cli",
       "keywords": "cli command line",
-      "expectGroups": ["docs/CLI"]
+      "expectGroups": ["docs/Command-line interface (CLI)"]
     },
     {
       "natural": "how do I run database backups",
@@ -127,7 +127,7 @@
     {
       "natural": "how do I share a scan publicly",
       "keywords": "share scan public link",
-      "expectGroups": ["docs/Sharing & Public Pages"]
+      "expectGroups": ["docs/Sharing and public pages"]
     },
     {
       "natural": "how do I use ai to verify findings",
@@ -137,7 +137,7 @@
     {
       "natural": "how do I triage a finding as accepted risk",
       "keywords": "triage accepted risk",
-      "expectGroups": ["docs/Triage & Remediation"]
+      "expectGroups": ["docs/Fixing and tracking findings"]
     },
     {
       "natural": "what changed in 3.9.0",
@@ -158,7 +158,7 @@
       "natural": "how do I run a scan from the command line in ci",
       "keywords": "cli ci scan",
       "expectGroups": [
-        "docs/CLI",
+        "docs/Command-line interface (CLI)",
         "docs/Fail a build on findings",
         "docs/API Reference"
       ]
@@ -166,7 +166,7 @@
     {
       "natural": "who can see my scan results",
       "keywords": "privacy who can see scan results sharing",
-      "expectGroups": ["legal/Privacy Policy", "docs/Sharing & Public Pages"]
+      "expectGroups": ["legal/Privacy Policy", "docs/Sharing and public pages"]
     },
     {
       "natural": "what is the attack surface page",

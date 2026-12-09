@@ -76,25 +76,23 @@ describe("the shell's table of contents", () => {
 });
 
 describe("DocsTocSpy", () => {
-  it("still accepts the items prop pages pass today, and renders nothing", () => {
-    expect(renderToStaticMarkup(<DocsTocSpy items={[]} />)).toBe("");
+  it("takes no props and renders nothing", () => {
+    expect(renderToStaticMarkup(<DocsTocSpy />)).toBe("");
   });
 });
 
 describe("DocsHero", () => {
-  const render = (badge?: string) => {
-    pathname = "/docs/teams";
-    return renderToStaticMarkup(
-      <DocsHero badge={badge} title="Teams" description="d" />,
-    );
+  const render = (path = "/docs/teams") => {
+    pathname = path;
+    return renderToStaticMarkup(<DocsHero title="Teams" description="d" />);
   };
 
-  it("takes its kicker from the registry when no badge is passed", () => {
+  it("takes its kicker from the section the registry puts the page in", () => {
     expect(render()).toContain(docsPageContext("/docs/teams").section!.title);
   });
 
-  it("still honours a badge until the pages stop passing one", () => {
-    expect(render("Account")).toContain("Account");
+  it("counts the step on a numbered path", () => {
+    expect(render("/docs/results")).toContain("step 2 of 4");
   });
 
   it("has no inline contents list any more", () => {

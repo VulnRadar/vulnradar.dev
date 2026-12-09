@@ -282,7 +282,7 @@ export default function TeamsPage() {
           it is held back until you transfer ownership or delete the team first.
           The deletion steps are on{" "}
           <Link href="/docs/account-security#deletion" className={LINK}>
-            Account Security
+            Account and sign-in
           </Link>
           .
         </p>
@@ -344,7 +344,7 @@ export default function TeamsPage() {
           a convenience. It is a private label: remediation status, notes and
           assignees are visible only to you, and teammates are not notified. See{" "}
           <Link href="/docs/triage#tracking-fields" className={LINK}>
-            Triage &amp; Remediation
+            Fixing and tracking findings
           </Link>
           . A teammate reading a shared report can look up any finding on its
           own page in the{" "}
@@ -430,7 +430,7 @@ export default function TeamsPage() {
           steps={[
             {
               href: "/docs/sharing",
-              label: "Sharing & Public Pages",
+              label: "Sharing and public pages",
               reason: "Links, the public directory, host reports and badges.",
             },
             {

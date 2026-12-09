@@ -6,12 +6,23 @@ import { DOCS_PAGES } from "@/components/docs/docs-nav";
 import type { DocsTemplate } from "@/components/docs/docs-types";
 
 /**
- * A page's template says what it may contain. Warn mode: a page that does not
- * fit yet is reported in the run's output and the test passes, because most
- * pages are still to be migrated. It starts failing at the end of the docs
- * rewrite, when STRICT goes true.
+ * A page's template says what it may contain, and a page that does not fit it
+ * fails the build. The entries below are the pages still owed to their next
+ * owner: they are named, so a new page cannot join them, and the second test
+ * fails when one is fixed without its line being deleted.
  */
-const STRICT = false;
+const OWED: Record<string, string[]> = {
+  // A tool page and a command reference still written as guides, with no
+  // Related rows and no next steps.
+  "/docs/api/playground": [
+    "guide is missing DocsNextSteps",
+    "guide is missing DocsRelated",
+  ],
+  "/docs/cli": [
+    "guide is missing DocsNextSteps",
+    "guide is missing DocsRelated",
+  ],
+};
 
 const ROOT = path.resolve(__dirname, "../..");
 
@@ -44,20 +55,31 @@ export function templateProblems(
 }
 
 describe("docs page templates", () => {
-  const report = DOCS_PAGES.flatMap((page) =>
-    templateProblems(
+  const found = new Map<string, string[]>();
+  for (const page of DOCS_PAGES) {
+    const problems = templateProblems(
       page.template,
       readFileSync(path.join(ROOT, page.source), "utf8"),
-    ).map((problem) => `${page.href}: ${problem}`),
-  );
+    );
+    if (problems.length > 0) found.set(page.href, problems);
+  }
 
-  it("every page fits its template (warn mode)", () => {
-    if (report.length > 0 && !STRICT) {
-      process.stderr.write(
-        `docs-templates: ${report.length} page problems (warn mode)\n${report.join("\n")}\n`,
-      );
-    }
-    expect(STRICT ? report : []).toEqual([]);
+  it("every page fits its template, apart from the ones named as owed", () => {
+    const unexpected = [...found].flatMap(([href, problems]) =>
+      problems
+        .filter((problem) => !OWED[href]?.includes(problem))
+        .map((problem) => `${href}: ${problem}`),
+    );
+    expect(unexpected).toEqual([]);
+  });
+
+  it("an owed page that now fits has its line deleted", () => {
+    const fixed = Object.entries(OWED).flatMap(([href, problems]) =>
+      problems
+        .filter((problem) => !found.get(href)?.includes(problem))
+        .map((problem) => `${href}: ${problem}`),
+    );
+    expect(fixed).toEqual([]);
   });
 
   it("flags what a guide must not render and what it must", () => {

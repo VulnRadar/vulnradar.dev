@@ -1,5 +1,4 @@
 import Link from "next/link";
-import type { TocItem } from "@/components/docs/docs-types";
 import { DocsTocSpy } from "../docs-toc-spy";
 import {
   DocsHero,
@@ -26,25 +25,12 @@ import {
   CONFIG_CRAWL_SCAN_TIMEOUT_SECONDS,
 } from "@/lib/config/config-values";
 
-const tocItems: TocItem[] = [
-  { id: "overview", label: "Overview" },
-  { id: "install", label: "Install" },
-  { id: "usage", label: "Usage" },
-  { id: "options", label: "Options" },
-  { id: "exit-codes", label: "Exit codes" },
-  { id: "incomplete", label: "Incomplete scans" },
-  { id: "json", label: "JSON output" },
-  { id: "limits", label: "Rate limits and stopping" },
-  { id: "ci", label: "In CI" },
-];
-
 export default function CliPage() {
   return (
     <div className="space-y-12 sm:space-y-16">
-      <DocsTocSpy items={tocItems} />
+      <DocsTocSpy />
       <DocsHero
         id="top"
-        badge="CLI"
         title="Command-line interface (CLI)"
         description={`Run a ${APP_NAME} scan from a terminal or a CI job and fail the build when findings cross a threshold you set. Run it with npx, no install required.`}
       />

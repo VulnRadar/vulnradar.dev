@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { plainCode } from "./_plain-code";
 
 vi.mock("next/link", () => ({
   default: ({
@@ -76,7 +77,9 @@ describe("EndpointCard", () => {
   });
 
   it("puts request and response in tabs, both in the HTML", () => {
-    const html = render({ requestBody: '{"name": "ci"}', successStatus: 201 });
+    const html = plainCode(
+      render({ requestBody: '{"name": "ci"}', successStatus: 201 }),
+    );
     expect(html).toMatch(/role="tablist"/);
     expect(html).toContain("Response 201");
     expect(html).toContain("{&quot;name&quot;: &quot;ci&quot;}");

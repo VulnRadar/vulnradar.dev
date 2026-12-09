@@ -90,7 +90,6 @@ export default function ConfigPage() {
       <DocsTocSpy />
       <DocsHero
         id="top"
-        badge="Self-Hosting"
         title="Configuration"
         description={`${APP_NAME} uses a two-layer config model: non-secret tunables live in TypeScript source, secrets live in your environment. Here's how it all fits together.`}
       />

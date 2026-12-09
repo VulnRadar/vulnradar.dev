@@ -98,7 +98,7 @@ export default function ScanningDocsPage() {
           </Link>
           ; once you have findings,{" "}
           <Link href="/docs/triage" className={LINK}>
-            Triage &amp; Remediation
+            Fixing and tracking findings
           </Link>{" "}
           is what happens next.
         </p>
@@ -522,7 +522,7 @@ export default function ScanningDocsPage() {
           steps={[
             {
               href: "/docs/triage",
-              label: "Triage & Remediation",
+              label: "Fixing and tracking findings",
               reason: "Decide what to do about each finding, and track it.",
             },
             {

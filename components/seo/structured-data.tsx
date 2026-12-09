@@ -1,4 +1,6 @@
 import { EXACT_CHECK_CATEGORY_COUNT } from "@/lib/config/check-stats.generated";
+import { DOCS_PAGES } from "@/components/docs/docs-nav";
+import { DOCS_LAST_MODIFIED } from "@/lib/docs/last-modified.generated";
 import {
   APP_NAME,
   APP_REPO,
@@ -294,10 +296,16 @@ export function TechArticleStructuredData({
   title: string;
   description: string;
   path: string;
-  /** YYYY-MM-DD. Left out rather than guessed when a page has no real date. */
+  /**
+   * An ISO 8601 date or date-time. A docs page that is in the registry gets
+   * its last commit date when this is not given; anything without a real date
+   * is left out rather than guessed, and never defaults to the build date.
+   */
   dateModified?: string;
   nonce?: string;
 }) {
+  const source = DOCS_PAGES.find((page) => page.href === path)?.source;
+  const modified = dateModified ?? (source && DOCS_LAST_MODIFIED[source]);
   return (
     <JsonLd
       nonce={nonce}
@@ -307,7 +315,7 @@ export function TechArticleStructuredData({
         headline: title,
         description,
         url: `${APP_URL}${path}`,
-        ...(dateModified ? { dateModified } : {}),
+        ...(modified ? { dateModified: modified } : {}),
         inLanguage: SEO_LANGUAGE,
         author: { "@id": ORGANIZATION_ID },
         publisher: { "@id": ORGANIZATION_ID },

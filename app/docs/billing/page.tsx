@@ -84,7 +84,6 @@ export default function BillingDocsPage() {
       <DocsTocSpy />
       <DocsHero
         id="top"
-        badge="Account"
         title="Plans and Billing"
         description={`What each plan raises, how to change plan, how the three credit balances work, and exactly what happens when you cancel or a payment fails. Every number below is read from ${APP_NAME}'s own plan catalog at build time, so this page cannot drift from what the app enforces.`}
         stats={[
@@ -380,7 +379,7 @@ export default function BillingDocsPage() {
               href="/docs/account-security"
               className="text-primary underline-offset-2 hover:underline"
             >
-              Account Security
+              Account and sign-in
             </Link>{" "}
             page.
           </p>

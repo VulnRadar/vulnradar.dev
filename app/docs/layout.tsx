@@ -3,7 +3,7 @@ import { DocsShell } from "@/components/docs/docs-shell";
 import { pageMetadata } from "@/lib/seo/metadata";
 
 const DESCRIPTION =
-  "Guides for scanning, the REST API, webhooks, scheduled scans, self-hosting, and configuration. Start here to get a first scan running.";
+  "Three ways into the docs: use the scanner, build on the API, or run your own server. Each is a short path read in order, with one shared reference shelf.";
 
 export const metadata: Metadata = pageMetadata({
   title: "Docs: Scanning, the API and Self-Hosting",

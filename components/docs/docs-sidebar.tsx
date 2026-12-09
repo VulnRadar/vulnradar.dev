@@ -9,7 +9,12 @@ import {
   ENGINE_VERSION,
   TOTAL_CHECKS_LABEL,
 } from "@/lib/config/client-constants";
-import { DOCS_NAV, docsPageContext, isNavItemActive } from "./docs-nav";
+import {
+  DOCS_SECTION_HEADING,
+  docsAudienceGroups,
+  docsPageContext,
+  isNavItemActive,
+} from "./docs-nav";
 import { DocsSearchButton } from "./docs-search";
 import type { NavSection } from "./docs-types";
 
@@ -67,8 +72,9 @@ const groupHeading =
   "text-[11px] font-medium uppercase tracking-wide text-muted-foreground";
 
 /**
- * Grouped rather than a flat list of nine links: the groups are what tell a
- * reader whether the page they want is a guide, a reference, or internals.
+ * Grouped by audience rather than a flat list: the groups are what tell a
+ * reader which of the three shelves a page is on, and a numbered path inside a
+ * group says what to read first.
  * No icons, because a row of nine near-identical glyphs carries no
  * information the label does not already carry.
  */
@@ -107,9 +113,13 @@ export function DocsSidebar() {
         <DocsSearchButton className="mb-5" />
 
         <div className="mb-5">
-          <p className="text-xs font-semibold uppercase tracking-wide text-foreground">
+          <Link
+            href="/docs"
+            aria-current={pathname === "/docs" ? "page" : undefined}
+            className="-my-1.5 block rounded-sm py-1.5 text-xs font-semibold uppercase tracking-wide text-foreground hover:text-primary focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+          >
             Documentation
-          </p>
+          </Link>
           {section?.path && stepIndex && (
             <p className="mt-1 text-[11px] text-muted-foreground tabular-nums">
               Step {stepIndex} of {section.items.length}
@@ -118,26 +128,36 @@ export function DocsSidebar() {
         </div>
 
         <div className="space-y-6">
-          {DOCS_NAV.map((group) =>
-            group.audience === "shared" ? (
-              <div key={group.id}>
+          {docsAudienceGroups().map((group) => {
+            const sections = group.sections.map((section) => (
+              <div key={section.id}>
+                {DOCS_SECTION_HEADING[section.id] && (
+                  <h3 className={cn(groupHeading, "mb-1 mt-3 px-2")}>
+                    {DOCS_SECTION_HEADING[section.id]}
+                  </h3>
+                )}
+                <SidebarGroupLinks section={section} pathname={pathname} />
+              </div>
+            ));
+            return group.audience === "shared" ? (
+              <div key={group.title}>
                 <h2 className={cn(groupHeading, "mb-1.5 px-2")}>
                   {group.title}
                 </h2>
-                <SidebarGroupLinks section={group} pathname={pathname} />
+                {sections}
               </div>
             ) : (
               <details
-                key={group.id}
-                open={isSidebarGroupOpen(group, pathname)}
+                key={group.title}
+                open={isSidebarGroupOpen(group.sections[0], pathname)}
               >
                 <summary className="mb-1 cursor-pointer rounded-sm px-2 py-1 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
                   <h2 className={cn(groupHeading, "inline")}>{group.title}</h2>
                 </summary>
-                <SidebarGroupLinks section={group} pathname={pathname} />
+                {sections}
               </details>
-            ),
-          )}
+            );
+          })}
         </div>
 
         <dl className="mt-8 space-y-1.5 border-t border-border/50 pt-6 text-xs">

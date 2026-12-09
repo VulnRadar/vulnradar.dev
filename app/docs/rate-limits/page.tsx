@@ -74,7 +74,6 @@ export default function RateLimitsPage() {
       <DocsTocSpy />
       <DocsHero
         id="top"
-        badge="API Limits"
         title="Rate Limits"
         description={`${APP_NAME} limits how much you can scan in a day, how fast you can call any one action, how many scans run at once, and how often one site can be scanned. Each limit has its own 429 and its own wait.`}
         stats={[

@@ -22,7 +22,7 @@ const BASELINE: Record<string, number> = {
   "components/browser/network-request-row.tsx": 4,
   "components/compare/compare-header.tsx": 1,
   "components/compare/compare-host-scan-picker.tsx": 1,
-  "components/docs/docs-code-block.tsx": 1,
+  "components/docs/docs-code-frame.tsx": 1,
   "components/docs/docs-endpoint-card.tsx": 1,
   "components/domains/domain-control-panel.tsx": 2,
   "components/history/history-scan-row.tsx": 2,

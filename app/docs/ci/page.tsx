@@ -564,7 +564,7 @@ export default function CiDocsPage() {
             <InlineCode>hsts-missing--</InlineCode>. The format, the severity
             mapping and the other places to send the file are on{" "}
             <Link href="/docs/reports#sarif" className={LINK}>
-              Reports &amp; Compliance
+              Reports and exports
             </Link>
             .
           </p>
@@ -606,12 +606,12 @@ export default function CiDocsPage() {
             },
             {
               href: "/docs/reports",
-              label: "Reports & Compliance",
+              label: "Reports and exports",
               reason: "What is in the SARIF file and where else it can go.",
             },
             {
               href: "/docs/triage",
-              label: "Triage & Remediation",
+              label: "Fixing and tracking findings",
               reason:
                 "Mark a finding a false positive so the gate stops counting it.",
             },

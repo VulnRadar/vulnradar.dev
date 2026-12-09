@@ -35,7 +35,7 @@ export default function SharingDocsPage() {
       <DocsTocSpy />
       <DocsHero
         id="top"
-        title="Sharing & Public Pages"
+        title="Sharing and public pages"
         description="A completed scan does not have to stay in your history. Hand someone a read-only link, list it in a public directory, publish a stable per-host report, or drop a live badge in a README. Each one has its own switch."
       />
 
@@ -260,7 +260,7 @@ export default function SharingDocsPage() {
           </Link>
           , and the exports of a report are on{" "}
           <Link href="/docs/reports" className={LINK}>
-            Reports &amp; Compliance
+            Reports and exports
           </Link>
           .
         </p>
@@ -568,7 +568,7 @@ export default function SharingDocsPage() {
           steps={[
             {
               href: "/docs/reports",
-              label: "Reports & Compliance",
+              label: "Reports and exports",
               reason:
                 "Export a scan as SARIF, PDF or Markdown instead of a link.",
             },
@@ -580,7 +580,7 @@ export default function SharingDocsPage() {
             },
             {
               href: "/docs/account-security",
-              label: "Account Security",
+              label: "Account and sign-in",
               reason: "The privacy defaults that decide what new scans do.",
             },
           ]}

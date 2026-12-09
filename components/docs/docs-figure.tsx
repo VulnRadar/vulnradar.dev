@@ -34,10 +34,10 @@ export function DocsFigure({
 }: DocsFigureProps) {
   return (
     <figure
-      className={cn("flex flex-col gap-2", className)}
+      className={cn("flex max-w-full flex-col gap-2", className)}
       style={{ maxWidth: width }}
     >
-      <div className="overflow-hidden rounded-xl border border-border bg-card">
+      <div className="overflow-hidden rounded-lg border border-border bg-card">
         <Image
           src={src}
           alt={alt}

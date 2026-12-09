@@ -390,7 +390,7 @@ export default function ScheduledScansDocsPage() {
             },
             {
               href: "/docs/triage",
-              label: "Triage & Remediation",
+              label: "Fixing and tracking findings",
               reason: "Compare two runs and mark what you fixed.",
             },
             {

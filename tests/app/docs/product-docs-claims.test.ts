@@ -19,20 +19,6 @@ const prose = (file: string) =>
     .replace(/\/\*[\s\S]*?\*\//g, "")
     .replace(/\s+/g, " ");
 
-describe("every table of contents entry has a target", () => {
-  it.each(["app/docs/troubleshooting/page.tsx"])("%s", (file) => {
-    const source = read(file);
-    const toc = source.slice(0, source.indexOf("export default function"));
-    const ids = [...toc.matchAll(/id: "([a-z-]+)",\s+label/g)].map((m) => m[1]);
-    expect(ids.length).toBeGreaterThan(0);
-    for (const id of ids) {
-      expect(source, `${file} has no section with id ${id}`).toMatch(
-        new RegExp(`id="${id}"`),
-      );
-    }
-  });
-});
-
 describe("/docs/sharing site-owner controls", () => {
   const page = flat("app/docs/sharing/page.tsx");
 
@@ -114,32 +100,8 @@ describe("/docs/troubleshooting", () => {
   });
 });
 
-describe("/docs home first scan", () => {
+describe("/docs home", () => {
   const page = flat("app/docs/page.tsx");
-
-  it("does not send portScan in the first request", () => {
-    expect(page).toContain(`'{"url": "example.com"}'`);
-    expect(page).not.toContain('"portScan": true}');
-    expect(page).toContain("It needs a verified domain");
-  });
-
-  it("shows the real response, the poll and the findings", () => {
-    expect(page).toContain('"id": "9f2c1a7e4b8d4c3a8e1f5a6b7c8d9e0f"');
-    expect(page).toContain('"status": "pending"');
-    expect(page).toContain(
-      'apiPath("/scan/status/9f2c1a7e4b8d4c3a8e1f5a6b7c8d9e0f")',
-    );
-    expect(page).not.toContain("scanId");
-    expect(page).not.toContain("12345");
-    expect(page).toContain("every 2 to 5 seconds");
-    expect(page).toContain("hsts-missing--9f2c1a");
-  });
-
-  it("gives the real path to a key and takes the counts from the plans", () => {
-    expect(page).toContain("Profile > Developer > API Keys");
-    expect(page).toContain("${API_KEY_ALLOWANCE}");
-    expect(page).not.toContain("1 on Free");
-  });
 
   it("says the docs are English only", () => {
     expect(page).toContain("These docs are in English only.");

@@ -13,6 +13,7 @@ vi.mock("next/link", () => ({
     createElement("a", { href }, children as never),
 }));
 
+import { plainCode } from "@/tests/components/docs/_plain-code";
 import { DOCS_PAGES } from "@/components/docs/docs-nav";
 import { ERROR_CODES } from "@/lib/api/error-codes";
 import { extractCheckId } from "@/lib/scanner/check-id";
@@ -24,7 +25,7 @@ import * as findingTypesRoute from "@/app/api/v4/finding-types/route";
 const source = readFileSync("app/docs/sdk/page.tsx", "utf8");
 const flat = source.replace(/\s+/g, " ");
 const html = renderToStaticMarkup(createElement(SdkDocsPage));
-const text = html
+const text = plainCode(html)
   .replace(/<[^>]+>/g, " ")
   .replace(/&quot;/g, '"')
   .replace(/&#x27;/g, "'")

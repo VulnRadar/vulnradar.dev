@@ -8,8 +8,6 @@ import type { QuickStat } from "./docs-types";
 
 interface DocsHeroProps {
   id?: string;
-  /** Overrides the kicker the registry supplies. */
-  badge?: string;
   title: string;
   description: string;
   stats?: QuickStat[];
@@ -18,11 +16,12 @@ interface DocsHeroProps {
 
 /**
  * The one <h1> on a docs page. The kicker above it comes from the registry
- * during render, like the contents rail, so it is in the server's HTML.
+ * during render, like the contents rail, so it is in the server's HTML. It is
+ * never free text: the section names the audience, and a numbered path adds
+ * the step, so the page cannot call itself something the sidebar does not.
  */
 export function DocsHero({
   id = "overview",
-  badge,
   title,
   description,
   stats,
@@ -31,10 +30,9 @@ export function DocsHero({
   const pathname = usePathname();
   const { section, stepIndex } = docsPageContext(pathname);
   const kicker =
-    badge ??
-    (section && stepIndex
+    section && stepIndex
       ? `${section.title}: step ${stepIndex} of ${section.items.length}`
-      : section?.title);
+      : section?.title;
 
   return (
     <section id={id} className={cn(DOCS_ANCHOR_OFFSET, className)}>

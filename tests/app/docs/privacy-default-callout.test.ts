@@ -17,11 +17,14 @@ describe("the public-by-default callout", () => {
     },
   );
 
-  it("sits directly under the home page's first-scan steps", () => {
+  it("sits under the home page's Use panel, before the Build block", () => {
     const home = flat("app/docs/page.tsx");
-    const start = home.indexOf('id="quick-start"');
-    const end = home.indexOf('id="documentation"');
-    expect(home.slice(start, end)).toContain("<DocsPublicByDefault />");
+    const use = home.indexOf('aria-labelledby="use-heading"');
+    const callout = home.indexOf("<DocsPublicByDefault />");
+    const build = home.indexOf('aria-labelledby="build-heading"');
+    expect(use).toBeGreaterThan(-1);
+    expect(callout).toBeGreaterThan(use);
+    expect(build).toBeGreaterThan(callout);
   });
 
   it("opens the Who can see your scan results section on sharing", () => {

@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import { V3_TO_V4, type MigrationChange } from "@/lib/api/migration";
 import type { OpName } from "@/lib/api/v4/types";
-import { InlineCode } from "./docs-code-block";
+import { InlineCode } from "./docs-inline-code";
 
 /**
  * A short name for each row of V3_TO_V4, which carries an id and an area but

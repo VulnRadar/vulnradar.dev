@@ -30,12 +30,12 @@ export default async function Layout({
         items={[
           { name: "Home", path: "/" },
           { name: "Docs", path: "/docs" },
-          { name: "Sharing & Public Pages", path: "/docs/sharing" },
+          { name: "Sharing and public pages", path: "/docs/sharing" },
         ]}
         nonce={nonce}
       />
       <TechArticleStructuredData
-        title={"Sharing & Public Pages"}
+        title={"Sharing and public pages"}
         description={
           "Share a scan as a read-only link, list it in the public directory, publish a per-host report, embed a live security badge, and diff two scans over time."
         }

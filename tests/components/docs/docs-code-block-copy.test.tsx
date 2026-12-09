@@ -7,7 +7,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { CopyButton } from "@/components/docs/docs-code-block";
+import { CopyButton } from "@/components/docs/docs-code-frame";
 
 describe("CopyButton", () => {
   const html = renderToStaticMarkup(

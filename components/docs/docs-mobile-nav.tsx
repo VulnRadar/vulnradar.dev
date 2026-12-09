@@ -7,7 +7,12 @@ import { cn } from "@/lib/ui/utils";
 import { modalCloseChip } from "@/components/ui/modal-grammar";
 import { useInertBackground } from "@/lib/hooks/use-modal-a11y";
 import { X } from "lucide-react";
-import { DOCS_NAV, docsPageContext, isNavItemActive } from "./docs-nav";
+import {
+  DOCS_SECTION_HEADING,
+  docsAudienceGroups,
+  docsPageContext,
+  isNavItemActive,
+} from "./docs-nav";
 import { DocsSearchButton } from "./docs-search";
 import {
   DocsTabStrip,
@@ -250,43 +255,58 @@ function DocsDrawer({
           </nav>
         ) : (
           <nav aria-label="Documentation" className="space-y-6">
-            {DOCS_NAV.map((section) => (
-              <div key={section.id}>
+            {docsAudienceGroups().map((group) => (
+              <div key={group.title}>
                 <h2 className="mb-2 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-                  {section.title}
+                  {group.title}
                 </h2>
-                <ul className="space-y-1">
-                  {section.items.map((item) => {
-                    const isActive = isNavItemActive(item, pathname);
-                    return (
-                      <li key={item.href}>
-                        <Link
-                          href={item.href}
-                          onClick={onClose}
-                          aria-current={isActive ? "page" : undefined}
-                          className={cn(
-                            "flex min-h-11 flex-col justify-center rounded-lg px-3 py-1.5 transition-colors",
-                            "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
-                            isActive
-                              ? "bg-primary/10 text-primary"
-                              : "text-foreground hover:bg-muted",
-                          )}
-                        >
-                          <span className="block text-sm font-medium">
-                            {item.label}
-                          </span>
-                          {/* Only the group you are in: twenty-four summaries
-                              were most of why the list ran 1,700px. */}
-                          {section.id === currentSection?.id && (
-                            <span className="mt-0.5 block text-xs text-muted-foreground">
-                              {item.summary}
-                            </span>
-                          )}
-                        </Link>
-                      </li>
-                    );
-                  })}
-                </ul>
+                {group.sections.map((section) => (
+                  <div key={section.id}>
+                    {DOCS_SECTION_HEADING[section.id] && (
+                      <h3 className="mb-1 mt-3 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+                        {DOCS_SECTION_HEADING[section.id]}
+                      </h3>
+                    )}
+                    <ul className="space-y-1">
+                      {section.items.map((item, index) => {
+                        const isActive = isNavItemActive(item, pathname);
+                        return (
+                          <li key={item.href}>
+                            <Link
+                              href={item.href}
+                              onClick={onClose}
+                              aria-current={isActive ? "page" : undefined}
+                              className={cn(
+                                "flex min-h-11 flex-col justify-center rounded-lg px-3 py-1.5 transition-colors",
+                                "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
+                                isActive
+                                  ? "bg-primary/10 text-primary"
+                                  : "text-foreground hover:bg-muted",
+                              )}
+                            >
+                              <span className="block text-sm font-medium">
+                                {section.path && (
+                                  <span className="tabular-nums">
+                                    {index + 1}.{" "}
+                                  </span>
+                                )}
+                                {item.label}
+                              </span>
+                              {/* Only the group you are in: twenty-four
+                                  summaries were most of why the list ran
+                                  1,700px. */}
+                              {section.id === currentSection?.id && (
+                                <span className="mt-0.5 block text-xs text-muted-foreground">
+                                  {item.summary}
+                                </span>
+                              )}
+                            </Link>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                ))}
               </div>
             ))}
           </nav>

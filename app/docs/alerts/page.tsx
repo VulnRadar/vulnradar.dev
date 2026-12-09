@@ -198,7 +198,7 @@ export default function AlertsDocsPage() {
           instead, and the new critical or high alert when a run finds one. The
           posture digest and the rest of the account emails are on{" "}
           <Link href="/docs/account-security#notifications" className={LINK}>
-            Account Security
+            Account and sign-in
           </Link>
           , and the schedule side is under{" "}
           <Link href="/docs/scheduled-scans#delivery" className={LINK}>

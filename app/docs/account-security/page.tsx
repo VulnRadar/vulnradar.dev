@@ -30,7 +30,6 @@ export default function AccountSecurityDocsPage() {
       <DocsTocSpy />
       <DocsHero
         id="top"
-        badge="Account"
         title="Account and sign-in"
         description={`How you sign in to ${APP_NAME} and how to keep that safe: verifying your email, changing your password, two-step verification, the devices and sessions that can sign in, which social logins are attached, the emails you get, and how to pull your data out or delete the account entirely. All of it lives under Profile, this page is the map.`}
         stats={[
@@ -516,7 +515,7 @@ export default function AccountSecurityDocsPage() {
             Who can see a scan, what the two defaults on the Privacy tab do, and
             which scans never follow them are all on{" "}
             <Link href="/docs/sharing#who-can-see" className={LINK}>
-              Sharing &amp; Public Pages
+              Sharing and public pages
             </Link>
             . Read it before your first scan: new scans are public by default.
           </p>
@@ -570,7 +569,7 @@ export default function AccountSecurityDocsPage() {
           steps={[
             {
               href: "/docs/sharing",
-              label: "Sharing & Public Pages",
+              label: "Sharing and public pages",
               reason:
                 "Who can see your scans, and the defaults to change first.",
             },

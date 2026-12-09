@@ -124,7 +124,6 @@ export default function APIDocsPage() {
       <DocsTocSpy />
       <DocsHero
         id="top"
-        badge="v4 API"
         title="API Reference"
         description={`The ${endpoints.length} operations ${APP_NAME} supports over HTTP: start a scan, follow it, read history and export a report. Everything the web app calls for itself is internal and is not described here.`}
         stats={[

@@ -108,8 +108,7 @@ export default function ReportsDocsPage() {
       <DocsTocSpy />
       <DocsHero
         id="top"
-        badge="Reporting"
-        title="Reports & Compliance"
+        title="Reports and exports"
         description={`Every completed scan can be pulled back out as SARIF, PDF, Markdown, CSV, raw JSON, or a compliance crosswalk. One endpoint, one query param, the same auth as the scan itself. Point it at CI to gate a build, hand a PDF to a stakeholder, or generate an auditor-facing control summary from the same findings.`}
         stats={[
           {
@@ -185,7 +184,7 @@ export default function ReportsDocsPage() {
               matches the dashboard. What that mark does, and how it differs
               from accepted risk and won&apos;t fix, is on{" "}
               <Link href="/docs/triage#false-positives" className={LINK}>
-                Triage &amp; Remediation
+                Fixing and tracking findings
               </Link>
               . To publish a report for a whole host instead of one scan, see{" "}
               <Link href="/docs/sharing#host-reports" className={LINK}>
@@ -219,7 +218,7 @@ export default function ReportsDocsPage() {
           <InlineCode>includeSuppressed=true</InlineCode> brings back findings
           you marked a false positive (see{" "}
           <Link href="/docs/triage#false-positives" className={LINK}>
-            Triage &amp; Remediation
+            Fixing and tracking findings
           </Link>
           ), and <InlineCode>applyTriage=true</InlineCode> turns accepted-risk
           and won&apos;t-fix findings into SARIF suppressions. Both are off by
@@ -578,12 +577,12 @@ curl -sS -X POST "$DD_URL/api/v2/import-scan/" \\
             },
             {
               href: "/docs/triage",
-              label: "Triage & Remediation",
+              label: "Fixing and tracking findings",
               reason: "Mark false positives so they stay out of every export.",
             },
             {
               href: "/docs/sharing",
-              label: "Sharing & Public Pages",
+              label: "Sharing and public pages",
               reason: "Send someone a link instead of a file.",
             },
           ]}

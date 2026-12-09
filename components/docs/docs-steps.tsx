@@ -16,7 +16,8 @@ interface DocsStepProps {
  *
  * The -ml-12 cancels the 32px indent (w-5 number column plus gap-3) and the
  * 16px page gutter, so a code block inside a step reaches the screen edge the
- * way one outside a step does.
+ * way one outside a step does. It is aimed at the code block's figure only
+ * (the one marked not-prose): a screenshot is framed and stays in the column.
  */
 export function DocsStep({ title, id, children }: DocsStepProps) {
   return (
@@ -27,7 +28,7 @@ export function DocsStep({ title, id, children }: DocsStepProps) {
       />
       <div
         className={cn(
-          "min-w-0 flex-1 space-y-3 text-[15px] leading-relaxed text-foreground/85 max-sm:[&_figure]:-ml-12",
+          "min-w-0 flex-1 space-y-3 text-[15px] leading-relaxed text-foreground/85 max-sm:[&_figure.not-prose]:-ml-12",
           DOCS_PROSE,
         )}
       >

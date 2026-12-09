@@ -1,14 +1,5 @@
-"use client";
-
-import { useId } from "react";
-import { cn } from "@/lib/ui/utils";
 import { CodeBlock } from "./docs-code-block";
-import {
-  DocsTabStrip,
-  panelDomId,
-  tabDomId,
-  useTabGroup,
-} from "./docs-tab-strip";
+import { DocsCodeTabsShell } from "./docs-code-tabs-shell";
 
 interface CodeTab {
   id: string;
@@ -36,52 +27,19 @@ const FIXED_LANGUAGE_LABELS: Record<string, string> = {
 };
 
 /**
- * Every panel is rendered and the inactive ones are `hidden`, so all three
- * languages are in the server's HTML for search and for a reader without
- * JavaScript. The tabpanel is what this used to be missing: role="tab" with
- * nothing to control.
+ * Language tabs over code blocks. A server component: it highlights each
+ * block and passes them to DocsCodeTabsShell, which owns the tab state. Not
+ * for a client component to import, for the reason CodeBlock gives.
  */
-export function DocsCodeTabs({
-  tabs,
-  defaultTab,
-  group,
-  className,
-}: DocsCodeTabsProps) {
-  const ids = tabs.map((tab) => tab.id);
-  const [active, setActive] = useTabGroup(
-    group,
-    ids,
-    defaultTab || tabs[0]?.id,
-  );
-  const baseId = useId().replace(/:/g, "");
-
+export function DocsCodeTabs({ tabs, ...rest }: DocsCodeTabsProps) {
   return (
-    <div className={cn("space-y-0", className)}>
-      <DocsTabStrip
-        tabs={tabs.map((tab) => ({
-          id: tab.id,
-          label: FIXED_LANGUAGE_LABELS[tab.id] ?? tab.label,
-        }))}
-        active={active}
-        onSelect={setActive}
-        baseId={baseId}
-        label="Code examples"
-        // Same -mx/px pair as components/history/history-view-tabs.tsx, so the
-        // scrolled strip still starts flush with the panel edge.
-        className="-mx-4 px-4 sm:mx-0 sm:px-0"
-      />
-      {tabs.map((tab) => (
-        <div
-          key={tab.id}
-          role="tabpanel"
-          id={panelDomId(baseId, tab.id)}
-          aria-labelledby={tabDomId(baseId, tab.id)}
-          tabIndex={0}
-          hidden={active !== tab.id}
-        >
-          <CodeBlock code={tab.code} language={tab.language} />
-        </div>
-      ))}
-    </div>
+    <DocsCodeTabsShell
+      {...rest}
+      tabs={tabs.map((tab) => ({
+        id: tab.id,
+        label: FIXED_LANGUAGE_LABELS[tab.id] ?? tab.label,
+        content: <CodeBlock code={tab.code} language={tab.language} />,
+      }))}
+    />
   );
 }

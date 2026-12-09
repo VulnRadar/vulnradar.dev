@@ -52,9 +52,8 @@ const ALLOWED: Partial<Record<`${Rule}:${string}`, number>> = {
   "typedUiPath:app/docs/cli/page.tsx": 1,
   "typedUiPath:app/docs/config/page.tsx": 1,
   "revisionNarration:app/docs/config/page.tsx": 1,
-  "typedUiPath:app/docs/page.tsx": 1,
 };
-const ALLOWED_TOTAL = 4;
+const ALLOWED_TOTAL = 3;
 
 const files = walk("app/docs");
 

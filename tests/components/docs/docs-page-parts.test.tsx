@@ -101,7 +101,7 @@ describe("DocsSteps", () => {
     );
     expect(out).toContain("w-5");
     expect(out).toContain("[counter-reset:docs-step]");
-    expect(out).toContain("[&amp;_figure]:-ml-12");
+    expect(out).toContain("[&amp;_figure.not-prose]:-ml-12");
   });
 });
 

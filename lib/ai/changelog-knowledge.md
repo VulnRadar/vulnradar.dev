@@ -1944,6 +1944,22 @@ The largest release since 3.0, and a pass over the whole product rather than one
   The API playground now defaults to the v4 document and sends the health and API version checks to their own permanent addresses instead of under the versioned prefix.
 - [Link2] **[IMPROVED]** **Old API Reference Links Still Land**
   Links to the removed code examples, CI/CD, rate limiting, error handling and best practices sections of the API reference now forward to the pages that own them.
+- [FileSearch] **[IMPROVED]** **Content Check Pages Explain Themselves**
+  45 check pages in the content category now say what triggers the finding, what a false positive looks like and the exact setting or code change that fixes it, instead of one line each. Each also has a search description written for the result snippet.
+- [Link2] **[FIXED]** **Dead Magecart Reference Replaced**
+  The Magecart reference on the script loaded from a raw IP address check pointed at a page that no longer exists. It now points at the OWASP third-party JavaScript cheat sheet.
+- [BookOpen] **[CHANGED]** **Docs Home Rebuilt as a Router**
+  The documentation home now sends you down one of three paths: use VulnRadar, build on it, or run your own. It has a search button, the first-scan path with a button to start, and a shelf of reference pages everyone shares. The long first-scan walkthrough and the list of every page moved to the sidebar and the quickstart pages, and links to the old home sections forward to the pages that own them.
+- [Menu] **[IMPROVED]** **Docs Sidebar Grouped by Who Is Reading**
+  The docs sidebar is now grouped by audience, with numbered reading paths. The previous and next buttons stay inside a section, and the last page of a path says you finished it and offers the guides that follow. Breadcrumbs show three levels, and the label above each title comes from the section instead of a per-page tag. Six pages were renamed: Fixing and tracking findings, Sharing and public pages, Reports and exports, Scanning a GitHub repo, Account and sign-in, and Command-line interface (CLI).
+- [Code] **[IMPROVED]** **Docs Code Blocks Are Highlighted**
+  Code samples in the docs are now coloured by language, in light and dark mode, with nothing extra sent to the browser. Wrap and Copy work as before, and a language without a grammar still shows as plain text.
+- [CalendarClock] **[ADDED]** **Docs Pages Show When They Were Last Updated**
+  Each docs page footer shows the date of the commit that last changed it, and the structured data search engines read carries the same date. A page with no recorded history shows no date rather than the build date.
+- [Smartphone] **[ACCESSIBILITY]** **Docs Endpoint Index Reads on a Phone**
+  The endpoint index tables on the API reference stack on a phone, with the description under the method and path instead of off-screen. A screenshot inside a docs step no longer shifts out of its column.
+- [ShieldCheck] **[CHANGED]** **Docs Template Check Now Fails the Test Run**
+  The check that each docs page fits its guide, reference or quickstart layout now fails the test run instead of printing a warning, and links that stand on their own on a docs page are held to a 24 pixel target, with a per-page allowance that can only shrink.
 
 ---
 
@@ -4252,6 +4268,6 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 ## Quick reference
 
 - **Total releases:** 73
-- **Total changes documented:** 1818
+- **Total changes documented:** 1826
 - **Latest:** v4.0.0 (Unreleased) - The Things That Were Written Down Twice
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release

@@ -91,9 +91,10 @@ describe("the real docs pages compile cleanly", () => {
   });
 
   it("gives the API reference its notes and errors", () => {
+    const start = compiled.markdown.indexOf("## API Reference");
     const api = compiled.markdown.slice(
-      compiled.markdown.indexOf("## API Reference"),
-      compiled.markdown.indexOf("## API Playground"),
+      start,
+      compiled.markdown.indexOf("\n## ", start + 1),
     );
     expect(api).toContain("- **Notes:**");
     expect(api).toContain("- **Errors:**");
@@ -171,9 +172,10 @@ describe("no paragraph of a docs page is missing from the knowledge", () => {
   });
 
   it("does not stop at ten paragraphs a page", () => {
+    const start = compiled.markdown.indexOf("## Command-line interface (CLI)");
     const cli = compiled.markdown.slice(
-      compiled.markdown.indexOf("## CLI"),
-      compiled.markdown.indexOf("## Webhooks"),
+      start,
+      compiled.markdown.indexOf("\n## ", start + 1),
     );
     const notes = cli.slice(cli.indexOf("### Notes"));
     expect(

@@ -21,7 +21,6 @@ import {
   SCANNER_UA_AUTHENTICATED,
   SCANNER_UA_PRODUCT,
 } from "@/lib/scanner/user-agent";
-import type { TocItem } from "@/components/docs/docs-types";
 import { DocsTocSpy } from "../docs-toc-spy";
 import {
   DocsHero,
@@ -32,26 +31,12 @@ import {
   InlineCode,
 } from "@/components/docs";
 
-const tocItems: TocItem[] = [
-  { id: "statuses", label: "What each scan status means" },
-  { id: "errors", label: "Failure messages, and what to do" },
-  { id: "timeouts", label: "Timeouts" },
-  { id: "blocked", label: "Targets we refuse to scan" },
-  { id: "recognising-traffic", label: "Recognising scanner traffic" },
-  { id: "zero-findings", label: "A scan with no findings" },
-  { id: "incomplete", label: "Partial results" },
-  { id: "robots", label: "robots.txt and crawling" },
-  { id: "quota", label: "Does a failed scan cost quota" },
-  { id: "still-stuck", label: "Still stuck" },
-];
-
 export default function TroubleshootingPage() {
   return (
     <div className="space-y-12 sm:space-y-16">
-      <DocsTocSpy items={tocItems} />
+      <DocsTocSpy />
       <DocsHero
         id="top"
-        badge="Scanning"
         title="Troubleshooting Scans"
         description="A scan that failed, timed out, was refused, or came back with nothing. What each outcome actually means, which of them are the target's behaviour rather than a bug, and what to do next."
         stats={[

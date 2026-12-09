@@ -33,7 +33,6 @@ export default function ExtensionPage() {
       <DocsTocSpy />
       <DocsHero
         id="top"
-        badge="Browser Extension"
         title="Browser Extension"
         description="Scan the page you're actually looking at, without pasting a URL. The extension runs the same engine as the web app, connected to your own account with an API key."
         stats={[
@@ -497,7 +496,7 @@ export default function ExtensionPage() {
             },
             {
               href: "/docs/triage",
-              label: "Triage & Remediation",
+              label: "Fixing and tracking findings",
               reason: "Track each finding from open to fixed.",
             },
           ]}

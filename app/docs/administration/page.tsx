@@ -16,7 +16,6 @@ import {
 import { AUDIT_SUBSYSTEM_LABELS } from "@/components/admin/config";
 import { ADMIN_NAV_GROUPS, ALL_ADMIN_NAV_ITEMS } from "@/components/admin/nav";
 import { PASSWORD_GATED_ACTIONS } from "@/components/admin/config";
-import type { TocItem } from "@/components/docs/docs-types";
 import { DocsTocSpy } from "../docs-toc-spy";
 import { ADMIN_TAB_DESCRIPTIONS } from "./admin-tab-descriptions";
 import {
@@ -27,21 +26,6 @@ import {
   DocsTable,
   InlineCode,
 } from "@/components/docs";
-
-const tocItems: TocItem[] = [
-  { id: "who", label: "Who gets in" },
-  { id: "roles", label: "Staff roles" },
-  { id: "tabs", label: "What each tab does" },
-  { id: "settings", label: "The settings registry" },
-  { id: "incident-switches", label: "Incident switches" },
-  { id: "audit", label: "Audit log" },
-  { id: "impersonation", label: "Impersonation" },
-  { id: "staff-sso", label: "Staff SSO" },
-  { id: "access-rules", label: "Access rules and blocked data" },
-  { id: "backups", label: "Backups and restore" },
-  { id: "broadcasts", label: "Broadcast email" },
-  { id: "cleanup", label: "Cleanup and retention" },
-];
 
 const ACTOR_KIND_MEANING: Record<AuditActorKind, string> = {
   staff: "A staff member acting through the admin panel.",
@@ -62,10 +46,9 @@ const AUDIT_AREAS = Object.values(AUDIT_SUBSYSTEM_LABELS);
 export default function AdministrationPage() {
   return (
     <div className="space-y-12 sm:space-y-16">
-      <DocsTocSpy items={tocItems} />
+      <DocsTocSpy />
       <DocsHero
         id="top"
-        badge="Running your own"
         title="Administration"
         description={`The operator's side of ${APP_NAME}: who can reach the admin panel, what each tab is for, how a runtime setting resolves, and how the operations you would otherwise reach for a shell to do (backups, blocklists, retention, mass email) work from inside the app.`}
         stats={[

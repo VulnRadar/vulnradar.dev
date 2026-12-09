@@ -307,7 +307,7 @@ export default function QuickstartDocsPage() {
             },
             {
               href: "/docs/triage",
-              label: "Triage & Remediation",
+              label: "Fixing and tracking findings",
               reason: "Mark findings fixed or false, and see what changed.",
             },
           ]}

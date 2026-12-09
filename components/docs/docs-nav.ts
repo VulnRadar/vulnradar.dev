@@ -40,30 +40,44 @@ import { toc as troubleshootingToc } from "./toc/troubleshooting";
 import { toc as webhooksToc } from "./toc/webhooks";
 
 /**
- * The documentation set, in reading order.
+ * The documentation set, grouped by who is reading.
  *
- * One table drives the sidebar, the mobile drawer, the breadcrumb label, and
- * the previous/next pager, so those four can never disagree about what the
- * set contains or what a page is called. Every label except "Introduction"
- * (the /docs index, which carries a longer marketing-style H1) matches the
- * target page's own <h1> exactly, so a reader who clicks "Rate Limits" lands
- * on a page titled Rate Limits.
+ * One table drives the sidebar, the mobile drawer, the breadcrumb, the kicker
+ * above each title and the previous/next pager, so those can never disagree
+ * about what the set contains or what a page is called. Every label except the
+ * docs home's matches the target page's own <h1> exactly, so a reader who
+ * clicks "Teams" lands on a page titled Teams.
+ *
+ * A section with `path` is a numbered reading order: the pager walks it and
+ * stops at its end. Several sections share one audience title (the three Build
+ * sections all read "Build on it"), because the breadcrumb and kicker name the
+ * audience and the sidebar names the group inside it with DOCS_SECTION_HEADING.
+ * Plain object literals only: scripts/knowledge/compile-docs-knowledge.mjs
+ * evaluates this array from source.
  */
 export const DOCS_NAV: NavSection[] = [
   {
-    id: "start-here",
-    title: "Start here",
-    audience: "use",
+    id: "home",
+    title: "Documentation",
+    audience: "shared",
     items: [
       {
         href: "/docs",
         template: "concept",
         source: "app/docs/page.tsx",
         toc: homeToc,
-        label: "Introduction",
-        summary: "What the scanner does and how to get a first result",
+        label: "Documentation home",
+        summary: "Pick a path: use it, build on it, or run your own",
         exact: true,
       },
+    ],
+  },
+  {
+    id: "use-path",
+    title: `Use ${APP_NAME}`,
+    audience: "use",
+    path: true,
+    items: [
       {
         href: "/docs/quickstart",
         template: "quickstart",
@@ -74,20 +88,14 @@ export const DOCS_NAV: NavSection[] = [
           "Paste a URL, get a result in the browser, with or without an account",
       },
       {
-        href: "/docs/extension",
-        template: "guide",
-        source: "app/docs/extension/page.tsx",
-        toc: extensionToc,
-        label: "Browser Extension",
-        summary: "Scan from the toolbar, auto-scan, on-page alerts",
+        href: "/docs/results",
+        template: "concept",
+        source: "app/docs/results/page.tsx",
+        toc: resultsToc,
+        label: "How a scan is scored",
+        summary:
+          "What severity, the verdict, the danger score, the grade and confidence mean",
       },
-    ],
-  },
-  {
-    id: "using",
-    title: `Using ${APP_NAME}`,
-    audience: "use",
-    items: [
       {
         href: "/docs/scanning",
         template: "guide",
@@ -96,6 +104,21 @@ export const DOCS_NAV: NavSection[] = [
         label: "Scanning a Site",
         summary: "Quick, Deep and Bulk, the result panels, and signing in",
       },
+      {
+        href: "/docs/triage",
+        template: "guide",
+        source: "app/docs/triage/page.tsx",
+        toc: triageToc,
+        label: "Fixing and tracking findings",
+        summary: "Move each finding from open to fixed",
+      },
+    ],
+  },
+  {
+    id: "use-guides",
+    title: `Use ${APP_NAME}`,
+    audience: "use",
+    items: [
       {
         href: "/docs/scheduled-scans",
         template: "guide",
@@ -114,14 +137,6 @@ export const DOCS_NAV: NavSection[] = [
           "Send finished scans and new critical findings to a channel, in four clicks",
       },
       {
-        href: "/docs/triage",
-        template: "guide",
-        source: "app/docs/triage/page.tsx",
-        toc: triageToc,
-        label: "Triage & Remediation",
-        summary: "Move each finding from open to fixed",
-      },
-      {
         href: "/docs/teams",
         template: "guide",
         source: "app/docs/teams/page.tsx",
@@ -134,46 +149,23 @@ export const DOCS_NAV: NavSection[] = [
         template: "guide",
         source: "app/docs/sharing/page.tsx",
         toc: sharingToc,
-        label: "Sharing & Public Pages",
+        label: "Sharing and public pages",
         summary: "Share links, the public directory, host reports, badges",
       },
       {
-        href: "/docs/account-security",
+        href: "/docs/reports",
         template: "guide",
-        source: "app/docs/account-security/page.tsx",
-        toc: accountSecurityToc,
-        label: "Account Security",
-        summary: "2FA, sessions, social logins, and your data",
+        source: "app/docs/reports/page.tsx",
+        toc: reportsToc,
+        label: "Reports and exports",
+        summary: "Export SARIF, PDF, Markdown, or a compliance crosswalk",
       },
-      {
-        href: "/docs/billing",
-        template: "reference",
-        source: "app/docs/billing/page.tsx",
-        toc: billingToc,
-        label: "Plans and Billing",
-        summary: "Plan limits, credits, upgrading, and cancelling",
-      },
-      {
-        href: "/docs/troubleshooting",
-        template: "reference",
-        source: "app/docs/troubleshooting/page.tsx",
-        toc: troubleshootingToc,
-        label: "Troubleshooting Scans",
-        summary: "Failures, timeouts, blocked targets, and empty results",
-      },
-    ],
-  },
-  {
-    id: "integrations",
-    title: "Integrations & AI",
-    audience: "use",
-    items: [
       {
         href: "/docs/github",
         template: "guide",
         source: "app/docs/github/page.tsx",
         toc: githubToc,
-        label: "GitHub Scanning",
+        label: "Scanning a GitHub repo",
         summary: "Scan a connected repo for secrets and code flaws",
       },
       {
@@ -184,12 +176,136 @@ export const DOCS_NAV: NavSection[] = [
         label: "AI Features",
         summary: "Vera chat, verification, summaries, repo review, BYOK keys",
       },
+      {
+        href: "/docs/extension",
+        template: "guide",
+        source: "app/docs/extension/page.tsx",
+        toc: extensionToc,
+        label: "Browser Extension",
+        summary: "Scan from the toolbar, auto-scan, on-page alerts",
+      },
+      {
+        href: "/docs/account-security",
+        template: "guide",
+        source: "app/docs/account-security/page.tsx",
+        toc: accountSecurityToc,
+        label: "Account and sign-in",
+        summary: "2FA, sessions, social logins, and your data",
+      },
     ],
   },
   {
-    id: "running",
-    title: "Running your own",
+    id: "build-path",
+    title: "Build on it",
+    audience: "build",
+    path: true,
+    items: [
+      {
+        href: "/docs/api/quickstart",
+        template: "quickstart",
+        source: "app/docs/api/quickstart/page.tsx",
+        toc: apiQuickstartToc,
+        label: "API quickstart",
+        summary: "Start a scan with a key, poll it, and read the findings",
+      },
+      {
+        href: "/docs/ci",
+        template: "guide",
+        source: "app/docs/ci/page.tsx",
+        toc: ciToc,
+        label: "Fail a build on findings",
+        summary:
+          "Block a merge on critical or high findings over your limit, from GitHub, GitLab or any CI",
+      },
+      {
+        href: "/docs/webhooks",
+        template: "guide",
+        source: "app/docs/webhooks/page.tsx",
+        toc: webhooksToc,
+        label: "Webhooks",
+        summary: "Verify a signed delivery and read its payload",
+      },
+    ],
+  },
+  {
+    id: "build-guides",
+    title: "Build on it",
+    audience: "build",
+    items: [
+      {
+        href: "/docs/cli",
+        template: "guide",
+        source: "app/docs/cli/page.tsx",
+        toc: cliToc,
+        label: "Command-line interface (CLI)",
+        summary: "Run scans from the terminal and gate CI on findings",
+      },
+      {
+        href: "/docs/api/playground",
+        template: "guide",
+        source: "app/docs/api/playground/page.tsx",
+        toc: apiPlaygroundToc,
+        label: "API Playground",
+        summary: "Send live calls and copy them as code in your language",
+      },
+      {
+        href: "/docs/sdk",
+        template: "guide",
+        source: "app/docs/sdk/page.tsx",
+        toc: sdkToc,
+        label: "Building an SDK",
+        summary:
+          "The catalogue, finding ids, errors and a checklist for a client library",
+      },
+    ],
+  },
+  {
+    id: "build-reference",
+    title: "Build on it",
+    audience: "build",
+    items: [
+      {
+        href: "/docs/api",
+        template: "reference",
+        source: "app/docs/api/page.tsx",
+        toc: apiToc,
+        label: "API Reference",
+        summary:
+          "Every supported operation, the finding object, and the status codes",
+      },
+      {
+        href: "/docs/api/errors",
+        template: "reference",
+        source: "app/docs/api/errors/page.tsx",
+        toc: apiErrorsToc,
+        label: "API Errors",
+        summary: "Every error code, its status, and whether to retry",
+      },
+      {
+        href: "/docs/api/versioning",
+        template: "reference",
+        source: "app/docs/api/versioning/page.tsx",
+        toc: apiVersioningToc,
+        label: "API Versioning",
+        summary:
+          "What a version promises, how long v3 is supported, pinning, and the URLs that never move",
+      },
+      {
+        href: "/docs/api/migrate-v4",
+        template: "guide",
+        source: "app/docs/api/migrate-v4/page.tsx",
+        toc: apiMigrateV4Toc,
+        label: "Migrating to API v4",
+        summary:
+          "Every difference from v3, the path of each operation in both, and what each client changes",
+      },
+    ],
+  },
+  {
+    id: "run-path",
+    title: "Run your own",
     audience: "run",
+    path: true,
     items: [
       {
         href: "/docs/self-hosting",
@@ -218,14 +334,13 @@ export const DOCS_NAV: NavSection[] = [
         summary:
           "Scheduled backups, restoring, upgrading by tag, rolling back without data loss",
       },
-      {
-        href: "/docs/administration",
-        template: "reference",
-        source: "app/docs/administration/page.tsx",
-        toc: administrationToc,
-        label: "Administration",
-        summary: "The admin panel, staff roles, backups, and retention",
-      },
+    ],
+  },
+  {
+    id: "run-reference",
+    title: "Run your own",
+    audience: "run",
+    items: [
       {
         href: "/docs/config",
         template: "reference",
@@ -241,105 +356,52 @@ export const DOCS_NAV: NavSection[] = [
         // a reader stop looking after not finding their value.
         summary: "How configuration resolves, and the values you will change",
       },
+      {
+        href: "/docs/administration",
+        template: "reference",
+        source: "app/docs/administration/page.tsx",
+        toc: administrationToc,
+        label: "Administration",
+        summary: "The admin panel, staff roles, backups, and retention",
+      },
     ],
   },
   {
-    id: "api-reference",
-    title: "API reference",
-    audience: "build",
+    id: "run-code",
+    title: "Run your own",
+    audience: "run",
     items: [
       {
-        href: "/docs/api/quickstart",
-        template: "quickstart",
-        source: "app/docs/api/quickstart/page.tsx",
-        toc: apiQuickstartToc,
-        label: "API quickstart",
-        summary: "Start a scan with a key, poll it, and read the findings",
-      },
-      {
-        href: "/docs/ci",
+        href: "/docs/contributing",
         template: "guide",
-        source: "app/docs/ci/page.tsx",
-        toc: ciToc,
-        label: "Fail a build on findings",
+        source: "app/docs/contributing/page.tsx",
+        toc: contributingToc,
+        label: "Contributing",
         summary:
-          "Block a merge on critical or high findings over your limit, from GitHub, GitLab or any CI",
+          "Run it from source with a dev database, the scripts, the test tiers, the PR gate",
       },
       {
-        href: "/docs/api",
+        href: "/docs/architecture",
+        template: "concept",
+        source: "app/docs/architecture/page.tsx",
+        toc: architectureToc,
+        label: "Architecture",
+        summary: "Request lifecycle, subsystems, and the check registry",
+      },
+    ],
+  },
+  {
+    id: "shared",
+    title: "Reference for everyone",
+    audience: "shared",
+    items: [
+      {
+        href: "/docs/checks",
         template: "reference",
-        source: "app/docs/api/page.tsx",
-        toc: apiToc,
-        label: "API Reference",
-        summary:
-          "Every supported operation, the finding object, and the status codes",
-      },
-      {
-        href: "/docs/api/playground",
-        template: "guide",
-        source: "app/docs/api/playground/page.tsx",
-        toc: apiPlaygroundToc,
-        label: "API Playground",
-        summary: "Send live calls and copy them as code in your language",
-      },
-      {
-        href: "/docs/api/errors",
-        template: "reference",
-        source: "app/docs/api/errors/page.tsx",
-        toc: apiErrorsToc,
-        label: "API Errors",
-        summary: "Every error code, its status, and whether to retry",
-      },
-      {
-        href: "/docs/api/versioning",
-        template: "reference",
-        source: "app/docs/api/versioning/page.tsx",
-        toc: apiVersioningToc,
-        label: "API Versioning",
-        summary:
-          "What a version promises, how long v3 is supported, pinning, and the URLs that never move",
-      },
-      {
-        href: "/docs/api/migrate-v4",
-        template: "guide",
-        source: "app/docs/api/migrate-v4/page.tsx",
-        toc: apiMigrateV4Toc,
-        label: "Migrating to API v4",
-        summary:
-          "Every difference from v3, the path of each operation in both, and what each client changes",
-      },
-      {
-        href: "/docs/reports",
-        template: "guide",
-        source: "app/docs/reports/page.tsx",
-        toc: reportsToc,
-        label: "Reports & Compliance",
-        summary: "Export SARIF, PDF, Markdown, or a compliance crosswalk",
-      },
-      {
-        href: "/docs/cli",
-        template: "guide",
-        source: "app/docs/cli/page.tsx",
-        toc: cliToc,
-        label: "CLI",
-        summary: "Run scans from the terminal and gate CI on findings",
-      },
-      {
-        href: "/docs/webhooks",
-        template: "guide",
-        source: "app/docs/webhooks/page.tsx",
-        toc: webhooksToc,
-        label: "Webhooks",
-        summary: "Verify a signed delivery and read its payload",
-      },
-      {
-        href: "/docs/sdk",
-        template: "guide",
-        source: "app/docs/sdk/page.tsx",
-        toc: sdkToc,
-        label: "Building an SDK",
-        summary:
-          "The catalogue, finding ids, errors and a checklist for a client library",
+        source: "app/docs/checks/page.tsx",
+        toc: checksToc,
+        label: `What ${APP_NAME} checks`,
+        summary: "All categories with one line and a count each",
       },
       {
         href: "/docs/rate-limits",
@@ -350,53 +412,21 @@ export const DOCS_NAV: NavSection[] = [
         summary:
           "Daily quotas, named limits, the per-target cap, and every 429",
       },
-    ],
-  },
-  {
-    id: "internals",
-    title: "Internals",
-    audience: "run",
-    items: [
       {
-        href: "/docs/architecture",
-        template: "concept",
-        source: "app/docs/architecture/page.tsx",
-        toc: architectureToc,
-        label: "Architecture",
-        summary: "Request lifecycle, subsystems, and the check registry",
-      },
-      {
-        href: "/docs/contributing",
-        template: "guide",
-        source: "app/docs/contributing/page.tsx",
-        toc: contributingToc,
-        label: "Contributing",
-        summary:
-          "Run it from source with a dev database, the scripts, the test tiers, the PR gate",
-      },
-    ],
-  },
-  {
-    id: "reference",
-    title: "Reference",
-    audience: "shared",
-    items: [
-      {
-        href: "/docs/results",
-        template: "concept",
-        source: "app/docs/results/page.tsx",
-        toc: resultsToc,
-        label: "How a scan is scored",
-        summary:
-          "What severity, the verdict, the danger score, the grade and confidence mean",
-      },
-      {
-        href: "/docs/checks",
+        href: "/docs/billing",
         template: "reference",
-        source: "app/docs/checks/page.tsx",
-        toc: checksToc,
-        label: `What ${APP_NAME} checks`,
-        summary: "All categories with one line and a count each",
+        source: "app/docs/billing/page.tsx",
+        toc: billingToc,
+        label: "Plans and Billing",
+        summary: "Plan limits, credits, upgrading, and cancelling",
+      },
+      {
+        href: "/docs/troubleshooting",
+        template: "reference",
+        source: "app/docs/troubleshooting/page.tsx",
+        toc: troubleshootingToc,
+        label: "Troubleshooting Scans",
+        summary: "Failures, timeouts, blocked targets, and empty results",
       },
       {
         href: "/docs/glossary",
@@ -422,6 +452,11 @@ function withChildren(items: NavItem[]): NavItem[] {
   return items.flatMap((item) => [item, ...withChildren(item.children ?? [])]);
 }
 
+/** The pages under "Reference for everyone": the home's shelf lists exactly these. */
+export const DOCS_SHARED_PAGES: NavItem[] = DOCS_NAV.filter(
+  (section) => section.id === "shared",
+).flatMap((section) => section.items);
+
 /** Flat reading order, for the sitemap, llms.txt and anything else that lists every page. */
 export const DOCS_PAGES: NavItem[] = DOCS_NAV.flatMap((section) =>
   withChildren(section.items),
@@ -445,26 +480,77 @@ export interface DocsPageContext {
   next?: NavItem;
   /** 1-based position on a numbered path; undefined everywhere else. */
   stepIndex?: number;
+  /**
+   * Set on the last item of a path: the first page of the guides that follow
+   * it, which is where the pager sends a reader who has finished the path.
+   */
+  continueWith?: NavItem;
 }
 
 /**
  * The entry for the current path, its section, and what sits either side of it
  * within that section. Previous and next stop at the section's edge: a pager
  * that walked the whole set sent a reader finishing the scan guides into the
- * self-hosting install.
+ * self-hosting install. The one exception is the end of a path, which says so
+ * and names the first page of the next section for the same audience.
  */
 export function docsPageContext(pathname: string): DocsPageContext {
-  for (const section of DOCS_NAV) {
+  for (const [sectionIndex, section] of DOCS_NAV.entries()) {
     const items = withChildren(section.items);
     const index = items.findIndex((item) => item.href === pathname);
     if (index === -1) continue;
+    const following = DOCS_NAV[sectionIndex + 1];
+    const endsPath = section.path && index === items.length - 1;
     return {
       section,
       current: items[index],
       previous: items[index - 1],
       next: items[index + 1],
       stepIndex: section.path ? index + 1 : undefined,
+      continueWith:
+        endsPath && following?.audience === section.audience
+          ? following.items[0]
+          : undefined,
     };
   }
   return {};
+}
+
+/** The sidebar's name for a section inside its audience; a path has none. */
+export const DOCS_SECTION_HEADING: Record<string, string> = {
+  "use-guides": "Guides",
+  "build-guides": "Guides",
+  "build-reference": "Reference",
+  "run-reference": "Reference",
+  "run-code": "Working on the code",
+};
+
+export interface DocsAudienceGroup {
+  audience: NavSection["audience"];
+  title: string;
+  sections: NavSection[];
+}
+
+/**
+ * The sections a reader navigates by, grouped by audience in nav order. The
+ * home is a page, not a group, so it is left out.
+ */
+export function docsAudienceGroups(
+  nav: NavSection[] = DOCS_NAV,
+): DocsAudienceGroup[] {
+  const groups: DocsAudienceGroup[] = [];
+  for (const section of nav) {
+    if (section.id === "home") continue;
+    const last = groups[groups.length - 1];
+    if (last?.audience === section.audience && last.title === section.title) {
+      last.sections.push(section);
+    } else {
+      groups.push({
+        audience: section.audience,
+        title: section.title,
+        sections: [section],
+      });
+    }
+  }
+  return groups;
 }

@@ -150,14 +150,33 @@ describe("a DocsTable key column on a phone", () => {
   });
 });
 
-describe("EndpointTable", () => {
-  it("keeps its scroller at every width, having no stacked layout", () => {
-    const html = renderToStaticMarkup(
-      <EndpointTable
-        endpoints={[{ endpoint: "/x", method: "GET", description: "d" }]}
-      />,
-    );
-    expect(html).not.toMatch(/class="[^"]*\bhidden\b[^"]*overflow-x-auto/);
-    expect(html).toContain("<table");
+describe("EndpointTable on a phone", () => {
+  const html = renderToStaticMarkup(
+    <EndpointTable
+      endpoints={[
+        {
+          endpoint: "/api/v4/scans",
+          method: "POST",
+          description: "Start a scan.",
+          href: "#start-scan",
+        },
+      ]}
+    />,
+  );
+  const stacked = html.slice(0, html.indexOf("<table"));
+
+  it("stacks each row below sm so the description is not off-screen", () => {
+    expect(stacked).toContain("sm:hidden");
+    expect(stacked).toContain("POST");
+    expect(stacked).toContain("Start a scan.");
+    expect(html.slice(html.indexOf("<table"))).toContain("Description");
+  });
+
+  it("hides the scroller below sm like the other tables", () => {
+    expect(html).toMatch(/class="[^"]*hidden[^"]*overflow-x-auto/);
+  });
+
+  it("gives the endpoint link a 24px target", () => {
+    expect(html.match(/<a href="#start-scan"[^>]*min-h-6/g)).toHaveLength(2);
   });
 });

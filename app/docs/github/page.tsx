@@ -40,7 +40,6 @@ export default function GithubScanningPage() {
       <DocsTocSpy />
       <DocsHero
         id="top"
-        badge="Scanning"
         title="Scanning a GitHub repo"
         description={`Point ${APP_NAME} at a repo you have connected instead of a live URL. It reads the repo's files over the GitHub API, runs the same pattern-based secret detectors the URL scanner uses, then sends the source through an AI code review for the flaws a regex never catches. You can push the findings straight back to the repo as a GitHub issue.`}
         stats={[
@@ -487,7 +486,7 @@ export default function GithubScanningPage() {
           so this doubles as a way to open a tracked issue from any {APP_NAME}{" "}
           result. If you track fixes in {APP_NAME} instead, see{" "}
           <Link href="/docs/triage" className={LINK}>
-            Triage &amp; Remediation
+            Fixing and tracking findings
           </Link>
           .
         </p>
@@ -537,7 +536,7 @@ export default function GithubScanningPage() {
             including the secrets the scan exists to find, so a share link is
             never one click away by default. Who can see what elsewhere is on{" "}
             <Link href="/docs/sharing#who-can-see" className={LINK}>
-              Sharing &amp; Public Pages
+              Sharing and public pages
             </Link>
             .
           </li>
@@ -573,7 +572,7 @@ export default function GithubScanningPage() {
           steps={[
             {
               href: "/docs/triage",
-              label: "Triage & Remediation",
+              label: "Fixing and tracking findings",
               reason: "Track each finding from open to fixed.",
             },
             {

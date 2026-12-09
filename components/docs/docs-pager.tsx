@@ -6,13 +6,16 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { docsPageContext } from "./docs-nav";
 
 /**
- * "Docs / Rate Limits". Two levels is the whole hierarchy, so this is short
- * by design: its job is to say which of the nine pages you are on, above the
- * fold, without scrolling to find the heading.
+ * "Docs / Use VulnRadar / Teams". Three levels say which audience's shelf the
+ * page is on, above the fold, without scrolling to find the heading. The
+ * middle crumb links the docs home, where the three shelves are laid out; the
+ * current label wraps rather than truncates. text-xs puts a bare link at 16px,
+ * so the padding is on the link and the negative margin keeps the row as tall
+ * as it was; the li is a flex item of the ol, so the margins stay inside.
  */
 export function DocsBreadcrumb() {
   const pathname = usePathname();
-  const { current } = docsPageContext(pathname);
+  const { current, section } = docsPageContext(pathname);
   if (!current || current.href === "/docs") return null;
 
   return (
@@ -21,17 +24,29 @@ export function DocsBreadcrumb() {
         <li>
           <Link
             href="/docs"
-            // text-xs puts the bare link at 16px. The padding is on the link
-            // and the negative margin keeps the breadcrumb row as tall as it
-            // was; the li is a flex item of the ol, so the margins stay inside.
             className="-my-1.5 block rounded-sm py-1.5 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
           >
             Docs
           </Link>
         </li>
         <li aria-hidden="true">/</li>
+        {section && (
+          <>
+            <li>
+              <Link
+                href="/docs"
+                className="-my-1.5 block rounded-sm py-1.5 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                {section.title}
+              </Link>
+            </li>
+            <li aria-hidden="true">/</li>
+          </>
+        )}
         <li>
-          <span className="text-foreground">{current.label}</span>
+          <span aria-current="page" className="text-foreground">
+            {current.label}
+          </span>
         </li>
       </ol>
     </nav>
@@ -39,13 +54,16 @@ export function DocsBreadcrumb() {
 }
 
 /**
- * Previous/next in reading order. Docs pages that nobody links to do not get
+ * Previous/next within the section. Docs pages that nobody links to do not get
  * read, and the sidebar alone does not tell you what comes after this page.
+ * At the end of a path there is no next page in it, so the card says the path
+ * is done and offers the first guide that follows.
  */
 export function DocsPager() {
   const pathname = usePathname();
-  const { previous, next } = docsPageContext(pathname);
-  if (!previous && !next) return null;
+  const { previous, next, continueWith } = docsPageContext(pathname);
+  const forward = next ?? continueWith;
+  if (!previous && !forward) return null;
 
   return (
     <nav
@@ -70,18 +88,18 @@ export function DocsPager() {
         <span aria-hidden="true" className="hidden sm:block" />
       )}
 
-      {next && (
+      {forward && (
         <Link
-          href={next.href}
+          href={forward.href}
           rel="next"
           className="group flex flex-col gap-1 rounded-lg border border-border/50 p-4 text-right transition-colors hover:border-primary/30 hover:bg-muted/30 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring sm:col-start-2"
         >
           <span className="flex items-center justify-end gap-1 text-xs text-muted-foreground">
-            Next
+            {next ? "Next" : "You finished this path."}
             <ChevronRight className="h-3 w-3" aria-hidden="true" />
           </span>
           <span className="text-sm font-medium text-foreground group-hover:text-primary">
-            {next.label}
+            {next ? forward.label : `Continue with ${forward.label}`}
           </span>
         </Link>
       )}

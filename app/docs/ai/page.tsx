@@ -38,7 +38,6 @@ export default function AiDocsPage() {
       <DocsTocSpy />
       <DocsHero
         id="top"
-        badge="AI"
         title="AI Features"
         description={`${APP_NAME}'s AI is optional and layered on top of a scanner whose URL scans are deterministic. Five things use it: per-finding verification, whole-scan summaries, auto-tags, GitHub repo review, and the Vera chat assistant. Verification, summaries, auto-tags and repo review use your own key first and ${APP_NAME}'s managed AI otherwise. Vera always runs on the instance's own provider and key. Every one degrades to a clean no-op when no AI endpoint is configured.`}
         stats={[
@@ -675,7 +674,7 @@ export default function AiDocsPage() {
             },
             {
               href: "/docs/triage",
-              label: "Triage & Remediation",
+              label: "Fixing and tracking findings",
               reason: "Mark a finding yourself once a verdict convinces you.",
             },
           ]}

@@ -17,8 +17,8 @@ const webhookUi = read(
 describe("/docs/alerts", () => {
   const entry = DOCS_PAGES.find((item) => item.href === "/docs/alerts");
 
-  it("is a guide in Using VulnRadar whose label is the page title", () => {
-    const section = DOCS_NAV.find((s) => s.id === "using");
+  it("is a guide in the Use VulnRadar guides whose label is the page title", () => {
+    const section = DOCS_NAV.find((s) => s.id === "use-guides");
     expect(section?.items.map((i) => i.href)).toContain("/docs/alerts");
     expect(entry?.template).toBe("guide");
     expect(entry?.label).toBe("Alerts: email, Discord, Slack");

@@ -30,12 +30,12 @@ export default async function Layout({
         items={[
           { name: "Home", path: "/" },
           { name: "Docs", path: "/docs" },
-          { name: "Reports & Compliance", path: "/docs/reports" },
+          { name: "Reports and exports", path: "/docs/reports" },
         ]}
         nonce={nonce}
       />
       <TechArticleStructuredData
-        title={"Reports & Compliance"}
+        title={"Reports and exports"}
         description={
           "Export a scan as SARIF, PDF, Markdown, JSON, or a compliance crosswalk that maps findings to PCI DSS, SOC 2, ISO 27001, ASVS, HIPAA, and GDPR controls."
         }
