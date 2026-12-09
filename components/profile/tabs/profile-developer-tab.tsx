@@ -906,7 +906,10 @@ export function ProfileDeveloperTab({
       });
       const data = await res.json();
       if (res.ok) {
-        setSchedules((prev) => [data, ...prev]);
+        // 200 { schedule, existing: true } is a site already watched: nothing
+        // was made, so no row is added and the picked options were not applied.
+        // 201 answers the new row itself.
+        if (!data.existing) setSchedules((prev) => [data, ...prev]);
         setScheduleUrl("");
         setQueryParams(
           {
@@ -919,7 +922,11 @@ export function ProfileDeveloperTab({
           },
           { replace: true },
         );
-        setSuccess("Schedule created successfully.");
+        setSuccess(
+          data.existing
+            ? "You already have an active schedule for this site. Its settings were not changed."
+            : "Schedule created successfully.",
+        );
       } else {
         setError(data.error || "Failed to create schedule.");
       }
