@@ -10,6 +10,7 @@ describe("defaultWebhookEvents", () => {
   it("sends chat services regressions only, and a generic receiver everything", () => {
     expect(defaultWebhookEvents("discord")).toEqual(["scan.regressed"]);
     expect(defaultWebhookEvents("slack")).toEqual(["scan.regressed"]);
+    expect(defaultWebhookEvents("teams")).toEqual(["scan.regressed"]);
     expect(defaultWebhookEvents("generic")).toEqual([
       "scan.completed",
       "scan.regressed",
@@ -21,6 +22,12 @@ describe("eventsForNewWebhook", () => {
   it("follows the pasted address until a box is touched, then the choice", () => {
     expect(
       eventsForNewWebhook(null, "https://discord.com/api/webhooks/1/token"),
+    ).toEqual(["scan.regressed"]);
+    expect(
+      eventsForNewWebhook(
+        null,
+        "https://prod-27.westus.logic.azure.com/workflows/a/triggers/manual/paths/invoke",
+      ),
     ).toEqual(["scan.regressed"]);
     expect(eventsForNewWebhook(null, "https://example.com/hook")).toEqual([
       "scan.completed",

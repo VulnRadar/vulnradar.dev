@@ -32,14 +32,15 @@ export const WEBHOOK_MIN_SEVERITY_ERROR = `min_severity must be null or one of $
 ).join(", ")}.`;
 
 /**
- * What a new webhook is sent when the caller does not say. Discord and Slack
- * post into a channel people read, so one scheduled scan an hour became 24
- * messages a day and the channel got muted; they start with regressions only.
+ * What a new webhook is sent when the caller does not say. Discord, Slack and
+ * Teams post into a channel people read, so one scheduled scan an hour became
+ * 24 messages a day and the channel got muted; they start with regressions
+ * only.
  * A generic receiver is a program and gets everything, as every webhook did
  * before events existed.
  */
 export function defaultWebhookEvents(format: string): string[] {
-  return format === "discord" || format === "slack"
+  return format === "discord" || format === "slack" || format === "teams"
     ? [SCAN_REGRESSED_EVENT]
     : [...WEBHOOK_EVENTS];
 }
