@@ -56,7 +56,7 @@ ARG NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
 # That turns out not to matter, for a different reason than the old comment
 # gave: nothing in the production tree needs an install script. sharp 0.35
 # ships its binaries as @img/* optional dependencies rather than building at
-# install time, and the Next SWC binaries are prebuilt the same way. Four
+# install time, and the Next SWC binaries are prebuilt the same way. Six
 # lockfile entries have hasInstallScript, and
 # tests/repo/package-deps-guard.test.ts fails when that list changes:
 #   @parcel/watcher (under next-intl): prebuilt binaries as optional
@@ -65,6 +65,10 @@ ARG NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
 #     checks that a binding loads
 #   core-js: a donation banner
 #   fsevents: macOS only, optional
+#   ssh2 (the SFTP backup target): tries to compile a faster crypto binding
+#     and falls back to its pure JavaScript implementation without it
+#   cpu-features (optional, under ssh2): a native helper ssh2 loads only if
+#     it was built, and does without otherwise
 #
 # If a future dependency genuinely needs its install script, add a targeted
 # `npm rebuild <pkg>` after this line. Do not drop --ignore-scripts.

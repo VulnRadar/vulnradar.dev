@@ -47,6 +47,11 @@ const INSTALL_SCRIPTS = [
   "node_modules/core-js",
   "node_modules/fsevents",
   "node_modules/@swc/core",
+  // ssh2 (the SFTP backup target) tries to compile an optional faster crypto
+  // binding and falls back to pure JavaScript; cpu-features is its optional
+  // native helper. Neither is needed, and the image installs without them.
+  "node_modules/ssh2",
+  "node_modules/cpu-features",
 ];
 
 const TEST_TOOLS = ["vitest", "@vitest/coverage-v8", "vite"];
