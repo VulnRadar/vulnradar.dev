@@ -25,6 +25,16 @@ type Op = { security?: unknown[]; tags?: string[] };
 const SPEC = buildOpenApiSpec("https://vulnradar.test") as unknown as {
   paths: Record<string, Record<string, Op>>;
 };
+// Nothing in the v4 document is session only, and the page still has to send
+// one correctly if a document ever has such an operation.
+SPEC.paths["/session-only"] = {
+  get: {
+    operationId: "sessionOnly.get",
+    tags: ["Scans"],
+    summary: "A session operation",
+    security: [{ cookieAuth: [] }],
+  } as Op,
+};
 
 const sendCalls: { url: string; init: RequestInit }[] = [];
 
@@ -87,7 +97,10 @@ describe("auth badges", () => {
   it("each operation is badged from its security list", async () => {
     const { container } = await loaded();
     expect(card(container, "post-scan").textContent).toContain("API key");
-    expect(card(container, "get-keys").textContent).toContain("Session only");
+    expect(card(container, "get-auth-me").textContent).toContain("API key");
+    expect(card(container, "get-session-only").textContent).toContain(
+      "Session only",
+    );
     expect(card(container, "get-health").textContent).toContain("Public");
   });
 });
@@ -98,7 +111,7 @@ describe("groups and filter", () => {
     const titles = screen
       .getAllByRole("heading", { level: 3 })
       .map((h) => h.textContent?.trim());
-    for (const name of ["Scans", "History", "API Keys", "System"]) {
+    for (const name of ["Scans", "History", "Account", "System"]) {
       expect(titles, name).toContain(name);
     }
   });
@@ -106,8 +119,8 @@ describe("groups and filter", () => {
   it("filters by path and says when nothing matches", async () => {
     const { container } = await loaded();
     const box = screen.getByLabelText("Filter operations");
-    fireEvent.change(box, { target: { value: "webhooks" } });
-    expect(container.querySelector("#get-webhooks")).not.toBeNull();
+    fireEvent.change(box, { target: { value: "finding-types" } });
+    expect(container.querySelector("#get-finding-types")).not.toBeNull();
     expect(container.querySelector("#post-scan")).toBeNull();
     fireEvent.change(box, { target: { value: "zzzzzz" } });
     expect(screen.getByText("Nothing matches that filter.")).toBeTruthy();
@@ -117,11 +130,11 @@ describe("groups and filter", () => {
 describe("sending", () => {
   it("a session operation can be sent with no key, and carries no Bearer", async () => {
     const { container } = await loaded();
-    const el = open(container, "get-keys");
+    const el = open(container, "get-session-only");
     expect(sendButton(el).disabled).toBe(false);
     fireEvent.click(sendButton(el));
     await waitFor(() => expect(sendCalls).toHaveLength(1));
-    expect(sendCalls[0].url).toBe("http://localhost:3000/api/v3/keys");
+    expect(sendCalls[0].url).toBe("http://localhost:3000/api/v4/session-only");
     expect(sendCalls[0].init.headers).not.toHaveProperty("Authorization");
     expect(sendCalls[0].init.credentials).toBe("same-origin");
   });
@@ -164,24 +177,41 @@ describe("sending", () => {
     });
   });
 
+  it("a permanent URL is sent to its own server, not under /api/v4", async () => {
+    const { container } = await loaded();
+    open(container, "get-health");
+    fireEvent.click(sendButton(card(container, "get-health")));
+    await waitFor(() => expect(sendCalls).toHaveLength(1));
+    expect(sendCalls[0].url).toBe("http://localhost:3000/api/v3/health");
+
+    sendCalls.length = 0;
+    open(container, "get-api-health");
+    fireEvent.click(sendButton(card(container, "get-api-health")));
+    await waitFor(() => expect(sendCalls).toHaveLength(1));
+    expect(sendCalls[0].url).toBe("http://localhost:3000/api/health");
+  });
+
   it("a DELETE asks first and can be cancelled", async () => {
     const { container } = await loaded();
-    const el = open(container, "delete-webhooks");
+    fireEvent.change(document.getElementById("api-key")!, {
+      target: { value: "vr_live_test" },
+    });
+    const el = open(container, "delete-history");
     fireEvent.click(sendButton(el));
     expect(await screen.findByText("Send this DELETE?")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(sendCalls).toHaveLength(0);
   });
 
-  it("a DELETE the spec gives a body keeps it", async () => {
+  it("a path id declared once as a $ref still gets its description", async () => {
     const { container } = await loaded();
-    const el = open(container, "delete-webhooks");
-    expect(el.querySelector("textarea")).not.toBeNull();
+    const el = open(container, "get-history-id");
+    expect(el.textContent).toContain("32 lowercase hex characters");
   });
 
   it("a plain read does not ask", async () => {
     const { container } = await loaded();
-    const el = open(container, "get-keys");
+    const el = open(container, "get-finding-types");
     fireEvent.click(sendButton(el));
     await waitFor(() => expect(sendCalls).toHaveLength(1));
     expect(screen.queryByText("Send this DELETE?")).toBeNull();
@@ -201,10 +231,13 @@ describe("?op= deep links", () => {
     window.history.replaceState(
       {},
       "",
-      "/docs/api/playground?op=post-keys-rotate",
+      "/docs/api/playground?op=get-scan-discover-progress",
     );
     const { container } = await loaded();
-    const btn = card(container, "post-keys-id-rotate").querySelector("button")!;
+    const btn = card(
+      container,
+      "get-scan-discover-progress-progressToken",
+    ).querySelector("button")!;
     expect(btn.getAttribute("aria-expanded")).toBe("true");
   });
 
@@ -235,8 +268,10 @@ describe("setup copy", () => {
 describe("samples", () => {
   it("show an absolute URL and a Cookie placeholder for a session operation", async () => {
     const { container } = await loaded();
-    const el = open(container, "get-keys");
-    expect(el.textContent).toContain("http://localhost:3000/api/v3/keys");
+    const el = open(container, "get-session-only");
+    expect(el.textContent).toContain(
+      "http://localhost:3000/api/v4/session-only",
+    );
     expect(el.textContent).toContain("YOUR_SESSION_COOKIE");
     expect(el.textContent).not.toContain("Authorization");
   });

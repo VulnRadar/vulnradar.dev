@@ -271,7 +271,8 @@ export const DOCS_NAV: NavSection[] = [
         source: "app/docs/api/page.tsx",
         toc: apiToc,
         label: "API Reference",
-        summary: "Endpoints, request and response shapes, error codes",
+        summary:
+          "Every supported operation, the finding object, and the status codes",
       },
       {
         href: "/docs/api/playground",

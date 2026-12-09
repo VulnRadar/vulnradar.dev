@@ -331,7 +331,7 @@ const SARIF_ACTION = `jobs:
       security-events: write # only for the upload step
     steps:
       - name: Scan with ${APP_NAME}
-        id: vulnradar
+        id: gate
         uses: ${APP_REPO}/.github/actions/scan-gate@v${APP_VERSION} # pinned to this release
         with:
           url: https://staging.example.com
@@ -339,10 +339,10 @@ const SARIF_ACTION = `jobs:
 
       - name: Upload to code scanning
         # always(), so the findings still arrive when the gate fails the job.
-        if: \${{ always() && steps.vulnradar.outputs.sarif-file != '' }}
+        if: \${{ always() && steps.gate.outputs.sarif-file != '' }}
         uses: github/codeql-action/upload-sarif@v3
         with:
-          sarif_file: \${{ steps.vulnradar.outputs.sarif-file }}`;
+          sarif_file: \${{ steps.gate.outputs.sarif-file }}`;
 
 const SARIF_CLI = `- name: Scan with ${APP_NAME}
   env:

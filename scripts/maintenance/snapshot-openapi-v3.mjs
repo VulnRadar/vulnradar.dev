@@ -69,7 +69,7 @@ const { buildOpenApiSpec } = require(
 const { CONFIG_APP_URL } = require(
   join(root, "lib", "config", "config-values.ts"),
 );
-const document = buildOpenApiSpec(CONFIG_APP_URL);
+const document = buildOpenApiSpec(CONFIG_APP_URL, "v3");
 
 const METHODS = ["get", "put", "post", "delete", "patch", "head", "options"];
 const paths = Object.keys(document.paths).length;

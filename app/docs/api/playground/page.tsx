@@ -10,6 +10,7 @@ import { useConfirm } from "@/components/shared/use-confirm";
 import { cn } from "@/lib/ui/utils";
 import { pluralize } from "@/lib/ui/plural";
 import { API, APP_NAME } from "@/lib/config/client-constants";
+import { apiPath } from "@/lib/api/api-path";
 import {
   DocsHero,
   DocsSection,
@@ -32,6 +33,7 @@ import {
   operationAuth,
   operationSlug,
   pathParamNames,
+  resolveRef,
 } from "@/lib/api/playground";
 import {
   CODE_LANGUAGES,
@@ -56,6 +58,8 @@ interface Operation {
   description?: string;
   params: Param[];
   requestExample?: string;
+  /** Set for an operation whose path item names its own server. */
+  baseUrl?: string;
 }
 
 interface Group {
@@ -108,14 +112,24 @@ function flattenOperations(spec: Spec): {
   const ops: Operation[] = [];
   const paths = (spec?.paths ?? {}) as Record<string, Spec>;
   for (const [path, item] of Object.entries(paths)) {
+    // A parameter may be a $ref to components.parameters, as the scan id is.
+    const resolveParam = (p: Spec): Param =>
+      p?.$ref ? ((resolveRef(spec, p.$ref) as Param) ?? p) : p;
     const pathParams: Param[] = Array.isArray(item.parameters)
-      ? item.parameters
+      ? item.parameters.map(resolveParam)
       : [];
+    // The permanent URLs sit outside /api/v4, so their path item names the
+    // server they answer on. Sending them to the document's own server asks
+    // /api/v4 for a path it does not have.
+    const ownServer: string | undefined = item.servers?.[0]?.url;
+    const opBase = ownServer
+      ? absoluteBaseUrl(ownServer, window.location.origin)
+      : undefined;
     for (const method of ["get", "post", "put", "patch", "delete"]) {
       const op = item[method];
       if (!op) continue;
       const opParams: Param[] = Array.isArray(op.parameters)
-        ? op.parameters
+        ? op.parameters.map(resolveParam)
         : [];
       const declared = [...pathParams, ...opParams];
       const declaredNames = new Set(declared.map((p) => p.name));
@@ -145,6 +159,7 @@ function flattenOperations(spec: Spec): {
         description: op.description,
         params,
         requestExample,
+        baseUrl: opBase,
       });
     }
   }
@@ -296,7 +311,7 @@ export default function ApiPlaygroundPage() {
   return (
     <div className="space-y-12 sm:space-y-16">
       <DocsHero
-        badge="v3 API"
+        badge="v4 API"
         title="API Playground"
         description={`Send real requests to the ${APP_NAME} API from your browser and copy the same call as ready-to-run code in your language. Driven by the live OpenAPI spec, so it never drifts from the real API.`}
       />
@@ -308,13 +323,10 @@ export default function ApiPlaygroundPage() {
             <DocsUiPath to="profile.developer.apiKeys" /> with{" "}
             <strong className="text-foreground">Create key</strong>. The key
             stays in this browser tab, is sent only to{" "}
-            <InlineCode>{baseUrl || "/api/v3"}</InlineCode>, and is never stored
-            or logged. Operations marked{" "}
-            <strong className="text-foreground">Session only</strong> are the
-            ones the web app owns: they take your signed-in session, not a key,
-            so sign in first and the playground sends them without one.{" "}
-            <strong className="text-foreground">Public</strong> operations need
-            neither. Prefer the raw contract? The{" "}
+            <InlineCode>{baseUrl || apiPath("")}</InlineCode>, and is never
+            stored or logged. Operations marked{" "}
+            <strong className="text-foreground">Public</strong> need no key and
+            are sent without one. Prefer the raw contract? The{" "}
             <Link
               href={API.OPENAPI}
               className="text-primary underline-offset-2 hover:underline"
@@ -427,7 +439,7 @@ export default function ApiPlaygroundPage() {
                     <OperationCard
                       key={op.slug}
                       op={op}
-                      baseUrl={baseUrl}
+                      baseUrl={op.baseUrl ?? baseUrl}
                       apiKey={apiKey}
                       lang={lang}
                       onLangChange={setLang}
@@ -764,7 +776,7 @@ function ParamField({
         className="h-8 text-xs"
       />
       {hint && (
-        <p id={hintId} className="text-[11px] text-muted-foreground/70">
+        <p id={hintId} className="text-[11px] text-muted-foreground">
           {hint}
         </p>
       )}

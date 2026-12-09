@@ -52,12 +52,12 @@ describe("playground helpers", () => {
   it("buildRequestUrl joins base, path, and non-empty query", () => {
     expect(
       buildRequestUrl(
-        "https://x.com/api/v3/",
+        "https://x.com/api/v4/",
         "/history/{id}/report",
         { id: "7" },
         { format: "sarif", empty: "" },
       ),
-    ).toBe("https://x.com/api/v3/history/7/report?format=sarif");
+    ).toBe("https://x.com/api/v4/history/7/report?format=sarif");
   });
 
   it("resolveRef follows a local ref, rejects a foreign one", () => {
@@ -234,7 +234,7 @@ describe("the prefill for every operation in the real spec", () => {
   });
 
   it("is a JSON object for every operation that takes a body, never null", () => {
-    expect(bodies.length).toBeGreaterThan(10);
+    expect(bodies.length).toBeGreaterThanOrEqual(8);
     for (const { method, path, body } of bodies) {
       expect(body, `${method} ${path}`).not.toBeNull();
       expect(typeof body, `${method} ${path}`).toBe("object");
@@ -279,10 +279,16 @@ describe("operationAuth", () => {
     };
     expect(auth("post", "/scan")).toBe("key");
     expect(auth("get", "/history/{id}")).toBe("key");
-    expect(auth("post", "/keys")).toBe("session");
-    expect(auth("delete", "/webhooks")).toBe("session");
+    expect(auth("get", "/auth/me")).toBe("key");
     expect(auth("get", "/health")).toBe("public");
     expect(auth("get", "/finding-types")).toBe("public");
+    expect(auth("post", "/demo-scan")).toBe("public");
+  });
+
+  // The v4 document has no operation the web app alone owns, so the real spec
+  // cannot show this branch; it stays for a document that does.
+  it("an operation that lists only the cookie is session only", () => {
+    expect(operationAuth({ security: [{ cookieAuth: [] }] })).toBe("session");
   });
 
   it("an operation with no security of its own inherits the document's", () => {
@@ -306,11 +312,11 @@ describe("hasRequestBody", () => {
     expect(hasRequestBody("post", true)).toBe(true);
   });
 
-  it("agrees with the spec for DELETE /teams and DELETE /webhooks", () => {
-    for (const path of ["/teams", "/webhooks", "/schedules"]) {
+  it("agrees with the spec: no v4 DELETE takes a body", () => {
+    for (const path of ["/history", "/history/{id}", "/scan/status/{id}"]) {
       const op = SPEC.paths[path].delete;
       expect(hasRequestBody("delete", Boolean(op.requestBody)), path).toBe(
-        true,
+        false,
       );
     }
   });
@@ -323,9 +329,9 @@ describe("?op= deep links", () => {
     expect(operationSlug("GET", "/history/{id}/report")).toBe(
       "get-history-id-report",
     );
-    expect(operationSlug("post", "/keys/{id}/rotate", true)).toBe(
-      "post-keys-rotate",
-    );
+    expect(
+      operationSlug("get", "/scan/discover/progress/{progressToken}", true),
+    ).toBe("get-scan-discover-progress");
   });
 
   it("every slug is unique", () => {
@@ -334,13 +340,10 @@ describe("?op= deep links", () => {
   });
 
   it("resolves every documented reference id that has an operation", () => {
-    // /version is a permalink outside this document; everything else in the
-    // reference's endpoint list is an operation here.
     const ids = apiToc
       .filter((t) => t.level === 2 && /^(get|post|patch|delete)-/.test(t.id))
-      .map((t) => t.id)
-      .filter((id) => id !== "get-version");
-    expect(ids.length).toBeGreaterThan(30);
+      .map((t) => t.id);
+    expect(ids.length).toBeGreaterThan(20);
     for (const id of ids) {
       expect(findOperationBySlug(ops, id), id).toBeDefined();
     }
@@ -359,11 +362,11 @@ describe("?op= deep links", () => {
 
 describe("absoluteBaseUrl", () => {
   it("resolves the spec's relative server against the origin", () => {
-    expect(absoluteBaseUrl("/api/v3", "https://vulnradar.dev")).toBe(
-      "https://vulnradar.dev/api/v3",
+    expect(absoluteBaseUrl("/api/v4", "https://vulnradar.dev")).toBe(
+      "https://vulnradar.dev/api/v4",
     );
     expect(
-      absoluteBaseUrl("https://other.test/api/v3/", "https://x.test"),
-    ).toBe("https://other.test/api/v3");
+      absoluteBaseUrl("https://other.test/api/v4/", "https://x.test"),
+    ).toBe("https://other.test/api/v4");
   });
 });

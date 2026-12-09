@@ -36,7 +36,7 @@ describe("EndpointCard free-text wrapping", () => {
 
   it("is still needed: a real note carries an unbreakable token", () => {
     const api = fs.readFileSync(
-      path.join(ROOT, "app/docs/api/page.tsx"),
+      path.join(ROOT, "app/docs/api/reference-data.tsx"),
       "utf8",
     );
     const longTokens = [...api.matchAll(/notes: \[([\s\S]*?)\n\s*\],/g)]

@@ -49,14 +49,12 @@ const RULES = {
 type Rule = keyof typeof RULES;
 
 const ALLOWED: Partial<Record<`${Rule}:${string}`, number>> = {
-  "address:app/docs/api/page.tsx": 1,
-  "revisionNarration:app/docs/api/page.tsx": 2,
   "typedUiPath:app/docs/cli/page.tsx": 1,
   "typedUiPath:app/docs/config/page.tsx": 1,
   "revisionNarration:app/docs/config/page.tsx": 1,
   "typedUiPath:app/docs/page.tsx": 1,
 };
-const ALLOWED_TOTAL = 7;
+const ALLOWED_TOTAL = 4;
 
 const files = walk("app/docs");
 

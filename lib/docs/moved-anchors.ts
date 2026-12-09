@@ -10,6 +10,17 @@ export const MOVED_ANCHORS: Record<string, Record<string, string>> = {
   // The support ticket sections left the triage guide for their own page.
   // tickets-api has no section on the new page: the endpoints are session-only,
   // so the support page says to manage tickets in the app.
+  // The reference keeps the operations and what is true of all of them. The
+  // samples, the CI guide, the limits, the error table and the habits each
+  // went to the page that owns them. The cards for routes the web app owns
+  // keep their ids under #moved-to-internal and are not listed here.
+  "/docs/api": {
+    "code-examples": "/docs/api/quickstart#steps",
+    "ci-cd": "/docs/ci",
+    "rate-limiting": "/docs/rate-limits",
+    "error-handling": "/docs/api/errors",
+    "best-practices": "/docs/api/quickstart#before-you-ship",
+  },
   "/docs/triage": {
     tickets: "/docs/support#tickets",
     "open-ticket": "/docs/support#open-ticket",

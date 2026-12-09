@@ -17,6 +17,7 @@ import { APP_REPO, APP_VERSION, SCANNING } from "@/lib/config/constants";
 import CLIENT_VERSIONS from "@/lib/api/client-versions.json";
 import { CLI_FACTS } from "../../fixtures/cli/facts";
 import CiDocsPage from "@/app/docs/ci/page";
+import { MOVED_ANCHORS } from "@/lib/docs/moved-anchors";
 
 const read = (file: string) => readFileSync(file, "utf8");
 const source = read("app/docs/ci/page.tsx");
@@ -216,7 +217,7 @@ describe("the CLI route", () => {
 describe("the SARIF section", () => {
   it("hands the action's sarif-file output to upload-sarif", () => {
     expect(actionKeys("outputs")).toContain("sarif-file");
-    expect(text).toContain("steps.vulnradar.outputs.sarif-file");
+    expect(text).toContain("steps.gate.outputs.sarif-file");
     expect(text).toContain("github/codeql-action/upload-sarif@v3");
     expect(text).toContain("security-events: write");
   });
@@ -227,10 +228,18 @@ describe("the SARIF section", () => {
   });
 });
 
-describe("until the API reference is rewritten for v4", () => {
-  it("/docs/api keeps its code examples and CI/CD sections, so old links still land", () => {
+describe("the API reference sends the CI and sample links here", () => {
+  it("/docs/api no longer carries the CI/CD or code example sections", () => {
     const api = read("app/docs/api/page.tsx");
-    expect(api).toContain('id="code-examples"');
-    expect(api).toContain('id="ci-cd"');
+    expect(api).not.toContain('id="code-examples"');
+    expect(api).not.toContain('id="ci-cd"');
+    expect(api).not.toContain("scan-gate");
+  });
+
+  it("an old /docs/api#ci-cd link forwards to this guide", () => {
+    expect(MOVED_ANCHORS["/docs/api"]["ci-cd"]).toBe("/docs/ci");
+    expect(MOVED_ANCHORS["/docs/api"]["code-examples"]).toBe(
+      "/docs/api/quickstart#steps",
+    );
   });
 });

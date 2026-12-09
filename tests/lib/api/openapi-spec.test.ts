@@ -14,7 +14,19 @@ import {
    OpenAPI document; the test walks it structurally. */
 
 describe("buildOpenApiSpec", () => {
-  const spec = buildOpenApiSpec("https://example.com") as any;
+  it("describes v4 unless asked for v3", () => {
+    const byDefault = buildOpenApiSpec("https://example.com") as any;
+    expect(byDefault).toEqual(buildOpenApiSpec("https://example.com", "v4"));
+    expect(byDefault.servers[0].url).toBe("/api/v4");
+    expect(byDefault.paths["/scan"].post.operationId).toBe("scan.create");
+    expect(buildOpenApiSpec("https://example.com", "v3")).not.toEqual(
+      byDefault,
+    );
+  });
+});
+
+describe("the v3 builder", () => {
+  const spec = buildOpenApiSpec("https://example.com", "v3") as any;
 
   it("is a valid-shaped OpenAPI 3.1 document with our own server", () => {
     expect(spec.openapi).toBe("3.1.0");
@@ -109,58 +121,6 @@ describe("buildOpenApiSpec", () => {
     }
 
     expect(mismatches).toEqual([]);
-  });
-
-  // The check above compares the spec against the ROUTES it already names, so
-  // it is silent about a route the spec omits entirely. That is how the two
-  // hand-maintained descriptions of this API drifted: /docs/api gained cards
-  // for scan/authenticated, verify-batch, history/{id}/summary, crawl/discover,
-  // discover/progress, reputation and browser/sessions while the spec never
-  // did, and the docs playground reads the SPEC, so those endpoints were
-  // documented in prose and unreachable from the tool built to call them.
-  // ref: AUDIT-015#api-03
-  const DOCS_PAGE = join(process.cwd(), "app/docs/api/page.tsx");
-
-  /** Every { method, path } pair in the docs page's `endpoints` array. */
-  function docsEndpoints(): { method: string; path: string }[] {
-    const source = readFileSync(DOCS_PAGE, "utf8");
-    const out: { method: string; path: string }[] = [];
-    const re =
-      /method:\s*"(GET|POST|PUT|PATCH|DELETE)",\s*\n\s*path:\s*"([^"]+)"/g;
-    let m: RegExpExecArray | null;
-    while ((m = re.exec(source)) !== null) {
-      out.push({ method: m[1].toLowerCase(), path: m[2] });
-    }
-    return out;
-  }
-
-  it("finds the endpoint cards on the docs page (guards the parser below)", () => {
-    expect(docsEndpoints().length).toBeGreaterThan(30);
-  });
-
-  it("documents in the spec every v3 endpoint the docs page has a card for", () => {
-    // /api/version and /api/health are deliberately outside the /api/v3 base
-    // URL (a client calls them before it knows which version to use), so
-    // neither can be a path in a spec whose server is /api/v3. They are the
-    // only legitimate exemptions.
-    const EXEMPT = new Set([
-      "/api/version (not under /api/v3)",
-      "/api/health (not under /api/v3)",
-    ]);
-    const missing: string[] = [];
-
-    for (const { method, path } of docsEndpoints()) {
-      if (EXEMPT.has(path)) continue;
-      // Cards write query strings into the path for readability
-      // ("/domains?id={id}"); the spec models those as parameters.
-      const specPath = path.split("?")[0];
-      const item = (spec.paths as Record<string, any>)[specPath];
-      if (!item?.[method]) {
-        missing.push(`${method.toUpperCase()} ${specPath}`);
-      }
-    }
-
-    expect(missing).toEqual([]);
   });
 
   // The other direction, for the endpoints that matter most: anything an API

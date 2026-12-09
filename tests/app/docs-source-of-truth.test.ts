@@ -9,6 +9,7 @@ import { WEBSOCKET_CHECK_IDS } from "@/lib/scanner/protocols/websocket";
 import { FTP_CHECK_IDS } from "@/lib/scanner/protocols/ftp";
 import { SETTINGS_REGISTRY } from "@/lib/config/registry";
 import { GENERATED_CHECKS_LABEL } from "@/lib/config/check-stats.generated";
+import { buildOpenApiSpec } from "@/lib/api/openapi-spec";
 
 /**
  * The docs pages are TSX, so nothing type-checks the sentences in them. What
@@ -184,11 +185,27 @@ describe("docs pages read their numbers from the code", () => {
     expect(formats).toContain("json");
     expect(formats).toContain("compliance");
 
-    for (const page of [API, REPORTS]) {
-      const src = source(page);
-      for (const format of formats) {
-        expect(src).toContain(format);
+    // The reference card's format list is the v4 document's, so it is that
+    // enum which has to equal the route's.
+    const documented = (
+      buildOpenApiSpec("https://vulnradar.test") as unknown as {
+        paths: Record<
+          string,
+          {
+            get?: {
+              parameters?: { name: string; schema?: { enum?: string[] } }[];
+            };
+          }
+        >;
       }
+    ).paths["/history/{id}/report"].get?.parameters?.find(
+      (p) => p.name === "format",
+    )?.schema?.enum;
+    expect(documented).toEqual(formats);
+
+    const src = source(REPORTS);
+    for (const format of formats) {
+      expect(src).toContain(format);
     }
   });
 
@@ -322,6 +339,47 @@ describe("docs pages read their numbers from the code", () => {
     expect(prose("app/docs/github/page.tsx")).toContain(
       "CONFIG_BILLING_PRO_SUPPORTER_GITHUB_REVIEW_TOKENS_PER_WINDOW",
     );
+  });
+
+  /**
+   * The API reference tells a reader what is true now. A sentence that says
+   * what an endpoint used to do is the changelog's job, a path into the
+   * repository is the architecture page's, and two hyphens with spaces around
+   * them are a dash typed in code style. Comments are stripped first, because
+   * that is where the history of a fix belongs.
+   */
+  describe("the API reference prose", () => {
+    const FILES = [
+      "app/docs/api/page.tsx",
+      "app/docs/api/reference-data.tsx",
+      "app/docs/api/moved-data.ts",
+      "app/docs/api/finding-fields.ts",
+      "app/docs/api/playground/page.tsx",
+      "app/docs/api/quickstart/page.tsx",
+      "app/docs/ci/page.tsx",
+    ];
+
+    it.each(FILES)("%s has no revision narration", (file) => {
+      expect(prose(file)).not.toMatch(
+        /\b(?:used to|no longer|previously|formerly|was removed|were removed|anymore|since \d+\.\d|until \d+\.\d|before \d+\.\d)\b/i,
+      );
+    });
+
+    it.each(FILES)("%s has no typed dash or double hyphen", (file) => {
+      const text = prose(file);
+      expect(text).not.toMatch(/\s--\s/);
+      // En and em dash, spelled as code points so this file holds neither.
+      expect(text).not.toMatch(
+        new RegExp(`[${String.fromCharCode(0x2013, 0x2014)}]`),
+      );
+    });
+
+    it.each(FILES)("%s names no repository path", (file) => {
+      const text = prose(file).replace(/^\s*import[^;]*;$/gm, "");
+      expect(text).not.toMatch(
+        /\b(?:lib|app|components)\/[a-z0-9_./-]+\.(?:ts|tsx|mjs)\b/,
+      );
+    });
   });
 
   it("links the profile tabs the way the profile page reads them", () => {

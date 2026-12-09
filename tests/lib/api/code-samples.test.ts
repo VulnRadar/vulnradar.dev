@@ -7,14 +7,14 @@ import {
 
 const POST: RequestShape = {
   method: "POST",
-  url: "https://vulnradar.dev/api/v3/scan",
+  url: "https://vulnradar.dev/api/v4/scan",
   body: '{\n  "url": "https://example.com"\n}',
   apiKey: "vr_live_abc",
 };
 
 const GET: RequestShape = {
   method: "GET",
-  url: "https://vulnradar.dev/api/v3/history/42",
+  url: "https://vulnradar.dev/api/v4/history/42",
 };
 
 describe("buildCodeSample", () => {
@@ -27,7 +27,7 @@ describe("buildCodeSample", () => {
 
   it("embeds the pasted key and a compacted single-line body (curl)", () => {
     const code = buildCodeSample("curl", POST);
-    expect(code).toContain("curl -X POST 'https://vulnradar.dev/api/v3/scan'");
+    expect(code).toContain("curl -X POST 'https://vulnradar.dev/api/v4/scan'");
     expect(code).toContain("Authorization: Bearer vr_live_abc");
     expect(code).toContain("Content-Type: application/json");
     // Compacted to one line, no embedded newline.

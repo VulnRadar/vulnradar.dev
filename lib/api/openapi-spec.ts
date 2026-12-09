@@ -9,25 +9,22 @@ import { buildV4Document } from "@/lib/api/openapi-v4";
 import { FAILURE_KINDS } from "@/lib/scanner/failure-kinds";
 
 /**
- * A machine-readable OpenAPI 3.1 description of the core public v3 API: the
- * scan lifecycle, history reads, and report export. /api/v3/openapi.json
- * served it until 4.0.0 and now serves the copy frozen then
- * (lib/api/openapi-v3-snapshot.ts), so a change here no longer reaches that
- * URL.
+ * The machine-readable OpenAPI 3.1 description of the public API. The default
+ * is the v4 document (lib/api/openapi-v4.ts), which /api/v4/openapi.json
+ * serves and the docs cards and the playground read, so a call that names no
+ * version describes what is current.
  *
- * This is a hand-maintained subset focused on what an integrator actually
- * calls, not every internal endpoint. Keep it in step with app/docs/api when
- * an endpoint's shape changes. `baseUrl` is whatever origin this build was
- * compiled with; see the note on `servers` for why it is not the first entry.
- *
- * `version` "v4" is the v4 document /api/v4/openapi.json serves
- * (lib/api/openapi-v4.ts). The default stays "v3" until the docs move to v4:
- * the docs page and the playground still describe v3 from this builder, and
- * /api/v3/openapi.json serves the frozen snapshot this builder produced.
+ * `version` "v3" builds the v3 document by hand, a subset of what an
+ * integrator called. /api/v3/openapi.json serves the copy frozen at 4.0.0
+ * (lib/api/openapi-v3-snapshot.ts), so a change to this builder no longer
+ * reaches that URL, and the one caller left is the snapshot script
+ * (scripts/maintenance/snapshot-openapi-v3.mjs), which has to ask for "v3".
+ * `baseUrl` is whatever origin this build was compiled with; see the note on
+ * `servers` for why it is not the first entry.
  */
 export function buildOpenApiSpec(
   baseUrl: string,
-  version: "v3" | "v4" = "v3",
+  version: "v3" | "v4" = "v4",
 ): Record<string, unknown> {
   if (version === "v3") return buildV3Document(baseUrl);
   // The documents describe the hosted service, which runs over HTTPS.

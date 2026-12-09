@@ -704,7 +704,7 @@ describe("operator copy avoids dash punctuation", () => {
 
 describe("docs say what the repo review and staff SSO do now", () => {
   const github = read("app/docs/github/page.tsx");
-  const api = read("app/docs/api/page.tsx");
+  const api = read("app/docs/api/moved-data.ts");
   const selfHosting = read("app/docs/self-hosting/upgrades/page.tsx");
 
   it("/docs/github does not claim an oversized repo is rejected", () => {
@@ -713,9 +713,9 @@ describe("docs say what the repo review and staff SSO do now", () => {
     expect(github).not.toMatch(/fully\s+pattern-scanned/);
   });
 
-  it("the 413 row of /docs/api no longer uses a repo as its example", () => {
-    const row = api.match(/code: "413"[\s\S]*?\},/)?.[0] ?? "";
-    expect(row).toContain("oversized AI conversation");
+  it("the 413 row of /docs/api does not use a repo as its example", () => {
+    const row = api.match(/status: "413"[\s\S]*?\},/)?.[0] ?? "";
+    expect(row).toContain("PAYLOAD_TOO_LARGE");
     expect(row).not.toMatch(/repo/);
   });
 
