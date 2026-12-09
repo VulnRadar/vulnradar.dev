@@ -4,5 +4,29 @@
     "category": "content",
     "status": 404,
     "replacement": "https://cheatsheetseries.owasp.org/cheatsheets/Third_Party_Javascript_Management_Cheat_Sheet.html"
+  },
+  {
+    "url": "https://web.dev/articles/style-scoping",
+    "category": "headers",
+    "status": 404,
+    "replacement": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/style-src"
+  },
+  {
+    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Permissions-Policy/clipboard-read",
+    "category": "headers",
+    "status": 404,
+    "replacement": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Permissions-Policy/clipboard-read"
+  },
+  {
+    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Permissions-Policy/clipboard-write",
+    "category": "headers",
+    "status": 404,
+    "replacement": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Permissions-Policy/clipboard-write"
+  },
+  {
+    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Cross-Origin-Opener-Policy-Report-Only",
+    "category": "headers",
+    "status": 404,
+    "replacement": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cross-Origin-Opener-Policy"
   }
 ]

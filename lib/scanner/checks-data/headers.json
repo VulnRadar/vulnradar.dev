@@ -228,14 +228,16 @@
     "title": "Missing Permissions-Policy Header",
     "category": "headers",
     "severity": "low",
-    "description": "The Permissions-Policy (formerly Feature-Policy) header is not set.",
+    "description": "An HTML page is served with neither a Permissions-Policy nor a Feature-Policy header, so nothing limits which browser features the page and its iframes may use.",
+    "seoDescription": "Your pages send no Permissions-Policy header. See what it limits, the value that switches off camera and microphone, and where to set it.",
     "evidence": "Neither 'Permissions-Policy' nor 'Feature-Policy' headers are present in the response.",
     "riskImpact": "Third-party scripts or iframes could access powerful browser APIs like camera, microphone, or geolocation.",
-    "explanation": "Permissions-Policy allows you to selectively enable or disable browser features for your page and any embedded iframes.",
+    "explanation": "VulnRadar reports this on an HTML response that carries neither header. JSON, images and other non-HTML responses are skipped, and a Permissions-Policy that exists but is weak is a different finding. The header has no meta tag form, so it has to be a response header. Browsers already ask the visitor before a page can use the camera or location, so this is a hardening step rather than an open hole: it matters most when the page embeds third-party iframes or scripts, because their feature access is then capped by your policy instead of by their good behaviour. A page that embeds nothing and uses no powerful feature still gets reported, and sending the header is cheap. An empty list, as in camera=(), turns the feature off for your own page and for every frame.",
     "fixSteps": [
-      "Add a Permissions-Policy header that disables features you don't use.",
-      "Common features to restrict: camera, microphone, geolocation, payment, usb.",
-      "Set features to () (empty) to disable, or self to allow only same-origin."
+      "Send Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=() on every HTML response. The empty parentheses disable the feature for your page and for all embedded frames.",
+      "List the features the site really uses and allow only those. geolocation=(self) allows your own origin, and camera=(self \"https://meet.example.com\") allows one extra origin.",
+      "Frames you embed on purpose need the allow attribute as well, for example <iframe allow=\"payment\">, or the policy will block them.",
+      "Do not paste the old Feature-Policy syntax. It is a different format, and the feature-policy-deprecated check reports it."
     ],
     "codeExamples": [
       {
@@ -390,14 +392,16 @@
     "title": "Missing Cross-Origin-Resource-Policy (CORP)",
     "category": "headers",
     "severity": "info",
-    "description": "No Cross-Origin-Resource-Policy header is set.",
+    "description": "An HTML page is served without a Cross-Origin-Resource-Policy header, so other sites are not told whether they may load it as a subresource.",
+    "seoDescription": "No Cross-Origin-Resource-Policy header on your pages. Why the id says report-only and which value to send.",
     "evidence": "Header 'Cross-Origin-Resource-Policy' is not present.",
-    "riskImpact": "Your resources can be embedded by any origin.",
-    "explanation": "CORP complements COOP and COEP to enable cross-origin isolation.",
+    "riskImpact": "Other origins can request your responses as images, scripts or fetches and, with a speculative side channel such as Spectre, may be able to read data that came back with them. The exposure is small and the severity is info for that reason.",
+    "explanation": "The check id says report-only for historical reasons. Cross-Origin-Resource-Policy has no report-only mode, so the finding is simply that the header is absent on an HTML response. CORP tells the browser who may load a resource without CORS, such as through an img or script tag: same-origin means your origin only, same-site includes your subdomains, and cross-origin means anyone. It also lets a page that uses Cross-Origin-Embedder-Policy keep working with your files. The finding is easy to over-apply. A public image, font or script that other sites are meant to embed must not be set to same-origin, because it would break them, so choose the value per kind of response rather than one value for the whole host. For a document that nobody else should load, same-origin is the right answer.",
     "fixSteps": [
-      "Add 'Cross-Origin-Resource-Policy: same-origin' for maximum protection.",
-      "Use 'same-site' if resources need to be shared across subdomains.",
-      "Use 'cross-origin' only for public CDN assets."
+      "Send Cross-Origin-Resource-Policy: same-origin on HTML pages and private responses that only your own site loads.",
+      "Use same-site instead when a sibling subdomain, such as a separate app or CDN host under the same registrable domain, has to load them.",
+      "Use cross-origin on files you publish for others to embed, such as public CDN assets, widgets and shared images.",
+      "If you adopt Cross-Origin-Embedder-Policy later, check that every third-party resource the page loads answers with a CORP value that allows it."
     ],
     "codeExamples": [
       {
@@ -478,15 +482,16 @@
     "title": "CSP Contains Framework-Required Directives",
     "category": "headers",
     "severity": "info",
-    "description": "The CSP includes directives required by the frontend framework. This is expected for Next.js, React, Vue, or Angular applications.",
+    "description": "The Content-Security-Policy carries 'unsafe-inline' or 'unsafe-eval' on a page built with Next.js, Nuxt or Angular, which is common for those frameworks and is recorded as a note.",
+    "seoDescription": "Your CSP allows unsafe-inline or unsafe-eval on a Next.js, Nuxt or Angular page. What that costs, how to replace it with a nonce, and what to leave.",
     "evidence": "Framework-required CSP directives detected.",
-    "riskImpact": "Framework-required directives slightly reduce XSS protection, but are necessary for the framework to function.",
-    "explanation": "Modern frameworks require 'unsafe-inline' and/or 'unsafe-eval' for their runtime features. While these weaken CSP, they're necessary trade-offs.",
+    "riskImpact": "'unsafe-inline' in script-src lets any injected inline script run, and 'unsafe-eval' lets string-to-code APIs run. A policy that needs them protects less against cross-site scripting than one that does not.",
+    "explanation": "VulnRadar finds Next.js through __NEXT_DATA__ or /_next/ in the page, Nuxt through __nuxt or /_nuxt/, and Angular through an ng-version attribute. It then lists what the policy grants: for Next.js style-src or script-src 'unsafe-inline', for Nuxt any 'unsafe-inline' or 'unsafe-eval', for Angular 'unsafe-eval'. The stricter unsafe-inline and unsafe-eval findings skip pages that look like these frameworks, so this info line is where they show up. Treat it as a to-do, not an alarm: style-src 'unsafe-inline' is a small risk, while script-src 'unsafe-inline' is the one worth removing. Angular's ahead-of-time compiler does not need 'unsafe-eval'; only the old in-browser JIT compiler does.",
     "fixSteps": [
-      "Ensure all user input is properly sanitized.",
-      "Keep framework and dependencies up to date.",
-      "Use strict CSP for other directives.",
-      "Consider strict-dynamic with nonces."
+      "For Next.js, generate a nonce per request in middleware, send script-src 'nonce-<value>' 'strict-dynamic', and read the nonce in your layout. Next.js documents this setup, and it lets you drop script-src 'unsafe-inline'.",
+      "For Nuxt, use a module that adds a per-request nonce, such as nuxt-security, instead of allowing inline scripts for everything.",
+      "For Angular, build with the ahead-of-time compiler and remove 'unsafe-eval'. Set the nonce through the ngCspNonce attribute on the root element.",
+      "Leave style-src 'unsafe-inline' for last. It is a smaller risk than scripts, and a nonce for styles is more work than it saves."
     ],
     "codeExamples": [
       {
@@ -507,13 +512,16 @@
     "title": "DNS Prefetch Explicitly Enabled",
     "category": "headers",
     "severity": "info",
-    "description": "X-DNS-Prefetch-Control is set to 'on', leaking which links exist on the page.",
+    "description": "The response sends X-DNS-Prefetch-Control: on, which tells the browser to look up the domain names of links on the page before the visitor clicks any of them.",
+    "seoDescription": "Your site sends X-DNS-Prefetch-Control: on. See what DNS prefetching reveals about the links on a page and how to turn it off.",
     "evidence": "X-DNS-Prefetch-Control: on",
     "riskImpact": "DNS prefetching leaks which links exist to DNS servers and network observers.",
-    "explanation": "DNS prefetching resolves domain names for all links before the user clicks them.",
+    "explanation": "VulnRadar reports the header only when its value is on. A missing header, or off, is not reported. With prefetching on, the browser resolves every linked host as the page loads, so a DNS resolver or a network observer sees the hosts the page links to even when the visitor never follows them. Some browsers skip this on HTTPS pages unless the page asks for it, which is what this header does. The gain is a slightly faster click, and the cost is a leak that is small for a public page and more visible for a page full of links to private hosts, such as a mail client or an internal dashboard. Security header guides, including the example config in the Next.js documentation, show it as on, so it is often copied in without anyone weighing the trade-off.",
     "fixSteps": [
-      "Set X-DNS-Prefetch-Control: off for pages with sensitive links.",
-      "Leave unset for public pages."
+      "Send X-DNS-Prefetch-Control: off on pages that link to hosts you would rather not announce. Browsers then resolve a name only when the visitor clicks.",
+      "Or stop sending the header and leave the choice to the browser. That is also fine on a public marketing page, where the links are public anyway.",
+      "In Next.js, change the X-DNS-Prefetch-Control entry in the headers() function of next.config to off, or delete it.",
+      "Prefer <link rel=\"dns-prefetch\" href=\"https://cdn.example.com\"> for the few hosts you do want warmed up. It is explicit and limited to the hosts you name."
     ],
     "codeExamples": [
       {
@@ -534,14 +542,16 @@
     "title": "Missing CSP frame-ancestors Directive",
     "category": "headers",
     "severity": "medium",
-    "description": "Neither CSP frame-ancestors nor X-Frame-Options header is present.",
+    "description": "The Content-Security-Policy header has no frame-ancestors directive and the response has no X-Frame-Options header either, so any site may embed the page in a frame.",
+    "seoDescription": "Your CSP has no frame-ancestors and no X-Frame-Options is sent, so any site can frame the page. The one-line header that blocks clickjacking.",
     "evidence": "No frame-ancestors directive and no X-Frame-Options header.",
     "riskImpact": "Attackers can embed your site in an iframe for clickjacking.",
-    "explanation": "CSP frame-ancestors or X-Frame-Options prevents your site from being framed.",
+    "explanation": "VulnRadar reports this on an HTML response that sends a Content-Security-Policy header without frame-ancestors and sends no X-Frame-Options header at all. A policy delivered in a meta tag does not count, because browsers ignore frame-ancestors there. frame-ancestors does not fall back to default-src, so a strict-looking policy can still leave framing open. An embedded page can be dressed up by an attacker so a visitor clicks your real buttons without knowing it, which is clickjacking. If the page is meant to be embedded, such as a payment or widget frame, the fix is a list of the embedders rather than none. The clickjack-missing check covers the same gap for pages that have no CSP header, and an X-Frame-Options header silences this finding.",
     "fixSteps": [
-      "Add frame-ancestors 'none' or 'self' to your CSP.",
-      "Or add X-Frame-Options: DENY.",
-      "CSP frame-ancestors is preferred."
+      "Add frame-ancestors 'none' to the same Content-Security-Policy header if nothing should ever frame the page, or frame-ancestors 'self' if your own pages frame it. Two separate policy headers are both enforced, so extend the one you have.",
+      "For a page that partners embed, list them: frame-ancestors 'self' https://partner.example.",
+      "Also send X-Frame-Options: DENY, or SAMEORIGIN, for old browsers that do not know frame-ancestors. When both are present, current browsers follow frame-ancestors.",
+      "Set it as a response header. A meta tag cannot carry frame-ancestors."
     ],
     "codeExamples": [
       {
@@ -598,13 +608,16 @@
     "title": "Logout Page Missing Clear-Site-Data Header",
     "category": "headers",
     "severity": "low",
-    "description": "A logout page was detected but it does not send the Clear-Site-Data header to clear cookies, storage, and cache.",
+    "description": "A URL that looks like a logout endpoint answers without a Clear-Site-Data header, so the browser keeps the session's cookies, storage and cache after sign-out.",
+    "seoDescription": "Your logout URL sends no Clear-Site-Data header. See what it clears, the exact quoted value to send and why it belongs only on the logout response.",
     "evidence": "Logout page detected without Clear-Site-Data header.",
     "riskImpact": "Without Clear-Site-Data, session artifacts may persist after logout on shared devices.",
-    "explanation": "The Clear-Site-Data header instructs the browser to clear cookies, storage, and cache. It should be sent on logout to ensure complete session termination.",
+    "explanation": "The check looks only at the path of the URL it fetched. If the path contains logout, log-out, log_out, signout, sign-out or sign_out as a word and the response has no Clear-Site-Data header, it reports. It does not read the page body, so a navigation link that says Log out never triggers it. The path match means false positives exist: a /logout-success confirmation page, a help article at /how-to-sign-out, or a GET that only shows a confirm button is not the response that ends a session. Put the header on the response that actually destroys the session, usually the POST or redirect, not on a page that merely mentions it. The header needs HTTPS and its values must be quoted strings. It does nothing for a session your server has not also invalidated, so clear the session on the server first.",
     "fixSteps": [
-      "Add 'Clear-Site-Data: \"cookies\", \"storage\", \"cache\"' to logout response headers.",
-      "Ensure the header is only sent on logout, not every page."
+      "On the response that ends the session, send Clear-Site-Data: \"cookies\", \"storage\", \"cache\". The quotes are part of the value.",
+      "Send it only on logout, not on every page, or each page load wipes the visitor's data.",
+      "Invalidate the session on the server in the same request. Clearing the browser does not revoke a session ID that someone else has already copied.",
+      "Check that \"cookies\" does not remove cookies you need on sibling subdomains, since it can reach cookies those hosts share. Drop it and expire your session cookie by name if that matters."
     ],
     "codeExamples": [
       {
@@ -629,13 +642,16 @@
     "title": "CSP Missing form-action Directive",
     "category": "headers",
     "severity": "low",
-    "description": "The CSP header exists but does not contain a form-action directive to restrict form submission targets.",
+    "description": "The Content-Security-Policy has no form-action directive, so a form on the page may submit to any address.",
+    "seoDescription": "Your CSP has no form-action directive, so injected forms can post to any site. What the directive does, the value to add and the redirect trap.",
     "evidence": "CSP exists but no form-action directive.",
     "riskImpact": "Forms can submit data to any URL, enabling form hijacking via injected <form> tags.",
-    "explanation": "Without form-action, an attacker who injects HTML can add a <form> that submits to their server, exfiltrating data.",
+    "explanation": "VulnRadar reports this when a policy exists, in a header or a meta tag, and the text form-action does not appear in it. form-action does not fall back to default-src, so default-src 'self' leaves form targets open. An attacker who can inject HTML but not script, for example into a comment, can add a form that posts the visitor's input to their own server, or rewrite the action of a real login form. A strict form-action blocks both. Most sites post only to their own origin, so the directive costs nothing. Forms that post to a payment provider or a single sign-on host need that host listed. Some browsers also apply form-action to the redirect after the post, so test a login that bounces through another host.",
     "fixSteps": [
-      "Add 'form-action self' to your CSP.",
-      "Explicitly list allowed form action targets."
+      "Add form-action 'self' to the policy. It permits forms that post to your own origin and blocks every other target.",
+      "List each outside target a form posts to, for example form-action 'self' https://checkout.payment.example.",
+      "Use form-action 'none' on a page that has no forms at all.",
+      "Roll it out as Content-Security-Policy-Report-Only first if forms post through redirects, then enforce it once the reports are quiet."
     ],
     "codeExamples": [
       {
@@ -660,11 +676,17 @@
     "title": "CSP Missing base-uri Directive",
     "category": "headers",
     "severity": "low",
-    "description": "The CSP header exists but does not contain a base-uri directive.",
+    "description": "The Content-Security-Policy has no base-uri directive, so an injected <base> tag can change where every relative URL on the page points.",
+    "seoDescription": "Your CSP has no base-uri directive, so an injected base tag can redirect relative script URLs. Why nonces need it and the value to add.",
     "evidence": "CSP exists but no base-uri directive.",
     "riskImpact": "An attacker who injects a <base> tag can redirect all relative URLs to their server.",
-    "explanation": "Without base-uri, injected <base> tags can hijack relative resource loading.",
-    "fixSteps": ["Add 'base-uri self' to your CSP."],
+    "explanation": "VulnRadar reports this when a policy exists, in a header or a meta tag, and base-uri is not in it. base-uri has no fallback to default-src, so it is open unless you set it. The directive matters most to policies that use a nonce. A page loading <script nonce=\"abc\" src=\"/app.js\"> trusts that tag by its nonce, and an injected <base href=\"https://evil.example/\"> makes the browser fetch /app.js from the attacker's host with the nonce still attached. Any page with relative script paths and a nonce-based policy is exposed this way. It costs almost nothing to close. The only sites that need to loosen it are those that use a <base> tag on purpose, usually single-page apps with a base path.",
+    "fixSteps": [
+      "Add base-uri 'self' to the policy. It permits a <base> tag that points at your own origin and blocks any other.",
+      "Use base-uri 'none' when no page of yours has a <base> tag, which is the stricter choice and the common one.",
+      "Check your templates for <base href> before you ship 'none', because a single-page app may rely on it.",
+      "Serve the directive in a header or the same meta tag as the rest of the policy so the two cannot disagree."
+    ],
     "codeExamples": [
       {
         "label": "CSP",
@@ -688,13 +710,16 @@
     "title": "CSP Missing object-src Directive",
     "category": "headers",
     "severity": "medium",
-    "description": "The CSP header exists but does not contain an object-src directive to block plugins.",
+    "description": "The Content-Security-Policy restricts content with source directives but sets no object-src and has no default-src 'none', so <object>, <embed> and <applet> sources are not locked down.",
+    "seoDescription": "Your CSP does not restrict object-src. Why default-src 'self' still leaves <object> and <embed> open, and the object-src 'none' value to add.",
     "evidence": "CSP exists but no object-src directive.",
     "riskImpact": "Flash, Java applets, and other plugins can be loaded, which are known attack vectors.",
-    "explanation": "object-src controls the loading of plugins like Flash and Java. These should be blocked in modern websites.",
+    "explanation": "VulnRadar reports this when the policy has at least one fetch directive ending in -src, has no object-src, and does not use default-src 'none'. A policy that only carries frame-ancestors is skipped because it makes no claim about content. object-src falls back to default-src, so default-src 'self' still counts as open here: it lets <object> load any same-origin file, such as an upload, as an active document. Plugins like Flash are gone, but <object> and <embed> still render PDFs and HTML and can run script from a file the site serves, so a script-src that blocks inline code does not stop a same-origin upload loaded this way. No real site embeds plugins any more, which makes 'none' the safe default.",
     "fixSteps": [
-      "Add 'object-src none' to your CSP.",
-      "If default-src is 'none', object-src is implicitly blocked."
+      "Add object-src 'none' to the policy.",
+      "If default-src is already 'none', no extra directive is needed and the finding does not appear.",
+      "Embed PDFs and documents with an <iframe> or a normal link and allow it through frame-src, instead of <object> or <embed>.",
+      "If you truly embed a same-origin <object>, use object-src 'self' and serve those files with a fixed Content-Type and X-Content-Type-Options: nosniff."
     ],
     "codeExamples": [
       {
@@ -752,19 +777,22 @@
     "title": "CSP Uses Deprecated report-uri",
     "category": "headers",
     "severity": "info",
-    "description": "CSP uses the deprecated 'report-uri' directive without the modern 'report-to' directive.",
+    "description": "The Content-Security-Policy header uses report-uri and has no report-to directive, so it relies on the older reporting directive.",
+    "seoDescription": "Your CSP reports with report-uri only. Why to add report-to, how Reporting-Endpoints names it and why Firefox needs report-uri.",
     "evidence": "CSP contains report-uri but no report-to.",
-    "riskImpact": "report-uri is deprecated and may be removed from browsers. Your CSP violation reports may stop working.",
-    "explanation": "The report-to directive replaces report-uri and integrates with the Reporting API. It supports features like report batching and is the future standard.",
+    "riskImpact": "Browsers may stop honouring report-uri over time, and the policy would then keep blocking while violation reports quietly stop arriving.",
+    "explanation": "VulnRadar reports this when the Content-Security-Policy response header contains report-uri and does not contain the text report-to. A meta tag policy is not checked, and a meta tag cannot send reports at all. report-to is the newer directive. It names a group from the Reporting API, which supports batching and other report types, and Chromium browsers prefer it when both are present. Firefox did not support report-to for CSP when this was written, so dropping report-uri would silence reports from those visitors. The right state is both directives side by side, with report-to naming an endpoint set in the Reporting-Endpoints header. The finding is info because nothing breaks today, and it clears as soon as report-to appears.",
     "fixSteps": [
-      "Add report-to directive alongside report-uri for backward compatibility.",
-      "Configure a Report-To header with your reporting endpoint."
+      "Keep report-uri and add report-to beside it: Content-Security-Policy: default-src 'self'; report-uri /csp-report; report-to csp-endpoint",
+      "Name the endpoint in a Reporting-Endpoints header: Reporting-Endpoints: csp-endpoint=\"https://example.com/csp-report\". The older Report-To header is itself being replaced by this one.",
+      "Make your report endpoint accept both formats, application/csp-report from report-uri and application/reports+json from report-to.",
+      "Remove report-uri only once you have confirmed that the browsers you care about deliver reports through report-to."
     ],
     "codeExamples": [
       {
-        "label": "Migrate report-uri to report-to",
+        "label": "Send both report-uri and report-to",
         "language": "javascript",
-        "code": "// next.config.mjs: use report-to instead of deprecated report-uri\nexport default {\n  async headers() {\n    return [{ source: \"/(.*)\", headers: [\n      { key: \"Report-To\", value: JSON.stringify({ group: \"csp-endpoint\", max_age: 86400, endpoints: [{ url: \"https://yoursite.com/api/csp-report\" }] }) },\n      { key: \"Content-Security-Policy\", value: \"default-src 'self'; report-to csp-endpoint\" },\n    ]}];\n  },\n};"
+        "code": "// next.config.mjs: report-uri for browsers without report-to, report-to for the rest\nexport default {\n  async headers() {\n    return [{ source: \"/(.*)\", headers: [\n      { key: \"Reporting-Endpoints\", value: 'csp-endpoint=\"https://example.com/api/csp-report\"' },\n      { key: \"Content-Security-Policy\", value: \"default-src 'self'; report-uri /api/csp-report; report-to csp-endpoint\" },\n    ]}];\n  },\n};"
       }
     ],
     "_idx": 29,
@@ -779,11 +807,17 @@
     "title": "CSP Allows unsafe-inline Scripts",
     "category": "headers",
     "severity": "high",
-    "description": "CSP script-src permits inline scripts without nonce or hash.",
+    "description": "The Content-Security-Policy script-src allows 'unsafe-inline' without a nonce, a hash or 'strict-dynamic' to limit it.",
+    "seoDescription": "Your CSP script-src allows unsafe-inline with no nonce or hash, so injected scripts still run. How to switch to a per-response nonce.",
     "evidence": "CSP contains unsafe-inline in script-src.",
     "riskImpact": "Inline scripts negate most XSS protections CSP provides.",
-    "explanation": "unsafe-inline without nonce/hash allows any inline script to execute.",
-    "fixSteps": ["Use nonce-based or hash-based CSP instead of unsafe-inline."],
+    "explanation": "VulnRadar reads the script-src directive of the header and any meta tag policy and reports when it contains 'unsafe-inline' and none of 'nonce-', a sha256, sha384 or sha512 hash, or 'strict-dynamic'. Those three make browsers ignore 'unsafe-inline', which is why a policy that lists it only as a fallback for old browsers passes. The check reads script-src only, not default-src, so a policy that inherits it from default-src is reported by a sibling check. Pages that look like Next.js, Nuxt or Angular are skipped here and appear as the info finding csp-framework-required. With the keyword in place the policy no longer stops a reflected or stored script injection, which is the attack CSP exists for. Event handler attributes such as onclick count as inline code too.",
+    "fixSteps": [
+      "Generate a random nonce for every response, add 'nonce-<value>' to script-src, and put the same value on each legitimate script tag. Add 'strict-dynamic' so scripts that your scripts load are trusted without a host list.",
+      "For a small, fixed inline script, put its hash in the policy instead: script-src 'sha256-<base64 digest>'.",
+      "Move other inline code into files served from your origin, and replace onclick attributes with addEventListener.",
+      "Remove 'unsafe-inline' last. Keep it beside a nonce only as a fallback for browsers that predate nonces, where it is ignored by browsers that understand them."
+    ],
     "codeExamples": [
       {
         "label": "Replace unsafe-inline with nonces",
@@ -807,11 +841,17 @@
     "title": "CSP Allows unsafe-eval",
     "category": "headers",
     "severity": "medium",
-    "description": "Content Security Policy permits eval().",
+    "description": "The Content-Security-Policy contains 'unsafe-eval', which lets eval(), new Function() and string-based timers turn text into running code.",
+    "seoDescription": "Your CSP allows unsafe-eval, so eval() and new Function() can run injected text. What usually needs it and how to remove it.",
     "evidence": "CSP contains unsafe-eval.",
     "riskImpact": "eval() can execute attacker-injected strings as code.",
-    "explanation": "unsafe-eval allows dynamic code execution via eval() and Function().",
-    "fixSteps": ["Remove unsafe-eval and refactor code to avoid eval()."],
+    "explanation": "VulnRadar reports this when 'unsafe-eval' appears in any directive of the header or a meta tag policy, and it names the directives. Pages that look like Next.js, Nuxt or Angular are skipped and reported as the info finding csp-framework-required instead. The keyword rarely stays in a policy by choice. Common reasons are a template compiler that builds functions at runtime, such as the full build of Vue or Underscore and Lodash templates, a tag manager with custom JavaScript variables, or a bundler left on a devtool setting that wraps modules in eval for source maps. A false positive is a policy copied from a development build that production never needed. An injection that reaches an eval sink becomes code execution, so the keyword widens every injection bug.",
+    "fixSteps": [
+      "Find what needs it. Remove 'unsafe-eval' in a Content-Security-Policy-Report-Only header first and read the violation reports, or watch the browser console.",
+      "Replace the culprit: precompile templates at build time, use the runtime-only build of Vue, and set the bundler's production devtool to a source-map option that does not use eval.",
+      "If the page runs WebAssembly, use the narrower 'wasm-unsafe-eval' instead of 'unsafe-eval'.",
+      "Delete 'unsafe-eval' from every directive that lists it once the reports are clean."
+    ],
     "codeExamples": [
       {
         "label": "Remove unsafe-eval from CSP",
@@ -864,11 +904,17 @@
     "title": "CSP Missing default-src Fallback",
     "category": "headers",
     "severity": "low",
-    "description": "CSP has no default-src directive.",
+    "description": "The Content-Security-Policy has no default-src directive, so every kind of resource it does not name is unrestricted.",
+    "seoDescription": "Your CSP has no default-src fallback. Which directives it covers, which it does not and how to add it without breaking the page.",
     "evidence": "CSP lacks default-src fallback.",
     "riskImpact": "Undeclared resource types are completely unrestricted.",
-    "explanation": "default-src acts as a fallback for all unspecified directives.",
-    "fixSteps": ["Add default-src 'self' as a baseline to your CSP."],
+    "explanation": "VulnRadar reports this when a policy exists, in a header or a meta tag, and default-src is not in it. default-src is the fallback for the fetch directives: script-src, style-src, img-src, font-src, connect-src, media-src, object-src, frame-src and worker-src. A policy that sets script-src alone leaves images, fonts, fetch calls and frames open. It does not cover base-uri, form-action or frame-ancestors, which have no fallback and need their own entries. The finding fires even for a policy made only of frame-ancestors, which was never meant to restrict content. A policy that spells out every fetch directive is fully covered but is still reported, so for that case treat it as a style note. For everyone else a default-src gives the policy a floor.",
+    "fixSteps": [
+      "Add default-src 'self' as the baseline, then add the specific directives your page needs on top of it, for example img-src 'self' data: and connect-src 'self' https://api.example.com.",
+      "Roll it out as Content-Security-Policy-Report-Only, read the reports, and enforce it only after the legitimate sources are listed. A new default-src will block anything you forgot.",
+      "Add object-src 'none', base-uri 'self' and form-action 'self' next to it, because default-src does not cover base-uri or form-action.",
+      "Use default-src 'none' if you are willing to name every directive, which is the strictest start."
+    ],
     "codeExamples": [
       {
         "label": "Add default-src to CSP",
@@ -892,13 +938,16 @@
     "title": "Timing-Allow-Origin wildcard",
     "category": "headers",
     "severity": "low",
-    "description": "Timing-Allow-Origin is set to '*', allowing any origin to read Resource Timing API data exposed via Server-Timing.",
+    "description": "The response sends Timing-Allow-Origin: *, which lets pages on any origin read the detailed Resource Timing data for this resource.",
+    "seoDescription": "Timing-Allow-Origin is set to *, so any site can read detailed Resource Timing data. When that is fine, when it leaks and the value to use instead.",
     "evidence": "Timing-Allow-Origin is '*': any origin can read high-resolution Resource Timing data.",
     "riskImpact": "Cross-origin pages can fingerprint your backend by reading precise timing data.",
-    "explanation": "When Server-Timing is exposed and Timing-Allow-Origin is '*', any cross-origin page can read the timing entries and fingerprint the origin's backend.",
+    "explanation": "VulnRadar reports the header only when its value is exactly *. A list of named origins is not reported. Without the header a cross-origin page sees only coarse timings for your resource. With it, that page can read DNS, connection, request and response timings and the transfer size, and it can read Server-Timing metrics if you send them. Fine timings help an observer infer things such as whether a response was cached, how long a database call took, or whether a logged-in state changed the response. For a public stylesheet or font on a CDN the wildcard is normal and harmless, because real-user monitoring tools depend on it. The finding is worth acting on for HTML, API and per-user responses, where the timing differs with who is asking.",
     "fixSteps": [
-      "Remove Timing-Allow-Origin unless Server-Timing is intentionally exposed.",
-      "If Server-Timing is required, set Timing-Allow-Origin to a specific trusted origin."
+      "Remove Timing-Allow-Origin from responses that no other site needs to measure.",
+      "If a trusted monitoring or partner site measures you, name it: Timing-Allow-Origin: https://monitor.example. A comma separated list of origins is allowed.",
+      "Leave * on public static assets such as fonts, images and shared scripts if you want those timings visible.",
+      "Do not put database or auth metric names in Server-Timing on a response where the header is wide open. The server-timing-exposure check reports that."
     ],
     "codeExamples": [
       {
@@ -926,11 +975,17 @@
     "title": "Unsafe Referrer-Policy Value",
     "category": "headers",
     "severity": "medium",
-    "description": "Referrer-Policy uses a value that leaks full URLs.",
+    "description": "The Referrer-Policy header is set to unsafe-url or no-referrer-when-downgrade, which send the full address of the page, query string included, to other sites.",
+    "seoDescription": "Your Referrer-Policy sends the full URL to other sites. Which two values leak query strings, and the safer value to send in their place.",
     "evidence": "Unsafe referrer policy value detected.",
     "riskImpact": "Full URLs including query params leaked to third parties.",
-    "explanation": "unsafe-url and no-referrer-when-downgrade send full referrer to all destinations.",
-    "fixSteps": ["Use strict-origin-when-cross-origin or no-referrer."],
+    "explanation": "VulnRadar reports this only when the header's whole value is unsafe-url or no-referrer-when-downgrade, compared without regard to case. A missing header is not reported, because current browsers default to strict-origin-when-cross-origin when none is set, so these two values are a downgrade from the default. unsafe-url sends the full URL to every destination, even over plain HTTP. no-referrer-when-downgrade sends it to every HTTPS destination, and withholds it only when the destination is HTTP. Anything in the address then reaches every linked site, embedded image host and analytics beacon: password reset tokens, share links, search terms, internal paths. A false positive is a deliberate setting for an affiliate or attribution flow that needs the full URL, which is better solved with a narrower policy on the specific links.",
+    "fixSteps": [
+      "Send Referrer-Policy: strict-origin-when-cross-origin. It sends the full URL within your site and only the origin to other HTTPS sites.",
+      "Use no-referrer, or same-origin, on pages whose address carries a secret such as a reset token or an invite code.",
+      "Add rel=\"noreferrer\" to individual outbound links if you only need to hide the source for a few of them.",
+      "Do not also set a referrer meta tag with a weaker value, because the page-level tag can override the header."
+    ],
     "codeExamples": [
       {
         "label": "Next.js",
@@ -1007,11 +1062,17 @@
     "title": "CSP Missing frame-src Directive",
     "category": "headers",
     "severity": "low",
-    "description": "CSP lacks frame-src directive for iframe sources.",
+    "description": "The Content-Security-Policy has no frame-src, child-src or default-src, and the page embeds an iframe from another host, so that frame is not restricted by the policy.",
+    "seoDescription": "Your CSP has no frame-src rule while the page embeds third-party iframes. How the fallback works and the origins-only value to set.",
     "evidence": "CSP without frame-src.",
     "riskImpact": "Any content can be loaded in iframes.",
-    "explanation": "frame-src controls which origins can be loaded in frames.",
-    "fixSteps": ["Add frame-src 'self' or 'none' to CSP."],
+    "explanation": "frame-src falls back to child-src and then to default-src, so VulnRadar reports only when none of the three is in a policy that restricts content, and the HTML itself contains an <iframe> whose src is on a different host from the page. A page with no third-party iframe is not reported, because the missing directive leaves nothing open there. The check reads the iframes in the served HTML, so a frame added later by script is not seen, and a same-host iframe is never counted. Without a rule, an injected <iframe src> can load a phishing page or an ad that looks like part of your site inside it. Listing the embeds you use turns the policy into a check against that.",
+    "fixSteps": [
+      "Add frame-src with the origins you embed: frame-src https://www.youtube-nocookie.com https://player.vimeo.com.",
+      "Use frame-src 'none' on a page that embeds nothing, or frame-src 'self' if only your own pages are framed.",
+      "Or add a default-src that covers frames, since frame-src falls back to it. The finding then stops.",
+      "Keep the allowed origins specific. A bare https: or * in frame-src brings the problem back."
+    ],
     "codeExamples": [
       {
         "label": "Add frame-src to CSP",
@@ -1035,16 +1096,22 @@
     "title": "CSP Allows Object/Embed Sources",
     "category": "headers",
     "severity": "medium",
-    "description": "CSP allows plugins via object-src.",
+    "description": "The Content-Security-Policy sets object-src to a wildcard, a scheme or an origin, so <object> and <embed> content may load from outside your own control.",
+    "seoDescription": "Your CSP lets object-src load from a wildcard, a scheme or an origin. Which values are flagged and the object-src 'none' value that replaces them.",
     "evidence": "object-src not set to none.",
     "riskImpact": "Flash and other plugins can be exploited.",
-    "explanation": "object-src should be 'none' unless plugins are required.",
-    "fixSteps": ["Set object-src 'none' in CSP."],
+    "explanation": "VulnRadar reads the object-src directive and reports when its value begins with *, http:, https: or data:. That covers object-src *, a bare scheme such as https:, and a full origin such as https://cdn.example.com, because each starts with one of those. The values 'none' and 'self' are not reported, and the check only looks at the first token. object-src is the one fetch directive where a loose value can run active content, since <object> and <embed> can host an HTML or PDF viewer that runs script on a host you allowed. A false positive is an origin you really do embed documents from. Even then an iframe plus frame-src gives the same result with a narrower grant.",
+    "fixSteps": [
+      "Set object-src 'none'. Nothing on a current site needs plugin content.",
+      "If you embed documents from one origin on purpose, move to an <iframe> and allow it with frame-src, so object-src can stay 'none'.",
+      "If you must keep object-src, use 'self' and not a bare scheme, a wildcard or an origin you do not control.",
+      "Drop plugin-types. It is a removed directive that browsers ignore and that stops some CSP validators."
+    ],
     "codeExamples": [
       {
         "label": "Set object-src 'none' in CSP",
         "language": "javascript",
-        "code": "// object-src controls Flash, Java applets, PDF embeds: all legacy plugins\n// There is no legitimate reason to allow plugins in modern web apps:\nexport default {\n  async headers() {\n    return [{ source: \"/(.*)\", headers: [{\n      key: \"Content-Security-Policy\",\n      value: \"default-src 'self'; object-src 'none'; plugin-types;\"\n    }]}];\n  },\n};"
+        "code": "// next.config.mjs\nexport default {\n  async headers() {\n    return [{ source: \"/(.*)\", headers: [{\n      key: \"Content-Security-Policy\",\n      value: \"default-src 'self'; object-src 'none'\"\n    }]}];\n  },\n};"
       }
     ],
     "_idx": 43,
@@ -1063,11 +1130,17 @@
     "title": "CSP script-src Too Restrictive",
     "category": "headers",
     "severity": "info",
-    "description": "CSP script-src only allows 'self'.",
+    "description": "The Content-Security-Policy script-src is exactly 'self', which is a strict policy that blocks inline scripts and third-party script hosts.",
+    "seoDescription": "Your CSP script-src is only 'self'. What that blocks, how to confirm the site still works and the next step up with a nonce.",
     "evidence": "Restrictive script-src.",
     "riskImpact": "May break functionality if external scripts needed.",
-    "explanation": "Very restrictive CSP may require code changes.",
-    "fixSteps": ["Verify site functions correctly with this CSP."],
+    "explanation": "This is an info note, not a weakness. VulnRadar reports it when the script-src directive is exactly 'self'. A site on that policy cannot run inline scripts, inline event handlers or scripts from another host, and any page built to need those shows a console violation and a broken feature instead. So the useful question is whether the site still works. If it does, there is nothing to fix. The residual risk is that 'self' trusts every file your own origin serves, so an upload folder or a JSONP-style endpoint on the same origin becomes a script source. If you need inline scripts or a third-party tag, resist adding 'unsafe-inline' or a wildcard, since that is what the high-severity findings report. A nonce with 'strict-dynamic' is the next step up.",
+    "fixSteps": [
+      "Load every important page with the browser console open and look for Content Security Policy violations. Fix each by moving the code into a file you serve, not by loosening script-src.",
+      "Serve user uploads and any endpoint that echoes a callback name from a different origin, so 'self' does not trust them.",
+      "For a needed third-party script, add its exact origin, or a path, to script-src instead of a wildcard.",
+      "If you need inline scripts, switch to a per-response nonce plus 'strict-dynamic' rather than 'unsafe-inline'."
+    ],
     "codeExamples": [
       {
         "label": "Add strict-dynamic with nonce to script-src 'self'",
@@ -1115,11 +1188,17 @@
     "title": "Sensitive Page Missing no-store",
     "category": "headers",
     "severity": "low",
-    "description": "Page with credentials lacks Cache-Control: no-store.",
+    "description": "The URL path looks like a signed-in area, such as admin, account or session, and the response's Cache-Control header does not contain no-store.",
+    "seoDescription": "A signed-in page (admin, account, session) is missing Cache-Control: no-store. How the check picks paths and the header that keeps it out of caches.",
     "evidence": "Missing no-store on sensitive page.",
     "riskImpact": "Sensitive data may be cached.",
-    "explanation": "no-store prevents all caching.",
-    "fixSteps": ["Add Cache-Control: no-store to sensitive pages."],
+    "explanation": "The check looks at the URL path, not the page content. It reports when a path segment is exactly admin, session, account or api/auth and the Cache-Control header does not contain no-store. Sign-in, sign-up and register paths are left out, because they are the same page for every visitor. Matching is by whole segment, so /accounting and /api/authors do not match. A false positive is a public page that happens to live under /account or /admin, such as a help article, which is fine to cache. For a page that does show one person's data, a missing no-store lets the browser keep it in its cache and history, so it can reappear after sign-out on a shared computer, and a shared proxy may store it for the next visitor.",
+    "fixSteps": [
+      "Send Cache-Control: no-store on every response under the signed-in routes, including the API calls they make.",
+      "private, no-cache stops shared caches but still lets the browser store the page, so use no-store for sensitive pages.",
+      "Keep long-lived caching for fingerprinted static assets only, such as Cache-Control: public, max-age=31536000, immutable.",
+      "If the matched page really is public, leave it, or move it out of the /account or /admin path."
+    ],
     "codeExamples": [
       {
         "label": "Add Cache-Control: no-store for sensitive pages",
@@ -1278,11 +1357,17 @@
     "title": "CORS Allow-Headers Wildcard",
     "category": "headers",
     "severity": "medium",
-    "description": "ACA-Headers: * lets any browser send any header. Restrict to the headers you actually use.",
-    "evidence": "Header absent or misconfigured for `headers-access-control-allow-headers-wildcard`. Response observed headers: {{observed_headers}}.",
+    "description": "The response sends Access-Control-Allow-Headers: *, so a script on any origin may send any request header to this endpoint.",
+    "seoDescription": "Access-Control-Allow-Headers is *, so any site can send any header to your API. What the wildcard skips, when it matters and the list to use.",
+    "evidence": "Access-Control-Allow-Headers is set to '*', allowing any header.",
     "riskImpact": "On requests without credentials, a script on any origin can send whatever custom headers it likes, so an API that treats a header such as X-Tenant as a boundary no longer has one. The wildcard does not cover Authorization.",
-    "explanation": "ACA-Headers: * lets any browser send any header. Restrict to the headers you actually use.",
-    "fixSteps": ["Replace * with an explicit allowlist"],
+    "explanation": "VulnRadar reports this when the header's whole value is *. A list of named headers is not reported. In a CORS preflight the browser asks which request headers the cross-origin script may send, and * answers all of them for requests made without credentials. The wildcard never covers Authorization, which has to be named, and on a request that carries cookies the * is read as a literal header name, so it grants nothing there. The finding matters when your API trusts a custom header as if only your own front end could send it, such as X-Tenant-Id or X-Forwarded-User. A script on any other site can then send it too. A public read-only API that anyone may call is a false positive in practice, though listing the headers is still cleaner.",
+    "fixSteps": [
+      "Replace * with the headers your clients really send: Access-Control-Allow-Headers: Content-Type, Authorization",
+      "Name Authorization yourself if your API uses it, since the wildcard does not include it.",
+      "Do not trust a header just because browsers need a preflight to send it. Validate and authorise every request on the server.",
+      "If the allowed origin varies per request, send Vary: Origin so caches do not mix up the answers."
+    ],
     "codeExamples": [
       {
         "label": "Restrict Access-Control-Allow-Headers to specific headers",
@@ -1338,12 +1423,16 @@
     "title": "X-Frame-Options: ALLOWALL",
     "category": "headers",
     "severity": "high",
-    "description": "ALLOWALL (Chromium extension) explicitly disables framing protection. Use CSP frame-ancestors instead.",
-    "evidence": "Header absent or misconfigured for `headers-x-frame-options-allowall`. Response observed headers: {{observed_headers}}.",
+    "description": "X-Frame-Options is set to ALLOWALL, which is not a valid value, so browsers apply no framing rule from this header.",
+    "seoDescription": "X-Frame-Options: ALLOWALL is not a real value, so browsers do not block framing. What to send in its place for clickjacking protection.",
+    "evidence": "X-Frame-Options: ALLOWALL explicitly disables framing protection.",
     "riskImpact": "The header opts out of framing protection, so any site can embed this page and overlay it for clickjacking unless CSP frame-ancestors says otherwise.",
-    "explanation": "ALLOWALL (Chromium extension) explicitly disables framing protection. Use CSP frame-ancestors instead.",
+    "explanation": "VulnRadar reports this when X-Frame-Options carries the single value ALLOWALL, ignoring case and repeats. The valid values are DENY and SAMEORIGIN, and ALLOW-FROM, which is obsolete. ALLOWALL is not defined in the specification, so a browser treats the header as unrecognised and lets the page be framed, and it was typically added by someone who wanted to switch framing protection off. The check reads this header only. A page that also sends a CSP frame-ancestors directive is protected in current browsers, because they follow frame-ancestors and ignore X-Frame-Options, so for that page the finding points at a stale header rather than an open door. If the page is a widget meant to be embedded, name the allowed embedders in frame-ancestors, not everyone.",
     "fixSteps": [
-      "Remove X-Frame-Options or set DENY/SAMEORIGIN; rely on CSP frame-ancestors for modern browsers"
+      "Remove the ALLOWALL header. If you are on Rails, replace the framework default with X-Frame-Options: SAMEORIGIN, or DENY in config.action_dispatch.default_headers.",
+      "Send Content-Security-Policy: frame-ancestors 'self' as the real rule, or 'none' if nothing may frame the page.",
+      "Send X-Frame-Options: SAMEORIGIN, or DENY, as the fallback for old browsers, with the same intent as frame-ancestors.",
+      "For a page that partners embed, list the partners in frame-ancestors: frame-ancestors https://partner.example"
     ],
     "codeExamples": [
       {
@@ -1392,12 +1481,16 @@
     "title": "CSP Header > 4KB",
     "category": "headers",
     "severity": "low",
-    "description": "CSP headers longer than ~4KB are silently dropped by some browsers.",
-    "evidence": "Header absent or misconfigured for `headers-csp-too-long`. Response observed headers: {{observed_headers}}.",
-    "riskImpact": "A browser or proxy that drops the oversized header leaves the page with no CSP at all, and nothing tells you it happened.",
-    "explanation": "CSP headers longer than ~4KB are silently dropped by some browsers.",
+    "description": "The Content-Security-Policy response header is longer than 4096 characters.",
+    "seoDescription": "Your CSP header is over 4096 characters. Why proxies, not browsers, are the usual victim, and how nonces shrink a hash or host list.",
+    "evidence": "The Content-Security-Policy header is longer than 4096 characters.",
+    "riskImpact": "A proxy or CDN with a response header size limit can refuse the response or drop the header, which leaves the page broken or with no CSP, depending on the hop.",
+    "explanation": "VulnRadar reports this when the Content-Security-Policy header value is more than 4096 characters long. That number is a conservative budget, not a rule in the CSP specification, which sets no limit. The practical failures come from servers and proxies: Nginx's proxy_buffer_size is 4 KB or 8 KB by default and answers an oversize upstream header with a 502 error, and CDNs and load balancers cap total header size too. A policy that works in your browser can fail only in front of a particular host. Long policies come from per-script hash lists, large host allowlists, and policies assembled from several teams' additions. A policy with many hashes on a static site is a legitimate case that works as long as nothing in front of it has a smaller limit.",
     "fixSteps": [
-      "Split into multiple CSPs via report-to, or use nonces instead of inline source lists"
+      "Replace a long host or hash list with a per-response nonce and 'strict-dynamic', which trusts the scripts your own scripts load and removes the need to list them.",
+      "Delete hosts and hashes for scripts you no longer ship. Policies grow and almost never shrink by themselves.",
+      "Do not split the policy into several CSP headers to get under the size. Every header is enforced and counts toward the total size anyway.",
+      "If you cannot shrink it, raise the header buffer limit on every hop, for example proxy_buffer_size in Nginx, and test through the full chain."
     ],
     "codeExamples": [
       {
@@ -1731,7 +1824,7 @@
       }
     ],
     "references": [
-      "https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Permissions-Policy/clipboard-read"
+      "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Permissions-Policy/clipboard-read"
     ],
     "_idx": 87,
     "cwe": "CWE-693",
@@ -1758,7 +1851,7 @@
       }
     ],
     "references": [
-      "https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Permissions-Policy/clipboard-write"
+      "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Permissions-Policy/clipboard-write"
     ],
     "_idx": 88,
     "cwe": "CWE-693",
@@ -2040,12 +2133,16 @@
     "title": "__Host- cookie prefix with wrong attributes",
     "category": "headers",
     "severity": "medium",
-    "description": "A cookie using the __Host- prefix must have Secure, Path=/, and no Domain attribute. Otherwise the browser silently rejects it.",
-    "evidence": "Header absent or misconfigured for `headers-cookie-host-prefix-attribute-mismatch`. Response observed headers: {{observed_headers}}.",
-    "riskImpact": "The browser rejects the cookie, so the session or setting it carries is never stored and whatever depends on it fails.",
-    "explanation": "A cookie using the __Host- prefix must have Secure, Path=/, and no Domain attribute. Otherwise the browser silently rejects it.",
+    "description": "A cookie whose name starts with __Host- is set without the attributes that prefix requires, so the browser refuses to store it.",
+    "seoDescription": "A __Host- cookie is missing Secure, Path=/ or has a Domain attribute, so browsers throw it away. The exact attributes it needs.",
+    "evidence": "A Set-Cookie header names a __Host- cookie that lacks Secure, Path=/ or carries a Domain attribute.",
+    "riskImpact": "The cookie is dropped, so the login, preference or CSRF token it carries never arrives and the feature fails, usually with no error you can see. Your intended protection against subdomain cookie injection is not in force either.",
+    "explanation": "The __Host- prefix is a promise that the cookie is bound to your exact host: it must be set with Secure, with Path=/, and with no Domain attribute, from a secure origin. A browser that sees the prefix without all of those discards the cookie. VulnRadar reads each Set-Cookie header and reports the first problem it finds in a __Host- cookie: no Secure, a Path other than /, or a Domain attribute. The Secure test is a plain text search of the whole cookie line, so a cookie whose value contains the word secure can slip past it, and cookies from a response over plain HTTP are rejected by the browser regardless. A shared session across subdomains needs a Domain and so cannot use this prefix.",
     "fixSteps": [
-      "Add Secure and Path=/ and remove Domain from any __Host- prefixed cookie"
+      "Set it with exactly these attributes: Set-Cookie: __Host-session=<value>; Secure; Path=/; HttpOnly; SameSite=Lax",
+      "Remove Domain=. A __Host- cookie belongs to the one host that set it.",
+      "Serve the page that sets it over HTTPS. A __Host- cookie from a plain HTTP response is rejected.",
+      "If you need the cookie on several subdomains, rename it to use the __Secure- prefix and keep Domain=, which gives up the host-only guarantee."
     ],
     "codeExamples": [
       {
@@ -2065,13 +2162,16 @@
     "title": "Missing X-Content-Type-Options header",
     "category": "headers",
     "severity": "medium",
-    "description": "The server does not send the X-Content-Type-Options: nosniff header, allowing browsers to guess content types.",
+    "description": "The response has no X-Content-Type-Options header, so the browser may guess a response's type from its content instead of trusting the Content-Type header.",
+    "seoDescription": "Your responses lack X-Content-Type-Options: nosniff. What MIME sniffing lets an attacker do, the one value to send and what it can break.",
     "evidence": "Header X-Content-Type-Options is absent from the response at {{url}}.",
     "riskImpact": "Without nosniff, browsers may interpret a response with an unexpected content type as executable, enabling MIME confusion attacks where a text file is loaded as a script or HTML document.",
-    "explanation": "X-Content-Type-Options: nosniff tells browsers to strictly follow the declared Content-Type and not try to guess it from content.",
+    "explanation": "VulnRadar reports this when the header is absent from a response, whatever its content type; a header with a wrong value is the separate nosniff-incorrect finding. Without nosniff, browsers may sniff a file's type from its bytes, so a user upload served as text/plain can be run as HTML or script. The header also makes a browser refuse a script or stylesheet whose Content-Type is not a script or CSS type, which closes the route where an attacker plants a file on your host and loads it as code from another page. Turning it on can reveal real mistakes: a JavaScript file served as text/plain or text/html stops running. That is the check working, and the fix is the file's Content-Type, not removing the header.",
     "fixSteps": [
-      "Add X-Content-Type-Options: nosniff to all responses",
-      "Ensure all resources are served with correct Content-Type headers"
+      "Send X-Content-Type-Options: nosniff on every response, static files and uploads included.",
+      "Make sure each file type has the right Content-Type first: text/javascript for scripts, text/css for styles, application/json for JSON.",
+      "Serve user uploads with an exact type, or with Content-Disposition: attachment, and from a separate origin if you can.",
+      "After enabling it, load your main pages and look for scripts or styles the browser now refuses, which show up as MIME type errors in the console."
     ],
     "codeExamples": [
       {
@@ -2178,14 +2278,16 @@
     "title": "Missing Cache-Control header",
     "category": "headers",
     "severity": "low",
-    "description": "No Cache-Control header is present, leaving caching behavior undefined and potentially caching sensitive responses.",
+    "description": "A URL path that looks like a signed-in area, such as admin, account or session, is served with neither a Cache-Control nor a Pragma header.",
+    "seoDescription": "A signed-in path (admin, account, session) answers with no Cache-Control header. Which pages the check looks at and the value to send for each kind.",
     "evidence": "Cache-Control header is absent from the response at {{url}}.",
-    "riskImpact": "Without explicit Cache-Control, browsers and intermediary proxies may cache sensitive pages, exposing authenticated content to subsequent users on shared devices or to cached responses on a CDN.",
-    "explanation": "All responses should have an explicit Cache-Control directive appropriate to the content type.",
+    "riskImpact": "With no caching rule, a browser or shared proxy may keep a copy of a page that shows one user's data, and serve it again from history or to the next visitor on the same device or cache.",
+    "explanation": "Despite the title, this does not fire on every page. VulnRadar reports it only when the path has a segment of admin, session, account or api/auth, and the response has neither a Cache-Control nor a Pragma header. Sign-in and sign-up paths are left out, and a path segment must match whole, so /accounting does not count. An ordinary public page with no header is not reported, since nothing there is worth hiding from a cache. A false positive is a public page that lives under /account, which is fine to cache. With no header at all, caches choose their own freshness rules, which is the unsafe part for a page that shows one person's data. This finding is the case where no header exists, and cache-control-no-store-missing is the case where one exists without no-store.",
     "fixSteps": [
-      "For sensitive/authenticated pages: Cache-Control: no-store",
-      "For static assets: Cache-Control: public, max-age=31536000, immutable",
-      "For dynamic pages: Cache-Control: no-cache, must-revalidate"
+      "Pages that show one person's data: Cache-Control: no-store",
+      "Fingerprinted static assets: Cache-Control: public, max-age=31536000, immutable",
+      "Pages that are the same for everyone but change often: Cache-Control: no-cache, which stores a copy and checks with the server every time.",
+      "Set the rule once for each route group in your framework or proxy, so a new page cannot ship without one."
     ],
     "codeExamples": [
       {
@@ -2270,13 +2372,16 @@
     "title": "CORS preflight cache time is too long",
     "category": "headers",
     "severity": "low",
-    "description": "The Access-Control-Max-Age value is very large, caching CORS preflight results for an excessively long time.",
+    "description": "The response sends Access-Control-Max-Age of one day (86400 seconds) or more, which asks browsers to remember a CORS preflight answer for that long.",
+    "seoDescription": "Access-Control-Max-Age is a day or more. How browsers cap it, why a stale CORS answer lingers and the 600 second value to send.",
     "evidence": "Access-Control-Max-Age with excessive value detected at {{url}}.",
     "riskImpact": "A very long preflight cache means browsers will not re-check CORS permissions if you change your policy, potentially allowing stale permissions to persist for days or weeks on the client.",
-    "explanation": "Set Access-Control-Max-Age to a reasonable value (600 seconds recommended) to balance performance and policy update latency.",
+    "explanation": "VulnRadar reports this when Access-Control-Max-Age is 86400 or higher. The header belongs on the OPTIONS preflight response, and the scanner sees it only when the page it fetched also sends it, so a hit means the header is configured broadly, probably for the whole host. Browsers cap the value on their own: Chrome at two hours, Firefox at 24 hours, Safari at about ten minutes. A larger number therefore does not make the cache last longer, but it signals a policy you cannot change quickly. Within that cap, a changed CORS policy takes up to that long to reach a visitor's browser, and a removed origin can keep working in a browser that cached the earlier answer. Very large values are often copy-paste from a snippet.",
     "fixSteps": [
-      "Set Access-Control-Max-Age to 600 seconds (10 minutes) or less",
-      "Browsers impose their own cap (Chrome: 7200s, Firefox: 86400s)"
+      "Set Access-Control-Max-Age: 600, ten minutes, which is long enough to save repeat preflights and short enough to roll out policy changes.",
+      "Do not go above 7200. Chrome ignores anything higher, so a bigger number only makes the policy look slower to change.",
+      "Send it only on the OPTIONS preflight response, not on ordinary page responses.",
+      "Lower it before you tighten a CORS policy so the change reaches browsers soon after you deploy."
     ],
     "codeExamples": [
       {
@@ -2297,13 +2402,16 @@
     "title": "CSP missing upgrade-insecure-requests directive",
     "category": "headers",
     "severity": "info",
-    "description": "The Content-Security-Policy header does not include upgrade-insecure-requests, leaving HTTP sub-resources unprotected.",
+    "description": "The Content-Security-Policy does not include upgrade-insecure-requests, so http:// subresources on an HTTPS page are not rewritten to HTTPS.",
+    "seoDescription": "Your CSP lacks upgrade-insecure-requests. What it rewrites, what it cannot fix and why block-all-mixed-content should not be paired with it.",
     "evidence": "CSP without upgrade-insecure-requests detected at {{url}}.",
     "riskImpact": "Without upgrade-insecure-requests, HTTP URLs for images, scripts, and other resources are not automatically upgraded to HTTPS, enabling mixed content attacks that downgrade connections.",
-    "explanation": "The upgrade-insecure-requests directive instructs browsers to treat all HTTP resource requests as HTTPS.",
+    "explanation": "VulnRadar reports this when a policy exists, in a header or a meta tag, without the text upgrade-insecure-requests. The directive makes the browser request any http:// URL on the page, such as an image, script or stylesheet, over https:// instead, and also upgrades same-site links it follows. It helps most on a site with old content that hard-codes http:// image links, since those would otherwise be blocked or shown with a warning. It does not replace fixing the links, and it cannot rescue a resource whose host has no HTTPS. A site that is already free of http:// references gains little, which is why this is info. Do not add block-all-mixed-content next to it, as that directive is deprecated and not needed once resources are upgraded.",
     "fixSteps": [
-      "Add upgrade-insecure-requests to your CSP header",
-      "Verify your CSP does not also include block-all-mixed-content (pick one)"
+      "Add the directive, which takes no value: Content-Security-Policy: upgrade-insecure-requests; default-src 'self'",
+      "Also fix the http:// links in your templates and content, since the directive is a safety net rather than the repair.",
+      "Do not add block-all-mixed-content. It is deprecated, and browsers block active mixed content on their own.",
+      "Check third-party embeds: a resource from a host that has no HTTPS fails to load once it is upgraded."
     ],
     "codeExamples": [
       {
@@ -2389,14 +2497,16 @@
     "title": "Deprecated Feature-Policy header in use",
     "category": "headers",
     "severity": "info",
-    "description": "The Feature-Policy header is present. This header has been replaced by Permissions-Policy.",
+    "description": "The response sends the old Feature-Policy header and no Permissions-Policy header, so its restrictions are not enforced by current browsers.",
+    "seoDescription": "You still send the old Feature-Policy header. How to translate it to Permissions-Policy syntax without leaving the page with no policy.",
     "evidence": "Feature-Policy header detected in response at {{url}}.",
     "riskImpact": "Feature-Policy is no longer supported in modern browsers. Relying on it means your feature restrictions may be silently ignored, leaving the page without the intended browser feature controls.",
-    "explanation": "Feature-Policy was renamed to Permissions-Policy in 2020. Use Permissions-Policy instead.",
+    "explanation": "VulnRadar reports this when Feature-Policy is present and Permissions-Policy is not. Feature-Policy was renamed Permissions-Policy and its syntax changed, so a restriction that appears only in the old header should be treated as not enforced. Removing the old header on its own is not enough, because the permissions-policy-missing check then reports that no policy exists. Translate the rules instead. The old form was a list of space separated sources per feature, such as camera 'none'. The new form is a structured list, such as camera=(). A false positive is a site that sends both headers on purpose for older browsers, which stops being reported as soon as the new header is present.",
     "fixSteps": [
-      "Replace the Feature-Policy header with Permissions-Policy",
-      "Update the directive syntax (Permissions-Policy uses a different format)",
-      "Remove the Feature-Policy header entirely once Permissions-Policy is set"
+      "Rewrite each rule: Feature-Policy: camera 'none'; microphone 'self' becomes Permissions-Policy: camera=(), microphone=(self)",
+      "Origins move inside parentheses and are quoted: geolocation=(self \"https://maps.example.com\"). A * stays a *.",
+      "Send the new header first, check the page, then delete Feature-Policy.",
+      "Keep the old header only if you must support a browser that predates Permissions-Policy, and send the new header beside it so this finding clears."
     ],
     "codeExamples": [
       {
@@ -2417,13 +2527,16 @@
     "title": "X-Content-Type-Options set to an invalid value",
     "category": "headers",
     "severity": "medium",
-    "description": "The X-Content-Type-Options header is present but set to a value other than \"nosniff\", making it ineffective.",
+    "description": "X-Content-Type-Options is present but its value is not nosniff, so the header does not switch MIME sniffing off.",
+    "seoDescription": "X-Content-Type-Options is set to a value other than nosniff, so browsers ignore it. The one valid value and a duplicate-header false positive.",
     "evidence": "X-Content-Type-Options with invalid value detected at {{url}}.",
     "riskImpact": "An incorrect value like X-Content-Type-Options: true or X-Content-Type-Options: 1 is ignored by browsers, leaving MIME sniffing enabled and the page vulnerable to content-type confusion attacks.",
-    "explanation": "The only valid value for X-Content-Type-Options is \"nosniff\" (lowercase).",
+    "explanation": "VulnRadar reports this when the header exists and its value, trimmed and compared without regard to case, is anything other than nosniff. The usual values are true, 1, yes or a typo, and browsers ignore all of them. Nosniff is the only value the specification defines, and it is not case sensitive in browsers, so NoSniff works and is not reported here. One real false positive: when an application and a proxy both add the header, the two values are joined into nosniff, nosniff, which browsers read correctly from the first value but which does not match here. Sending the header once is cleaner either way. A missing header is the different finding xcto-missing.",
     "fixSteps": [
-      "Set X-Content-Type-Options: nosniff (the only valid value)",
-      "Remove any other value you may have set"
+      "Send exactly X-Content-Type-Options: nosniff",
+      "Remove other values such as true, 1 or yes. They do nothing.",
+      "If the finding shows nosniff, nosniff, remove the duplicate from the application or the proxy so one layer owns the header.",
+      "After the change, check that scripts and styles still carry a correct Content-Type, since nosniff now takes effect."
     ],
     "codeExamples": [
       {
@@ -2568,14 +2681,17 @@
     "title": "Server header reveals detailed version number",
     "category": "headers",
     "severity": "low",
-    "description": "The Server header exposes the exact version of the web server software, enabling targeted version-specific attacks.",
+    "description": "The Server response header includes a version number, such as nginx/1.18.0 or Apache/2.4.41 (Ubuntu), which tells anyone which release is running.",
+    "seoDescription": "Your Server header shows an exact version such as nginx/1.18.0. How to hide it on Nginx, Apache, IIS and Kestrel and why patching matters more.",
     "evidence": "Detailed server version string detected in Server header at {{url}}.",
     "riskImpact": "An exact version like \"nginx/1.18.0\" allows an attacker to instantly identify applicable CVEs and patch status, removing the need to probe for vulnerabilities manually.",
-    "explanation": "Set Server to a product-only token without version, or remove it entirely.",
+    "explanation": "VulnRadar reports this when the Server header contains a number in the form digits dot digits anywhere in it. A bare product name such as nginx or cloudflare is not reported, and server-header-disclosure covers a name without a version. The version helps an attacker pick known vulnerabilities for that release without probing. Hiding it is a courtesy, not a fix: a server that is patched stays safe whether or not it announces its version, and one that is not remains exposed even with the header gone. A false positive is a number that is not a software version, or a CDN or platform that reports its own edge software rather than your origin. A platform header you cannot change is better left than worked around.",
     "fixSteps": [
-      "Nginx: server_tokens off removes the version number",
-      "Apache: ServerTokens Prod shows only \"Apache\" without version",
-      "Consider removing the header entirely via middleware"
+      "Nginx: set server_tokens off in the http block. It reports plain nginx, with no number.",
+      "Apache: set ServerTokens Prod and ServerSignature Off, which leave only Apache.",
+      "IIS 10 and later: set removeServerHeader=\"true\" on requestFiltering in web.config. Kestrel: set AddServerHeader to false. Uvicorn: start with --no-server-header.",
+      "Behind a CDN or load balancer, hide the origin's Server header there with proxy_hide_header Server or the CDN's response rule.",
+      "Then patch. Keeping the software current is the part that protects you."
     ],
     "codeExamples": [
       {
@@ -2630,14 +2746,17 @@
     "title": "X-Powered-By header reveals application framework",
     "category": "headers",
     "severity": "low",
-    "description": "The X-Powered-By response header discloses the application framework and sometimes version (e.g., \"Express\", \"PHP/8.1\").",
+    "description": "The response includes an X-Powered-By header that names the application framework or language, sometimes with a version, such as Express or PHP/8.1.2.",
+    "seoDescription": "Your site sends X-Powered-By, which names its framework. The setting that removes it in Next.js, Express, PHP, IIS and Nginx.",
     "evidence": "X-Powered-By header detected in response at {{url}}.",
     "riskImpact": "Knowing the framework allows attackers to focus on framework-specific vulnerabilities, default paths, and known misconfigurations, reducing reconnaissance effort significantly.",
-    "explanation": "Remove the X-Powered-By header.",
+    "explanation": "VulnRadar reports this whenever an X-Powered-By header is present, with any value, and it quotes the value. Frameworks add it by default: Express sends Express, PHP sends PHP and its version, ASP.NET sends ASP.NET, and Next.js sends Next.js. It tells an attacker which known weaknesses and default paths to try first. A bare framework name with no version tells little, so the real risk is the PHP and ASP.NET forms that carry a number. A false positive is a header added by your hosting platform or CDN rather than by your code. Removing it in the application then changes nothing, and it has to be removed at the proxy that adds it. Hiding the header does not patch anything.",
     "fixSteps": [
-      "Next.js: poweredByHeader: false in next.config.mjs",
-      "Express: app.disable(\"x-powered-by\")",
-      "PHP: expose_php = Off in php.ini"
+      "Next.js: set poweredByHeader: false in next.config.mjs.",
+      "Express: call app.disable(\"x-powered-by\"), or use Helmet, which removes it.",
+      "PHP: set expose_php = Off in php.ini. In Apache you can also add Header always unset X-Powered-By.",
+      "IIS: remove X-Powered-By from the customHeaders section of web.config. Nginx: add proxy_hide_header X-Powered-By when it comes from an upstream.",
+      "If the header persists after the application is fixed, look for a proxy or platform layer that adds it."
     ],
     "codeExamples": [
       {
@@ -2697,13 +2816,16 @@
     "title": "X-AspNet-Version header exposes ASP.NET version",
     "category": "headers",
     "severity": "low",
-    "description": "The X-AspNet-Version header is present and reveals the exact ASP.NET framework version.",
+    "description": "The response includes an X-AspNet-Version header that gives the exact ASP.NET Framework version running on the server.",
+    "seoDescription": "Your server sends X-AspNet-Version with the exact ASP.NET Framework version. The web.config line that removes it.",
     "evidence": "X-AspNet-Version header detected at {{url}}.",
     "riskImpact": "The specific ASP.NET version allows attackers to immediately identify applicable CVEs and security patches that have not been applied, narrowing exploit selection.",
-    "explanation": "Disable the X-AspNet-Version header in your application configuration.",
+    "explanation": "VulnRadar reports this whenever the header is present and quotes the value, for example 4.0.30319. Only classic ASP.NET on .NET Framework sends it. ASP.NET Core never does, so a hit means a Framework application or an IIS site that still hosts one. The number narrows an attacker's search to patches your server may not have, and is a cheap signal of an older stack. Removing the header changes nothing about the exposure itself. Keep the Framework patched through Windows Update. The server-header-disclosure check lists this header too when it appears beside a Server header. A false positive is not likely, since the header exists only for this purpose.",
     "fixSteps": [
-      "In Web.config: <httpRuntime enableVersionHeader=\"false\" />",
-      "Or via custom header removal in Global.asax"
+      "In web.config, under system.web, add <httpRuntime enableVersionHeader=\"false\" />",
+      "Or remove it at the IIS level, in the customHeaders section of system.webServer: <remove name=\"X-AspNet-Version\" />",
+      "Redeploy and request a page to confirm the header is gone, since a cached config can keep it.",
+      "Plan the move to a supported .NET version. Framework 4.x is in maintenance mode and Core receives the fixes."
     ],
     "codeExamples": [
       {
@@ -2728,12 +2850,16 @@
     "title": "X-AspNetMvc-Version header exposes MVC version",
     "category": "headers",
     "severity": "low",
-    "description": "The X-AspNetMvc-Version header reveals which version of ASP.NET MVC the application is running.",
+    "description": "The response includes an X-AspNetMvc-Version header that names the ASP.NET MVC version the site runs.",
+    "seoDescription": "Your site sends X-AspNetMvc-Version. The one line in Global.asax that stops ASP.NET MVC announcing its version.",
     "evidence": "X-AspNetMvc-Version header detected at {{url}}.",
     "riskImpact": "The specific MVC version helps attackers identify framework-specific vulnerabilities and apply targeted exploits.",
-    "explanation": "Disable the header in your MvcHandler configuration.",
+    "explanation": "VulnRadar reports this whenever the header is present and quotes the value, such as 5.2. It is sent by ASP.NET MVC on .NET Framework and by no other stack, and ASP.NET Core MVC does not send it. An attacker can use the version to pick MVC-specific weaknesses and to guess how old the rest of the application is. As with the other version headers, hiding it is not a repair, and patching is. There is no false positive in the usual sense: if the header is there, MVC is the one that put it there, unless a proxy copies upstream headers through. The related X-AspNet-Version header is separate and reported by its own check.",
     "fixSteps": [
-      "In Global.asax Application_Start: MvcHandler.DisableMvcResponseHeader = true;"
+      "In Global.asax.cs, inside Application_Start, add MvcHandler.DisableMvcResponseHeader = true;",
+      "Or remove it at the web server: <remove name=\"X-AspNetMvc-Version\" /> in the customHeaders section of system.webServer.",
+      "Remove X-AspNet-Version in the same change, so the stack does not stay readable through its sibling header.",
+      "Keep the MVC package current through NuGet."
     ],
     "codeExamples": [
       {
@@ -2758,20 +2884,22 @@
     "title": "Via header reveals proxy infrastructure",
     "category": "headers",
     "severity": "low",
-    "description": "The Via header is present and reveals proxy server software names or versions in the request chain.",
+    "description": "The response includes a Via header that lists the proxies the request passed through, with names or versions that can reveal your infrastructure.",
+    "seoDescription": "Your responses carry a Via header naming your proxies. When it matters, and the Nginx, Apache and Varnish lines that remove it.",
     "evidence": "Via header with infrastructure details detected at {{url}}.",
     "riskImpact": "The Via header can reveal internal proxy names, software versions, or infrastructure topology, giving attackers a map of the request chain and potential pivot points.",
-    "explanation": "Strip or genericize the Via header at your edge proxy.",
+    "explanation": "VulnRadar reports this whenever a Via header is present and quotes it. Proxies add Via by design: the HTTP specification has them append a protocol version and an identifier, so values like 1.1 varnish, 1.1 vegur or 1.1 abc.cloudfront.net (CloudFront) are routine. The finding is only worth acting on when the identifier names an internal host, an IP address or software with a version, which gives an attacker a map of your layers. A false positive is a Via from a CDN or platform you cannot configure, which reveals what DNS and the IP address already show. The value is mostly informational, so it is rated low. Stripping it at the edge you control is enough.",
     "fixSteps": [
-      "Configure your CDN/proxy to remove or genericize the Via header",
-      "Nginx: proxy_set_header Via \"\";",
-      "Ensure internal hostnames are not reflected in Via headers"
+      "Nginx: remove the response header with proxy_hide_header Via;. Do not use proxy_set_header Via, which changes the request sent upstream, not the response.",
+      "Apache: set ProxyVia Off. Varnish: add unset resp.http.Via; in vcl_deliver.",
+      "If the value must stay, make it a pseudonym instead of an internal hostname.",
+      "Leave a Via that a CDN adds at its own edge, which you cannot change."
     ],
     "codeExamples": [
       {
         "label": "Nginx: remove Via",
         "language": "nginx",
-        "code": "proxy_hide_header Via;\n# Or replace with a generic value:\nproxy_set_header Via \"\";"
+        "code": "# Drop the Via header an upstream proxy added to the response.\nproxy_hide_header Via;"
       }
     ],
     "references": [
@@ -2790,13 +2918,16 @@
     "title": "X-Runtime header reveals request processing time",
     "category": "headers",
     "severity": "low",
-    "description": "The X-Runtime header is present, exposing per-request server processing time in milliseconds.",
+    "description": "The response includes an X-Runtime header that reports how long the server took to build it, as sent by Rails and other Rack applications.",
+    "seoDescription": "Your responses include X-Runtime, the Rails request timer. What it tells a timing attacker and how to remove Rack::Runtime or hide the header.",
     "evidence": "X-Runtime header detected in response at {{url}}.",
-    "riskImpact": "Request timing information can be used for timing-based side-channel attacks, inferring whether a user exists, whether a resource is cached, or the cost of specific operations.",
-    "explanation": "Remove the X-Runtime header in production.",
+    "riskImpact": "A precise processing time per request lets an observer compare cases, such as whether an account exists or whether a result came from cache, by measuring the difference. The signal is weak over a network, but the header removes the network noise.",
+    "explanation": "VulnRadar reports this whenever an X-Runtime header is present and quotes its value. Rack::Runtime, a default middleware in Rails, adds it and writes the time in seconds, such as 0.012345. Its main use is debugging in development. A false positive is a deliberate header on a staging or monitoring route, and some teams like it for performance measurement. It is a leak of timing, not of data, so it is rated low. The timing side channel is real but needs many requests to use, and a login or search that responds in constant time makes it moot. Remove it in production unless a monitoring tool reads it, and use Server-Timing for that on a protected route.",
     "fixSteps": [
-      "Disable X-Runtime in your framework configuration",
-      "Rails: config.action_dispatch.x_runtime_header = nil"
+      "Rails: remove the middleware in config/application.rb or config/environments/production.rb with config.middleware.delete Rack::Runtime",
+      "Other Rack apps: delete use Rack::Runtime from config.ru.",
+      "At the proxy: Nginx proxy_hide_header X-Runtime; or the CDN's response header rule.",
+      "If you need request timings in production, send them to your monitoring system instead of to every client."
     ],
     "codeExamples": [
       {
@@ -2821,19 +2952,22 @@
     "title": "X-Backend-Server header reveals backend hostname",
     "category": "headers",
     "severity": "low",
-    "description": "The X-Backend-Server header discloses the internal hostname or IP of the backend server that handled the request.",
+    "description": "The response includes a header that names the backend server that handled it: X-Backend-Server, X-Served-By, X-Server or X-Host.",
+    "seoDescription": "A response header names your backend (X-Backend-Server, X-Served-By, X-Server or X-Host). When it matters and how to strip it at the proxy.",
     "evidence": "X-Backend-Server header with internal hostname detected at {{url}}.",
     "riskImpact": "Internal hostnames and IPs reveal your infrastructure topology, making it easier to target specific backend servers, bypass load balancers, or enumerate internal services.",
-    "explanation": "Remove all headers that expose backend server identity.",
+    "explanation": "VulnRadar reports this when any of those four headers is present, and names the one it found. Load balancers and caches add them to help debugging: Fastly and Varnish set X-Served-By to a cache node name, and some applications set X-Backend-Server to a hostname or IP address. An internal hostname or private address lets an attacker aim at one backend, skip the load balancer or guess your internal naming. A false positive is X-Served-By set by a CDN, which names the CDN's edge node and not your own server, and which you may not be able to change. Treat it as a finding when the value is a hostname or address you would not publish.",
     "fixSteps": [
-      "Configure your load balancer or CDN to strip X-Backend-Server",
-      "Audit all custom headers set by backend services for internal information"
+      "Strip the header where it is added. In Nginx: proxy_hide_header X-Backend-Server; and the same for X-Served-By, X-Server and X-Host.",
+      "Set the header only on internal debugging routes, or remove the line from the load balancer configuration that sets it.",
+      "If a CDN adds X-Served-By, leave it, or use the CDN's own setting to remove it when one exists.",
+      "List every custom header your backends set and delete the ones that name machines."
     ],
     "codeExamples": [
       {
         "label": "Nginx: strip backend headers",
         "language": "nginx",
-        "code": "proxy_hide_header X-Backend-Server;\nproxy_hide_header X-Real-Server;\nproxy_hide_header X-Node-Id;"
+        "code": "# The four headers this check looks for.\nproxy_hide_header X-Backend-Server;\nproxy_hide_header X-Served-By;\nproxy_hide_header X-Server;\nproxy_hide_header X-Host;"
       }
     ],
     "references": [
@@ -2852,14 +2986,16 @@
     "title": "Debug header present in production response",
     "category": "headers",
     "severity": "medium",
-    "description": "A debug-related response header is present (e.g., X-Debug-Info, X-Debug-Token, X-Symfony-Debug), revealing application internals.",
+    "description": "The response includes a debug header, X-Debug, X-Debug-Token, X-Debug-Token-Link or X-Debug-Info, which means a debug mode or profiler is on in production.",
+    "seoDescription": "A debug header (X-Debug-Token and similar) is in your production responses. Why the linked profiler page is the real risk and how to turn debug off.",
     "evidence": "Debug response header detected at {{url}}.",
     "riskImpact": "Debug headers expose internal application state, configuration, database query counts, or profiler data, information that helps attackers understand the application and identify inefficiencies to target.",
-    "explanation": "Debug headers must not be present in production responses.",
+    "explanation": "VulnRadar reports this when one of those four headers is present on any response, including error pages. The common source is the Symfony profiler: with debug on, every response carries X-Debug-Token and X-Debug-Token-Link, and that link points at a /_profiler page that shows the request, the SQL queries, configuration and sometimes environment values. So the header is a pointer to something worse, and the first thing to do is request the linked URL and see whether it opens. A false positive is a header your own code sets as a harmless marker. Rails, Laravel and other stacks have their own debug output that this check does not look for, and that is a separate problem from these header names.",
     "fixSteps": [
-      "Disable debug mode in production",
-      "Audit your framework config to ensure debug output is suppressed",
-      "Symfony: remove the Debug toolbar; Laravel: set APP_DEBUG=false"
+      "Open the URL in X-Debug-Token-Link. If it loads a profiler, treat the application as exposed and rotate any secret it may have shown.",
+      "Symfony: run with APP_ENV=prod and APP_DEBUG=0, and register the web profiler bundle for the dev and test environments only in config/bundles.php.",
+      "If your own code sets X-Debug, remove it, or gate it on an internal address.",
+      "Strip the header at the proxy too, as a second line: proxy_hide_header X-Debug-Token; and the same for the other three."
     ],
     "codeExamples": [
       {
@@ -3039,14 +3175,16 @@
     "title": "Form submits data over unencrypted HTTP",
     "category": "headers",
     "severity": "high",
-    "description": "An HTML form uses an HTTP (not HTTPS) action URL, transmitting form data in plaintext.",
+    "description": "An HTML form on an HTTPS page has an action that starts with http://, so what the visitor types is sent without encryption.",
+    "seoDescription": "A form on an HTTPS page submits to an http:// address. Why the data travels unencrypted and the one-line fix, with HSTS and CSP as backstops.",
     "evidence": "Form with HTTP action URL detected at {{url}}.",
     "riskImpact": "Form data submitted over HTTP is visible to any network observer, exposing passwords, personal data, payment information, or authentication tokens to interception.",
-    "explanation": "All form actions must use HTTPS URLs.",
+    "explanation": "VulnRadar reports this when the scanned URL is HTTPS and the page contains a <form> whose action attribute is in quotes and starts with http://. It counts the forms and does not read formaction on buttons, an unquoted action, or a form built by script. Modern browsers warn about or block a secure page that posts to an insecure address, but older clients, embedded browsers and API-style posters do not, and the data of the first request is already in the clear if the target redirects to HTTPS afterwards. A POST that is redirected still leaves the body exposed on the first hop. A false positive is rare: an action that points at http://localhost in a development build that reached production is the nearest case.",
     "fixSteps": [
-      "Change the form action from http:// to https://",
-      "Enable HSTS to prevent HTTP downgrades",
-      "Audit all forms to verify action URLs use HTTPS"
+      "Change the action to an https:// URL, or to a relative path such as /submit that inherits the page's scheme.",
+      "Send Strict-Transport-Security so browsers upgrade a mistaken http:// address before any request is made.",
+      "Add upgrade-insecure-requests, and form-action 'self' with the HTTPS hosts you post to, to your CSP as a backstop.",
+      "Search your templates and CMS content for action=\"http:// and fix the stragglers, which tend to be old pages."
     ],
     "codeExamples": [
       {
@@ -3071,14 +3209,16 @@
     "title": "CORS allows overly broad HTTP methods",
     "category": "headers",
     "severity": "medium",
-    "description": "Access-Control-Allow-Methods lists methods (e.g., PUT, DELETE, PATCH) that the endpoint does not actually use.",
-    "evidence": "Overly permissive CORS methods detected at {{url}}.",
-    "riskImpact": "Granting CORS access to methods beyond what is needed enables cross-origin requests to trigger state changes (PUT, DELETE) from malicious sites, combining with CSRF for authenticated destructive actions.",
-    "explanation": "List only the HTTP methods that cross-origin clients actually need to use.",
+    "description": "The response sends Access-Control-Allow-Methods: *, so a cross-origin script may use any HTTP method against this endpoint.",
+    "seoDescription": "Access-Control-Allow-Methods is *, so any site may try any method. How the wildcard behaves, what it does not cover and the list to send instead.",
+    "evidence": "Access-Control-Allow-Methods is set to '*', allowing any method.",
+    "riskImpact": "Any site can try PUT, PATCH and DELETE from a visitor's browser, so an endpoint that skips its own authorisation checks becomes writable from other origins.",
+    "explanation": "VulnRadar reports this when the header's whole value is *. A list such as GET, POST, PUT is not reported by this check, whatever the methods. In a preflight the wildcard answers every method for requests made without credentials, and on requests that carry cookies the * is read as a literal method name, so it grants nothing there. CORS is not an access control by itself: the server must still authenticate and authorise each request. The wildcard simply removes one barrier and makes it harder to review what the API expects. A public read-only API is a false positive in practice, but naming GET, HEAD and OPTIONS costs nothing and documents it.",
     "fixSteps": [
-      "Audit which methods each endpoint supports",
-      "Only list those specific methods in Access-Control-Allow-Methods",
-      "Return 405 for methods not in your allowlist"
+      "Replace * with the methods clients really use: Access-Control-Allow-Methods: GET, POST",
+      "Return 405 Method Not Allowed for any method an endpoint does not support, whatever the CORS header says.",
+      "Pair it with a named origin rather than *, for example Access-Control-Allow-Origin: https://app.example.com",
+      "Check authentication and CSRF protection on state-changing methods, which CORS does not provide."
     ],
     "codeExamples": [
       {
@@ -3241,13 +3381,16 @@
     "title": "Username field missing autocomplete=\"username\"",
     "category": "headers",
     "severity": "info",
-    "description": "A username or login field does not specify autocomplete=\"username\", hindering password manager autofill.",
+    "description": "A login form's username or email field has no autocomplete attribute, or sets it to off, so password managers cannot reliably recognise it.",
+    "seoDescription": "A login field is missing autocomplete=\"username\". How password managers use the hint, which values count and the matching password field attributes.",
     "evidence": "Username input without autocomplete attribute detected at {{url}}.",
     "riskImpact": "Without autocomplete=\"username\", password managers cannot reliably identify the username field, reducing autofill accuracy and discouraging password manager use.",
-    "explanation": "Set autocomplete=\"username\" on username and login identifier fields.",
+    "explanation": "VulnRadar looks at each <form> that contains a password input, then takes the first input in it whose name or id starts with username, user, login or email. It reports when that input has no autocomplete attribute or has one that includes off. Any deliberate value counts, such as username, email or webauthn. The match is by prefix, so a field called user_id or login_hint is also picked up, and a sign-up form that pairs an email field with a new password is inspected as well. Browsers ignore autocomplete=off on login fields, and the attribute costs nothing. Without a clear hint, a password manager can fill the wrong field or fail to offer a saved login, which pushes people toward weaker, reused passwords.",
     "fixSteps": [
-      "Add autocomplete=\"username\" to the username/login field",
-      "Pair with autocomplete=\"current-password\" on the password field"
+      "Add autocomplete=\"username\" to the identifier field, or autocomplete=\"email\" if people sign in with their address.",
+      "Add autocomplete=\"current-password\" to the password field on a sign-in form, and autocomplete=\"new-password\" on sign-up and change-password forms.",
+      "Remove autocomplete=\"off\" from sign-in fields. Browsers ignore it there, and it only confuses password managers.",
+      "Keep the form on one page when you can. A two-step flow with the password on the next screen still works if each field carries its hint."
     ],
     "codeExamples": [
       {
@@ -3295,12 +3438,16 @@
     "title": "HTML DOCTYPE declaration is missing",
     "category": "headers",
     "severity": "low",
-    "description": "The page does not start with a DOCTYPE declaration, triggering quirks mode in some browsers.",
+    "description": "The HTML response does not begin with a <!DOCTYPE html> declaration, so browsers may render the page in quirks mode.",
+    "seoDescription": "Your page has no <!DOCTYPE html>, so browsers may use quirks mode. What triggers the check, the false positives and the line to add.",
     "evidence": "DOCTYPE declaration absent at {{url}}.",
     "riskImpact": "Without a DOCTYPE, browsers may render the page in quirks mode, a legacy compatibility mode with different CSS box model behavior, inconsistent XSS filtering (in old browsers), and unpredictable rendering that can break security UI elements.",
-    "explanation": "Every HTML page must start with <!DOCTYPE html>.",
+    "explanation": "VulnRadar reports this when the body of an HTML page does not start, after any whitespace, with <!doctype html, ignoring case. Quirks mode is a compatibility mode from the 1990s with different box sizing, table and font behaviour, and a page that trips it can look broken in ways that have nothing to do with your CSS. It rarely causes a security problem by itself, but it is a sign of a hand-built or templated page that nobody checked, and mixed rendering behaviour makes security UI harder to reason about. A false positive is a page with a comment before the doctype: current browsers read the doctype fine after a comment, but the check does not. An XML prolog before it is a real problem, because it sends old Internet Explorer into quirks mode. A legacy XHTML doctype that begins with <!DOCTYPE html PUBLIC passes.",
     "fixSteps": [
-      "Add <!DOCTYPE html> as the very first line of every HTML document"
+      "Make <!DOCTYPE html> the first thing in the document, ahead of any comment or XML prolog.",
+      "Check the template or layout that every page shares, since the doctype usually goes missing in one shared file.",
+      "Look for a PHP or server-side include that prints output before the doctype, which a header redirect or a stray space can cause.",
+      "Verify with View Source: the first characters should be <!DOCTYPE html>, and the browser console should report no quirks mode warning."
     ],
     "codeExamples": [
       {
@@ -3342,7 +3489,9 @@
         "code": "add_header Content-Security-Policy \"style-src 'self'\" always;"
       }
     ],
-    "references": ["https://web.dev/articles/style-scoping"]
+    "references": [
+      "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/style-src"
+    ]
   },
   {
     "id": "iframe-third-party-without-sandbox",
@@ -3494,7 +3643,7 @@
       }
     ],
     "references": [
-      "https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Cross-Origin-Opener-Policy-Report-Only"
+      "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cross-Origin-Opener-Policy"
     ],
     "cwe": "CWE-693",
     "owasp": "A05:2021"
