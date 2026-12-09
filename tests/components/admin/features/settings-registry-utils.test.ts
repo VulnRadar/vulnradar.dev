@@ -294,11 +294,22 @@ describe("compiledSourceFor", () => {
     expect(compiledSourceFor("APP_NAME")).toEqual({
       constant: "CONFIG_APP_NAME",
       env: null,
+      envAtBuild: false,
     });
     expect(compiledSourceFor("SOCIAL_X_URL")).toEqual({
       constant: "CONFIG_SOCIAL_X_URL",
       env: "NEXT_PUBLIC_SOCIAL_X_URL",
+      envAtBuild: true,
     });
+  });
+
+  it("marks the verification tokens as read per request, not at build time", () => {
+    expect(compiledSourceFor("SEO_GOOGLE_VERIFICATION")).toEqual({
+      constant: "CONFIG_SEO_GOOGLE_VERIFICATION",
+      env: "GOOGLE_SITE_VERIFICATION",
+      envAtBuild: false,
+    });
+    expect(compiledSourceFor("SEO_BING_VERIFICATION").envAtBuild).toBe(false);
   });
 
   // The read-only row tells an operator which constant and which variable to

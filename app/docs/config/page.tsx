@@ -670,7 +670,9 @@ export default function ConfigPage() {
               {BUILD_TIER_SEO_COUNT} <InlineCode>SEO_*</InlineCode> keys) plus a
               couple of client-side limits. These are compiled into the app: the
               running app uses the <InlineCode>CONFIG_*</InlineCode> constant or
-              its <InlineCode>NEXT_PUBLIC_*</InlineCode> environment override,
+              its <InlineCode>NEXT_PUBLIC_*</InlineCode> environment override
+              (the two search-engine verification tokens are the exception:
+              their server-only variables are read on each request, no rebuild),
               and nothing reads the database for them. The Settings page shows
               them read-only, naming the constant (and the variable, where there
               is one) to change, and the admin API refuses to save one.
@@ -784,8 +786,11 @@ export default function ConfigPage() {
             This chain does <strong className="text-foreground">not</strong>{" "}
             apply to build-tier keys. Nothing calls the resolver for them, so
             the first term is inert: they are the compiled constant, or its{" "}
-            <InlineCode>NEXT_PUBLIC_*</InlineCode> environment override, and
-            nothing else. The one place the chain does run for a build key is{" "}
+            <InlineCode>NEXT_PUBLIC_*</InlineCode> environment override (except{" "}
+            <InlineCode>GOOGLE_SITE_VERIFICATION</InlineCode> and{" "}
+            <InlineCode>BING_SITE_VERIFICATION</InlineCode>, which the running
+            server reads on each request), and nothing else. The one place the
+            chain does run for a build key is{" "}
             <InlineCode>serverAppUrl()</InlineCode> reading{" "}
             <InlineCode>APP_URL</InlineCode> for OAuth redirects, described
             above.

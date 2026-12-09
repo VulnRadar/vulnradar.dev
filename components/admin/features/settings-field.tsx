@@ -427,10 +427,14 @@ export function SettingField({
                   <code className="font-mono text-foreground">
                     {source.env}
                   </code>{" "}
-                  if set at build time
+                  {source.envAtBuild
+                    ? "if set at build time"
+                    : "on the running server, read on each request (no rebuild)"}
                 </>
               )}
-              . Change it in lib/config/config-values.ts and redeploy.
+              .{" "}
+              {(!source.env || source.envAtBuild) &&
+                "Change it in lib/config/config-values.ts and redeploy."}
             </p>
           )}
           <SettingKeyName>{fieldKey}</SettingKeyName>

@@ -168,15 +168,21 @@ export function isMultilineSetting(key: string): boolean {
  * Where a compiled value actually comes from, for the read-only row that
  * replaces an input nothing would read. Every build-tier entry's default is
  * the CONFIG_ constant of the same name (registry.test.ts holds the registry
- * to that), and `env` is the build-time override when there is one.
+ * to that), and `env` is the build-time override when there is one. The
+ * exception is a server-only name (no NEXT_PUBLIC_ prefix, today only the two
+ * search-engine verification tokens): the server reads it on each request, so
+ * `envAtBuild` is false and no rebuild is involved.
  */
 export function compiledSourceFor(key: SettingKey): {
   constant: string;
   env: string | null;
+  envAtBuild: boolean;
 } {
+  const env = (SETTINGS_REGISTRY[key] as SettingDefinition).env ?? null;
   return {
     constant: `CONFIG_${key}`,
-    env: (SETTINGS_REGISTRY[key] as SettingDefinition).env ?? null,
+    env,
+    envAtBuild: env !== null && env.startsWith("NEXT_PUBLIC_"),
   };
 }
 
