@@ -31,6 +31,16 @@ const FORWARDERS = new Set([
   "lib/scanner/execute-crawl-scan.ts",
 ]);
 
+/**
+ * Library modules that forward a caller's choice into the engine and leave the
+ * ownership gate to the one route that calls them. The route is checked in
+ * their place, and it must be the module's only caller.
+ */
+const GATED_BY: Record<string, string> = {
+  "lib/scanner/finding-recheck.ts":
+    "app/api/internal/scan/finding-recheck/route.ts",
+};
+
 function sourceFiles(dir: string): string[] {
   const out: string[] = [];
   for (const name of readdirSync(dir)) {
@@ -156,8 +166,19 @@ describe("active probes and port scans only reach an owned domain", () => {
     expect(files).toContain("app/api/v4/scan/authenticated/route.ts");
   });
 
+  it("calls each gated library module only from its gating route", () => {
+    const files = ROOTS.flatMap(sourceFiles);
+    for (const [module, route] of Object.entries(GATED_BY)) {
+      const specifier = `@/${module.replace(/\.ts$/, "")}"`;
+      const importers = files.filter((f) =>
+        readFileSync(f, "utf8").includes(specifier),
+      );
+      expect(importers, module).toEqual([route]);
+    }
+  });
+
   for (const call of calls) {
-    const source = readFileSync(call.file, "utf8");
+    const source = readFileSync(GATED_BY[call.file] ?? call.file, "utf8");
     const forwardsScanners =
       call.scanners !== undefined && !SAFE_SCANNERS.test(call.scanners);
     const forwardsPortScan =

@@ -40,7 +40,11 @@ type Meter =
   | "github-review-quota"
   /** No signed-in user to charge, so the meter is the per-IP request limit. */
   | "ip-rate-limit"
-  /** Starts no scanning work of its own; the request limit is the whole gate. */
+  /**
+   * The request limit is the whole gate: the route starts no scanning work of
+   * its own, or, for scan/finding-recheck, its one-category run has a daily
+   * cap of its own instead of the scan quota.
+   */
   | "request-rate-limit-only"
   /** Reads stored results. Must not reach any scan execution entry point. */
   | "not-a-scan-initiator"
@@ -114,6 +118,12 @@ const ENTRY_POINTS: EntryPoint[] = [
     file: routeFile("scan/reputation"),
     meter: "request-rate-limit-only",
     why: "Looks a host up against reputation feeds; issues no scan against the target.",
+  },
+  {
+    // Added in 4.0.0 under /api/internal, so it has no pre-4.0 file to map.
+    file: "app/api/internal/scan/finding-recheck/route.ts",
+    meter: "request-rate-limit-only",
+    why: "Re-runs one finding's category against a stored scan's URL. It is capped at its own per-user daily limit plus the per-target limiter, and by design does not spend the daily scan allowance.",
   },
   {
     file: routeFile("scan/tags"),
@@ -226,10 +236,11 @@ describe("scan entry-point metering table", () => {
     const listed = ENTRY_POINTS.map((e) => e.file)
       .filter((f) => f.startsWith("app/api/") && /\/scan(?:\/|$)/.test(f))
       // Keyed by where the file was before 4.0.0 (app/api/v3/scan/...), which
-      // is what names a scan route whichever space it moved to.
+      // is what names a scan route whichever space it moved to. A route added
+      // in 4.0.0 has no earlier file and is named by where it is.
       .filter((f) => {
-        const [, , space, family] = pre40FileOf(f).split("/");
-        return space === "v3" && family === "scan";
+        const [, , , family] = pre40FileOf(f).split("/");
+        return family === "scan";
       })
       .sort();
 

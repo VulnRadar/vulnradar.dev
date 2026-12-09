@@ -1,0 +1,188 @@
+/**
+ * Re-run the one scanner category a finding belongs to against the scan's
+ * URL, and say whether the finding is still there.
+ *
+ * The fix-and-confirm loop used to need a whole new scan: slow, charged to the
+ * daily allowance, and the person then had to find their finding again in a
+ * new result. This runs the same engine pieces executeScan runs (safeFetch for
+ * the page, the sync checks and the async phase, both narrowed to the one
+ * category) and writes nothing to scan_history. A one-category result stored
+ * as the latest scan would become the previous scan for the regression alert
+ * and the stored diff, and the next full scan would mail every finding again
+ * as new.
+ *
+ * The route (app/api/internal/scan/finding-recheck) owns who may ask and how
+ * often; this owns what "still there" means. It only ever answers "gone" when
+ * every part of the category actually ran: a page that could not be fetched, a
+ * branch that timed out or a check that threw is an inconclusive answer, never
+ * a fixed finding.
+ */
+
+import pool from "@/lib/database/db";
+import { getSettings } from "@/lib/config/runtime-config";
+import { formatDate } from "@/lib/ui/format-date";
+import { extractCheckId } from "./check-id";
+import { getCheckDef } from "./registry";
+import { noPageChecks, runSyncChecksYielding } from "./engine";
+import { startAsyncPhase } from "./async-phase";
+import { safeFetch } from "./safe-fetch";
+import { safeReadBody } from "./read-bounded-body";
+import { detectUnusablePage } from "./response-classifier";
+import { describeResponse } from "./response-scope";
+import { SCANNER_UA } from "./user-agent";
+import type { RemediationStatus } from "./remediation";
+import type { Category } from "./types";
+
+/** Re-checks per user per day (owner decision R6). */
+export const FINDING_RECHECKS_PER_DAY = 20;
+
+/**
+ * Checks that have a definition but are not detected by their category's
+ * checks, so a category run can never see them. The source-map one is a
+ * follow-up fetch executeScan makes outside the engine (its sync detector is
+ * a permanent null), and re-running its category would always call it gone.
+ */
+const DETECTED_OUTSIDE_THE_ENGINE = new Set([
+  "sourcemap-sourcescontent-exposed",
+]);
+
+/**
+ * The category to re-run for a finding, or null when one category run cannot
+ * answer for it: a port, protocol or software-inventory finding has no check
+ * definition, and the checks above are found outside their category.
+ */
+export function recheckCategoryOf(findingId: string): Category | null {
+  const checkId = extractCheckId(findingId);
+  if (DETECTED_OUTSIDE_THE_ENGINE.has(checkId)) return null;
+  return getCheckDef(checkId)?.category ?? null;
+}
+
+export type RecheckOutcome =
+  | { kind: "checked"; stillPresent: boolean }
+  | { kind: "inconclusive"; reason: string };
+
+/**
+ * Run `category` against `url` and report whether `findingId` came back.
+ * `skipPage` is a raw IP target, which executeScan never fetches a page for.
+ */
+export async function rerunFindingCheck(
+  url: string,
+  findingId: string,
+  category: Category,
+  { skipPage = false }: { skipPage?: boolean } = {},
+): Promise<RecheckOutcome> {
+  const {
+    SCANNER_MAX_RESPONSE_BODY_BYTES: maxBody,
+    SCANNER_ASYNC_BRANCH_TIMEOUT_MS: branchTimeoutMs,
+    SCAN_ASYNC_CHECKS_TIMEOUT_MS: checksTimeoutMs,
+    SCAN_FETCH_TIMEOUT_MS: fetchTimeoutMs,
+  } = await getSettings([
+    "SCANNER_MAX_RESPONSE_BODY_BYTES",
+    "SCANNER_ASYNC_BRANCH_TIMEOUT_MS",
+    "SCAN_ASYNC_CHECKS_TIMEOUT_MS",
+    "SCAN_FETCH_TIMEOUT_MS",
+  ] as const);
+
+  const asyncPhase = startAsyncPhase({
+    url,
+    scanners: [category],
+    checksTimeoutMs,
+    branchTimeoutMs,
+  });
+
+  let sync = noPageChecks();
+  let pageProblem: string | null = null;
+  if (!skipPage) {
+    try {
+      const response = await safeFetch(url, {
+        method: "GET",
+        headers: { "User-Agent": SCANNER_UA },
+        redirect: "follow",
+        signal: AbortSignal.timeout(fetchTimeoutMs),
+      });
+      const body = await safeReadBody(response, maxBody);
+      const headers = response.headers;
+      if (detectUnusablePage(response.status, headers, body)) {
+        pageProblem = "The site refused the scanner its page.";
+      } else {
+        sync = await runSyncChecksYielding(
+          url,
+          headers,
+          body,
+          [category],
+          undefined,
+          response.url && response.url !== url ? response.url : undefined,
+          describeResponse(response.status, headers, body),
+        );
+      }
+    } catch {
+      pageProblem = "The scanner could not fetch the page.";
+    }
+  }
+
+  const asyncResult = await asyncPhase;
+  if (pageProblem) return { kind: "inconclusive", reason: pageProblem };
+  if (asyncResult.incomplete.length > 0 || sync.checksErrored > 0) {
+    return {
+      kind: "inconclusive",
+      reason: "Part of the check did not finish.",
+    };
+  }
+  // The sync engine dedupes, so a sibling that won this finding's dedupe group
+  // carries its check id in alsoReportedBy: that is the finding still there.
+  const checkId = extractCheckId(findingId);
+  const stillPresent = [...sync.findings, ...asyncResult.findings].some(
+    (f) => f.id === findingId || !!f.alsoReportedBy?.includes(checkId),
+  );
+  return { kind: "checked", stillPresent };
+}
+
+const RECHECK_NOTE_PREFIX = "Confirmed by re-check on ";
+
+/**
+ * `existing` with its last line replaced by `confirmation` when that line is
+ * an earlier re-check's, or with `confirmation` added under it otherwise, so
+ * a note someone typed is kept and repeated re-checks do not stack.
+ */
+export function noteWithRecheck(
+  existing: string | null | undefined,
+  confirmation: string,
+): string {
+  const lines = (existing ?? "").trimEnd().split("\n");
+  if (lines[lines.length - 1].trimStart().startsWith(RECHECK_NOTE_PREFIX)) {
+    lines.pop();
+  }
+  const kept = lines.join("\n").trimEnd();
+  return kept ? `${kept}\n${confirmation}` : confirmation;
+}
+
+/**
+ * Mark the finding fixed for `userId`, the way the remediation route writes a
+ * status (one row per user, finding and URL), with a line saying how it was
+ * confirmed under any note already there. Assignee and due date are left as
+ * they were.
+ */
+export async function markFindingFixedByRecheck(
+  userId: number,
+  findingId: string,
+  findingUrl: string,
+  checkedAt: Date,
+): Promise<void> {
+  const status: RemediationStatus = "fixed";
+  const { rows } = await pool.query<{ note: string | null }>(
+    `SELECT note FROM finding_remediation
+      WHERE user_id = $1 AND finding_id = $2 AND finding_url = $3`,
+    [userId, findingId, findingUrl],
+  );
+  const note = noteWithRecheck(
+    rows[0]?.note,
+    `${RECHECK_NOTE_PREFIX}${formatDate(checkedAt)}`,
+  );
+  await pool.query(
+    `INSERT INTO finding_remediation (user_id, finding_id, finding_url, status, note)
+     VALUES ($1, $2, $3, $4, $5)
+     ON CONFLICT (user_id, finding_id, finding_url)
+     DO UPDATE SET status = EXCLUDED.status, note = EXCLUDED.note, updated_at = NOW()`,
+    [userId, findingId, findingUrl, status, note],
+  );
+}
