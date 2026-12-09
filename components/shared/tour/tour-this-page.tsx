@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { CircleHelp } from "lucide-react";
 import { useAuth } from "@/components/providers/auth-provider";
 import { Button } from "@/components/ui/button";
@@ -31,6 +32,7 @@ export function TourThisPage({
   variant: "icon" | "row";
   onStarted?: () => void;
 }) {
+  const t = useTranslations("nav");
   const pathname = usePathname();
   const { isStaff } = useAuth();
   const [search, setSearch] = useState("");
@@ -64,8 +66,8 @@ export function TourThisPage({
         size="icon"
         disabled={!enabled}
         onClick={start}
-        aria-label="Tour this page"
-        title={enabled ? "Tour this page" : "This page has no tour"}
+        aria-label={t("tourThisPage")}
+        title={enabled ? t("tourThisPage") : t("noTourHere")}
         className="hidden h-10 w-10 text-muted-foreground hover:text-foreground 2xl:inline-flex"
       >
         <CircleHelp className="h-4 w-4" aria-hidden="true" />
@@ -84,7 +86,7 @@ export function TourThisPage({
       )}
     >
       <CircleHelp className="h-4 w-4" aria-hidden="true" />
-      Tour this page
+      {t("tourThisPage")}
     </button>
   );
 }

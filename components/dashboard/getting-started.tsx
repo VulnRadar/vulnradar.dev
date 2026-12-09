@@ -220,6 +220,7 @@ export function GettingStarted() {
  * straight back, so it does not confirm.
  */
 export function GettingStartedSwitch() {
+  const t = useTranslations("dashboard");
   const { me } = useAuth();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -241,7 +242,7 @@ export function GettingStartedSwitch() {
           htmlFor="getting-started-switch"
           className="text-sm font-medium text-foreground"
         >
-          Show the getting-started list on the dashboard
+          {t("checklistShowSwitch")}
         </Label>
         <Switch
           id="getting-started-switch"
@@ -250,9 +251,7 @@ export function GettingStartedSwitch() {
           onCheckedChange={toggle}
         />
       </div>
-      {failed && (
-        <InlineAlert>That did not save. Try again in a moment.</InlineAlert>
-      )}
+      {failed && <InlineAlert>{t("checklistSaveFailed")}</InlineAlert>}
     </div>
   );
 }

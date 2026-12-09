@@ -45,16 +45,14 @@ let leftOut: string[] = [];
 let patchOk = true;
 let fetchMock: ReturnType<typeof vi.fn>;
 
-async function view() {
+async function view(ui: React.ReactElement = <GettingStarted />) {
   const props = {
     locale: "en",
     messages: await getMessages("en"),
     timeZone: "UTC",
   } as unknown as ComponentProps<typeof NextIntlClientProvider>;
   return render(
-    <NextIntlClientProvider {...props}>
-      <GettingStarted />
-    </NextIntlClientProvider>,
+    <NextIntlClientProvider {...props}>{ui}</NextIntlClientProvider>,
   );
 }
 
@@ -206,7 +204,7 @@ describe("the checklist", () => {
 describe("the Profile switch", () => {
   it("shows the list again after Dismiss with one PATCH", async () => {
     env.me = { userId: 7, uiState: { checklistDismissed: true } };
-    render(<GettingStartedSwitch />);
+    await view(<GettingStartedSwitch />);
     const toggle = screen.getByRole("switch", {
       name: "Show the getting-started list on the dashboard",
     });
@@ -222,7 +220,7 @@ describe("the Profile switch", () => {
 
   it("says so when the change could not be saved", async () => {
     patchOk = false;
-    render(<GettingStartedSwitch />);
+    await view(<GettingStartedSwitch />);
     fireEvent.click(screen.getByRole("switch"));
     expect(
       await screen.findByText("That did not save. Try again in a moment."),

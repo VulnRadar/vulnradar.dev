@@ -79,5 +79,7 @@
   "checklistVerifiedDomainText": "Verifique um domínio. Isso libera escaneamento de portas e sondagens ativas nos seus próprios sites.",
   "checklistVerifiedDomainLink": "Verificar um domínio",
   "checklistApiOrCiText": "Use a API ou o CI. Escaneie pelo pipeline e faça o build falhar diante de uma descoberta nova.",
-  "checklistApiOrCiLink": "Ler o guia de CI"
+  "checklistApiOrCiLink": "Ler o guia de CI",
+  "checklistShowSwitch": "Mostrar a lista de primeiros passos no painel",
+  "checklistSaveFailed": "Não foi possível salvar. Tente novamente em instantes."
 }

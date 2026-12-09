@@ -79,5 +79,7 @@
   "checklistVerifiedDomainText": "Verifiziere eine Domain. Das schaltet Portscans und aktive Prüfungen auf deinen eigenen Seiten frei.",
   "checklistVerifiedDomainLink": "Domain verifizieren",
   "checklistApiOrCiText": "Nutze die API oder CI. Scanne aus der Pipeline und lass den Build bei einem neuen Fund scheitern.",
-  "checklistApiOrCiLink": "CI-Anleitung lesen"
+  "checklistApiOrCiLink": "CI-Anleitung lesen",
+  "checklistShowSwitch": "Erste-Schritte-Liste in der Übersicht anzeigen",
+  "checklistSaveFailed": "Das wurde nicht gespeichert. Versuche es gleich noch einmal."
 }

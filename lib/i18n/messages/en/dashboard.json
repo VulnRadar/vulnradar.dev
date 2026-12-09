@@ -79,5 +79,7 @@
   "checklistVerifiedDomainText": "Verify a domain. It unlocks port scans and active probes on sites you own.",
   "checklistVerifiedDomainLink": "Verify a domain",
   "checklistApiOrCiText": "Use the API or CI. Scan from a pipeline and fail the build on a new finding.",
-  "checklistApiOrCiLink": "Read the CI guide"
+  "checklistApiOrCiLink": "Read the CI guide",
+  "checklistShowSwitch": "Show the getting-started list on the dashboard",
+  "checklistSaveFailed": "That did not save. Try again in a moment."
 }

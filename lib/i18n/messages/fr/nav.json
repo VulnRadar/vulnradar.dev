@@ -25,5 +25,7 @@
   "mobile": "Mobile",
   "closeMenu": "Fermer le menu",
   "admin": "Administration",
-  "logoAlt": "Logo {app}"
+  "logoAlt": "Logo {app}",
+  "tourThisPage": "Visite de cette page",
+  "noTourHere": "Cette page n'a pas de visite"
 }

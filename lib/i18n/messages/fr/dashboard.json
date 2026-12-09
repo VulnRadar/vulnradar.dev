@@ -79,5 +79,7 @@
   "checklistVerifiedDomainText": "Vérifiez un domaine. Cela débloque les scans de ports et les sondes actives sur vos propres sites.",
   "checklistVerifiedDomainLink": "Vérifier un domaine",
   "checklistApiOrCiText": "Utilisez l'API ou la CI. Scannez depuis votre pipeline et faites échouer le build à chaque nouveau constat.",
-  "checklistApiOrCiLink": "Lire le guide CI"
+  "checklistApiOrCiLink": "Lire le guide CI",
+  "checklistShowSwitch": "Afficher la liste des premiers pas sur le tableau de bord",
+  "checklistSaveFailed": "Ce changement n'a pas été enregistré. Réessayez dans un instant."
 }

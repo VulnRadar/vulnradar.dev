@@ -695,9 +695,14 @@ export function ProfileGeneralTab({
           </p>
         </div>
         <ProfileTours />
-        <div className="mt-3">
-          <GettingStartedSwitch />
-        </div>
+      </section>
+
+      {/* Getting started list */}
+      <section>
+        <h2 className="mb-3 text-base font-semibold tracking-tight text-foreground">
+          Getting started list
+        </h2>
+        <GettingStartedSwitch />
       </section>
 
       {/* A quiet pointer to the two settings people go looking for right

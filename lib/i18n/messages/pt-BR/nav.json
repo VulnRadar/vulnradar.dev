@@ -25,5 +25,7 @@
   "mobile": "Celular",
   "closeMenu": "Fechar o menu",
   "admin": "Administração",
-  "logoAlt": "Logotipo do {app}"
+  "logoAlt": "Logotipo do {app}",
+  "tourThisPage": "Tour desta página",
+  "noTourHere": "Esta página não tem tour"
 }

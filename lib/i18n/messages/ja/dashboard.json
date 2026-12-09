@@ -79,5 +79,7 @@
   "checklistVerifiedDomainText": "ドメインを認証しましょう。自分のサイトでポートスキャンとアクティブなプローブが使えるようになります。",
   "checklistVerifiedDomainLink": "ドメインを認証",
   "checklistApiOrCiText": "API か CI を使いましょう。パイプラインからスキャンして、新しい検出があればビルドを失敗させられます。",
-  "checklistApiOrCiLink": "CI ガイドを読む"
+  "checklistApiOrCiLink": "CI ガイドを読む",
+  "checklistShowSwitch": "ダッシュボードに「はじめに」リストを表示する",
+  "checklistSaveFailed": "保存できませんでした。しばらくしてからもう一度お試しください。"
 }

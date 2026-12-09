@@ -4,8 +4,24 @@
  * tour, and it asks for the tour rather than navigating or starting one itself.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render as plainRender,
+  screen,
+} from "@testing-library/react";
+import type { ReactElement } from "react";
+import { NextIntlClientProvider } from "next-intl";
+import nav_en from "@/lib/i18n/messages/en/nav.json";
+import nav_fr from "@/lib/i18n/messages/fr/nav.json";
 import { tourSession } from "@/lib/tour/tour-session";
+
+const render = (ui: ReactElement) =>
+  plainRender(
+    <NextIntlClientProvider locale="en" messages={{ nav: nav_en }}>
+      {ui}
+    </NextIntlClientProvider>,
+  );
 
 const nav = vi.hoisted(() => ({ pathname: "/dashboard" }));
 const auth = vi.hoisted(() => ({ isStaff: false }));
@@ -47,6 +63,16 @@ afterEach(() => {
 });
 
 describe("Tour this page", () => {
+  it("is labelled in the visitor's language", () => {
+    place("/history", ["history-tabs"]);
+    plainRender(
+      <NextIntlClientProvider locale="fr" messages={{ nav: nav_fr }}>
+        <TourThisPage variant="row" />
+      </NextIntlClientProvider>,
+    );
+    expect(screen.getByText(nav_fr.tourThisPage)).toBeTruthy();
+  });
+
   it("is enabled on a route that declares a tour", () => {
     place("/history", ["history-tabs"]);
     render(<TourThisPage variant="row" />);

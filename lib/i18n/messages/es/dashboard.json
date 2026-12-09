@@ -79,5 +79,7 @@
   "checklistVerifiedDomainText": "Verifica un dominio. Desbloquea los escaneos de puertos y las pruebas activas en tus propios sitios.",
   "checklistVerifiedDomainLink": "Verificar un dominio",
   "checklistApiOrCiText": "Usa la API o CI. Escanea desde tu pipeline y haz fallar la compilación ante un hallazgo nuevo.",
-  "checklistApiOrCiLink": "Leer la guía de CI"
+  "checklistApiOrCiLink": "Leer la guía de CI",
+  "checklistShowSwitch": "Mostrar la lista de primeros pasos en el panel",
+  "checklistSaveFailed": "No se guardó. Inténtalo de nuevo en un momento."
 }
