@@ -729,7 +729,9 @@ function staffEraDef(name: string, def: AuditActionDef): AuditEventDef {
       def.tone === "destructive" || def.tone === "high" ? "warning" : "info",
     label: def.label,
     sentence: def.verb,
-    archive: true,
+    // A user's own team changes and authenticated scans are not a record of
+    // staff power over an account: they retire on the event windows (D4).
+    archive: (def.actor ?? "staff") === "staff",
   };
 }
 

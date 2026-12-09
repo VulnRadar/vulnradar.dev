@@ -77,12 +77,18 @@ describe("purgeExpiredAdminAuditLog", () => {
     expect(query).toHaveBeenCalledTimes(3);
   });
 
-  it("archives only staff actions: the never-archived set is the registry's platform events", () => {
+  it("archives only staff actions: the never-archived set is the platform events and the user actions", () => {
     expect(UNARCHIVED_AUDIT_EVENTS).toContain("worker.failing");
     expect(UNARCHIVED_AUDIT_EVENTS).toContain("security.login_locked");
-    for (const name of Object.keys(KNOWN_AUDIT_ACTIONS)) {
-      expect(UNARCHIVED_AUDIT_EVENTS).not.toContain(name);
+    for (const [name, def] of Object.entries(KNOWN_AUDIT_ACTIONS)) {
+      if (def.actor === "user") expect(UNARCHIVED_AUDIT_EVENTS).toContain(name);
+      else expect(UNARCHIVED_AUDIT_EVENTS).not.toContain(name);
     }
+    expect(UNARCHIVED_AUDIT_EVENTS).toContain("scan.authenticated");
+    expect(UNARCHIVED_AUDIT_EVENTS).toContain("team_invite.sent");
+    expect(new Set(UNARCHIVED_AUDIT_EVENTS).size).toBe(
+      UNARCHIVED_AUDIT_EVENTS.length,
+    );
   });
 
   it("reports zero when nothing expired and the statement inserted no batch", async () => {

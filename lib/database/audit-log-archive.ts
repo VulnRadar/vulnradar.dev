@@ -17,7 +17,8 @@
  * boot/migration parity guard like any inline CREATE TABLE.
  */
 import type { Pool, PoolClient } from "pg";
-import { PLATFORM_AUDIT_EVENTS } from "@/lib/audit/registry";
+import { KNOWN_AUDIT_ACTIONS } from "@/lib/admin/audit-actions";
+import { PLATFORM_AUDIT_EVENTS, getAuditEventDef } from "@/lib/audit/registry";
 
 /**
  * Idempotent CREATE TABLE IF NOT EXISTS for the archive table. Called once
@@ -43,19 +44,19 @@ export async function ensureAuditLogArchiveTable(
 }
 
 /**
- * The names whose rows are never archived: every platform event the registry
- * marks `archive: false` (system, user and integration events). Everything
- * else is a staff action on an account, and that set is the one the privacy
- * policy promises a permanent archive for (owner decision D4). Listed by the
- * names that are NOT archived, so a row under a name nothing registered, or
- * one written by an older image, falls into the archived class: the
- * conservative side of a promise.
+ * The names whose rows are never archived: every name the registry marks
+ * `archive: false`, which is the system, user and integration events (a
+ * user's own team changes and authenticated scans included). Everything else
+ * is a staff action on an account, and that set is the one the privacy policy
+ * promises a permanent archive for (owner decision D4). Listed by the names
+ * that are NOT archived, so a row under a name nothing registered, or one
+ * written by an older image, falls into the archived class: the conservative
+ * side of a promise.
  */
-export const UNARCHIVED_AUDIT_EVENTS: readonly string[] = Object.entries(
-  PLATFORM_AUDIT_EVENTS,
-)
-  .filter(([, def]) => !def.archive)
-  .map(([name]) => name);
+export const UNARCHIVED_AUDIT_EVENTS: readonly string[] = [
+  ...Object.keys(PLATFORM_AUDIT_EVENTS),
+  ...Object.keys(KNOWN_AUDIT_ACTIONS),
+].filter((name) => getAuditEventDef(name)?.archive === false);
 
 /** Rows one archive or prune statement moves, so no pass holds the log in memory. */
 export const AUDIT_RETENTION_BATCH_SIZE = 5000;

@@ -133,10 +133,17 @@ describe("audit event registry", () => {
     }
   });
 
-  it("archives every staff-era name and no platform event", () => {
+  // Owner decision D4 archives staff actions on accounts. A user acting on
+  // their own team, or running an authenticated scan, is not one.
+  it("archives every staff action, and no user action or platform event", () => {
     for (const name of STAFF_ERA) {
-      expect(getAuditEventDef(name)!.archive, name).toBe(true);
+      expect(getAuditEventDef(name)!.archive, name).toBe(
+        (KNOWN_AUDIT_ACTIONS[name].actor ?? "staff") === "staff",
+      );
     }
+    expect(getAuditEventDef("scan.authenticated")!.archive).toBe(false);
+    expect(getAuditEventDef("team_member.role_changed")!.archive).toBe(false);
+    expect(getAuditEventDef("disable_user")!.archive).toBe(true);
     for (const name of PLATFORM) {
       expect(getAuditEventDef(name)!.archive, name).toBe(false);
     }
