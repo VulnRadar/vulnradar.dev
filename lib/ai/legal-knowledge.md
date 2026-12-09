@@ -2,8 +2,8 @@
 
 _Auto-compiled from `app/legal/*/page.tsx`._
 
-This file is consumed by the AI system prompt at runtime (via the
-/legal slash command) so the assistant can answer questions about
+This file is consumed by the AI assistant at runtime (through its
+search_knowledge tool) so the assistant can answer questions about
 data retention, account access, acceptable use, and liability using
 the actual current policy text, not a guess. Edit the source pages;
 this file regenerates on `npm run build` and `npm run dev`.
@@ -215,7 +215,16 @@ alert or an administrative action when one is raised. They are not
 used to profile you or build an advertising audience.
 - AI chat messages: if you use the AI assistant,
 your messages and its replies are stored so the conversation can
-continue across page loads.
+continue across page loads. The assistant can look up your own
+account to answer you: your recent scans and their findings, your
+plan and today&apos;s scan quota, your scan totals, the name,
+prefix and state of your API keys (never the key itself), and your
+verified domains. It does not look up anyone else&apos;s account,
+and it does not do it while a staff member is signed in as you.
+For each reply we also keep a record of which tools it called, how
+long each took and how it ended, not what they returned. That
+record is deleted with the conversation (see Section 6) and is in
+your data export.
 
 Data We Do NOT Collect
 
@@ -247,8 +256,8 @@ you.
 triggered from the popup, the right-click "Scan this
 link" menu item, or the on-page card&apos;s "Scan this
 site" button.
-- The hostname and URL of pages you open, while a feature that
-needs them is turned on
+- The hostname and the URL without its query string or fragment of
+pages you open, while a feature that needs them is turned on
 
 : the on-page "Site Alerts" card, which looks the page
 up against past scans to show a result or a one-click scan offer,
@@ -256,9 +265,12 @@ at most once every 45 seconds per site, and auto-scan, which scans
 pages in the background without you clicking anything. Site Alerts
 are on by default and auto-scan is off by default; both can be
 turned off in Settings. Auto-scan skips the major search engines.
-A Site Alerts lookup only reads existing scans and does not store
-the address. If both features are off, the extension does not
-report page visits at all.
+A Site Alerts lookup drops the query string and the fragment
+before it is sent, only reads existing scans and does not store
+the address. A background auto-scan sends the address without its
+fragment, and skips any address whose query string looks like it
+holds a token, key or password. If both features are off, the
+extension does not report page visits at all.
 
 Data categories the extension declares to Firefox
 
@@ -276,7 +288,7 @@ engines, so it never sends one.
 
 What the extension does NOT do
 
-- It does not read, copy, or transmit the content of the pages you visit (text, images, forms, or scripts), or their titles. It only sends the hostname and URL, as described above.
+- It does not read, copy, or transmit the content of the pages you visit (text, images, forms, or scripts), or their titles. It only sends the hostname and the addresses described above.
 - It does not monitor clicks, keystrokes, mouse movement, or scrolling on any page.
 - It does not run any code it fetches at runtime; everything it executes ships inside the extension package you installed from the Chrome Web Store or Firefox Add-ons.
 
@@ -303,10 +315,12 @@ VulnRadar&apos;s own AI (not a provider key you connected
 yourself), staff may review conversation transcripts and use them
 to fix bad responses, tune the assistant&apos;s prompts, and,
 where we do so, to train or fine-tune the underlying AI models.
-This does not apply when you use your own connected AI provider
-account (Profile > AI settings): those conversations go
-directly to the provider you chose and are not reviewed or used by
-us.
+The chat assistant always runs on the key the operator configured,
+never on a provider account you connected. Your own connected
+provider account (Profile > AI settings) is used only for scan
+verification, scan summaries and repo code review: those requests
+go directly to the provider you chose and are not reviewed or used
+by us.
 - To provide account support: an admin responding
 to a support request can temporarily sign in as your account
 (impersonation) to reproduce or fix the issue you reported. This
@@ -374,8 +388,10 @@ repo, are forwarded to a configured AI provider (for example
 OpenAI, Anthropic, or a self-hosted model, depending on how the
 operator has configured it) to generate a response. You can also
 connect your own AI provider account from Profile > AI
-settings, in which case those requests go directly to the provider
-you choose using your own API key instead.
+settings, in which case scan verification, scan summaries and repo
+code review go directly to the provider you choose using your own
+API key instead. The chat assistant is not one of those: it always
+uses the operator&apos;s key.
 
 Self-Hosted Database: Our
 database is self-hosted and managed directly by us.
@@ -448,16 +464,28 @@ deleting your account purges it by that address instead, and the
 rows go at the same time as everything else.
 - Admin notes: 365 days, then
 automatically deleted.
-- Admin audit log: entries move from the active
-table to a permanent, indefinite compliance archive after
-365 days, rather than being deleted, so the platform
-keeps a lasting record of what administrative action was taken and
-by whom. If you delete your account, any entries still in the
-active table that reference you as the target of an admin action
-are de-identified (the link to your account is removed, the record
-of what happened is kept). Entries already moved to the archive
-before you delete your account keep their original data, since the
-archive exists specifically as an immutable historical record.
+- Admin audit log: entries recording what a staff
+member did to an account move from the active table to a
+permanent, indefinite compliance archive after 365
+days, rather than being deleted, so the platform keeps a lasting
+record of what administrative action was taken and by whom. If you
+delete your account, any entries still in the active table that
+reference you as the target of an admin action are de-identified
+(the link to your account is removed, the record of what happened
+is kept). Entries already moved to the archive before you delete
+your account keep their original data, since the archive exists
+specifically as an immutable historical record. If you are a staff
+member and your account is deleted, what you did as staff stays in
+the log under the name "Former staff member", with no
+name, address or id.
+- Audit log, system events: the log also records
+what the platform itself did, such as a worker failing, a payment
+failing, an account being locked out or an API key changing.
+Routine events are kept 90 days, and warnings and
+critical events 365 days, then deleted. These are not
+archived. The ones about your own account (a lockout, a payment
+failure, a plan or key change, a schedule switched off, a domain
+downgraded) are in your data export by name and time only.
 - System error logs: when a server-side error
 occurs, the diagnostic message is captured for troubleshooting
 with secrets and email addresses automatically redacted before

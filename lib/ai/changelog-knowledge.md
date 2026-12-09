@@ -1878,6 +1878,60 @@ The largest release since 3.0, and a pass over the whole product rather than one
   Staff who can see the Revenue page now get a Billing card on each account. It shows the subscription status, the amount billed per interval, the renewal or end date, a link to the customer in Stripe, any failed renewal under the two-strike rule, and the last five payments.
 - [Bot] **[IMPROVED]** **Check Knowledge Removed From the Chat Index**
   The assistant now looks checks up through its check search and lookup tools instead of a roughly 1 MB generated markdown copy, so the knowledge index is smaller. Asking for a check by its full id now finds it even when the id is very long, where the search used to fall back to a list sorted by severity.
+- [Container] **[SELFHOST]** **Smaller Docker Image**
+  The Docker image no longer carries the glibc builds of its native packages, which Alpine cannot load. That takes about 160 MB off every image, and CI now fails if one comes back.
+- [ShieldCheck] **[API]** **API v3 Addresses Checked Against the Real Image**
+  Every build now boots the real image and checks the API v3 addresses, the permanent URLs and API v4 through it. Before a release, a replay against 3.9.1 checks that clients written for 3.9.1 keep working through the v3 addresses. The v3 addresses are deprecated and keep answering for six months after 4.0.0.
+- [Shield] **[SECURITY]** **Made-Up Check Pages Are Never Cached**
+  A check, category or comparison page that does not exist answers a 404 that no cache may keep, in every language, and CI now proves that hundreds of them write nothing to the server's disk.
+- [Globe] **[ENGINE]** **Registrable Domain From the Public Suffix List**
+  The domain a site belongs to is now worked out from the ICANN Public Suffix List instead of a short built-in table. Per-target scan limits, subdomain discovery and the mail-domain fallback no longer treat every site under a suffix such as nat.tn, org.in or com.tr as one shared domain.
+- [FileText] **[FIXED]** **Staff Audit Entries Survive Account Deletion**
+  Deleting a staff account no longer deletes the audit entries it wrote. They stay in the log and show the author as Former staff member, with no name, address or id.
+- [Timer] **[ADMIN]** **Retention for System Events**
+  Routine system, user and integration events in the audit log are now removed after a configurable number of days, 90 by default. Warning and critical events are kept for a year. Neither is archived; only staff actions on accounts go to the permanent archive.
+- [Users] **[ADMIN]** **Ops Can Read System Events**
+  The ops role can now open the audit log and see system events, such as worker failures, boot and billing events. It cannot see what staff did to accounts.
+- [FileDown] **[ADDED]** **Security Events in Your Data Export**
+  Your data export now lists the security and billing events recorded about your account, such as lockouts, payment failures, plan changes and API key changes. It gives the name and time of each event, without details.
+- [Activity] **[ADMIN]** **Worker and Alert History in the Audit Log**
+  Background worker failures and recoveries, raised admin alerts, schedules switched off because their target became unsafe, and verified domains that lapsed on re-verification are now recorded as system events in the audit log, with the length of each failure streak.
+- [CreditCard] **[ADMIN]** **Stripe Billing Changes Appear in the Audit Log**
+  Subscriptions starting, changing plan or ending, renewals that fail and put an account past due, refunds that take back credit, and chargebacks now each leave one audit entry on the account, with the plan, amount and Stripe event. A redelivered event does not add a second entry. Webhook calls with a bad signature, and webhook events that fail to process, are recorded too.
+- [Lock] **[SECURITY]** **Lockouts and Failed Password Checks Are Audited**
+  The audit log now records a sign-in lock, a two-factor lock, a wrong password on a confirm-it-is-you step, a session or API key used from another network, and a burst of rate-limit refusals from one address. A lock is recorded once an hour per account, and never for an address that has no account.
+- [KeyRound] **[ADMIN]** **API Key Changes Are Audited**
+  Creating, revoking, rotating or resetting the network binding of an API key now leaves an audit entry naming the key's prefix. So does the sweep that revokes every key after a password reset or change, and deleting your own account.
+- [Activity] **[ADMIN]** **Domain, Browser Session and Incident Switch Changes Are in the Audit Log**
+  Blocking or unblocking a domain you own, withdrawing public scans of it, verifying a domain, starting and ending a browser session, and turning maintenance mode or a pause switch on or off now each leave an audit entry. Withdrawing seven scans is one entry that says seven. Setting changes also keep the key and both values as structured data, with credentials left out.
+- [Bot] **[ADMIN]** **AI Provider Failures and Mail Outages Are Recorded Once**
+  When the AI provider refuses the instance's key, rate limits it, fails or cannot be reached, the audit log gets one entry per feature every 15 minutes. When outgoing mail starts failing it gets one entry, and one more when mail recovers, with the number of sends that failed in between.
+- [Bot] **[FIXED]** **OpenAI GPT-5 and o-Series Models Work as an AI Provider**
+  These models reject the max_tokens field. VulnRadar now retries with max_completion_tokens and remembers it for that model, so verification, summaries and tag suggestions no longer fail on the first call to them.
+- [Layout] **[ADMIN]** **Admin Panels Share One Card Tone**
+  Top-level admin panels use the same solid card tone as the rest of the app, with the quieter tone kept for panels nested inside another panel.
+- [Pencil] **[ADMIN]** **Admin Copy Cleanup**
+  Admin lists separate their details with a comma or a gap instead of a middle dot, access rules say allow list and block list, and long explanations in the email log sit behind an info hint.
+- [MessagesSquare] **[CHANGED]** **Assistant No Longer Has Slash Commands**
+  You ask Vera in plain words now. Show my recent scans, what changed in the latest release or how do I self-host all work as typed, and she looks the answer up herself. The command row and the / menu in the chat are gone, and a message that starts with a slash is read as ordinary text.
+- [Bot] **[PERFORMANCE]** **Assistant Prompt Is Smaller and Cheaper**
+  Vera no longer carries a typed copy of the plan table, the API reference, the self-hosting guide and the scan verdict fields in every step of a reply. The core instructions are about a third of their previous size, and plans, limits, categories and exports are read from live settings and the code when you ask about them.
+- [Sparkles] **[IMPROVED]** **Product Tour Teaches Plain Questions**
+  The assistant chapter of the tour now has three steps. The two steps about typing a slash are replaced by one that shows how to ask in plain words.
+- [BookOpen] **[CHANGED]** **Docs Say What the Assistant Looks Up**
+  The AI docs page now lists what Vera reads for you, which is your scans, plan and quota, API key names and verified domains, and says she always runs on the operator's provider and key. The slash commands section is removed.
+- [Layout] **[IMPROVED]** **Page Intros Moved Behind Info Hints**
+  Attack surface, domain, badge, compare, repos, public scans, teams and credits pages now show one short line under the title, with the longer explanation behind an info icon next to the heading. Anything that tells you the current state, such as what the badge switch is doing, stays on screen.
+- [Smartphone] **[IMPROVED]** **Shares and History Lists Fit Tablets and Landscape Phones**
+  Between 640px and 1024px wide, the Shares list leaves out the Status and Shared columns and the History list leaves out Source, so the Target column keeps at least 12rem instead of collapsing to nothing or being clipped. All columns return at 1024px and above.
+- [Smartphone] **[ACCESSIBILITY]** **Scrolling Tab Strips Show the Active Tab**
+  On a phone, the History, Assets, Attack Surface and Public Scans strip and the profile tab strip now scroll the current tab into view when the page opens, and fade the right edge while more tabs are off screen.
+- [BookOpen] **[ADDED]** **API Versioning and Migration Guides**
+  Two new documentation pages cover the API: what a version promises, how long v3 is supported, how to pin one, the switch that retires v3 on your own instance, and which URLs never move. A migration guide lists every difference between v3 and v4 with the path of each operation in both, a section for each client, and what the 410 answer says. v4 only.
+- [BookOpen] **[ADMIN]** **Audit Log Documentation Covers System Events**
+  The administration docs now explain every kind of audit row, its severity, how long each class is kept (staff actions 365 days and archived, routine system events 90 days, warnings and critical events 365 days, neither archived), the Former staff member label, and that the ops role reads system events but not staff actions on accounts.
+- [FileText] **[CHANGED]** **Privacy Policy Describes the Audit Log, the Extension and the AI Chat More Precisely**
+  The privacy policy now states the retention of system events, that your own security events are in your data export, that the extension sends the page address without its query string or fragment for Site Alerts, and what the AI chat looks up, that it always uses the operator's key, and that its tool-call record is deleted with the conversation and exported.
 
 ---
 
@@ -4186,6 +4240,6 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 ## Quick reference
 
 - **Total releases:** 73
-- **Total changes documented:** 1785
+- **Total changes documented:** 1812
 - **Latest:** v4.0.0 (Unreleased) - The Things That Were Written Down Twice
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release

@@ -1092,7 +1092,7 @@ VulnRadar's AI is optional and layered on top of a scanner whose URL scans are d
 
 | Feature | What it sees |
 |---|---|
-| Vera chat | The system prompt (public product knowledge plus small account facts: your name, plan, role, daily scan limit, join month), your messages, and what its tools return for that message: knowledge excerpts, and your own scans, findings and quota when the question is about them. Never your email address. |
+| Vera chat | The system prompt (its instructions plus small account facts: your name, plan, role, daily scan limit, join month), your messages, and what its tools return for that message: knowledge excerpts, and your own scans, findings, plan, quota, API key names and domains when the question is about them. Never your email address or a key's secret. It always runs on the deployment's configured provider and key, never on one you brought. |
 | Finding verification | One finding at a time, plus a fresh probe of the target: status code, final URL, response headers, and a bounded body snippet. |
 | Scan summaries | The stored result for that one scan. |
 | Auto-tags | Only finding titles, categories, and severities. Never full evidence. |
@@ -1135,7 +1135,7 @@ VulnRadar's AI is optional and layered on top of a scanner whose URL scans are d
 - Scanning a connected repo has two passes, and only one of them is deterministic. The secret scan is pattern matching. The AI code review is not: the model reads the repo's source in batches and decides which findings to report, so two runs over the same commit can differ.
 - How to run one, what it looks for and how a run works is on Scanning a GitHub repo .
 - Vera is the floating chat widget in the bottom-right corner (hidden on the docs, admin, and live-browser pages). It answers questions about VulnRadar and about securing a website: scan findings and how to fix them, API usage, self-hosting, headers, TLS, cookies and the like. It declines anything else. It answers in your account language. Sending a message requires being signed in; the widget shows a sign-in gate otherwise.
-- A slash command is a shortcut to one of those lookups. It is sent as typed, run on the server for that one message, and not carried into the rest of the conversation. Type / in the composer for autocomplete.
+- There are no commands to learn. Ask in plain words: every lookup Vera makes is its own call, made when your question needs it, and a message that starts with a slash is read as ordinary text.
 - Profile > AI offers three modes: use VulnRadar 's managed AI (the default), bring your own provider key, or turn AI off entirely.
 - Each provider ships a small set of vetted models; see the Configuration reference for the per-model context and output limits.
 - When you use VulnRadar's managed AI, the metered features draw from a per-plan token budget that refills on a fixed window. Finding verification (and GitHub repo review) are gated on it: over the cap, the call is refused. Chat, scan summaries, and auto-tags are free in the sense that matters most, which is that they are never refused.
@@ -1147,8 +1147,9 @@ VulnRadar's AI is optional and layered on top of a scanner whose URL scans are d
 - What the model sees is scoped tightly to the feature, and no more than the feature needs.
 - Model output is a convenience, not the source of truth. On a URL scan the findings, IDs, and severities come from the deterministic scanner; verify anything critical against the finding itself rather than the summary or the verdict. A finding tagged AI code review is the model's own judgement, so check it against the code.
 - Verification and summaries are the two AI calls an API key can make, and the reference keeps them: AI-Verify a Scan's Findings and Generate an AI Scan Summary .
-- Vera's system prompt is built from the live codebase, not a hand-maintained copy. The scanner-category table and check counts come straight from the check registry, alongside the severity levels, the per-scan verdict signals (0-10 danger score, safe / caution / unsafe rating, engine confidence), the API reference, and a short list of real check ids. A few small account facts are also baked in: your display name, plan, role, daily scan limit, and the month you joined.
-- The tools it calls as it answers are the same lookups the slash commands run. Its reasoning is never shown and never stored: the server removes it before the reply leaves. Some self-hosted models cannot call tools. When the endpoint refuses a request that carries them, Vera answers without tools for the next 30 minutes, and the server attaches the best matching knowledge excerpts to each question instead.
+- Vera's system prompt is short and the same for everyone: who she is, how to answer, the limits she works within, and which lookup answers which kind of question. It carries none of the product itself. The scanner categories and check counts, how a scan's verdict is rated, the active probes and the plan limits this deployment enforces are computed from the code and the live settings when a question asks for them, and the docs, the feature inventory, the changelog and the legal pages are searched on demand.
+- A few small account facts go in with the prompt: your display name, plan, role, daily scan limit, and the month you joined.
+- Each lookup is a tool she calls for that one question, and nothing is loaded in advance. Its reasoning is never shown and never stored: the server removes it before the reply leaves. Some self-hosted models cannot call tools. When the endpoint refuses a request that carries them, Vera answers without tools for the next 30 minutes, and the server attaches the best matching knowledge excerpts to each question instead.
 - Account facts are passed as a structured data block, not interpolated into instruction text, so a display name that looks like an instruction is treated as data. Anything you paste in, including scan output and scanned page content, is likewise treated as untrusted data rather than instructions, because an attacker can embed text in a page that later gets scanned.
 
 ## Self-Hosting
@@ -1844,8 +1845,8 @@ The operator's side of VulnRadar: who can reach the admin panel, what each tab i
 > **WARNING: Staff are exempt only from some**
 > The login pause and the maintenance page spare staff. The scanning and signup pauses do not, and maintenance turns both on, so during maintenance a staff member can use the panel and the rest of the app but a scan is still refused for them. Pausing logins does not sign anyone out. Revoke sessions from the user panel if that is what you mean.
 
-> **SUCCESS: Rows are archived, not just deleted**
-> Audit rows are purged after their retention window, but the cleanup copies the about-to-be-deleted rows into an archive table in the same transaction as the delete. A purge cannot run without the rows landing in the archive first, so the retention setting bounds what is queryable rather than destroying the record.
+> **SUCCESS: Staff actions are archived, not just deleted**
+> When a staff action passes its retention window, the cleanup copies the about-to-be-deleted rows into an archive table in the same transaction as the delete, a batch at a time. A purge cannot run without the rows landing in the archive first, so the retention setting bounds what is queryable rather than destroying the record.
 
 > **WARNING: SSO skips the two-factor prompt, and ENFORCE_STAFF_2FA still applies**
 > Signing in this way does not ask for this app's second factor: your provider's own MFA is the control. But ENFORCE_STAFF_2FA looks at whether the account has two-factor enabled here, not at how it signed in. With it on, which is the default on a new install, a staff member who only ever uses SSO and never enrolled a second factor lands on /admin and is refused until they turn it on under Profile, Security. They can reach that page, so it is a detour rather than a lockout, but have staff enrol before you switch SSO on. One whose account has no password needs an authenticator app rather than email codes to apply an update or impersonate.
@@ -1865,7 +1866,7 @@ The operator's side of VulnRadar: who can reach the admin panel, what each tab i
 | billing | Plans, subscriptions and the billing overview. Cannot see sessions, the audit log or error logs. |
 | security_analyst | Sessions, 2FA resets, moderation and the audit log. No billing, settings or backups. |
 | content_manager | Moderation, announcements and notifications. No sessions and no audit log. |
-| ops | System stats, error logs, scans and engine feedback. Deliberately has no access to the user directory. |
+| ops | System stats, error logs, scans and engine feedback, and the system events in the audit log. Deliberately has no access to the user directory or to staff actions on accounts. |
 | moderator | Everything the specialists cover for user management: edit, disable, sessions, 2FA reset, delete any scan, audit log. Not impersonation, not settings, not backups, not deleting users. |
 | admin | Everything except the super-admin-only reserve. Settings, backups, broadcasts, invites, impersonation. |
 | super_admin | Everything, plus the sole ability to apply an in-place update. Cannot be modified by anyone else. |
@@ -1878,6 +1879,14 @@ The operator's side of VulnRadar: who can reach the admin panel, what each tab i
 | Pause new signups | New account creation, including a first-time OAuth sign-in that would create one silently. | Existing users, who sign in as usual, and staff invitations, which are an operator action. |
 | Pause new logins | Non-staff accounts starting a session: password sign-in, the second-factor step and the Google, GitHub and Discord callbacks. Sessions that already exist keep working. | Staff accounts, so you can always get back in. The check runs after credentials are verified, so the pause does not reveal which emails are staff. |
 | Maintenance mode | Shows a maintenance page instead of the app, and turns on the other three. | Staff, who still get the pages and the panel (a scan is still refused for them, see below), and the login page, which stays reachable for everyone. |
+
+**Table: How long audit rows are kept, by class**
+
+| Rows | Kept for | Setting | Archived first |
+|---|---|---|---|
+| Staff actions on accounts | 365 days | CLEANUP_ADMIN_AUDIT_LOG_RETENTION_DAYS | Yes, into the compliance archive |
+| System, user and integration events, severity info | 90 days | CLEANUP_SYSTEM_EVENTS_RETENTION_DAYS | No, deleted |
+| System, user and integration events, severity warning or critical | 365 days | CLEANUP_ADMIN_AUDIT_LOG_RETENTION_DAYS | No, deleted |
 
 **Table: Setting up staff SSO**
 
@@ -1924,6 +1933,23 @@ The operator's side of VulnRadar: who can reach the admin panel, what each tab i
 | Settings | Configuration | Every runtime setting from the registry, grouped by tab, with Customized and Default badges, reset and export. The incident switches live under Operations, and the manual database cleanup is in the same tab. |
 | Engine Feedback | Configuration | False-positive rate per check, from the feedback users submit on findings, with the worst checks flagged. Also how often each auto-tag rule is dismissed as wrong, the tags the AI suggested that no rule matched, and the rules you promoted from them. An admin can hide a check or show it as info for everyone until a date, with a reason; nothing does this automatically. |
 
+**Table: The four kinds of actor an audit row can name**
+
+| Actor | What it means |
+|---|---|
+| staff | A staff member acting through the admin panel. |
+| user | An account acting on its own things: a team, an API key, a domain. |
+| system | The app's own workers, schedulers and boot. |
+| integration | An outside service whose report the app acted on, such as Stripe or an AI provider. |
+
+**Table: The three severities and how long each is kept**
+
+| Severity | What it means |
+|---|---|
+| info | Routine. A system, user or integration event at this level is kept 90 days. |
+| warning | Something needed attention or was refused. Kept 365 days. |
+| critical | Something broke or was attacked. Kept 365 days. |
+
 ### Notes
 - The very first account created on a fresh instance becomes the super admin. That role cannot be granted through the panel afterwards, which is what stops an escalation path existing at all: there is exactly one way to become super admin, and it is being first. The one safety net is on boot: if no account holds the role at all, the server promotes the lowest-id account that is verified and not disabled, and records it in the audit log. That is how a first account demoted by mistake comes back, and it means a restart, not a screen, is what restores the role.
 - Everyone else is invited. An admin sends a staff invite for a specific email and a specific role; the link expires in seven days, the token is stored hashed rather than in plain text, and a pending invite can be revoked by deleting it. Sending an invite requires re-entering your password, as do the other destructive admin actions.
@@ -1946,9 +1972,14 @@ The operator's side of VulnRadar: who can reach the admin panel, what each tab i
 - The login pause and the maintenance page spare staff. The scanning and signup pauses do not, and maintenance turns both on, so during maintenance a staff member can use the panel and the rest of the app but a scan is still refused for them. Pausing logins does not sign anyone out. Revoke sessions from the user panel if that is what you mean.
 - The panel is unreachable then, so no switch can be flipped. Set MAINTENANCE_MODE=true in the environment and restart. The middleware answers 503 on every path except /api/v3/health (so an orchestrator does not restart the container in a loop for as long as it lasts), security.txt, robots.txt, the web manifest, /login, /admin, the auth and admin APIs, and the static files those pages are built from. That is a way back in for staff, and nothing more: this form cannot tell staff from anyone else, so every other page stays a 503 for them too.
 - Only the exact value true counts, so the two ways of turning it on agree. Remove the variable and restart to end it.
-- Every staff action writes a row: who did it, to whom, what, from which address, and when. That includes settings changes and resets, user actions, broadcasts, blocked-data operations, backups, staff invites and revocations, impersonation start and stop, and exporting the audit log itself.
-- Email addresses in the free-text detail are masked before the row is written, so a log kept for a year does not become a store of addresses belonging to deleted accounts. Reading the log needs the audit permission, which the security analyst role has; exporting the whole table as CSV or JSON requires full admin, and the export is itself logged.
-- Audit rows are purged after their retention window, but the cleanup copies the about-to-be-deleted rows into an archive table in the same transaction as the delete. A purge cannot run without the rows landing in the archive first, so the retention setting bounds what is queryable rather than destroying the record.
+- Every row records who or what acted, on what, from which address when there is one, and when. Staff actions are the part everyone expects: settings changes and resets, user actions, broadcasts, blocked-data operations, backups, staff invites and revocations, impersonation start and stop, and exporting the audit log itself. Since 4.0.0 the log also records what the platform did on its own, so a worker that stopped, a payment that failed, a lockout or an API key that changed has a row too. A healthy worker pass writes nothing: rows record changes of state and decisions, not ticks.
+- Each row also carries an area, which is what the Area filter in the panel lists: . An event can raise its severity when it happens and never lower it.
+- Email addresses in the free-text detail are masked before the row is written, so a log kept for a year does not become a store of addresses belonging to deleted accounts. Reading the whole log needs the audit permission, which the security analyst and moderator roles have. Exporting the whole table as CSV or JSON requires full admin, and the export is itself logged.
+- The ops role reads the system, user and integration events (workers, boot, payments, key and domain changes) because it runs the servers. It does not read staff actions on accounts, and it still has no access to the user directory. Every role that reads the whole audit log reads the system events too.
+- Staff actions and system events are not kept the same way. The windows are runtime settings in Settings, under Advanced; the defaults below are the shipped ones.
+- The cleanup deletes the second and third class in batches and never copies them anywhere: some of them hold the address of whoever tripped a rate limit or sent a forged webhook, which is not a record worth keeping indefinitely. The first class is the one the Privacy Policy promises a lasting record of.
+- When a staff action passes its retention window, the cleanup copies the about-to-be-deleted rows into an archive table in the same transaction as the delete, a batch at a time. A purge cannot run without the rows landing in the archive first, so the retention setting bounds what is queryable rather than destroying the record.
+- What that person did as staff stays, because it is the record of what was done to other people's accounts. Their rows are relabelled Former staff member, with no name, address or id. What they did as an ordinary user (a team invite, a key change of their own) is their own data and is deleted with the account, as it always was.
 - An admin or super admin can sign in as a user to reproduce a problem. It is deliberately narrow: only plain user accounts can be targeted, never staff; it requires re-entering your password; the impersonated session is capped at one hour regardless of your normal session length; and a banner is visible across the whole application for the entire time.
 - Your own session is held in a separate cookie and restored when you stop. Both the start and the stop are written to the audit log, and the stop is attributed to you rather than to the account you were inside. If your original session expired while you were impersonating, stopping ends the impersonated session anyway and asks you to log in again, so you cannot get stranded inside someone else's account.
 - Staff can sign in through your own OpenID Connect provider instead of, or as well as, a password. Any provider that serves a standard /.well-known/openid-configuration document works: Okta, Microsoft Entra, Keycloak and the like. Nothing is vendor-specific, and the sign-in link on the login page appears only once SSO is configured.
@@ -2128,7 +2159,7 @@ VulnRadar uses a two-layer config model: non-secret tunables live in TypeScript 
 - The /demo page lets unauthenticated visitors run scans. Rate-limited per IP.
 - Disable demo mode entirely with CONFIG_FEATURE_DEMO_MODE = false.
 - Plan catalogs (limits per plan) live in lib/billing/catalog.ts. The values below only configure the upper bounds and the retention window.
-- 309 of the values above also have a row in the system_settings database table and a control on /admin 's Settings tab, sign in as an admin to reach it. The tab list there () and every field on it is generated from the same registry that generates the reference tables below, so the two cannot drift apart. Read the next subsection before you rely on a value you saved there: a control existing on that page does not mean the running app reads it.
+- 310 of the values above also have a row in the system_settings database table and a control on /admin 's Settings tab, sign in as an admin to reach it. The tab list there () and every field on it is generated from the same registry that generates the reference tables below, so the two cannot drift apart. Read the next subsection before you rely on a value you saved there: a control existing on that page does not mean the running app reads it.
 - Every setting on the page is one of two tiers:
 - This page used to say build-tier changes "show up after the next build and deploy". That is false and it is worth being blunt about, because it is the kind of thing an operator only finds out after a deploy that changed nothing. No build step reads system_settings: prebuild only compiles the knowledge files, and next build compiles the literals in lib/config/config-values.ts. So a rebuild reads the source constant again and the saved row stays ignored, forever.
 - To change a build-tier value for real, edit config-values.ts (or set the NEXT_PUBLIC_* variable named in that field's help text) and rebuild.
@@ -2513,7 +2544,8 @@ resolve(key) = database value  ??  environment override  ??  shipped default
 - `CLEANUP_API_USAGE_RETENTION_DAYS` (runtime tier; int; default 90; min 1; max 3650): API usage log retention (days). How long API usage log rows are kept before the periodic cleanup pass deletes them.
 - `CLEANUP_REVOKED_API_KEYS_RETENTION_DAYS` (runtime tier; int; default 30; min 1; max 3650): Revoked API key retention (days). How long a revoked API key row is kept before cleanup purges it. Raise this for incident/security review on revoked keys.
 - `CLEANUP_DATA_REQUESTS_RETENTION_DAYS` (runtime tier; int; default 60; min 1; max 3650): Data request record retention (days). How long GDPR/CCPA-style data-request records are kept before cleanup purges them.
-- `CLEANUP_ADMIN_AUDIT_LOG_RETENTION_DAYS` (runtime tier; int; default 365; min 1; max 3650): Admin audit log retention (days). How long admin audit trail rows are kept before cleanup purges them.
+- `CLEANUP_ADMIN_AUDIT_LOG_RETENTION_DAYS` (runtime tier; int; default 365; min 1; max 3650): Admin audit log retention (days). How long staff actions in the audit log are kept before cleanup archives and removes them. System, user and integration events flagged warning or critical are kept this long too, then removed without an archive.
+- `CLEANUP_SYSTEM_EVENTS_RETENTION_DAYS` (runtime tier; int; default 90; min 1; max 3650): Routine system event retention (days). How long routine (info) system, user and integration events in the audit log are kept before cleanup removes them. They are never archived.
 - `CLEANUP_ADMIN_USER_NOTES_RETENTION_DAYS` (runtime tier; int; default 365; min 1; max 3650): Admin user notes retention (days). How long internal admin notes on a user are kept before cleanup purges them.
 - `CLEANUP_SECURITY_ALERTS_RETENTION_DAYS` (runtime tier; int; default 180; min 1; max 3650): Security alert retention (days). How long brute-force/anomaly alert rows are kept before cleanup purges them.
 - `CLEANUP_SYSTEM_ERROR_LOGS_RETENTION_DAYS` (runtime tier; int; default 30; min 1; max 3650): System error log retention (days). How long captured console.error rows (Admin > System > Error Logs) are kept before cleanup purges them.
@@ -4502,6 +4534,158 @@ X-Request-Id: 7f3c9a1e2b4d
 }
 ```
 
+## API Versioning
+Route: /docs/api/versioning
+
+How the VulnRadar API changes without breaking you: what a version promises, how long each one is supported, how to stay on one, and which URLs never move.
+
+### Sections
+- **The compatibility promise** (`#promise`)
+- **Support windows** (`#windows`)
+- **Pinning a version** (`#pinning`)
+- **The enforcement switch** (`#enforcement`)
+- **What permanent means** (`#permanent`)
+- **Next** (`#next`)
+
+### Callouts
+> **WARNING: Scheduled brownouts**
+> On an instance that enforces the Sunset, v3 answers 410 during these windows, so a caller finds out before the real date: .
+
+### Tables
+**Table: What changes inside a version, what needs a new one, and what you do about each**
+
+| Kind of change | What it covers | What your client does |
+|---|---|---|
+| Within a version | A new endpoint. A new optional request field or query parameter. A new key in a response object. A new error code. | Ignore keys you do not know. Treat a code you do not know as the generic code of its HTTP status. |
+| Needs a new version | Removing or renaming an endpoint, a field or a parameter. Changing what a field means or its type. Changing a status code, the credential an operation takes, or the shape of an error. | Nothing, until you choose to move. The old version keeps answering for its window. |
+| Applies to every version at once | Who may do something: key scopes, terms acceptance, ownership, quotas, which targets may be scanned. | A tightened gate is announced in the release notes, not given a window. A rule one version lacks is a rule nobody has. |
+
+**Table: The headers a deprecated version sends**
+
+| Header | What it says |
+|---|---|
+| Deprecation | The moment the version was deprecated, as a Unix timestamp with a leading @. |
+| Sunset | The date after which this instance may refuse the version, as an HTTP date. |
+| Link | Two of them: rel="deprecation" points at the migration guide , and rel="successor-version" names the same operation on v4 with your path parameters kept. |
+
+**Table: Each API version, its status and how long it is supported**
+
+| Version | Status | Deprecated on | Support ends |
+|---|---|---|---|
+| /api/v4 | Current | Not deprecated | Supported until a successor exists, then for at least 6 months after that successor launches. |
+| /api/v3 | Deprecated | Set by the 4.0.0 release | 6 calendar months after it is deprecated. |
+
+**Table: The 13 URLs that never move**
+
+| URL | What it is for |
+|---|---|
+| /api/v3/health | Liveness and readiness for load balancers and containers. |
+| /api/v3/webhooks/stripe | The endpoint registered with Stripe. |
+| /api/v3/account/unsubscribe | The unsubscribe link in mail that has already been delivered. |
+| /api/v3/auth/discord/callback | The redirect address registered with Discord. |
+| /api/v3/auth/oauth/:provider/callback | The redirect address registered with each sign-in provider. |
+| /api/v3/auth/staff-oidc/callback | The redirect address registered with a staff single sign-on provider. |
+| /api/v3/whoami-ip | The address the server sees you coming from. |
+| /api/v3/avatar/:userId | Avatar image addresses saved in profiles. |
+| /api/v3/badge/:token | Badge images embedded in READMEs and pages. |
+| /api/v3/openapi.json | The description of API v3, kept as a snapshot. The v4 document is a separate address. |
+| /api/version | The API versions this server answers. |
+| /api/security-txt | Served at the well-known security.txt address. |
+| /api/health | The API versions in service, the retirement date of v3 and the current client releases. |
+
+### Notes
+- The version is the first segment of the path: /api/v4 is the contract this documentation describes. Inside a version the API only grows, so code that works today keeps working. Anything that could break it ships as a new version.
+- Routes under /api/internal belong to the web app. They carry no contract, never accept an API key, and may change in any release. Do not call them.
+- v3 is supported for 6 months after v4 launches. The Sunset date is the deprecation date plus those calendar months, not a count of days, so it lands on the same day of the month. A successor to v4 gets at least 6 months, and that is a minimum: the release notes name the real date when it is announced.
+- From the day v3 is deprecated, every answer from a v3 path that has a v4 equivalent carries three headers, and so do the web app routes the 3.9.1 documentation listed, which have no v4 successor to name. They are absent before that day, and they are never sent on a v4 path, a permanent URL, or /api/v3/finding-types.
+- To read the dates without making a call that could be refused, ask GET /api/health. It is anonymous, rate limited per address, and lists a version under api.deprecated only once it has a date. The same block is in GET /api/version.
+- On an instance that enforces the Sunset, v3 answers 410 during these windows, so a caller finds out before the real date: .
+- There is no version header and no default version. The prefix you call is the version you get, and the server never moves your calls to another one. A client built for v3 stays on v3 until you ship one for v4.
+- The Sunset date is a statement. Whether an instance acts on it is the API_V3_SUNSET_ENFORCE environment variable, and it is off unless you set it to exactly true.
+- The dates are read at the edge, before any route runs, so they are constants in the build and not settings you can edit at runtime.
+- Some URLs are registered or saved somewhere this server cannot reach: an OAuth console, Stripe, an email already delivered, a README badge. They stay at the address they have, and they do not retire with v3, whatever the prefix looks like. They carry no Deprecation or Sunset header and never answer 410, even with enforcement on.
+- GET /api/v3/finding-types is permanent for a different reason: it is anonymous and read-only, and its answer is the same on v3 and v4. It keeps answering at its old address, with no headers and no 410, so a script or SDK that only needs the catalogue never has to change.
+
+## Migrating to API v4
+Route: /docs/api/migrate-v4
+
+Every difference between the v3 and v4 VulnRadar API, the path of each operation in both, and what to change in each client. v3 keeps answering while you do it.
+
+### Sections
+- **What you have to do** (`#what-to-do`)
+- **Paths** (`#paths`)
+- **What changed** (`#changes`)
+- **Client by client** (`#clients`)
+- **What the 410 says** (`#the-410`)
+- **Next** (`#next`)
+
+### Callouts
+> **INFO: Using a first-party client?**
+> If you use the extension, the CLI, the Action or the GitLab template, you do not edit anything: update it. The client sections say how.
+
+### Tables
+**Table: Each operation, its method, and its path in v3 and v4**
+
+| Operation | Method | v3 path | v4 path |
+|---|---|---|---|
+| auth.me | GET | /api/v3/auth/me | /api/v4/auth/me |
+| demoScan.create | POST | /api/v3/demo-scan | /api/v4/demo-scan |
+| findingTypes.list | GET | /api/v3/finding-types | /api/v4/finding-types |
+| openapi.get | GET | /api/v3/openapi.json | /api/v4/openapi.json |
+| history.list | GET | /api/v3/history | /api/v4/history |
+| history.clear | DELETE | /api/v3/history | /api/v4/history |
+| history.get | GET | /api/v3/history/:id | /api/v4/history/:id |
+| history.update | PATCH | /api/v3/history/:id | /api/v4/history/:id |
+| history.delete | DELETE | /api/v3/history/:id | /api/v4/history/:id |
+| history.report | GET | /api/v3/history/:id/report | /api/v4/history/:id/report |
+| history.summarize | POST | /api/v3/history/:id/summary | /api/v4/history/:id/summary |
+| scan.create | POST | /api/v3/scan | /api/v4/scan |
+| scan.createAuthenticated | POST | /api/v3/scan/authenticated | /api/v4/scan/authenticated |
+| scan.createBulk | POST | /api/v3/scan/bulk | /api/v4/scan/bulk |
+| scan.createCrawl | POST | /api/v3/scan/crawl | /api/v4/scan/crawl |
+| scan.discoverCrawl | POST | /api/v3/scan/crawl/discover | /api/v4/scan/crawl/discover |
+| scan.discover | POST | /api/v3/scan/discover | /api/v4/scan/discover |
+| scan.discoverProgress | GET | /api/v3/scan/discover/progress/:requestId | /api/v4/scan/discover/progress/:requestId |
+| scan.reputation | GET | /api/v3/scan/reputation | /api/v4/scan/reputation |
+| scan.status | GET | /api/v3/scan/status/:id | /api/v4/scan/status/:id |
+| scan.cancel | DELETE | /api/v3/scan/status/:id | /api/v4/scan/status/:id |
+| scan.verify | POST | /api/v3/scan/verify | /api/v4/scan/verify |
+| scan.verifyBatch | POST | /api/v3/scan/verify-batch | /api/v4/scan/verify-batch |
+
+**Table: What you see, why, and what to do**
+
+| What you see | Why | What to do |
+|---|---|---|
+| A pinned scan-gate Action, pointed at the v4 base, fails with no scan id in the reply. | The v4 create answer has id, and an Action built for v3 reads scanId. | Update the Action to the latest release. Changing only the base URL is not enough. |
+| A client prints the 410 message and stops. | The instance enforces the Sunset and the client still calls a v3 path. | Update the first-party client, or move your own code to the v4 path in the table above. |
+| A 400 INVALID_ID on a path you used to call. | The path carried a numeric scan id. v4 takes only the 32 character hex id. | Read id from the create answer or the history list, and store that. |
+
+### Notes
+- Nothing breaks on the day v4 launches. A v3 path is an alias for the same operation, so an installed extension, a pinned Action and a script you wrote last year keep working through the window the versioning page describes. Once it is announced, every v3 answer says so in its headers.
+- Moving is two steps. Swap the prefix, using the table below. Then make the 11 changes in What changed , mostly renamed keys, and a status code you accept as a range instead of as one number.
+- If you use the extension, the CLI, the Action or the GitLab template, you do not edit anything: update it. The client sections say how.
+- Every v4 path is its v3 path with the prefix changed. The operation names are the operation ids in the OpenAPI document at /api/v4/openapi.json. auth.me answers a key only on v4.
+- The web app's own routes moved to /api/internal. They are not part of this table because they never were part of the API: they take a browser session, not a key.
+- B1 to B6 are the six contract changes. The rest are smaller and each touches one or two operations. The operation cards in the API reference show the ones that apply to them.
+- Update to the latest release, . Browsers update extensions on their own. There is nothing to configure: the address is built in. An older copy keeps working through the window, and a 410 does not clear the key it has stored, so updating is all it needs.
+- Update to the latest release, . If you pin it in CI, change the pin. A self-hosted server needs its v4 base in --api-base or VULNRADAR_API_BASE. The CLI reads both v3 and v4 replies, so a self-hosted server older than 4.0 works with its v3 base.
+- Move the pin to the latest scan-gate release. Its default base is the v4 one, and it reads v3 and v4 replies, so a self-hosted server on either works. On a self-hosted server set api-base-url to that server's v4 base. Do not change the base on an old pin and stop there: the v4 create answer has no scanId, so the job fails reading it.
+- Take the template from the release you run, or copy its job again. It reads v3 and v4 replies and logs a line when the server calls its API version deprecated. Set VR_API_BASE to your server's v4 base.
+- An instance that enforces the Sunset answers a v3 path with 410 and the code API_VERSION_SUNSET, after the Sunset and during a brownout window before it. The message is one sentence meant to be printed as it is by a client that cannot be updated in time: it says update first, because a client merely pointed at the new prefix fails in a more confusing way. The link to this page is in details.migrationGuide.
+- A 410 is never sent for a permanent URL, for /api/v3/finding-types, or for a v3 path that reaches one of the web app's own routes. During a brownout it carries Retry-After and details.brownout is true, which is a cue to retry later and not to give up. The answer is never cached.
+- The error codes are listed on API Errors . Read this page at /docs/api/migrate-v4 on any instance: it is the address the headers and the 410 point at.
+
+### Code examples
+```bash
+VULNRADAR_API_BASE=https://scanner.example.com/api/v4 \
+  VULNRADAR_TOKEN=vr_live_... npx vulnradar scan https://example.com
+```
+
+```yaml
+with:
+  api-base-url: https://scanner.example.com/api/v4
+```
+
 ## Reports & Compliance
 Route: /docs/reports
 
@@ -5470,6 +5654,7 @@ Run VulnRadar from source with a throwaway database, then learn the scripts, the
 | Integration | The integration tier against a real PostgreSQL, and a real psql importing the JavaScript dump. |
 | Build | next build, that the middleware still compiles for the Edge runtime, and that no server secret reached the client bundle. |
 | Self-host smoke test | Builds the image, boots the documented compose quick start on an empty database, and self-scans every published route. |
+| Golden replay (3.9.1 against this commit) | Manual runs only: 3.9.1 and this commit answer the same requests through the v3 aliases, and every field a 3.9.1 client reads must still be there. |
 | Scan gate action | The GitHub Action on Linux, macOS and Windows against a stand-in API on loopback. |
 | Dependency review | Pull requests only: a dependency the change adds with a high or critical advisory. |
 | Secret scan | gitleaks over the commits the change adds, with the matches redacted. |
