@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { KNOWN_AUDIT_ACTIONS } from "@/lib/admin/audit-actions";
 import { SCHEMA_STEPS, stepQueries } from "@/lib/database/schema/index.mjs";
 import {
   lockPlan,
@@ -118,6 +119,37 @@ describe("admin_audit_log event columns: boot schema", () => {
       expect(lockPlan(step)).toBe("probed");
       expect(stepQueries(step).join("\n")).not.toContain("${");
     }
+  });
+});
+
+describe("admin_audit_log user-kind backfill", () => {
+  const sql = () =>
+    statementsOf("admin-audit-log-user-kind-backfill").join("; ");
+
+  it("runs after the columns exist, and never aborts the boot", () => {
+    const at = stepIndex("admin-audit-log-user-kind-backfill");
+    expect(at).toBeGreaterThan(stepIndex("admin-audit-log-event-columns"));
+    expect(steps[at].onError).toBe("warn");
+    expect(lockPlan(steps[at])).toBe("always");
+  });
+
+  // The column's default made every user row an older image wrote read as
+  // staff, so account deletion kept and relabelled it instead of erasing it.
+  it("moves exactly the names the registry files as a user's, and only from staff", () => {
+    const userNames = Object.entries(KNOWN_AUDIT_ACTIONS)
+      .filter(([, def]) => def.actor === "user")
+      .map(([name]) => name)
+      .sort();
+    expect(userNames).toContain("scan.authenticated");
+    expect(userNames).toContain("team_invite.sent");
+    const listed = [...sql().matchAll(/'([a-z_.]+)'/g)]
+      .map((m) => m[1])
+      .filter((name) => name !== "user" && name !== "staff")
+      .sort();
+    expect(listed).toEqual(userNames);
+    expect(sql()).toMatch(
+      /^UPDATE admin_audit_log SET actor_kind = 'user' WHERE actor_kind = 'staff' AND action IN \(/,
+    );
   });
 });
 

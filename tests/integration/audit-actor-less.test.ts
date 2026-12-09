@@ -9,7 +9,11 @@ import {
   pruneExpiredAuditEvents,
 } from "@/lib/database/audit-log-archive";
 import { listAuditLog } from "@/lib/audit/query";
-import { SCHEMA_STEPS, isStepApplied } from "@/lib/database/schema/index.mjs";
+import {
+  SCHEMA_STEPS,
+  isStepApplied,
+  stepQueries,
+} from "@/lib/database/schema/index.mjs";
 import {
   describeIntegration,
   createUser,
@@ -35,6 +39,9 @@ import {
 type Step = { id: string };
 const ADMIN_ID_STEP = (SCHEMA_STEPS as readonly Step[]).find(
   (s) => s.id === "fk-admin-audit-log-admin-id",
+)!;
+const USER_KIND_BACKFILL = (SCHEMA_STEPS as readonly Step[]).find(
+  (s) => s.id === "admin-audit-log-user-kind-backfill",
 )!;
 
 async function inRolledBackTransaction(
@@ -189,6 +196,25 @@ describeIntegration("admin_audit_log rows with no acting account", () => {
        VALUES ($1, $1, 'scan.authenticated', 'user', $2, '203.0.113.7')`,
       [person.id, marker],
     );
+
+    await deleteAccount(person.id);
+
+    expect(await rowsMarked(marker)).toEqual([]);
+  });
+
+  // 3.9.x wrote these with the five-column INSERT, so the column's default
+  // filed them as staff: deletion kept them as "Former staff member" rows.
+  it("erases the user rows an older version wrote, once the boot backfill has run", async () => {
+    const person = await createUser();
+    const marker = unique("pre-upgrade-user-rows");
+    for (const action of ["scan.authenticated", "team_invite.sent"]) {
+      await pool.query(
+        `INSERT INTO admin_audit_log (admin_id, target_user_id, action, details, ip_address)
+         VALUES ($1, $1, $2, $3, '203.0.113.8')`,
+        [person.id, action, marker],
+      );
+    }
+    for (const sql of stepQueries(USER_KIND_BACKFILL)) await pool.query(sql);
 
     await deleteAccount(person.id);
 
