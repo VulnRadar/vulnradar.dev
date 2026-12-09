@@ -5416,12 +5416,6 @@ const CHANGELOG: Release[] = [
         category: "admin",
       },
       {
-        icon: MessagesSquare,
-        label: "Slash Commands Are Plain Text in Chat",
-        desc: "A chat message that starts with a slash is sent to the assistant exactly as typed, and the assistant finds scans, account details and release notes with its own lookups instead of the server running the command first.",
-        category: "changed",
-      },
-      {
         icon: Crown,
         label: "Assistant Answers Plan Questions From Live Settings",
         desc: "The support assistant now looks up plan prices and limits from the settings this deployment actually enforces, instead of a copy baked into its instructions. After an admin changes a limit it quotes the new number, and it says so plainly when billing is off.",
@@ -5961,7 +5955,7 @@ const CHANGELOG: Release[] = [
       {
         icon: BookOpen,
         label: "API Versioning and Migration Guides",
-        desc: "Two new documentation pages cover the API: what a version promises, how long v3 is supported, how to pin one, the switch that retires v3 on your own instance, and which URLs never move. A migration guide lists every difference between v3 and v4 with the path of each operation in both, a section for each client, and what the 410 answer says. v4 only.",
+        desc: "Two new documentation pages cover the API: what a version promises, how long v3 is supported, how to pin one, the switch that retires v3 on your own instance, and which URLs never move. A migration guide lists every difference between v3 and v4 with the path of each operation in both, a section for each client, and what the 410 answer says.",
         category: "added",
       },
       {

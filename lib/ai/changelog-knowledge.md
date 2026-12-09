@@ -1746,8 +1746,6 @@ The largest release since 3.0, and a pass over the whole product rather than one
   If an AI provider rejects a later step of a reply, or the model writes a tool call out as text, the assistant now answers that message without tools instead of showing an error. Tools are switched off for that model only after two different people hit the same failure.
 - [List] **[ADMIN]** **Tool Call Outcomes in Admin AI Chats**
   Each reply in Admin, AI Chats now lists every lookup the assistant made with how it ended: found, not found, over budget, bad input or failed.
-- [MessagesSquare] **[CHANGED]** **Slash Commands Are Plain Text in Chat**
-  A chat message that starts with a slash is sent to the assistant exactly as typed, and the assistant finds scans, account details and release notes with its own lookups instead of the server running the command first.
 - [Crown] **[IMPROVED]** **Assistant Answers Plan Questions From Live Settings**
   The support assistant now looks up plan prices and limits from the settings this deployment actually enforces, instead of a copy baked into its instructions. After an admin changes a limit it quotes the new number, and it says so plainly when billing is off.
 - [Search] **[FIXED]** **Assistant Looks Up Scanner and Scan-Result Facts on Demand**
@@ -1927,7 +1925,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Smartphone] **[ACCESSIBILITY]** **Scrolling Tab Strips Show the Active Tab**
   On a phone, the History, Assets, Attack Surface and Public Scans strip and the profile tab strip now scroll the current tab into view when the page opens, and fade the right edge while more tabs are off screen.
 - [BookOpen] **[ADDED]** **API Versioning and Migration Guides**
-  Two new documentation pages cover the API: what a version promises, how long v3 is supported, how to pin one, the switch that retires v3 on your own instance, and which URLs never move. A migration guide lists every difference between v3 and v4 with the path of each operation in both, a section for each client, and what the 410 answer says. v4 only.
+  Two new documentation pages cover the API: what a version promises, how long v3 is supported, how to pin one, the switch that retires v3 on your own instance, and which URLs never move. A migration guide lists every difference between v3 and v4 with the path of each operation in both, a section for each client, and what the 410 answer says.
 - [BookOpen] **[ADMIN]** **Audit Log Documentation Covers System Events**
   The administration docs now explain every kind of audit row, its severity, how long each class is kept (staff actions 365 days and archived, routine system events 90 days, warnings and critical events 365 days, neither archived), the Former staff member label, and that the ops role reads system events but not staff actions on accounts.
 - [FileText] **[CHANGED]** **Privacy Policy Describes the Audit Log, the Extension and the AI Chat More Precisely**
@@ -4240,6 +4238,6 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 ## Quick reference
 
 - **Total releases:** 73
-- **Total changes documented:** 1812
+- **Total changes documented:** 1811
 - **Latest:** v4.0.0 (Unreleased) - The Things That Were Written Down Twice
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release
