@@ -6262,8 +6262,14 @@ const CHANGELOG: Release[] = [
       {
         icon: BellRing,
         label: "Certificate Expiry Warnings",
-        desc: "Sites you watch on a schedule now get a warning by email and in the notification bell 14, 7 and 1 day before their TLS certificate expires. A renewed certificate stops the warnings on its own. Scans now record the certificate end date for this; v3 scan results gain a tlsNotAfter field, and v4 results do not carry it.",
+        desc: "Sites you watch on a schedule now get a warning by email and in the notification bell 14, 7 and 1 day before their TLS certificate expires. A renewed certificate stops the warnings on its own. Scans now record the certificate end date for this.",
         category: "added",
+      },
+      {
+        icon: Code,
+        label: "v3 Scan Results Carry the Certificate End Date",
+        desc: "v3 scan results gain a tlsNotAfter field, the end date of the site's TLS certificate as an ISO timestamp. v4 results do not carry it.",
+        category: "api",
       },
       {
         icon: MailOpen,

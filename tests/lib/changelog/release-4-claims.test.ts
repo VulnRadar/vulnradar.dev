@@ -157,3 +157,11 @@ describe("4.0.0 API playground entries", () => {
     expect(text).toContain("public operations are sent without a key");
   });
 });
+
+describe("4.0.0 certificate end date", () => {
+  it("lists the v3 shape change as an api change, not inside the product bullet", () => {
+    const entry = release?.changes.find((c) => c.desc.includes("tlsNotAfter"));
+    expect(entry?.category).toBe("api");
+    expect(desc("Certificate Expiry Warnings")).not.toContain("tlsNotAfter");
+  });
+});
