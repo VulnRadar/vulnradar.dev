@@ -18,6 +18,8 @@ import { DOCS_PAGES, DOCS_SHARED_PAGES } from "@/components/docs/docs-nav";
 import { DocsHero } from "@/components/docs/docs-hero";
 import { DocsPublicByDefault } from "@/components/docs/docs-public-by-default";
 import { DocsSearchButton } from "@/components/docs/docs-search";
+import { WebPageStructuredData } from "@/components/seo/structured-data";
+import { DOCS_HOME_DESCRIPTION, DOCS_HOME_TITLE } from "./docs-home-meta";
 
 // The docs home is a router, not a page to read: it sends each reader down one
 // of three paths and keeps the reference shelf in reach. It lists no page
@@ -147,206 +149,218 @@ const REPORT_URL = `https://github.com/${APP_REPO}/issues/new?${new URLSearchPar
 
 export default function DocsPage() {
   return (
-    <div className="max-w-5xl space-y-12 sm:space-y-14">
-      <div>
-        {/* The kicker is "Documentation": the home's section in the registry. */}
-        <DocsHero
-          title={`${APP_NAME} documentation`}
-          description="Three ways in. Pick the one that sounds like you: each is three or four pages read in order, and all three lean on the same reference shelf."
-        />
-        <DocsSearchButton className="mt-6 sm:max-w-lg" />
-      </div>
+    <>
+      {/* Outside the spaced wrapper: its space-y would push the hero down. No
+          nonce: this page stays a plain synchronous render, and a JSON data
+          block does not execute, so the CSP does not govern it. */}
+      <WebPageStructuredData
+        type="CollectionPage"
+        path="/docs"
+        name={DOCS_HOME_TITLE}
+        description={DOCS_HOME_DESCRIPTION}
+      />
+      <div className="max-w-5xl space-y-12 sm:space-y-14">
+        <div>
+          {/* The kicker is "Documentation": the home's section in the registry. */}
+          <DocsHero
+            title={`${APP_NAME} documentation`}
+            description="Three ways in. Pick the one that sounds like you: each is three or four pages read in order, and all three lean on the same reference shelf."
+          />
+          <DocsSearchButton className="mt-6 sm:max-w-lg" />
+        </div>
 
-      <div>
-        <h2 className="sr-only">Choose a path</h2>
-        <div className="grid gap-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-10">
-          <div className="min-w-0 space-y-6">
-            <section
-              aria-labelledby="use-heading"
-              className="rounded-xl border border-border bg-card p-5 sm:p-6"
-            >
-              <p id="use-heading" className={cn(eyebrow, "mb-2")}>
-                Use {APP_NAME}
-              </p>
-              <p className="mb-5 max-w-[50ch] text-[15px] leading-relaxed text-foreground/85">
-                Scan your own sites, read what comes back, fix what matters.
-              </p>
-              <ol className="list-decimal space-y-3 pl-5 marker:tabular-nums marker:text-muted-foreground">
-                {USE_PATH.map((step, i) => (
-                  <li key={step.href}>
-                    <PathLink href={step.href} />
-                    <span
-                      className={cn(
-                        "block text-[13px] leading-relaxed text-muted-foreground",
-                        i > 0 && "hidden sm:block",
-                      )}
-                    >
-                      {step.gloss}
-                    </span>
-                  </li>
-                ))}
-              </ol>
-              <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-5">
-                <Button
-                  asChild
-                  size="lg"
-                  shape="pill"
-                  className="h-11 px-6 gap-2"
-                >
-                  <Link href="/docs/quickstart">
-                    {labelOf("/docs/quickstart")}
+        <div>
+          <h2 className="sr-only">Choose a path</h2>
+          <div className="grid gap-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-10">
+            <div className="min-w-0 space-y-6">
+              <section
+                aria-labelledby="use-heading"
+                className="rounded-xl border border-border bg-card p-5 sm:p-6"
+              >
+                <p id="use-heading" className={cn(eyebrow, "mb-2")}>
+                  Use {APP_NAME}
+                </p>
+                <p className="mb-5 max-w-[50ch] text-[15px] leading-relaxed text-foreground/85">
+                  Scan your own sites, read what comes back, fix what matters.
+                </p>
+                <ol className="list-decimal space-y-3 pl-5 marker:tabular-nums marker:text-muted-foreground">
+                  {USE_PATH.map((step, i) => (
+                    <li key={step.href}>
+                      <PathLink href={step.href} />
+                      <span
+                        className={cn(
+                          "block text-[13px] leading-relaxed text-muted-foreground",
+                          i > 0 && "hidden sm:block",
+                        )}
+                      >
+                        {step.gloss}
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+                <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-5">
+                  <Button
+                    asChild
+                    size="lg"
+                    shape="pill"
+                    className="h-11 px-6 gap-2"
+                  >
+                    <Link href="/docs/quickstart">
+                      {labelOf("/docs/quickstart")}
+                    </Link>
+                  </Button>
+                  <span className="text-[13px] text-muted-foreground">
+                    or skip the reading:{" "}
+                    <Link href={ROUTES.DEMO} className={inlineLink}>
+                      scan now
+                    </Link>
+                  </span>
+                </div>
+                <p className="mt-6 max-w-[60ch] border-t border-border/50 pt-4 text-[13px] leading-relaxed text-muted-foreground">
+                  Also for you: <LinkList links={USE_ALSO} />
+                </p>
+              </section>
+
+              <DocsPublicByDefault />
+            </div>
+
+            <div className="min-w-0 space-y-6">
+              <section aria-labelledby="build-heading">
+                <p id="build-heading" className={cn(eyebrow, "mb-2")}>
+                  Build on it
+                </p>
+                <p className="mb-4 max-w-[44ch] text-[15px] leading-relaxed text-foreground/85">
+                  Call the API, fail a build, receive webhooks.
+                </p>
+                <ol className="list-decimal space-y-2 pl-5 marker:tabular-nums marker:text-muted-foreground">
+                  {BUILD_PATH.map((href) => (
+                    <li key={href}>
+                      <PathLink href={href} />
+                    </li>
+                  ))}
+                </ol>
+                <p className="mt-4 text-[13px] leading-relaxed text-muted-foreground">
+                  Then: <LinkList links={BUILD_THEN} />
+                </p>
+              </section>
+
+              <section
+                aria-labelledby="run-heading"
+                className="border-t border-border/50 pt-6"
+              >
+                <p id="run-heading" className={cn(eyebrow, "mb-2")}>
+                  Run your own
+                </p>
+                <p className="mb-4 max-w-[44ch] text-[15px] leading-relaxed text-foreground/85">
+                  GPL-3.0, the same code that runs vulnradar.dev, on your
+                  server.
+                </p>
+                <ol className="list-decimal space-y-2 pl-5 marker:tabular-nums marker:text-muted-foreground">
+                  {RUN_PATH.map((href) => (
+                    <li key={href}>
+                      <PathLink href={href} />
+                    </li>
+                  ))}
+                </ol>
+                <p className="mt-4 text-[13px] leading-relaxed text-muted-foreground">
+                  Then: <LinkList links={RUN_THEN} />
+                </p>
+              </section>
+            </div>
+          </div>
+        </div>
+
+        <section aria-labelledby="where-heading">
+          <h2
+            id="where-heading"
+            className="mb-4 text-base font-semibold tracking-tight text-foreground"
+          >
+            Find a page by where you are in the app
+          </h2>
+          <dl className="grid gap-x-10 border-t border-border/50 sm:grid-cols-2">
+            {WHERE_IN_APP.map(({ key, href }) => (
+              <div
+                key={key}
+                className="grid grid-cols-[6rem_minmax(0,1fr)] items-baseline gap-3 border-b border-border/50 py-3"
+              >
+                <dt className="text-sm text-muted-foreground">{nav[key]}</dt>
+                <dd>
+                  <Link href={href} className={rowLink}>
+                    {labelOf(href.split("#")[0])}
                   </Link>
-                </Button>
-                <span className="text-[13px] text-muted-foreground">
-                  or skip the reading:{" "}
-                  <Link href={ROUTES.DEMO} className={inlineLink}>
-                    scan now
-                  </Link>
-                </span>
+                </dd>
               </div>
-              <p className="mt-6 max-w-[60ch] border-t border-border/50 pt-4 text-[13px] leading-relaxed text-muted-foreground">
-                Also for you: <LinkList links={USE_ALSO} />
-              </p>
-            </section>
-
-            <DocsPublicByDefault />
-          </div>
-
-          <div className="min-w-0 space-y-6">
-            <section aria-labelledby="build-heading">
-              <p id="build-heading" className={cn(eyebrow, "mb-2")}>
-                Build on it
-              </p>
-              <p className="mb-4 max-w-[44ch] text-[15px] leading-relaxed text-foreground/85">
-                Call the API, fail a build, receive webhooks.
-              </p>
-              <ol className="list-decimal space-y-2 pl-5 marker:tabular-nums marker:text-muted-foreground">
-                {BUILD_PATH.map((href) => (
-                  <li key={href}>
-                    <PathLink href={href} />
-                  </li>
-                ))}
-              </ol>
-              <p className="mt-4 text-[13px] leading-relaxed text-muted-foreground">
-                Then: <LinkList links={BUILD_THEN} />
-              </p>
-            </section>
-
-            <section
-              aria-labelledby="run-heading"
-              className="border-t border-border/50 pt-6"
-            >
-              <p id="run-heading" className={cn(eyebrow, "mb-2")}>
-                Run your own
-              </p>
-              <p className="mb-4 max-w-[44ch] text-[15px] leading-relaxed text-foreground/85">
-                GPL-3.0, the same code that runs vulnradar.dev, on your server.
-              </p>
-              <ol className="list-decimal space-y-2 pl-5 marker:tabular-nums marker:text-muted-foreground">
-                {RUN_PATH.map((href) => (
-                  <li key={href}>
-                    <PathLink href={href} />
-                  </li>
-                ))}
-              </ol>
-              <p className="mt-4 text-[13px] leading-relaxed text-muted-foreground">
-                Then: <LinkList links={RUN_THEN} />
-              </p>
-            </section>
-          </div>
-        </div>
-      </div>
-
-      <section aria-labelledby="where-heading">
-        <h2
-          id="where-heading"
-          className="mb-4 text-base font-semibold tracking-tight text-foreground"
-        >
-          Find a page by where you are in the app
-        </h2>
-        <dl className="grid gap-x-10 border-t border-border/50 sm:grid-cols-2">
-          {WHERE_IN_APP.map(({ key, href }) => (
-            <div
-              key={key}
-              className="grid grid-cols-[6rem_minmax(0,1fr)] items-baseline gap-3 border-b border-border/50 py-3"
-            >
-              <dt className="text-sm text-muted-foreground">{nav[key]}</dt>
-              <dd>
-                <Link href={href} className={rowLink}>
-                  {labelOf(href.split("#")[0])}
-                </Link>
-              </dd>
-            </div>
-          ))}
-        </dl>
-      </section>
-
-      <section aria-labelledby="shelf-heading">
-        <h2
-          id="shelf-heading"
-          className="mb-4 text-base font-semibold tracking-tight text-foreground"
-        >
-          Reference for everyone
-        </h2>
-        <dl className="divide-y divide-border/50 border-y border-border/50">
-          {SHELF.map(({ href, gloss }) => (
-            <div
-              key={href}
-              className="grid gap-1 py-3 sm:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] sm:gap-4"
-            >
-              <dt>
-                <PathLink href={href} />
-              </dt>
-              <dd className="text-sm leading-relaxed text-muted-foreground">
-                {gloss}
-              </dd>
-            </div>
-          ))}
-        </dl>
-      </section>
-
-      <footer className="space-y-3 border-t border-border/50 pt-6 text-[13px] text-muted-foreground">
-        <p>
-          Stuck?{" "}
-          <Link href="/docs/support" className={inlineLink}>
-            {labelOf("/docs/support")}
-          </Link>
-          . Wrong page?{" "}
-          <a
-            href={REPORT_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={inlineLink}
-          >
-            Report it on GitHub
-          </a>
-          . These docs are in English only.
-        </p>
-        <div className="flex flex-wrap items-baseline gap-x-6 gap-y-2 font-mono text-xs">
-          <dl className="flex flex-wrap items-baseline gap-x-6 gap-y-2">
-            <div className="flex items-baseline gap-1.5">
-              <dt>app</dt>
-              <dd className="text-foreground">{APP_VERSION}</dd>
-            </div>
-            <div className="flex items-baseline gap-1.5">
-              <dt>engine</dt>
-              <dd className="text-foreground">{ENGINE_VERSION}</dd>
-            </div>
-            <div className="flex items-baseline gap-1.5">
-              <dt>API</dt>
-              <dd className="text-foreground">{API_CURRENT_VERSION}</dd>
-            </div>
+            ))}
           </dl>
-          <a
-            href={RELEASES_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={cn(inlineLink, "-my-1.5 py-1.5 font-sans")}
+        </section>
+
+        <section aria-labelledby="shelf-heading">
+          <h2
+            id="shelf-heading"
+            className="mb-4 text-base font-semibold tracking-tight text-foreground"
           >
-            Check for a newer release
-          </a>
-        </div>
-      </footer>
-    </div>
+            Reference for everyone
+          </h2>
+          <dl className="divide-y divide-border/50 border-y border-border/50">
+            {SHELF.map(({ href, gloss }) => (
+              <div
+                key={href}
+                className="grid gap-1 py-3 sm:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] sm:gap-4"
+              >
+                <dt>
+                  <PathLink href={href} />
+                </dt>
+                <dd className="text-sm leading-relaxed text-muted-foreground">
+                  {gloss}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+
+        <footer className="space-y-3 border-t border-border/50 pt-6 text-[13px] text-muted-foreground">
+          <p>
+            Stuck?{" "}
+            <Link href="/docs/support" className={inlineLink}>
+              {labelOf("/docs/support")}
+            </Link>
+            . Wrong page?{" "}
+            <a
+              href={REPORT_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={inlineLink}
+            >
+              Report it on GitHub
+            </a>
+            . These docs are in English only.
+          </p>
+          <div className="flex flex-wrap items-baseline gap-x-6 gap-y-2 font-mono text-xs">
+            <dl className="flex flex-wrap items-baseline gap-x-6 gap-y-2">
+              <div className="flex items-baseline gap-1.5">
+                <dt>app</dt>
+                <dd className="text-foreground">{APP_VERSION}</dd>
+              </div>
+              <div className="flex items-baseline gap-1.5">
+                <dt>engine</dt>
+                <dd className="text-foreground">{ENGINE_VERSION}</dd>
+              </div>
+              <div className="flex items-baseline gap-1.5">
+                <dt>API</dt>
+                <dd className="text-foreground">{API_CURRENT_VERSION}</dd>
+              </div>
+            </dl>
+            <a
+              href={RELEASES_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={cn(inlineLink, "-my-1.5 py-1.5 font-sans")}
+            >
+              Check for a newer release
+            </a>
+          </div>
+        </footer>
+      </div>
+    </>
   );
 }

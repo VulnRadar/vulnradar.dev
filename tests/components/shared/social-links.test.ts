@@ -127,7 +127,7 @@ describe("Organization sameAs", () => {
     return match![1];
   }
 
-  it("is built from the repo, the social registry, and the store listings", () => {
+  it("is built from the repo and the social registry, and no store listing", () => {
     const sources = [...sameAsInitialiser().matchAll(/\b[A-Z][A-Z0-9_]{2,}\b/g)]
       .map((match) => match[0])
       .filter((name) => name !== "URL");
@@ -139,8 +139,6 @@ describe("Organization sameAs", () => {
       "APP_REPO",
       "SEO_GITHUB_URL",
       "SOCIAL_PROFILE_URLS",
-      "CHROME_WEB_STORE_URL",
-      "FIREFOX_ADDON_URL",
     ]);
   });
 

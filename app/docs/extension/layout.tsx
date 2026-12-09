@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { pageMetadata } from "@/lib/seo/metadata";
 import {
   BreadcrumbStructuredData,
+  ExtensionStructuredData,
   TechArticleStructuredData,
 } from "@/components/seo/structured-data";
 
@@ -43,6 +44,7 @@ export default async function Layout({
         path="/docs/extension"
         nonce={nonce}
       />
+      <ExtensionStructuredData nonce={nonce} />
       {children}
     </>
   );

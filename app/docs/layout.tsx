@@ -1,13 +1,11 @@
 import type { Metadata } from "next";
 import { DocsShell } from "@/components/docs/docs-shell";
 import { pageMetadata } from "@/lib/seo/metadata";
-
-const DESCRIPTION =
-  "Three ways into the docs: use the scanner, build on the API, or run your own server. Each is a short path read in order, with one shared reference shelf.";
+import { DOCS_HOME_DESCRIPTION, DOCS_HOME_TITLE } from "./docs-home-meta";
 
 export const metadata: Metadata = pageMetadata({
-  title: "Docs: Scanning, the API and Self-Hosting",
-  description: DESCRIPTION,
+  title: DOCS_HOME_TITLE,
+  description: DOCS_HOME_DESCRIPTION,
   path: "/docs",
   keywords: ["security scanner documentation", "vulnerability scanner docs"],
   // /docs has child routes, so it must pass a title template down or the
@@ -23,7 +21,8 @@ export const metadata: Metadata = pageMetadata({
 // contradicted each other and the page's own canonical. Google treats that as
 // malformed and can discard the markup entirely, so every child page lost the
 // rich-result eligibility the markup existed for. Each child layout emits its
-// own correct pair; nothing belongs here.
+// own correct pair; nothing belongs here. The /docs home's own page node is
+// in app/docs/page.tsx for the same reason.
 export default function DocsLayout({
   children,
 }: {

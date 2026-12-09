@@ -7,6 +7,7 @@ import { BreadcrumbStructuredData } from "@/components/seo/structured-data";
 import { CHANGELOG } from "@/lib/changelog/data";
 import { APP_NAME } from "@/lib/config/client-constants";
 import { ChangelogRelease } from "@/components/changelog/changelog-release";
+import { ChangelogPageNode } from "@/components/changelog/changelog-page-node";
 import { releaseMetadata } from "@/components/changelog/changelog-metadata";
 import {
   findReleaseIndex,
@@ -49,6 +50,11 @@ export default async function ChangelogReleasePage({ params }: Props) {
           { name: "Changelog", path: "/changelog" },
           { name: release.version, path: releaseHref(release.version) },
         ]}
+        nonce={nonce}
+      />
+      <ChangelogPageNode
+        metadata={releaseMetadata(release)}
+        path={releaseHref(release.version)}
         nonce={nonce}
       />
       <div className="mx-auto max-w-3xl">

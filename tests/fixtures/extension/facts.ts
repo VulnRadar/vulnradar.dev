@@ -12,6 +12,8 @@
 const HOUR = 60 * 60 * 1000;
 
 export const EXTENSION_FACTS = {
+  /** manifest/chrome.json and manifest/firefox.json, "name": what both store listings are called. */
+  storeListingName: "VulnRadar Website Scanner",
   /** src/lib/constants.ts, VULNRADAR.reputationThrottleMs */
   reputationThrottleMs: 45 * 1000,
   /** src/lib/constants.ts, SHOWN_SUPPRESS_MS */

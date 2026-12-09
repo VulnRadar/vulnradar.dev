@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { pageMetadata } from "@/lib/seo/metadata";
-import { SoftwareStructuredData } from "@/components/seo/structured-data";
+import {
+  SoftwareStructuredData,
+  WebPageStructuredData,
+} from "@/components/seo/structured-data";
 import {
   APP_NAME,
   BILLING_ENABLED,
@@ -13,14 +16,17 @@ import { getPaidPlans } from "@/lib/billing/catalog";
 const CHEAPEST_PAID =
   Math.min(...getPaidPlans().map((p) => p.priceInCents)) / 100;
 
+// The price in the title is derived for the same reason the one in the
+// description below it is: a title is the single most-read string this page
+// publishes, and it read "From $5/mo" as a literal while the sentence under
+// it computed the same figure from the catalog. Two renderings of one number,
+// one of which cannot follow a price change.
+const TITLE = `Pricing: Free Tier and Plans From $${CHEAPEST_PAID}/mo`;
+const DESCRIPTION = `${APP_NAME} pricing: a free tier with ${BILLING_PLAN_LIMITS.free} scans a day and no card, then paid plans from $${CHEAPEST_PAID} a month. The same detection engine on every plan.`;
+
 export const metadata: Metadata = pageMetadata({
-  // The price in the title is derived for the same reason the one in the
-  // description below it is: a title is the single most-read string this page
-  // publishes, and it read "From $5/mo" as a literal while the sentence under
-  // it computed the same figure from the catalog. Two renderings of one number,
-  // one of which cannot follow a price change.
-  title: `Pricing: Free Tier and Plans From $${CHEAPEST_PAID}/mo`,
-  description: `${APP_NAME} pricing: a free tier with ${BILLING_PLAN_LIMITS.free} scans a day and no card, then paid plans from $${CHEAPEST_PAID} a month. The same detection engine on every plan.`,
+  title: TITLE,
+  description: DESCRIPTION,
   path: "/pricing",
   keywords: [
     "vulnerability scanner pricing",
@@ -42,6 +48,12 @@ export default async function Layout({
   const nonce = (await headers()).get("x-nonce") ?? "";
   return (
     <>
+      <WebPageStructuredData
+        path="/pricing"
+        name={TITLE}
+        description={DESCRIPTION}
+        nonce={nonce}
+      />
       {/* SoftwareStructuredData has taken an `offers` prop since it was
           written and not one of its five call sites passed anything, so the
           branch that emits prices was dead and no page was eligible for the

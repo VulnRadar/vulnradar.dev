@@ -4,6 +4,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { PublicPageShell } from "@/components/shared/public-page-shell";
 import { BreadcrumbStructuredData } from "@/components/seo/structured-data";
 import { ChangelogIndex } from "@/components/changelog/changelog-index";
+import { ChangelogPageNode } from "@/components/changelog/changelog-page-node";
 import { changelogPageMetadata } from "@/components/changelog/changelog-metadata";
 import {
   changelogPageHref,
@@ -33,6 +34,11 @@ export default async function ChangelogNumberedPage({ params }: Props) {
           { name: "Changelog", path: "/changelog" },
           { name: `Page ${page}`, path: changelogPageHref(page) },
         ]}
+        nonce={nonce}
+      />
+      <ChangelogPageNode
+        metadata={changelogPageMetadata(page)}
+        path={changelogPageHref(page)}
         nonce={nonce}
       />
       <ChangelogIndex page={page} />

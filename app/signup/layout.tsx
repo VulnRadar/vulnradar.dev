@@ -1,9 +1,13 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { pageMetadata } from "@/lib/seo/metadata";
+import { WebPageStructuredData } from "@/components/seo/structured-data";
 import { APP_NAME, BILLING_PLAN_LIMITS } from "@/lib/config/constants";
 
+const TITLE = "Create a Free Scanner Account, No Card";
+
 export const metadata: Metadata = pageMetadata({
-  title: "Create a Free Scanner Account, No Card",
+  title: TITLE,
   // A plain template with the sentinel handled after it, not a ternary inside:
   // scripts/knowledge/compile-features-knowledge.mjs reads this literal and can
   // only resolve simple interpolations, and -1 means unlimited.
@@ -16,6 +20,21 @@ export const metadata: Metadata = pageMetadata({
   keywords: ["free security scanner account", "sign up vulnerability scanner"],
 });
 
-export default function Layout({ children }: { children: React.ReactNode }) {
-  return children;
+export default async function Layout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const nonce = (await headers()).get("x-nonce") ?? "";
+  return (
+    <>
+      <WebPageStructuredData
+        path="/signup"
+        name={TITLE}
+        description={String(metadata.description)}
+        nonce={nonce}
+      />
+      {children}
+    </>
+  );
 }

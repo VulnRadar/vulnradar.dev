@@ -16,7 +16,6 @@ import {
   SOCIAL_PROFILE_URLS,
   TOTAL_CHECKS_LABEL,
   CHROME_WEB_STORE_URL,
-  FIREFOX_ADDON_URL,
 } from "@/lib/config/constants";
 
 /**
@@ -27,8 +26,10 @@ import {
  * 2024, so FAQPage and HowTo blocks were six extra scripts on every check page
  * that earned nothing; the FAQs themselves are still on the page as text. What
  * is left: Organization (who publishes the site), WebSite (the site name, on
- * the home page only, where Google reads it), SoftwareApplication, breadcrumb
- * trails (desktop results) and TechArticle for reference pages.
+ * the home page only, where Google reads it), SoftwareApplication (the
+ * product, and the browser extension as an app of its own), breadcrumb trails
+ * (desktop results), TechArticle for reference pages, and a plain page node for
+ * pages that have no other markup naming them.
  *
  * Everything is derived from lib/config so a self-hosted deployment does not
  * publish our name, repo, or contact details.
@@ -70,7 +71,14 @@ const ORGANIZATION_ID = `${APP_URL}/#organization`;
 const WEBSITE_ID = `${APP_URL}/#website`;
 const SOFTWARE_ID = `${APP_URL}/#software`;
 const SOURCE_ID = `${APP_URL}/#source`;
+const EXTENSION_ID = `${APP_URL}/#extension`;
 const HOME_URL = `${APP_URL}/`;
+const ORGANIZATION_REF = {
+  "@type": "Organization",
+  "@id": ORGANIZATION_ID,
+  name: APP_NAME,
+  url: HOME_URL,
+};
 /** Drawn by scripts/assets/build-brand-kit.mjs from public/favicon.svg. */
 const ORGANIZATION_LOGO = { url: `${APP_URL}/icon-512.png`, size: 512 };
 
@@ -80,27 +88,22 @@ const ORGANIZATION_LOGO = { url: `${APP_URL}/icon-512.png`, size: 512 };
  * that references it.
  */
 export function OrganizationStructuredData({ nonce }: { nonce?: string }) {
-  // sameAs links the entity to its verified profiles elsewhere, which is what
-  // answer engines use to resolve "VulnRadar" to one thing. All real and
-  // config-derived: the source repo, every configured social account
-  // (SOCIAL_PROFILE_URLS, which includes the community Discord and already
-  // excludes both the unconfigured platforms and the RSS feed, since a feed
-  // is not an identity), and the two published extension store listings.
-  // Store URLs are empty on a fork that has not published one, so
-  // filter(Boolean) drops them cleanly. The Set guards against a deployment
-  // pointing two of these at the same URL, which would publish a duplicate.
+  // sameAs asserts that each profile IS this organisation, so only accounts
+  // confirmed to be VulnRadar's are listed: the GitHub organisation, the
+  // repository, and the social profiles the config marks as identity (not the
+  // RSS feed, and not a platform whose account nobody has confirmed). A store
+  // listing describes a product rather than the organisation, so the browser
+  // extension's lives on its own node (ExtensionStructuredData). The Set guards
+  // against a deployment pointing two of these at the same URL.
   const sameAs = [
     ...new Set(
       [
-        // The GitHub organisation and the repository. Another project on
-        // GitHub is also called VulnRadar, and search engines picked it as
-        // ours. Both URLs here, plus SourceCodeStructuredData on the home
-        // page, state which one is.
+        // Another project on GitHub is also called VulnRadar, and search
+        // engines picked it as ours. Both URLs here, plus
+        // SourceCodeStructuredData on the home page, state which one is.
         `https://github.com/${APP_REPO.split("/")[0]}`,
         SEO_GITHUB_URL,
         ...SOCIAL_PROFILE_URLS,
-        CHROME_WEB_STORE_URL,
-        FIREFOX_ADDON_URL,
       ].filter(Boolean),
     ),
   ];
@@ -113,6 +116,9 @@ export function OrganizationStructuredData({ nonce }: { nonce?: string }) {
         "@type": "Organization",
         "@id": ORGANIZATION_ID,
         name: APP_NAME,
+        // The bare domain, the same alternate name WebSite carries, which is
+        // what Google's Organization guidance asks for.
+        alternateName: [new URL(APP_URL).host],
         url: HOME_URL,
         // A raster logo at least 112px square is what Google accepts here,
         // so not /favicon.svg. The PNG is the same round mark on the same
@@ -124,7 +130,9 @@ export function OrganizationStructuredData({ nonce }: { nonce?: string }) {
           height: ORGANIZATION_LOGO.size,
         },
         description: APP_DESCRIPTION,
-        foundingDate: SEO_ORG_FOUNDING_YEAR,
+        ...(SEO_ORG_FOUNDING_YEAR
+          ? { foundingDate: SEO_ORG_FOUNDING_YEAR }
+          : {}),
         ...(sameAs.length ? { sameAs } : {}),
         contactPoint: {
           "@type": "ContactPoint",
@@ -193,7 +201,7 @@ export function SoftwareStructuredData({
         applicationCategory: "SecurityApplication",
         applicationSubCategory: SEO_TAGLINE,
         operatingSystem: "Any",
-        url: APP_URL,
+        url: HOME_URL,
         description: APP_DESCRIPTION,
         softwareVersion: APP_VERSION,
         license: SEO_LICENSE,
@@ -213,13 +221,105 @@ export function SoftwareStructuredData({
         ],
         // The free tier first: true on every deployment, billing or not
         // (with billing off, every account gets everything for nothing).
-        offers: [{ name: "Free", priceInCents: 0 }, ...offers].map((o) => ({
+        offers: [{ name: "Free", priceInCents: 0 }, ...offers].map((o) => {
+          const price = (o.priceInCents / 100).toFixed(2);
+          return {
+            "@type": "Offer",
+            name: o.name,
+            price,
+            priceCurrency: "USD",
+            availability: "https://schema.org/InStock",
+            // Plan.priceInCents is the monthly price, and a bare price reads
+            // as a one-off, so a paid offer says per month. Free is free.
+            ...(o.priceInCents > 0
+              ? {
+                  priceSpecification: {
+                    "@type": "UnitPriceSpecification",
+                    price,
+                    priceCurrency: "USD",
+                    referenceQuantity: {
+                      "@type": "QuantitativeValue",
+                      value: 1,
+                      unitCode: "MON",
+                    },
+                  },
+                }
+              : {}),
+          };
+        }),
+      }}
+    />
+  );
+}
+
+/**
+ * The browser extension, as an app of its own on /docs/extension. Its store
+ * listing is the product page that sameAs would otherwise have taken from the
+ * Organization, and "Website Scanner" is the name both stores carry. Nothing
+ * is rendered where no Chrome listing is configured. The Firefox listing stays
+ * an install link on the page until it is confirmed to be this project's. No
+ * rating or review: there is none.
+ */
+export function ExtensionStructuredData({ nonce }: { nonce?: string }) {
+  if (!CHROME_WEB_STORE_URL) return null;
+  return (
+    <JsonLd
+      nonce={nonce}
+      data={{
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "@id": EXTENSION_ID,
+        name: `${APP_NAME} Website Scanner`,
+        applicationCategory: "BrowserApplication",
+        operatingSystem: "Chrome, Firefox",
+        isAccessibleForFree: true,
+        offers: {
           "@type": "Offer",
-          name: o.name,
-          price: (o.priceInCents / 100).toFixed(2),
+          price: "0.00",
           priceCurrency: "USD",
-          availability: "https://schema.org/InStock",
-        })),
+        },
+        url: `${APP_URL}/docs/extension`,
+        publisher: { "@id": ORGANIZATION_ID },
+        installUrl: CHROME_WEB_STORE_URL,
+        sameAs: CHROME_WEB_STORE_URL,
+      }}
+    />
+  );
+}
+
+/**
+ * The page's own node, for a page that has no other JSON-LD naming it. The
+ * site check wants a value equal to the page's URL, and the name and
+ * description are the strings the page passes to pageMetadata so the two
+ * cannot drift. No isPartOf: the WebSite node is on the home page only, and a
+ * bare reference has to resolve on the page that makes it.
+ */
+export function WebPageStructuredData({
+  type = "WebPage",
+  path,
+  name,
+  description,
+  nonce,
+}: {
+  type?: "WebPage" | "ContactPage" | "CollectionPage";
+  path: string;
+  name: string;
+  description: string;
+  nonce?: string;
+}) {
+  const url = `${APP_URL}${path}`;
+  return (
+    <JsonLd
+      nonce={nonce}
+      data={{
+        "@context": "https://schema.org",
+        "@type": type,
+        "@id": `${url}#webpage`,
+        url,
+        name,
+        description,
+        inLanguage: SEO_LANGUAGE,
+        publisher: { "@id": ORGANIZATION_ID },
       }}
     />
   );
@@ -317,8 +417,11 @@ export function TechArticleStructuredData({
         url: `${APP_URL}${path}`,
         ...(modified ? { dateModified: modified } : {}),
         inLanguage: SEO_LANGUAGE,
-        author: { "@id": ORGANIZATION_ID },
-        publisher: { "@id": ORGANIZATION_ID },
+        // Inline as well as by @id: the Organization node is in another
+        // script block, and a parser that reads one block at a time would
+        // otherwise find an author with no name.
+        author: ORGANIZATION_REF,
+        publisher: ORGANIZATION_REF,
       }}
     />
   );
