@@ -1,0 +1,49 @@
+{
+  "verified": "2026-11-21",
+  "about": "The profiles VulnRadar's structured data may claim as its own, and the ones it may not yet. scripts/ci/site-checks/check-site.mjs fails when the Organization's sameAs on any page, or the extension node's sameAs and installUrl on /docs/extension, differ from these lists, or when a not-yet URL appears in any JSON-LD. Adding a profile is a reviewed edit of this file with its evidence.",
+  "organization": [
+    {
+      "url": "https://github.com/VulnRadar",
+      "evidence": "Organization page titled VulnRadar Official; the GitHub API gives blog https://vulnradar.dev and email support@vulnradar.dev."
+    },
+    {
+      "url": "https://github.com/VulnRadar/vulnradar.dev",
+      "evidence": "The source repository: its description matches the product, its homepage is https://vulnradar.dev, and it is not archived."
+    },
+    {
+      "url": "https://www.youtube.com/@VulnRadar",
+      "evidence": "Channel description is VulnRadar's own, and the page links vulnradar.dev."
+    },
+    {
+      "url": "https://x.com/vulnradardev",
+      "evidence": "Bio is VulnRadar's own, and the page links vulnradar.dev."
+    },
+    {
+      "url": "https://discord.gg/Y7R6hdGbNe",
+      "evidence": "The invite resolves to the VulnRadar server."
+    }
+  ],
+  "extension": [
+    {
+      "url": "https://chromewebstore.google.com/detail/nbmifpplhhejdfokaglpomdnbaifngfj",
+      "evidence": "Redirects to the listing VulnRadar Website Scanner, published by VulnRadar."
+    }
+  ],
+  "notYet": [
+    {
+      "name": "Instagram",
+      "url": "https://www.instagram.com/vulnradar/",
+      "reason": "The page names vulnradar.dev but has 0 followers and 1 post, so it could be a parked account. Not claimed until the owner confirms he controls it."
+    },
+    {
+      "name": "TikTok",
+      "url": "https://www.tiktok.com/@vulnradar",
+      "reason": "The bio matches but the account is unverified with 2 followers. Not claimed until the owner confirms he controls it."
+    },
+    {
+      "name": "Firefox add-on listing",
+      "url": "https://addons.mozilla.org/en-US/firefox/addon/vulnradar-website-scanner/",
+      "reason": "The listing could not be read through Mozilla's bot challenge, so it was never seen. Not claimed until the owner confirms it is live and published by VulnRadar."
+    }
+  ]
+}
