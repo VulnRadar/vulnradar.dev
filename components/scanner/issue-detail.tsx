@@ -60,6 +60,7 @@ import {
 } from "@/lib/scanner/finding-display";
 import { useTeammates, type Teammate } from "./use-teammates";
 import { noteFindingClosed } from "./finding-focus";
+import { FindingRecheckButton } from "./finding-recheck-button";
 import {
   getQueryParam,
   removeQueryParam,
@@ -1027,6 +1028,13 @@ export function IssueDetail({
   onRemediationChanged,
 }: IssueDetailProps) {
   const [activeTab, setActiveTab] = useState(0);
+  // The finding a re-check just marked fixed. The triage card below keeps its
+  // own state, so it is remounted (it reads the saved row on mount) for that
+  // finding rather than told what the server wrote. Only the key follows this:
+  // the status it shows comes from the saved row, so a later reopen is not
+  // overridden by a stale "fixed" here.
+  const [recheckedFixedId, setRecheckedFixedId] = useState<string | null>(null);
+  const recheckedFixed = recheckedFixedId === issue.id;
   // This component explicitly supports `issue` changing while mounted (see
   // the effect keyed on issue.id below, and the finding-derived keys Evidence
   // and RemediationControl were given for the same reason), but activeTab was
@@ -1359,9 +1367,23 @@ export function IssueDetail({
         />
       )}
 
+      {findingUrl && scanHistoryId != null && scanHistoryId !== "" && (
+        <FindingRecheckButton
+          key={`recheck:${issue.id}`}
+          findingId={issue.id}
+          findingUrl={findingUrl}
+          scanId={scanHistoryId}
+          alreadyFixed={issue.remediation?.status === "fixed"}
+          onFixed={() => {
+            setRecheckedFixedId(issue.id);
+            onRemediationChanged?.(issue.id, { status: "fixed" });
+          }}
+        />
+      )}
+
       {findingUrl && (
         <RemediationControl
-          key={`remediation:${issue.id}`}
+          key={`remediation:${issue.id}:${recheckedFixed ? "fixed" : "saved"}`}
           findingId={issue.id}
           findingUrl={findingUrl}
           initial={issue.remediation}
