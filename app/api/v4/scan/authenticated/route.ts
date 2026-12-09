@@ -682,6 +682,9 @@ async function createAuthenticatedScan(
       // executor records it.
       ...(pageBlocked ? { pageBlocked } : {}),
       ...(Object.keys(checkOverrides).length > 0 ? { checkOverrides } : {}),
+      // Same meaning as on every other writer: a chosen subset, not the whole
+      // site, so a percentile never uses it.
+      ...(scanners?.length ? { scanners } : {}),
     };
 
     let scanHistoryId: number | null = null;
@@ -799,6 +802,7 @@ async function createAuthenticatedScan(
         scannedAt: new Date().toISOString(),
         incomplete,
         checkOverrides,
+        siteGrade: score.siteGrade,
       });
     }
 

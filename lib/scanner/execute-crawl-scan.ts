@@ -1377,6 +1377,7 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
       incomplete,
       silenceRoutineEmail,
       checkOverrides,
+      siteGrade: score.siteGrade,
     });
   } catch (error) {
     // The flag is the cancel's own record, so it is asked before the error is
