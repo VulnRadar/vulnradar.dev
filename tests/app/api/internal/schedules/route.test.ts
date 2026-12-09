@@ -224,7 +224,9 @@ describe("GET /api/v3/schedules", () => {
 
     const [sql] = mockQuery.mock.calls[0];
     expect(sql).toContain("last_grade");
-    expect(sql).toContain("h.user_id = $1 AND h.url = s.url");
+    expect(sql).toContain("h.user_id = $1");
+    expect(sql).toContain("h.crawl_parent_id IS NULL");
+    expect(sql).toContain("regexp_replace(s.url,");
   });
 });
 

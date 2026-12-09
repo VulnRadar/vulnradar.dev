@@ -188,4 +188,32 @@ describeIntegration("one-click watch and the duplicate rule", () => {
       expect.objectContaining({ url: site, last_grade: "A" }),
     ]);
   });
+
+  it("finds the grade of a schedule saved without the root slash, and ignores a crawl's page rows", async () => {
+    const user = await createUser();
+    mockGetSession.mockResolvedValue({ userId: user.id, email: user.email });
+    const host = `${unique("typed")}.example.test`;
+    // The profile form stores what was typed; scan_history stores the canonical form.
+    await pool.query(
+      `INSERT INTO scheduled_scans (user_id, url, frequency, active)
+       VALUES ($1, $2, 'weekly', true)`,
+      [user.id, `https://${host}`],
+    );
+    const { rows } = await pool.query<{ id: number }>(
+      `INSERT INTO scan_history (user_id, url, status, result_meta, scanned_at)
+       VALUES ($1, $2, 'completed', '{"siteGrade":"B"}', NOW() - interval '2 days')
+       RETURNING id`,
+      [user.id, `https://${host}/`],
+    );
+    await pool.query(
+      `INSERT INTO scan_history (user_id, url, status, result_meta, scanned_at, crawl_parent_id)
+       VALUES ($1, $2, 'completed', '{"siteGrade":"F"}', NOW(), $3)`,
+      [user.id, `https://${host}/`, rows[0].id],
+    );
+
+    const body = await (await GET()).json();
+    expect(body.schedules).toEqual([
+      expect.objectContaining({ url: `https://${host}`, last_grade: "B" }),
+    ]);
+  });
 });

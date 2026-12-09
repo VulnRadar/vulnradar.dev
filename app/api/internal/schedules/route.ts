@@ -193,9 +193,11 @@ export const GET = withErrorHandling(async () => {
       { status: 401 },
     );
 
-  // last_grade is the caller's own latest completed scan of the exact URL,
-  // never a teammate's: a team schedule must not reveal the grade of a scan
-  // its creator kept private.
+  // last_grade is the caller's own latest completed scan of the URL, never a
+  // teammate's: a team schedule must not reveal the grade of a scan its creator
+  // kept private. A schedule keeps the URL as typed and scan_history the
+  // canonical one, which writes a bare root with its slash, so a root is
+  // matched in both spellings. A crawl's page rows are not scans of their own.
   const result = await pool.query(
     `SELECT s.*, g.last_grade
        FROM (SELECT ${SCHEDULE_COLUMNS} FROM scheduled_scans
@@ -203,7 +205,8 @@ export const GET = withErrorHandling(async () => {
        LEFT JOIN LATERAL (
          SELECT h.result_meta->>'siteGrade' AS last_grade
            FROM scan_history h
-          WHERE h.user_id = $1 AND h.url = s.url AND h.status = 'completed'
+          WHERE h.user_id = $1 AND h.status = 'completed' AND h.crawl_parent_id IS NULL
+            AND h.url IN (s.url, regexp_replace(s.url, '^(https?://[^/?#]+)$', '\\1/'))
           ORDER BY h.scanned_at DESC
           LIMIT 1
        ) g ON true
