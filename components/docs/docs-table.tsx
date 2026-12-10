@@ -72,7 +72,7 @@ const bodyCell =
 // an endpoint, an error code) and the reader scans one column to find their
 // row, so that column is a row header, not another muted cell.
 const keyCell =
-  "px-3 py-2.5 text-left align-top text-[13px] font-medium leading-relaxed text-foreground wrap-anywhere";
+  "px-3 py-2.5 text-left align-top text-[13px] font-medium leading-relaxed text-foreground wrap-break-word";
 // Reading a wide row means tracking across a 900px table. The hairline rules
 // give you the row; the hover tint tells you which one your pointer is on.
 const bodyRow = "border-t border-border/50 transition-colors hover:bg-muted/40";
@@ -265,7 +265,7 @@ export function ParamTable({
                   scope="row"
                   className="px-3 py-2.5 text-left align-top font-normal"
                 >
-                  <InlineCode className="wrap-anywhere text-[13px]">
+                  <InlineCode className="wrap-break-word text-[13px]">
                     {param.name}
                   </InlineCode>
                 </th>
@@ -447,7 +447,7 @@ export function FieldTable({
                   scope="row"
                   className="px-3 py-2.5 text-left align-top font-normal"
                 >
-                  <InlineCode className="wrap-anywhere text-[13px]">
+                  <InlineCode className="wrap-break-word text-[13px]">
                     {row.field}
                   </InlineCode>
                 </th>
