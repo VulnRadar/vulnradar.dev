@@ -268,11 +268,14 @@ describe("a label the developer wrote is never truncated", () => {
  * "SESSIONS" on a 390px phone, and a 3-cell grid clipped "EXPLOITABLE". The
  * calm line (ledger 6k17) has no cell width at all: two equal columns below sm
  * with the number above its label, one wrapping row from sm up. The scan
- * summary and its placeholder keep the old floor.
+ * result placeholder keeps the old floor.
  */
 describe("stat lines give their captions room", () => {
   it.each([
-    "components/scanner/scan-summary.tsx",
+    // scan-summary.tsx left this list when the verdict's readout cells became
+    // one wrapping line of facts and a five-column severity strip: there is no
+    // cell with a caption to clip any more (tests/components/scanner/
+    // scan-summary.test.tsx and severity-strip.test.tsx cover the new shape).
     // The placeholder has to agree with the strip it stands in for. Left at
     // basis-24 it laid three cells across a 390px screen while the loaded
     // strip lays two, so the verdict panel grew a row on resolve.

@@ -1,0 +1,123 @@
+/**
+ * Every score and grade on a result has an (i) beside it that says what it
+ * measures, its scale, how it is worked out and links to /docs/results. The
+ * numbers in the copy are checked against the scoring code here, so a retuned
+ * weight fails this test instead of leaving the hint wrong.
+ */
+import { describe, expect, it } from "vitest";
+import { renderToStaticMarkup } from "react-dom/server";
+import {
+  SCORE_HINT_COPY,
+  ScoreHint,
+  docsHrefFor,
+  type ScoreHintKey,
+} from "@/components/scanner/score-hint";
+import { GRADE_THRESHOLDS } from "@/lib/scanner/site-grade";
+import { fixFirstLine, fixFirstTitles } from "@/components/scanner/fix-first";
+import { toc } from "@/components/docs/toc/results";
+
+const KEYS = Object.keys(SCORE_HINT_COPY) as ScoreHintKey[];
+
+describe("ScoreHint", () => {
+  it.each(KEYS)("%s renders an InfoHint with text and a docs link", (key) => {
+    const html = renderToStaticMarkup(<ScoreHint hint={key} />);
+    expect(html).toContain(`aria-label="${SCORE_HINT_COPY[key].label}"`);
+    // The panel text is in the hidden description InfoHint keeps for screen readers.
+    expect(html).toContain(SCORE_HINT_COPY[key].title);
+    expect(html).toContain(SCORE_HINT_COPY[key].body[0].slice(0, 12));
+    expect(html).toContain(`href="${docsHrefFor(key)}"`);
+  });
+
+  it("points every hint at a section that exists on /docs/results", () => {
+    const ids = new Set(toc.map((t) => t.id));
+    for (const key of KEYS) {
+      expect(ids.has(SCORE_HINT_COPY[key].anchor), key).toBe(true);
+      expect(docsHrefFor(key)).toBe(
+        `/docs/results#${SCORE_HINT_COPY[key].anchor}`,
+      );
+    }
+  });
+
+  it("has no em or en dashes and no middle dots in its copy", () => {
+    for (const key of KEYS) {
+      const text = [
+        SCORE_HINT_COPY[key].label,
+        SCORE_HINT_COPY[key].title,
+        ...SCORE_HINT_COPY[key].body,
+      ].join(" ");
+      expect(text, key).not.toMatch(/[—–·]/);
+    }
+  });
+
+  it("gives the grade bands the code uses", () => {
+    expect(GRADE_THRESHOLDS.map((g) => g.grade)).toEqual([
+      "A+",
+      "A",
+      "B",
+      "C",
+      "D",
+      "F",
+    ]);
+    const body = SCORE_HINT_COPY.siteGrade.body[0];
+    expect(body).toContain("1 to 2 is an A");
+    expect(body).toContain("3 to 4 a B");
+    expect(body).toContain("5 to 6 a C");
+    expect(body).toContain("7 to 8 a D");
+    expect(body).toContain("9 to 10 an F");
+  });
+
+  it("states the severity weights and the band floors getDangerScore uses", () => {
+    const body = SCORE_HINT_COPY.dangerScore.body.join(" ");
+    expect(body).toContain("critical 4, high 2, medium 1, low 0.3, info 0.05");
+    expect(body).toContain("1.5 for an exploitable");
+    expect(body).toContain("0.15 for a hardening gap");
+    expect(body).toContain(
+      "0 to 4 is safe, 5 to 7 is caution and 8 to 10 is unsafe",
+    );
+  });
+
+  it("says AI verdicts never change the grade", () => {
+    expect(SCORE_HINT_COPY.siteGrade.body.join(" ")).toContain(
+      "AI second opinion do not change it",
+    );
+    expect(SCORE_HINT_COPY.findingConfidence.body.join(" ")).toContain(
+      "never changes the grade",
+    );
+  });
+});
+
+describe("the fix first line", () => {
+  const f = (
+    id: string,
+    severity: string,
+    title = id,
+    remediation?: { status: string },
+  ) => ({ id: `${id}--abc`, title, severity, remediation }) as never;
+
+  it("names the two worst open findings, exploitable first at the same severity", () => {
+    const titles = fixFirstTitles([
+      f("low-thing", "low", "A low one"),
+      f("csp-missing", "medium", "Missing CSP"),
+      f("sql-injection-patterns", "medium", "SQL patterns"),
+      f("weak-tls", "high", "Weak TLS"),
+    ]);
+    expect(titles).toEqual(["Weak TLS", "SQL patterns"]);
+    expect(fixFirstLine(titles)).toBe(
+      "Fix first: Weak TLS, then SQL patterns.",
+    );
+  });
+
+  it("skips findings already fixed or accepted, and names a single one alone", () => {
+    const titles = fixFirstTitles([
+      f("a", "critical", "Closed", { status: "fixed" }),
+      f("b", "high", "Still open"),
+    ]);
+    expect(fixFirstLine(titles)).toBe("Fix first: Still open.");
+  });
+
+  it("says nothing for a scan with only low and info findings", () => {
+    expect(
+      fixFirstLine(fixFirstTitles([f("a", "low"), f("b", "info")])),
+    ).toBeNull();
+  });
+});

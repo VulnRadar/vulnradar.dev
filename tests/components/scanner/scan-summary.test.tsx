@@ -205,3 +205,107 @@ describe("readScanDiff", () => {
     ).toEqual({ newIds: [], fixedIds: [] });
   });
 });
+
+describe("the verdict strip", () => {
+  const F = (id: string, severity: string, title: string) =>
+    ({
+      id: `${id}--abc`,
+      title,
+      severity,
+      category: "headers",
+      description: "",
+      evidence: "",
+      riskImpact: "",
+      explanation: "",
+      fixSteps: [],
+      codeExamples: [],
+    }) as never;
+
+  const full = (): ScanResult =>
+    result({
+      findings: [
+        F("tls-cert-expired", "critical", "TLS Certificate Expiry"),
+        F("weak-tls", "high", "Weak TLS Protocol Version"),
+        F("csp-missing", "medium", "Missing CSP"),
+      ],
+      summary: { critical: 1, high: 1, medium: 1, low: 0, info: 2, total: 5 },
+      siteGrade: "F",
+      dangerScore: 9,
+      sslGrade: "D",
+      engineConfidence: 91,
+      checksRun: 310,
+      duration: 2300,
+    });
+
+  it("carries the grade, the verdict sentence and what to fix first, in that order", async () => {
+    const out = await html("en", { result: full() });
+    const grade = out.indexOf("data-grade-tile");
+    const headline = out.indexOf("Actively exploitable issues found");
+    const fix = out.indexOf(
+      "Fix first: TLS Certificate Expiry, then Weak TLS Protocol Version.",
+    );
+    const strip = out.indexOf('aria-label="Findings by severity"');
+    const readings = out.indexOf("Risk score");
+    for (const i of [grade, headline, fix, strip, readings]) {
+      expect(i).toBeGreaterThan(-1);
+    }
+    expect(grade).toBeLessThan(headline);
+    expect(headline).toBeLessThan(fix);
+    expect(fix).toBeLessThan(strip);
+    expect(strip).toBeLessThan(readings);
+  });
+
+  it("shows the severity counts once", async () => {
+    const out = await html("en", { result: full() });
+    expect(out.match(/aria-label="Findings by severity"/g)).toHaveLength(1);
+    expect(out.match(/data-severity="critical"/g)).toHaveLength(1);
+  });
+
+  it("keeps the readings: findings, risk score, SSL grade, confidence, checks, duration, scanned", async () => {
+    const out = await html("en", { result: full() });
+    expect(out).toContain("</b> findings");
+    expect(out).toContain(">5</b>");
+    expect(out).toContain("9/10");
+    expect(out).toContain(">D<");
+    expect(out).toMatch(/91\s?%/);
+    expect(out).toContain("310");
+    expect(out).toContain("2.3");
+    expect(out).toContain("Scanned");
+  });
+
+  it("makes the counts filter buttons only where the list sits below", async () => {
+    expect(await html("en", { result: full() })).not.toContain(
+      'aria-pressed="',
+    );
+    const out = await html("en", { result: full(), filterFindings: true });
+    expect(out.match(/aria-pressed="false"/g)).toHaveLength(5);
+  });
+
+  it("names the missing areas of a partial scan that still found things", async () => {
+    const out = await html("en", {
+      result: { ...full(), incomplete: ["dns"] },
+    });
+    expect(out).toMatch(/role="status"[^>]*>[\s\S]*did not finish/);
+  });
+
+  it("shows the nothing-above-info note on a clean scan, with the clean verdict", async () => {
+    const out = await html("en", { result: result({ checksRun: 120 }) });
+    expect(out).toContain("Nothing found on this scan");
+    expect(out).toContain("Nothing above info");
+    expect(out).not.toContain("Fix first");
+  });
+
+  it("gives every score and grade an InfoHint with a docs link", async () => {
+    const out = await html("en", { result: full(), filterFindings: true });
+    for (const [label, anchor] of [
+      ["What does the site grade mean?", "grade"],
+      ["What does the risk score mean?", "danger-score"],
+      ["What does the SSL grade mean?", "grade"],
+      ["What does engine confidence mean?", "confidence"],
+      ["What do the severity counts mean?", "severity"],
+    ] as const) {
+      expect(out, label).toContain(`aria-label="${label}"`);
+      expect(out, label).toContain(`href="/docs/results#${anchor}"`);
+    }
+  });
+});
