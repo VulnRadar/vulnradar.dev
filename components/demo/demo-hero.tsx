@@ -95,7 +95,7 @@ export function DemoHero({ scansRemaining, onScan, isLoading }: DemoHeroProps) {
                    ring without putting anything back, so keyboard users had no
                    indication at all that the demo's only text input was
                    focused. */
-                className="h-11 w-full rounded-md border border-border bg-card px-3 text-base sm:text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring sm:max-w-sm"
+                className="h-11 w-full rounded-md border border-border bg-card px-3 text-base sm:text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:border-foreground/35 sm:max-w-sm"
               />
               <Button
                 type="submit"

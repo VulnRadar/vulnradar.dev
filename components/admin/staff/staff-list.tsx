@@ -889,7 +889,7 @@ export function StaffList({
               id="staff-invite-role"
               value={inviteRole}
               onChange={(e) => setInviteRole(e.target.value as StaffRole)}
-              className="h-10 rounded-md border border-input bg-background px-3 text-base sm:text-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+              className="h-10 rounded-md border border-input bg-background px-3 text-base sm:text-sm focus-visible:outline-hidden focus-visible:border-foreground/35"
             >
               {INVITABLE_STAFF_ROLES.map((role) => (
                 <option key={role} value={role}>

@@ -161,7 +161,7 @@ export function CrawlUrlSelector({
                 value={filter}
                 onChange={(e) => setFilter(e.target.value)}
                 aria-label="Filter pages by URL"
-                className="h-7 w-full rounded-md border border-border bg-background pl-7 pr-2 text-base sm:text-xs text-foreground placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                className="h-7 w-full rounded-md border border-border bg-background pl-7 pr-2 text-base sm:text-xs text-foreground placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:border-foreground/35"
               />
             </div>
             <button

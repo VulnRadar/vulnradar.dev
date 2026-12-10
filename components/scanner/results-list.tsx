@@ -291,7 +291,7 @@ function FindingSearchBox({
         aria-label="Search findings by keyword, check id or category"
         className={cn(
           "w-full h-9 pl-9 pr-9 rounded-md border border-border bg-card text-base sm:text-sm text-foreground text-ellipsis placeholder:text-muted-foreground",
-          "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
+          "focus-visible:outline-hidden focus-visible:border-foreground/35",
         )}
       />
       {searchInput && (

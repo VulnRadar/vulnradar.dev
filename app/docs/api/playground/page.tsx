@@ -642,7 +642,7 @@ function OperationCard({
                     onChange={(e) => setBody(e.target.value)}
                     spellCheck={false}
                     rows={Math.min(12, body.split("\n").length + 1)}
-                    className="rounded-md border border-input bg-background px-2.5 py-2 font-mono text-base sm:text-sm text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                    className="rounded-md border border-input bg-background px-2.5 py-2 font-mono text-base sm:text-sm text-foreground focus-visible:outline-hidden focus-visible:border-foreground/35"
                   />
                 </div>
               )}

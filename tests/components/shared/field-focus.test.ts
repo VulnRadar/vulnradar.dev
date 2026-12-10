@@ -49,8 +49,9 @@ describe("text fields draw no focus ring", () => {
   it("no raw input, textarea or select in the app sets a ring class", () => {
     const offenders: string[] = [];
     forEachSource(["components", "app"], (src, file) => {
+      // `=>` is skipped so an inline onChange does not end the tag early.
       for (const m of src.matchAll(
-        /<(input|textarea|select)(?=[\s/>])[^>]*>/g,
+        /<(input|textarea|select)(?=[\s/>])(?:=>|[^>])*>/g,
       )) {
         if (RING_CLASS.test(m[0])) offenders.push(`${file}: ${m[1]}`);
       }

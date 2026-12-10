@@ -146,7 +146,7 @@ export function TeamCreateDialog({
                           role: e.target.value as InvitableRole,
                         })
                       }
-                      className="h-10 shrink-0 rounded-md border border-input bg-background px-2.5 text-base sm:text-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                      className="h-10 shrink-0 rounded-md border border-input bg-background px-2.5 text-base sm:text-sm focus-visible:outline-hidden focus-visible:border-foreground/35"
                       title={ROLE_ABILITIES[inv.role]}
                     >
                       {INVITABLE_ROLES.map((role) => (

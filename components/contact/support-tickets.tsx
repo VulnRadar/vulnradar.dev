@@ -864,7 +864,7 @@ export function NewTicketDialog({
             onChange={(e) =>
               patch({ category: e.target.value as TicketCategory })
             }
-            className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-1 text-base shadow-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring md:text-sm"
+            className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-1 text-base shadow-sm focus-visible:outline-hidden focus-visible:border-foreground/35 md:text-sm"
           >
             {TICKET_CATEGORIES.map((c) => (
               <option key={c} value={c}>

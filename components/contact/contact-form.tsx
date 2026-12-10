@@ -28,7 +28,7 @@ import { pluralize } from "@/lib/ui/plural";
    --border is the softer container edge, so these two fields were the only
    controls on the page drawn at container weight. */
 const FIELD_CLASS =
-  "w-full rounded-md border border-input bg-background px-3 py-2 text-base sm:text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring";
+  "w-full rounded-md border border-input bg-background px-3 py-2 text-base sm:text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:border-foreground/35";
 
 function getPlaceholder(category: string): string {
   const placeholders: Record<string, string> = {

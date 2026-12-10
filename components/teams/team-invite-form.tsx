@@ -97,7 +97,7 @@ export function TeamInviteDialog({
             value={role}
             onChange={(e) => setRole(e.target.value as InvitableRole)}
             aria-describedby="invite-role-hint"
-            className="h-10 rounded-md border border-input bg-background px-3 text-base sm:text-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+            className="h-10 rounded-md border border-input bg-background px-3 text-base sm:text-sm focus-visible:outline-hidden focus-visible:border-foreground/35"
           >
             {roles.map((r) => (
               <option key={r} value={r}>

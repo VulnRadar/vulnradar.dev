@@ -157,7 +157,7 @@ function LifetimePicker({
               : (Number(e.target.value) as ApiKeyLifetime),
           )
         }
-        className="h-10 px-3 rounded-md border border-border bg-card text-foreground text-base sm:text-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+        className="h-10 px-3 rounded-md border border-border bg-card text-foreground text-base sm:text-sm focus-visible:outline-hidden focus-visible:border-foreground/35"
       >
         {LIFETIME_CHOICES.map((choice) => (
           <option key={choice} value={String(choice)}>
