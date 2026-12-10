@@ -2,10 +2,13 @@
 
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Home, ArrowLeft } from "lucide-react";
-import { useEffect, useState } from "react";
+import { ArrowLeft } from "lucide-react";
 import { ThemedLogo } from "@/components/shared/themed-logo";
-import { hasCachedSignIn } from "@/components/shared/auth-cache-client";
+import {
+  FailureActions,
+  GoToVulnRadar,
+  failureActionClass,
+} from "@/components/shared/failure-actions";
 import { Button } from "@/components/ui/button";
 import { APP_NAME, ROUTES } from "@/lib/config/client-constants";
 import { focus, transitions } from "@/lib/ui/animations";
@@ -22,14 +25,6 @@ const footerLinkClass = `-my-1.5 block py-1.5 text-primary hover:underline under
  */
 export function NotFoundView() {
   const router = useRouter();
-  // Resolved after mount so the server-rendered HTML and the first client
-  // render agree (localStorage does not exist on the server).
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
-
-  useEffect(() => {
-    // oxlint-disable-next-line react/set-state-in-effect -- reads localStorage, which is external to React and unavailable during render
-    setIsLoggedIn(hasCachedSignIn());
-  }, []);
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-background px-4">
@@ -62,26 +57,20 @@ export function NotFoundView() {
           </p>
         </div>
 
-        <div className="flex flex-col sm:flex-row gap-3 w-full">
-          {/* The primary action used to be an unconditional link to the
-              dashboard, which for the logged-out visitor who lands here from a
-              dead /checks or /alternatives URL is a bounce straight to the
-              login screen. Send signed-out visitors home instead. */}
-          <Button asChild variant="default" className="flex-1 gap-2">
-            <Link href={isLoggedIn ? ROUTES.DASHBOARD : ROUTES.HOME}>
-              <Home className="h-4 w-4" aria-hidden="true" />
-              {isLoggedIn ? "Go to Dashboard" : "Go to the home page"}
-            </Link>
-          </Button>
+        {/* Primary sends signed-out visitors home rather than to a dashboard
+            that would bounce them to the login screen. Same height and width
+            as the outline button, stacked on a phone. */}
+        <FailureActions>
+          <GoToVulnRadar />
           <Button
             variant="outline"
-            className="flex-1 gap-2 bg-transparent"
+            className={failureActionClass}
             onClick={() => router.back()}
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             Go back
           </Button>
-        </div>
+        </FailureActions>
 
         <div className="flex gap-6 text-xs">
           <Link href={ROUTES.CONTACT} className={footerLinkClass}>

@@ -1,14 +1,18 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import Link from "next/link";
-import { AlertTriangle, Home, RotateCcw, Copy, Check } from "lucide-react";
+import { AlertTriangle, RotateCcw, Copy, Check } from "lucide-react";
 import { ThemedLogo } from "@/components/shared/themed-logo";
 import {
   CopiedAnnouncement,
   useCopyFeedback,
 } from "@/components/shared/copy-feedback";
-import { hasCachedSignIn } from "@/components/shared/auth-cache-client";
+import {
+  FailureActions,
+  GoToVulnRadar,
+  failureActionClass,
+} from "@/components/shared/failure-actions";
 import { Button } from "@/components/ui/button";
 import { APP_NAME, ROUTES } from "@/lib/config/client-constants";
 import { focus } from "@/lib/ui/animations";
@@ -29,14 +33,6 @@ export default function Error({
   reset: () => void;
 }) {
   const { copied, copy } = useCopyFeedback();
-  // Resolved after mount so the server-rendered HTML and the first client
-  // render agree (localStorage does not exist on the server).
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
-
-  useEffect(() => {
-    // oxlint-disable-next-line react/set-state-in-effect -- reads localStorage, which is external to React and unavailable during render
-    setIsLoggedIn(hasCachedSignIn());
-  }, []);
 
   useEffect(() => {
     if (reloadOnceForStaleChunk(error)) return;
@@ -84,7 +80,7 @@ export default function Error({
             <div className="w-full rounded-lg border border-border bg-card overflow-hidden mt-2 text-left">
               <div className="flex items-center justify-between px-3 py-2 border-b border-border bg-muted/50">
                 <span className="text-xs font-mono text-muted-foreground">
-                  error.digest
+                  Error ID
                 </span>
                 <button
                   type="button"
@@ -113,25 +109,20 @@ export default function Error({
           )}
         </div>
 
-        <div className="flex flex-col sm:flex-row gap-3 w-full">
-          <Button onClick={reset} variant="default" className="flex-1 gap-2">
+        <FailureActions>
+          <Button onClick={reset} className={failureActionClass}>
             <RotateCcw className="h-4 w-4" aria-hidden="true" />
             Try again
           </Button>
-          <Button
-            asChild
-            variant="outline"
-            className="flex-1 gap-2 bg-transparent"
-          >
-            {/* Conditional for the same reason as app/not-found.tsx: a
-                logged-out visitor sent to the dashboard just bounces to the
-                login screen. */}
-            <Link href={isLoggedIn ? ROUTES.DASHBOARD : ROUTES.HOME}>
-              <Home className="h-4 w-4" aria-hidden="true" />
-              {isLoggedIn ? "Go to Dashboard" : "Go to the home page"}
-            </Link>
-          </Button>
-        </div>
+          <GoToVulnRadar variant="outline" />
+        </FailureActions>
+
+        {error.digest && (
+          <p className="max-w-sm text-center text-xs text-muted-foreground leading-relaxed text-pretty">
+            Still broken after a retry? Send us the Error ID above and what you
+            were doing. Support can look this ID up in the error log.
+          </p>
+        )}
 
         <div className="flex gap-6 text-xs">
           <Link
