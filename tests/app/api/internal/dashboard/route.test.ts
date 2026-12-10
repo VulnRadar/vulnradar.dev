@@ -236,6 +236,7 @@ describe("GET /api/v3/dashboard", () => {
         // The projection is part of the SELECT that returned these rows.
         expect(sql).toContain("AS incomplete");
         expect(sql).toContain("result_meta -> 'incomplete'");
+        expect(sql).toContain("result_meta->>'siteGrade' AS site_grade");
         return {
           rows: [
             {

@@ -63,6 +63,40 @@ describeIntegration("GET /api/v3/dashboard, against scan_history", () => {
     mockGetSession.mockReset();
   });
 
+  it("sends each recent scan's stored grade, and null for one without", async () => {
+    const user = await createUser();
+    mockGetSession.mockResolvedValue({ userId: user.id });
+    const graded = `${unique("graded")}.example.test`;
+    const older = `${unique("older")}.example.test`;
+    await seed(user.id, {
+      scanType: "web",
+      host: older,
+      critical: 0,
+      title: "x",
+    });
+    await seed(user.id, {
+      scanType: "web",
+      host: graded,
+      critical: 0,
+      title: "x",
+    });
+    await pool.query(
+      `UPDATE scan_history SET result_meta = '{"siteGrade":"B"}'::jsonb
+        WHERE user_id = $1 AND url = $2`,
+      [user.id, `https://${graded}/`],
+    );
+
+    const body = await (await GET()).json();
+    const byUrl = Object.fromEntries(
+      body.recentScans.map((s: { url: string; site_grade: string | null }) => [
+        s.url,
+        s.site_grade,
+      ]),
+    );
+    expect(byUrl[`https://${graded}/`]).toBe("B");
+    expect(byUrl[`https://${older}/`]).toBeNull();
+  });
+
   it("counts a URL scan and ignores a repo scan in every widget", async () => {
     const user = await createUser();
     mockGetSession.mockResolvedValue({ userId: user.id });

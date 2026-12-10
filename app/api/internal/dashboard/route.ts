@@ -69,7 +69,8 @@ export const GET = withErrorHandling(async () => {
         // not read all of the host: nothing found there is "partly checked", not
         // "clean".
         `SELECT public_id, url, summary, findings_count, duration, scanned_at, source, status, error_message,
-              ${incompleteFlagSql("result_meta")} AS incomplete
+              ${incompleteFlagSql("result_meta")} AS incomplete,
+              result_meta->>'siteGrade' AS site_grade
        FROM scan_history WHERE user_id = $1 AND ${EXCLUDE_REPO_SCANS}
        ORDER BY scanned_at DESC LIMIT $2`,
         [userId, widgetLimit],
