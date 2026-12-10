@@ -43,7 +43,6 @@ const BASELINE: Record<string, number> = {
   "components/scanner/crawl-url-selector.tsx": 2,
   "components/scanner/issue-detail.tsx": 2,
   "components/scanner/scanning-indicator.tsx": 1,
-  "components/shares/shares-row.tsx": 1,
 };
 
 describe("plural ternaries", () => {

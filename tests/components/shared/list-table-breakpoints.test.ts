@@ -162,19 +162,19 @@ describe.each([
 });
 
 describe("the dropped cells", () => {
-  it("shares hides Status and Shared between sm and lg, in header, row and skeleton", () => {
-    expect(read(SHARES[0])).toContain('hidden lg:block">Status');
-    expect(read(SHARES[0])).toContain('hidden lg:block">Shared');
+  it("shares moves the verdict under the report and drops Scanned between sm and lg, in header, row and skeleton", () => {
+    const table = read(SHARES[0]);
+    expect(table).toContain('hidden lg:block">Verdict');
+    expect(table).toContain('hidden lg:block">Scanned');
     const row = read(SHARES[1]);
-    expect(row).toMatch(
-      /\{\/\* Status \*\/\}\s*<div className="[^"]*sm:hidden lg:flex/,
+    // The verdict sits on the report's second line from sm, in its own column from lg.
+    expect(row).toContain(
+      "sm:col-start-2 sm:row-start-2 lg:col-start-3 lg:row-start-1",
     );
-    expect(row).toMatch(
-      /\{\/\* Shared \*\/\}\s*<div className="[^"]*sm:hidden lg:flex/,
-    );
+    expect(row).toContain("sm:hidden lg:block");
     const skeleton = read(SHARES[2]);
-    expect(skeleton.match(/sm:hidden lg:block/g)).toHaveLength(2);
-    expect(skeleton.match(/hidden h-3\.5 w-12 lg:block/g)).toHaveLength(2);
+    expect(skeleton).toContain("sm:hidden lg:block");
+    expect(skeleton.match(/hidden lg:block/g)).toHaveLength(3);
   });
 
   it("history hides Source until lg and narrows Findings to w-32 below it", () => {

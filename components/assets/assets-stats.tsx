@@ -1,39 +1,48 @@
 "use client";
 
-import { StatCards } from "@/components/shared/stat-cards";
+import { plural } from "@/lib/ui/plural";
+import { StatSummary } from "@/components/shared/stat-summary";
 import type { AssetRow } from "./assets-types";
 
+/**
+ * Clean, Caution and Exploitable partition the hosts, so they are parts of a
+ * whole: a proportional bar and a legend, not three numbers (ledger 6k19). The
+ * total is the bar's own text. The h1 subtitle says the same count in a
+ * sentence, which the old strip dropped its cell for; the summary keeps it
+ * because the bar needs a whole to be a share of.
+ */
 export function AssetsStats({ assets }: { assets: AssetRow[] }) {
   const total = assets.length;
-  const clean = assets.filter((a) => a.safetyRating === "safe").length;
-  const caution = assets.filter((a) => a.safetyRating === "caution").length;
-  const unsafe = assets.filter((a) => a.safetyRating === "unsafe").length;
-
   if (total === 0) return null;
 
+  const count = (rating: AssetRow["safetyRating"]) =>
+    assets.filter((a) => a.safetyRating === rating).length;
+
   return (
-    <StatCards
-      items={[
-        // No "Hosts scanned" cell. The h1 subtitle directly above this strip
-        // already states that number in a sentence ("37 distinct hosts across
-        // your recent scans"), so the page opened by printing the same figure
-        // twice about fifty pixels apart, and unlike the /history case the
-        // total here is not even independent information: the three cells
-        // below partition it. HistoryStats dropped its equivalent cell for the
-        // same reason.
-        {
-          value: clean,
-          label: "Clean",
-        },
-        {
-          value: caution,
-          label: "Caution",
-        },
-        {
-          value: unsafe,
-          label: "Exploitable",
-        },
-      ]}
-    />
+    <div
+      role="group"
+      aria-label="Hosts by verdict"
+      data-skeleton-section="summary"
+    >
+      <StatSummary
+        total={total}
+        totalLabel={plural(total, "host")}
+        parts={[
+          { key: "clean", label: "Clean", count: count("safe"), tone: "ok" },
+          {
+            key: "caution",
+            label: "Caution",
+            count: count("caution"),
+            tone: "warn",
+          },
+          {
+            key: "exploitable",
+            label: "Exploitable",
+            count: count("unsafe"),
+            tone: "severity-critical",
+          },
+        ]}
+      />
+    </div>
   );
 }

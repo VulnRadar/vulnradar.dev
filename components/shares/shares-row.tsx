@@ -9,32 +9,23 @@ import {
   Copy,
   Check,
   MoreHorizontal,
-  Timer,
-  Bug,
   Globe,
   EyeOff,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/ui/utils";
+import { focus } from "@/lib/ui/animations";
+import { pluralize } from "@/lib/ui/plural";
+import { formatDateTime } from "@/lib/ui/format-date";
+import { getSiteGrade } from "@/lib/scanner/site-grade";
+import { ActionMenu } from "@/components/shared/action-menu";
 import { InfoHint } from "@/components/shared/info-hint";
 import {
   CopiedAnnouncement,
   useCopyFeedback,
 } from "@/components/shared/copy-feedback";
 import type { Share } from "./shares-types";
-import {
-  getSeverityInfo,
-  formatRelativeTime,
-  formatExpiry,
-  getShareUrl,
-} from "./shares-types";
+import { getSeverityInfo, formatExpiry, getShareUrl } from "./shares-types";
 
 interface SharesRowProps {
   share: Share;
@@ -56,94 +47,67 @@ export function SharesRow({
   const { copied, copy } = useCopyFeedback();
   const severity = getSeverityInfo(share);
   const expiry = formatExpiry(share.expiresAt);
+  const grade = getSiteGrade(share.findings);
 
   return (
-    <div className="group relative flex flex-col gap-2 border-l-2 border-transparent py-3 pl-4 pr-4 transition-colors hover:bg-muted/30 sm:grid sm:grid-cols-[minmax(0,1fr)_100px_120px_80px] lg:grid-cols-[1fr_110px_100px_110px_120px_80px] sm:items-center sm:gap-4 sm:py-3.5">
+    <div
+      data-share-row
+      className={cn(
+        "group relative grid max-sm:[grid-template-columns:36px_minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-1.5 py-3 pl-4 pr-3 transition-colors hover:bg-muted/30",
+        "sm:grid-cols-[36px_minmax(0,1fr)_130px_76px] sm:gap-3 sm:gap-y-0.5 sm:py-3.5 sm:pr-4",
+        "lg:grid-cols-[36px_minmax(0,1fr)_190px_110px_150px_76px]",
+      )}
+    >
       <span
         aria-hidden
         className={cn("absolute inset-y-0 left-0 w-[3px]", severity.rail)}
       />
-      {/* URL */}
-      <div className="flex min-w-0 items-center gap-3">
-        <div className="min-w-0">
-          <p className="truncate font-mono text-sm font-medium text-foreground">
-            {share.url}
-          </p>
-          {/* A div, not a p with truncate: the hint is a button, and a
-              clipped box would cut its focus ring. Nothing in it is long. */}
-          <div className="flex items-center gap-1.5 font-mono text-xs text-muted-foreground">
-            <span className="sm:hidden">{share.token.slice(0, 14)}...</span>
-            {share.publiclyListed && (
-              <>
-                <span className="inline-flex items-center gap-1 font-sans normal-case text-[10px] text-primary">
-                  <Globe aria-hidden className="h-2.5 w-2.5" />
-                  Public
-                </span>
-                <InfoHint
-                  label="About public listing"
-                  size="sm"
-                  className="-my-1"
-                >
-                  Listed in the public scans directory, so anyone can find this
-                  report without the link. Unlist it from the row menu to take
-                  it out.
-                </InfoHint>
-              </>
-            )}
-          </div>
+
+      {/* The grade, worked out from the findings the row already holds, as the
+          scan result's own tile does. */}
+      <span
+        aria-hidden
+        className={cn(
+          "grid size-9 place-items-center sm:col-start-1 sm:row-span-2 sm:row-start-1 lg:row-span-1 rounded-md text-[15px] font-bold leading-none ring-1 ring-inset ring-current/30",
+          severity.bg,
+          severity.color,
+        )}
+      >
+        {grade}
+      </span>
+
+      {/* Report */}
+      <div className="min-w-0">
+        <p className="truncate font-mono text-sm font-medium text-foreground">
+          {share.url}
+        </p>
+        {/* A div, not a p with truncate: the hint is a button, and a clipped
+            box would cut its focus ring. Nothing in it is long. */}
+        <div className="flex items-center gap-2 font-mono text-xs text-muted-foreground">
+          <span>{share.token.slice(0, 14)}...</span>
+          {share.publiclyListed && (
+            <>
+              <span className="inline-flex items-center gap-1 rounded-md bg-primary/10 px-1.5 py-0.5 font-sans text-[11px] normal-case text-primary">
+                <Globe aria-hidden className="h-2.5 w-2.5" />
+                Public
+              </span>
+              <InfoHint
+                label="About public listing"
+                size="sm"
+                className="-my-1"
+              >
+                Listed in the public scans directory, so anyone can find this
+                report without the link. Unlist it from the row menu to take it
+                out.
+              </InfoHint>
+            </>
+          )}
         </div>
       </div>
 
-      {/* Status */}
-      <div className="flex items-center gap-1.5 sm:hidden lg:flex">
-        <span className={cn("text-sm font-medium", severity.color)}>
-          {severity.label}
-        </span>
-      </div>
-
-      {/* Findings */}
-      <div className="flex items-center gap-1.5 text-muted-foreground">
-        <Bug aria-hidden className="h-3.5 w-3.5" />
-        <span className="text-sm tabular-nums text-muted-foreground">
-          {share.findingsCount}{" "}
-          {share.findingsCount === 1 ? "finding" : "findings"}
-        </span>
-      </div>
-
-      {/* Shared */}
-      <div className="flex items-center gap-1.5 text-sm text-muted-foreground sm:hidden lg:flex">
-        <Clock aria-hidden className="hidden h-3.5 w-3.5 sm:block" />
-        {formatRelativeTime(new Date(share.scannedAt))}
-      </div>
-
-      {/* Expires.
-          This was a second line of inert text under the shared date, in a
-          column headed "Shared", so the one fact people come here to change
-          looked like a caption on a different fact. It gets its own column
-          and is the control that opens the share dialog, which is where the
-          expiry presets live: previously the only route there was hovering
-          the row to reveal the kebab and picking an item labelled "Share",
-          which says nothing about expiry. */}
-      <div className="flex items-center">
-        <button
-          type="button"
-          onClick={() => onOpenShareModal(share)}
-          aria-label={`${expiry.spoken}. Change when it expires.`}
-          title="Change when this link expires"
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-md px-1.5 text-left text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring sm:min-h-0 sm:py-1"
-        >
-          <Timer aria-hidden className="h-3.5 w-3.5 shrink-0" />
-          <span className="underline decoration-dotted underline-offset-2">
-            {expiry.label}
-          </span>
-        </button>
-      </div>
-
-      {/* Actions */}
-      {/* 32px buttons 4px apart are under the touch minimum and too close to
-          hit reliably, and the overflow menu is the only route to Revoke
-          Access. Both get a 44px target and more separation below sm. */}
-      <div className="flex items-center justify-end gap-2 sm:gap-1 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
+      {/* Actions. Always visible: a control that appears on hover is not there
+          for a keyboard or a phone. 44px targets below sm. */}
+      <div className="flex items-center justify-end gap-0.5 max-sm:col-start-3 max-sm:row-start-1 max-sm:self-start sm:col-start-4 sm:row-span-2 sm:row-start-1 lg:col-start-6 lg:row-span-1">
         <Button
           variant="ghost"
           size="icon"
@@ -159,8 +123,9 @@ export function SharesRow({
           )}
         </Button>
         <CopiedAnnouncement copied={copied} noun="share link" />
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
+        <ActionMenu
+          label="Share actions"
+          trigger={
             <Button
               variant="ghost"
               size="icon"
@@ -169,50 +134,82 @@ export function SharesRow({
             >
               <MoreHorizontal className="h-4 w-4" />
             </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-48">
-            <DropdownMenuItem onClick={() => onOpenShareModal(share)}>
-              <Share2 className="h-4 w-4 mr-2" />
-              Share
-            </DropdownMenuItem>
-            <DropdownMenuItem asChild>
-              <a
-                href={`/shared/${share.token}`}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <ExternalLink className="h-4 w-4 mr-2" />
-                View report
-              </a>
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              onClick={() => onTogglePubliclyListed(share)}
-              disabled={togglingPubliclyListed}
-            >
-              {togglingPubliclyListed ? (
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-              ) : share.publiclyListed ? (
-                <EyeOff className="h-4 w-4 mr-2" />
-              ) : (
-                <Globe className="h-4 w-4 mr-2" />
-              )}
-              {share.publiclyListed ? "Unlist" : "List publicly"}
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem
-              className="text-destructive focus:text-destructive"
-              onClick={() => onRevoke(share.id)}
-              disabled={revoking}
-            >
-              {revoking ? (
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-              ) : (
-                <Trash2 className="h-4 w-4 mr-2" />
-              )}
-              Revoke access
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+          }
+          items={[
+            {
+              key: "share",
+              label: "Share",
+              icon: Share2,
+              onSelect: () => onOpenShareModal(share),
+            },
+            {
+              key: "view",
+              label: "View report",
+              icon: ExternalLink,
+              onSelect: () =>
+                window.open(
+                  `/shared/${share.token}`,
+                  "_blank",
+                  "noopener,noreferrer",
+                ),
+            },
+            {
+              key: "list",
+              label: share.publiclyListed ? "Unlist" : "List publicly",
+              icon: togglingPubliclyListed
+                ? Loader2
+                : share.publiclyListed
+                  ? EyeOff
+                  : Globe,
+              disabled: togglingPubliclyListed,
+              onSelect: () => onTogglePubliclyListed(share),
+            },
+            { separator: true },
+            {
+              key: "revoke",
+              label: "Revoke link",
+              icon: revoking ? Loader2 : Trash2,
+              danger: true,
+              disabled: revoking,
+              onSelect: () => onRevoke(share.id),
+            },
+          ]}
+        />
+      </div>
+
+      {/* Verdict */}
+      <div className="flex min-w-0 items-baseline gap-2 whitespace-nowrap max-sm:col-start-2 sm:col-start-2 sm:row-start-2 lg:col-start-3 lg:row-start-1">
+        <b className={cn("text-[13.5px] font-semibold", severity.color)}>
+          {severity.label}
+        </b>
+        <span className="text-xs tabular-nums text-muted-foreground">
+          {pluralize(share.findingsCount, "finding")}
+        </span>
+      </div>
+
+      {/* Scanned and Expires share a line on a phone. */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-muted-foreground max-sm:col-start-2 sm:contents">
+        <span className="whitespace-nowrap sm:hidden lg:block lg:col-start-4 lg:row-start-1 lg:text-sm">
+          {formatDateTime(share.scannedAt)}
+        </span>
+        {/* The one fact people come here to change is the control that opens
+            the share dialog, where the expiry choices live. */}
+        <button
+          type="button"
+          onClick={() => onOpenShareModal(share)}
+          aria-label={`${expiry.spoken}. Change when it expires.`}
+          title="Change when this link expires"
+          className={cn(
+            "inline-flex w-fit items-center gap-1.5 whitespace-nowrap rounded-md border px-2 text-left text-[12.5px] transition-colors hover:text-foreground max-sm:min-h-11 sm:h-7 sm:col-start-3 sm:row-span-2 sm:row-start-1 sm:self-center lg:col-start-5 lg:row-span-1",
+            focus.ring,
+            expiry.soon
+              ? "border-[hsl(var(--warning))]/40 text-[hsl(var(--warning))]"
+              : "border-border text-muted-foreground",
+          )}
+        >
+          <Clock aria-hidden className="h-3.5 w-3.5 shrink-0" />
+          {expiry.label}
+        </button>
       </div>
     </div>
   );

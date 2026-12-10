@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUpDown, ShieldAlert } from "lucide-react";
+import { ArrowUpDown, CircleDot } from "lucide-react";
 import { getSafetyRating } from "@/lib/scanner/safety-rating";
 import {
   FilterDropdown,
@@ -87,7 +87,7 @@ export function SharesFilters({
       {showDropdowns && (
         <div className="flex flex-wrap items-center gap-2">
           <FilterDropdown
-            icon={ShieldAlert}
+            icon={CircleDot}
             label="Filter shared reports by verdict"
             value={query.status}
             labels={STATUS_LABELS}

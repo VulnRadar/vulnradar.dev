@@ -5,8 +5,8 @@ import Link from "next/link";
 import { useToast } from "@/components/ui/use-toast";
 import { AlertTriangle, Search, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
-import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { SkeletonBlock } from "@/components/shared/skeleton";
+import { InfoHint } from "@/components/shared/info-hint";
 import { useConfirm } from "@/components/shared/use-confirm";
 import { EmptyState } from "@/components/shared/empty-state";
 import { InlineAlert } from "@/components/shared/inline-alert";
@@ -64,7 +64,6 @@ export default function SharesPage() {
   // changed under the open modal, so a report just listed publicly still read
   // as Off in its own switch.
   const [selectedShareId, setSelectedShareId] = useState<number | null>(null);
-  const [confirmRevoke, setConfirmRevoke] = useState<Share | null>(null);
   const [query, setQuery] = useState<ShareQuery>(SHARE_QUERY_DEFAULTS);
 
   // A list short enough to read at a glance gets no narrowing DROPDOWNS, so
@@ -150,8 +149,25 @@ export default function SharesPage() {
     fetchShares();
   }, []);
 
+  // Revoking withdraws data someone may be reading, so it asks first. The
+  // failure toasts live in revokeShare, so the dialog closes either way.
   function requestRevoke(scanId: number) {
-    setConfirmRevoke(shares.find((s) => s.id === scanId) ?? null);
+    const share = shares.find((s) => s.id === scanId);
+    if (!share) return;
+    confirm({
+      title: "Revoke this shared link?",
+      description: (
+        <>
+          The link for{" "}
+          <span className="font-medium text-foreground">{share.url}</span> stops
+          working immediately. Anyone who already has it, including people you
+          sent it to, loses access.
+        </>
+      ),
+      confirmLabel: "Revoke link",
+      danger: true,
+      onConfirm: () => revokeShare(share),
+    });
   }
 
   // Listing a report publicly puts its findings in front of anyone browsing
@@ -265,7 +281,6 @@ export default function SharesPage() {
   }
 
   async function revokeShare(share: Share) {
-    setConfirmRevoke(null);
     setRevoking(share.id);
     try {
       const res = await fetch(API.HISTORY_SHARE(scanKey(share)), {
@@ -325,22 +340,38 @@ export default function SharesPage() {
           waiting behind a placeholder with the rest of the page. */}
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3 pb-2 pt-2 sm:pt-4">
         <div className="min-w-0">
-          <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-balance text-foreground">
-            Shared reports
-          </h1>
+          <div className="flex items-center gap-2">
+            <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-balance text-foreground">
+              Shared reports
+            </h1>
+            <InfoHint label="About shared reports" size="md">
+              Anyone with a link below can read that report without logging in.
+              Revoke a link and it stops working immediately. Listing a report
+              publicly also puts it in the Public Scans directory.
+            </InfoHint>
+          </div>
           <p className="mt-1 text-sm text-muted-foreground">
             Anyone with a link below can read that report without logging in.
-            Revoke a link and it stops working immediately.
+            Revoke it and it stops working at once.
           </p>
         </div>
         {/* Whether this button belongs here depends on the data, and below sm
             it wraps onto its own line, so it is reserved rather than left out:
             otherwise everything under it moves down when the list lands. */}
         {loading ? (
-          <Skeleton className="h-10 w-44 shrink-0" />
+          <SkeletonBlock
+            width={176}
+            height={40}
+            className="shrink-0 max-sm:w-full"
+          />
         ) : (
           shares.length > 0 && (
-            <Button variant="outline" className="shrink-0 gap-2" asChild>
+            <Button
+              variant="outline"
+              className="shrink-0 gap-2 max-sm:h-11 max-sm:w-full"
+              data-primary-action
+              asChild
+            >
               <Link href="/history">
                 <Share2 className="h-4 w-4" aria-hidden="true" />
                 Share another scan
@@ -372,11 +403,13 @@ export default function SharesPage() {
               from /repos for an account with exactly three items. Still hidden
               on a load failure, since there is nothing to narrow. */}
           {!listError && (
-            <SharesFilters
-              query={query}
-              onChange={updateQuery}
-              showDropdowns={showFilters}
-            />
+            <div data-skeleton-section="filters">
+              <SharesFilters
+                query={query}
+                onChange={updateQuery}
+                showDropdowns={showFilters}
+              />
+            </div>
           )}
 
           {listError ? (
@@ -450,28 +483,6 @@ export default function SharesPage() {
           )}
         </>
       )}
-
-      <ConfirmDialog
-        open={confirmRevoke !== null}
-        danger
-        busy={revoking !== null}
-        title="Revoke this shared link?"
-        description={
-          <>
-            The link for{" "}
-            <span className="font-medium text-foreground">
-              {confirmRevoke?.url}
-            </span>{" "}
-            stops working immediately. Anyone who already has it, including
-            people you sent it to, loses access.
-          </>
-        }
-        confirmLabel="Revoke"
-        onCancel={() => setConfirmRevoke(null)}
-        onConfirm={async () => {
-          if (confirmRevoke) await revokeShare(confirmRevoke);
-        }}
-      />
 
       {selectedShare && (
         <ShareModal

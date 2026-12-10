@@ -52,7 +52,6 @@ function walkTsx(rel: string): string[] {
 
 /** Pages whose loading state includes the stat cards. */
 const STAT_CARD_SKELETONS = [
-  "components/shares/shares-skeleton.tsx",
   "components/assets/assets-skeleton.tsx",
   "components/repos/repos-skeleton.tsx",
   "components/admin/shared/skeleton.tsx",
