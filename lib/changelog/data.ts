@@ -6316,7 +6316,7 @@ const CHANGELOG: Release[] = [
       {
         icon: BookOpen,
         label: "Page Tours",
-        desc: "The long first-sign-in walkthrough is replaced by a short tour of the dashboard on first sign-in and an optional tour of at most six steps on every other main page. Each page offers its tour once with a small Start or No thanks card, the account menu and the phone's More sheet have a Tour this page row, and Profile lists every tour with Replay. Steps that point at something not on your screen are skipped. Which tours you finished or skipped follows your account to other devices.",
+        desc: "The long first-sign-in walkthrough is replaced by a short tour of the dashboard on first sign-in and an optional tour of at most six steps on every other main page. No card appears by itself: the account menu and the phone's More sheet have a Tour this page row, the dashboard's getting-started list offers the dashboard tour as one row, and Profile lists every tour with Replay. Steps that point at something not on your screen are skipped. Which tours you finished or skipped follows your account to other devices.",
         category: "changed",
       },
       {

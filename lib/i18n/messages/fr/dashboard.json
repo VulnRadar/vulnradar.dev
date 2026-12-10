@@ -80,6 +80,9 @@
   "checklistVerifiedDomainLink": "Vérifier un domaine",
   "checklistApiOrCiText": "Utilisez l'API ou la CI. Scannez depuis votre pipeline et faites échouer le build à chaque nouveau constat.",
   "checklistApiOrCiLink": "Lire le guide CI",
+  "checklistTourText": "Faites une visite rapide du tableau de bord, du formulaire de scan jusqu'à un résultat terminé. Vous pouvez vous arrêter à n'importe quelle étape.",
+  "checklistTourLink": "Lancer la visite",
+  "checklistDoneLabel": "Fait.",
   "checklistShowSwitch": "Afficher la liste des premiers pas sur le tableau de bord",
   "checklistSaveFailed": "Ce changement n'a pas été enregistré. Réessayez dans un instant."
 }

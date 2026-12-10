@@ -80,6 +80,9 @@
   "checklistVerifiedDomainLink": "ドメインを認証",
   "checklistApiOrCiText": "API か CI を使いましょう。パイプラインからスキャンして、新しい検出があればビルドを失敗させられます。",
   "checklistApiOrCiLink": "CI ガイドを読む",
+  "checklistTourText": "スキャンフォームから完了した結果まで、ダッシュボードを短いツアーで確認できます。どのステップでも途中でやめられます。",
+  "checklistTourLink": "ツアーを始める",
+  "checklistDoneLabel": "完了。",
   "checklistShowSwitch": "ダッシュボードに「はじめに」リストを表示する",
   "checklistSaveFailed": "保存できませんでした。しばらくしてからもう一度お試しください。"
 }

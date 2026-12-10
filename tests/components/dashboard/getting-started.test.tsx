@@ -50,25 +50,10 @@ let leftOut: string[] = [];
 let patchOk = true;
 let fetchMock: ReturnType<typeof vi.fn>;
 
-// Keys this change adds. The message files are the integrator's, so the test
-// supplies them the way the catalog will.
-const NEW_KEYS = {
-  checklistTourText: "Take the dashboard tour.",
-  checklistTourLink: "Start the tour",
-  checklistDoneLabel: "Done.",
-};
-
 async function view(ui: React.ReactElement = <GettingStarted />) {
-  const messages = (await getMessages("en")) as unknown as Record<
-    string,
-    Record<string, string>
-  >;
   const props = {
     locale: "en",
-    messages: {
-      ...messages,
-      dashboard: { ...messages.dashboard, ...NEW_KEYS },
-    },
+    messages: await getMessages("en"),
     timeZone: "UTC",
   } as unknown as ComponentProps<typeof NextIntlClientProvider>;
   return render(
@@ -155,7 +140,9 @@ describe("the checklist", () => {
     expect(items[3].textContent).toContain("Turn on two-factor");
     expect(items[4].textContent).toContain("Verify a domain");
     expect(items[5].textContent).toContain("Use the API or CI");
-    expect(items[6].textContent).toContain("Take the dashboard tour.");
+    expect(items[6].textContent).toContain(
+      "Take a short tour of the dashboard",
+    );
     expect(items[0].textContent).toContain("Done.");
     expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe(
       "3",
