@@ -1501,7 +1501,8 @@ describe("a failed save marks the dialog's fields", () => {
     const html = renderToStaticMarkup(
       <RegenerateBackupCodesDialog onClose={() => {}} onIssued={() => {}} />,
     );
-    expect(html).not.toContain("aria-invalid");
+    // The attribute, not the substring: the field primitives carry an aria-invalid: style variant.
+    expect(html).not.toContain('aria-invalid="');
     expect(html).not.toContain("edit-dialog-error");
   });
 });
