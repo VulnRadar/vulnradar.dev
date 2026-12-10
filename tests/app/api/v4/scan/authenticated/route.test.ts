@@ -165,6 +165,17 @@ vi.mock("@/lib/scanner/check-overrides", () => ({
     mockSnapshotCheckOverrides(...args),
 }));
 
+// applyAdaptiveConfidence applies the overrides and then reads check history
+// through the pool; its own suite covers the history, so here it stands for
+// the override pass alone.
+vi.mock("@/lib/scanner/adaptive-confidence", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("@/lib/scanner/adaptive-confidence")
+  >()),
+  applyAdaptiveConfidence: (...args: unknown[]) =>
+    mockApplyCheckOverrides(...args),
+}));
+
 const mockEstablishScanSession = vi.fn();
 vi.mock("@/lib/scanner/auth/login", () => ({
   establishScanSession: (...args: unknown[]) =>
