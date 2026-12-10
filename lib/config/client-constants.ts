@@ -338,6 +338,10 @@ export const API = {
   /** Delete one scan from the caller's history (DELETE). */
   HISTORY_DELETE: (id: string | number) =>
     int(`/history/${segment(id)}/delete`),
+  /** Change what kind of target one scan was (PATCH { targetType }): the
+   *  grade is worked out again from its findings. */
+  HISTORY_TARGET_TYPE: (id: string | number) =>
+    int(`/history/${segment(id)}/target-type`),
   /** The public id of an old numeric scan id the caller owns or reads
    *  through a team (GET ?id=), for a bookmark or ?scan= link that predates
    *  the public ids. */

@@ -23,6 +23,14 @@ import {
 } from "./crawl-pages-info";
 import { LeadingIcon } from "@/components/shared/leading-icon";
 import { hasUnreadPages } from "@/components/scanner/crawl-pages-utils";
+import { NotApplicableList } from "./not-applicable-list";
+import { TargetTypeChip } from "./target-type-chip";
+import {
+  readNotApplicable,
+  readResultTarget,
+  type TargetType,
+  type TargetTypeChange,
+} from "./target-type";
 
 /**
  * Every host row collapses to one line at px-4 py-3 around a 20px
@@ -151,6 +159,9 @@ export interface ScanResultDetailProps {
   /** Owner only: this scan's id as Compare takes it. Makes the "new since last
    *  scan" line under the verdict a link to the comparison. */
   compareScanId?: string | number | null;
+  /** The target type was changed in the dialog beside the type. The grade is
+   *  worked out again server-side, so the page loads the scan again to show it. */
+  onTargetTypeChanged?: (change: TargetTypeChange) => void;
 }
 
 type ResultTab = "findings" | "host" | "notes";
@@ -296,10 +307,16 @@ export function ScanResultDetail({
   emptyFindings,
   canRemediate,
   compareScanId,
+  onTargetTypeChanged,
 }: ScanResultDetailProps) {
   const t = useTranslations("result");
   const fmt = useFormatters();
   const [tab, setTab] = useState<ResultTab>("findings");
+  // The type just saved in the dialog, shown until the page loads the scan
+  // again. Only a viewer with a refresh id can edit, so only they set it.
+  const [savedType, setSavedType] = useState<TargetType | null>(null);
+  const target = readResultTarget(result);
+  const notApplicable = readNotApplicable(result);
   const hasResponseHeaders =
     !!result.responseHeaders && Object.keys(result.responseHeaders).length > 0;
   const hasNotes = !!panelFooter;
@@ -358,6 +375,20 @@ export function ScanResultDetail({
       {/* The watch card, the badge line and the grade-change lines stay with
           the verdict, above the tabs. The host report's trend chart too. */}
       {afterSummary}
+
+      {target && (
+        <TargetTypeChip
+          target={
+            savedType ? { ...target, type: savedType, setByUser: true } : target
+          }
+          scanId={refreshScanId}
+          url={result.url}
+          onChanged={(change) => {
+            setSavedType(change.type);
+            onTargetTypeChanged?.(change);
+          }}
+        />
+      )}
 
       <Tabs
         value={shownTab}
@@ -450,6 +481,8 @@ export function ScanResultDetail({
               />
             )))
           )}
+
+          <NotApplicableList checks={notApplicable} />
         </TabsContent>
 
         {/* The host context in headed panels, two columns where there is room.
