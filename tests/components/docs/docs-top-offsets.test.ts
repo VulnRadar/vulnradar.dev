@@ -29,24 +29,23 @@ function code(rel: string): string {
 const BANNERS = "var(--vr-banner-h,0px)+var(--vr-imp-banner-h,0px)";
 const BANNERS_SUBTRACTED = "var(--vr-banner-h,0px)-var(--vr-imp-banner-h,0px)";
 
-describe("docs mobile drawer starts below the public nav", () => {
+describe("docs mobile drawer is a bottom sheet that leaves the public nav alone", () => {
   const src = code("components/docs/docs-mobile-nav.tsx");
-  // The panel is the element that carries the drawer's id; the bar above it
-  // in the file is also pinned to the nav, so match on the id.
+  // The panel is the element that carries the drawer's id; the wrapper above
+  // it in the file holds the scrim, so match on the id.
   const drawerClass =
     src.match(/id="docs-mobile-nav"[\s\S]*?className="([^"]*)"/)?.[1] ?? "";
 
-  it("finds the drawer panel at all", () => {
-    expect(drawerClass).toContain("xl:hidden");
+  it("is gone from xl up, where the rails exist", () => {
+    expect(src).toContain('className="xl:hidden fixed inset-0 z-40"');
   });
 
-  it("hangs off the nav's height plus both banner offsets", () => {
-    expect(drawerClass).toContain(`top-[calc(3.5rem+${BANNERS})]`);
-  });
-
-  it("is no longer inset-0, which put the close chip under the nav", () => {
+  it("is a bottom sheet no taller than 78% of the screen, rounded on top", () => {
     expect(drawerClass).toContain("bottom-0");
     expect(drawerClass).toContain("inset-x-0");
+    expect(drawerClass).toContain("max-h-[78dvh]");
+    expect(drawerClass).toContain("rounded-t-xl");
+    // The scrim wrapper is the inset-0 one; the sheet itself is not.
     expect(drawerClass).not.toMatch(/\binset-0\b/);
   });
 
@@ -57,16 +56,16 @@ describe("docs mobile drawer starts below the public nav", () => {
     expect(code("components/landing/landing-nav.tsx")).toContain("z-50");
   });
 
-  it("uses the nav's own height, so the two cannot drift apart", () => {
-    // h-14 is 3.5rem. If the nav bar changes height this fails and the drawer
-    // offset has to be changed with it.
+  it("cannot reach the nav, which is h-14 plus the banners", () => {
+    // 78dvh leaves 22% of the screen, which is more than the nav's 3.5rem on
+    // any phone. If the nav bar grows, this is the number to look at.
     expect(code("components/landing/landing-nav.tsx")).toContain("h-14");
   });
 
-  it("keeps its tabs clear of its own close chip", () => {
-    // The chip is absolute at top-3 right-3 inside the drawer, in the corner
-    // the tab row runs into.
-    expect(src).toContain("pl-4 pr-14");
+  it("puts search and the close button in one row, not over the tabs", () => {
+    expect(src).toContain('aria-label="Close navigation"');
+    expect(src).toContain("Search docs");
+    expect(src).not.toContain("modalCloseChip");
   });
 
   it("clears the cookie notice at the bottom of the list", () => {
@@ -87,9 +86,11 @@ describe("docs sticky bar", () => {
     expect(barClass).not.toMatch(/\bfixed\b/);
   });
 
-  it("is 44px tall and has both controls at that height", () => {
-    expect(barClass).toContain("h-11");
-    expect(barClass).toContain("items-stretch");
+  it("is 56px tall with a 44px picker and a 44px search button in it", () => {
+    expect(barClass).toContain("h-14");
+    expect(barClass).toContain("items-center");
+    expect(src).toContain("min-h-11");
+    expect(src).toContain("size-11");
   });
 
   it("sits under the drawer and the nav in the stack", () => {
@@ -106,8 +107,8 @@ describe("docs sticky bar", () => {
   });
 
   it("is why anchored headings land lower below xl", () => {
-    // 3.5rem nav + 2.75rem bar = 100px; the root's scroll-padding is 64px, so
-    // a heading needs 36px more to clear it, and scroll-mt-12 gives 48.
+    // 3.5rem nav + 3.5rem bar = 112px; the root's scroll-padding is 64px, so
+    // a heading needs 48px more to clear it, and scroll-mt-12 gives exactly 48.
     expect(code("components/docs/docs-prose.ts")).toContain(
       "scroll-mt-12 xl:scroll-mt-4",
     );
