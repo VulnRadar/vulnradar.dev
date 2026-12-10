@@ -11,8 +11,6 @@ import { useIsomorphicLayoutEffect } from "@/lib/ui/use-isomorphic-layout-effect
 // route.
 import { AppPageShell } from "@/components/shared/app-page-shell";
 import { tourAnchor } from "@/lib/tour/anchors";
-import { Button } from "@/components/ui/button";
-import { GitCompareArrows, Loader2, ArrowLeft } from "lucide-react";
 import { API } from "@/lib/config/client-constants";
 import {
   clearQueryParams,
@@ -26,10 +24,12 @@ import { CompareDataSkeleton } from "@/components/compare/compare-skeleton";
 import {
   CompareHostPicker,
   CompareHostScanPicker,
-  CompareHeader,
-  CompareSummaryStats,
+  CompareVerdict,
+  CompareSeverityTable,
   CompareFindingsList,
+  CompareRail,
   CompareActionsMenu,
+  useCompareActions,
   type HostGroup,
   type DiffResult,
 } from "@/components/compare";
@@ -332,9 +332,6 @@ export default function ComparePage() {
   const selectedGroup = selectedHost
     ? (hostGroups.find((g) => g.host === selectedHost) ?? null)
     : null;
-  const selectableCount = selectedGroup
-    ? selectedGroup.scans.filter(isComparable).length
-    : 0;
 
   const region = resolveCompareRegion({
     deepLinkPending,
@@ -428,22 +425,30 @@ export default function ComparePage() {
     clearQueryParams();
   }
 
+  const actions = useCompareActions(diffResult);
+
   return (
-    <AppPageShell padding="py-8 sm:py-10" className="flex flex-col gap-8">
-      <header className="max-w-2xl">
-        <div className="flex items-center gap-2">
-          <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-balance text-foreground">
-            Compare
-          </h1>
-          <InfoHint label="About comparing scans">
-            Because finding IDs do not change between runs, the difference is
-            real: what appeared, what you closed, and what has been sitting
+    <AppPageShell padding="py-8 sm:py-10" className="flex flex-col gap-6">
+      <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
+        <div className="min-w-0 max-w-2xl">
+          <div className="flex items-center gap-2">
+            <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-balance text-foreground">
+              Compare
+            </h1>
+            <InfoHint label="About comparing scans">
+              Because finding IDs do not change between runs, the difference is
+              real: what appeared, what you closed, and what has been sitting
+              there the whole time.
+            </InfoHint>
+          </div>
+          <p className="text-muted-foreground mt-2 leading-relaxed">
+            Two scans of one host: what appeared, what you closed, what has been
             there the whole time.
-          </InfoHint>
+          </p>
         </div>
-        <p className="text-muted-foreground mt-2 leading-relaxed">
-          Diff two scans of the same host.
-        </p>
+        {region === "diff" && diffResult && (
+          <CompareActionsMenu actions={actions} />
+        )}
       </header>
 
       {compareError && <InlineAlert tone="error">{compareError}</InlineAlert>}
@@ -470,80 +475,36 @@ export default function ComparePage() {
         </div>
       )}
 
-      {region === "scans" && selectedGroup && (
-        <div {...tourAnchor("comparePicker")} className="flex flex-col gap-6">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleChangeHost}
-            className="self-start gap-1.5 border-border/60 bg-muted/40 text-muted-foreground hover:text-foreground"
-          >
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            Change host
-          </Button>
-
-          <div>
-            {/* break-all: a hostname is one unbroken token, so a long one
-                  (a deep subdomain on a long registrable domain) set this
-                  block's min width and pushed the page sideways on a phone. */}
-            <h2 className="font-mono text-base font-semibold tracking-tight text-foreground break-all">
-              {selectedHost}
-            </h2>
-            <p className="text-xs text-muted-foreground mt-1">
-              {selectableCount === 2
-                ? "Only two finished scans of this host exist, comparing them now."
-                : `${selectableCount} finished scans on record. Pick two to diff, the older one becomes the base automatically.`}
-            </p>
-          </div>
-
+      {region === "scans" && selectedGroup && selectedHost && (
+        <div {...tourAnchor("comparePicker")}>
           <CompareHostScanPicker
+            host={selectedHost}
             scans={selectedGroup.scans}
             selectedA={selectedA}
             selectedB={selectedB}
             onToggle={toggleHostScan}
+            onChangeHost={handleChangeHost}
+            onCompare={handleCompare}
+            loading={loading}
           />
-
-          <div>
-            <Button
-              onClick={handleCompare}
-              disabled={!selectedA || !selectedB || loading}
-              size="lg"
-              className="h-11 px-6 gap-2"
-            >
-              {loading ? (
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-              ) : (
-                <GitCompareArrows className="h-4 w-4" aria-hidden="true" />
-              )}
-              Compare
-            </Button>
-          </div>
         </div>
       )}
 
       {region === "diff" && diffResult && (
-        <div {...tourAnchor("compareDiff")} className="flex flex-col gap-6">
-          <div className="flex items-center justify-between gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleReset}
-              className="gap-1.5 border-border/60 bg-muted/40 text-muted-foreground hover:text-foreground"
-            >
-              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-              Pick different scans
-            </Button>
-            <CompareActionsMenu result={diffResult} />
+        <div
+          {...tourAnchor("compareDiff")}
+          className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]"
+        >
+          <div className="flex min-w-0 flex-col gap-4">
+            <CompareVerdict result={diffResult} />
+            <CompareSeverityTable result={diffResult} />
+            <CompareFindingsList diff={diffResult.diff} />
           </div>
-
-          <CompareHeader result={diffResult} />
-          <CompareSummaryStats
-            added={diffResult.diff.summary.added}
-            removed={diffResult.diff.summary.removed}
-            unchanged={diffResult.diff.summary.unchanged}
-            changed={diffResult.diff.summary.changed}
+          <CompareRail
+            result={diffResult}
+            actions={actions}
+            onPickDifferent={handleReset}
           />
-          <CompareFindingsList diff={diffResult.diff} />
         </div>
       )}
     </AppPageShell>

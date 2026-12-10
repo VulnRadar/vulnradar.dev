@@ -1,0 +1,103 @@
+"use client";
+
+import { severityRows } from "./compare-diff-view";
+import { severityTone } from "@/components/scanner/severity-badge";
+import { cn } from "@/lib/ui/utils";
+import type { DiffResult } from "./compare-types";
+
+/**
+ * Findings by severity, base against newer. The bar is the larger of the two
+ * counts and is decoration (aria-hidden): the three numbers are the data. A
+ * fall is the good direction, so it is the one drawn green.
+ */
+export function CompareSeverityTable({ result }: { result: DiffResult }) {
+  const rows = severityRows(result.scanA.summary, result.scanB.summary);
+
+  return (
+    <section
+      data-skeleton-section="severity"
+      className="overflow-hidden rounded-xl border border-border bg-card"
+    >
+      <header className="flex flex-wrap items-baseline justify-between gap-x-3 border-b border-border px-4 py-3 sm:px-5">
+        <h2 className="text-base font-semibold tracking-tight text-foreground">
+          Findings by severity
+        </h2>
+        <span className="text-xs text-muted-foreground">
+          base, against, change
+        </span>
+      </header>
+      <table className="w-full border-collapse text-[13.5px]">
+        <thead>
+          <tr className="text-xs text-muted-foreground">
+            <th scope="col" className="sr-only">
+              Severity
+            </th>
+            <th scope="col" className="sr-only">
+              Bar
+            </th>
+            <th
+              scope="col"
+              className="w-9 px-1 py-1.5 text-right font-normal sm:w-12"
+            >
+              A
+            </th>
+            <th
+              scope="col"
+              className="w-9 px-1 py-1.5 text-right font-normal sm:w-12"
+            >
+              B
+            </th>
+            <th
+              scope="col"
+              className="w-11 py-1.5 pl-1 pr-4 text-right font-normal sm:w-14 sm:pr-5"
+            >
+              Change
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => {
+            const tone = severityTone(row.severity);
+            return (
+              <tr key={row.severity} data-severity={row.severity}>
+                <th
+                  scope="row"
+                  className="py-2 pl-4 pr-3 text-left font-normal text-foreground sm:pl-5"
+                >
+                  <span className="flex items-center gap-2">
+                    <span
+                      aria-hidden
+                      className={cn("size-2 shrink-0 rounded-full", tone.solid)}
+                    />
+                    {tone.label}
+                  </span>
+                </th>
+                <td aria-hidden="true" className="w-full py-2 pr-3">
+                  <span className="block h-1 overflow-hidden rounded-full bg-muted">
+                    <span
+                      className={cn("block h-full rounded-full", tone.solid)}
+                      style={{ width: `${row.fill}%` }}
+                    />
+                  </span>
+                </td>
+                <td className="px-1 py-2 text-right tabular-nums">{row.a}</td>
+                <td className="px-1 py-2 text-right tabular-nums">{row.b}</td>
+                <td
+                  className={cn(
+                    "py-2 pl-1 pr-4 text-right tabular-nums sm:pr-5",
+                    row.change < 0 &&
+                      "font-semibold text-[hsl(var(--success))]",
+                    row.change > 0 && "font-semibold text-destructive",
+                    row.change === 0 && "text-muted-foreground",
+                  )}
+                >
+                  {row.change > 0 ? `+${row.change}` : row.change}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </section>
+  );
+}

@@ -85,8 +85,8 @@ describe("/compare", () => {
 
     fireEvent.click(await screen.findByRole("button", { name: /a\.test/ }));
 
-    // The summary strip is the diff arriving.
-    expect(await screen.findByText("Unchanged")).toBeTruthy();
+    // The verdict panel is the diff arriving.
+    expect(await screen.findByText(/findings compared/)).toBeTruthy();
     expect(compareCalls()).toHaveLength(1);
     expect(compareCalls()[0]).toContain("a=s1");
     expect(compareCalls()[0]).toContain("b=s2");
@@ -116,7 +116,7 @@ describe("/compare", () => {
 
     render(<ComparePage />);
 
-    expect(await screen.findByText("Unchanged")).toBeTruthy();
+    expect(await screen.findByText(/findings compared/)).toBeTruthy();
     expect(compareCalls()).toEqual([expect.stringMatching(/\?b=s2$/)]);
   });
 
@@ -124,7 +124,7 @@ describe("/compare", () => {
     fetchMock.mockImplementation(async () => json(200, { hosts: [] }));
     render(<ComparePage />);
 
-    expect(await screen.findByText("Nothing to compare yet")).toBeTruthy();
+    expect(await screen.findByText("No hosts to compare yet")).toBeTruthy();
   });
 });
 
@@ -158,7 +158,7 @@ describe("/compare with old numeric ids", () => {
 
     render(<ComparePage />);
 
-    expect(await screen.findByText("Unchanged")).toBeTruthy();
+    expect(await screen.findByText(/findings compared/)).toBeTruthy();
     expect(diffCalls()).toEqual([
       expect.stringContaining(`a=${HEX_A}&b=${HEX_B}`),
     ]);
@@ -171,7 +171,7 @@ describe("/compare with old numeric ids", () => {
 
     render(<ComparePage />);
 
-    expect(await screen.findByText("Unchanged")).toBeTruthy();
+    expect(await screen.findByText(/findings compared/)).toBeTruthy();
     const asked = fetchMock.mock.calls
       .map(([url]) => String(url))
       .filter((url) => url.startsWith(API.HISTORY_RESOLVE));

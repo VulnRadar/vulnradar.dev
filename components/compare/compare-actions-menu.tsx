@@ -1,11 +1,18 @@
 "use client";
 
 import { useState } from "react";
-import { Check, FileJson, FileSpreadsheet, Link2 } from "lucide-react";
 import {
-  PageActionsMenu,
-  type PageActionEntry,
-} from "@/components/shared/page-actions-menu";
+  Check,
+  FileJson,
+  FileSpreadsheet,
+  Link2,
+  MoreHorizontal,
+} from "lucide-react";
+import {
+  ActionMenu,
+  type ActionMenuEntry,
+} from "@/components/shared/action-menu";
+import { Button } from "@/components/ui/button";
 import { APP_SLUG } from "@/lib/config/client-constants";
 import { copyToClipboard } from "@/lib/ui/clipboard";
 import { toast } from "@/components/ui/use-toast";
@@ -13,17 +20,19 @@ import { downloadBlob, escapeCsv } from "@/lib/ui/download";
 import { displayUrl, type DiffResult } from "./compare-types";
 import { todayStamp } from "@/lib/ui/clock";
 
-interface CompareActionsMenuProps {
-  result: DiffResult;
-}
-
-/** Actions for a completed comparison: export the diff, or copy a link back to it. */
-export function CompareActionsMenu({ result }: CompareActionsMenuProps) {
+/**
+ * What a finished comparison can be taken away as. One set of handlers for the
+ * header menu and the rail's Actions list, so the two cannot drift.
+ */
+export function useCompareActions(result: DiffResult | null) {
   const [copied, setCopied] = useState(false);
 
-  const hostname = displayUrl(result.scanA.url).replace(/[./]/g, "-");
+  const hostname = result
+    ? displayUrl(result.scanA.url).replace(/[./]/g, "-")
+    : "";
 
   function exportJson() {
+    if (!result) return;
     const data = {
       base: {
         url: result.scanA.url,
@@ -44,6 +53,7 @@ export function CompareActionsMenu({ result }: CompareActionsMenuProps) {
   }
 
   function exportCsv() {
+    if (!result) return;
     const headers = ["Status", "Title", "Severity"];
     const rows = [
       ...result.diff.added.map((f) => ["Added", f.title, f.severity]),
@@ -80,27 +90,45 @@ export function CompareActionsMenu({ result }: CompareActionsMenuProps) {
     }
   }
 
-  const items: PageActionEntry[] = [
+  return { copied, exportJson, exportCsv, copyLink };
+}
+
+export type CompareActions = ReturnType<typeof useCompareActions>;
+
+/** Export and link, the header menu of a completed comparison. */
+export function CompareActionsMenu({ actions }: { actions: CompareActions }) {
+  const items: ActionMenuEntry[] = [
     {
       key: "json",
       label: "Export diff as JSON",
       icon: FileJson,
-      onSelect: exportJson,
+      onSelect: actions.exportJson,
     },
     {
       key: "csv",
       label: "Export diff as CSV",
       icon: FileSpreadsheet,
-      onSelect: exportCsv,
+      onSelect: actions.exportCsv,
     },
     { separator: true },
     {
       key: "copy-link",
-      label: copied ? "Link copied" : "Copy comparison link",
-      icon: copied ? Check : Link2,
-      onSelect: copyLink,
+      label: actions.copied ? "Link copied" : "Copy comparison link",
+      icon: actions.copied ? Check : Link2,
+      onSelect: actions.copyLink,
     },
   ];
 
-  return <PageActionsMenu items={items} label="Comparison actions" />;
+  return (
+    <ActionMenu
+      label="Comparison actions"
+      items={items}
+      trigger={
+        <Button variant="outline" size="sm" className="h-8 gap-1.5">
+          <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+          Export and link
+        </Button>
+      }
+    />
+  );
 }

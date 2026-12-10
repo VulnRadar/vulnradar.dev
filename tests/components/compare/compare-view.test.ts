@@ -308,7 +308,14 @@ describe("app/compare/page.tsx wiring", () => {
   });
 
   it("gives the host heading the panel-heading tier", () => {
-    const h2 = page.match(/<h2 className="([^"]+)"/);
+    const picker = readFileSync(
+      path.join(
+        process.cwd(),
+        "components/compare/compare-host-scan-picker.tsx",
+      ),
+      "utf8",
+    );
+    const h2 = picker.match(/<h2 className="([^"]+)"/);
     expect(h2).not.toBeNull();
     const classes = h2![1].split(/\s+/);
     expect(classes).toEqual(
