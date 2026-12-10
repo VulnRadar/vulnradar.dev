@@ -197,6 +197,23 @@ describe("POST /api/internal/scan/finding-recheck", () => {
     );
   });
 
+  it("writes the recheck factor onto the stored finding when it is still there", async () => {
+    mockRunSync.mockResolvedValue(sync([{ id: FINDING_ID } as Vulnerability]));
+    await post();
+    const update = mockQuery.mock.calls.find(([sql]) =>
+      /UPDATE scan_history/i.test(String(sql)),
+    );
+    const params = update?.[1] as unknown[];
+    expect(params[0]).toBe(501);
+    expect(params[1]).toBe(FINDING_ID);
+    const patch = JSON.parse(String(params[2]));
+    expect(
+      patch.confidenceFactors.some(
+        (f: { source: string }) => f.source === "recheck",
+      ),
+    ).toBe(true);
+  });
+
   it("knows a finding on a scan stored before canonical URLs by today's id", async () => {
     const legacyId = legacyFindingId("csp-missing", "https://example.com");
     expect(legacyId).not.toBe(generateId("csp-missing", SCAN_URL));

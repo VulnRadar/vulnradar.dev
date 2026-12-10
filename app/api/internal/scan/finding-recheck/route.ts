@@ -26,6 +26,7 @@ import {
   FINDING_RECHECKS_PER_DAY,
   markFindingFixedByRecheck,
   recheckCategoryOf,
+  recordRecheckFactor,
   rerunFindingCheck,
 } from "@/lib/scanner/finding-recheck";
 import { currentFindingId } from "@/lib/scanner/previous-scan";
@@ -187,6 +188,8 @@ export async function POST(req: NextRequest) {
         scan.url,
         checkedAt,
       );
+    } else {
+      await recordRecheckFactor(scan.id, stored, checkedAt);
     }
     return NextResponse.json({
       stillPresent: outcome.stillPresent,
