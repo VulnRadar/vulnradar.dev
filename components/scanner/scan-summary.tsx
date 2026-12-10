@@ -29,7 +29,7 @@ import { readScanDiff, type ScanDiff } from "./scan-diff";
 import { SeverityStrip } from "./severity-strip";
 import { InfoHint } from "@/components/shared/info-hint";
 import { InlineAlert } from "@/components/shared/inline-alert";
-import { ScoreHint, ScoreHintBody } from "./score-hint";
+import { ScoreHint, ScoreHintBody, ScoreHintDocsLink } from "./score-hint";
 import { fixFirstLine, fixFirstTitles } from "./fix-first";
 import {
   SEVERITY_FILTER_PARAM,
@@ -272,60 +272,70 @@ const SITE_GRADE_SUMMARY_KEY = {
 function SiteGradeHint() {
   const t = useTranslations("result");
   return (
-    <InfoHint
-      label={t("siteGradeHelp")}
-      size="lg"
-      align="start"
-      className="ml-0.5"
-    >
-      <span className="block font-semibold text-foreground">
-        {t("siteGrade")}
-      </span>
-      <span className="mt-1 block">{t("siteGradeBody")}</span>
-      <span className="mt-2.5 grid grid-cols-[auto_1fr] gap-x-2.5 gap-y-1">
-        {(Object.keys(SITE_GRADE_SUMMARY_KEY) as SiteGrade[]).map((letter) => (
-          <Fragment key={letter}>
-            <span
-              className={cn("font-semibold", letterGradeValueClass(letter))}
-            >
-              {letter}
-            </span>
-            <span>{t(SITE_GRADE_SUMMARY_KEY[letter])}</span>
-          </Fragment>
-        ))}
-      </span>
-      <ScoreHintBody hint="siteGrade" more />
-    </InfoHint>
+    <>
+      <InfoHint
+        label={t("siteGradeHelp")}
+        size="lg"
+        align="start"
+        className="ml-0.5"
+      >
+        <span className="block font-semibold text-foreground">
+          {t("siteGrade")}
+        </span>
+        <span className="mt-1 block">{t("siteGradeBody")}</span>
+        <span className="mt-2.5 grid grid-cols-[auto_1fr] gap-x-2.5 gap-y-1">
+          {(Object.keys(SITE_GRADE_SUMMARY_KEY) as SiteGrade[]).map(
+            (letter) => (
+              <Fragment key={letter}>
+                <span
+                  className={cn("font-semibold", letterGradeValueClass(letter))}
+                >
+                  {letter}
+                </span>
+                <span>{t(SITE_GRADE_SUMMARY_KEY[letter])}</span>
+              </Fragment>
+            ),
+          )}
+        </span>
+        <ScoreHintBody hint="siteGrade" more />
+      </InfoHint>
+      <ScoreHintDocsLink hint="siteGrade" />
+    </>
   );
 }
 
 function SslGradeHint() {
   const t = useTranslations("result");
   return (
-    <InfoHint
-      label={t("sslGradeHelp")}
-      size="lg"
-      align="start"
-      className="ml-0.5"
-    >
-      <span className="block font-semibold text-foreground">
-        {t("sslGradeTitle")}
-      </span>
-      <span className="mt-1 block">{t("sslGradeBody")}</span>
-      <span className="mt-2.5 grid grid-cols-[auto_1fr] gap-x-2.5 gap-y-1">
-        <span className="font-semibold text-[hsl(var(--success))]">A+ / A</span>
-        <span>{t("sslTierStrong")}</span>
-        <span className="font-semibold text-primary">B</span>
-        <span>{t("sslTierSolid")}</span>
-        <span className="font-semibold text-[hsl(var(--severity-medium))]">
-          C
+    <>
+      <InfoHint
+        label={t("sslGradeHelp")}
+        size="lg"
+        align="start"
+        className="ml-0.5"
+      >
+        <span className="block font-semibold text-foreground">
+          {t("sslGradeTitle")}
         </span>
-        <span>{t("sslTierDated")}</span>
-        <span className="font-semibold text-destructive">D / F</span>
-        <span>{t("sslTierWeak")}</span>
-      </span>
-      <ScoreHintBody hint="sslGrade" more />
-    </InfoHint>
+        <span className="mt-1 block">{t("sslGradeBody")}</span>
+        <span className="mt-2.5 grid grid-cols-[auto_1fr] gap-x-2.5 gap-y-1">
+          <span className="font-semibold text-[hsl(var(--success))]">
+            A+ / A
+          </span>
+          <span>{t("sslTierStrong")}</span>
+          <span className="font-semibold text-primary">B</span>
+          <span>{t("sslTierSolid")}</span>
+          <span className="font-semibold text-[hsl(var(--severity-medium))]">
+            C
+          </span>
+          <span>{t("sslTierDated")}</span>
+          <span className="font-semibold text-destructive">D / F</span>
+          <span>{t("sslTierWeak")}</span>
+        </span>
+        <ScoreHintBody hint="sslGrade" more />
+      </InfoHint>
+      <ScoreHintDocsLink hint="sslGrade" />
+    </>
   );
 }
 

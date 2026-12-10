@@ -110,9 +110,9 @@ export function docsHrefFor(key: ScoreHintKey): string {
  * The panel text: title, the paragraphs, the table or notes a call site adds,
  * and the docs link as the last line. `more` leaves out the title and the
  * first paragraph, for the two hints (site grade, SSL grade) whose opening is
- * already translated and printed by the caller. The link is reachable by
- * pointer and touch; InfoHint's panel is not focusable, so a keyboard reader
- * gets to the same page through the docs nav.
+ * already translated and printed by the caller. The link here is for pointer
+ * and touch: InfoHint's panel is not focusable, so a keyboard reader gets the
+ * same page from ScoreHintDocsLink, which sits beside the (i).
  */
 export function ScoreHintBody({
   hint,
@@ -147,6 +147,23 @@ export function ScoreHintBody({
   );
 }
 
+/**
+ * The keyboard way to the docs section the panel links to. Invisible until it
+ * takes focus, then drawn as a link beside the (i), so a keyboard or screen
+ * reader user is never left with a hint whose only link they cannot reach.
+ */
+export function ScoreHintDocsLink({ hint }: { hint: ScoreHintKey }) {
+  return (
+    <Link
+      href={docsHrefFor(hint)}
+      className="sr-only rounded-sm focus-visible:not-sr-only focus-visible:ml-1.5 focus-visible:whitespace-nowrap focus-visible:text-xs focus-visible:font-medium focus-visible:text-primary focus-visible:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      How grading works
+      <span className="sr-only"> for {SCORE_HINT_COPY[hint].title}</span>
+    </Link>
+  );
+}
+
 /** The (i) with its panel: ScoreHintBody inside an InfoHint. */
 export function ScoreHint({
   hint,
@@ -160,13 +177,16 @@ export function ScoreHint({
   align?: "start" | "center" | "end";
 }) {
   return (
-    <InfoHint
-      label={SCORE_HINT_COPY[hint].label}
-      size="lg"
-      align={align}
-      className={className}
-    >
-      <ScoreHintBody hint={hint}>{children}</ScoreHintBody>
-    </InfoHint>
+    <>
+      <InfoHint
+        label={SCORE_HINT_COPY[hint].label}
+        size="lg"
+        align={align}
+        className={className}
+      >
+        <ScoreHintBody hint={hint}>{children}</ScoreHintBody>
+      </InfoHint>
+      <ScoreHintDocsLink hint={hint} />
+    </>
   );
 }

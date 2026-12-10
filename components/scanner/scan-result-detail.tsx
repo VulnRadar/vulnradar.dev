@@ -186,7 +186,6 @@ function ResultTabs({
         <button
           key={item.id}
           type="button"
-          data-primary-action
           aria-pressed={tab === item.id}
           onClick={() => onChange(item.id)}
           className={cn(

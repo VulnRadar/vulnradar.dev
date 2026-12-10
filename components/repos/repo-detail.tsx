@@ -434,11 +434,12 @@ export function RepoDetail({
                     File as GitHub issue
                   </Button>
                 </div>
-                <ScanSummary result={scanDetail} hideHeader />
+                <ScanSummary result={scanDetail} hideHeader filterFindings />
                 {scanDetail.findings.length > 0 ? (
                   <ResultsList
                     findings={scanDetail.findings}
                     onSelectIssue={setSelectedIssue}
+                    severityFilter="none"
                   />
                 ) : (
                   <EmptyState

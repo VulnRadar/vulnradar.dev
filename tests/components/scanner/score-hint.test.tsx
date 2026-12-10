@@ -28,6 +28,19 @@ describe("ScoreHint", () => {
     expect(html).toContain(`href="${docsHrefFor(key)}"`);
   });
 
+  it.each(KEYS)(
+    "%s has a docs link a keyboard can reach, outside the panel",
+    (key) => {
+      const html = renderToStaticMarkup(<ScoreHint hint={key} />);
+      // The InfoHint panel is not focusable, so the link that works from the
+      // keyboard is the sibling that appears on focus.
+      const sibling = html.slice(html.lastIndexOf("</span><a"));
+      expect(sibling).toContain(`href="${docsHrefFor(key)}"`);
+      expect(sibling).toContain("focus-visible:not-sr-only");
+      expect(sibling).toContain(SCORE_HINT_COPY[key].title);
+    },
+  );
+
   it("points every hint at a section that exists on /docs/results", () => {
     const ids = new Set(toc.map((t) => t.id));
     for (const key of KEYS) {
