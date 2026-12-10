@@ -6,6 +6,11 @@ import {
 import { allCheckDefs, getCategoryCounts } from "@/lib/scanner/registry";
 import { CATEGORY_META } from "@/lib/scanner/category-meta";
 import { SAFETY_THRESHOLDS } from "@/lib/scanner/safety-rating";
+import {
+  CONFIDENCE_MAX,
+  CONFIDENCE_MIN,
+  CONFIDENCE_THRESHOLDS,
+} from "@/lib/scanner/confidence";
 import { GRADE_THRESHOLDS, SITE_GRADE_SUMMARY } from "@/lib/scanner/site-grade";
 import {
   CONFIG_SSL_GRADE_A_MIN_SCORE,
@@ -96,6 +101,7 @@ Danger score: shown as "Risk score". Anchored to the rating: safe tops out at 4,
 Site grade, from the danger score:
 ${grades}
 Engine confidence: how far to trust the findings as a set. It blends how completely the scan ran with the finding confidences, weighted toward serious ones.
+Finding confidence: each finding also has its own ${CONFIDENCE_MIN} to ${CONFIDENCE_MAX} confidence (high ${CONFIDENCE_THRESHOLDS.high}+, medium ${CONFIDENCE_THRESHOLDS.medium} to ${CONFIDENCE_THRESHOLDS.high - 1}, low under ${CONFIDENCE_THRESHOLDS.medium}); get_scan returns it with its reasons.
 SSL grade: A+ to F on every HTTPS target, stored as result_meta.sslGrade. A+ needs score ${CONFIG_SSL_GRADE_A_PLUS_MIN_SCORE}+, A ${CONFIG_SSL_GRADE_A_MIN_SCORE}+, B ${CONFIG_SSL_GRADE_B_MIN_SCORE}+, C ${CONFIG_SSL_GRADE_C_MIN_SCORE}+, D ${CONFIG_SSL_GRADE_D_MIN_SCORE}+. Caps: TLS 1.3 is A+ eligible, TLS 1.2 caps at A, below TLS 1.2 is F. An expired, self-signed, hostname-mismatched or SAN-less certificate is F; a missing intermediate caps at C. HTTP-only targets are not graded (null), never F.
 DNS records: each scan captures A, AAAA, CNAME, MX, NS, TXT, CAA and SOA, fresh per scan, no scheduled refresh.
 Subdomains: discovery runs on every web scan and never delays it, so a first scan may finish before a fresh sweep does; a repeat scan reads the cached result.
