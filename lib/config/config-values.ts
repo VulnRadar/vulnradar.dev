@@ -1530,8 +1530,9 @@ export const CONFIG_PAGINATION_DEFAULT_PAGE = 1;
 // MISC LIMITS - UPDATE IF NEEDED
 
 // How long a CDN or browser caches the embeddable SVG scan-status badge
-// before re-fetching (app/api/v3/badge/[token]/route.ts).
-export const CONFIG_BADGE_CACHE_MAX_AGE_SECONDS = 3600;
+// before re-fetching (app/api/v3/badge/[token]/route.ts, which caps it at 300
+// so a badge edit shows within five minutes).
+export const CONFIG_BADGE_CACHE_MAX_AGE_SECONDS = 300;
 
 // Hard cap on contact-form and landing-page-contact message length.
 export const CONFIG_CONTACT_MESSAGE_MAX_LENGTH = 5000;

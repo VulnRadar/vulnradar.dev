@@ -3315,7 +3315,7 @@ export const SETTINGS_REGISTRY = {
     default: CONFIG_BADGE_CACHE_MAX_AGE_SECONDS,
     group: "Advanced",
     label: "Badge cache max age (seconds)",
-    help: "How long a CDN or browser caches the embeddable SVG scan-status badge and its JSON stats before re-fetching. Shorten for fresher badges on a frequently-rescanned target, lengthen to cut load on a high-traffic README badge.",
+    help: "How long a CDN or browser caches the embeddable SVG scan-status badge before re-fetching. The badge route caps it at 300 seconds, so a badge edit or a new scan shows within five minutes; set it lower for fresher badges on a frequently rescanned target.",
     min: 0,
     max: 604800,
   },
