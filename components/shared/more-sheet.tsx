@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { LogOut, Palette, Sparkles } from "lucide-react";
 import { clearAuthCache, useAuth } from "@/components/providers/auth-provider";
 import { chatHiddenOn } from "@/components/ai-chat/chat-visibility";
+import { openAiChat } from "@/components/ai-chat/open-chat";
 import { LanguageSelect } from "@/components/shared/language-select";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { TourThisPage } from "@/components/shared/tour/tour-this-page";
@@ -47,13 +48,6 @@ async function logOut() {
   // (SWR caches, component memory) is wiped before the next user logs in.
   window.location.href = ROUTES.LOGIN;
 }
-
-/**
- * Where "Ask the assistant" opens the chat. The widget's own entry point is
- * openAiChat() in components/ai-chat/open-chat.ts (ui-refresh-chat-phone);
- * until that module is merged this is the one line to fill in.
- */
-function openAssistant() {}
 
 function initialOf(name: string | null | undefined, email: string | undefined) {
   return (name || email || "?").trim().charAt(0).toUpperCase();
@@ -151,8 +145,8 @@ function AccountBody({
 
   const destinations =
     layout === "grid" ? MORE_DESTINATIONS : ACCOUNT_DESTINATIONS;
-  // Phones only: a desktop keeps the floating launcher, so the menu row there
-  // would be a second way in that does nothing until openAssistant is wired.
+  // Phones only: there is no floating launcher below sm, so this is the way in;
+  // a desktop keeps the launcher and a second entry would only repeat it.
   const assistant = layout === "grid" && !chatHiddenOn(pathname);
 
   const askAssistant = assistant ? (
@@ -160,7 +154,7 @@ function AccountBody({
       type="button"
       onClick={() => {
         onNavigate();
-        openAssistant();
+        openAiChat();
       }}
       className={
         layout === "grid"

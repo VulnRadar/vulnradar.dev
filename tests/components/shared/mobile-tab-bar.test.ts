@@ -166,6 +166,8 @@ describe("More reaches every keep-list destination", () => {
     expect(sheet).toContain("<ThemeToggle");
     expect(sheet).toContain('<TourThisPage variant="row"');
     expect(sheet).toContain('t("askAssistant", { bot: AI_BOT_NAME })');
+    // No launcher below sm: this item is the only way into the chat there.
+    expect(sheet).toContain("openAiChat();");
     expect(sheet).toContain('t("logOut")');
     // One body in both containers: a destination cannot be in one only.
     expect(sheet).toContain('layout="grid"');
