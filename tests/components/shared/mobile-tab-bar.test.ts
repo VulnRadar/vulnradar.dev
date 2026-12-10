@@ -224,6 +224,15 @@ describe("the active-section rule", () => {
 
 describe("the app footer", () => {
   const footer = code("components/scanner/footer.tsx");
+
+  it("marks the public footer too, so the chat launcher stops above it", () => {
+    const pub = footer.slice(
+      footer.indexOf("export function Footer"),
+      footer.indexOf("export function AppFooter"),
+    );
+    expect(pub).toMatch(/<footer\s+data-page-footer/);
+  });
+
   const app = footer.slice(footer.indexOf("export function AppFooter"));
 
   it("is one line with legal, contact, the version and the credit", () => {

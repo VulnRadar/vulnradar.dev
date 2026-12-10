@@ -51,7 +51,10 @@ export function Footer() {
   const t = useTranslations("footer");
   const host = HOSTING_PROVIDER;
   return (
-    <footer className="border-t border-border bg-background mt-auto">
+    <footer
+      data-page-footer
+      className="border-t border-border bg-background mt-auto"
+    >
       {/* max-w-6xl and a flat px-6, the measure the nav and every public page
           above it use. This was max-w-7xl with a lg:px-8, so on a wide screen
           the footer's wordmark started about 56px to the left of the nav's. */}
