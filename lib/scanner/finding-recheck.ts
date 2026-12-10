@@ -31,7 +31,8 @@ import { detectUnusablePage } from "./response-classifier";
 import { describeResponse } from "./response-scope";
 import { SCANNER_UA } from "./user-agent";
 import type { RemediationStatus } from "./remediation";
-import type { Category } from "./types";
+import { combineConfidence } from "./confidence";
+import type { Category, Vulnerability } from "./types";
 
 /** Re-checks per user per day (owner decision R6). */
 export const FINDING_RECHECKS_PER_DAY = 20;
@@ -154,6 +155,33 @@ export function noteWithRecheck(
   }
   const kept = lines.join("\n").trimEnd();
   return kept ? `${kept}\n${confirmation}` : confirmation;
+}
+
+/**
+ * A re-check saw the finding again: write the recheck factor, and the shown
+ * confidence it moves, onto the stored finding. The scan's score is not
+ * recomputed, because the grade never reads a re-check (gradeConfidence in
+ * confidence.ts): the scanned site answers the re-check, so it could otherwise
+ * raise its own grade. The finding is replaced in place by id in one
+ * statement, so nothing else in the stored list is rewritten.
+ */
+export async function recordRecheckFactor(
+  scanId: string | number,
+  finding: Vulnerability,
+  checkedAt: Date,
+): Promise<void> {
+  const patch = combineConfidence(finding, { recheckedAt: checkedAt });
+  await pool.query(
+    `UPDATE scan_history
+        SET findings = (
+          SELECT jsonb_agg(
+                   CASE WHEN elem->>'id' = $2 THEN elem || $3::jsonb ELSE elem END
+                   ORDER BY ord)
+            FROM jsonb_array_elements(findings) WITH ORDINALITY AS t(elem, ord))
+      WHERE id = $1
+        AND findings @> jsonb_build_array(jsonb_build_object('id', $2::text))`,
+    [scanId, finding.id, JSON.stringify(patch)],
+  );
 }
 
 /**

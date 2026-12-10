@@ -65,6 +65,9 @@ export function mergeFindingsAcrossPages(
   mainUrl: string,
 ): Vulnerability[] {
   const byKey = new Map<string, Vulnerability>();
+  // The surest instance across pages: the merged finding states its
+  // confidence and that page's reasons, whichever instance is shown.
+  const surestByKey = new Map<string, Vulnerability>();
   const pagesByKey = new Map<string, string[]>();
   const order: string[] = [];
 
@@ -75,6 +78,10 @@ export function mergeFindingsAcrossPages(
         evidenceKey(finding.evidence, url),
       ]);
       const seen = byKey.get(key);
+      const surest = surestByKey.get(key);
+      if ((finding.confidence ?? -1) > (surest?.confidence ?? -1)) {
+        surestByKey.set(key, finding);
+      }
       if (!seen) {
         byKey.set(key, finding);
         pagesByKey.set(key, [url]);
@@ -95,9 +102,21 @@ export function mergeFindingsAcrossPages(
 
   return order.map((key) => {
     const finding = byKey.get(key)!;
+    const surest = surestByKey.get(key);
     const pages = pagesByKey.get(key)!;
     const [checkId, evidence] = JSON.parse(key) as [string, string];
-    const merged = { ...finding, id: generateId(checkId, mainUrl, evidence) };
+    const merged: Vulnerability = {
+      ...finding,
+      id: generateId(checkId, mainUrl, evidence),
+    };
+    if (surest && surest !== finding) {
+      merged.confidence = surest.confidence;
+      if (surest.confidenceFactors) {
+        merged.confidenceFactors = surest.confidenceFactors;
+      } else {
+        delete merged.confidenceFactors;
+      }
+    }
     return pages.length > 1 ? { ...merged, affectedPages: pages } : merged;
   });
 }

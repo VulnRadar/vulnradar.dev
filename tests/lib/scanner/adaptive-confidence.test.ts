@@ -106,11 +106,14 @@ describe("applyAdaptiveConfidence", () => {
     expect(mockGetSetting).not.toHaveBeenCalled();
   });
 
-  it("leaves findings untouched when ADAPTIVE_CONFIDENCE_ENABLED is off", async () => {
+  it("writes the evidence factor only when ADAPTIVE_CONFIDENCE_ENABLED is off", async () => {
     settings({ ADAPTIVE_CONFIDENCE_ENABLED: false });
-    const input = [finding()];
-    const result = await applyAdaptiveConfidence(input);
-    expect(result).toBe(input);
+    feedbackRows(hosts("missing-hsts", "false_positive", 10));
+    const result = await applyAdaptiveConfidence([finding()]);
+    expect(result[0].confidence).toBe(90);
+    expect(result[0].confidenceFactors?.map((f) => f.source)).toEqual([
+      "evidence",
+    ]);
     expect(mockQuery).not.toHaveBeenCalled();
   });
 
@@ -184,10 +187,8 @@ describe("applyAdaptiveConfidence", () => {
       ...hosts("missing-hsts", "confirmed", 2),
       ...hosts("missing-hsts", "false_positive", 8, "ai"),
     ]);
-    const result = await applyAdaptiveConfidence([
-      finding({ confidence: 100 }),
-    ]);
-    expect(result[0].confidence).toBe(100);
+    const result = await applyAdaptiveConfidence([finding({ confidence: 90 })]);
+    expect(result[0].confidence).toBe(90);
   });
 
   it("never takes confidence below the floor", async () => {
@@ -202,12 +203,11 @@ describe("applyAdaptiveConfidence", () => {
     expect(result[0].confidence).toBe(5);
   });
 
-  it("leaves a finding with no confidence set at all completely alone", async () => {
-    feedbackRows(hosts("missing-hsts", "false_positive", 10));
-    const input = [finding({ confidence: undefined })];
-    const result = await applyAdaptiveConfidence(input);
-    expect(result[0]).toBe(input[0]);
-    expect(result[0].confidence).toBeUndefined();
+  it("scores a finding nothing classifies and nothing scored at 85 before history", async () => {
+    const result = await applyAdaptiveConfidence([
+      finding({ confidence: undefined }),
+    ]);
+    expect(result[0].confidence).toBe(85);
   });
 
   it("only adjusts findings for the flagged check, leaving other checks' findings alone", async () => {
@@ -231,11 +231,13 @@ describe("applyAdaptiveConfidence", () => {
     expect(mockQuery).toHaveBeenCalledTimes(1);
   });
 
-  it("fails open (returns findings unmodified) when the settings lookup throws", async () => {
+  it("fails open to the evidence-only score when the settings lookup throws", async () => {
     mockGetSetting.mockRejectedValue(new Error("settings resolver down"));
-    const input = [finding({ confidence: 90 })];
-    const result = await applyAdaptiveConfidence(input);
-    expect(result).toBe(input);
+    const result = await applyAdaptiveConfidence([finding({ confidence: 90 })]);
+    expect(result[0].confidence).toBe(90);
+    expect(result[0].confidenceFactors?.map((f) => f.source)).toEqual([
+      "evidence",
+    ]);
   });
 
   it("fails open when the feedback query itself throws, without crashing the whole pass", async () => {
@@ -243,6 +245,50 @@ describe("applyAdaptiveConfidence", () => {
     const input = [finding({ confidence: 90 })];
     const result = await applyAdaptiveConfidence(input);
     expect(result[0].confidence).toBe(90);
+  });
+
+  it("names the rate and the number of sites in the history reason", async () => {
+    feedbackRows([
+      ...hosts("missing-hsts", "confirmed", 6),
+      ...hosts("missing-hsts", "false_positive", 4),
+    ]);
+    const [result] = await applyAdaptiveConfidence([finding()]);
+    expect(result.confidenceFactors).toEqual([
+      expect.objectContaining({ source: "evidence", effect: 90 }),
+      {
+        source: "history",
+        effect: -36,
+        reason:
+          "People marked 40% of this check's findings as false positives across 10 sites.",
+      },
+    ]);
+  });
+
+  it("raises a check people confirmed on ten or more sites", async () => {
+    feedbackRows(hosts("missing-hsts", "confirmed", 10));
+    const [result] = await applyAdaptiveConfidence([
+      finding({ confidence: 90 }),
+    ]);
+    expect(result.confidence).toBe(93);
+  });
+
+  it("moves a listed check's out-of-range value into its class", async () => {
+    // Declared at 80 by the page check; the table calls it observed at 88.
+    const [result] = await applyAdaptiveConfidence([
+      finding({ id: "page-source-map-reference--x", confidence: 80 }),
+    ]);
+    expect(result.confidence).toBe(88);
+    expect(result.confidenceFactors?.[0].reason).toMatch(/sourceMappingURL/);
+  });
+
+  it("does not stack history on a finding scored before", async () => {
+    feedbackRows([
+      ...hosts("missing-hsts", "confirmed", 6),
+      ...hosts("missing-hsts", "false_positive", 4),
+    ]);
+    const once = await applyAdaptiveConfidence([finding()]);
+    const twice = await applyAdaptiveConfidence(once);
+    expect(twice[0].confidence).toBe(54);
   });
 
   describe("with an admin check override", () => {

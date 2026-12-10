@@ -142,6 +142,44 @@ describe("mergeFindingsAcrossPages", () => {
     expect(merged[0].severity).toBe("high");
   });
 
+  it("keeps the highest confidence across pages, with that page's reasons", () => {
+    const surest = {
+      ...finding("csp-missing", PAGES[1], "same", "medium"),
+      confidence: 95,
+      confidenceFactors: [
+        { source: "evidence" as const, effect: 95, reason: "Read directly." },
+      ],
+    };
+    const merged = mergeFindingsAcrossPages(
+      [
+        {
+          url: PAGES[0],
+          findings: [
+            {
+              ...finding("csp-missing", PAGES[0], "same", "high"),
+              confidence: 60,
+              confidenceFactors: [
+                { source: "evidence", effect: 60, reason: "A guess." },
+              ],
+            },
+          ],
+        },
+        { url: PAGES[1], findings: [surest] },
+        {
+          url: PAGES[2],
+          findings: [
+            { ...finding("csp-missing", PAGES[2], "same"), confidence: 70 },
+          ],
+        },
+      ],
+      MAIN,
+    );
+    expect(merged).toHaveLength(1);
+    expect(merged[0].severity).toBe("high");
+    expect(merged[0].confidence).toBe(95);
+    expect(merged[0].confidenceFactors).toEqual(surest.confidenceFactors);
+  });
+
   it("leaves a finding seen on a single page without a page list", () => {
     const merged = mergeFindingsAcrossPages(
       [{ url: PAGES[0], findings: [finding("only-here", PAGES[0], "x")] }],

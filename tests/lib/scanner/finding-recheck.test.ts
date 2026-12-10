@@ -37,7 +37,9 @@ const {
   rerunFindingCheck,
   markFindingFixedByRecheck,
   noteWithRecheck,
+  recordRecheckFactor,
 } = await import("@/lib/scanner/finding-recheck");
+const { gradeConfidence } = await import("@/lib/scanner/confidence");
 
 const URL = "https://example.com/";
 
@@ -204,6 +206,51 @@ describe("markFindingFixedByRecheck", () => {
     expect(params[4]).toBe(
       "Moved the header to nginx.\nConfirmed by re-check on Nov 12, 2026",
     );
+  });
+});
+
+describe("recordRecheckFactor", () => {
+  it("writes the recheck factor and the shown confidence onto the one stored finding", async () => {
+    const stored: Vulnerability = {
+      ...finding("csp-missing--a"),
+      confidence: 95,
+      confidenceFactors: [
+        { source: "evidence", effect: 95, reason: "Read directly." },
+      ],
+    };
+    await recordRecheckFactor(7, stored, new Date("2026-12-09T12:00:00Z"));
+    const [sql, params] = mockQuery.mock.calls[0] as [string, unknown[]];
+    expect(sql).toContain("UPDATE scan_history");
+    expect(sql).toContain("elem->>'id' = $2");
+    expect(sql).not.toMatch(/danger_score|site_grade|findings_count/);
+    expect(params[0]).toBe(7);
+    expect(params[1]).toBe("csp-missing--a");
+    const patch = JSON.parse(params[2] as string) as Vulnerability;
+    expect(patch.confidence).toBe(98);
+    expect(patch.confidenceFactors?.map((f) => f.source)).toEqual([
+      "evidence",
+      "recheck",
+    ]);
+    expect(patch.confidenceFactors?.[1].reason).toBe(
+      "A re-check on Dec 9, 2026 found it again.",
+    );
+    // The grade does not read a re-check.
+    expect(gradeConfidence(patch)).toBe(95);
+  });
+
+  it("gives a finding stored before factors an evidence factor from its number", async () => {
+    await recordRecheckFactor(
+      7,
+      { ...finding("csp-missing--a"), confidence: 70 },
+      new Date("2026-12-09T12:00:00Z"),
+    );
+    const [, params] = mockQuery.mock.calls[0] as [string, unknown[]];
+    const patch = JSON.parse(params[2] as string) as Vulnerability;
+    expect(patch.confidence).toBe(73);
+    expect(patch.confidenceFactors?.[0]).toMatchObject({
+      source: "evidence",
+      effect: 70,
+    });
   });
 });
 
