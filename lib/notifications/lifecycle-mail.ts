@@ -39,8 +39,11 @@ const RELEASE_SQL = `DELETE FROM lifecycle_emails
 /** A crawl's page rows are part of one scan, not scans of their own. */
 const OWN_COMPLETED_SCAN = `h.user_id = u.id AND h.status = 'completed' AND h.crawl_parent_id IS NULL`;
 
+// A former Google-only account cannot reach the signed-in pages these mails
+// link to until it sets a password; the one notice it gets is google-removed-notice.
 const REACHABLE_RECIPIENT = `u.disabled_at IS NULL
     AND u.email_verified_at IS NOT NULL
+    AND NOT (u.auth_provider = 'google_removed' AND u.password_hash IS NULL)
     AND COALESCE((SELECT np.email_reminders FROM notification_preferences np WHERE np.user_id = u.id), true)`;
 
 /**

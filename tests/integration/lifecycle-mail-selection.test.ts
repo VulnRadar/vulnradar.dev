@@ -148,6 +148,26 @@ describeIntegration("lifecycle mail selection, against the real schema", () => {
     expect(sentTo(unverified)).toEqual([]);
   });
 
+  it("skips a former Google-only account until it has a password", async () => {
+    const stuck = await account();
+    const back = await account();
+    await scan(stuck, "https://stuck.example.test/", 10);
+    await scan(back, "https://back-in.example.test/", 10);
+    await pool.query(
+      "UPDATE users SET auth_provider = 'google_removed', password_hash = NULL WHERE id = ANY($1)",
+      [[stuck, back]],
+    );
+    await pool.query(
+      "UPDATE users SET password_hash = 'not-a-real-hash' WHERE id = $1",
+      [back],
+    );
+
+    await runLifecycleMail();
+
+    expect(sentTo(stuck)).toEqual([]);
+    expect(sentTo(back)).toHaveLength(1);
+  });
+
   it("skips an account that turned Reminders off", async () => {
     const id = await account();
     await scan(id, "https://quiet.example.test/", 10);
