@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import pool from "@/lib/database/db";
 import { ApiResponse, withErrorHandling } from "@/lib/api/api-utils";
 import { versioned } from "@/lib/api/v4/wrap";
+import { apiVersionOf } from "@/lib/api/versions";
 import { SUCCESS_MESSAGES } from "@/lib/config/constants";
 import { getSettings } from "@/lib/config/runtime-config";
 import type { SettingKey } from "@/lib/config/registry";
@@ -148,7 +149,12 @@ export const GET = versioned(
     // to the user-scoped clause the unfiltered list already used, never
     // substituted for it, so a filter can only narrow the caller's own rows.
     const { q, tag } = parseFilters(request.nextUrl.searchParams);
-    const typeFilter = parseTypeFilter(request.nextUrl.searchParams);
+    // v4 only: v3 is frozen, and a v3 client that already sent ?type= for
+    // anything got its whole list, never a 400.
+    const typeFilter: ReturnType<typeof parseTypeFilter> =
+      apiVersionOf(request) === "v4"
+        ? parseTypeFilter(request.nextUrl.searchParams)
+        : { ok: true, type: null };
     if (!typeFilter.ok) {
       return ApiResponse.fail({
         code: "INVALID_REQUEST",

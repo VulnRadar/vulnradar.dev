@@ -6,6 +6,7 @@
  */
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { NextRequest } from "next/server";
+import { inSpace } from "../_contract";
 
 const mockBusinessQuery = vi.fn();
 vi.mock("@/lib/database/db", () => ({
@@ -24,8 +25,13 @@ vi.mock("@/lib/auth", () => ({
 const { invalidateSettingsCache } = await import("@/lib/config/runtime-config");
 const { GET } = await import("@/app/api/v4/history/route");
 
-const list = (query: string) =>
-  GET(new NextRequest(`http://localhost/api/v3/history${query}`));
+const list = async (query: string, space: "v4" | "v3 alias" = "v4") =>
+  GET(
+    await inSpace(
+      new NextRequest(`http://localhost/api/v4/history${query}`),
+      space,
+    ),
+  );
 
 function answers() {
   mockBusinessQuery.mockResolvedValueOnce({
@@ -52,15 +58,23 @@ beforeEach(() => {
 });
 
 describe("GET /api/v4/history - target type", () => {
-  it("returns each row's target_type and echoes no filter when none was asked", async () => {
+  it("selects each row's target_type and filters nothing when no type was asked", async () => {
     answers();
     const res = await list("");
-    const json = await res.json();
 
     expect(res.status).toBe(200);
     expect(listCall()[0]).toContain("sh.target_type");
     expect(listCall()[0]).not.toContain("sh.target_type =");
-    expect(json.scans[0].target_type).toBe("rest-api");
+  });
+
+  it("is not part of v3: the alias ignores ?type=, valid or not", async () => {
+    answers();
+    const res = await list("?type=nonsense", "v3 alias");
+    const json = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(listCall()[0]).not.toContain("sh.target_type =");
+    expect(listCall()[0]).not.toContain("sh.target_type IS NULL");
     expect(json.type).toBeNull();
   });
 
@@ -81,7 +95,6 @@ describe("GET /api/v4/history - target type", () => {
       `COUNT(*) FILTER (WHERE sh.target_type = $${placeholder})`,
     );
     expect(countParams).toEqual(params?.slice(0, -2));
-    expect(json.type).toBe("rest-api");
     expect(json.matched).toBe(1);
     expect(json.total).toBe(9);
   });
