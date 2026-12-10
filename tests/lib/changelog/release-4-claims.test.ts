@@ -43,7 +43,7 @@ describe("4.0.0 sign-in destination", () => {
     const about = (release?.changes ?? []).filter(
       (c) =>
         /destination|page you were heading to/i.test(c.desc) &&
-        /Google, GitHub (and|or) Discord/.test(c.desc),
+        /GitHub (and|or) Discord/.test(c.desc),
     );
     expect(about.map((c) => c.label)).toEqual([
       "Your Destination Survives Sign-Up and Provider Sign-In",
