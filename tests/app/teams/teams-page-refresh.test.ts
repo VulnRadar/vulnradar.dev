@@ -152,13 +152,13 @@ describe("the confirm copy", () => {
 describe("deleting a team", () => {
   it("waits for the team's name to be typed", () => {
     expect(PAGE).toContain('<Label htmlFor="delete-team-confirm">');
+    expect(PAGE).toContain("confirmDisabled: typed.trim() !== teamName.trim()");
+    // Each keystroke updates the open dialog. Re-asking with confirm() reset
+    // the busy state mid-delete and dropped the outcome of the request.
     expect(PAGE).toContain(
-      'confirmDisabled: (c.typed ?? "").trim() !== c.teamName.trim()',
+      "updateConfirm(deleteTeamGuard(teamName, e.target.value))",
     );
-    // Each keystroke re-asks, so the field and the guard stay in step.
-    expect(PAGE).toMatch(
-      /onChange=\{\(e\) => askConfirmation\(\{ \.\.\.c, typed: e\.target\.value \}\)\}/,
-    );
+    expect(PAGE).not.toMatch(/onChange=\{[^}]*askConfirmation/);
   });
 });
 

@@ -85,6 +85,29 @@ describe("useConfirm state", () => {
     expect(result.current.confirmBusy).toBe(false);
   });
 
+  it("updateConfirm changes the dialog without dropping the request in flight", async () => {
+    const pending = deferred();
+    const { result } = opened({
+      onConfirm: () => pending.promise,
+      confirmDisabled: true,
+    });
+    act(() => result.current.updateConfirm({ confirmDisabled: false }));
+
+    let finished!: Promise<void>;
+    act(() => {
+      finished = dialogProps(result).onConfirm();
+    });
+    // A keystroke in a typed-name field while the request runs.
+    act(() => result.current.updateConfirm({ confirmDisabled: true }));
+    expect(dialogProps(result).busy).toBe(true);
+
+    await act(async () => {
+      pending.resolve();
+      await finished;
+    });
+    expect(result.current.confirmDialog).toBeNull();
+  });
+
   it("closes when onConfirm succeeds", async () => {
     const onConfirm = vi.fn();
     const { result } = opened({ onConfirm });

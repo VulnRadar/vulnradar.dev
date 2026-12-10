@@ -73,6 +73,16 @@ export function useConfirm() {
     setRequest(next);
   }, []);
 
+  // Changes what the open dialog shows (a typed name and the guard it feeds)
+  // without starting a new request: unlike confirm(), it leaves the busy
+  // state, the error and the in-flight outcome alone.
+  const updateConfirm = useCallback(
+    (patch: Partial<Omit<ConfirmRequest, "onConfirm">>) => {
+      setRequest((prev) => (prev ? { ...prev, ...patch } : prev));
+    },
+    [],
+  );
+
   const close = useCallback(() => {
     epoch.current += 1;
     setRequest(null);
@@ -123,5 +133,5 @@ export function useConfirm() {
     </ConfirmDialog>
   ) : null;
 
-  return { confirm, confirmDialog, confirmBusy: busy };
+  return { confirm, updateConfirm, confirmDialog, confirmBusy: busy };
 }

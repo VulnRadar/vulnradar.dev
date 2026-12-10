@@ -60,8 +60,6 @@ type Confirmation =
       teamId: number;
       teamName: string;
       memberCount: number;
-      /** What has been typed into the confirm field so far. */
-      typed?: string;
     }
   | { kind: "removeMember"; userId: number; label: string }
   | { kind: "leaveTeam"; teamName: string }
@@ -190,7 +188,7 @@ export default function TeamsPage() {
   // message when it rejects, so the handlers below throw instead of posting to
   // actionError: that banner sits above the header card, out of sight from a
   // long member list.
-  const { confirm, confirmDialog } = useConfirm();
+  const { confirm, updateConfirm, confirmDialog } = useConfirm();
 
   // Member scans state
   const [viewingMember, setViewingMember] = useState<Member | null>(null);
@@ -629,28 +627,35 @@ export default function TeamsPage() {
       confirmLabel: copy.confirmLabel,
       danger: true,
       // Deleting a team is the one action here nobody can undo for anyone, so
-      // it waits for the name to be typed (team-delete-confirm.html). Each
-      // keystroke re-asks with the new text: the request is a snapshot, and
-      // re-asking is how its field and its guard stay in step.
-      ...(c.kind === "deleteTeam" && {
-        children: (
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="delete-team-confirm">
-              Type {c.teamName} to confirm
-            </Label>
-            <Input
-              id="delete-team-confirm"
-              autoComplete="off"
-              autoFocus
-              value={c.typed ?? ""}
-              onChange={(e) => askConfirmation({ ...c, typed: e.target.value })}
-            />
-          </div>
-        ),
-        confirmDisabled: (c.typed ?? "").trim() !== c.teamName.trim(),
-      }),
+      // it waits for the name to be typed (team-delete-confirm.html).
+      ...(c.kind === "deleteTeam" && deleteTeamGuard(c.teamName, "")),
       onConfirm: () => runConfirmation(c),
     });
+  }
+
+  // The request is a snapshot, so each keystroke swaps in a new field and
+  // guard through updateConfirm. Re-asking with confirm() would reset the
+  // busy state mid-delete and drop the outcome of the request in flight.
+  function deleteTeamGuard(teamName: string, typed: string) {
+    return {
+      children: (
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="delete-team-confirm">
+            Type {teamName} to confirm
+          </Label>
+          <Input
+            id="delete-team-confirm"
+            autoComplete="off"
+            autoFocus
+            value={typed}
+            onChange={(e) =>
+              updateConfirm(deleteTeamGuard(teamName, e.target.value))
+            }
+          />
+        </div>
+      ),
+      confirmDisabled: typed.trim() !== teamName.trim(),
+    };
   }
 
   // The rename dialog's save. A refusal is left to throw: the dialog shows the
