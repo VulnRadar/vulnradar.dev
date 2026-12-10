@@ -78,6 +78,12 @@ describe("the tab bar", () => {
     expect(html).toMatch(/<button[^>]*text-primary/);
   });
 
+  it("lights More on the admin pages, which only More reaches", () => {
+    const html = renderBar(ROUTES.ADMIN);
+    expect(html).not.toContain("aria-current");
+    expect(html).toMatch(/<button[^>]*text-primary/);
+  });
+
   it("has 44px targets and clears the home indicator", () => {
     const src = code("components/shared/mobile-tab-bar.tsx");
     expect(src).toContain("min-h-11");
@@ -188,6 +194,12 @@ describe("More reaches every keep-list destination", () => {
     );
     expect(chatHiddenOn("/admin")).toBe(true);
     expect(chatHiddenOn("/history")).toBe(false);
+  });
+
+  it("offers the assistant on the phone sheet only, where the launcher hides", () => {
+    expect(code("components/shared/more-sheet.tsx")).toMatch(
+      /layout === "grid" && !chatHiddenOn\(pathname\)/,
+    );
   });
 
   it("uses the bottom sheet, with a 44px row at least", () => {

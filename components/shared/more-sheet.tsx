@@ -151,7 +151,9 @@ function AccountBody({
 
   const destinations =
     layout === "grid" ? MORE_DESTINATIONS : ACCOUNT_DESTINATIONS;
-  const assistant = !chatHiddenOn(pathname);
+  // Phones only: a desktop keeps the floating launcher, so the menu row there
+  // would be a second way in that does nothing until openAssistant is wired.
+  const assistant = layout === "grid" && !chatHiddenOn(pathname);
 
   const askAssistant = assistant ? (
     <button

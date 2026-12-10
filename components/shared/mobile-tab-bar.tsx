@@ -10,6 +10,7 @@ import { focus } from "@/lib/ui/animations";
 import { useClientConfig } from "@/lib/hooks/use-client-config";
 import { visibleSurfaces } from "@/lib/config/feature-surfaces";
 import {
+  ADMIN_DESTINATION,
   MORE_DESTINATIONS,
   TAB_BAR,
   isNavActive,
@@ -49,7 +50,9 @@ export function MobileTabBar({
   const moreActive =
     moreOpen ||
     (!onTab &&
-      MORE_DESTINATIONS.some((dest) => isNavActive(pathname, dest.href)));
+      [...MORE_DESTINATIONS, ADMIN_DESTINATION].some((dest) =>
+        isNavActive(pathname, dest.href),
+      ));
 
   return (
     <nav
