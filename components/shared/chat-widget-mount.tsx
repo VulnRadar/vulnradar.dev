@@ -11,6 +11,7 @@ import {
   launcherStyle,
 } from "@/components/ai-chat/chat-launcher";
 import { useFooterStop } from "@/components/ai-chat/footer-stop";
+import { usePublishLauncherBottom } from "@/components/ai-chat/launcher-bottom";
 import { AI_BOT_NAME } from "@/lib/config/client-constants";
 import { AI_CHAT_ASK_EVENT, type AiChatAskDetail } from "@/lib/ai/chat-bridge";
 
@@ -133,6 +134,7 @@ function StaticLauncher({
   onWarm: () => void;
 }) {
   const footerLift = useFooterStop();
+  usePublishLauncherBottom(String(launcherStyle(0, footerLift).bottom));
   return (
     <button
       type="button"

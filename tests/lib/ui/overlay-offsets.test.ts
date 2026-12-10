@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 import {
   CHAT_LAUNCHER,
   chatLauncherRect,
+  LAUNCHER_BOTTOM_VAR,
   rectsOverlap,
   tabBarRect,
   TAB_BAR_HEIGHT,
@@ -81,5 +82,55 @@ describe("the chat launcher draws the size and inset the stack clears", () => {
     expect(src).toContain("h-11 w-11");
     expect(src).toContain("right-5");
     expect(src).toContain("`${CHAT_LAUNCHER.inset}px`");
+  });
+});
+
+describe("a launcher that a footer or an action bar has lifted", () => {
+  // The app footer is one line tall, so a launcher scrolled to the bottom of a
+  // page rises to about 52px, and its top (96px) reaches into a stack that
+  // started at 76px.
+  const LIFTED = 52;
+
+  it("overlaps the stack placed for the resting launcher", () => {
+    const resting = toastStackRect(1440, 900, TALLEST_STACK);
+    expect(rectsOverlap(resting, chatLauncherRect(1440, 900, LIFTED)!)).toBe(
+      true,
+    );
+  });
+
+  it("is cleared when the stack is placed from where the launcher is now", () => {
+    const stack = toastStackRect(1440, 900, TALLEST_STACK, LIFTED);
+    const chat = chatLauncherRect(1440, 900, LIFTED)!;
+    expect(rectsOverlap(stack, chat)).toBe(false);
+    expect(chat.top - stack.bottom).toBe(TOAST_GAP);
+  });
+
+  it("leaves the phone stack alone, since no launcher is drawn there", () => {
+    expect(toastBottomOffset(375, LIFTED)).toBe(toastBottomOffset(375));
+  });
+});
+
+describe("the toast viewport follows the launcher", () => {
+  it("stacks above the published launcher bottom and falls back to the resting one", async () => {
+    const { readFileSync } = await import("node:fs");
+    const toast = readFileSync("components/ui/toast.tsx", "utf8");
+    expect(toast).toContain("var(${LAUNCHER_BOTTOM_VAR}, calc(");
+    expect(toast).toContain("${metrics.launcherClearance}px");
+    expect(LAUNCHER_BOTTOM_VAR).toBe("--vr-launcher-bottom");
+    expect(toastViewportMetrics.launcherClearance).toBe(
+      CHAT_LAUNCHER.size + TOAST_GAP,
+    );
+  });
+
+  it("is published by both launchers", async () => {
+    const { readFileSync } = await import("node:fs");
+    for (const rel of [
+      "components/ai-chat/chat-widget.tsx",
+      "components/shared/chat-widget-mount.tsx",
+    ]) {
+      expect(readFileSync(rel, "utf8"), rel).toContain(
+        "usePublishLauncherBottom(",
+      );
+    }
   });
 });

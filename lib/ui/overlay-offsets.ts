@@ -16,6 +16,14 @@ export const PHONE_MAX_WIDTH = 639;
 /** The Ask AI launcher: a 44px round icon button, `inset` px from the right and bottom edges. Desktop only. */
 export const CHAT_LAUNCHER = { size: 44, inset: 20 } as const;
 
+/**
+ * The root custom property the launcher publishes: its current `bottom`, as a
+ * CSS length. The launcher rises above a footer and above a page's own action
+ * bar, so the toast stack is placed from where it is now, not from where it
+ * rests (the stack then covered it, at z-100).
+ */
+export const LAUNCHER_BOTTOM_VAR = "--vr-launcher-bottom";
+
 /** The phone tab bar's height, before the safe-area inset the bar adds under itself. */
 export const TAB_BAR_HEIGHT = 64;
 
@@ -45,18 +53,23 @@ export function rectsOverlap(a: Rect, b: Rect): boolean {
   );
 }
 
-/** The launcher's box, or null where it is not drawn (phones). */
+/**
+ * The launcher's box, or null where it is not drawn (phones). `bottom` is its
+ * distance from the viewport's bottom edge: the resting inset unless a footer
+ * or an action bar has lifted it.
+ */
 export function chatLauncherRect(
   viewportWidth: number,
   viewportHeight: number,
+  bottom: number = CHAT_LAUNCHER.inset,
 ): Rect | null {
   if (isPhoneWidth(viewportWidth)) return null;
   const { size, inset } = CHAT_LAUNCHER;
   return {
     left: viewportWidth - inset - size,
     right: viewportWidth - inset,
-    top: viewportHeight - inset - size,
-    bottom: viewportHeight - inset,
+    top: viewportHeight - bottom - size,
+    bottom: viewportHeight - bottom,
   };
 }
 
@@ -74,11 +87,17 @@ export function tabBarRect(
   };
 }
 
-/** Distance from the viewport's bottom edge to the toast stack's bottom edge. */
-export function toastBottomOffset(viewportWidth: number): number {
+/**
+ * Distance from the viewport's bottom edge to the toast stack's bottom edge.
+ * `launcherBottom` is where the launcher currently is (desktop only).
+ */
+export function toastBottomOffset(
+  viewportWidth: number,
+  launcherBottom: number = CHAT_LAUNCHER.inset,
+): number {
   return isPhoneWidth(viewportWidth)
     ? TAB_BAR_HEIGHT + TOAST_GAP
-    : CHAT_LAUNCHER.inset + CHAT_LAUNCHER.size + TOAST_GAP;
+    : launcherBottom + CHAT_LAUNCHER.size + TOAST_GAP;
 }
 
 /** The toast stack's box for a stack `stackHeight` px tall. */
@@ -86,8 +105,10 @@ export function toastStackRect(
   viewportWidth: number,
   viewportHeight: number,
   stackHeight: number,
+  launcherBottom: number = CHAT_LAUNCHER.inset,
 ): Rect {
-  const bottom = viewportHeight - toastBottomOffset(viewportWidth);
+  const bottom =
+    viewportHeight - toastBottomOffset(viewportWidth, launcherBottom);
   if (isPhoneWidth(viewportWidth)) {
     return {
       left: TOAST_SIDE_MARGIN,
@@ -114,6 +135,9 @@ export const toastViewportMetrics = {
   bottomPhone: toastBottomOffset(PHONE_MAX_WIDTH),
   bottomDesktop: toastBottomOffset(PHONE_MAX_WIDTH + 1),
   right: CHAT_LAUNCHER.inset,
+  /** The launcher's resting bottom, and the room above it the stack keeps. */
+  launcherInset: CHAT_LAUNCHER.inset,
+  launcherClearance: CHAT_LAUNCHER.size + TOAST_GAP,
   side: TOAST_SIDE_MARGIN,
   width: TOAST_WIDTH,
 } as const;

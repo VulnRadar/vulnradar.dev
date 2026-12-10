@@ -65,6 +65,7 @@ import {
   launcherStyle,
 } from "@/components/ai-chat/chat-launcher";
 import { useFooterStop } from "@/components/ai-chat/footer-stop";
+import { usePublishLauncherBottom } from "@/components/ai-chat/launcher-bottom";
 import { trapTabKey } from "@/components/ai-chat/focus-trap";
 import { useInertBackground } from "@/lib/hooks/use-modal-a11y";
 import {
@@ -650,6 +651,11 @@ export function ChatWidget({
   const barLiftRef = useRef(0);
   // How far a footer on this page has pushed the launcher up (footer-stop.ts).
   const footerLift = useFooterStop(!isMobile);
+  usePublishLauncherBottom(
+    isMobile || chatHiddenOn(pathname)
+      ? null
+      : String(launcherStyle(barLift, isOpen ? 0 : footerLift).bottom),
+  );
   useEffect(() => {
     if (isOpen || isMobile) {
       barLiftRef.current = 0;

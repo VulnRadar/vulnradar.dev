@@ -90,9 +90,11 @@ describe("Toaster stack", () => {
     const desktop = list.style.getPropertyValue("--vr-toast-bottom-desktop");
     expect(phone).toContain(`${TAB_BAR_HEIGHT + 12}px`);
     expect(phone).toContain("env(safe-area-inset-bottom");
-    expect(desktop).toContain(
-      `${CHAT_LAUNCHER.inset + CHAT_LAUNCHER.size + 12}px`,
-    );
+    // Above wherever the launcher is now (it publishes its bottom while a
+    // footer has lifted it), falling back to its resting inset.
+    expect(desktop).toContain("var(--vr-launcher-bottom, calc(");
+    expect(desktop).toContain(`${CHAT_LAUNCHER.inset}px`);
+    expect(desktop).toContain(`+ ${CHAT_LAUNCHER.size + 12}px`);
     expect(phone).toContain("--vr-cookie-h");
     expect(desktop).toContain("--vr-cookie-h");
     expect(list.className).toContain("bottom-(--vr-toast-bottom-phone)");

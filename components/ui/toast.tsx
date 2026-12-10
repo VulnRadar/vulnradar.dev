@@ -5,7 +5,10 @@ import * as ToastPrimitives from "@radix-ui/react-toast";
 import { cva, type VariantProps } from "class-variance-authority";
 import { CircleCheck, CircleX, Info, TriangleAlert, X } from "lucide-react";
 
-import { toastViewportMetrics as metrics } from "@/lib/ui/overlay-offsets";
+import {
+  LAUNCHER_BOTTOM_VAR,
+  toastViewportMetrics as metrics,
+} from "@/lib/ui/overlay-offsets";
 import { cn } from "@/lib/ui/utils";
 
 const ToastProvider = ToastPrimitives.Provider;
@@ -43,7 +46,7 @@ const ToastViewport = React.forwardRef<
     style={
       {
         "--vr-toast-bottom-phone": `calc(${metrics.bottomPhone}px + env(safe-area-inset-bottom, 0px) + var(--vr-cookie-h, 0px))`,
-        "--vr-toast-bottom-desktop": `calc(${metrics.bottomDesktop}px + var(--vr-cookie-h, 0px))`,
+        "--vr-toast-bottom-desktop": `calc(var(${LAUNCHER_BOTTOM_VAR}, calc(${metrics.launcherInset}px + var(--vr-cookie-h, 0px))) + ${metrics.launcherClearance}px)`,
         "--vr-toast-right": `${metrics.right}px`,
         "--vr-toast-side": `${metrics.side}px`,
         "--vr-toast-width": `${metrics.width}px`,
@@ -53,8 +56,10 @@ const ToastViewport = React.forwardRef<
     className={cn(
       // Placement comes from lib/ui/overlay-offsets.ts: phones are bottom
       // centre above the tab bar and the safe-area inset, desktop is
-      // bottom-right stacked above the Ask AI launcher. --vr-cookie-h is the
-      // cookie notice's measured height, added to both offsets above.
+      // bottom-right stacked above the Ask AI launcher, wherever it is now
+      // (--vr-launcher-bottom, which it publishes while it is lifted over a
+      // footer). --vr-cookie-h is the cookie notice's measured height, added
+      // to the resting offset and part of the launcher's own.
       // Bottom, not top: the app header is position:fixed at the top, so a
       // top-anchored toast painted straight over it.
       // pointer-events-none on the list and -auto on each toast, so the gap
