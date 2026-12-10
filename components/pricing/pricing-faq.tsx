@@ -1,3 +1,4 @@
+import { ChevronDown } from "lucide-react";
 import {
   BILLING_HISTORY_RETENTION,
   BILLING_PLAN_LIMITS,
@@ -67,23 +68,39 @@ export function PricingFaq() {
     // The page surface again, between the alt table above and the contrast CTA
     // below, so neither neighbour needs a rule to mark where it starts.
     <section>
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 py-16 sm:py-20">
-        <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight mb-8 text-balance">
-          Before you enter a card
-        </h2>
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-20">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,7fr)] lg:gap-14">
+          <div>
+            <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight mb-2 text-balance">
+              Before you enter a card
+            </h2>
+            <p className="text-sm text-muted-foreground max-w-[30ch] leading-relaxed">
+              {PRICING_FAQ.length} of them. Tap one to open it.
+            </p>
+          </div>
 
-        <dl className="divide-y divide-border/50 border-t border-border/50">
-          {PRICING_FAQ.map((faq) => (
-            <div key={faq.question} className="py-6">
-              <dt className="font-medium text-foreground mb-2 text-balance">
-                {faq.question}
-              </dt>
-              <dd className="text-sm text-muted-foreground leading-relaxed">
-                {faq.answer}
-              </dd>
-            </div>
-          ))}
-        </dl>
+          {/* Collapsed questions: native <details>, so they work without
+              script and every answer is still in the HTML. */}
+          <div className="border-b border-border/70">
+            {PRICING_FAQ.map((faq) => (
+              <details
+                key={faq.question}
+                className="group border-t border-border/70"
+              >
+                <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-sm py-3 text-[15px] font-semibold focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+                  <span className="text-balance">{faq.question}</span>
+                  <ChevronDown
+                    aria-hidden="true"
+                    className="h-4 w-4 shrink-0 text-muted-foreground group-open:rotate-180"
+                  />
+                </summary>
+                <p className="max-w-[68ch] pb-4 text-sm leading-relaxed text-muted-foreground">
+                  {faq.answer}
+                </p>
+              </details>
+            ))}
+          </div>
+        </div>
       </div>
     </section>
   );

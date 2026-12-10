@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { Footer } from "@/components/scanner/footer";
 import { LandingNav } from "@/components/landing/landing-nav";
 import { LandingHero } from "@/components/landing/landing-hero";
+import { LandingReadout } from "@/components/landing/landing-readout";
 import { LandingSampleFinding } from "@/components/landing/landing-sample-finding";
 import { LandingHowItWorks } from "@/components/landing/landing-how-it-works";
 import { LandingCategories } from "@/components/landing/landing-categories";
@@ -130,6 +131,7 @@ export default async function LandingPage() {
       <LandingNav />
       <main id="main-content" tabIndex={-1} className="flex-1 min-w-0">
         <LandingHero checkCount={checkCount} categoryCount={categoryCount} />
+        <LandingReadout checkCount={checkCount} />
         <LandingSampleFinding />
         <LandingHowItWorks categoryCount={categoryCount} />
         <LandingFeatures />

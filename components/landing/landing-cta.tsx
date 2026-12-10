@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, LayoutDashboard } from "lucide-react";
+import { LayoutDashboard } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BILLING_ENABLED, ROUTES } from "@/lib/config/client-constants";
 import { useAuth } from "@/components/providers/auth-provider";
@@ -20,7 +20,7 @@ export function LandingCta({ freeScansPerDay }: LandingCtaProps) {
 
   return (
     <section className="tile-alt">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-20">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-20">
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_auto] gap-8 lg:gap-12 items-center">
           {isLoggedIn ? (
             <>
@@ -65,10 +65,7 @@ export function LandingCta({ freeScansPerDay }: LandingCtaProps) {
                   shape="pill"
                   className="h-11 px-6 gap-2"
                 >
-                  <Link href={ROUTES.SIGNUP}>
-                    Create a free account
-                    <ArrowRight className="h-4 w-4" />
-                  </Link>
+                  <Link href={ROUTES.SIGNUP}>Create a free account</Link>
                 </Button>
                 {featureDemoMode && (
                   <Button

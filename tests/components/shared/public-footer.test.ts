@@ -56,7 +56,9 @@ describe("the landing check table", () => {
     const src = code("components/landing/landing-categories.tsx");
     // The row link and the "Browse every check" link, each with the padding
     // on the anchor and the margin pulled back so the layout does not move.
-    expect(src).toContain("-my-1.5 block w-fit py-1.5");
-    expect(src).toContain("-mt-0.5 -mb-1.5 inline-block py-1.5");
+    expect(src).toContain("-my-1.5 block w-fit rounded-sm py-1.5");
+    expect(src).toContain("-mb-1.5 inline-block rounded-sm py-1.5");
+    // The phone list pads its rows to 44px instead.
+    expect(src).toContain("min-h-11 items-center");
   });
 });

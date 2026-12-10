@@ -17,8 +17,8 @@ import path from "node:path";
  *    between the themes the way tile-contrast does.
  *  - The same closing call to action was square on /pricing and /demo and a
  *    pill on the landing page.
- *  - The comparison table lost its row labels when it scrolled sideways on a
- *    phone, which left bare numbers.
+ *  - The comparison table scrolled sideways on a phone, which hid values; it is a
+ *    one-plan list there now.
  *
  * The footer has its own file, public-footer.test.ts.
  */
@@ -132,32 +132,29 @@ describe("the closing call to action's buttons take their width from the row", (
   });
 });
 
-describe("the plan comparison table keeps its row labels in view on a phone", () => {
+describe("the plan comparison table does not slide sideways on a phone", () => {
+  // It used to pin its label column and scroll, which hid every value but one
+  // column's worth behind a gesture nobody discovers (audit #7). A phone gets a
+  // one-plan list under a switcher instead; the table is for sm and up.
   const src = code("components/pricing/pricing-features.tsx");
 
-  it("pins the label column below sm, painted by the row it belongs to", () => {
-    expect(src).toContain("max-sm:sticky max-sm:left-0");
-    expect(src).toContain("max-sm:bg-inherit");
-    // Both the "Limit" header and every row header take it.
-    expect(src.match(/STICKY_LABEL,/g)).toHaveLength(2);
+  it("swaps the table for a plan switcher and a one-plan list below sm", () => {
+    expect(src).toContain("<PlanSwitcher");
+    expect(src).toMatch(/sm:hidden overflow-hidden/);
+    expect(src).toContain("max-sm:hidden");
+    expect(src).not.toContain("max-sm:sticky");
   });
 
-  it("paints every row opaque, since a sticky cell inherits what the row paints", () => {
-    // An alpha tint on a row would be inherited by the sticky cell, and the
-    // numbers scrolling underneath would show through the label.
+  it("paints every row opaque, so a hover or group tint is one flat colour", () => {
     expect(src).not.toMatch(/\bbg-muted\/\d+/);
     expect(src).not.toMatch(/hover:bg-muted\/\d+/);
     expect(src).toContain("bg-card transition-colors");
   });
 
-  it("makes the scroller reachable from the keyboard, with a visible focus ring", () => {
+  it("keeps the table's scroller reachable from the keyboard, with a visible focus ring", () => {
     expect(src).toContain("tabIndex={0}");
     expect(src).toContain("overflow-x-auto");
     expect(src).toContain("focus-visible:ring-2");
     expect(src).toContain('role="region"');
-  });
-
-  it("gives the label column less room on a phone than on a desktop", () => {
-    expect(src).toContain("w-36 sm:w-[40%]");
   });
 });

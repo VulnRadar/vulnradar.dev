@@ -1,0 +1,349 @@
+/**
+ * The home refresh changes the order and the weight of the page, not what it
+ * says (the UI refresh keep-list, "Home"). Every item is checked here against
+ * the server HTML of the section that carries it. Collapsed-on-phone blocks
+ * render open on the server, so they are in the markup for everyone and
+ * everything that does not run script.
+ */
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { renderToStaticMarkup } from "react-dom/server";
+import { LandingReadout } from "@/components/landing/landing-readout";
+import { LandingSampleFinding } from "@/components/landing/landing-sample-finding";
+import { LandingHowItWorks } from "@/components/landing/landing-how-it-works";
+import { LandingFeatures } from "@/components/landing/landing-features";
+import { LandingCategories } from "@/components/landing/landing-categories";
+import { LandingUseCases } from "@/components/landing/landing-use-cases";
+import { LandingApiExample } from "@/components/landing/landing-api-example";
+import { LandingOpenSource } from "@/components/landing/landing-open-source";
+import { LandingFaq } from "@/components/landing/landing-faq";
+import { LandingHeroCard } from "@/components/landing/landing-hero-card";
+import { CATEGORY_META } from "@/lib/scanner/category-meta";
+import { getCategoryCounts } from "@/lib/scanner/registry";
+
+const ROOT = path.resolve(__dirname, "../../..");
+const read = (rel: string) => readFileSync(path.join(ROOT, rel), "utf8");
+
+/** Entities decoded and tags dropped, so a copy check reads like the page. */
+function text(html: string): string {
+  return html
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&quot;/g, '"')
+    .replace(/&#x27;/g, "'")
+    .replace(/&amp;/g, "&")
+    .replace(/\s+/g, " ");
+}
+
+function expectAll(html: string, needles: string[]) {
+  const body = text(html);
+  for (const needle of needles) {
+    expect(body, `missing: ${needle}`).toContain(needle);
+  }
+}
+
+describe("hero", () => {
+  const src = read("components/landing/landing-hero.tsx");
+
+  it("is the scan field: headline, lede, field, button, and the three facts", () => {
+    expect(src).toContain("Scan any website for security issues.");
+    expect(src).toContain("<form");
+    expect(src).toContain('role="search"');
+    expect(src).toContain("heroScanHref(");
+    expect(src).toContain("Website to scan");
+    // The facts: checks, categories, licence.
+    expect(src).toContain("checkCount");
+    expect(src).toContain("categoryCount");
+    expect(src).toContain("GPL-3.0");
+  });
+
+  it("gives a signed-in visitor Go to dashboard, and signed-out one the demo or signup", () => {
+    expect(src).toContain("Go to dashboard");
+    expect(src).toContain("isLoggedIn");
+    expect(src).toContain("featureDemoMode");
+    expect(src).toContain("ROUTES.DEMO");
+    expect(src).toContain("ROUTES.SIGNUP");
+  });
+
+  it("shows a real result card built from the shared sample finding", () => {
+    expect(src).toContain("<LandingHeroCard");
+    const html = renderToStaticMarkup(<LandingHeroCard />);
+    expectAll(html, [
+      "example.com",
+      "Missing HTTP Strict Transport Security",
+      "Headers",
+      "The fix, for nginx",
+      "add_header Strict-Transport-Security",
+    ]);
+    // Counts read as dot, number and label: never a coloured big number.
+    expect(html).not.toMatch(/text-(2xl|3xl|4xl)/);
+  });
+
+  it("scans nothing itself: no fetch, no scan endpoint", () => {
+    expect(src).not.toMatch(/fetch\(|API\.|DEMO_SCAN/);
+  });
+});
+
+describe("the sample terminal", () => {
+  it("keeps the request, the headers present and missing, and the fix", () => {
+    const html = renderToStaticMarkup(<LandingReadout checkCount="855+" />);
+    expectAll(html, [
+      "strict-transport-security",
+      "content-security-policy",
+      "x-frame-options",
+      "set-cookie",
+      "referrer-policy",
+      "missing Secure flag",
+      "Six lines out of 855+ checks",
+      "The free header checkers give you a letter grade and stop",
+    ]);
+  });
+});
+
+describe('"This is a finding, in full"', () => {
+  it("keeps the finding with category, check id, severity, evidence and fix", () => {
+    const html = renderToStaticMarkup(<LandingSampleFinding />);
+    expectAll(html, [
+      "This is a finding, in full",
+      "Category",
+      "headers",
+      "Check ID",
+      "hsts-missing",
+      "Severity",
+      "medium",
+      "Evidence",
+      "(no Strict-Transport-Security header)",
+      "Fix",
+      "# Nginx",
+      "# Express",
+      "Finding IDs are stable",
+      "See a full report",
+    ]);
+  });
+});
+
+describe("what happens when you hit scan", () => {
+  it("keeps the prose and the pull-out, and the detail is in the HTML", () => {
+    const html = renderToStaticMarkup(<LandingHowItWorks categoryCount={18} />);
+    expectAll(html, [
+      "What actually happens when you hit scan",
+      "The request leaves our servers, not your browser",
+      "18 independent modules",
+      "No model decides your severity",
+      "Every finding carries the raw evidence",
+      "How long a scan takes depends on the target",
+    ]);
+    expect(html).toContain("<details");
+    expect(html).toContain("open");
+  });
+});
+
+describe("why it is different", () => {
+  const html = renderToStaticMarkup(<LandingFeatures />);
+
+  it('keeps "Run it twice, get the same answer twice"', () => {
+    expectAll(html, [
+      "Run it twice, get the same answer twice",
+      "Every check is deterministic",
+      "fail a build on a specific ID",
+    ]);
+  });
+
+  it("keeps all four supporting claims, open in the server HTML", () => {
+    expectAll(html, [
+      "Nothing to install",
+      "Fixes, not lectures",
+      "The report an auditor asks for",
+      "The UI has no special API",
+      "SARIF",
+      "crosswalk",
+    ]);
+    expect(html.match(/<details[^>]* open=""/g)).toHaveLength(4);
+  });
+
+  it("drops the uppercase eyebrow the section used to carry", () => {
+    expect(html).not.toContain("The part that matters");
+    expect(html).not.toContain("uppercase");
+  });
+});
+
+describe("the whole check list", () => {
+  const html = renderToStaticMarkup(<LandingCategories />);
+
+  it("lists every category with its count, in the phone list and the table", () => {
+    const counts = getCategoryCounts();
+    for (const key of Object.keys(
+      CATEGORY_META,
+    ) as (keyof typeof CATEGORY_META)[]) {
+      const label = CATEGORY_META[key].label;
+      // Once in the phone list, once in the table.
+      expect(
+        html.split(`>${label}<`).length - 1,
+        `${label} should appear in both layouts`,
+      ).toBeGreaterThanOrEqual(2);
+      expect(html).toContain(`/checks/category/${key}`);
+      expect(html).toContain(`>${counts[key] ?? 0}<`);
+    }
+  });
+
+  it('links "Browse every check"', () => {
+    expect(html).toContain('href="/checks"');
+    expect(text(html)).toContain("Browse every check");
+  });
+
+  it("is a two-column list of names and counts on a phone, not a tall stack", () => {
+    expect(html).toContain("sm:hidden grid grid-cols-2");
+    // The blurbs live in the table, which is sm and up.
+    expect(html).toContain("hidden sm:block");
+  });
+});
+
+describe("who actually runs this", () => {
+  it("keeps developers, security teams, and platform and DevOps", () => {
+    const html = renderToStaticMarkup(<LandingUseCases />);
+    expectAll(html, [
+      "Developers",
+      "Security teams",
+      "Platform and DevOps",
+      "the four nobody remembers",
+      "quote the finding ID in the PR",
+      "One REST endpoint, bearer token, plain JSON out",
+    ]);
+    expect(html.match(/<details[^>]* open=""/g)).toHaveLength(3);
+  });
+});
+
+describe("the API", () => {
+  it("keeps the samples, the five facts and both links", () => {
+    const html = renderToStaticMarkup(<LandingApiExample checkCount="855+" />);
+    expectAll(html, [
+      "request.sh",
+      "response.json",
+      "Two calls. Bearer token. JSON out.",
+      "Auth",
+      "Bulk",
+      "Webhooks",
+      "Reference",
+      "Playground",
+      "Try it in the playground",
+      "Read the API docs",
+    ]);
+    // The 30-line response is in the HTML even though a phone folds it.
+    expect(html).toContain("hsts-missing");
+  });
+});
+
+describe("all in the open", () => {
+  it("keeps the licence, stack, engine, tracker, audits, checklist, repo, guide and what we never keep", () => {
+    const html = renderToStaticMarkup(<LandingOpenSource />);
+    expectAll(html, [
+      "It is all in the open",
+      "License",
+      "GPL-3.0",
+      "Stack",
+      "Detection engine",
+      "Issue tracker",
+      "Self-audits",
+      "Our own hardening checklist",
+      "SECURITY-POSTURE.md",
+      "Self-host guide",
+      "What we never keep",
+      "The login you scan with.",
+      "Analytics about you.",
+    ]);
+  });
+});
+
+describe("questions people ask first", () => {
+  const page = read("app/landing/page.tsx");
+
+  it("renders each question as a collapsed <details> with its answer in the HTML", () => {
+    const html = renderToStaticMarkup(
+      <LandingFaq
+        items={[
+          { question: "Is it free?", answer: "Yes, for 25 scans a day." },
+          { question: "Can I self-host?", answer: "Yes, GPL-3.0." },
+        ]}
+      />,
+    );
+    expect(html.match(/<details/g)).toHaveLength(2);
+    expect(html).not.toMatch(/<details[^>]* open/);
+    expectAll(html, ["Is it free?", "Yes, for 25 scans a day.", "2 of them"]);
+  });
+
+  it("still asks every one of the ten questions", () => {
+    for (const question of [
+      "What is ${APP_NAME}?",
+      "Is ${APP_NAME} open source?",
+      "Is it free to use?",
+      "Do I need to install anything?",
+      "How long does a scan take?",
+      "Can I self-host it?",
+      "What does the scanner actually check?",
+      "Does ${APP_NAME} test for SQL injection and XSS?",
+      "Is there an API?",
+      "AGENTIC_PENTEST_FAQ",
+    ]) {
+      expect(page, question).toContain(question);
+    }
+  });
+});
+
+describe("the page", () => {
+  const page = read("app/landing/page.tsx");
+
+  it("composes every section in order, ending in the CTA and the full footer", () => {
+    const order = [
+      "<LandingNav />",
+      "<LandingHero",
+      "<LandingReadout",
+      "<LandingSampleFinding />",
+      "<LandingHowItWorks",
+      "<LandingFeatures />",
+      "<LandingCategories />",
+      "<LandingUseCases />",
+      "<LandingApiExample",
+      "<LandingOpenSource />",
+      "<LandingFaq",
+      "<LandingCta",
+      "<Footer />",
+    ];
+    let at = -1;
+    for (const tag of order) {
+      const next = page.indexOf(tag);
+      expect(next, `${tag} missing`).toBeGreaterThan(at);
+      at = next;
+    }
+  });
+
+  it("keeps the final call to action and its two paths", () => {
+    const cta = read("components/landing/landing-cta.tsx");
+    expect(cta).toContain("Paste a URL and see what comes back");
+    expect(cta).toContain("Create a free account");
+    expect(cta).toContain("Try the demo first");
+    expect(cta).toContain("Back to the scanner");
+  });
+
+  it("does not repeat one section template: no icon-card grids, no arrow on a button", () => {
+    for (const rel of [
+      "components/landing/landing-hero.tsx",
+      "components/landing/landing-cta.tsx",
+      "components/landing/landing-api-example.tsx",
+    ]) {
+      expect(read(rel), rel).not.toContain("ArrowRight");
+    }
+  });
+});
+
+describe("the phone collapse is progressive", () => {
+  const src = read("components/landing/phone-disclosure.tsx");
+
+  it("starts open, so the server HTML and a desktop visitor have the text", () => {
+    expect(src).toContain("useState(true)");
+    expect(src).toContain("matchMedia(PHONE_QUERY)");
+  });
+
+  it("swallows the summary click from sm up, where the block is plain text", () => {
+    expect(src).toContain("event.preventDefault()");
+  });
+});

@@ -28,7 +28,6 @@ const BASELINE: Record<string, number> = {
   "components/history/history-scan-row.tsx": 2,
   "components/landing/landing-nav.tsx": 1,
   "components/modals/tos-modal.tsx": 2,
-  "components/pricing/pricing-cards.tsx": 1,
   "components/pricing/pricing-hero.tsx": 1,
   "components/profile/tabs/developer/api-keys-section.tsx": 2,
   "components/profile/tabs/developer/domains-section.tsx": 2,

@@ -4,6 +4,7 @@ import { APP_REPO, ROUTES, SOCIAL_LINKS } from "@/lib/config/constants";
 import { SocialLinks } from "@/components/shared/social-links";
 import { Button } from "@/components/ui/button";
 import { focus } from "@/lib/ui/animations";
+import { PhoneDisclosure } from "./phone-disclosure";
 
 /** `href` is optional: a fact that can be checked gets a link to the thing
  *  that proves it, rather than asking the reader to take our word for it. */
@@ -44,7 +45,7 @@ const socialLinkClass = `inline-flex h-11 w-11 sm:h-9 sm:w-9 items-center justif
 
 export function LandingOpenSource() {
   return (
-    <section className="tile-contrast py-16 sm:py-24">
+    <section className="tile-contrast py-8 sm:py-24">
       <div className="max-w-6xl mx-auto px-4 sm:px-6">
         <div className="max-w-2xl">
           <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight mb-4 text-balance">
@@ -109,12 +110,10 @@ export function LandingOpenSource() {
           </div>
         </div>
 
-        <dl className="mt-12 grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-6 border-t border-border/50 pt-8">
+        <dl className="mt-8 sm:mt-12 grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-5 sm:gap-y-6 border-t border-border/50 pt-6 sm:pt-8">
           {FACTS.map(({ label, value, href }) => (
             <div key={label}>
-              <dt className="text-xs uppercase tracking-wider text-muted-foreground mb-1.5">
-                {label}
-              </dt>
+              <dt className="text-xs text-muted-foreground mb-1">{label}</dt>
               <dd className="flow-root text-sm font-medium text-foreground leading-snug">
                 {href ? (
                   <a
@@ -135,12 +134,18 @@ export function LandingOpenSource() {
 
         {/* Deliberately not a card grid: a heading pinned left with prose
             running beside it, so this reads as a claim being made rather than
-            three more feature tiles. */}
-        <div className="mt-12 border-t border-border/50 pt-8 grid gap-4 sm:grid-cols-[minmax(0,13rem)_minmax(0,1fr)] sm:gap-10">
-          <h3 className="text-lg font-semibold tracking-tight">
-            What we never keep
-          </h3>
-          <div className="space-y-4 text-sm text-muted-foreground leading-relaxed max-w-2xl">
+            three more feature tiles. A phone gets the heading as one row that
+            opens. */}
+        <PhoneDisclosure
+          className="mt-6 sm:mt-12 border-t border-border/50 pt-2 sm:pt-8 sm:grid sm:grid-cols-[minmax(0,13rem)_minmax(0,1fr)] sm:gap-10"
+          summaryClassName="sm:items-start"
+          summary={
+            <h3 className="text-lg font-semibold tracking-tight">
+              What we never keep
+            </h3>
+          }
+        >
+          <div className="space-y-4 text-sm text-muted-foreground leading-relaxed max-w-2xl max-sm:pb-2 max-sm:pt-1">
             <p>
               <span className="font-medium text-foreground">
                 The login you scan with.
@@ -161,7 +166,7 @@ export function LandingOpenSource() {
               app or in a copy you run yourself.
             </p>
           </div>
-        </div>
+        </PhoneDisclosure>
       </div>
     </section>
   );

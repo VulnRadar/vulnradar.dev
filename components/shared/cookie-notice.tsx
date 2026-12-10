@@ -140,12 +140,14 @@ export function CookieNotice() {
         covered && "invisible",
       )}
     >
-      <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:gap-4 sm:px-6">
+      <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-2 sm:gap-4 sm:px-6 sm:py-3">
         {/* Two renderings of the same notice: the full sentence is three
             lines at 375px and made the bar 161px tall, so a phone gets the
             short one. The unused one is display:none, so a screen reader
-            hears it once. */}
-        <p className="flex-1 text-sm text-muted-foreground">
+            hears it once. On a phone the sentence and both controls share one
+            row (two lines of text beside a 44px button, about 60px in all)
+            instead of stacking the buttons under it. */}
+        <p className="min-w-0 flex-1 text-[13px] leading-snug text-muted-foreground sm:text-sm">
           <span className="sm:hidden">{t.rich("bodyShort", { link })}</span>
           <span className="hidden sm:inline">{t.rich("body", { link })}</span>
         </p>

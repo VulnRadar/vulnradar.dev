@@ -64,6 +64,9 @@ export function PricingSkeleton() {
 
         {/* PricingCards: one panel of columns, not four separate boxes. */}
         <section className={PRICING_RAIL_SECTION}>
+          {/* The phone's plan switcher: a 44px segment inside 4px of padding
+              and a border. */}
+          <Skeleton className="mb-3 h-[54px] w-full rounded-lg sm:hidden" />
           <div className="overflow-hidden rounded-xl border border-border/50 bg-card/50">
             <div className="grid grid-cols-1 lg:grid-cols-4">
               {Array.from({ length: CARD_COUNT }).map((_, i) => (
@@ -71,8 +74,9 @@ export function PricingSkeleton() {
                   key={i}
                   className={
                     "flex flex-col gap-5 p-5 lg:gap-0 lg:p-6" +
+                    // A phone shows one plan, like the real rail.
                     (i > 0
-                      ? " border-t border-border/60 lg:border-t-0 lg:border-l"
+                      ? " max-sm:hidden border-t border-border/60 lg:border-t-0 lg:border-l"
                       : "")
                   }
                 >

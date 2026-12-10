@@ -49,14 +49,15 @@ describe("the landing FAQ on the REST API", () => {
 describe("the fix snippet claim", () => {
   // Four checks ship all four of those stacks. Every check has a snippet, in
   // whatever language its fix is written in.
-  it.each([
-    "components/landing/landing-features.tsx",
-    "components/landing/landing-hero.tsx",
-  ])("%s does not promise four named stacks", (file) => {
-    const copy = copyOnly(read(file));
-    expect(copy).not.toMatch(/Nginx, Caddy,? (and |or )?Express/);
-    expect(copy).toContain("in the language the fix needs");
-  });
+  // The hero is the scan field now and no longer says how the fix is written.
+  it.each(["components/landing/landing-features.tsx"])(
+    "%s does not promise four named stacks",
+    (file) => {
+      const copy = copyOnly(read(file));
+      expect(copy).not.toMatch(/Nginx, Caddy,? (and |or )?Express/);
+      expect(copy).toContain("in the language the fix needs");
+    },
+  );
 
   it("the comparison pages do not promise framework-specific code", () => {
     expect(JSON.stringify(getAllAlternatives())).not.toContain(
@@ -65,7 +66,7 @@ describe("the fix snippet claim", () => {
   });
 
   it("the sample finding keeps its real Nginx and Express snippet", () => {
-    const sample = read("components/landing/landing-sample-finding.tsx");
+    const sample = read("components/landing/sample-finding.ts");
     expect(sample).toContain("# Nginx");
     expect(sample).toContain("# Express");
   });

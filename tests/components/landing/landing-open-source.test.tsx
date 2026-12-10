@@ -36,7 +36,7 @@ describe("LandingOpenSource", () => {
   });
 
   it("keeps the prominent section padding and the marketing H2 tier", () => {
-    expect(html).toContain("tile-contrast py-16 sm:py-24");
+    expect(html).toContain("tile-contrast py-8 sm:py-24");
     expect(html).toContain(
       "text-2xl sm:text-3xl font-semibold tracking-tight mb-4 text-balance",
     );

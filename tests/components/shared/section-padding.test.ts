@@ -2,8 +2,8 @@
  * A landing or pricing band pads its sections with one of the documented
  * pairs (CLAUDE.md, "Spacing conventions"):
  *
- *   py-16 sm:py-20   standard
- *   py-16 sm:py-24   prominent
+ *   py-8 sm:py-20    standard (32px on a phone, per the approved home mockup)
+ *   py-8 sm:py-24    prominent
  *
  * Two landing bands were py-20 sm:py-28, so the home page breathed
  * differently from /pricing and /demo. The pricing hero and rail are the one
@@ -21,8 +21,8 @@ import path from "node:path";
 const ROOT = path.resolve(__dirname, "..", "..", "..");
 
 const ALLOWED = new Set([
-  "py-16 sm:py-20",
-  "py-16 sm:py-24",
+  "py-8 sm:py-20",
+  "py-8 sm:py-24",
   // The pricing rail, from pricing-sections.ts.
   "py-12 sm:py-16",
 ]);
@@ -64,13 +64,13 @@ describe("section padding on landing and pricing", () => {
     expect(strays).toEqual([]);
   });
 
-  it("puts the two prominent landing bands on py-16 sm:py-24", () => {
+  it("puts the two prominent landing bands on py-8 sm:py-24", () => {
     for (const f of [
       "components/landing/landing-features.tsx",
       "components/landing/landing-open-source.tsx",
     ]) {
       expect(readFileSync(path.join(ROOT, f), "utf8")).toContain(
-        "py-16 sm:py-24",
+        "py-8 sm:py-24",
       );
     }
   });

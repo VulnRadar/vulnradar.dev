@@ -1,6 +1,10 @@
 "use client";
 
+import { useState } from "react";
 import { Check, Minus } from "lucide-react";
+import { InfoHint } from "@/components/shared/info-hint";
+import { PlanSwitcher } from "./plan-switcher";
+import { DEFAULT_PHONE_PLAN_ID } from "./pricing-sections";
 import { PLANS } from "@/lib/billing/catalog";
 import { cn } from "@/lib/ui/utils";
 import { usePlanLimits, type AllPlanLimits } from "@/lib/hooks/use-plan-limits";
@@ -205,12 +209,22 @@ function Cell({ value, label }: { value: CellValue; label: string }) {
   );
 }
 
+/** The phone's value for one cell: words, since there is no column of ticks to
+ *  line a symbol up against. */
+function phoneValue(value: CellValue): { text: string; tone: string } {
+  if (value === true) return { text: "Included", tone: "text-foreground" };
+  if (value === false) {
+    return { text: "Not included", tone: "text-muted-foreground" };
+  }
+  return {
+    text: value,
+    tone: value === "Unlimited" ? "text-primary" : "text-foreground",
+  };
+}
+
 // Opaque versions of the row tints (bg-muted/30 on the header, /10 on a group
-// title, /20 on hover), mixed over the card by hand. Below sm the first column
-// is sticky, and a sticky cell has to paint over whatever scrolls underneath
-// it: an alpha background lets the numbers show through the row label. Each
-// row paints one of these and its sticky cell takes it with bg-inherit, so the
-// label column is the same colour as the row it belongs to in every state.
+// title, /20 on hover), mixed over the card by hand so a row paints one flat
+// colour in every state.
 const HEAD_TINT =
   "bg-[color-mix(in_srgb,hsl(var(--muted))_30%,hsl(var(--card)))]";
 const GROUP_TINT =
@@ -218,32 +232,99 @@ const GROUP_TINT =
 const ROW_HOVER_TINT =
   "hover:bg-[color-mix(in_srgb,hsl(var(--muted))_20%,hsl(var(--card)))]";
 
-// Pins the label column while the values scroll. Only below sm, which is the
-// only place the table overflows (min-w-[560px] against a narrower viewport),
-// so the seam line it draws never appears on a screen that does not need it.
-// A box-shadow rather than a border: with border-collapse the border belongs
-// to the table, so it would scroll away with the cell it was meant to edge.
-const STICKY_LABEL =
-  "max-sm:sticky max-sm:left-0 max-sm:z-10 max-sm:bg-inherit max-sm:shadow-[inset_-1px_0_0_hsl(var(--border)/0.6)]";
+interface PricingFeaturesProps {
+  /** The plan the phone list shows. Shared with the plan rail above, so one
+   *  switch drives both. Left out, the list keeps its own (the loading
+   *  skeleton renders this section on its own). */
+  selectedPlanId?: string;
+  onSelectPlan?: (planId: string) => void;
+}
 
-export function PricingFeatures() {
+export function PricingFeatures({
+  selectedPlanId: sharedPlanId,
+  onSelectPlan: onSharedSelect,
+}: PricingFeaturesProps) {
+  const [ownPlanId, setOwnPlanId] = useState(DEFAULT_PHONE_PLAN_ID);
+  const selectedPlanId = sharedPlanId ?? ownPlanId;
+  const onSelectPlan = onSharedSelect ?? setOwnPlanId;
   // Resolved from the same admin-editable settings the API enforces against,
   // falling back to the shipped catalog until the fetch lands.
   const sections = buildSections(usePlanLimits());
+  const planNames = PLANS.map((p) => ({
+    id: p.id,
+    name: p.name.replace(" Supporter", ""),
+  }));
+  const selectedIndex = Math.max(
+    0,
+    PLANS.findIndex((p) => p.id === selectedPlanId),
+  );
 
   return (
     <section id="compare" className="tile-alt scroll-mt-20">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-20">
-        <div className="mb-8 max-w-xl">
-          <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight mb-2 text-balance">
-            Line by line
-          </h2>
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-20">
+        <div className="mb-6 sm:mb-8 max-w-xl">
+          {/* The hint is the heading's sibling, not its child, so the
+              heading's accessible name stays "Line by line". */}
+          <div className="flex items-center gap-2 mb-2">
+            <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-balance">
+              Line by line
+            </h2>
+            <InfoHint label="About these limits" size="lg" align="start">
+              These are the limits this deployment enforces, read from the same
+              settings the API checks against. Your billing page is always the
+              authority on what your own account gets.
+            </InfoHint>
+          </div>
           <p className="text-sm text-muted-foreground leading-relaxed">
             Every limit that changes between plans, and nothing that does not.
-            These are the limits this deployment enforces, read from the same
-            settings the API checks against; your billing page is always the
-            authority on what your own account gets.
           </p>
+        </div>
+
+        {/* A phone cannot hold five columns without sliding sideways, and a
+            value scrolled out of view is a value nobody reads. So it gets one
+            plan at a time, picked with the same switcher as the rail, and the
+            table below is for sm and up. Every value is in both. */}
+        <PlanSwitcher
+          label="Plan compared"
+          plans={planNames}
+          value={PLANS[selectedIndex].id}
+          onChange={onSelectPlan}
+          className="mb-3"
+        />
+        <div className="sm:hidden overflow-hidden rounded-xl border border-border bg-card">
+          {sections.map((section) => (
+            <section key={section.title} aria-label={section.title}>
+              <h3
+                className={cn(
+                  "px-4 py-2 text-xs font-semibold text-muted-foreground",
+                  GROUP_TINT,
+                )}
+              >
+                {section.title}
+              </h3>
+              <dl>
+                {section.rows.map((row) => {
+                  const { text, tone } = phoneValue(row.values[selectedIndex]);
+                  return (
+                    <div
+                      key={row.label}
+                      className="flex items-baseline justify-between gap-4 border-t border-border/40 px-4 py-3 text-sm"
+                    >
+                      <dt className="text-muted-foreground">{row.label}</dt>
+                      <dd
+                        className={cn(
+                          "shrink-0 text-right font-medium tabular-nums",
+                          tone,
+                        )}
+                      >
+                        {text}
+                      </dd>
+                    </div>
+                  );
+                })}
+              </dl>
+            </section>
+          ))}
         </div>
 
         <div
@@ -252,7 +333,7 @@ export function PricingFeatures() {
           role="region"
           aria-label="Plan limits compared"
           className={cn(
-            "relative overflow-x-auto rounded-xl border border-border bg-card",
+            "relative overflow-x-auto rounded-xl border border-border bg-card max-sm:hidden",
             // Inset, so the ring is not clipped by the rounded overflow box.
             "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
           )}
@@ -263,20 +344,17 @@ export function PricingFeatures() {
               <tr className={cn("border-b border-border/50", HEAD_TINT)}>
                 <th
                   scope="col"
-                  className={cn(
-                    "text-left px-3 sm:px-5 py-3.5 font-medium text-muted-foreground w-36 sm:w-[40%]",
-                    STICKY_LABEL,
-                  )}
+                  className="text-left px-5 py-3.5 font-medium text-muted-foreground w-[40%]"
                 >
                   Limit
                 </th>
-                {PLANS.map((p) => (
+                {planNames.map((p) => (
                   <th
                     key={p.id}
                     scope="col"
                     className="px-4 py-3.5 font-semibold text-center text-foreground"
                   >
-                    {p.name.replace(" Supporter", "")}
+                    {p.name}
                   </th>
                 ))}
               </tr>
@@ -287,15 +365,9 @@ export function PricingFeatures() {
                   <th
                     scope="colgroup"
                     colSpan={PLANS.length + 1}
-                    className="px-3 sm:px-5 py-2 text-left text-[11px] font-semibold uppercase tracking-wide text-muted-foreground"
+                    className="px-5 py-2 text-left text-xs font-semibold text-muted-foreground"
                   >
-                    {/* The title is the only thing in a cell as wide as the
-                        whole table, so the cell cannot be the sticky part.
-                        The span inside it can, and keeps the group name in
-                        view while the numbers scroll. */}
-                    <span className="sticky left-3 sm:left-5">
-                      {section.title}
-                    </span>
+                    {section.title}
                   </th>
                 </tr>
                 {section.rows.map((row) => (
@@ -308,10 +380,7 @@ export function PricingFeatures() {
                   >
                     <th
                       scope="row"
-                      className={cn(
-                        "px-3 sm:px-5 py-3 text-muted-foreground font-normal text-left",
-                        STICKY_LABEL,
-                      )}
+                      className="px-5 py-3 text-muted-foreground font-normal text-left"
                     >
                       {row.label}
                     </th>

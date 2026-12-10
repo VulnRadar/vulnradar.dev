@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   APP_NAME,
@@ -20,6 +19,7 @@ import { PricingCards } from "@/components/pricing/pricing-cards";
 import { PricingFeatures } from "@/components/pricing/pricing-features";
 import { PricingFaq } from "@/components/pricing/pricing-faq";
 import { PricingCta } from "@/components/pricing/pricing-cta";
+import { DEFAULT_PHONE_PLAN_ID } from "@/components/pricing/pricing-sections";
 // Retention is a per-plan config value that happens to be -1 (unlimited) on
 // every tier here. Claimed only while that is actually true: the card copy this
 // replaced hard-coded "30-day" and "90-day" retention that had not been real
@@ -120,6 +120,9 @@ function buildPlans(limits: AllPlanLimits) {
 export default function PricingPage() {
   const { me, isStaff } = useAuth();
   const [billing, setBilling] = useState<"monthly" | "yearly">("monthly");
+  // The plan a phone shows, in the rail and in the line-by-line list. Starts
+  // on the popular one; from sm up every plan is on screen and this is unused.
+  const [selectedPlanId, setSelectedPlanId] = useState(DEFAULT_PHONE_PLAN_ID);
   const PLANS = buildPlans(usePlanLimits());
 
   const currentPlan = me?.plan || "free";
@@ -169,7 +172,7 @@ export default function PricingPage() {
 
   if (!BILLING_ENABLED) {
     return (
-      <PublicPageShell maxWidth="max-w-3xl" padding="py-16 sm:py-24">
+      <PublicPageShell maxWidth="max-w-3xl" padding="py-8 sm:py-24">
         <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight mb-5 text-balance">
           There is nothing to pay for here
         </h1>
@@ -190,7 +193,6 @@ export default function PricingPage() {
                 This link goes to /signup, so say that. */}
           <Link href={isLoggedIn ? ROUTES.DASHBOARD : ROUTES.SIGNUP}>
             {isLoggedIn ? "Go to Scanner" : "Create an account"}
-            <ArrowRight className="h-4 w-4" />
           </Link>
         </Button>
 
@@ -252,9 +254,14 @@ export default function PricingPage() {
         isLoggedIn={isLoggedIn}
         isStaff={isStaff}
         universal={UNIVERSAL}
+        selectedPlanId={selectedPlanId}
+        onSelectPlan={setSelectedPlanId}
       />
 
-      <PricingFeatures />
+      <PricingFeatures
+        selectedPlanId={selectedPlanId}
+        onSelectPlan={setSelectedPlanId}
+      />
       <PricingFaq />
       <PricingCta isLoggedIn={isLoggedIn} />
     </PublicPageShell>

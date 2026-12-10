@@ -1,8 +1,11 @@
 "use client";
 
+import { useId } from "react";
 import Link from "next/link";
-import { ArrowRight, Check, Copy } from "lucide-react";
+import { Check, ChevronDown, ChevronRight, Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/ui/utils";
+import { useOpenUnlessPhone } from "./phone-disclosure";
 import { APP_URL, ROUTES } from "@/lib/config/client-constants";
 import { EXACT_CHECK_COUNT } from "@/lib/config/check-stats.generated";
 import {
@@ -59,32 +62,71 @@ function responseSample(checksRun: number) {
 }`;
 }
 
-function CodeBlock({ code, label }: { code: string; label: string }) {
+function CodeBlock({
+  code,
+  label,
+  collapsibleOnPhone = false,
+}: {
+  code: string;
+  label: string;
+  /** The response sample is 30 lines: a phone gets it behind a Show button. */
+  collapsibleOnPhone?: boolean;
+}) {
   const { copied, copy } = useCopyFeedback();
+  const [open, setOpen] = useOpenUnlessPhone();
+  const bodyId = useId();
+  const shown = !collapsibleOnPhone || open;
 
   return (
     <div className="rounded-xl border border-border/60 bg-muted/40 overflow-hidden min-w-0">
-      <div className="flex items-center justify-between gap-2 pl-4 pr-2 py-2 border-b border-border/60">
+      <div
+        className={cn(
+          "flex items-center justify-between gap-2 pl-4 pr-2 py-2",
+          shown && "border-b border-border/60",
+        )}
+      >
         <span className="font-mono text-xs text-muted-foreground">{label}</span>
-        <Button
-          variant="ghost"
-          size="sm"
-          aria-label={`Copy ${label} snippet`}
-          onClick={() => void copy(code)}
-          className="h-7 px-2 gap-1.5 text-xs text-muted-foreground hover:text-foreground"
-        >
-          {copied ? (
-            <Check aria-hidden className="h-3.5 w-3.5 text-primary" />
-          ) : (
-            <Copy aria-hidden className="h-3.5 w-3.5" />
+        <div className="flex items-center gap-1">
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label={`Copy ${label} snippet`}
+            onClick={() => void copy(code)}
+            className="h-7 px-2 gap-1.5 text-xs text-muted-foreground hover:text-foreground"
+          >
+            {copied ? (
+              <Check aria-hidden className="h-3.5 w-3.5 text-primary" />
+            ) : (
+              <Copy aria-hidden className="h-3.5 w-3.5" />
+            )}
+            <span className="sr-only sm:not-sr-only">
+              {copied ? "Copied" : "Copy"}
+            </span>
+          </Button>
+          <CopiedAnnouncement copied={copied} noun={`${label} snippet`} />
+          {collapsibleOnPhone && (
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-expanded={open}
+              aria-controls={bodyId}
+              onClick={() => setOpen(!open)}
+              className="h-7 px-2 gap-1.5 text-xs text-muted-foreground hover:text-foreground sm:hidden"
+            >
+              {open ? "Hide" : "Show"}
+              <ChevronDown
+                aria-hidden
+                className={cn("h-3.5 w-3.5", open && "rotate-180")}
+              />
+            </Button>
           )}
-          <span className="sr-only sm:not-sr-only">
-            {copied ? "Copied" : "Copy"}
-          </span>
-        </Button>
-        <CopiedAnnouncement copied={copied} noun={`${label} snippet`} />
+        </div>
       </div>
-      <pre className="p-4 overflow-x-auto text-xs leading-6 font-mono text-foreground/90">
+      <pre
+        id={bodyId}
+        hidden={!shown}
+        className="p-4 overflow-x-auto text-xs leading-6 font-mono text-foreground/90"
+      >
         <code>{code}</code>
       </pre>
     </div>
@@ -97,14 +139,15 @@ interface LandingApiExampleProps {
 
 export function LandingApiExample({ checkCount }: LandingApiExampleProps) {
   return (
-    <section className="py-16 sm:py-24">
+    <section className="py-8 sm:py-20">
       <div className="max-w-6xl mx-auto px-4 sm:px-6">
-        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] gap-10 lg:gap-14 items-start">
-          <div className="space-y-3 min-w-0">
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] gap-6 lg:gap-14 items-start">
+          <div className="space-y-3 min-w-0 order-last lg:order-none">
             <CodeBlock code={CURL} label="request.sh" />
             <CodeBlock
               code={responseSample(EXACT_CHECK_COUNT)}
               label="response.json"
+              collapsibleOnPhone
             />
           </div>
 
@@ -123,7 +166,7 @@ export function LandingApiExample({ checkCount }: LandingApiExampleProps) {
               opening the site to check.
             </p>
 
-            <dl className="space-y-3 text-sm border-t border-border/50 pt-5 mb-7">
+            <dl className="space-y-3 text-sm border-t border-border/50 pt-5 mb-6">
               {[
                 [
                   "Auth",
@@ -144,7 +187,7 @@ export function LandingApiExample({ checkCount }: LandingApiExampleProps) {
                 ],
               ].map(([term, def]) => (
                 <div key={term} className="flex gap-3">
-                  <dt className="font-mono text-xs uppercase tracking-wider text-muted-foreground w-[76px] shrink-0 pt-0.5">
+                  <dt className="font-mono text-xs text-muted-foreground w-[84px] shrink-0 pt-0.5">
                     {term}
                   </dt>
                   <dd className="text-muted-foreground leading-relaxed">
@@ -155,19 +198,17 @@ export function LandingApiExample({ checkCount }: LandingApiExampleProps) {
             </dl>
 
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-              <Link
-                href={ROUTES.API_PLAYGROUND}
-                className="inline-flex h-9 items-center gap-1.5 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                Try it in the playground
-                <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
+              <Button asChild className="h-11 sm:h-9">
+                <Link href={ROUTES.API_PLAYGROUND}>
+                  Try it in the playground
+                </Link>
+              </Button>
               <Link
                 href={ROUTES.DOCS_API}
-                className="inline-flex min-h-6 items-center gap-1.5 text-sm font-medium text-primary hover:underline underline-offset-4 rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                className="inline-flex min-h-6 items-center gap-1 text-sm font-medium text-primary hover:underline underline-offset-4 rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
               >
                 Read the API docs
-                <ArrowRight className="h-3.5 w-3.5" />
+                <ChevronRight aria-hidden className="h-3.5 w-3.5" />
               </Link>
             </div>
           </div>
