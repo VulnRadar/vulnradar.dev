@@ -22,7 +22,9 @@ export const PUBLISHABLE_SCAN_SQL = `sh.is_public = true AND sh.authenticated IS
 /**
  * A scan that graded the whole target, not a slice a person asked for: no
  * hand-picked categories (result_meta.scanners) and no target type a person
- * chose, at scan time or afterwards (target_type_source 'user'). Either one
+ * chose, at scan time or afterwards (target_type_source 'user', or
+ * result_meta.target.source 'user' on a row whose column was never written,
+ * such as a crawl's page rows). Either one
  * sets findings aside, so such a scan answers for its own account and never
  * for the host in public: anyone can scan any host as 'dns-only' and would
  * otherwise print a near-clean grade on its public report, the extension's
@@ -31,7 +33,7 @@ export const PUBLISHABLE_SCAN_SQL = `sh.is_public = true AND sh.authenticated IS
  */
 export function wholeScanSql(alias?: string): string {
   const col = alias ? `${alias}.` : "";
-  return `${col}target_type_source IS DISTINCT FROM 'user' AND NOT (COALESCE(${col}result_meta, '{}'::jsonb) ? 'scanners')`;
+  return `${col}target_type_source IS DISTINCT FROM 'user' AND COALESCE(${col}result_meta->'target'->>'source', '') <> 'user' AND NOT (COALESCE(${col}result_meta, '{}'::jsonb) ? 'scanners')`;
 }
 
 /** wholeScanSql for a query that reads scan_history without an alias. */

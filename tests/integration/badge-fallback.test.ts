@@ -260,6 +260,10 @@ describeIntegration("global badge tags", () => {
   it.each([
     ["a target type they chose", "target_type_source = 'user'"],
     ["categories they picked", `result_meta = '{"scanners":["dns"]}'::jsonb`],
+    [
+      "a type they chose, recorded only in result_meta",
+      `result_meta = '{"target":{"type":"dns-only","source":"user"}}'::jsonb`,
+    ],
   ])(
     "skips a stranger's newer scan narrowed by %s",
     async (_label, narrowing) => {

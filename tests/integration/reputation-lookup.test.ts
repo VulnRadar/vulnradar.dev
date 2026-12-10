@@ -144,6 +144,11 @@ describeIntegration("exact-page reputation lookup", () => {
       scannedAt: "2026-03-01T00:00:00Z",
       resultMeta: { scanners: ["dns"] },
     });
+    // A crawl's page row has no target_type_source column value, only meta.
+    await seedScan(`https://${host}/`, {
+      scannedAt: "2026-04-01T00:00:00Z",
+      resultMeta: { target: { type: "dns-only", source: "user" } },
+    });
 
     expect((await getExactUrlReputation(`https://${host}/`))?.scanId).toBe(
       whole.id,

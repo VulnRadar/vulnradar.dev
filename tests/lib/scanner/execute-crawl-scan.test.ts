@@ -853,6 +853,16 @@ describe("executeCrawlScan (authenticated)", () => {
     expect(completedMeta(27)).not.toHaveProperty("scanners");
   });
 
+  // Each page row is a public scan of its own URL, so the extension's lookup
+  // and a global badge read it; without the key a one-category crawl of
+  // someone else's site printed a near-clean grade for every page.
+  it("carries the picked categories onto every page row", async () => {
+    await executeCrawlScan(baseParams({ scanId: 28, scanners: ["headers"] }));
+    const metas = childInsertTuples().map((t) => JSON.parse(t[13] as string));
+    expect(metas.length).toBeGreaterThan(0);
+    for (const meta of metas) expect(meta.scanners).toEqual(["headers"]);
+  });
+
   it("writes no authenticated flag or authReport for an ordinary crawl", async () => {
     await executeCrawlScan(baseParams({ scanId: 22 }));
 
@@ -2009,6 +2019,14 @@ describe("executeCrawlScan: target type", () => {
       type: "website",
       source: "detected",
     });
+    // The start page's row has no target_type_source column, so wholeScanSql
+    // keeps it out of the public readers by this.
+    const startRow = childInsertTuples().find(
+      (t) => String(t[CHILD_URL]) === "https://example.com/",
+    )!;
+    expect(
+      JSON.parse(startRow[CHILD_RESULT_META] as string).target,
+    ).toMatchObject({ type: "rest-api", source: "user" });
 
     const typeWrite = mockQuery.mock.calls.find(([sql]) =>
       (sql as string).includes("SET target_type = $1"),

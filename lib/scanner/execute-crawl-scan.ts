@@ -1251,6 +1251,10 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
                 : {}),
               ...(pr.page ? { page: pr.page } : {}),
               ...(pr.target ? { target: pr.target } : {}),
+              // A page row is a public scan of its own URL, so it carries
+              // the crawl's picked categories too (wholeScanSql). A chosen
+              // type is already on the start page's own target.
+              ...(scanners?.length ? { scanners } : {}),
               ...(pr.notApplicable ? { notApplicable: pr.notApplicable } : {}),
               ...(hostSslGrade ? { sslGrade: hostSslGrade } : {}),
             },
