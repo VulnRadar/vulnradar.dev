@@ -8,7 +8,7 @@
  * requested until the menu is opened, the answers are shared across scans, and
  * the three modals' chunks are fetched in the same moment.
  *
- * PageActionsMenu is replaced by a stand-in that records what the menu handed
+ * ActionMenu is replaced by a stand-in that records what the menu handed
  * it, so opening the menu is a call to the recorded onOpenChange.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -19,11 +19,11 @@ import { act, render } from "@testing-library/react";
 import "../../_helpers/dom";
 import { API } from "@/lib/config/client-constants";
 import type { ScanResult } from "@/lib/scanner/types";
-import type { PageActionEntry } from "@/components/shared/page-actions-menu";
+import type { ActionMenuEntry } from "@/components/shared/action-menu";
 
 const seen = vi.hoisted(() => ({
   onOpenChange: undefined as ((open: boolean) => void) | undefined,
-  items: [] as PageActionEntry[],
+  items: [] as ActionMenuEntry[],
 }));
 const push = vi.hoisted(() => vi.fn());
 const armScanAgain = vi.hoisted(() => vi.fn());
@@ -49,9 +49,9 @@ vi.mock("@/lib/hooks/use-client-config", async (importOriginal) => {
     }),
   };
 });
-vi.mock("@/components/shared/page-actions-menu", () => ({
-  PageActionsMenu: (props: {
-    items: PageActionEntry[];
+vi.mock("@/components/shared/action-menu", () => ({
+  ActionMenu: (props: {
+    items: ActionMenuEntry[];
     onOpenChange?: (open: boolean) => void;
   }) => {
     seen.onOpenChange = props.onOpenChange;
@@ -174,7 +174,7 @@ async function open() {
 
 const item = (key: string) =>
   seen.items.find((entry) => "key" in entry && entry.key === key) as
-    Extract<PageActionEntry, { key: string }> | undefined;
+    Extract<ActionMenuEntry, { key: string }> | undefined;
 
 describe("the scan actions menu's requests", () => {
   it("asks for the teams and the GitHub connection only once the menu is opened", async () => {
@@ -233,18 +233,20 @@ describe("the three modals' chunks", () => {
     expect(loaders.summary).toHaveBeenCalledTimes(1);
   });
 
-  it("show the dialog, titled, with a labelled spinner while one is still arriving", () => {
+  it("show the dialog, titled, with a labelled skeleton of its body while one is still arriving", () => {
     const out = renderToStaticMarkup(<ModalLoading title="Share this scan" />);
     expect(out).toContain("Share this scan");
-    expect(out).toMatch(/<div[^>]*role="status"[^>]*>.*Loading\.\.\./);
-    expect(out).toContain("animate-spin");
+    expect(out).toMatch(/<div[^>]*role="status"[^>]*aria-busy="true"/);
+    expect(out).toContain("Loading the dialog");
+    expect(out).toContain('data-skeleton-section="body"');
+    expect(out).not.toContain("animate-spin");
   });
 });
 
 describe("scan again and compare", () => {
   it("scan again carries the scan's visibility and what it captured", async () => {
     await mount(SCAN_A, { isPublic: false });
-    item("scan-again")?.onSelect();
+    item("scan-again")?.onSelect?.();
     expect(armScanAgain).toHaveBeenCalledWith("https://example.com/", {
       isPublic: false,
       portScan: false,
@@ -255,7 +257,7 @@ describe("scan again and compare", () => {
 
   it("scan again leaves the visibility out when it is not known, and says so", async () => {
     await mount(SCAN_A);
-    item("scan-again")?.onSelect();
+    item("scan-again")?.onSelect?.();
     expect(armScanAgain.mock.calls[0][1].isPublic).toBeUndefined();
   });
 
@@ -267,7 +269,7 @@ describe("scan again and compare", () => {
         screenshot: { width: 1, height: 1, capturedAt: "2026-10-01" },
       },
     });
-    item("scan-again")?.onSelect();
+    item("scan-again")?.onSelect?.();
     expect(armScanAgain).toHaveBeenCalledWith(
       "https://example.com/",
       expect.objectContaining({
@@ -280,19 +282,19 @@ describe("scan again and compare", () => {
 
   it("compare opens this scan against its predecessor, by this scan's public id", async () => {
     await mount(SCAN_A, { publicId: SCAN_B });
-    item("compare")?.onSelect();
+    item("compare")?.onSelect?.();
     expect(push).toHaveBeenCalledWith(`/compare?b=${SCAN_B}`);
   });
 
   it("compare falls back to the scan id when no public id was passed", async () => {
     await mount(SCAN_A);
-    item("compare")?.onSelect();
+    item("compare")?.onSelect?.();
     expect(push).toHaveBeenCalledWith(`/compare?b=${SCAN_A}`);
   });
 
   it("compare falls back to the host for a result that is not saved", async () => {
     await mount("", { isOwner: false });
-    item("compare")?.onSelect();
+    item("compare")?.onSelect?.();
     expect(push).toHaveBeenCalledWith("/compare?host=example.com");
   });
 });

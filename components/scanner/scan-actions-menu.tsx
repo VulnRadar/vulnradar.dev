@@ -19,6 +19,7 @@ import {
   Globe,
   Loader2,
   Lock,
+  MoreHorizontal,
   RefreshCw,
   ScrollText,
   Share2,
@@ -38,10 +39,11 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import {
-  PageActionsMenu,
   type PageActionEntry,
   type PageActionItem,
 } from "@/components/shared/page-actions-menu";
+import { ActionMenu } from "@/components/shared/action-menu";
+import { groupScanActions } from "./scan-actions-groups";
 import { fetchAiInfo, isAiAvailable } from "@/components/shared/ai-info";
 import { useToast } from "@/components/ui/use-toast";
 import { downloadBlob } from "@/lib/ui/download";
@@ -78,6 +80,7 @@ import { InlineAlert } from "@/components/shared/inline-alert";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { useConfirm } from "@/components/shared/use-confirm";
 import { nowIso, todayStamp } from "@/lib/ui/clock";
+import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
 
 /**
  * What a menu item shows while its modal's chunk is still arriving: the dialog
@@ -94,13 +97,21 @@ export function ModalLoading({ title }: { title: string }) {
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription className="sr-only">Loading</DialogDescription>
         </DialogHeader>
-        <div
-          role="status"
-          className="flex items-center gap-2 py-2 text-sm text-muted-foreground"
-        >
-          <Loader2 aria-hidden className="h-4 w-4 animate-spin text-primary" />
-          Loading...
-        </div>
+        {/* The shape of what arrives: a labelled field, a labelled choice row
+            and a switch row, as the share dialog draws them. */}
+        <SkeletonRegion label="Loading the dialog">
+          <div data-skeleton-section="body" className="flex flex-col gap-5">
+            <div className="flex flex-col gap-2">
+              <SkeletonBlock width={40} height={16} />
+              <SkeletonBlock height={40} />
+            </div>
+            <div className="flex flex-col gap-2">
+              <SkeletonBlock width={88} height={16} />
+              <SkeletonBlock height={44} className="sm:h-9" />
+            </div>
+            <SkeletonBlock height={48} />
+          </div>
+        </SkeletonRegion>
       </DialogContent>
     </Dialog>
   );
@@ -1157,7 +1168,6 @@ export function ScanActionsMenu({
       ShieldCheck,
       exportCompliance,
     ),
-    { separator: true },
     ...(scanId
       ? ([
           {
@@ -1340,7 +1350,6 @@ export function ScanActionsMenu({
       : []),
     ...(canDelete
       ? ([
-          { separator: true },
           {
             key: "delete",
             label: "Delete scan",
@@ -1357,10 +1366,24 @@ export function ScanActionsMenu({
 
   return (
     <>
-      <PageActionsMenu
-        items={items}
+      <ActionMenu
+        items={groupScanActions(items)}
         label="Scan actions"
         onOpenChange={handleMenuOpenChange}
+        trigger={
+          <Button
+            variant="outline"
+            size="icon"
+            // The action row's height and centre line: 44px on a phone where
+            // this is the way to most actions, the row's 36px above sm
+            // (ledger 6m, which measured the round button sitting lower).
+            className="h-11 w-11 shrink-0 self-center border-border/60 bg-muted/40 sm:h-9 sm:w-9"
+            aria-label="Scan actions"
+            data-primary-action
+          >
+            <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+          </Button>
+        }
       />
 
       {shareUrl && (

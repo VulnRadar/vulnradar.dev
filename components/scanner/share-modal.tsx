@@ -20,6 +20,7 @@ import {
   DialogBody,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -177,79 +178,66 @@ export function ShareModal({
         <DialogHeader>
           <div className="flex items-center gap-2.5">
             <Share2 aria-hidden className="h-4 w-4 shrink-0 text-primary" />
-            <DialogTitle>{title}</DialogTitle>
+            <DialogTitle>Share this scan</DialogTitle>
           </div>
           <DialogDescription>
             Anyone with this link can view the report. No account needed.
           </DialogDescription>
         </DialogHeader>
 
-        <DialogBody className="flex flex-col gap-5">
-          {publiclyListed !== undefined && onPubliclyListedChange && (
-            <div className="flex items-start justify-between gap-4 rounded-lg border border-border bg-muted/30 p-3">
-              <div className="min-w-0">
-                <Label
-                  htmlFor="share-publicly-listed"
-                  className="text-sm font-medium text-foreground"
-                >
-                  List in Public Scans
-                </Label>
-                <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-                  {publiclyListed
-                    ? "This scan's findings are also visible to anyone on the public Public Scans directory, not just people with this link."
-                    : "Off: only someone with this exact link can view the report."}
-                </p>
-              </div>
-              <Switch
-                id="share-publicly-listed"
-                checked={publiclyListed}
-                disabled={togglingPubliclyListed}
-                onCheckedChange={onPubliclyListedChange}
-                className="mt-0.5 shrink-0"
-              />
-            </div>
-          )}
-
+        <DialogBody
+          data-skeleton-section="body"
+          className="flex flex-col gap-5"
+        >
           {/* URL input with copy */}
           {/* Stacked below sm. An <input> resists shrinking below its
               intrinsic size (roughly 180px, plus 48px of padding here) and the
               Copy button is pinned at min-w-[92px], so the pair had about
               330px of hard minimum inside a dialog a phone renders at ~290. */}
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <div className="relative min-w-0 flex-1">
-              <Link2
-                aria-hidden
-                className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground"
-              />
-              <input
-                readOnly
-                value={shareUrl}
-                aria-label="Share link"
-                className="w-full truncate rounded-md border border-input bg-muted/30 py-2.5 pl-9 pr-3 font-mono text-base sm:text-sm text-foreground focus-visible:outline-hidden focus-visible:border-foreground/35"
-                onClick={(e) => (e.target as HTMLInputElement).select()}
-              />
-            </div>
-            <Button
-              onClick={handleCopy}
-              className={cn(
-                "w-full gap-2 font-medium transition-colors sm:w-auto sm:min-w-[92px]",
-                copied &&
-                  "bg-[hsl(var(--success))] hover:bg-[hsl(var(--success))]",
-              )}
+          <div className="flex flex-col gap-2">
+            <span
+              id="share-link-label"
+              className="text-xs font-medium uppercase tracking-wide text-muted-foreground"
             >
-              {copied ? (
-                <>
-                  <Check className="h-4 w-4" />
-                  Copied
-                </>
-              ) : (
-                <>
-                  <Copy className="h-4 w-4" />
-                  Copy
-                </>
-              )}
-            </Button>
-            <CopiedAnnouncement copied={copied} noun="link" />
+              Link
+            </span>
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+              <div className="relative min-w-0 flex-1">
+                <Link2
+                  aria-hidden
+                  className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground"
+                />
+                <input
+                  readOnly
+                  value={shareUrl}
+                  aria-label="Share link"
+                  className="w-full truncate rounded-md border border-input bg-muted/30 py-2.5 pl-9 pr-3 font-mono text-base sm:text-sm text-foreground focus-visible:outline-hidden focus-visible:border-foreground/35"
+                  onClick={(e) => (e.target as HTMLInputElement).select()}
+                />
+              </div>
+              <Button
+                onClick={handleCopy}
+                data-primary-action
+                className={cn(
+                  "w-full max-sm:h-11 gap-2 font-medium transition-colors sm:w-auto sm:min-w-[92px]",
+                  copied &&
+                    "bg-[hsl(var(--success))] hover:bg-[hsl(var(--success))]",
+                )}
+              >
+                {copied ? (
+                  <>
+                    <Check className="h-4 w-4" />
+                    Copied
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-4 w-4" />
+                    Copy
+                  </>
+                )}
+              </Button>
+              <CopiedAnnouncement copied={copied} noun="link" />
+            </div>
           </div>
 
           {/* Link expiry. Presets rather than a date picker: the route only
@@ -331,6 +319,31 @@ export function ShareModal({
             </div>
           )}
 
+          {publiclyListed !== undefined && onPubliclyListedChange && (
+            <div className="flex items-start justify-between gap-4 border-t border-border/70 pt-4">
+              <div className="min-w-0">
+                <Label
+                  htmlFor="share-publicly-listed"
+                  className="text-sm font-medium text-foreground"
+                >
+                  List in Public Scans
+                </Label>
+                <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+                  {publiclyListed
+                    ? "This scan's findings are also visible to anyone on the public Public Scans directory, not just people with this link."
+                    : "Off: only someone with this exact link can view the report."}
+                </p>
+              </div>
+              <Switch
+                id="share-publicly-listed"
+                checked={publiclyListed}
+                disabled={togglingPubliclyListed}
+                onCheckedChange={onPubliclyListedChange}
+                className="mt-0.5 shrink-0"
+              />
+            </div>
+          )}
+
           {/* Platform shortcuts. Brand marks, not decorative icons, so they
               keep their own colours. border-input, not border-border: these
               are controls, and --border is a divider tone that measures about
@@ -386,6 +399,16 @@ export function ShareModal({
             </Button>
           )}
         </DialogBody>
+        <DialogFooter>
+          <Button
+            type="button"
+            variant="outline"
+            data-primary-action
+            onClick={() => onOpenChange(false)}
+          >
+            Done
+          </Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );
