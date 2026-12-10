@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { cn } from "@/lib/ui/utils";
 import { focus } from "@/lib/ui/animations";
+import { SkeletonBlock } from "@/components/shared/skeleton";
 
 /**
  * Numbers that are PARTS OF A WHOLE: the total as text, a thin proportional
@@ -295,6 +296,31 @@ export function StatSummary({
       </p>
       {bar}
       {legend}
+    </div>
+  );
+}
+
+/**
+ * The `layout="summary"` block while its numbers load: the total, the 6px bar
+ * and one legend entry per part, on the summary's own grid, so nothing moves
+ * when the data lands. The caller wraps it in the data-skeleton-section its
+ * loaded block's wrapper names.
+ */
+export function StatSummarySkeleton({ parts = 3 }: { parts?: number }) {
+  const widths = [72, 104, 88, 96];
+  return (
+    <div className="grid grid-cols-1 items-center gap-x-5 gap-y-2.5 border-b border-border px-1 pb-4 pt-3.5 sm:grid-cols-[auto_minmax(0,1fr)]">
+      <SkeletonBlock width={112} height={28} />
+      <SkeletonBlock height={6} className="max-w-[420px] rounded-full" />
+      <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 sm:col-start-2 sm:grid-cols-4">
+        {Array.from({ length: parts }, (_, i) => (
+          <SkeletonBlock
+            key={i}
+            width={widths[i % widths.length]}
+            height={20}
+          />
+        ))}
+      </div>
     </div>
   );
 }

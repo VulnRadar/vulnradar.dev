@@ -1,5 +1,6 @@
 import { AppPageShell } from "@/components/shared/app-page-shell";
 import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
+import { StatSummarySkeleton } from "@/components/shared/stat-summary";
 
 const ROW_COUNT = 5;
 
@@ -11,17 +12,8 @@ const ROW_COUNT = 5;
  */
 function SummarySkeleton() {
   return (
-    <div
-      data-skeleton-section="summary"
-      className="grid grid-cols-1 items-center gap-x-5 gap-y-2.5 border-b border-border px-1 pb-4 pt-3.5 sm:[grid-template-columns:auto_minmax(0,1fr)]"
-    >
-      <SkeletonBlock width={112} height={28} />
-      <SkeletonBlock height={6} className="max-w-[420px] rounded-full" />
-      <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 sm:col-start-2 sm:grid-cols-4">
-        <SkeletonBlock width={72} height={20} />
-        <SkeletonBlock width={104} height={20} />
-        <SkeletonBlock width={88} height={20} />
-      </div>
+    <div data-skeleton-section="summary">
+      <StatSummarySkeleton />
     </div>
   );
 }

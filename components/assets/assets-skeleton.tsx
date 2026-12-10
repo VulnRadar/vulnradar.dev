@@ -1,5 +1,5 @@
 import { AppPageShell } from "@/components/shared/app-page-shell";
-import { StatCardsSkeleton } from "@/components/shared/stat-cards";
+import { StatSummarySkeleton } from "@/components/shared/stat-summary";
 import {
   SkeletonRows,
   SkeletonRegion,
@@ -21,8 +21,10 @@ import {
 export function AssetsDataSkeleton() {
   return (
     <SkeletonRegion label="Loading your hosts">
-      {/* Three, not the default four: AssetsStats has no host-count cell, so a four-card placeholder would reflow when the data lands. */}
-      <StatCardsSkeleton cards={3} />
+      {/* AssetsStats is a StatSummary of three parts (clean, caution, exploitable). */}
+      <div data-skeleton-section="summary">
+        <StatSummarySkeleton parts={3} />
+      </div>
       <SkeletonRows rows={6} trailing={[16, 20, 14]} />
     </SkeletonRegion>
   );
