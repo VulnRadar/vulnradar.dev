@@ -576,6 +576,10 @@ export const ROUTES = {
   REPOS: "/repos",
   COMPARE: "/compare",
   SHARES: "/shares",
+  /** Webhook alert channels (app/alerts); was Profile > Developer > Webhooks. */
+  ALERTS: "/alerts",
+  /** Recurring scans (app/schedules); was Profile > Developer > Schedules. */
+  SCHEDULES: "/schedules",
   /** Public, no-login directory of shares someone chose to list (see app/public-scans/page.tsx). */
   PUBLIC_SCANS: "/public-scans",
   BADGE: "/badge",

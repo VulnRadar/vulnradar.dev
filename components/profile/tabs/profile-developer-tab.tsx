@@ -49,14 +49,10 @@ const UNLIMITED_API_KEYS = -1;
 // the way to them is still where people look. A ?dtab=webhooks or
 // ?dtab=schedules link written before the move is sent on to the page, with its
 // other parameters (?preset=, ?schedule=), instead of landing on API keys.
-// ROUTES has no entry for these yet (lib/config/client-constants.ts is not part
-// of this change), so the two paths are named once, here.
-const ALERTS_PATH = "/alerts";
-const SCHEDULES_PATH = "/schedules";
 
 const MOVED_SECTIONS: Record<string, string> = {
-  webhooks: ALERTS_PATH,
-  schedules: SCHEDULES_PATH,
+  webhooks: ROUTES.ALERTS,
+  schedules: ROUTES.SCHEDULES,
 };
 
 const PAGE_LINKS: Array<{
@@ -67,14 +63,14 @@ const PAGE_LINKS: Array<{
   feature: "webhooks" | "schedules";
 }> = [
   {
-    href: ALERTS_PATH,
+    href: ROUTES.ALERTS,
     label: "Alerts and webhooks",
     note: "Post finished scans to Discord, Slack, Teams or any endpoint.",
     icon: Webhook,
     feature: "webhooks",
   },
   {
-    href: SCHEDULES_PATH,
+    href: ROUTES.SCHEDULES,
     label: "Scheduled scans",
     note: "Re-scan a URL on a timetable you pick.",
     icon: CalendarClock,

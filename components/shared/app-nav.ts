@@ -53,11 +53,6 @@ export interface NavDestination {
   feature?: FeatureSurface;
 }
 
-// Schedules and Alerts are standalone pages (ui-refresh-history-alerts), and
-// ROUTES has no entry for them yet.
-const SCHEDULES_HREF = "/schedules";
-const ALERTS_HREF = "/alerts";
-
 // Badge is a top-level tab and Developer deliberately is not (standing owner
 // rule): scheduled scans, webhooks and API keys live under Profile and their
 // own pages. Admin is the staff-only link after the separator, with no icon in
@@ -97,8 +92,8 @@ export const TAB_BAR: NavDestination[] = [
 /** What the desktop avatar menu lists beyond the top bar's own destinations. */
 export const ACCOUNT_DESTINATIONS: NavDestination[] = [
   { href: ROUTES.SHARES, label: "shared", icon: Link2, tour: "navShares" },
-  { href: SCHEDULES_HREF, label: "schedules", icon: CalendarClock },
-  { href: ALERTS_HREF, label: "alerts", icon: Webhook },
+  { href: ROUTES.SCHEDULES, label: "schedules", icon: CalendarClock },
+  { href: ROUTES.ALERTS, label: "alerts", icon: Webhook },
   { href: ROUTES.PROFILE, label: "profile", icon: User, tour: "navProfile" },
   { href: ROUTES.DOCS, label: "docs", icon: BookOpen },
 ];
