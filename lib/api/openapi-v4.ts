@@ -7,6 +7,8 @@ import { OPERATIONS } from "@/lib/api/v4/operations";
 import { V4_SCHEMAS } from "@/lib/api/v4/schemas";
 import type { OpName } from "@/lib/api/v4/types";
 import { confidenceLabel } from "@/lib/scanner/confidence";
+import { TARGET_TYPES } from "@/lib/scanner/target-type";
+import { CHOOSABLE_TARGET_TYPES } from "@/lib/scanner/target-type-choice";
 
 /**
  * The OpenAPI 3.1 description of API v4, served at /api/v4/openapi.json.
@@ -252,9 +254,20 @@ function paths(): Record<string, Json> {
             schema: { type: "string" },
             description: "Only scans carrying this tag.",
           },
+          {
+            name: "type",
+            in: "query",
+            required: false,
+            schema: {
+              type: "string",
+              enum: [...TARGET_TYPES, "unclassified"],
+            },
+            description:
+              "Only scans of this target type. `unclassified` is the scans stored before target types existed. Any other value is a 400 that lists these.",
+          },
         ],
         success: ok("A page of past scans", schemaRef("HistoryPage")),
-        errors: ["Unauthorized", "Forbidden", "RateLimited"],
+        errors: ["BadRequest", "Unauthorized", "Forbidden", "RateLimited"],
       }),
       delete: operation("history.clear", {
         tags: ["History"],
@@ -691,6 +704,14 @@ const SCAN_REQUEST_NOTES = {
   teamIds: {
     description:
       "Teams to share the scan with when it is created. You must be a member of each.",
+  },
+  targetType: {
+    type: "string",
+    enum: ["auto", ...CHOOSABLE_TARGET_TYPES],
+    default: "auto",
+    description:
+      "What the target is, when you know better than the scanner. `auto` lets the scanner tell from the first response. A type you give decides which checks run and which are marked not applicable, and the scanner's own answer is still kept beside it. Any other value is a 400 that lists these.",
+    example: "rest-api",
   },
 };
 
@@ -1213,7 +1234,73 @@ export interface SessionCookieNames {
   plainName: string;
 }
 
-const FINDING_ITEMS = { findings: { items: schemaRef("Finding") } };
+const TARGET_TYPE = { type: "string", enum: [...TARGET_TYPES] };
+
+/** The target keys of a scan result, added to Scan and AuthenticatedScan. */
+const SCAN_TARGET_PROPERTIES: Record<string, Json> = {
+  target: {
+    type: "object",
+    description: `What the scanner took the target to be, from the first response it fetched, without an extra request. Absent on a scan stored before 4.0.0. Only a type given in the request, or one detected with a confidence of ${HIGH_CONFIDENCE} or more, changes which checks run; below that every check runs and the type is a suggestion.`,
+    properties: {
+      type: TARGET_TYPE,
+      confidence: {
+        type: "integer",
+        minimum: 0,
+        maximum: 100,
+        description: "How sure the scanner is of the type.",
+      },
+      label: {
+        type: "string",
+        enum: ["high", "medium", "low"],
+        description: "The confidence as a word.",
+      },
+      source: {
+        type: "string",
+        enum: ["detected", "user"],
+        description:
+          "`user` when the type was given in the request or changed after the scan, `detected` when the scanner chose it.",
+      },
+      evidence: {
+        type: "array",
+        description: "What in the response pointed to the type.",
+        items: {
+          type: "object",
+          properties: {
+            signal: { type: "string" },
+            detail: { type: "string" },
+          },
+        },
+      },
+    },
+  },
+  notApplicable: {
+    type: "array",
+    description:
+      "Findings that do not apply to this type of target, for example a missing Content-Security-Policy on a JSON API that no browser renders as a page. They are not in `findings` and do not count toward the grade, the counts or alerts. Changing the type brings them back without a new scan.",
+    items: {
+      type: "object",
+      properties: {
+        id: { type: "string" },
+        title: { type: "string" },
+        reason: { type: "string", description: "Why it does not apply." },
+      },
+    },
+  },
+};
+
+const FINDING_ITEMS = {
+  findings: { items: schemaRef("Finding") },
+  ...SCAN_TARGET_PROPERTIES,
+};
+
+const HISTORY_ROW_TARGET = {
+  targetType: {
+    type: ["string", "null"],
+    enum: [...TARGET_TYPES, null],
+    description:
+      "The scan's target type, null for a scan stored before target types existed.",
+  },
+};
 
 function components(sessionCookie: SessionCookieNames): Json {
   const scanCreate = annotated(
@@ -1298,6 +1385,14 @@ function components(sessionCookie: SessionCookieNames): Json {
         },
         // The handler takes the login block too; the v4 schema leaves it out.
         auth: schemaRef("ScanAuth"),
+      }),
+      HistoryRow: annotated(V4_SCHEMAS.HistoryRow, HISTORY_ROW_TARGET),
+      HistoryPage: annotated(V4_SCHEMAS.HistoryPage, {
+        scans: { items: annotated(V4_SCHEMAS.HistoryRow, HISTORY_ROW_TARGET) },
+        type: {
+          type: ["string", "null"],
+          description: "The type filter the list was narrowed to, or null.",
+        },
       }),
       ...PASS_THROUGH_SCHEMAS,
     },

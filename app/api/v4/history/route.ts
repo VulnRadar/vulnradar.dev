@@ -8,7 +8,9 @@ import type { SettingKey } from "@/lib/config/registry";
 import {
   buildHistoryCountsQuery,
   buildHistoryFilter,
+  type HistoryFilter,
 } from "@/lib/history/list-filter";
+import { TARGET_TYPES } from "@/lib/scanner/target-type";
 import {
   incompleteFlagSql,
   withPublicErrorMessage,
@@ -50,6 +52,54 @@ function parseFilters(searchParams: URLSearchParams): {
   ).trim();
   const rawTag = (searchParams.get("tag") ?? "").trim();
   return { q: rawQ || null, tag: rawTag || null };
+}
+
+/** What ?type= takes besides a type: the rows scanned before types existed. */
+const UNCLASSIFIED = "unclassified";
+
+/**
+ * Read ?type=. Absent or blank is no filter, like q and tag; anything that is
+ * not a type is a 400 naming the ones that are, because a typo filtering to
+ * nothing would read as "no scans of that kind".
+ */
+function parseTypeFilter(
+  searchParams: URLSearchParams,
+): { ok: true; type: string | null } | { ok: false; message: string } {
+  const raw = (searchParams.get("type") ?? "").trim();
+  if (!raw) return { ok: true, type: null };
+  if (
+    raw === UNCLASSIFIED ||
+    (TARGET_TYPES as readonly string[]).includes(raw)
+  ) {
+    return { ok: true, type: raw };
+  }
+  return {
+    ok: false,
+    message: `type must be one of: ${TARGET_TYPES.join(", ")}, or ${UNCLASSIFIED}.`,
+  };
+}
+
+/**
+ * The filter narrowed to one target type, so the page, `matched` and
+ * `truncated` all count the same rows. Bound like every other filter value;
+ * served by the (user_id, target_type) index.
+ */
+function narrowByType(filter: HistoryFilter, type: string): HistoryFilter {
+  const params = [...filter.params];
+  let condition = "sh.target_type IS NULL";
+  if (type !== UNCLASSIFIED) {
+    params.push(type);
+    condition = `sh.target_type = $${params.length}`;
+  }
+  return {
+    ...filter,
+    params,
+    where: `${filter.where} AND ${condition}`,
+    filterWhere: filter.filtering
+      ? `${filter.filterWhere} AND ${condition}`
+      : condition,
+    filtering: true,
+  };
 }
 
 export const GET = versioned(
@@ -98,12 +148,23 @@ export const GET = versioned(
     // to the user-scoped clause the unfiltered list already used, never
     // substituted for it, so a filter can only narrow the caller's own rows.
     const { q, tag } = parseFilters(request.nextUrl.searchParams);
-    const filter = buildHistoryFilter({
+    const typeFilter = parseTypeFilter(request.nextUrl.searchParams);
+    if (!typeFilter.ok) {
+      return ApiResponse.fail({
+        code: "INVALID_REQUEST",
+        message: typeFilter.message,
+        status: 400,
+        request,
+      });
+    }
+    const type = typeFilter.type;
+    const unfiltered = buildHistoryFilter({
       userId: authedUserId,
       retentionDays,
       q,
       tag,
     });
+    const filter = type === null ? unfiltered : narrowByType(unfiltered, type);
     const { where: listWhere, params: listParams, filtering } = filter;
 
     // sh.status is projected so the list can distinguish a finished scan from
@@ -123,7 +184,7 @@ export const GET = versioned(
     // between page 1 and page 2, so a client paging through would see one scan
     // twice and miss another.
     const list = pool.query(
-      `SELECT sh.public_id AS id, sh.url, sh.summary, sh.findings_count, sh.duration, sh.scanned_at, sh.source, sh.status, sh.error_message,
+      `SELECT sh.public_id AS id, sh.url, sh.summary, sh.findings_count, sh.duration, sh.scanned_at, sh.source, sh.status, sh.error_message, sh.target_type,
          ${incompleteFlagSql("sh.result_meta")} AS incomplete,
          COALESCE(
            (SELECT json_agg(json_build_object('tag', st.tag, 'source', st.source) ORDER BY st.source, st.tag)
@@ -183,6 +244,7 @@ export const GET = versioned(
         // rather than assuming its request arrived intact.
         q,
         tag,
+        type,
         // The page size actually applied, not the ceiling: a caller that asked for
         // ?limit=10 was previously told `limit: 100` because this reported the cap
         // rather than the number of rows it was willing to return.

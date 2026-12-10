@@ -5,6 +5,8 @@ import Ajv2020 from "ajv/dist/2020";
 import { buildOpenApiSpec } from "@/lib/api/openapi-spec";
 import { V4_CONTRACT_REVISION } from "@/lib/api/openapi-v4";
 import { confidenceLabel } from "@/lib/scanner/confidence";
+import { TARGET_TYPES } from "@/lib/scanner/target-type";
+import { CHOOSABLE_TARGET_TYPES } from "@/lib/scanner/target-type-choice";
 import { V4_ROUTES } from "@/lib/api/route-registry";
 import { getAdapter } from "@/lib/api/v4/adapters";
 import { OPERATIONS } from "@/lib/api/v4/operations";
@@ -351,6 +353,65 @@ describe("the v4 document: confidence", () => {
     });
     expect(param.description).toContain("excludedLowConfidence");
     expect(param.description).toMatch(/AI verdict and a re-check never move/);
+  });
+});
+
+describe("the v4 document: target type", () => {
+  const schemas = doc.components.schemas;
+
+  it("takes targetType on a scan and a crawl, auto by default, never unknown", () => {
+    for (const name of ["ScanCreateRequest", "CrawlCreateRequest"]) {
+      const field = schemas[name].properties.targetType;
+      expect(field.default, name).toBe("auto");
+      expect(field.enum, name).toEqual(["auto", ...CHOOSABLE_TARGET_TYPES]);
+      expect(field.enum, name).not.toContain("unknown");
+      expect(field.description, name).toMatch(/400/);
+    }
+  });
+
+  it("has no targetType on bulk, which classifies each URL itself", () => {
+    expect(schemas.BulkCreateRequest.properties.targetType).toBeUndefined();
+  });
+
+  it("describes the target and the not-applicable findings on a scan", () => {
+    for (const name of ["Scan", "AuthenticatedScan"]) {
+      const { target, notApplicable } = schemas[name].properties;
+      expect(Object.keys(target.properties), name).toEqual([
+        "type",
+        "confidence",
+        "label",
+        "source",
+        "evidence",
+      ]);
+      expect(target.properties.type.enum).toEqual([...TARGET_TYPES]);
+      expect(target.properties.source.enum).toEqual(["detected", "user"]);
+      expect(Object.keys(notApplicable.items.properties), name).toEqual([
+        "id",
+        "title",
+        "reason",
+      ]);
+      expect(target.description).toBeTruthy();
+      expect(notApplicable.description).toBeTruthy();
+    }
+  });
+
+  it("gives every history row its targetType, null when never classified", () => {
+    for (const row of [
+      schemas.HistoryRow,
+      schemas.HistoryPage.properties.scans.items,
+    ]) {
+      expect(row.properties.targetType.enum).toEqual([...TARGET_TYPES, null]);
+      expect(row.required).not.toContain("targetType");
+    }
+  });
+
+  it("filters history by ?type=, one type or unclassified", () => {
+    const { op } = operationAt("history.list");
+    const param = op.parameters.find((p: any) => p.name === "type");
+    expect(param.schema.enum).toEqual([...TARGET_TYPES, "unclassified"]);
+    expect(param.description).toContain("unclassified");
+    expect(op.responses["400"]).toBeTruthy();
+    expect(schemas.HistoryPage.properties.type).toBeTruthy();
   });
 });
 
