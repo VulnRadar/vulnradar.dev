@@ -3600,7 +3600,7 @@ export function webhookSecretRotatedEmail(
   details: SecurityAlertDetails,
 ) {
   const safeName = escapeHtml(webhookName);
-  const manageUrl = `${APP_URL}/profile?tab=webhooks`;
+  const manageUrl = `${APP_URL}${ROUTES.ALERTS}`;
   return {
     template: "webhookSecretRotated",
     subject: `The signing secret for a webhook was rotated`,
