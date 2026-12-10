@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 /**
- * ux-flows-7 (owner decision D7): deleting an account deletes every team it
- * owns, for everyone in it, and the dialog said nothing. It now names each
- * owned team with its member count, holds the deletion while one has other
- * members, and points at Transfer ownership or deleting the team. Failed
- * requests are worded so the reader knows nothing was deleted (ux-copy-16).
+ * ux-flows-7 (owner decision D7): deleting an account deleted every team it
+ * owned, for everyone in it, and the dialog said nothing. The server now
+ * refuses while an owned team has other members, and the dialog reads that
+ * same list (GET API.ACCOUNT_DELETE_BLOCKERS) to name each team with its
+ * member count and the two ways out. Failed requests are worded so the reader
+ * knows nothing was deleted (ux-copy-16).
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -43,8 +44,8 @@ function reply(body: unknown, statusCode = 200) {
   });
 }
 
-function team(id: number, name: string, members: number, role = "owner") {
-  return { id, name, member_count: members, role };
+function team(id: number, name: string, members: number) {
+  return { id, name, memberCount: members };
 }
 
 function openDialog() {
@@ -96,27 +97,35 @@ afterEach(() => {
 });
 
 describe("OwnedTeamsNotice", () => {
-  it("names a team with other members and says how to get out", () => {
+  it("names a team with other members and links both ways out to it", () => {
     const html = renderToStaticMarkup(
       <OwnedTeamsNotice
         check={{ status: "ready", teams: [team(1, "Acme", 4)] }}
       />,
     );
-    expect(html).toContain("You own Acme (4 members)");
-    expect(html).toContain("Transfer ownership from the team&#x27;s menu");
-    expect(html).toContain("or delete the team, first.");
-    expect(html).toContain('href="/teams"');
+    expect(html).toContain("You own 1 team with other members.");
+    expect(html).toContain(
+      "Transfer it or delete it before you delete your account.",
+    );
+    expect(html).toContain("Acme</span>, 4 members");
+    expect(html.split('href="/teams?team=1"')).toHaveLength(3);
+    expect(html).toContain(">Transfer ownership</a>");
+    expect(html).toContain(">Delete team</a>");
   });
 
-  it("only notes a team nobody else is in", () => {
+  it("counts several teams", () => {
     const html = renderToStaticMarkup(
       <OwnedTeamsNotice
-        check={{ status: "ready", teams: [team(2, "Solo", 1)] }}
+        check={{
+          status: "ready",
+          teams: [team(1, "Acme", 4), team(2, "Kettle Labs", 2)],
+        }}
       />,
     );
-    expect(html).toContain("You own Solo (1 member)");
-    expect(html).toContain("they are deleted with your account");
-    expect(html).not.toContain("Transfer ownership");
+    expect(html).toContain(
+      "You own 2 teams with other members. Transfer each team or delete it before you delete your account.",
+    );
+    expect(html).toContain('href="/teams?team=2"');
   });
 
   it("renders nothing for an account that owns no team", () => {
@@ -131,25 +140,22 @@ describe("OwnedTeamsNotice", () => {
 describe("the delete account dialog and owned teams", () => {
   it("holds the deletion while an owned team has other members", async () => {
     mockFetch.mockImplementation(async (url: string) =>
-      url === API.TEAMS
-        ? reply({
-            teams: [team(1, "Acme", 4), team(3, "Theirs", 9, "member")],
-          })
+      url === API.ACCOUNT_DELETE_BLOCKERS
+        ? reply({ teams: [team(1, "Acme", 4)] })
         : reply({}, 500),
     );
     openDialog();
 
-    expect(await screen.findByText("You own Acme (4 members)")).toBeTruthy();
-    expect(screen.queryByText(/Theirs/)).toBeNull();
+    expect(await screen.findByText("Acme")).toBeTruthy();
     expect(deleteButton().disabled).toBe(true);
   });
 
-  it("lets a solo team go with the account", async () => {
-    mockFetch.mockResolvedValue(reply({ teams: [team(2, "Solo", 1)] }));
+  it("lets the deletion go when nothing holds it back", async () => {
+    mockFetch.mockResolvedValue(reply({ teams: [] }));
     openDialog();
 
-    await screen.findByText("You own Solo (1 member)");
-    expect(deleteButton().disabled).toBe(false);
+    await waitFor(() => expect(deleteButton().disabled).toBe(false));
+    expect(mockFetch).toHaveBeenCalledWith(API.ACCOUNT_DELETE_BLOCKERS);
   });
 
   it("holds the deletion when it cannot tell which teams are owned", async () => {

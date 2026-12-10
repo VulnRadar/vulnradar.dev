@@ -49,7 +49,7 @@ describe("/docs/teams as a guide", () => {
       'id="deletion"',
     );
     expect(read("components/profile/tabs/profile-privacy-tab.tsx")).toContain(
-      "teamsBlockingDeletion",
+      "deletionUnblocked",
     );
   });
 

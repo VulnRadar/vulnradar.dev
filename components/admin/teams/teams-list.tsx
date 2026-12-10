@@ -1,7 +1,14 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { RefreshCw, UsersRound, Eye, Pencil, Trash2 } from "lucide-react";
+import {
+  RefreshCw,
+  UsersRound,
+  Eye,
+  Pencil,
+  Trash2,
+  Crown,
+} from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -34,6 +41,7 @@ import { ModalShell } from "@/components/ui/modal-shell";
 import { useAdminPermissions } from "@/components/admin/hooks";
 import { ListSearchInput } from "@/components/shared/list-filter-bar";
 import { RenameTeamDialog } from "@/components/teams/rename-team-dialog";
+import { TransferTeamDialog } from "@/components/admin/teams/transfer-team-dialog";
 
 interface Team {
   id: number;
@@ -198,6 +206,10 @@ export function TeamsList({
 }: TeamsListProps) {
   const perms = useAdminPermissions(callerRole);
   const [renamingTeam, setRenamingTeam] = useState<{
+    id: number;
+    name: string;
+  } | null>(null);
+  const [transferringTeam, setTransferringTeam] = useState<{
     id: number;
     name: string;
   } | null>(null);
@@ -478,12 +490,31 @@ export function TeamsList({
                                     aria-hidden="true"
                                   />
                                 </Button>
-                                {/* All three are visible at rest. View and
+                                {perms.canManageTeams && (
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    className="h-8 w-8 p-0 text-muted-foreground group-hover:text-foreground group-focus-within:text-foreground transition-colors"
+                                    onClick={() =>
+                                      setTransferringTeam({
+                                        id: team.id,
+                                        name: team.name,
+                                      })
+                                    }
+                                    aria-label={`Transfer ownership of ${team.name}`}
+                                  >
+                                    <Crown
+                                      className="h-3.5 w-3.5"
+                                      aria-hidden="true"
+                                    />
+                                  </Button>
+                                )}
+                                {/* Every action is visible at rest. View and
                                     Rename used to be opacity-0 until hover,
                                     which left Delete, the one action that
                                     cascades to every member, as the only thing
                                     showing in the row. Delete is now the
-                                    quietest of the three and only turns red
+                                    quietest of them and only turns red
                                     under the pointer, and it still confirms. */}
                                 {perms.canDeleteUsers && (
                                   <Button
@@ -590,6 +621,22 @@ export function TeamsList({
                         >
                           <Pencil className="h-3 w-3" aria-hidden="true" />
                         </Button>
+                        {perms.canManageTeams && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="h-11 w-11 sm:h-8 sm:w-8 p-0 border-border/40"
+                            onClick={() =>
+                              setTransferringTeam({
+                                id: team.id,
+                                name: team.name,
+                              })
+                            }
+                            aria-label={`Transfer ownership of ${team.name}`}
+                          >
+                            <Crown className="h-3 w-3" aria-hidden="true" />
+                          </Button>
+                        )}
                         {perms.canDeleteUsers && (
                           <Button
                             variant="outline"
@@ -655,6 +702,16 @@ export function TeamsList({
             team={renamingTeam}
             onRename={(name) => handleTeamRename(renamingTeam.id, name)}
             onClose={() => setRenamingTeam(null)}
+          />
+        )}
+        {transferringTeam && (
+          <TransferTeamDialog
+            team={transferringTeam}
+            onClose={() => setTransferringTeam(null)}
+            onTransferred={() => {
+              setTransferringTeam(null);
+              fetchTeams(teamsPage, teamsSearch);
+            }}
           />
         )}
       </div>

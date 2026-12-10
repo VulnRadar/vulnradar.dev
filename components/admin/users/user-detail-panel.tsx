@@ -83,6 +83,8 @@ import {
   type AffectedUser,
 } from "@/components/shared/save-confirmation-modal";
 import type { UserDetail, BadgeDef } from "@/components/admin/types";
+import type { BlockingTeam } from "@/lib/auth/team-ownership-guard";
+import { focus } from "@/lib/ui/animations";
 import { formatRelativeTime } from "@/components/admin/utils";
 import { scanStatusPill } from "@/components/admin/scans/scan-status";
 import {
@@ -240,6 +242,11 @@ export function UserDetailPanel({
   onBadgesChanged,
 }: UserDetailPanelProps) {
   const u = detail.user;
+  // The owned teams with other members that the delete route would refuse
+  // over. Null for a role that cannot read other tenants' teams.
+  const blockingTeams =
+    (detail as UserDetail & { blockingTeams?: BlockingTeam[] | null })
+      .blockingTeams ?? [];
   const perms = useAdminPermissions(callerRole);
   const caller = { id: callerId, role: callerRole };
   const acting: ActingContext = {
@@ -2696,7 +2703,12 @@ export function UserDetailPanel({
                 <GatedActionCard
                   icon={Trash2}
                   label="Delete Account"
-                  description="Permanently remove user"
+                  description={
+                    blockingTeams.length > 0
+                      ? "Blocked: owns a team with other members"
+                      : "Permanently remove user"
+                  }
+                  disabled={blockingTeams.length > 0}
                   color="text-destructive"
                   bg="bg-destructive/10"
                   variant="danger"
@@ -2722,6 +2734,32 @@ export function UserDetailPanel({
                 />
               )}
             </div>
+            {perms.canDeleteUsers && blockingTeams.length > 0 && (
+              <InlineAlert tone="warning" live="off" className="mt-3">
+                <p>
+                  Deleting this account is refused while it owns{" "}
+                  {blockingTeams.length === 1
+                    ? "a team other people are in"
+                    : "teams other people are in"}
+                  , because the team and its shared scans would go with it.
+                  Transfer ownership to another member from the Teams tab, or
+                  delete the team, first.
+                </p>
+                <ul className="mt-2 flex flex-col gap-1">
+                  {blockingTeams.map((team) => (
+                    <li key={team.id}>
+                      <Link
+                        href={`${ROUTES.ADMIN}?tab=teams`}
+                        className={`-my-1.5 inline-block rounded-sm py-1.5 font-medium underline underline-offset-2 ${focus.ring}`}
+                      >
+                        {team.name}
+                      </Link>
+                      , {pluralize(team.memberCount, "member")}
+                    </li>
+                  ))}
+                </ul>
+              </InlineAlert>
+            )}
           </CardContent>
         </Card>
       )}

@@ -17,31 +17,30 @@ import { InlineAlert } from "@/components/shared/inline-alert";
 import { networkFailure, serverFailure } from "@/lib/ui/failure-copy";
 import { pluralize } from "@/lib/ui/plural";
 import type { ProfileTabProps } from "@/components/profile/types";
+import type { BlockingTeam } from "@/lib/auth/team-ownership-guard";
+import { focus } from "@/lib/ui/animations";
 
-export interface OwnedTeam {
-  id: number;
-  name: string;
-  member_count: number;
-}
+const TEAM_LINK = `-my-1.5 inline-block rounded-sm py-1.5 underline underline-offset-2 ${focus.ring}`;
 
-/** What the delete dialog knows about the teams this account owns. */
+/**
+ * What the delete dialog knows about the owned teams that hold the deletion
+ * back: the server's list (GET API.ACCOUNT_DELETE_BLOCKERS), the same one a
+ * refused delete answers with, so the two can never disagree.
+ */
 export type OwnedTeamsCheck =
   | { status: "loading" }
   | { status: "failed" }
-  | { status: "ready"; teams: OwnedTeam[] };
+  | { status: "ready"; teams: BlockingTeam[] };
 
-/** An owned team with anyone else in it holds the deletion back. */
-export function teamsBlockingDeletion(check: OwnedTeamsCheck): OwnedTeam[] {
-  return check.status === "ready"
-    ? check.teams.filter((t) => t.member_count > 1)
-    : [];
+/** Ready, and nothing in the way. Anything else keeps the fields shut. */
+export function deletionUnblocked(check: OwnedTeamsCheck): boolean {
+  return check.status === "ready" && check.teams.length === 0;
 }
 
 /**
- * Deleting an account deletes every team it owns, for everyone in it, and the
- * dialog used to say nothing about that. It now names each owned team and
- * holds the deletion while one still has other members, pointing at the two
- * ways out.
+ * Deleting an account deleted every team it owned, for everyone in it. The
+ * server now refuses while one still has other members, and this names each
+ * such team with the two ways out, both of which live on the team's own page.
  */
 export function OwnedTeamsNotice({ check }: { check: OwnedTeamsCheck }) {
   if (check.status === "loading") {
@@ -59,36 +58,49 @@ export function OwnedTeamsNotice({ check }: { check: OwnedTeamsCheck }) {
       </InlineAlert>
     );
   }
-  if (check.teams.length === 0) return null;
-  const blocking = teamsBlockingDeletion(check);
+  const { teams } = check;
+  if (teams.length === 0) return null;
+  const one = teams.length === 1;
   return (
-    <InlineAlert tone={blocking.length > 0 ? "warning" : "info"} live="off">
-      <ul className="flex flex-col gap-0.5">
-        {check.teams.map((team) => (
-          <li key={team.id}>
-            You own {team.name} ({pluralize(team.member_count, "member")})
-          </li>
-        ))}
-      </ul>
-      <p className="mt-1.5">
-        {blocking.length > 0 ? (
-          <>
-            Deleting your account would delete{" "}
-            {blocking.length === 1 ? "that team" : "those teams"} for everyone
-            in {blocking.length === 1 ? "it" : "them"}. Transfer ownership from
-            the team&apos;s menu on the{" "}
-            <a
-              href={ROUTES.TEAMS}
-              className="rounded-sm underline underline-offset-2"
-            >
-              Teams page
-            </a>
-            , or delete the team, first.
-          </>
-        ) : (
-          "Nobody else is in them, so they are deleted with your account."
-        )}
+    <InlineAlert tone="warning" live="off">
+      <p>
+        You own {pluralize(teams.length, "team")} with other members.{" "}
+        {one
+          ? "Transfer it or delete it before you delete your account."
+          : "Transfer each team or delete it before you delete your account."}
       </p>
+      <ul className="mt-2 flex flex-col gap-2">
+        {teams.map((team) => {
+          const href = `${ROUTES.TEAMS}?team=${team.id}`;
+          return (
+            <li
+              key={team.id}
+              className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1"
+            >
+              <span className="min-w-0 break-words">
+                <span className="font-medium">{team.name}</span>,{" "}
+                {pluralize(team.memberCount, "member")}
+              </span>
+              <span className="flex gap-3">
+                <a
+                  href={href}
+                  className={TEAM_LINK}
+                  aria-label={`Transfer ownership of ${team.name}`}
+                >
+                  Transfer ownership
+                </a>
+                <a
+                  href={href}
+                  className={TEAM_LINK}
+                  aria-label={`Delete ${team.name}`}
+                >
+                  Delete team
+                </a>
+              </span>
+            </li>
+          );
+        })}
+      </ul>
     </InlineAlert>
   );
 }
@@ -133,7 +145,7 @@ export function ProfilePrivacyTab({
   const [ownedTeamsCheck, setOwnedTeamsCheck] = useState<OwnedTeamsCheck>({
     status: "loading",
   });
-  const blockingTeams = teamsBlockingDeletion(ownedTeamsCheck);
+  const deleteUnblocked = deletionUnblocked(ownedTeamsCheck);
 
   // Read when the dialog opens rather than with the page, so a transfer made
   // in another tab a minute ago is what the dialog reports.
@@ -145,15 +157,10 @@ export function ProfilePrivacyTab({
     }
     setOwnedTeamsCheck({ status: "loading" });
     try {
-      const res = await fetch(API.TEAMS);
+      const res = await fetch(API.ACCOUNT_DELETE_BLOCKERS);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = (await res.json()) as {
-        teams?: (OwnedTeam & { role?: string })[];
-      };
-      setOwnedTeamsCheck({
-        status: "ready",
-        teams: (data.teams ?? []).filter((t) => t.role === "owner"),
-      });
+      const data = (await res.json()) as { teams?: BlockingTeam[] };
+      setOwnedTeamsCheck({ status: "ready", teams: data.teams ?? [] });
     } catch {
       setOwnedTeamsCheck({ status: "failed" });
     }
@@ -356,6 +363,14 @@ export function ProfilePrivacyTab({
         setTimeout(() => {
           window.location.href = ROUTES.LOGIN;
         }, 1500);
+      } else if (
+        res.status === 409 &&
+        data.error === "team_ownership" &&
+        Array.isArray(data.teams)
+      ) {
+        // Someone joined one of the teams after the dialog opened. The list
+        // says what to do, so it replaces the error line.
+        setOwnedTeamsCheck({ status: "ready", teams: data.teams });
       } else {
         if (data.stepUp === true) {
           setStepUpDone(false);
@@ -671,8 +686,9 @@ export function ProfilePrivacyTab({
             ) : (
               "this account"
             )}
-            ? Every API key, scan, and export tied to it is deleted with it, and
-            any active subscription is cancelled immediately. Type{" "}
+            ? Every API key, scan, and export tied to it is deleted with it, so
+            is any team only you are in, and any active subscription is
+            cancelled immediately. Type{" "}
             <span className="font-mono font-semibold text-destructive">
               DELETE
             </span>{" "}
@@ -683,8 +699,7 @@ export function ProfilePrivacyTab({
         danger
         error={deleteError}
         confirmDisabled={
-          ownedTeamsCheck.status !== "ready" ||
-          blockingTeams.length > 0 ||
+          !deleteUnblocked ||
           deleteConfirmText !== "DELETE" ||
           (noPassword
             ? !stepUpCanSave(emailConfigured, stepUpDone)
@@ -701,48 +716,55 @@ export function ProfilePrivacyTab({
         }}
       >
         <OwnedTeamsNotice check={ownedTeamsCheck} />
-        <div className="flex flex-col gap-1.5">
-          <Label
-            htmlFor="delete-account-confirm"
-            className="text-xs font-medium text-muted-foreground"
-          >
-            Type DELETE to confirm
-          </Label>
-          <Input
-            id="delete-account-confirm"
-            placeholder="Type DELETE to confirm"
-            value={deleteConfirmText}
-            onChange={(e) => setDeleteConfirmText(e.target.value)}
-            className="bg-card font-mono"
-            autoComplete="off"
-          />
-        </div>
-        {noPassword ? (
-          <EmailStepUp
-            key={stepUpAttempt}
-            idPrefix="delete-account-step-up"
-            emailConfigured={emailConfigured}
-            onReady={() => setStepUpDone(true)}
-          />
-        ) : (
+        {/* A disabled fieldset shuts every control in it, the mailed step-up
+            included, so nothing is typed for a delete that would be refused. */}
+        <fieldset
+          disabled={!deleteUnblocked}
+          className="m-0 flex min-w-0 flex-col gap-4 border-0 p-0"
+        >
           <div className="flex flex-col gap-1.5">
             <Label
-              htmlFor="delete-account-password"
+              htmlFor="delete-account-confirm"
               className="text-xs font-medium text-muted-foreground"
             >
-              Current password
+              Type DELETE to confirm
             </Label>
             <Input
-              id="delete-account-password"
-              type="password"
-              placeholder="Re-enter your password"
-              value={deleteCurrentPassword}
-              onChange={(e) => setDeleteCurrentPassword(e.target.value)}
-              className="bg-card"
-              autoComplete="current-password"
+              id="delete-account-confirm"
+              placeholder="Type DELETE to confirm"
+              value={deleteConfirmText}
+              onChange={(e) => setDeleteConfirmText(e.target.value)}
+              className="bg-card font-mono"
+              autoComplete="off"
             />
           </div>
-        )}
+          {noPassword ? (
+            <EmailStepUp
+              key={stepUpAttempt}
+              idPrefix="delete-account-step-up"
+              emailConfigured={emailConfigured}
+              onReady={() => setStepUpDone(true)}
+            />
+          ) : (
+            <div className="flex flex-col gap-1.5">
+              <Label
+                htmlFor="delete-account-password"
+                className="text-xs font-medium text-muted-foreground"
+              >
+                Current password
+              </Label>
+              <Input
+                id="delete-account-password"
+                type="password"
+                placeholder="Re-enter your password"
+                value={deleteCurrentPassword}
+                onChange={(e) => setDeleteCurrentPassword(e.target.value)}
+                className="bg-card"
+                autoComplete="current-password"
+              />
+            </div>
+          )}
+        </fieldset>
       </ConfirmDialog>
     </div>
   );
