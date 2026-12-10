@@ -115,12 +115,12 @@ export default function ResultsDocsPage() {
             {
               piece: "Grade",
               question: "The danger score as one letter.",
-              from: "The danger score and nothing else.",
+              from: "The danger score, which weighs each finding by confidence.",
             },
             {
               piece: "Confidence",
-              question: "How much of the scan could be trusted to have run?",
-              from: "Whether every part of the scan finished, and how each finding was detected.",
+              question: "How sure is the scanner that this finding is real?",
+              from: "What the finding stands on, and what people's verdicts on the check say.",
             },
           ]}
         />
@@ -412,13 +412,13 @@ export default function ResultsDocsPage() {
         </p>
         <p>
           The scan as a whole has its own figure, returned as{" "}
-          <InlineCode>engineConfidence</InlineCode>. It is the average of the
-          grade&rsquo;s confidence across the findings, and it drops when part
-          of the scan could not finish (DNS records, the TLS and certificate
-          checks, or the live page fetch), because a missing group of checks is
-          not the same as a clean one. A low figure with a named incomplete
-          group is usually a slow target, and running the scan again often
-          clears it. See{" "}
+          <InlineCode>engineConfidence</InlineCode>. It is the grade&rsquo;s
+          confidence averaged across the findings, weighted by severity, and it
+          drops when part of the scan could not finish (DNS records, the TLS and
+          certificate checks, or the live page fetch), because a missing group
+          of checks is not the same as a clean one. A low figure with a named
+          incomplete group is usually a slow target, and running the scan again
+          often clears it. See{" "}
           <Link href="/docs/troubleshooting#incomplete" className={LINK}>
             Partial results
           </Link>
