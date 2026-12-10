@@ -201,12 +201,10 @@ describe("the timer", () => {
 });
 
 describe("googleRemovedNoticeEmail", () => {
-  const url = setPasswordUrl("https://vr.example", "kim+vr@example.com");
+  const url = setPasswordUrl("https://vr.example");
 
-  it("links to the sign-in page's set-a-password form with the address filled in", () => {
-    expect(url).toBe(
-      "https://vr.example/login?notice=google_removed&email=kim%2Bvr%40example.com",
-    );
+  it("links to the sign-in page's set-a-password form without the address in the URL", () => {
+    expect(url).toBe("https://vr.example/login?notice=google_removed");
   });
 
   it("has a text and an HTML part that say the account is intact and how to get back in", async () => {

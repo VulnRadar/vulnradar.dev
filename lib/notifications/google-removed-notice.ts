@@ -58,9 +58,13 @@ export interface GoogleRemovedNoticeStats {
   mailOff: boolean;
 }
 
-/** Where the notice's button goes: the sign-in page's set-a-password form, with the address filled in. */
-export function setPasswordUrl(appUrl: string, email: string): string {
-  return `${appUrl}${ROUTES.LOGIN}?notice=google_removed&email=${encodeURIComponent(email)}`;
+/**
+ * Where the notice's button goes: the sign-in page's set-a-password form.
+ * The address is not in the link, because a query string ends up in access
+ * and CDN logs; the person types it.
+ */
+export function setPasswordUrl(appUrl: string): string {
+  return `${appUrl}${ROUTES.LOGIN}?notice=google_removed`;
 }
 
 /** One pass: at most LIFECYCLE_MAIL_MAX_PER_RUN claims. */
@@ -100,7 +104,7 @@ export async function runGoogleRemovedNotice(): Promise<GoogleRemovedNoticeStats
       owned = true;
       await sendEmail({
         to: row.email,
-        ...googleRemovedNoticeEmail(setPasswordUrl(appUrl, row.email)),
+        ...googleRemovedNoticeEmail(setPasswordUrl(appUrl)),
       });
       stats.sent++;
     } catch (err) {
