@@ -4568,6 +4568,13 @@
           "required": false,
           "default": "false",
           "description": "Mark findings closed as accepted risk or won't fix as SARIF suppressions, which GitHub Code Scanning reads as dismissed. Turning it on changes what a CI gate counts."
+        },
+        {
+          "name": "minConfidence",
+          "type": "integer",
+          "required": false,
+          "default": "0",
+          "description": "Leave out findings the scanner is less sure of than this. It reads the confidence the grade uses, which the AI verdict and a re-check never move, so a gate built on it judges what the scan proved. The findings left out are not in findings or summary, and the JSON answer and the SARIF run's properties carry excludedLowConfidence, how many. 0, the default, keeps every finding. Anything that is not a whole number from 0 to 99 is a 400."
         }
       ],
       "notes": [

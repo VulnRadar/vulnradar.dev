@@ -112,8 +112,8 @@ Route: /docs/results
 | Severity | How bad is this one finding, if it is real? | The check's catalogue entry. Fixed per check, never per scan. |
 | Verdict | Is there evidence the site can be attacked right now? | Only the exploitable findings, plus a few hardening gaps in bulk. |
 | Danger score | How far into that verdict is this scan? | The verdict, then every finding's severity and kind. |
-| Grade | The danger score as one letter. | The danger score and nothing else. |
-| Confidence | How much of the scan could be trusted to have run? | Whether every part of the scan finished, and how each finding was detected. |
+| Grade | The danger score as one letter. | The danger score, which weighs each finding by confidence. |
+| Confidence | How sure is the scanner that this finding is real? | What the finding stands on, and what people's verdicts on the check say. |
 
 **Table: The three verdicts, the condition for each, and how each is shown**
 
@@ -122,6 +122,16 @@ Route: /docs/results
 |  | Critical exploitable findings reach CONFIG_SAFETY_UNSAFE_CRITICAL_EXPLOIT_WEIGHT (1), or high exploitable findings reach CONFIG_SAFETY_UNSAFE_HIGH_EXPLOIT_WEIGHT (2). | red |
 |  | Not Exploitable, and any of: a critical exploitable finding below the Exploitable bar, a single high exploitable finding, medium exploitable findings reaching CONFIG_SAFETY_CAUTION_MEDIUM_EXPLOIT_WEIGHT (3), or high or critical hardening findings reaching CONFIG_SAFETY_CAUTION_HIGH_HARDENING_WEIGHT (5). | amber |
 |  | Everything else, including a scan with many hardening gaps and nothing exploitable. | green |
+
+**Table: The five sources of a finding's confidence and what each does to the number**
+
+| Source | What it does | Read by the grade |
+|---|---|---|
+| Evidence | Where the finding starts, from the table above. | Yes |
+| History | What people's verdicts on the check say across sites. A check people keep marking as a false positive is pulled down, never below 30, and one they keep confirming gains 3. | Yes |
+| Re-check | A re-check that saw the finding again adds 3. | No |
+| AI | Verify with AI adds up to 8 when it confirms a finding and takes off up to 25 when it thinks one is a false positive. | No |
+| You | Your own false-positive mark. It does not change the number, because it takes the finding out of the score altogether. | Not applicable |
 
 **Table: The five severity levels, what each means, and a rule of thumb for when to fix it**
 
@@ -137,22 +147,39 @@ Route: /docs/results
 
 | Scan | Verdict | Score | Grade |
 |---|---|---|---|
-| 4 medium hardening gaps, nothing else | Clean | 1 | A |
-| 200 low hardening gaps | Clean | 4 | B |
+| 4 medium hardening gaps, nothing else | Clean | 2 | A |
+| 200 low hardening gaps | Clean | 2 | A |
 | 5 high hardening gaps | Caution | 6 | C |
 | 1 high exploitable finding and 4 medium hardening gaps | Caution | 7 | D |
-| 2 high exploitable findings | Exploitable | 10 | F |
+| 2 high exploitable findings | Exploitable | 8 | D |
 
 **Table: Each grade, the danger scores it covers, and what it means**
 
 | Grade | Score | Meaning |
 |---|---|---|
-| A+ | 0 | No issues found. |
-| A | 1 to 2 | Informational findings only. |
-| B | 3 to 4 | Hardening gaps: best-practice headers or settings are missing. |
-| C | 5 to 6 | Significant hardening gaps, or one exploitable medium-severity issue. |
+| A+ | 0 | No findings above informational. |
+| A | 1 to 2 | Low-severity findings or a few hardening gaps only. |
+| B | 3 to 4 | One or two exploitable medium-severity issues, or many hardening gaps. |
+| C | 5 to 6 | Several exploitable medium-severity issues, or many high hardening gaps. |
 | D | 7 to 8 | Exploitable high-severity issues found. |
-| F | 9 to 10 | Critical exploitable vulnerabilities found. |
+| F | 9 to 10 | A critical exploitable vulnerability the scanner is sure of. |
+
+**Table: The four kinds of evidence, where each starts, and one real example of each**
+
+| Evidence | Starts at | What it is | Example |
+|---|---|---|---|
+| proof | 97 | The scanner retrieved the problem itself. | A Git ref served at /.git/HEAD. |
+| observed | 95 | A fact read straight from a response or a record. | A Content-Security-Policy header that is not there. |
+| inferred | 65 | A pattern that usually means the problem but can match harmless code. | A script that writes location.hash into the page. |
+| heuristic | 45 | A weak signal, reported so you can look. | A link parameter named like a redirect target. |
+
+**Table: The three confidence labels, their scores, and how much each finding counts toward the danger score**
+
+| Label | Score | Weight in the danger score | In the verdict |
+|---|---|---|---|
+| high | 80 and up | 100% | Counts as what it is. |
+| medium | 60 to 79 | 50% | An exploitable finding counts as hardening. |
+| low | under 60 | 25% | Does not count. |
 
 ### Notes
 - Five levels, worst first. The level comes from the check's catalogue entry, so the same check reports the same severity on every site; what changes between sites is which checks fire. The fix-by column is a rule of thumb for planning, not something the scanner enforces.
@@ -161,15 +188,21 @@ Route: /docs/results
 - Only exploitable findings can make a site Exploitable. A finding that matches neither list counts as exploitable when it is Critical and as hardening when it is High, and is left out of the verdict otherwise. Info findings never count towards it.
 - The verdict is the headline of a scan. It is read from the counts of exploitable and hardening findings against four bars. The bars are build-time constants, not admin settings: the scan page, the badge and the public lists all work the verdict out in the browser and on the server, and a bar that only one side knew would make them disagree.
 - Lists and badges print the word in the first column; the stored value is safe, caution or unsafe. A scan with no findings at all reads "Nothing found" on the scan page rather than a verdict, and a scan that did not finish says so instead of calling the host clean.
-- The danger score runs from 0 to 10 and is always a whole number. It starts from the verdict, adds each finding by severity (exploitable findings count most, hardening gaps a fraction, everything else almost nothing), rounds, and is then held inside the verdict's band. That is why a Clean site with a long list of hardening gaps never reads 10 out of 10, and why an Exploitable one never reads as low as a clean one.
+- The danger score runs from 0 to 10 and is always a whole number. The verdict picks a band and the findings pick the place inside it: exploitable findings count most, hardening gaps a fraction, everything else almost nothing, and each is weighed by how sure the scanner is of it (see Confidence below). That is why a Clean site with a long list of hardening gaps never reads 10 out of 10, and why an Exploitable one never reads as low as a clean one.
+- The curve changed in 4.0. A scan from before 4.0 keeps the score it was given on the old curve until it is scanned or recomputed again, so do not read a 4.0 score against an older one as if the site had changed.
 - Marking a finding as a false positive recomputes the score, the grade and the verdict without it, on your own copy of the scan. The finding stays in the list with its mark. What each mark changes is on Triage and remediation .
 - The grade is the danger score as a letter, from one table and nothing else, so a grade can never disagree with the score beside it.
-- Because the score is held inside the verdict's band, a Clean site can only grade A+, A or B. A Caution site lands in C or D, and an Exploitable one in D or F.
-- Engine confidence is a percentage shown on the scan summary and returned as engineConfidence. It says how far to trust the result, and it is not a measure of how safe the site is. It drops when part of the scan could not finish (DNS records, the TLS and certificate checks, or the live page fetch), because a missing group of checks is not the same as a clean one. It also reflects how each finding was detected: a header that is plainly absent is more certain than a pattern found in page text.
-- A low figure with a named incomplete group is usually a slow target, and running the scan again often clears it. See Partial results .
+- Because the score is held inside the verdict's band, a Clean site can only grade A+, A or B. A Caution site lands in C or D, and an Exploitable one in D or F. A finding the scanner is less sure of weighs less in all of this, as the next section sets out.
+- Every finding carries a confidence score from 1 to 99: how sure the scanner is that the finding is real. It is not how bad the finding is, which is its severity. The score starts from what the finding stands on, which is one of four kinds of evidence.
+- A check can sit a little off its kind's start when it is stronger or weaker than the rest of its kind. The reasons are on the finding: each step is listed with what it added or took away, from up to five sources.
+- The score maps to three labels, and the label is what the grade reads.
+- So a critical the scanner proved can make a site Exploitable, and a pattern that only looks like one cannot. A low-confidence finding is never hidden: it stays in the list and the exports and still weighs a little. Only your own false-positive mark takes a finding out of the score.
+- The AI verdict and a re-check change the score shown on the finding and never the grade. The page the verifier reads, and the answer a re-check gets, are written by the site being scanned, so neither is allowed to lower that site's own rating. The grade reads the evidence and history sources only.
+- The scan as a whole has its own figure, returned as engineConfidence. It is the grade's confidence averaged across the findings, weighted by severity, and it drops when part of the scan could not finish (DNS records, the TLS and certificate checks, or the live page fetch), because a missing group of checks is not the same as a clean one. A low figure with a named incomplete group is usually a slow target, and running the scan again often clears it. See Partial results .
 - Verify with AI re-reads a finding against live evidence and attaches a verdict (confirmed, possible false positive, or uncertain) with a reason. That is a suggestion shown on the finding. It does not change the severity, and it does not move the verdict, the danger score or the grade: the page the verifier reads was written by the site being scanned, so its opinion cannot be allowed to lower that site's own rating. Only a mark you give a finding yourself changes what counts. How to run it, and what it costs, is on AI features .
 - Marking a finding as a false positive on your own scan hides it from your views and exports, recomputes the score, grade and verdict without it, and counts against that check's accuracy. Confirmed and Not applicable change nothing about the score. The full table is on Triage and remediation .
-- A scan finds one high Confirmed Open Redirect via Location Header and four medium Missing Content Security Policy (CSP)-style hardening gaps. The redirect is exploitable, so a single one is enough for . Its full weight plus a fraction for each of the four gaps takes the score to the top of that band: , grade . Fix the redirect and the same scan becomes , score , grade , because what is left is hardening only.
+- A scan finds one high Confirmed Open Redirect via Location Header and four medium Missing Content Security Policy (CSP)-style hardening gaps, and the scanner is sure of all five. The redirect is exploitable, so a single one is enough for , and a sure high exploitable finding holds the score at , grade . Fix the redirect and the same scan becomes , score , grade , because what is left is hardening only.
+- Now suppose the scanner is only fairly sure of the redirect, at . It then counts as a hardening gap in the verdict and at half weight in the score, and the scan reads , score , grade . The finding is still on the list, with its reasons.
 - Scoring is identical for every account and on a self-hosted instance. Plans change how much you can scan, not how a result is read.
 
 ## Scanning a Site
@@ -334,6 +367,7 @@ A scan tells you what is wrong. This is what happens next: give each finding a s
 - An open finding on your own scan offers three verdicts about whether the scanner got it right. Read what the check actually looks for first: every check has a page in the check catalogue .
 - Accepted risk and Won't fix are different in kind: they are remediation statuses, and they say the finding is real and you have decided not to act on it. The finding stays in your views, your exports and your score, the check's accuracy figure is not touched, and it only becomes a SARIF suppression if you ask for one with applyTriage=true. Use false positive when the scanner was wrong, not when the fix is not worth doing.
 - Only a verdict you give yourself does any of this. When AI verification doubts a finding, the buttons stay unpressed with a line saying what it suggested, and the finding stays visible, still counts in the score and still fails the CI gate until you mark it.
+- A low confidence score is not a verdict. A finding the scanner is less sure of stays in the score and only weighs less, and nothing but your own false-positive mark takes it out. How the score works is under Confidence .
 - The verdict buttons call POST /scan/feedback, which takes a signed-in session only, with no API key equivalent.
 - Go to Compare. It lists the hosts you have at least two finished scans of, since a diff needs a before and an after.
 - With exactly two scans it runs the diff at once. With more, you pick the pair, and the older one becomes the base. A scan that is still running or failed is not offered.
@@ -1230,6 +1264,7 @@ Scan a staging URL from your pipeline and fail the build when it has more critic
 | max-high | 0 | Fail when highs are more than this. |
 | max-medium | -1 | Fail when mediums are more than this. -1 turns the check off. |
 | include-suppressed | false | Count findings you marked a false positive. Off matches the dashboard and the reports. |
+| min-confidence | 0 | Count only findings the scanner is at least this sure of, 0 to 99. See Limits and gotchas. |
 | fail-on-incomplete | blocking | blocking, any or never. See Limits and gotchas. |
 | timeout-seconds | follows the scan | Give up waiting after this long. Empty means 300 seconds, or 900 with crawl. |
 | poll-interval-seconds | 5 | Seconds between status checks. |
@@ -1256,6 +1291,7 @@ Scan a staging URL from your pipeline and fail the build when it has more critic
 | VR_MAX_HIGH | 0 | Fail when highs are more than this. |
 | VR_MAX_MEDIUM | -1 | Fail when mediums are more than this. A negative number turns it off. |
 | VR_INCLUDE_SUPPRESSED | false | true counts findings you marked a false positive. |
+| VR_MIN_CONFIDENCE | 0 | Count only findings the scanner is at least this sure of, 0 to 99. See Limits and gotchas. |
 | VR_FAIL_ON_INCOMPLETE | never | blocking, any or never. See Limits and gotchas. |
 | VR_TIMEOUT | follows the scan | Seconds to wait. Empty means 300, or 900 with VR_CRAWL. |
 | VR_POLL_INTERVAL | 5 | Seconds between status checks. |
@@ -1275,6 +1311,7 @@ Scan a staging URL from your pipeline and fail the build when it has more critic
 |---|---|---|
 | fail-on-incomplete | blocking, any, never | blocking exits 3 when a bot challenge or an unreachable page meant the site was never read, because a scan that saw nothing proves nothing. any also exits 3 when any other area was skipped, such as DNS or TLS. never only reports what was skipped. The Action and the CLI start on blocking. The GitLab template starts on never for this release, so including it does not make a passing pipeline start failing: set VR_FAIL_ON_INCOMPLETE to blocking to opt in. |
 | Suppressed findings | Left out | Findings you marked a false positive are not counted, as on the dashboard, and the gate prints how many it left out. Accepted-risk and won't-fix findings are always counted. Set include-suppressed (the CLI flag is --include-suppressed) to count them too. A check an admin of the instance has hidden or set to info is left out, or counted as info, before the gate counts anything, and the gate prints no count for it. include-suppressed does not bring it back. |
+| Confidence | Every finding counts | Set min-confidence ( VR_MIN_CONFIDENCE in the template) to count only findings the scanner is at least that sure of. It reads the confidence the grade uses, the same score that sets a finding's weight in the grade , so the AI verdict and a re-check never move a finding across it. The gate prints how many findings it left out, and the SARIF report leaves them out too. The report endpoint takes the same figure as minConfidence. The default, 0, counts every finding. |
 | What was not checked | Always printed | Every gate prints the areas it could not check, on stderr in the CLI and the template and as the incomplete output of the Action. Zero findings next to a list there means unknown, not clean. |
 | How long it waits | 300 seconds, 900 with a crawl | The gate gives up with exit 2 and leaves the scan running, so it still lands in your history. |
 | Scans per day | Your plan's daily scans | Each run is one scan from the same allowance as the app. A pipeline that runs on every push can spend a day's scans before lunch, so scan on merge to main or on a schedule. A spent allowance is a 429 and the gate exits 2. |
@@ -2680,6 +2717,7 @@ One scan rendered as JSON, SARIF, PDF, Markdown, CSV or a compliance summary. Th
   - `format` (json | sarif | pdf | md | markdown | compliance | csv) default "json": markdown is the same as md.
   - `includeSuppressed` (boolean) default false: Include findings marked a false positive. summary always counts the findings actually returned.
   - `applyTriage` (boolean) default false: Mark findings closed as accepted risk or won't fix as SARIF suppressions, which GitHub Code Scanning reads as dismissed. Turning it on changes what a CI gate counts.
+  - `minConfidence` (integer) default 0: Leave out findings the scanner is less sure of than this. It reads the confidence the grade uses, which the AI verdict and a re-check never move, so a gate built on it judges what the scan proved. The findings left out are not in findings or summary, and the JSON answer and the SARIF run's properties carry excludedLowConfidence, how many. 0, the default, keeps every finding. Anything that is not a whole number from 0 to 99 is a 400.
 
 - **Notes:**
   - The answer is the file itself, in the format's own media type. The example is the json format. A scan that has not completed is a 409. See Reports and compliance for what is in each format.
@@ -3554,14 +3592,15 @@ Put a working VulnRadar install behind TLS, turn on the services you use, and cl
 - A backup that sits on the machine it protects goes down with that machine. Admin, Backup, Off-site copies sends every backup the app makes (the Back up now button and the scheduled run) to storage you choose, on top of the local backup directory. A super admin sets targets up. Any admin who can open the Backup tab can test a target, list what it holds and sync now.
 - Pick a provider, fill the form, press Test, then switch the target on. Test writes a small probe file named vulnradar-probe-<random>, reads its size back and deletes it, on the form as it stands, before you save anything. Each backup goes to every target that is on. The panel shows how many may be on at once.
 - Credentials are sealed with API_KEY_ENCRYPTION_KEY and never shown again: the form says Saved, ends in the last four characters, and an empty field keeps what is stored. If that key changes and the stored secret can no longer be opened, the target is skipped and asks for the secret again.
-- Set BACKUP_ENCRYPTION_KEY first. Without it nothing is uploaded, the run records that the off-site copy was skipped because backups are not encrypted, and the switches in the panel stay off. Objects are named <folder>/<the local file name>, and the file name carries its timestamp, so an upload never overwrites an earlier one. A target that fails is marked with its last error and counts as a failed run for the scheduled backup alert. The other targets still get their copy.
+- Backups are encrypted with BACKUP_ENCRYPTION_KEY, or with API_KEY_ENCRYPTION_KEY when it is not set, and only an encrypted file is uploaded. With neither key nothing is uploaded, the run records that the off-site copy was skipped because backups are not encrypted, and the switches in the panel stay off. A separate BACKUP_ENCRYPTION_KEY is recommended, and the panel says so while the fallback is in use: the fallback also locks the saved target passwords, so one leaked key would open both.
+- Objects are named <folder>/<the local file name>, and the file name carries its timestamp, so an upload never overwrites an earlier one. A target that fails is marked with its last error and counts as a failed run for the scheduled backup alert. The other targets still get their copy.
 - Each target can keep the newest N backups, delete the ones older than D days, or both. It runs after a successful upload and only looks inside the target's own folder, at names that match the backup file pattern from end to end. Anything else in the bucket or folder is left alone, even when it is old, and so is a sibling folder whose name starts with yours ( backups and backups-old). Deleting a target in the panel never deletes remote files.
 - By default a target must resolve to a public address. A MinIO or Nextcloud on your LAN needs the private network allowance, which only a super admin can switch on. The panel asks first, because it lets the server connect to addresses on its own network for that target, and the change is written to the audit log. Link-local and cloud metadata addresses are refused whatever the allowance says, and redirects are not followed.
 - There is no accept-unknown-key option. With no key pinned, Test connects, shows the fingerprint the server offered and uploads nothing. Compare it with the one on the server before you pin it:
 - Pin it, save, and any other key is refused before the login completes.
 - npm run db:backup from cron or the command line still uses BACKUP_OFFSITE_UPLOAD_URL, a single presigned URL. That is a fine stop-gap, but it expires (an S3 presigned URL lasts at most seven days) and every backup overwrites the same object, so it is not a history. Targets apply to backups the app makes itself.
 - With the app running, Backups under a target lists what it holds. Download saves the encrypted file in your browser, and Fetch to this server copies it into the backup directory and shows the command to run. No button replaces a live database: the restore stays a terminal command with its own prompts.
-- When the database itself is gone the app cannot start, so there is no panel. Download the object from your provider's console or with its own tool, set the same BACKUP_ENCRYPTION_KEY the backup was made with, and run the same command against the file:
+- When the database itself is gone the app cannot start, so there is no panel. Download the object from your provider's console or with its own tool, set the same key the backup was made with ( BACKUP_ENCRYPTION_KEY, or API_KEY_ENCRYPTION_KEY if it was made without one), and run the same command against the file:
 - The flags and what a restore does are on Restore a backup . Try it once on a throwaway database before you need it.
 - Serverless hosts are not supported. Background workers and detached scans never run there. Docker is the supported way to run VulnRadar. A Linux server with Node 22 LTS and PostgreSQL 14+ works too: clone the release tag, install with npm ci, fill in .env , run npm run build, then keep it running under systemd or PM2 behind the reverse proxy above.
 - npm start runs server.mjs, the same process the image runs. Use it, or node server.mjs, in every service file, panel startup command and process manager. A hand-written next start is the wrong command: it skips the step that replaces a forged X-Forwarded-For, so a client can choose the IP address that the per-IP limits and the audit rows use, and the app prints an error at boot when it happens. -p and -H still work when you pass them to node server.mjs, and TRUSTED_PROXY_CIDR is what tells it which proxies to believe.
@@ -4516,7 +4555,7 @@ The operator's side of VulnRadar: who can reach the admin panel, what each tab i
 |---|---|
 | BACKUP_DIR | Where backups are written. Defaults to ./backups. |
 | BACKUP_RETENTION_DAYS | How long to keep files. Default 14. Set 0 to keep everything. |
-| BACKUP_ENCRYPTION_KEY | 64 hex characters. Falls back to the API key encryption key so backups are never silently plaintext. Deliberately env-only: storing the key that decrypts the database's backups inside that database solves nothing. |
+| BACKUP_ENCRYPTION_KEY | 64 hex characters. Falls back to the API key encryption key so backups are never silently plaintext. A separate key is recommended: the fallback also locks the saved off-site target passwords, so one leaked key would open both. Deliberately env-only: storing the key that decrypts the database's backups inside that database solves nothing. |
 | BACKUP_OFFSITE_UPLOAD_URL | A pre-signed PUT endpoint. Works with any S3-compatible or plain HTTP receiver. |
 
 **Table: Every admin tab, its group, and what it is for**

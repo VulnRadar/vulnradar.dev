@@ -2019,7 +2019,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [RefreshCw] **[ADDED]** **Re-Check One Finding**
   A single finding can now be re-checked without a whole new scan: only the checks of its kind run again, it does not use your daily scan allowance or add a scan to history, and a finding that is gone is marked Fixed with the date it was confirmed. Each account gets 20 re-checks a day.
 - [Gauge] **[ENGINE]** **Grade Change Since the Last Scan**
-  Every full scan now stores the grade of the previous complete scan of the same site, so a result can show how the grade moved without loading anything else. It is left out on a first scan and when either scan was partial.
+  Every full scan now stores the grade the previous complete scan of the same site gets on the current grade curve, so a result can show how the grade moved without loading anything else. It is left out on a first scan and when either scan was partial.
 - [Webhook] **[ADDED]** **Microsoft Teams Alerts**
   Scan results can now go to a Microsoft Teams channel through a Teams Workflows webhook. Teams is detected from the URL and gets a card with the site, its grade, the counts, new findings and a link to the result. The alerts docs walk through the setup.
 - [Zap] **[IMPROVED]** **One-Click Alert Setup**
@@ -2037,7 +2037,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [CheckCheck] **[ADDED]** **Getting-Started List**
   New accounts get a short getting-started list on the dashboard: first scan, watch a site, alerts to Slack, Discord or Teams, two-factor, a verified domain, and the API or CI. It tracks progress, and dismissing it hides it on every device until you switch it back on in Profile.
 - [Gauge] **[IMPROVED]** **Progress Under the Grade**
-  Results show how your site compares with others scanned here in the last 90 days and how its grade moved since the previous scan, on the dashboard and in scan history. A grade of A or B also links to the badge and the share dialog.
+  Results show how your site compares with others scanned here in the last 90 days on the same grade curve, once enough of them have been, and how its grade moved since the previous scan, on the dashboard and in scan history. A grade of A or B also links to the badge and the share dialog.
 - [Fingerprint] **[IMPROVED]** **Two-Factor Reminder**
   Accounts without two-factor see one short explanation and the set-up buttons at the top of the Security tab in Profile.
 - [RefreshCw] **[ADDED]** **Re-Check a Finding From Its Detail**
@@ -2097,7 +2097,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Radar] **[CHANGED]** **A Result That Leads With the Verdict**
   A scan result now opens on one verdict card: the grade, a sentence on what was found, a Fix first line naming the worst open findings, a severity strip you can press to filter the list, and one line of readings such as risk score, SSL grade, checks run and duration. The findings follow straight after, with the host details, headers, DNS, ports, tags and notes in a side column on wide screens and behind Findings, Host and Notes tabs on phones.
 - [Gauge] **[IMPROVED]** **Every Score Explains Itself**
-  The site grade, risk score, SSL grade, engine confidence, the severity strip, each finding's detection confidence and the host's risk score chart now have an (i) that gives the scale, how it is worked out, what moves it and a link to the docs, which a keyboard can reach too.
+  The site grade, risk score, SSL grade, engine confidence, the severity strip, each finding's confidence and the host's risk score chart now have an (i) that gives the scale, how it is worked out, what moves it and a link to the docs, which a keyboard can reach too.
 - [Target] **[IMPROVED]** **Triage Beside the Evidence**
   A finding now shows its evidence on the left with Mark this result, Re-check and Remediation tracking beside it, and the explanation, the fix and the references below both. Each choice is 44 pixels tall on a phone.
 - [Settings] **[CHANGED]** **Scan Form: One Options Button**
@@ -2136,6 +2136,54 @@ The largest release since 3.0, and a pass over the whole product rather than one
   The documentation navigation and the on-page contents list now scroll independently, fade out at the bottom and stop above the footer instead of being cut off mid-list.
 - [FileSearch] **[IMPROVED]** **Cleaner Check Page Header**
   Check pages show a shorter breadcrumb that stops at the category, with a back link on phones. Header chips share one style, severity is a dot and a word, and the OWASP and CWE chips link to their official pages.
+- [Users] **[FIXED]** **Account Deletion Keeps Shared Teams**
+  Deleting an account that owns a team with other members is refused until the team is transferred or deleted, so members no longer lose the team and its shared scans. The Data tab lists those teams, with links to transfer or delete each one, before you type your password.
+- [Crown] **[ADMIN]** **Staff Team Ownership Transfer**
+  Staff can hand a team to one of its members from the admin Teams tab, after a confirmation, and the account record shows which teams are holding a deletion back.
+- [Gauge] **[ENGINE]** **Confidence With Reasons**
+  Every finding now carries one confidence score from 1 to 99, with plain reasons for it: what kind of evidence the check found, how people have judged that check across sites, and, once they run, a re-check and the AI verifier's verdict.
+- [Gauge] **[FIXED]** **One Confidence Table**
+  The same kind of detection now gets the same confidence whichever check found it. A pattern match in a page used to score 70 in older checks and 55 in newer ones, and now scores 55 in both.
+- [ShieldCheck] **[IMPROVED]** **Proof Counts Most**
+  Findings the scanner proved itself, such as a redirect to its own test address, a reachable Git ref file or a token in a provider's own format, now score higher than pattern guesses. The AI verdict and re-checks never change the confidence the grade uses.
+- [Filter] **[API]** **Minimum Confidence on Reports**
+  API v4 report export takes minConfidence from 0 to 99 and leaves out findings the scanner is less sure of, judged on the confidence the grade uses, which the AI verdict never moves. The answer says how many it left out. API v4 documents each finding's confidence, its reasons and the AI's checks.
+- [GitMerge] **[CLI]** **Scan Gate Min-Confidence**
+  The GitHub Action and the GitLab template take a minimum confidence (default 0, every finding), so a build can fail only on findings the scanner is sure of. The SARIF download follows the same minimum.
+- [FileDown] **[IMPROVED]** **Confidence in Exports**
+  SARIF exports rank each result by its confidence and give each rule a precision from how the check finds its evidence, which GitHub code scanning reads. The Markdown report shows each finding's confidence and its band.
+- [BarChart3] **[ENGINE]** **A Grade Curve That Uses Every Letter**
+  Site grades now use the whole A+ to F range. A+ means nothing above informational was found, C and D are reachable, and F only appears for a critical vulnerability the scanner is sure of. Before, every caution site graded D and every unsafe site F, and a low finding could still grade A+.
+- [Gauge] **[ENGINE]** **Confidence Counts Toward the Grade**
+  How sure the scanner is of a finding now decides how much it counts toward the grade. A pattern match the scanner is unsure of can no longer make a site unsafe on its own.
+- [RefreshCw] **[CHANGED]** **Grades From Different Curves Are Never Compared**
+  Each scan records which grade curve scored it. The benchmark percentile only compares scans scored the same way, and "Grade C to B since" grades the earlier scan again with the current curve, so the line describes the site rather than the change of curve. Older scans keep their stored grade until their next scan.
+- [Bug] **[ENGINE]** **False-Positive Corpus for Every Check**
+  Every scanner check now runs over a stored set of pages that only look like a problem, such as documentation placeholders, a blog post quoting an attack, challenge and block pages, default framework pages and public browser keys, and over real examples it must catch. A new check has to come with both kinds of example, and the known false positives are recorded so the list can only shrink.
+- [Sparkles] **[IMPROVED]** **AI Verification Says What It Checked**
+  AI verification now lists up to four things it checked on each finding, each naming, where it can, the response header, body line or scan evidence it read. A reference that is not in the data it was given is removed, so no reason is shown with a source the AI made up.
+- [Sparkles] **[CHANGED]** **AI Confidence Follows a Fixed Rubric**
+  The AI verdict's confidence now follows a fixed scale: 90 or more only when the live response shows the problem directly, and anything under 70 is recorded as uncertain. An answer that names nothing it checked is capped at 75.
+- [ShieldCheck] **[IMPROVED]** **AI Verdicts Never Change the Grade**
+  An AI verdict now adjusts the confidence shown on a finding and explains why, but it never changes the risk score or the site grade. When the site answered the re-check with a challenge or a block, the finding says it could not be re-checked.
+- [Search] **[ADMIN]** **Look Up an Error ID in Error Logs**
+  The Error ID shown on the 500 page is now stored with the error. Admins can find the row by pasting the ID into the Error Logs search box or by opening an Error Logs link that carries it, and it shows as a filter chip that can be removed. The search box also takes a pasted request ID.
+- [MessagesSquare] **[IMPROVED]** **The Assistant Explains How Sure the Scanner Is**
+  Ask the assistant about a finding and it now tells you how sure the scanner is (high, medium or low) and why: what the check saw, how people judged that check on other sites, a re-check, or the AI verifier. It also explains that an AI verdict changes the confidence shown on the finding but never the grade.
+- [MessagesSquare] **[IMPROVED]** **Scan Summaries Lead With the Surest Findings**
+  The AI scan summary now starts with the findings the scanner is most sure of, adds one sentence on the ones it is less sure about and why, and never describes a finding as more certain than its confidence.
+- [Gauge] **[ADDED]** **Confidence Label and Reasons on Each Finding**
+  Every finding now says how sure the scanner is as a label and a score, like High confidence, 96. An (i) beside it lists the reasons in plain words, what each added or took off, and how much the finding counts toward the grade. Scans from before 4.0 show the score and no breakdown.
+- [Filter] **[ADDED]** **Filter and Sort the Findings by Confidence**
+  The findings list can be narrowed to high confidence only, or to medium and up, and sorted by the surest first. The choice is kept in the address, so a filtered view can be linked and survives Back. A row carries a label only when the finding is not high confidence, and the severity counts still count the whole scan.
+- [Bot] **[CHANGED]** **AI Second Opinion Panel**
+  The AI verdict on a finding is now a separate panel marked Not the scanner. It shows the verdict on a 0 to 100 scale from Likely false positive to Likely real, the numbered checks with what each one looked at, the model and the time. Re-run checks that one finding again, and Disagree records your call in triage and asks first before marking a false positive.
+- [BookOpen] **[CHANGED]** **Docs Explain Confidence and the New Grade**
+  How a scan is scored now explains the per-finding confidence score: the four kinds of evidence, where each starts, the five things that move it, and how a finding the scanner is less sure of weighs less in the grade. The AI verdict and a re-check change the score shown on a finding and never the grade. Scans from before 4.0 keep the score they were given on the old curve.
+- [BookOpen] **[ADDED]** **CI Docs Cover Min-Confidence**
+  The CI guide documents the min-confidence input, the VR_MIN_CONFIDENCE variable and the minConfidence report parameter. The default is 0, every finding counts, and it filters on the confidence the grade uses.
+- [Database] **[SELFHOST]** **Off-Site Backups Work With the Fallback Key**
+  Off-site copies to S3, SFTP and the other targets are now uploaded when backups are encrypted with API_KEY_ENCRYPTION_KEY because no separate BACKUP_ENCRYPTION_KEY is set. An unencrypted backup is still never uploaded. The admin panel recommends a separate key while the fallback is in use, since that key also protects the saved target passwords. Restores still open older backups made with the fallback after a separate key is set.
 
 ---
 
@@ -4444,6 +4492,6 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 ## Quick reference
 
 - **Total releases:** 73
-- **Total changes documented:** 1914
+- **Total changes documented:** 1938
 - **Latest:** v4.0.0 (Unreleased) - The Things That Were Written Down Twice
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release
