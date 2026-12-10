@@ -2199,7 +2199,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Lock] **[SECURITY]** **A Narrowed Scan No Longer Sets a Site's Public Verdict**
   A scan of chosen categories, or one whose target type a person chose, no longer updates the public host report, its score history, the browser extension's verdict or a badge that follows anyone's scans. Anyone could scan any site that way and make it look cleaner than it is; those now keep the last scan that graded the whole site. A deep scan of chosen categories also says so in its scope now, as a single scan does.
 - [KeyRound] **[BREAKING]** **Google Sign-In Removed**
-  Google is no longer offered as a way to sign in or to link an account; GitHub and Discord remain. Accounts that only ever signed in with Google keep their scans and settings. Each one with a verified address gets one email with a link to set a password, and the sign-in page offers the same link. The stored Google profile fields were deleted.
+  Google is no longer offered as a way to sign in or to link an account; GitHub and Discord remain. Accounts that only ever signed in with Google keep their scans and settings. When email is configured, each one with a verified address gets one email with a link to set a password, and the sign-in page offers the same link. The stored Google profile fields were deleted.
 - [Users] **[ADMIN]** **Google-Only Accounts in Admin**
   The Users tab shows how many former Google-only accounts still have no password, with a filter that lists them, and the user detail says when an account has not set a password since Google sign-in was removed.
 - [Settings] **[SELFHOST]** **Google Sign-In Variables No Longer Read**
