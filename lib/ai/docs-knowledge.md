@@ -2005,6 +2005,7 @@ Start a scan of one page in the background. Each page scanned counts against the
   - `captureScreenshot` (boolean): Capture a screenshot of the page with the findings.
   - `portScan` (boolean): Also sweep common ports and services. Needs the target's domain to be verified on the account, like active-probes.
   - `teamIds` (integer[]): Teams to share the scan with when it is created. You must be a member of each.
+  - `targetType` (auto | website | spa | static-site | rest-api | graphql | openapi-api | grpc-web | mail-only | dns-only | redirect-only) default "auto": What the target is, when you know better than the scanner. auto lets the scanner tell from the first response. A type you give decides which checks run and which are marked not applicable, and the scanner's own answer is still kept beside it. Any other value is a 400 that lists these.
 
 - **Notes:**
   - The answer is a 202 that comes straight back, with the scan carrying on in the background. The Location header names the status URL to poll, and the finished scan sends its webhook and email when the job ends, not when this call returns.
@@ -2243,6 +2244,7 @@ Scan several pages of one site, up to the plan's crawl page limit: the pages in 
   - `captureScreenshot` (boolean): Capture a screenshot of the page with the findings.
   - `portScan` (boolean): Also sweep common ports and services. Needs the target's domain to be verified on the account, like active-probes.
   - `teamIds` (integer[]): Teams to share the scan with when it is created. You must be a member of each.
+  - `targetType` (auto | website | spa | static-site | rest-api | graphql | openapi-api | grpc-web | mail-only | dns-only | redirect-only) default "auto": What the target is, when you know better than the scanner. auto lets the scanner tell from the first response. A type you give decides which checks run and which are marked not applicable, and the scanner's own answer is still kept beside it. Any other value is a 400 that lists these.
   - `urls` (string[]): The pages to scan, usually picked from POST /scan/crawl/discover. Leave it out to let the crawler choose.
   - `auth` (object): 
 
@@ -2517,7 +2519,8 @@ The caller's own past scans, most recent first, a page at a time. Compare offset
       "status": "completed",
       "errorMessage": null,
       "incomplete": false,
-      "tags": [{ "tag": "production", "source": "user" }]
+      "tags": [{ "tag": "production", "source": "user" }],
+      "targetType": "website"
     }
   ],
   "total": 14,
@@ -2527,7 +2530,8 @@ The caller's own past scans, most recent first, a page at a time. Compare offset
   "limit": 20,
   "offset": 0,
   "maxLimit": 100,
-  "truncated": false
+  "truncated": false,
+  "type": null
 }
 ```
 
@@ -2536,6 +2540,7 @@ The caller's own past scans, most recent first, a page at a time. Compare offset
   - `offset` (integer) default 0: Rows to skip.
   - `q` (string): Only scans whose URL contains this text.
   - `tag` (string): Only scans carrying this tag.
+  - `type` (website | spa | static-site | rest-api | graphql | openapi-api | grpc-web | mail-only | dns-only | redirect-only | unknown | unclassified): Only scans of this target type. unclassified is the scans stored before target types existed. Any other value is a 400 that lists these.
 
 - **Notes:**
   - Every key is camelCase. tags is a list of { tag, source }, where the source is auto or user. limit is clamped to maxLimit, the deployment's largest page, and truncated says there is more.
@@ -2543,6 +2548,7 @@ The caller's own past scans, most recent first, a page at a time. Compare offset
   - Reading history costs one request from the key's budget, and a spent budget is a 429 with Retry-After, like any other call.
 
 - **Errors:**
+  - `400`: The request is not valid: INVALID_REQUEST, or INVALID_ID for a path id that is not 32 hex characters.
   - `401`: No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403.
   - `403`: The key lacks the scope this call needs (SCOPE_MISSING), the account has terms to accept (TERMS_ACCEPTANCE_REQUIRED), or the target is refused (BLOCKED, DOMAIN_NOT_VERIFIED, CRAWL_PAGE_LIMIT).
   - `429`: A limit was reached. code says which: DAILY_LIMIT, API_QUOTA_EXCEEDED, CONCURRENT_SCAN_LIMIT, TARGET_RATE_LIMIT, BULK_RATE_LIMIT or RATE_LIMITED. Reads answer it too, with the same Retry-After: wait that long.

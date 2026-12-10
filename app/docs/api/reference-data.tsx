@@ -670,7 +670,8 @@ function buildOverlays(): Record<string, Overlay> {
       "status": "completed",
       "errorMessage": null,
       "incomplete": false,
-      "tags": [{ "tag": "production", "source": "user" }]
+      "tags": [{ "tag": "production", "source": "user" }],
+      "targetType": "website"
     }
   ],
   "total": 14,
@@ -680,7 +681,8 @@ function buildOverlays(): Record<string, Overlay> {
   "limit": 20,
   "offset": 0,
   "maxLimit": 100,
-  "truncated": false
+  "truncated": false,
+  "type": null
 }`,
       notes: [
         info(

@@ -3533,6 +3533,13 @@
           "type": "integer[]",
           "required": false,
           "description": "Teams to share the scan with when it is created. You must be a member of each."
+        },
+        {
+          "name": "targetType",
+          "type": "auto | website | spa | static-site | rest-api | graphql | openapi-api | grpc-web | mail-only | dns-only | redirect-only",
+          "required": false,
+          "default": "\"auto\"",
+          "description": "What the target is, when you know better than the scanner. auto lets the scanner tell from the first response. A type you give decides which checks run and which are marked not applicable, and the scanner's own answer is still kept beside it. Any other value is a 400 that lists these."
         }
       ],
       "pathParams": [],
@@ -3881,6 +3888,13 @@
           "type": "integer[]",
           "required": false,
           "description": "Teams to share the scan with when it is created. You must be a member of each."
+        },
+        {
+          "name": "targetType",
+          "type": "auto | website | spa | static-site | rest-api | graphql | openapi-api | grpc-web | mail-only | dns-only | redirect-only",
+          "required": false,
+          "default": "\"auto\"",
+          "description": "What the target is, when you know better than the scanner. auto lets the scanner tell from the first response. A type you give decides which checks run and which are marked not applicable, and the scanner's own answer is still kept beside it. Any other value is a 400 that lists these."
         },
         {
           "name": "urls",
@@ -4288,7 +4302,7 @@
       "id": "get-history",
       "description": "The caller's own past scans, most recent first, a page at a time. Compare offset + scans.length with matched, or read truncated, to know whether there is another page.",
       "auth": "An API key with scan:read, or a signed-in session",
-      "responseExample": "{\n  \"scans\": [\n    {\n      \"id\": \"9f2c1a7e4b8d4c3a8e1f5a6b7c8d9e0f\",\n      \"url\": \"https://example.com\",\n      \"summary\": { \"critical\": 0, \"high\": 0, \"medium\": 1, \"low\": 0, \"info\": 0, \"total\": 1 },\n      \"findingsCount\": 1,\n      \"duration\": 2841,\n      \"scannedAt\": \"2026-12-08T10:14:03.000Z\",\n      \"source\": \"api\",\n      \"status\": \"completed\",\n      \"errorMessage\": null,\n      \"incomplete\": false,\n      \"tags\": [{ \"tag\": \"production\", \"source\": \"user\" }]\n    }\n  ],\n  \"total\": 14,\n  \"matched\": 14,\n  \"q\": null,\n  \"tag\": null,\n  \"limit\": 20,\n  \"offset\": 0,\n  \"maxLimit\": 100,\n  \"truncated\": false\n}",
+      "responseExample": "{\n  \"scans\": [\n    {\n      \"id\": \"9f2c1a7e4b8d4c3a8e1f5a6b7c8d9e0f\",\n      \"url\": \"https://example.com\",\n      \"summary\": { \"critical\": 0, \"high\": 0, \"medium\": 1, \"low\": 0, \"info\": 0, \"total\": 1 },\n      \"findingsCount\": 1,\n      \"duration\": 2841,\n      \"scannedAt\": \"2026-12-08T10:14:03.000Z\",\n      \"source\": \"api\",\n      \"status\": \"completed\",\n      \"errorMessage\": null,\n      \"incomplete\": false,\n      \"tags\": [{ \"tag\": \"production\", \"source\": \"user\" }],\n      \"targetType\": \"website\"\n    }\n  ],\n  \"total\": 14,\n  \"matched\": 14,\n  \"q\": null,\n  \"tag\": null,\n  \"limit\": 20,\n  \"offset\": 0,\n  \"maxLimit\": 100,\n  \"truncated\": false,\n  \"type\": null\n}",
       "successStatus": 200,
       "bodyParams": [],
       "pathParams": [],
@@ -4317,6 +4331,12 @@
           "type": "string",
           "required": false,
           "description": "Only scans carrying this tag."
+        },
+        {
+          "name": "type",
+          "type": "website | spa | static-site | rest-api | graphql | openapi-api | grpc-web | mail-only | dns-only | redirect-only | unknown | unclassified",
+          "required": false,
+          "description": "Only scans of this target type. unclassified is the scans stored before target types existed. Any other value is a 400 that lists these."
         }
       ],
       "notes": [
@@ -4325,6 +4345,10 @@
         "Reading history costs one request from the key's budget, and a spent budget is a 429 with Retry-After, like any other call."
       ],
       "errors": [
+        {
+          "code": 400,
+          "description": "The request is not valid: INVALID_REQUEST, or INVALID_ID for a path id that is not 32 hex characters."
+        },
         {
           "code": 401,
           "description": "No key (UNAUTHENTICATED), or one that is unknown, revoked, expired or bound to another address (INVALID_API_KEY). A key used from a network it is not bound to is a 401, never a 403."
