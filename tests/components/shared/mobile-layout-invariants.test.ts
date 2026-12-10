@@ -262,17 +262,16 @@ describe("a label the developer wrote is never truncated", () => {
 });
 
 /**
- * Stat cells sized to fit the caption they were given.
+ * The calm stat line gives its captions room.
  *
- * Both of these strips laid their cells out as `flex-1 basis-24`. 96px minus
- * the cell padding is a ~68px content box, and a 10px uppercase caption with
- * tracking-wider needs about 67px for "SESSIONS" or "CONFIDENCE", so four
- * cells across a 390px phone clipped to "SESSIO...". The floor is half the row
- * below sm, which puts two cells per line and gives every caption room.
+ * The old joined strip laid its cells out at `basis-24`, which clipped
+ * "SESSIONS" on a 390px phone, and a 3-cell grid clipped "EXPLOITABLE". The
+ * calm line (ledger 6k17) has no cell width at all: two equal columns below sm
+ * with the number above its label, one wrapping row from sm up. The scan
+ * summary and its placeholder keep the old floor.
  */
-describe("stat strips give their captions room", () => {
+describe("stat lines give their captions room", () => {
   it.each([
-    "components/shared/stat-strip.tsx",
     "components/scanner/scan-summary.tsx",
     // The placeholder has to agree with the strip it stands in for. Left at
     // basis-24 it laid three cells across a 390px screen while the loaded
@@ -285,68 +284,18 @@ describe("stat strips give their captions room", () => {
     // enough to hold four cells; it is the phone-width floor that was wrong.
     expect(src).not.toMatch(/(?<![:-])basis-24\b/);
   });
-});
 
-/**
- * Every cell count in the md strip's column table steps down on a phone.
- *
- * Three was the exception: a flat `grid-cols-3`, and /assets is the only
- * 3-cell strip in the product. At 390px that put each cell at ~119px, and
- * after px-4, the 32px icon and the gap that left ~43px of text column against
- * an "EXPLOITABLE" caption needing ~74px and a four-digit count needing ~67px.
- * Both were clipped.
- *
- * Asserted on the component rather than on its callers. It was first fixed by
- * passing an override from assets-stats and assets-skeleton, which worked but
- * put the layout rule in three places and made the two callers silently
- * load-bearing: drop one and the placeholder and the loaded strip disagree.
- * The rule belongs to the component, so the callers pass nothing.
- */
-describe("the md stat strip steps down on a phone at every cell count", () => {
-  const src = code("components/shared/stat-strip.tsx");
-  const table = src.match(/const MD_COLS[^}]+}/s)?.[0] ?? "";
-
-  it("has a column table", () => {
-    expect(table, "MD_COLS not found in stat-strip.tsx").not.toBe("");
+  it("the stat strip is two equal columns on a phone and a wrapping row from sm", () => {
+    const src = code("components/shared/stat-strip.tsx");
+    expect(src).toContain("grid-cols-2");
+    expect(src).toContain("sm:flex-wrap");
   });
 
-  it.each([2, 3, 4, 5, 6])(
-    "%i cells is not a flat multi-column grid",
-    (count) => {
-      const line =
-        table.split("\n").find((l) => l.trim().startsWith(`${count}:`)) ?? "";
-      expect(line, `no MD_COLS entry for ${count}`).not.toBe("");
-      // A flat "grid-cols-N" with N >= 3 and no responsive prefix means the
-      // same N columns at 320px as at 1920px, which is what clipped /assets.
-      // Two is deliberately allowed: 2-up on a 320px screen is ~160px a cell,
-      // which is the shape the rest of the table steps down TO.
-      const flat = /"grid-cols-([3-9])"/.exec(line);
-      expect(
-        flat,
-        `MD_COLS[${count}] is ${line.trim()}, a flat multi-column grid with no ` +
-          `phone step. Captions and counts get clipped on a 320-390px screen.`,
-      ).toBeNull();
-    },
-  );
-
-  it("the 3-cell entry is one-up below sm", () => {
-    const line = table.split("\n").find((l) => l.trim().startsWith("3:")) ?? "";
-    expect(line).toContain("grid-cols-1");
-    expect(line).toContain("sm:grid-cols-3");
-  });
-
-  it("the caption is not truncated", () => {
-    // Our own uppercase label, not user data: it is known and short, so
-    // clipping it to "CAME BACK CLEA..." destroys meaning and buys nothing.
-    const caption = src.match(
-      /<span className="[^"]*text-\[11px\][^"]*">/,
-    )?.[0];
-    expect(caption, "caption span not found").toBeTruthy();
-    expect(
-      caption,
-      "the stat caption must wrap, not truncate: at grid-cols-2 on a 320px " +
-        "screen the text column is ~67px against 'CAME BACK CLEAN' at ~93px.",
-    ).not.toContain("truncate");
+  it("the stat strip caption is not truncated", () => {
+    // Our own label, not user data: it is known and short, so clipping it to
+    // "CAME BACK CLEA..." destroys meaning and buys nothing.
+    const src = code("components/shared/stat-strip.tsx");
+    expect(src).not.toContain("truncate");
   });
 });
 

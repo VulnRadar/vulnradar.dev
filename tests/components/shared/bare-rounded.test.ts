@@ -45,7 +45,6 @@ const BASELINE: Record<string, number> = {
   "components/scanner/dashboard.tsx": 6,
   "components/shared/command-palette.tsx": 4,
   "components/shared/cookie-notice.tsx": 1,
-  "components/shared/stat-strip.tsx": 2,
 };
 
 /** Drops block comments, JSX comments and whole-line or trailing `//` comments. */
