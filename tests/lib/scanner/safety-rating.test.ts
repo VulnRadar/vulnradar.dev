@@ -16,6 +16,7 @@ import { detectors as codeDetectors } from "@/lib/scanner/checks/code";
 import { detectors as contentDetectors } from "@/lib/scanner/checks/content";
 import { detectors as secretsExtendedDetectors } from "@/lib/scanner/checks/secrets-extended";
 import { getCheckDef } from "@/lib/scanner/registry";
+import type { ConfidenceFactor } from "@/lib/scanner/types";
 
 /**
  * Minimal finding shape getSafetyRating/getDangerScore/getEngineConfidence
@@ -29,6 +30,7 @@ interface TestFinding {
   confidence?: number;
   aiVerdict?: "confirmed" | "possible_fp" | "uncertain";
   aiConfidence?: number;
+  confidenceFactors?: ConfidenceFactor[];
 }
 
 /** A finding of check `checkId`, id'd the way generateId does (`<check>--<hash>`). */
