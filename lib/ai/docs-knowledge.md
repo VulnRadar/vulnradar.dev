@@ -123,16 +123,6 @@ Route: /docs/results
 |  | Not Exploitable, and any of: a critical exploitable finding below the Exploitable bar, a single high exploitable finding, medium exploitable findings reaching CONFIG_SAFETY_CAUTION_MEDIUM_EXPLOIT_WEIGHT (3), or high or critical hardening findings reaching CONFIG_SAFETY_CAUTION_HIGH_HARDENING_WEIGHT (5). | amber |
 |  | Everything else, including a scan with many hardening gaps and nothing exploitable. | green |
 
-**Table: The five sources of a finding's confidence and what each does to the number**
-
-| Source | What it does | Read by the grade |
-|---|---|---|
-| Evidence | Where the finding starts, from the table above. | Yes |
-| History | What people's verdicts on the check say across sites. A check people keep marking as a false positive is pulled down, never below 30, and one they keep confirming gains 3. | Yes |
-| Re-check | A re-check that saw the finding again adds 3. | No |
-| AI | Verify with AI adds up to 8 when it confirms a finding and takes off up to 25 when it thinks one is a false positive. | No |
-| You | Your own false-positive mark. It does not change the number, because it takes the finding out of the score altogether. | Not applicable |
-
 **Table: The five severity levels, what each means, and a rule of thumb for when to fix it**
 
 | Level | Meaning | Fix it |
@@ -172,6 +162,16 @@ Route: /docs/results
 | observed | 95 | A fact read straight from a response or a record. | A Content-Security-Policy header that is not there. |
 | inferred | 65 | A pattern that usually means the problem but can match harmless code. | A script that writes location.hash into the page. |
 | heuristic | 45 | A weak signal, reported so you can look. | A link parameter named like a redirect target. |
+
+**Table: The five sources of a finding's confidence and what each does to the number**
+
+| Source | What it does | Read by the grade |
+|---|---|---|
+| Evidence | Where the finding starts, from the table above. | Yes |
+| History | What people's verdicts on the check say across sites. A check people keep marking as a false positive is pulled down, never below 30, and one they keep confirming gains 3. | Yes |
+| Re-check | A re-check that saw the finding again adds 3. | No |
+| AI | Verify with AI adds up to 8 when it confirms a finding and takes off up to 23 when it thinks one is a false positive. | No |
+| You | Your own false-positive mark. It does not change the number, because it takes the finding out of the score altogether. | Not applicable |
 
 **Table: The three confidence labels, their scores, and how much each finding counts toward the danger score**
 
@@ -2364,7 +2364,7 @@ The stage a POST /scan/discover with this progressToken has reached. Read-only: 
   - `503`: SERVICE_PAUSED or SERVICE_UNAVAILABLE: maintenance, scanning switched off, or a dependency down. Wait for Retry-After.
 
 #### `POST /scan/verify`: AI-check a scan's findings
-Run every finding of a scan you own past the AI check and save its verdict, confidence and reason onto the scan. Uses the account's AI allowance unless it has its own AI provider key. Shares its rate limit with POST /scan/verify-batch. Long-running, so allow a generous client timeout.
+Run every finding of a scan you own past the AI check and save its verdict, confidence and reason onto the scan, or pass findingId to check one finding and leave the rest as they are (an id that is not in the scan answers 404). Uses the account's AI allowance unless it has its own AI provider key. Shares its rate limit with POST /scan/verify-batch. Long-running, so allow a generous client timeout.
 
 - **Auth:** An API key with scan:write, or a signed-in session
 - **Request body:**
@@ -2394,6 +2394,7 @@ Run every finding of a scan you own past the AI check and save its verdict, conf
 
 - **Body parameters:**
   - `scanId` (string) required: A scan id: 32 lowercase hex characters.
+  - `findingId` (string): Check only this finding of the scan, and leave the others as they are. An id that is not in the scan answers 404.
 
 - **Notes:**
   - ai says whether the AI pass really ran. verdicts: 0 next to attempted: 1 means nothing was judged, not that everything was cleared. rateLimited and budgetExhausted appear when the pass stopped early.

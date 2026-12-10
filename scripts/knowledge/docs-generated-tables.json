@@ -2871,6 +2871,42 @@
     },
     {
       "route": "/docs/results",
+      "caption": "The five sources of a finding's confidence and what each does to the number",
+      "headers": [
+        "Source",
+        "What it does",
+        "Read by the grade"
+      ],
+      "rows": [
+        [
+          "Evidence",
+          "Where the finding starts, from the table above.",
+          "Yes"
+        ],
+        [
+          "History",
+          "What people's verdicts on the check say across sites. A check people keep marking as a false positive is pulled down, never below 30, and one they keep confirming gains 3.",
+          "Yes"
+        ],
+        [
+          "Re-check",
+          "A re-check that saw the finding again adds 3.",
+          "No"
+        ],
+        [
+          "AI",
+          "Verify with AI adds up to 8 when it confirms a finding and takes off up to 23 when it thinks one is a false positive.",
+          "No"
+        ],
+        [
+          "You",
+          "Your own false-positive mark. It does not change the number, because it takes the finding out of the score altogether.",
+          "Not applicable"
+        ]
+      ]
+    },
+    {
+      "route": "/docs/results",
       "caption": "The three confidence labels, their scores, and how much each finding counts toward the danger score",
       "headers": [
         "Label",
@@ -4074,7 +4110,7 @@
       "path": "/scan/verify",
       "title": "AI-check a scan's findings",
       "id": "post-scan-verify",
-      "description": "Run every finding of a scan you own past the AI check and save its verdict, confidence and reason onto the scan. Uses the account's AI allowance unless it has its own AI provider key. Shares its rate limit with POST /scan/verify-batch. Long-running, so allow a generous client timeout.",
+      "description": "Run every finding of a scan you own past the AI check and save its verdict, confidence and reason onto the scan, or pass findingId to check one finding and leave the rest as they are (an id that is not in the scan answers 404). Uses the account's AI allowance unless it has its own AI provider key. Shares its rate limit with POST /scan/verify-batch. Long-running, so allow a generous client timeout.",
       "auth": "An API key with scan:write, or a signed-in session",
       "requestBody": "{\n  \"scanId\": \"9f2c1a7e4b8d4c3a8e1f5a6b7c8d9e0f\"\n}",
       "responseExample": "{\n  \"findings\": [\n    {\n      \"id\": \"hsts-missing--v03177\",\n      \"title\": \"Missing HTTP Strict Transport Security (HSTS)\",\n      \"severity\": \"medium\",\n      \"category\": \"headers\",\n      \"aiVerdict\": \"confirmed\",\n      \"aiConfidence\": 91,\n      \"aiReason\": \"The response sets no Strict-Transport-Security header over HTTPS.\"\n    }\n  ],\n  \"ai\": { \"configured\": true, \"verdicts\": 1, \"attempted\": 1 }\n}",
@@ -4085,6 +4121,12 @@
           "type": "string",
           "required": true,
           "description": "A scan id: 32 lowercase hex characters."
+        },
+        {
+          "name": "findingId",
+          "type": "string",
+          "required": false,
+          "description": "Check only this finding of the scan, and leave the others as they are. An id that is not in the scan answers 404."
         }
       ],
       "pathParams": [],
