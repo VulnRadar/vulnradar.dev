@@ -1,12 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { ArrowLeft, Loader2, Mail } from "lucide-react";
+import { ArrowLeft, Loader2 } from "lucide-react";
 import { API, ROUTES } from "@/lib/config/client-constants";
 import { safeRedirect } from "@/lib/auth/safe-redirect";
 import { cn } from "@/lib/ui/utils";
@@ -17,6 +17,10 @@ import {
   authFocusRing,
   authPillClass,
 } from "@/components/auth/auth-shell";
+import {
+  AccountStateDialog,
+  type AccountState,
+} from "@/components/auth/account-state-dialog";
 import { OAuthButtons } from "@/components/auth/oauth-buttons";
 import { PasswordToggle } from "@/components/auth/password-toggle";
 import { withRedirect } from "@/components/auth/redirect-target";
@@ -26,53 +30,66 @@ import { useStaffOidcConfigured } from "@/lib/hooks/use-staff-oidc";
 interface LoginFormProps {
   redirectTo: string;
   initialError?: string;
+  /** An account-state code from `?error=`: opens the dialog on arrival. */
+  initialAccountState?: AccountState | null;
   onRequires2FA: (userId: number, method: string, maskedEmail?: string) => void;
 }
 
 export function LoginForm({
   redirectTo,
   initialError,
+  initialAccountState = null,
   onRequires2FA,
 }: LoginFormProps) {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  // Form-level failures only (a paused instance, no connection). A wrong
+  // password or a malformed address belongs to its field, and anything about
+  // the account itself opens the dialog.
   const [error, setError] = useState(initialError || "");
+  const [emailError, setEmailError] = useState("");
+  const [passwordError, setPasswordError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [unverifiedEmail, setUnverifiedEmail] = useState(false);
+  const [accountState, setAccountState] = useState<AccountState | null>(
+    initialAccountState,
+  );
   const [resendingVerification, setResendingVerification] = useState(false);
-  const [resendSuccess, setResendSuccess] = useState(false);
+  const [resendError, setResendError] = useState("");
+  // The address the verification link went to, as typed. Kept apart from
+  // `email` so editing the field afterwards cannot change what the notice says.
+  const [resentTo, setResentTo] = useState("");
+  const emailRef = useRef<HTMLInputElement>(null);
   const staffOidcConfigured = useStaffOidcConfigured();
 
   async function handleResendVerification() {
+    if (accountState?.kind !== "unverified") return;
+    const target = accountState.email;
     setResendingVerification(true);
-    setResendSuccess(false);
+    setResendError("");
     try {
       const res = await fetch(API.AUTH.RESEND_VERIFICATION, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ email: target }),
       });
       const data = await res.json();
       // ApiResponse.success (lib/api/api-utils.ts) is a bare NextResponse.json
-      // of the payload: there is no `success` field on the body. Testing for
-      // one made the 200 branch false while `!res.ok` was also false, so
-      // neither branch ran and the button did nothing at all: no confirmation,
-      // no error, on a screen whose only purpose is to get the user unstuck.
-      // signup-success.tsx and verify-email-expired.tsx test res.ok alone,
-      // which is the correct read of this envelope.
+      // of the payload: there is no `success` field on the body, so this reads
+      // res.ok alone. Testing for one made the 200 branch do nothing at all.
       if (res.ok) {
-        setResendSuccess(true);
-        setError("");
+        // A confirmation that needs nothing from the person stays on the page.
+        setAccountState(null);
+        setResentTo(target);
       } else {
-        setError(
+        setResendError(
           data.error ||
             "That verification email could not be sent. Wait a minute and try again.",
         );
       }
     } catch {
-      setError(
+      setResendError(
         "That verification email could not be sent. Check your connection and try again.",
       );
     } finally {
@@ -80,11 +97,25 @@ export function LoginForm({
     }
   }
 
+  function handleUseDifferentAccount() {
+    setAccountState(null);
+    setEmail("");
+    setPassword("");
+    setError("");
+    setEmailError("");
+    setPasswordError("");
+    setResentTo("");
+    setResendError("");
+    // After the dialog has handed focus back to where it came from.
+    requestAnimationFrame(() => emailRef.current?.focus());
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
-    setUnverifiedEmail(false);
-    setResendSuccess(false);
+    setEmailError("");
+    setPasswordError("");
+    setResentTo("");
     setLoading(true);
 
     try {
@@ -97,11 +128,34 @@ export function LoginForm({
       const data = await res.json();
 
       if (!res.ok) {
-        if (data.unverified) {
-          setUnverifiedEmail(true);
-        }
-        setError(data.error || "That email and password did not match.");
         setLoading(false);
+        if (res.status === 403) {
+          // Only two refusals are 403: not verified (flagged in the body) and
+          // suspended. A paused instance answers 503.
+          setAccountState(
+            data.unverified
+              ? { kind: "unverified", email }
+              : { kind: "disabled", email },
+          );
+        } else if (res.status === 429) {
+          const wait = Number(res.headers?.get?.("Retry-After"));
+          setAccountState({
+            kind: "locked",
+            email,
+            retryAfterSeconds: wait > 0 ? wait : undefined,
+          });
+        } else if (res.status === 400) {
+          const message =
+            data.error || "Check the email and password, then try again.";
+          if (/password/i.test(message)) setPasswordError(message);
+          else setEmailError(message);
+        } else if (res.status === 401) {
+          setPasswordError(
+            data.error || "That email and password did not match.",
+          );
+        } else {
+          setError(data.error || "That email and password did not match.");
+        }
         return;
       }
 
@@ -129,7 +183,12 @@ export function LoginForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
+    <form
+      onSubmit={handleSubmit}
+      data-skeleton-section="form"
+      className="flex flex-col gap-4"
+      noValidate
+    >
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="email">Email</Label>
         <Input
@@ -147,8 +206,12 @@ export function LoginForm({
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           required
+          ref={emailRef}
+          aria-invalid={emailError ? true : undefined}
+          aria-describedby={emailError ? "email-error" : undefined}
           className={authFieldClass}
         />
+        {emailError && <FieldError id="email-error">{emailError}</FieldError>}
       </div>
 
       <div className="flex flex-col gap-1.5">
@@ -179,6 +242,8 @@ export function LoginForm({
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
+            aria-invalid={passwordError ? true : undefined}
+            aria-describedby={passwordError ? "password-error" : undefined}
             className={cn(authFieldClass, "pr-11")}
           />
           <PasswordToggle
@@ -186,48 +251,18 @@ export function LoginForm({
             onToggle={() => setShowPassword(!showPassword)}
           />
         </div>
+        {passwordError && (
+          <FieldError id="password-error">{passwordError}</FieldError>
+        )}
       </div>
 
-      {error && (
-        <AuthAlert
-          action={
-            unverifiedEmail && !resendSuccess ? (
-              <button
-                type="button"
-                onClick={handleResendVerification}
-                disabled={resendingVerification}
-                className={cn(
-                  "inline-flex items-center gap-1.5 rounded text-sm font-medium text-foreground",
-                  "hover:text-primary disabled:opacity-60",
-                  transitions.colors,
-                  authFocusRing,
-                )}
-              >
-                {resendingVerification ? (
-                  <>
-                    <Loader2
-                      className="h-3.5 w-3.5 animate-spin"
-                      aria-hidden="true"
-                    />
-                    Sending
-                  </>
-                ) : (
-                  <>
-                    <Mail className="h-3.5 w-3.5" aria-hidden="true" />
-                    Send the verification email again
-                  </>
-                )}
-              </button>
-            ) : null
-          }
-        >
-          {error}
-        </AuthAlert>
-      )}
+      {error && <AuthAlert>{error}</AuthAlert>}
 
-      {resendSuccess && (
+      {resentTo && (
         <AuthAlert tone="info">
-          Verification email sent. Open the link in it, then sign in.
+          Verification email sent to{" "}
+          <span className="font-medium break-all">{resentTo}</span>. Open the
+          link in it, then sign in.
         </AuthAlert>
       )}
 
@@ -284,6 +319,29 @@ export function LoginForm({
         <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
         Back to landing
       </Link>
+
+      <AccountStateDialog
+        state={accountState}
+        onClose={() => setAccountState(null)}
+        onUseDifferentAccount={handleUseDifferentAccount}
+        onResend={handleResendVerification}
+        resending={resendingVerification}
+        resendError={resendError}
+      />
     </form>
+  );
+}
+
+function FieldError({
+  id,
+  children,
+}: {
+  id: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <p id={id} className="text-xs text-destructive leading-relaxed">
+      {children}
+    </p>
   );
 }

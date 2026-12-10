@@ -9,7 +9,7 @@ import {
 } from "@/components/auth";
 import { AuthSplitLayout } from "@/components/auth/auth-split-layout";
 import { AuthHeading, AuthSteps } from "@/components/auth/auth-shell";
-import { Skeleton } from "@/components/ui/skeleton";
+import { ResetFormSkeleton } from "@/components/auth/auth-form-skeleton";
 
 function ResetContent() {
   const searchParams = useSearchParams();
@@ -47,22 +47,5 @@ export default function ResetPasswordPage() {
         <ResetContent />
       </Suspense>
     </AuthSplitLayout>
-  );
-}
-
-function ResetFormSkeleton() {
-  return (
-    <>
-      <AuthSteps current={1} total={2} />
-      <div className="mb-6">
-        <Skeleton className="h-8 w-52" />
-        <Skeleton className="mt-3 h-4 w-full max-w-xs" />
-      </div>
-      <div className="space-y-4">
-        <Skeleton className="h-11 w-full" />
-        <Skeleton className="h-11 w-full" />
-        <Skeleton className="h-11 w-full" />
-      </div>
-    </>
   );
 }

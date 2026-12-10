@@ -5,9 +5,12 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { LoginForm, Login2FAForm } from "@/components/auth";
 import { AuthSplitLayout } from "@/components/auth/auth-split-layout";
 import { AuthHeading, AuthSteps } from "@/components/auth/auth-shell";
-import { loginErrorCopy } from "@/components/auth/auth-error-copy";
+import {
+  accountStateForCode,
+  loginErrorCopy,
+} from "@/components/auth/auth-error-copy";
+import { LoginFormSkeleton } from "@/components/auth/auth-form-skeleton";
 import { withRedirect } from "@/components/auth/redirect-target";
-import { Skeleton } from "@/components/ui/skeleton";
 import { safeRedirect } from "@/lib/auth/safe-redirect";
 import { APP_NAME, ROUTES } from "@/lib/config/client-constants";
 
@@ -15,36 +18,21 @@ const TWO_FACTOR_HEADING_ID = "login-2fa-heading";
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={<AuthFormSkeleton />}>
+    <Suspense
+      fallback={
+        <AuthSplitLayout>
+          <LoginFormSkeleton />
+        </AuthSplitLayout>
+      }
+    >
       <LoginPageContent />
     </Suspense>
   );
 }
 
-/**
- * The fallback is what a phone paints first and what a crawler receives for
- * the indexable /login, because everything below it depends on
- * useSearchParams. It used to be one empty full-height div, so first paint was
- * a blank page. Rendering the real shell means the wordmark, the pitch rail
- * and the form's own frame are all there before hydration, and only the
- * fields themselves swap in.
- */
-function AuthFormSkeleton() {
-  return (
-    <AuthSplitLayout>
-      <div className="mb-6">
-        <Skeleton className="h-8 w-40" />
-        <Skeleton className="mt-3 h-4 w-full max-w-xs" />
-      </div>
-      <div className="space-y-4">
-        <Skeleton className="h-11 w-full" />
-        <Skeleton className="h-11 w-full" />
-        <Skeleton className="h-11 w-full" />
-        <Skeleton className="h-4 w-32" />
-      </div>
-    </AuthSplitLayout>
-  );
-}
+// The fallback is what a phone paints first and what a crawler receives for
+// the indexable /login, because everything in LoginPageContent depends on
+// useSearchParams. It carries the real shell, so only the form swaps in.
 
 function LoginPageContent() {
   const router = useRouter();
@@ -59,6 +47,9 @@ function LoginPageContent() {
   const discord2FA = searchParams.get("discord_2fa");
   const oauth2FA = searchParams.get("oauth_2fa");
   const thirdPartyMethod = searchParams.get("method");
+  // An account-level refusal from a provider callback opens the dialog; the
+  // inline alert is for everything that is only a sentence.
+  const accountState = accountStateForCode(searchParams.get("error"));
 
   const isDiscord2FA = discord2FA === "pending";
   const isOAuth2FA = oauth2FA === "pending";
@@ -139,10 +130,15 @@ function LoginPageContent() {
           <AuthHeading title={title} description={description} />
           <LoginForm
             redirectTo={redirectTo}
-            initialError={loginErrorCopy(
-              searchParams.get("error"),
-              searchParams.get("provider"),
-            )}
+            initialAccountState={accountState}
+            initialError={
+              accountState
+                ? ""
+                : loginErrorCopy(
+                    searchParams.get("error"),
+                    searchParams.get("provider"),
+                  )
+            }
             onRequires2FA={handleRequires2FA}
           />
         </>

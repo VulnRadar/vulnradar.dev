@@ -51,7 +51,10 @@ export function AuthSteps({
   className?: string;
 }) {
   return (
-    <div className={cn("flex items-center gap-2.5 mb-5", className)}>
+    <div
+      data-skeleton-section="steps"
+      className={cn("flex items-center gap-2.5 mb-5", className)}
+    >
       <div className="flex items-center gap-1" aria-hidden="true">
         {Array.from({ length: total }, (_, i) => (
           <span
@@ -88,7 +91,7 @@ export function AuthHeading({
   id?: string;
 }) {
   return (
-    <div className="mb-6">
+    <div data-skeleton-section="heading" className="mb-6">
       <h1 id={id} className={AUTH_HEADING_CLASS}>
         {title}
       </h1>

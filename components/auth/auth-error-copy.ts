@@ -137,6 +137,28 @@ export function loginErrorCopy(
   );
 }
 
+/**
+ * What a sign-in can be blocked by that is about the account itself. The
+ * dialog (components/auth/account-state-dialog.tsx) owns the sentences; this
+ * only says which `?error=` codes open it instead of the inline alert.
+ *
+ * A Map for the same reason as above: the keys are attacker-chosen.
+ */
+export type AccountState =
+  | { kind: "unverified"; email: string }
+  | { kind: "disabled"; email?: string }
+  | { kind: "locked"; email: string; retryAfterSeconds?: number }
+  | { kind: "two-factor-required" };
+
+const ACCOUNT_STATE_CODES = new Map<string, AccountState>([
+  ["oauth_account_disabled", { kind: "disabled" }],
+  ["two_factor_required", { kind: "two-factor-required" }],
+]);
+
+export function accountStateForCode(code: string | null): AccountState | null {
+  return (code && ACCOUNT_STATE_CODES.get(code)) || null;
+}
+
 export function signupErrorCopy(
   code: string | null,
   provider: string | null,
