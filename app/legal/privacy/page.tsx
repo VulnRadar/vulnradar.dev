@@ -752,8 +752,8 @@ export default async function PrivacyPage() {
             How to exercise your rights:
           </strong>{" "}
           Use your{" "}
-          <InlineLink href="/profile?tab=data">Profile settings</InlineLink>{" "}
-          or email us at{" "}
+          <InlineLink href="/profile?tab=data">Profile settings</InlineLink> or
+          email us at{" "}
           <EmailLink address={legalEmail} reveal className={inlineLinkClass}>
             our legal team
           </EmailLink>
