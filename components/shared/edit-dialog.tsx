@@ -20,6 +20,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { InlineAlert } from "@/components/shared/inline-alert";
+import { DIALOG_FOOTER_BUTTON } from "@/components/shared/confirm-dialog";
 import { useConfirm } from "@/components/shared/use-confirm";
 import {
   DISCARD_PROMPT,
@@ -268,6 +269,7 @@ export function EditDialog({
                 variant="outline"
                 disabled={busy}
                 onClick={requestClose}
+                className={DIALOG_FOOTER_BUTTON}
               >
                 {cancelLabel}
               </Button>
@@ -275,7 +277,8 @@ export function EditDialog({
                 type="submit"
                 variant={destructive ? "destructive" : "default"}
                 disabled={busy || !canSave}
-                className="gap-2"
+                data-primary-action
+                className={cn("gap-2", DIALOG_FOOTER_BUTTON)}
               >
                 {busy && (
                   <Loader2

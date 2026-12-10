@@ -7,11 +7,11 @@
  * is a coin flip. A destructive dialog names what is being kept on the
  * dismiss side ("Keep scanning") so the two cannot be mistaken.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 import React from "react";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import "../../_helpers/dom";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 
@@ -47,6 +47,80 @@ describe("ConfirmDialog", () => {
       />,
     );
     expect(screen.getByRole("button", { name: "Cancel" })).toBeTruthy();
+  });
+});
+
+describe("ConfirmDialog variants and states", () => {
+  const base = {
+    open: true,
+    title: "Delete this scan?",
+    description: "The report and its 17 findings are deleted.",
+    confirmLabel: "Delete scan",
+    onConfirm: () => {},
+    onCancel: () => {},
+  };
+
+  it("draws the danger variant as the solid destructive button, the normal one as primary", () => {
+    const { unmount } = render(<ConfirmDialog {...base} danger />);
+    expect(
+      screen.getByRole("button", { name: "Delete scan" }).className,
+    ).toMatch(/bg-destructive/);
+    unmount();
+    render(<ConfirmDialog {...base} />);
+    expect(
+      screen.getByRole("button", { name: "Delete scan" }).className,
+    ).not.toMatch(/bg-destructive/);
+  });
+
+  it("marks the confirm button as the phone primary action and has no icon tile", () => {
+    render(<ConfirmDialog {...base} danger />);
+    const confirm = screen.getByRole("button", { name: "Delete scan" });
+    expect(confirm.hasAttribute("data-primary-action")).toBe(true);
+    expect(
+      screen.getByRole("alertdialog").querySelector(".bg-destructive\\/10"),
+    ).toBeNull();
+  });
+
+  it("keeps Cancel enabled while busy and lets it close the dialog", () => {
+    const onCancel = vi.fn();
+    render(<ConfirmDialog {...base} busy onCancel={onCancel} />);
+    const cancel = screen.getByRole("button", {
+      name: "Cancel",
+    }) as HTMLButtonElement;
+    expect(cancel.disabled).toBe(false);
+    expect(
+      (screen.getByRole("button", { name: "Delete scan" }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(true);
+    fireEvent.click(cancel);
+    expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not offer the close icon while busy", () => {
+    const { rerender } = render(<ConfirmDialog {...base} />);
+    expect(screen.getByRole("button", { name: "Close" })).toBeTruthy();
+    rerender(<ConfirmDialog {...base} busy />);
+    expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
+  });
+
+  it("shows the failure above the footer and turns the button into Try again", () => {
+    render(<ConfirmDialog {...base} error="The server did not answer." />);
+    expect(screen.getByRole("alert").textContent).toContain(
+      "The server did not answer.",
+    );
+    expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
+  });
+
+  it("keeps the confirm label when the caller holds the button shut", () => {
+    render(
+      <ConfirmDialog
+        {...base}
+        error="Send a new code first."
+        confirmDisabled
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Delete scan" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
   });
 });
 

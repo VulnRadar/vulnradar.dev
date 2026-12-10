@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 
 /**
@@ -61,13 +61,20 @@ export function useConfirm() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Bumped whenever a dialog opens or is dismissed. Cancel works while the
+  // action runs, so an outcome that arrives after the person walked away must
+  // not close, or put an error in, whatever is open by then.
+  const epoch = useRef(0);
+
   const confirm = useCallback((next: ConfirmRequest) => {
+    epoch.current += 1;
     setError(null);
     setBusy(false);
     setRequest(next);
   }, []);
 
   const close = useCallback(() => {
+    epoch.current += 1;
     setRequest(null);
     setError(null);
     setBusy(false);
@@ -75,23 +82,26 @@ export function useConfirm() {
 
   const run = useCallback(async () => {
     if (!request) return;
+    const mine = epoch.current;
     setBusy(true);
     setError(null);
     try {
       const outcome = await request.onConfirm();
+      if (mine !== epoch.current) return;
       if (outcome === false) {
         setError("That did not go through. Try again.");
         return;
       }
       setRequest(null);
     } catch (err) {
+      if (mine !== epoch.current) return;
       setError(
         err instanceof Error && err.message
           ? err.message
           : "That did not go through. Try again.",
       );
     } finally {
-      setBusy(false);
+      if (mine === epoch.current) setBusy(false);
     }
   }, [request]);
 
