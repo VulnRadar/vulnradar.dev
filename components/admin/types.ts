@@ -20,6 +20,9 @@ export interface AdminStats {
   new_users_7d: number;
   disabled_users: number;
   shared_scans: number;
+  /** Accounts that only ever signed in with Google (removed in 4.0) and have
+   *  not set a password yet. Falls as they do. */
+  google_only_users: number;
   /** Whether the last 30 days of signups came back. */
   activation: ActivationFunnel;
 }
@@ -46,9 +49,9 @@ export interface AdminUser {
   gifted_plan?: string | null;
   gift_end_date?: string | null;
   ai_chat_banned?: boolean;
-  google_id: string | null;
-  google_email: string | null;
-  google_name: string | null;
+  /** Signed in only with Google before 4.0 removed it, and has not set a
+   *  password since. */
+  google_removed_pending?: boolean;
   github_id: string | null;
   github_email: string | null;
   github_name: string | null;
@@ -61,8 +64,8 @@ export interface AdminUser {
   // discord_connections row (server join + bot tokens) surfaced separately as
   // detail.discordConnection: signing up with Discord populates these columns
   // but does NOT create a discord_connections row, so the admin panel must
-  // read these to reflect the sign-in link the same way it does google_id /
-  // github_id, or a Discord-signup account looks unlinked.
+  // read these to reflect the sign-in link the same way it does github_id,
+  // or a Discord-signup account looks unlinked.
   discord_id: string | null;
   discord_username: string | null;
   discord_email: string | null;
@@ -188,7 +191,7 @@ export interface UserDetail {
     guild_joined: boolean;
     connected_at: string;
   } | null;
-  /** Separate from user.google_id/github_id (sign-in linking): this is the
+  /** Separate from user.github_id (sign-in linking): this is the
    *  distinct repo-read-access connection (code scanning), stored in
    *  github_connections with its own OAuth scopes/token. */
   githubRepoConnection: {

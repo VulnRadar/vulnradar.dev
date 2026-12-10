@@ -20,7 +20,7 @@
  * run on every boot: a user that already has a user_avatars row is skipped, a
  * single bad/oversized/undecodable/unreadable row is logged and skipped, and
  * neither ever throws (a failed backfill must never block startup). External
- * OAuth avatar URLs (cdn.discordapp.com, Google, GitHub) are left exactly as
+ * OAuth avatar URLs (cdn.discordapp.com, GitHub) are left exactly as
  * they are -- they are not ours to move.
  */
 
@@ -138,7 +138,7 @@ export async function migrateAvatarFilesToDatabase(): Promise<number> {
       // Only import a file whose user still points at the serving route:
       // that is the definitive signal it is the user's active uploaded
       // avatar, not a stale orphan left behind after they switched to an
-      // external (Discord/Google) avatar or cleared it. Importing a stale
+      // external (Discord) avatar or cleared it. Importing a stale
       // file would resurrect a deleted avatar or clobber an external one.
       const userRow = await pool.query<{ avatar_url: string | null }>(
         "SELECT avatar_url FROM users WHERE id = $1",

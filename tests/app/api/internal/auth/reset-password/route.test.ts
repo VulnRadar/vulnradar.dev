@@ -190,7 +190,7 @@ describe("POST /api/v3/auth/reset-password", () => {
       const commit = sql.indexOf("COMMIT");
       const evict = sql.findIndex(
         (q) =>
-          q.startsWith("UPDATE users SET") && q.includes("google_id = NULL"),
+          q.startsWith("UPDATE users SET") && q.includes("github_id = NULL"),
       );
       const dropDiscord = sql.findIndex((q) =>
         q.startsWith("DELETE FROM discord_connections WHERE user_id = $1"),
@@ -202,7 +202,6 @@ describe("POST /api/v3/auth/reset-password", () => {
       expect(dropDiscord).toBeLessThan(commit);
 
       const [update] = evictionSql();
-      expect(update!.sql).toContain("google_id = NULL");
       expect(update!.sql).toContain("github_id = NULL");
       expect(update!.sql).toContain("discord_id = NULL");
       expect(update!.params).toEqual([42]);
@@ -211,7 +210,7 @@ describe("POST /api/v3/auth/reset-password", () => {
       // tell a statement in the transaction from one beside it.
       expect(
         outsideTransaction.filter(
-          (q) => q.includes("google_id = NULL") || q.includes("discord_conn"),
+          (q) => q.includes("github_id = NULL") || q.includes("discord_conn"),
         ),
       ).toEqual([]);
     });
@@ -223,9 +222,6 @@ describe("POST /api/v3/auth/reset-password", () => {
 
       const [update] = evictionSql();
       for (const column of [
-        "google_email",
-        "google_name",
-        "google_avatar_url",
         "github_email",
         "github_name",
         "github_avatar_url",
@@ -239,9 +235,8 @@ describe("POST /api/v3/auth/reset-password", () => {
     });
 
     it.each([
-      ["google", "google_id", ["github_id", "discord_id"]],
-      ["github", "github_id", ["google_id", "discord_id"]],
-      ["discord", "discord_id", ["google_id", "github_id"]],
+      ["github", "github_id", ["discord_id"]],
+      ["discord", "discord_id", ["github_id"]],
     ])(
       "keeps the identity that created a %s account",
       async (provider, kept, cleared) => {
@@ -256,6 +251,37 @@ describe("POST /api/v3/auth/reset-password", () => {
         }
       },
     );
+
+    it("no longer names the Google columns, which 4.0 cleared for every account", async () => {
+      tokenRow = validToken({ auth_provider: "google_removed" });
+
+      await POST(resetRequest({ token: "t", password: STRONG_PASSWORD }));
+
+      const [update] = evictionSql();
+      expect(update!.sql).not.toMatch(/google_/);
+      expect(update!.sql).toContain("github_id = NULL");
+      expect(update!.sql).toContain("discord_id = NULL");
+    });
+
+    it("turns a google_removed account into a password account", async () => {
+      tokenRow = validToken({ auth_provider: "google_removed" });
+
+      const res = await POST(
+        resetRequest({ token: "t", password: STRONG_PASSWORD }),
+      );
+      expect(res.status).toBe(200);
+
+      const sql = queries.map((q) => q.sql);
+      const marked = sql.findIndex((q) =>
+        q.startsWith(
+          "UPDATE users SET auth_provider = 'password' WHERE id = $1 AND auth_provider = 'google_removed'",
+        ),
+      );
+      expect(marked).toBeGreaterThan(sql.indexOf("BEGIN"));
+      expect(marked).toBeLessThan(sql.indexOf("COMMIT"));
+      expect(queries[marked]!.params).toEqual([42]);
+      expect(passwordUpdateCalls).toHaveLength(1);
+    });
 
     it("still drops the Discord connection on a Discord-created account", async () => {
       // discord_connections is the row /auth/discord?action=login signs in

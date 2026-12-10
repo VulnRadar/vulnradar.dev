@@ -1,9 +1,9 @@
 // OAuth sign-up/sign-in -- start the flow for a given provider
-// (google | github | discord). See app/api/v3/auth/oauth/[provider]/callback/
+// (github | discord). See app/api/v3/auth/oauth/[provider]/callback/
 // for the other half. This is intentionally separate from
 // app/api/v3/auth/discord/ (the existing account-linking flow): there is no
 // "connect to an existing account" mode here, only "sign in, creating an
-// account on first use" -- EXCEPT for `?action=link` (Google/GitHub only,
+// account on first use" -- EXCEPT for `?action=link` (GitHub only,
 // see below), which is the one deliberate exception. GET starts a sign-in;
 // a link starts from POST, because it has to carry the account password.
 
@@ -105,12 +105,6 @@ async function authorizeUrl(
   authUrl.searchParams.set("response_type", "code");
   authUrl.searchParams.set("scope", providerConfig.scope);
   authUrl.searchParams.set("state", state);
-  if (provider === "google") {
-    // Always show the account chooser -- without this, a browser already
-    // signed into exactly one Google account skips straight past it, which
-    // is surprising the first time someone means to switch accounts.
-    authUrl.searchParams.set("prompt", "select_account");
-  }
   return authUrl;
 }
 

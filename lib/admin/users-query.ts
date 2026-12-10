@@ -16,7 +16,7 @@ import { LIVE_SUBSCRIPTION_STATUSES } from "@/lib/billing/subscription-status";
  * searched here either.
  *
  * Built from a whitelist, like the audit filters beside it: a status is one of
- * three names that map to fixed SQL, a billing state one of four that do the
+ * four names that map to fixed SQL, a billing state one of four that do the
  * same, a plan one of the catalog's ids, a role
  * one of the hierarchy's keys or "staff", and the only free text, the search,
  * reaches SQL as a bound LIKE-escaped parameter. The sort column is picked
@@ -24,7 +24,12 @@ import { LIVE_SUBSCRIPTION_STATUSES } from "@/lib/billing/subscription-status";
  */
 
 /** Status names the list filters on. Each maps to a fixed predicate. */
-export const USER_STATUS_FILTERS = ["disabled", "unverified", "no2fa"] as const;
+export const USER_STATUS_FILTERS = [
+  "disabled",
+  "unverified",
+  "no2fa",
+  "google_removed",
+] as const;
 export type UserStatusFilter = (typeof USER_STATUS_FILTERS)[number];
 
 const STATUS_PREDICATES: Record<UserStatusFilter, string> = {
@@ -33,6 +38,9 @@ const STATUS_PREDICATES: Record<UserStatusFilter, string> = {
   // totp_enabled is true for email 2FA as well as an authenticator app (the
   // setup route writes it for both), so this is "no second factor at all".
   no2fa: "u.totp_enabled IS NOT TRUE",
+  // Signed in only with Google, which 4.0 removed, and no password set since.
+  google_removed:
+    "u.auth_provider = 'google_removed' AND u.password_hash IS NULL",
 };
 
 /**

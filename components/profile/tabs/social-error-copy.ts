@@ -1,7 +1,7 @@
 import { APP_NAME } from "@/lib/config/client-constants";
 
 /**
- * The sentence behind every `?error=` code the Google, GitHub and Discord
+ * The sentence behind every `?error=` code the GitHub and Discord
  * connect callbacks send to /profile?tab=social. The URL only selects a
  * sentence, it never supplies one, for the reason components/auth/
  * auth-error-copy.ts gives: this is a signed-in page, and a link could carry

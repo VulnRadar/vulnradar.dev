@@ -3398,6 +3398,38 @@ export function certExpiryEmail(
   };
 }
 
+/**
+ * The one notice to an account whose only way in was Google sign-in, which
+ * 4.0 removed (lib/notifications/google-removed-notice.ts). Transactional: it
+ * says how to get back into an account the person already has, so it carries
+ * no unsubscribe footer and ignores the reminder preferences, and the job
+ * sends it once.
+ */
+export function googleRemovedNoticeEmail(setPasswordUrl: string) {
+  const intro = `${APP_NAME} no longer offers Google sign-in, and your account used it to sign in. Your account, its scans and its settings are unchanged.`;
+  const linkLater =
+    "Once you are signed in, you can link GitHub or Discord under Profile, Connections if you would rather sign in with a button.";
+  return {
+    template: "googleRemovedNotice",
+    subject: `Set a password to keep signing in to ${APP_NAME}`,
+    preheader:
+      "Google sign-in was removed. Your account and scans are unchanged.",
+    text: [
+      intro,
+      `Set a password and sign in with your email from now on:\n${setPasswordUrl}`,
+      linkLater,
+    ].join("\n\n"),
+    html: `
+      ${emailHeading("Google sign-in was removed")}
+      ${emailLead(intro)}
+      ${emailParagraph("Set a password and sign in with your email from now on.")}
+      ${emailButton(setPasswordUrl, "Set a password")}
+      ${emailParagraph(linkLater)}
+      ${emailFallbackLink(setPasswordUrl)}
+    `,
+  };
+}
+
 // Sent when a webhook's signing secret is rotated. Every receiver verifying
 // signatures starts rejecting deliveries the moment this happens, which makes
 // it the webhook change most worth an email, and it was the one with none.

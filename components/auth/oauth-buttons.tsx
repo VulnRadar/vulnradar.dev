@@ -1,7 +1,6 @@
 "use client";
 
 import { FaGithub } from "react-icons/fa";
-import { FcGoogle } from "react-icons/fc";
 import { SiDiscord } from "react-icons/si";
 import { Button } from "@/components/ui/button";
 import { API } from "@/lib/config/client-constants";
@@ -30,7 +29,7 @@ interface OAuthButtonsProps {
 }
 
 type ConfiguredProvider = {
-  id: "google" | "github" | "discord";
+  id: "github" | "discord";
   name: string;
   icon: React.ReactNode;
 };
@@ -64,12 +63,12 @@ function ProviderButton({
 }
 
 /**
- * Provider sign-in/sign-up buttons for Google, GitHub, and Discord.
+ * Provider sign-in/sign-up buttons for GitHub and Discord.
  * Each one is individually shown only once its client id/secret is
  * configured server-side (see /api/v3/auth/oauth/info and
  * lib/auth/oauth-providers.ts) -- same "invisible until configured"
- * pattern as the Turnstile widget. Renders nothing at all if none of the
- * three are set up, so a self-hosted instance with no OAuth apps
+ * pattern as the Turnstile widget. Renders nothing at all if neither is
+ * set up, so a self-hosted instance with no OAuth apps
  * registered sees exactly the password form and nothing else.
  */
 export function OAuthButtons({
@@ -80,12 +79,6 @@ export function OAuthButtons({
   const providers = useOAuthProviders();
 
   const configured: ConfiguredProvider[] = [];
-  if (providers.google)
-    configured.push({
-      id: "google",
-      name: "Google",
-      icon: <FcGoogle className="h-4 w-4" aria-hidden="true" />,
-    });
   if (providers.github)
     configured.push({
       id: "github",
@@ -106,13 +99,9 @@ export function OAuthButtons({
     window.location.href = startUrl(id);
   };
 
-  // With all three configured this was three identical full-width bars, the
-  // one place the form column read templated. The first keeps the full
-  // sentence and the other two pair off underneath it. Every button is still
-  // h-11 with the outline border, so neither the 44px target nor the visible
-  // control border moves.
-  const lead = configured.length === 3 ? configured[0] : null;
-  const rest = lead ? configured.slice(1) : configured;
+  // Two configured pair off side by side; one keeps the full sentence. Every
+  // button is h-11 with the outline border, so the 44px target holds either
+  // way.
 
   return (
     <>
@@ -127,18 +116,9 @@ export function OAuthButtons({
         </span>
       </div>
 
-      {lead && (
-        <ProviderButton
-          provider={lead}
-          label={`${actionLabel} with ${lead.name}`}
-          showLabel
-          onStart={start}
-        />
-      )}
-
-      {rest.length > 1 ? (
+      {configured.length > 1 ? (
         <div className="grid grid-cols-2 gap-2">
-          {rest.map((p) => (
+          {configured.map((p) => (
             <ProviderButton
               key={p.id}
               provider={p}
@@ -150,8 +130,8 @@ export function OAuthButtons({
         </div>
       ) : (
         <ProviderButton
-          provider={rest[0]}
-          label={`${actionLabel} with ${rest[0].name}`}
+          provider={configured[0]}
+          label={`${actionLabel} with ${configured[0].name}`}
           showLabel
           onStart={start}
         />

@@ -10,6 +10,10 @@ import {
   loginErrorCopy,
 } from "@/components/auth/auth-error-copy";
 import { LoginFormSkeleton } from "@/components/auth/auth-form-skeleton";
+import {
+  GOOGLE_REMOVED_NOTICE,
+  GoogleRemovedNotice,
+} from "@/components/auth/google-removed-notice";
 import { withRedirect } from "@/components/auth/redirect-target";
 import { safeRedirect } from "@/lib/auth/safe-redirect";
 import { APP_NAME, ROUTES } from "@/lib/config/client-constants";
@@ -50,6 +54,8 @@ function LoginPageContent() {
   // An account-level refusal from a provider callback opens the dialog; the
   // inline alert is for everything that is only a sentence.
   const accountState = accountStateForCode(searchParams.get("error"));
+  // The old Google callback and the notice email both land here.
+  const googleRemoved = searchParams.get("notice") === GOOGLE_REMOVED_NOTICE;
 
   const isDiscord2FA = discord2FA === "pending";
   const isOAuth2FA = oauth2FA === "pending";
@@ -128,6 +134,11 @@ function LoginPageContent() {
       ) : (
         <>
           <AuthHeading title={title} description={description} />
+          {googleRemoved && (
+            <GoogleRemovedNotice
+              initialEmail={searchParams.get("email") ?? ""}
+            />
+          )}
           <LoginForm
             redirectTo={redirectTo}
             initialAccountState={accountState}

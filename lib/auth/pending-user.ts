@@ -5,7 +5,7 @@ import { verifyPendingToken } from "@/lib/auth/pending-2fa";
 
 /**
  * The three cookies that say "the first factor passed, the second is next":
- * a password login, a Discord sign-in, and a Google/GitHub/Discord OAuth
+ * a password login, a Discord sign-in, and a GitHub/Discord OAuth
  * sign-in. Each is a signed { userId, ts } (lib/auth/pending-2fa.ts).
  */
 export const DISCORD_PENDING_COOKIE = "discord_pending_login";

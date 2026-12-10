@@ -3,7 +3,6 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { FcGoogle } from "react-icons/fc";
 import { FaGithub } from "react-icons/fa";
 import { SiDiscord } from "react-icons/si";
 import { Button } from "@/components/ui/button";
@@ -50,7 +49,7 @@ import type { ProfileTabProps } from "../types";
  * Linking a provider adds a permanent way into the account. An account with a
  * password confirms it in ProviderReauthDialog; one without used to go
  * straight to the provider on its session alone, so a stolen session could
- * attach the attacker's own Google or Discord and keep access after the owner
+ * attach the attacker's own GitHub or Discord and keep access after the owner
  * signed out everywhere. It now passes the mailed step-up first.
  */
 export function ProviderStepUpDialog({
@@ -191,16 +190,14 @@ type OAuthIdentity = {
   email: string | null;
   avatarUrl: string | null;
   // GitHub's @handle (login), linkable to github.com/<login>. Only GitHub
-  // populates this; Google has no equivalent, so it stays null there.
+  // populates this.
   login?: string | null;
 };
 
 /**
- * A Google or GitHub connection card: same connect/disconnect/reconnect
- * shape as the Discord card above, generalized because Google and GitHub
- * behave identically here (one row on `users`, no tokens, no extra
- * per-provider quirks like Discord's guild-join). Kept as its own
- * component rather than two more near-copies of the Discord JSX.
+ * The GitHub connection card: same connect/disconnect/reconnect shape as the
+ * Discord card above, but one row on `users`, no tokens and no per-provider
+ * quirks like Discord's guild-join.
  */
 function OAuthIdentityCard({
   provider,
@@ -216,19 +213,16 @@ function OAuthIdentityCard({
   onDisconnected,
   extra,
 }: {
-  provider: "google" | "github";
+  provider: "github";
   label: string;
   /** Rendered in the card header's plate, a neutral bg-muted surface in both
    *  themes (see the h-9 w-9 div below). Use text-foreground for a
-   *  single-colour mark so it follows the theme; a multi-colour glyph such as
-   *  FcGoogle reads on it unchanged. */
+   *  single-colour mark so it follows the theme. */
   icon: React.ReactNode;
   /** Rendered inside the "Continue with X" button, whose background is
    *  connectButtonClassName's own brand color, not white. Defaults to
-   *  `icon` for providers (like Google's multi-color FcGoogle) where the
-   *  same glyph reads fine on both; GitHub passes a distinct white-on-dark
-   *  version here since its header badge and its button use opposite
-   *  background colors. */
+   *  `icon`; GitHub passes a distinct white-on-dark version here since its
+   *  header badge and its button use opposite background colors. */
   buttonIcon?: React.ReactNode;
   connectButtonClassName: string;
   description: string;
@@ -243,7 +237,7 @@ function OAuthIdentityCard({
   /** Extra content rendered below the identity block, independent of
    *  whether `identity` is connected -- GitHub uses this for the repo-access
    *  grant/revoke row (see GithubRepoAccessSection), which is a separate
-   *  concern from signing in with this identity. Google has none. */
+   *  concern from signing in with this identity. */
   extra?: React.ReactNode;
 }) {
   const [showReauth, setShowReauth] = useState(false);
@@ -679,9 +673,9 @@ export function ProfileSocialTab({
       .catch(() => {});
   }, [user?.discordId]);
 
-  // Google linking lands back here as a full page redirect
+  // A failed link lands back here as a full page redirect
   // (app/api/v3/auth/oauth/[provider]/callback/route.ts's handleOAuthLink)
-  // with either `google_connected=true` or an `error` code in the URL.
+  // with an `error` code in the URL.
   // Surface it as the same toast every other profile action uses (see the
   // "Toast messages" block in app/profile/page.tsx), then strip the params
   // so a refresh doesn't re-show it. Reads window.location directly via
@@ -690,7 +684,7 @@ export function ProfileSocialTab({
   // app/profile/page.tsx) and sidestepping its Suspense-boundary
   // requirement, since this component isn't wrapped in one.
   //
-  // GitHub is deliberately NOT handled here anymore: GithubProfileModal
+  // GitHub's success is deliberately NOT handled here: GithubProfileModal
   // (mounted globally in app/layout.tsx, matching DiscordProfileModal) now
   // owns github_connected/github_username/github_avatar entirely, showing
   // its own richer sync modal instead of a plain toast. Both this effect's
@@ -699,15 +693,11 @@ export function ProfileSocialTab({
   // the modal would flash open and then immediately get torn down by a
   // refresh. Only one owner per param set, same as Discord already had.
   useEffect(() => {
-    const googleConnected = getQueryParam("google_connected") === "true";
     const error = getQueryParam("error");
+    if (!error) return;
 
-    if (!googleConnected && !error) return;
-
-    if (googleConnected) setSuccess("Google account connected.");
-    else if (error) setError(socialErrorCopy(error));
-
-    setQueryParams({ google_connected: null, error: null }, { replace: true });
+    setError(socialErrorCopy(error));
+    setQueryParams({ error: null }, { replace: true });
     // Runs once on mount to consume the redirect's query params -- setError/
     // setSuccess are stable setters from the parent's useState.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
@@ -751,7 +741,7 @@ export function ProfileSocialTab({
       const res = await fetch(API.ACCOUNT_DISCORD, { method: "DELETE" });
       const data = await res.json().catch(() => ({}) as { error?: string });
       if (res.ok) {
-        // Same as the Google/GitHub card above: the old reload wiped the
+        // Same as the GitHub card below: the old reload wiped the
         // success banner it had just set.
         setSuccess("Discord account disconnected.");
         setDiscordData(null);
@@ -788,14 +778,6 @@ export function ProfileSocialTab({
     ? `https://cdn.discordapp.com/avatars/${user.discordId}/${user.discordAvatar}.png?size=128`
     : discordCdnUrl(user?.discordAvatarUrl);
 
-  const googleIdentity: OAuthIdentity | null = user?.googleId
-    ? {
-        name: user.googleName ?? null,
-        email: user.googleEmail ?? null,
-        avatarUrl: user.googleAvatarUrl ?? null,
-      }
-    : null;
-
   const githubIdentity: OAuthIdentity | null = user?.githubId
     ? {
         name: user.githubName ?? null,
@@ -810,7 +792,7 @@ export function ProfileSocialTab({
       {/* Discord Integration */}
       <section>
         <Card className="overflow-hidden border-border/50 bg-card/50">
-          {/* Same header as the Google and GitHub cards below. It used to be a
+          {/* Same header as the GitHub card below. It used to be a
               full-bleed Discord gradient with a translucent white plate and a
               white/20 badge: four nested branded surfaces to say "you can sign
               in with Discord". The brand colour is kept as one element, the
@@ -975,36 +957,6 @@ export function ProfileSocialTab({
           </CardContent>
         </Card>
       </section>
-
-      {/* Google Integration -- only rendered once GOOGLE_CLIENT_ID/SECRET are
-          set (see lib/auth/oauth-providers.ts, /api/v3/auth/oauth/info),
-          same "invisible until configured" rule the login page's Google
-          button already follows. Header is a neutral, theme-aware surface
-          rather than a solid brand color: Google's own button guidelines
-          call for a white/neutral background behind the multicolor "G",
-          not a single "Google blue" the way Discord or GitHub have one
-          recognizable brand color. */}
-      {providers.google && (
-        <OAuthIdentityCard
-          provider="google"
-          label="Google"
-          icon={<FcGoogle className="h-5 w-5" aria-hidden="true" />}
-          connectButtonClassName="border border-border/60 bg-background hover:bg-muted text-foreground"
-          description="Sign in with Google instead of typing a password. Your Google name and photo are only used if you connect."
-          identity={googleIdentity}
-          hasPassword={hasPassword}
-          setError={setError}
-          setSuccess={setSuccess}
-          onDisconnected={() =>
-            onUserPatch?.({
-              googleId: null,
-              googleName: null,
-              googleEmail: null,
-              googleAvatarUrl: null,
-            })
-          }
-        />
-      )}
 
       {/* GitHub Integration -- the identity block above (sign in without a
           password) and the "Repo scanning" row below (extra prop, see

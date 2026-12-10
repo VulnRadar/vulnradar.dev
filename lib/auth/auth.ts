@@ -530,7 +530,7 @@ export async function createUser(
 }
 
 /**
- * Create an account from a successful OAuth sign-up (Google/GitHub/Discord
+ * Create an account from a successful OAuth sign-up (GitHub/Discord
  * -- see app/api/v3/auth/oauth/[provider]/callback/route.ts). Two
  * differences from createUser() above:
  *
@@ -558,12 +558,6 @@ export const OAUTH_IDENTITY_COLUMNS: Record<
   string,
   { id: string; email: string; name: string; avatarUrl: string }
 > = {
-  google: {
-    id: "google_id",
-    email: "google_email",
-    name: "google_name",
-    avatarUrl: "google_avatar_url",
-  },
   github: {
     id: "github_id",
     email: "github_email",

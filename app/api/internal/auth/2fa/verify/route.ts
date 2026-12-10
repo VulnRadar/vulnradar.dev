@@ -118,7 +118,7 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
 
   // Whose sign-in this is. Three possible sources: a password login
   // (AUTH_2FA_PENDING_COOKIE), a Discord sign-in (discord_pending_login), or a
-  // Google/GitHub/Discord OAuth sign-in (oauth_pending_login). The user id is
+  // GitHub/Discord OAuth sign-in (oauth_pending_login). The user id is
   // ONLY ever taken from one of those signed cookies, never from the request
   // body: the body's userId used to be trusted after a compare against a
   // forgeable cookie, which let anyone reach a victim's 2FA step without their

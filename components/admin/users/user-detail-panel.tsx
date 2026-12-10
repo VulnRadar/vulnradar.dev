@@ -46,7 +46,6 @@ import Link from "next/link";
 import { useState, useId, useMemo } from "react";
 
 import { FaGithub, FaDiscord } from "react-icons/fa";
-import { FcGoogle } from "react-icons/fc";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -148,7 +147,7 @@ interface UserDetailPanelProps {
   callerId: number | null;
   /**
    * meHasPassword(me) for the signed-in staff member. An account created
-   * through Google, GitHub or Discord has none, so the password-gated actions
+   * through GitHub or Discord has none, so the password-gated actions
    * confirm with a code mailed to it instead of a password field it has
    * nothing to type into. Defaults to true, which only means the password
    * field is shown and the server still decides.
@@ -921,15 +920,9 @@ export function UserDetailPanel({
                   Connected Accounts
                 </p>
                 <div className="flex flex-wrap gap-2">
-                  {u.google_id ? (
-                    <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-muted/50 border border-border/50">
-                      <FcGoogle className="h-3 w-3" aria-hidden="true" />
-                      {u.google_email ?? u.google_name ?? "Google linked"}
-                    </div>
-                  ) : (
-                    <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-muted/50 border border-border/50 text-muted-foreground">
-                      <FcGoogle className="h-3 w-3" aria-hidden="true" />
-                      No Google sign-in
+                  {u.google_removed_pending && (
+                    <div className="flex items-center px-3 py-1.5 rounded-full text-xs font-medium bg-muted/50 border border-border/50 text-muted-foreground">
+                      Signed in with Google before 4.0; no password set yet
                     </div>
                   )}
                   {u.github_id ? (
@@ -990,7 +983,7 @@ export function UserDetailPanel({
                     // Discord SIGN-IN with no discord_connections row: created
                     // by "Sign in with Discord" (users.discord_id set) without
                     // ever going through the server-join connect flow. Mirrors
-                    // the google_id / github_id sign-in chips above so a
+                    // the github_id sign-in chip above so a
                     // Discord-signup account no longer reads as unlinked.
                     <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-[#5865F2]/10 border border-[#5865F2]/25 text-[#5865F2]">
                       <FaDiscord className="h-3 w-3" aria-hidden="true" />

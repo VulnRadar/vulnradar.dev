@@ -7,7 +7,8 @@
  * shape, and so a unit test can pin it.
  */
 
-export type UserStatusFilter = "all" | "disabled" | "unverified" | "no2fa";
+export type UserStatusFilter =
+  "all" | "disabled" | "unverified" | "no2fa" | "google_removed";
 
 export type UserBillingFilter =
   "all" | "past_due" | "canceling" | "subscribed" | "comped";

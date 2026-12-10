@@ -95,8 +95,8 @@ const REVIEWED: Record<string, { sites: number; why: string }> = {
     why: "the ?type= column is checked by isNotificationColumn before it is named; the rest come from UNSUBSCRIBABLE_COLUMNS",
   },
   "app/api/v3/auth/oauth/[provider]/callback/route.ts": {
-    sites: 4,
-    why: "identity column from OAUTH_IDENTITY_COLUMNS or a google/github ternary, never the path segment itself",
+    sites: 3,
+    why: "identity column from OAUTH_IDENTITY_COLUMNS, never the path segment itself",
   },
   "app/api/v3/webhooks/stripe/route.ts": {
     sites: 2,

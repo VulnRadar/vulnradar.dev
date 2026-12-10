@@ -18,8 +18,8 @@ import {
  * real against the mocked pool.
  */
 
-process.env.GOOGLE_CLIENT_ID = "google-client-id";
-process.env.GOOGLE_CLIENT_SECRET = "google-client-secret";
+process.env.GITHUB_CLIENT_ID = "github-client-id";
+process.env.GITHUB_CLIENT_SECRET = "github-client-secret";
 process.env.API_KEY_ENCRYPTION_KEY = "c".repeat(64);
 
 let sessionRow: Record<string, unknown> | null = null;
@@ -97,8 +97,8 @@ function signedIn(overrides: Record<string, unknown> = {}) {
 }
 
 beforeEach(() => {
-  process.env.GOOGLE_CLIENT_ID = "google-client-id";
-  process.env.GOOGLE_CLIENT_SECRET = "google-client-secret";
+  process.env.GITHUB_CLIENT_ID = "github-client-id";
+  process.env.GITHUB_CLIENT_SECRET = "github-client-secret";
   mockQuery.mockClear();
   cookieState.clear();
   headerState.clear();
@@ -115,53 +115,58 @@ describe("GET /api/v3/auth/oauth/[provider]", () => {
   });
 
   it("returns 500 when the provider isn't configured", async () => {
-    delete process.env.GOOGLE_CLIENT_ID;
-    delete process.env.GOOGLE_CLIENT_SECRET;
-    const res = await GET(oauthRequest("google"), ctx("google"));
+    delete process.env.GITHUB_CLIENT_ID;
+    delete process.env.GITHUB_CLIENT_SECRET;
+    const res = await GET(oauthRequest("github"), ctx("github"));
     expect(res.status).toBe(500);
   });
 
-  it("redirects to Google's authorize endpoint with the expected query params", async () => {
-    const res = await GET(oauthRequest("google"), ctx("google"));
+  it("answers a Google request with the same 404 as any unknown provider", async () => {
+    // Google sign-in was removed in 4.0. Its variables still being set must
+    // not bring it back.
+    process.env.GOOGLE_CLIENT_ID = "google-client-id";
+    process.env.GOOGLE_CLIENT_SECRET = "google-client-secret";
+    try {
+      const google = await GET(oauthRequest("google"), ctx("google"));
+      const unknown = await GET(oauthRequest("facebook"), ctx("facebook"));
+      expect(google.status).toBe(404);
+      expect(await google.json()).toEqual(await unknown.json());
+
+      const post = await POST(linkPost("google", {}), ctx("google"));
+      expect(post.status).toBe(404);
+      expect(await post.json()).toEqual({ error: "Unknown sign-in provider." });
+    } finally {
+      delete process.env.GOOGLE_CLIENT_ID;
+      delete process.env.GOOGLE_CLIENT_SECRET;
+    }
+  });
+
+  it("redirects to GitHub's authorize endpoint with the expected query params", async () => {
+    const res = await GET(oauthRequest("github"), ctx("github"));
     expect(res.status).toBe(307);
     const location = res.headers.get("location") || "";
     const url = new URL(location);
 
     expect(url.origin + url.pathname).toBe(
-      "https://accounts.google.com/o/oauth2/v2/auth",
+      "https://github.com/login/oauth/authorize",
     );
-    expect(url.searchParams.get("client_id")).toBe("google-client-id");
+    expect(url.searchParams.get("client_id")).toBe("github-client-id");
     expect(url.searchParams.get("response_type")).toBe("code");
-    expect(url.searchParams.get("scope")).toBe("openid email profile");
-    expect(url.searchParams.get("prompt")).toBe("select_account");
+    expect(url.searchParams.get("scope")).toBe("read:user user:email");
+    expect(url.searchParams.has("prompt")).toBe(false);
     expect(redirectPath(url.searchParams.get("redirect_uri"))).toBe(
-      oauthCallbackUrl("google"),
+      oauthCallbackUrl("github"),
     );
     expect(url.searchParams.get("state")).toBeTruthy();
   });
 
   it("signs a state that verifies against the requested provider only", async () => {
-    const res = await GET(oauthRequest("google"), ctx("google"));
+    const res = await GET(oauthRequest("github"), ctx("github"));
     const url = new URL(res.headers.get("location") || "");
     const state = url.searchParams.get("state")!;
 
-    expect(verifyOAuthState(state, "google").ok).toBe(true);
-    expect(verifyOAuthState(state, "github").ok).toBe(false);
-  });
-
-  it("redirects to GitHub's authorize endpoint without the Google-only prompt param", async () => {
-    process.env.GITHUB_CLIENT_ID = "github-client-id";
-    process.env.GITHUB_CLIENT_SECRET = "github-client-secret";
-    const res = await GET(oauthRequest("github"), ctx("github"));
-    const url = new URL(res.headers.get("location") || "");
-
-    expect(url.origin + url.pathname).toBe(
-      "https://github.com/login/oauth/authorize",
-    );
-    expect(url.searchParams.get("scope")).toBe("read:user user:email");
-    expect(url.searchParams.has("prompt")).toBe(false);
-    delete process.env.GITHUB_CLIENT_ID;
-    delete process.env.GITHUB_CLIENT_SECRET;
+    expect(verifyOAuthState(state, "github").ok).toBe(true);
+    expect(verifyOAuthState(state, "discord").ok).toBe(false);
   });
 
   describe("discord (shares DISCORD_CLIENT_ID with the account-linking flow)", () => {
@@ -198,7 +203,7 @@ describe("GET /api/v3/auth/oauth/[provider]", () => {
       const location = new URL(res.headers.get("location") || "");
       const verified = verifyOAuthState(
         location.searchParams.get("state")!,
-        "google",
+        "github",
       );
       if (!verified.ok) throw new Error(verified.reason);
       return verified.payload;
@@ -207,10 +212,10 @@ describe("GET /api/v3/auth/oauth/[provider]", () => {
     it("signs a same-origin path into the state", async () => {
       const res = await GET(
         oauthRequest(
-          "google",
+          "github",
           `intent=login&redirect=${encodeURIComponent("/history?scan=x")}`,
         ),
-        ctx("google"),
+        ctx("github"),
       );
       expect(signedPayload(res).redirect).toBe("/history?scan=x");
     });
@@ -222,24 +227,24 @@ describe("GET /api/v3/auth/oauth/[provider]", () => {
       "javascript:alert(1)",
     ])("leaves %s out of the state", async (target) => {
       const res = await GET(
-        oauthRequest("google", `redirect=${encodeURIComponent(target)}`),
-        ctx("google"),
+        oauthRequest("github", `redirect=${encodeURIComponent(target)}`),
+        ctx("github"),
       );
       expect(res.status).toBe(307);
       expect(signedPayload(res).redirect).toBeUndefined();
     });
 
     it("signs no redirect when none was asked for", async () => {
-      const res = await GET(oauthRequest("google"), ctx("google"));
+      const res = await GET(oauthRequest("github"), ctx("github"));
       expect(signedPayload(res).redirect).toBeUndefined();
     });
   });
 
-  describe("?action=link (Google/GitHub account-linking)", () => {
+  describe("?action=link (GitHub account-linking)", () => {
     it("requires an existing session", async () => {
       const res = await GET(
-        oauthRequest("google", "action=link"),
-        ctx("google"),
+        oauthRequest("github", "action=link"),
+        ctx("github"),
       );
       expect(res.status).toBe(401);
     });
@@ -264,8 +269,8 @@ describe("GET /api/v3/auth/oauth/[provider]", () => {
       signedIn({ user_id: 55 });
 
       const res = await GET(
-        oauthRequest("google", "action=link"),
-        ctx("google"),
+        oauthRequest("github", "action=link"),
+        ctx("github"),
       );
 
       expect(res.status).toBe(400);
@@ -278,21 +283,21 @@ describe("GET /api/v3/auth/oauth/[provider]", () => {
       storedHash = linkPasswordHash;
 
       const res = await POST(
-        linkPost("google", { password: LINK_PASSWORD }),
-        ctx("google"),
+        linkPost("github", { password: LINK_PASSWORD }),
+        ctx("github"),
       );
 
       expect(res.status).toBe(200);
       const url = new URL((await res.json()).url);
       expect(url.origin + url.pathname).toBe(
-        "https://accounts.google.com/o/oauth2/v2/auth",
+        "https://github.com/login/oauth/authorize",
       );
       expect(redirectPath(url.searchParams.get("redirect_uri"))).toBe(
-        oauthCallbackUrl("google"),
+        oauthCallbackUrl("github"),
       );
       const verified = verifyOAuthState(
         url.searchParams.get("state")!,
-        "google",
+        "github",
       );
       expect(verified.ok).toBe(true);
       if (verified.ok) {
@@ -306,8 +311,8 @@ describe("GET /api/v3/auth/oauth/[provider]", () => {
       storedHash = linkPasswordHash;
 
       const res = await POST(
-        linkPost("google", { password: "not-the-password" }),
-        ctx("google"),
+        linkPost("github", { password: "not-the-password" }),
+        ctx("github"),
       );
 
       expect(res.status).toBe(403);
@@ -320,7 +325,7 @@ describe("GET /api/v3/auth/oauth/[provider]", () => {
       signedIn({ user_id: 55 });
       storedHash = linkPasswordHash;
 
-      const res = await POST(linkPost("google", {}), ctx("google"));
+      const res = await POST(linkPost("github", {}), ctx("github"));
 
       expect(res.status).toBe(400);
       expect((await res.json()).error).toBe("Confirm your password first");
@@ -332,7 +337,7 @@ describe("GET /api/v3/auth/oauth/[provider]", () => {
       signedIn({ user_id: 55 });
       storedHash = null;
 
-      const res = await POST(linkPost("google"), ctx("google"));
+      const res = await POST(linkPost("github"), ctx("github"));
 
       expect(res.status).toBe(403);
       const json = await res.json();
@@ -349,10 +354,12 @@ describe("GET /api/v3/auth/oauth/[provider]", () => {
         signStepUpToken(55, hashSessionId("session-1")),
       );
 
-      const res = await POST(linkPost("google"), ctx("google"));
+      const res = await POST(linkPost("github"), ctx("github"));
 
       expect(res.status).toBe(200);
-      expect((await res.json()).url).toContain("accounts.google.com");
+      expect((await res.json()).url).toContain(
+        "github.com/login/oauth/authorize",
+      );
     });
 
     it("stops guessing the password once the attempt budget is spent", async () => {
@@ -361,8 +368,8 @@ describe("GET /api/v3/auth/oauth/[provider]", () => {
       rateLimitBucketFull = true;
 
       const res = await POST(
-        linkPost("google", { password: LINK_PASSWORD }),
-        ctx("google"),
+        linkPost("github", { password: LINK_PASSWORD }),
+        ctx("github"),
       );
 
       expect(res.status).toBe(429);
@@ -377,8 +384,8 @@ describe("GET /api/v3/auth/oauth/[provider]", () => {
 
     it("requires a session on the POST too", async () => {
       const res = await POST(
-        linkPost("google", { password: LINK_PASSWORD }),
-        ctx("google"),
+        linkPost("github", { password: LINK_PASSWORD }),
+        ctx("github"),
       );
       expect(res.status).toBe(401);
     });
@@ -400,8 +407,8 @@ describe("GET /api/v3/auth/oauth/[provider]", () => {
       storedHash = null;
 
       const res = await POST(
-        linkPost("google", {}, "intent=login"),
-        ctx("google"),
+        linkPost("github", {}, "intent=login"),
+        ctx("github"),
       );
 
       expect(res.status).toBe(400);
@@ -412,9 +419,9 @@ describe("GET /api/v3/auth/oauth/[provider]", () => {
       expect(
         (await POST(linkPost("facebook", {}), ctx("facebook"))).status,
       ).toBe(404);
-      delete process.env.GOOGLE_CLIENT_ID;
-      delete process.env.GOOGLE_CLIENT_SECRET;
-      expect((await POST(linkPost("google", {}), ctx("google"))).status).toBe(
+      delete process.env.GITHUB_CLIENT_ID;
+      delete process.env.GITHUB_CLIENT_SECRET;
+      expect((await POST(linkPost("github", {}), ctx("github"))).status).toBe(
         500,
       );
     });
@@ -427,8 +434,8 @@ describe("GET /api/v3/auth/oauth/[provider]", () => {
         signedIn({ user_id: 5, impersonated_by: 1 });
 
         const res = await GET(
-          oauthRequest("google", "action=link"),
-          ctx("google"),
+          oauthRequest("github", "action=link"),
+          ctx("github"),
         );
 
         expect(res.status).toBe(403);
@@ -444,8 +451,8 @@ describe("GET /api/v3/auth/oauth/[provider]", () => {
         storedHash = linkPasswordHash;
 
         const res = await POST(
-          linkPost("google", { password: LINK_PASSWORD }),
-          ctx("google"),
+          linkPost("github", { password: LINK_PASSWORD }),
+          ctx("github"),
         );
 
         expect(res.status).toBe(403);
@@ -461,12 +468,12 @@ describe("GET /api/v3/auth/oauth/[provider]", () => {
     });
 
     it("does not require a session, and signs no purpose, for a plain sign-in", async () => {
-      const res = await GET(oauthRequest("google"), ctx("google"));
+      const res = await GET(oauthRequest("github"), ctx("github"));
       expect(res.status).toBe(307);
       const url = new URL(res.headers.get("location") || "");
       const state = url.searchParams.get("state")!;
 
-      const verified = verifyOAuthState(state, "google");
+      const verified = verifyOAuthState(state, "github");
       expect(verified.ok).toBe(true);
       if (verified.ok) {
         expect(verified.payload.purpose).toBeUndefined();

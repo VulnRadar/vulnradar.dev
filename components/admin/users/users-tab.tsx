@@ -204,7 +204,7 @@ export function UsersTab({
               active: filters.status === "disabled",
             },
           ]}
-          details={detailGroups(stats)}
+          details={detailGroups(stats, filters, onFiltersChange)}
         />
       )}
 
@@ -729,15 +729,30 @@ export function UsersTab({
  * The numbers behind the headline cards: usage totals, how far the last 30
  * days of signups got, and what the two lifecycle emails brought back.
  */
-function detailGroups(stats: AdminStats): StatDetailGroup[] {
+function detailGroups(
+  stats: AdminStats,
+  filters: UserListFilters,
+  onFiltersChange: (next: UserListFilters) => void,
+): StatDetailGroup[] {
   const a = stats.activation;
   const cohort = a.new_accounts_30d;
+  const googleOnly = filters.status === "google_removed";
   return [
     {
       heading: "Accounts and usage",
       rows: [
         { label: "Total scans", value: Number(stats.total_scans) },
         { label: "2FA enabled", value: Number(stats.users_with_2fa) },
+        {
+          label: "Google-only accounts left",
+          value: Number(stats.google_only_users ?? 0),
+          onClick: () =>
+            onFiltersChange({
+              ...filters,
+              status: googleOnly ? "all" : "google_removed",
+            }),
+          active: googleOnly,
+        },
         { label: "Active API keys", value: Number(stats.active_api_keys) },
         { label: "Active webhooks", value: Number(stats.active_webhooks) },
         { label: "Schedules", value: Number(stats.active_schedules) },

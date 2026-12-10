@@ -770,7 +770,7 @@ describe("DELETE /api/v3/account/discord", () => {
     expect(sql[0]).toBe("BEGIN");
     expect(sql[1]).toContain("discord_id = NULL");
     expect(sql[1]).toContain(
-      "password_hash IS NOT NULL OR google_id IS NOT NULL OR github_id IS NOT NULL",
+      "password_hash IS NOT NULL OR github_id IS NOT NULL",
     );
     expect(sql[2]).toContain("DELETE FROM discord_connections");
     expect(sql[3]).toBe("COMMIT");

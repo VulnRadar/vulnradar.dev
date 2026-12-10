@@ -25,22 +25,30 @@ describe("GET /api/v3/auth/oauth/info", () => {
     const { GET } = await import("@/app/api/internal/auth/oauth/info/route");
     const res = await GET();
     const body = await res.json();
-    expect(body).toEqual({ google: false, github: false, discord: false });
+    expect(body).toEqual({ github: false, discord: false });
   });
 
   it("reports only the fully-configured providers as true", async () => {
-    process.env.GOOGLE_CLIENT_ID = "id";
-    process.env.GOOGLE_CLIENT_SECRET = "secret";
+    process.env.DISCORD_CLIENT_ID = "id";
+    process.env.DISCORD_CLIENT_SECRET = "secret";
     process.env.GITHUB_CLIENT_ID = "id-only"; // secret missing on purpose
     const { GET } = await import("@/app/api/internal/auth/oauth/info/route");
     const res = await GET();
     const body = await res.json();
-    expect(body).toEqual({ google: true, github: false, discord: false });
+    expect(body).toEqual({ github: false, discord: true });
+  });
+
+  it("never offers Google, which 4.0 removed, even with its variables set", async () => {
+    process.env.GOOGLE_CLIENT_ID = "id";
+    process.env.GOOGLE_CLIENT_SECRET = "secret";
+    const { GET } = await import("@/app/api/internal/auth/oauth/info/route");
+    const body = await (await GET()).json();
+    expect(body).not.toHaveProperty("google");
   });
 
   it("never includes a client secret value in the response", async () => {
-    process.env.GOOGLE_CLIENT_ID = "id";
-    process.env.GOOGLE_CLIENT_SECRET = "super-secret-value";
+    process.env.GITHUB_CLIENT_ID = "id";
+    process.env.GITHUB_CLIENT_SECRET = "super-secret-value";
     const { GET } = await import("@/app/api/internal/auth/oauth/info/route");
     const res = await GET();
     const text = await res.text();

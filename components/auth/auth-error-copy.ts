@@ -15,7 +15,6 @@ import { APP_NAME } from "@/lib/config/client-constants";
 type Copy = string | ((provider: string | null) => string);
 
 const PROVIDER_LABELS = new Map([
-  ["google", "Google"],
   ["github", "GitHub"],
   ["discord", "Discord"],
 ]);
@@ -53,7 +52,7 @@ const LOGIN_ERRORS = new Map<string, Copy>([
   ["discord_token_failed", DISCORD_REJECTED],
   ["discord_failed", DISCORD_REJECTED],
   ["discord_user_failed", DISCORD_REJECTED],
-  // Google/GitHub/Discord sign-up-or-sign-in (app/api/v3/auth/oauth/), separate
+  // GitHub/Discord sign-up-or-sign-in (app/api/v3/auth/oauth/), separate
   // from the discord_* codes above, which belong to the account-linking flow.
   [
     "oauth_email_in_use",

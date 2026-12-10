@@ -9,7 +9,7 @@
  *
  * One difference from the user table, and it is the reason there is no
  * `teams.avatar_url` column to go with `users.avatar_url`: a user's avatar can
- * be an EXTERNAL url that OAuth handed us (cdn.discordapp.com, Google, GitHub),
+ * be an EXTERNAL url that OAuth handed us (cdn.discordapp.com, GitHub),
  * so that column has to hold a value we did not generate. A team has no such
  * source. Its avatar is always these bytes or nothing, so the URL is derived
  * from the row's own updated_at instead of being stored a second time, and the

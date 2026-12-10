@@ -184,7 +184,6 @@ export async function meForSession() {
                 backup_codes, plan, subscription_status,
                 discord_id, discord_username, discord_avatar_url,
                 (password_hash IS NOT NULL) AS has_password,
-                google_id, google_email, google_name, google_avatar_url,
                 github_id, github_email, github_name, github_avatar_url, github_login,
                 scans_private_by_default, ui_state
            FROM users WHERE id = $1`,
@@ -272,7 +271,7 @@ export async function meForSession() {
     twoFactorMethod: user?.two_factor_method || null,
     role: user?.role || STAFF_ROLES.USER,
     avatarUrl: user?.avatar_url || null,
-    // False only for an OAuth-only account (Google/GitHub/Discord sign-up)
+    // False only for an OAuth-only account (GitHub/Discord sign-up)
     // that never set a password. Drives the "Set a password" vs "Change
     // password" wording in the profile Security tab.
     hasPassword: user?.has_password ?? true,
@@ -295,14 +294,10 @@ export async function meForSession() {
     // users row stores a whole URL instead, so the two cannot share a field.
     discordAvatar: discordConnection?.discord_avatar || null,
     discordAvatarUrl: user?.discord_avatar_url || null,
-    // Google/GitHub account links (see instrumentation.ts's users columns
+    // GitHub account links (see instrumentation.ts's users columns
     // and app/api/v3/auth/oauth/[provider]/callback/route.ts's
     // handleOAuthLink()). Unlike Discord, no separate `_connections` table
     // -- everything shown for a linked identity lives on this same row.
-    googleId: user?.google_id || null,
-    googleEmail: user?.google_email || null,
-    googleName: user?.google_name || null,
-    googleAvatarUrl: user?.google_avatar_url || null,
     githubId: user?.github_id || null,
     githubEmail: user?.github_email || null,
     githubName: user?.github_name || null,

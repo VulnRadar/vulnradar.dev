@@ -456,12 +456,12 @@ export async function DELETE() {
       await client.query("BEGIN");
       // Same rule as /account/oauth/[provider], which counts Discord as the
       // way back in: never leave an account with nothing to sign in with. The
-      // check lives in the WHERE so that a concurrent Google or GitHub
+      // check lives in the WHERE so that a concurrent GitHub
       // disconnect is re-read under the row lock instead of both passing.
       const cleared = await client.query(
         `UPDATE users SET discord_id = NULL
          WHERE id = $1
-           AND (password_hash IS NOT NULL OR google_id IS NOT NULL OR github_id IS NOT NULL)
+           AND (password_hash IS NOT NULL OR github_id IS NOT NULL)
          RETURNING id`,
         [session.userId],
       );

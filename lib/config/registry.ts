@@ -495,7 +495,7 @@ export const SETTINGS_REGISTRY = {
     default: CONFIG_PAUSE_LOGINS,
     group: "Operations",
     label: "Pause new logins",
-    help: "Stops non-staff accounts starting a new session: password login, the second-factor step, and the Google, GitHub and Discord sign-in callbacks. Staff accounts are exempt, so you can always get back in. Sessions that already exist are NOT revoked and keep working: a pause is meant to be reversible, and signing everyone out is a separate, destructive act. Revoke sessions from the user panel if that is what you actually want.",
+    help: "Stops non-staff accounts starting a new session: password login, the second-factor step, and the GitHub and Discord sign-in callbacks. Staff accounts are exempt, so you can always get back in. Sessions that already exist are NOT revoked and keep working: a pause is meant to be reversible, and signing everyone out is a separate, destructive act. Revoke sessions from the user panel if that is what you actually want.",
   },
   PAUSE_LOGINS_MESSAGE: {
     tier: "runtime",
@@ -572,7 +572,7 @@ export const SETTINGS_REGISTRY = {
     default: CONFIG_APP_URL,
     group: "General",
     label: "Public application URL",
-    help: "Origin used for canonical URLs, social cards, and email links. A value saved here is read live by the GitHub, Google and Discord sign-in and connect redirects and by staff SSO, and by nothing else. Only the super admin can save it, as an https origin with no path, query or credentials (http only for localhost or 127.0.0.1). The links in password-reset, verification and signup emails, staff and team invites, and every unsubscribe link never use the saved value: they read APP_URL, then NEXT_PUBLIC_APP_URL, from the server's environment at runtime. Everything else reads NEXT_PUBLIC_APP_URL as it was at build time (or the compiled CONFIG_APP_URL), so set that env var and rebuild to change it.",
+    help: "Origin used for canonical URLs, social cards, and email links. A value saved here is read live by the GitHub and Discord sign-in and connect redirects and by staff SSO, and by nothing else. Only the super admin can save it, as an https origin with no path, query or credentials (http only for localhost or 127.0.0.1). The links in password-reset, verification and signup emails, staff and team invites, and every unsubscribe link never use the saved value: they read APP_URL, then NEXT_PUBLIC_APP_URL, from the server's environment at runtime. Everything else reads NEXT_PUBLIC_APP_URL as it was at build time (or the compiled CONFIG_APP_URL), so set that env var and rebuild to change it.",
     superAdminOnly: true,
   },
   APP_REPO: {
@@ -3680,7 +3680,7 @@ export const NEVER_CONFIGURABLE = {
   DISCORD_OAUTH_STATE_TTL_SECONDS:
     "Anti-replay window on the signed Discord-connect OAuth state token; widening it at runtime weakens CSRF/replay protection on a login flow.",
   OAUTH_STATE_TTL_SECONDS:
-    "Anti-replay window on the signed Google/GitHub/Discord sign-in OAuth state token; same reasoning as DISCORD_OAUTH_STATE_TTL_SECONDS.",
+    "Anti-replay window on the signed GitHub/Discord sign-in OAuth state token; same reasoning as DISCORD_OAUTH_STATE_TTL_SECONDS.",
   OAUTH_STATE_CLOCK_SKEW_SECONDS:
     "Maximum forward clock skew accepted on an OAuth state token before it's treated as forged; widening it at runtime weakens the same anti-forgery check.",
   TOTP_VERIFY_WINDOW:

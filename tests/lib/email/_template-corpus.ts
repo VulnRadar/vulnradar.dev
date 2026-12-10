@@ -308,6 +308,12 @@ export async function buildTemplateCorpus(
       name: "certExpiry",
       ...e.certExpiryEmail("shop.example.dev", "2026-09-15T12:00:00.000Z", 7),
     },
+    {
+      name: "googleRemovedNotice",
+      ...e.googleRemovedNoticeEmail(
+        "https://vulnradar.dev/login?notice=google_removed&email=sam%40example.com",
+      ),
+    },
 
     // Teams
     {

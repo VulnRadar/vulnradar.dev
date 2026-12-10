@@ -260,7 +260,7 @@ export function buildUserDetailSql(flags: UserDetailFlags): string {
   return `SELECT u.id, u.email, u.name, u.role, u.avatar_url, u.totp_enabled, u.tos_accepted_at, u.created_at, u.disabled_at,
           u.email_verified_at, u.plan, u.stripe_customer_id, u.subscription_status, u.ai_chat_banned,
           u.billing_interval, u.current_period_end, u.cancel_at_period_end,
-          u.google_id, u.google_email, u.google_name,
+          (u.auth_provider = 'google_removed' AND u.password_hash IS NULL) AS google_removed_pending,
           u.github_id, u.github_email, u.github_name, u.github_login,
           u.discord_id, u.discord_username, u.discord_email,
           (SELECT COUNT(*) FROM scan_history WHERE user_id = u.id)::int as scan_count,

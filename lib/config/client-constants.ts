@@ -261,7 +261,7 @@ export const API = {
     OAUTH_INFO: int("/auth/oauth/info"),
     OAUTH_START: (provider: string) => int(`/auth/oauth/${segment(provider)}`),
     /** Start (or restart) the Discord sign-in/link flow. Discord is not a
-     *  Google/GitHub-style OAUTH_START provider: it has its own route rather
+     *  GitHub-style OAUTH_START provider: it has its own route rather
      *  than living under /auth/oauth/. */
     DISCORD_CONNECT: int("/auth/discord?action=connect"),
     /** One staff invite, addressed by its token: GET reads the invite back
@@ -487,7 +487,7 @@ export const API = {
   ACCOUNT_UI_STATE: int("/account/ui-state"),
   /** What the getting-started list shows as done and still to do (GET). */
   ACCOUNT_GETTING_STARTED: int("/account/getting-started"),
-  /** Disconnect a linked Google/GitHub sign-in identity (DELETE). */
+  /** Disconnect a linked GitHub sign-in identity (DELETE). */
   ACCOUNT_OAUTH_DISCONNECT: (provider: string) =>
     int(`/account/oauth/${segment(provider)}`),
   ACCOUNT_GITHUB: int("/account/github"),

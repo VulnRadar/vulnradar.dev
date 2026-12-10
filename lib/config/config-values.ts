@@ -473,7 +473,7 @@ export const CONFIG_EMAIL_2FA_RESEND_COOLDOWN_SECONDS = 60;
 // purpose: this flow assumes an already-signed-in user re-approving a link,
 // not a full first-time OAuth handshake.
 export const CONFIG_DISCORD_OAUTH_STATE_TTL_SECONDS = 60;
-// How long the Google/GitHub/Discord sign-in, sign-up, and account-link
+// How long the GitHub/Discord sign-in, sign-up, and account-link
 // OAuth state token stays valid (seconds). Longer than the Discord-connect
 // window above: this covers a full first-time provider consent screen.
 export const CONFIG_OAUTH_STATE_TTL_SECONDS = 5 * 60;

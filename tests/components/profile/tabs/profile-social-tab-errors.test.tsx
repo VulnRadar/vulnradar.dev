@@ -7,11 +7,12 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import React from "react";
-import { render } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import "../../../_helpers/dom";
 
+let providers: Record<string, boolean> = {};
 vi.mock("@/lib/hooks/use-oauth-providers", () => ({
-  useOAuthProviders: () => ({}),
+  useOAuthProviders: () => providers,
 }));
 vi.mock("@/components/providers/auth-provider", () => ({
   refreshAuthCache: vi.fn(),
@@ -42,6 +43,7 @@ describe("the Social tab's connection errors", () => {
   beforeEach(() => {
     setError.mockClear();
     setSuccess.mockClear();
+    providers = {};
   });
 
   it("shows only the fixed copy, whatever the link says", () => {
@@ -92,10 +94,18 @@ describe("the Social tab's connection errors", () => {
     );
   });
 
-  it("still reports a connected Google account", () => {
+  it("says nothing for an old google_connected link: Google sign-in was removed in 4.0", () => {
     visit("tab=social&google_connected=true");
 
-    expect(setSuccess).toHaveBeenCalledWith("Google account connected.");
+    expect(setSuccess).not.toHaveBeenCalled();
     expect(setError).not.toHaveBeenCalled();
+  });
+
+  it("has no Google card, even if an old answer still says Google is configured", () => {
+    providers = { google: true, github: true };
+    visit("tab=social");
+
+    expect(screen.queryByText(/google/i)).toBeNull();
+    expect(screen.getAllByText("GitHub").length).toBeGreaterThan(0);
   });
 });

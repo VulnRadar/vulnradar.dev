@@ -162,6 +162,12 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
       passwordHash,
       resetToken.user_id,
     ]);
+    // An account that only ever signed in with Google (removed in 4.0) is
+    // marked google_removed until it sets a password; this is that moment.
+    await client.query(
+      "UPDATE users SET auth_provider = 'password' WHERE id = $1 AND auth_provider = 'google_removed'",
+      [resetToken.user_id],
+    );
 
     // Mark token as used immediately to prevent duplicate processing
     await client.query(

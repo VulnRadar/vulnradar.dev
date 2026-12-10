@@ -162,6 +162,20 @@ export async function startBackgroundWorkers(appName: string): Promise<void> {
       scheduleError,
     );
   }
+  // The one notice to accounts that only ever signed in with Google, removed
+  // in 4.0. Claimed once per account like the lifecycle mail; the timer stops
+  // itself once nobody is left. See lib/notifications/google-removed-notice.ts.
+  try {
+    const { schedulePeriodicGoogleRemovedNotice } =
+      await import("@/lib/notifications/google-removed-notice");
+    schedulePeriodicGoogleRemovedNotice();
+    console.log(`[${appName}] Scheduled the Google sign-in removal notice.`);
+  } catch (scheduleError) {
+    console.error(
+      `[${appName}] Failed to schedule the Google sign-in removal notice:`,
+      scheduleError,
+    );
+  }
 
   // Off by default (SCHEDULED_BACKUP_ENABLED, see registry.ts): the timer is
   // always registered so flipping the setting on takes effect on the next tick
@@ -216,6 +230,10 @@ export async function stopBackgroundWorkers(appName: string): Promise<void> {
       (
         await import("@/lib/notifications/cert-expiry")
       ).stopPeriodicCertExpiryWarnings(),
+    async () =>
+      (
+        await import("@/lib/notifications/google-removed-notice")
+      ).stopPeriodicGoogleRemovedNotice(),
   ];
   for (const stop of stops) {
     try {

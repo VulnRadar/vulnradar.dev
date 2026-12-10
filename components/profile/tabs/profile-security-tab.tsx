@@ -1162,7 +1162,8 @@ export function ProfileSecurityTab(props: ProfileSecurityTabProps) {
     if (backupCodes.length > 0) backupPanelRef.current?.focus();
   }, [backupCodes.length]);
 
-  // False only for an OAuth-only account (Google/GitHub/Discord sign-up)
+  // False only for an OAuth-only account (GitHub/Discord sign-up, or Google
+  // before 4.0)
   // that has never set a password. It has no "current password" to enter,
   // so every dialog below shows the mailed step-up where that field would be
   // (components/shared/email-step-up.tsx, lib/auth/reauth.ts).

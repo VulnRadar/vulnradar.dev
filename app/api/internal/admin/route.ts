@@ -461,7 +461,8 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
         (SELECT COUNT(*)::int FROM scan_history WHERE scanned_at > NOW() - INTERVAL '24 hours') as scans_24h,
         (SELECT COUNT(*)::int FROM users WHERE created_at > NOW() - INTERVAL '7 days') as new_users_7d,
         (SELECT COUNT(*)::int FROM users WHERE disabled_at IS NOT NULL) as disabled_users,
-        (SELECT COUNT(*)::int FROM scan_history WHERE share_token IS NOT NULL) as shared_scans
+        (SELECT COUNT(*)::int FROM scan_history WHERE share_token IS NOT NULL) as shared_scans,
+        (SELECT COUNT(*)::int FROM users WHERE auth_provider = 'google_removed' AND password_hash IS NULL) as google_only_users
     `),
       readActivationFunnel(),
     ]);
@@ -811,7 +812,7 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
     // Shared helper rather than a sixth hand-rolled copy of the same check.
     // The inline version this replaces read password_hash directly and
     // treated a NULL hash as a wrong password, so a staff account created
-    // through Google/GitHub/Discord (lib/auth/auth.ts's createOAuthUser
+    // through GitHub/Discord (lib/auth/auth.ts's createOAuthUser
     // leaves the hash NULL) could not perform ANY password-gated admin
     // action and was told its password was incorrect. verifyReauthPassword
     // applies the repo-wide rule instead: an account with no password

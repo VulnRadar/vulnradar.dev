@@ -26,12 +26,12 @@ export interface OAuthTokenResult {
 }
 
 export interface OAuthUserInfo {
-  // The provider's own stable account identifier (Google's `sub`, GitHub's
-  // numeric user id, Discord's snowflake) -- NOT the email, which can
+  // The provider's own stable account identifier (GitHub's numeric user id,
+  // Discord's snowflake) -- NOT the email, which can
   // change or be reused. The sign-up/sign-in callback matches accounts by
   // email and never reads this field, but the account-linking flow
   // (app/api/v3/auth/oauth/[provider]/route.ts's ?action=link) has to key
-  // users.google_id/github_id off something that can't be spoofed by
+  // users.github_id off something that can't be spoofed by
   // changing an email address. Null only if the provider's response
   // omitted the field entirely.
   id: string | null;
@@ -43,7 +43,7 @@ export interface OAuthUserInfo {
   // the display name, falling back to the login only when no display name is
   // set). Unlike the display name, the login is the account's real
   // github.com/<login> URL. Populated only for the github provider; absent
-  // (undefined) for Google and Discord, which have no equivalent handle.
+  // (undefined) for Discord, which have no equivalent handle.
   login?: string | null;
 }
 
@@ -257,45 +257,11 @@ export async function fetchOAuthUserInfo(
   accessToken: string,
 ): Promise<OAuthUserInfo | null> {
   switch (provider) {
-    case "google":
-      return fetchGoogleUserInfo(accessToken);
     case "github":
       return fetchGithubUserInfo(accessToken);
     case "discord":
       return fetchDiscordUserInfo(accessToken);
   }
-}
-
-async function fetchGoogleUserInfo(
-  accessToken: string,
-): Promise<OAuthUserInfo | null> {
-  const res = await providerFetch(
-    "google",
-    "userinfo",
-    "https://openidconnect.googleapis.com/v1/userinfo",
-    { headers: { Authorization: `Bearer ${accessToken}` } },
-  );
-  if (!res) return null;
-  if (!res.ok) {
-    await userinfoRejected("google", res);
-    return null;
-  }
-
-  const data = await readJsonObject("google", "userinfo", res);
-  if (!data) return null;
-  if (typeof data.email !== "string") {
-    noEmail("google", res);
-    return null;
-  }
-
-  return {
-    id: typeof data.sub === "string" ? data.sub : null,
-    email: data.email,
-    emailVerified:
-      data.email_verified === true || data.email_verified === "true",
-    name: typeof data.name === "string" ? data.name : null,
-    avatarUrl: typeof data.picture === "string" ? data.picture : null,
-  };
 }
 
 async function fetchGithubUserInfo(

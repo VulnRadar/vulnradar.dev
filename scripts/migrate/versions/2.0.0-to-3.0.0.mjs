@@ -243,6 +243,7 @@ import {
   CHECK_OVERRIDES_SQL,
   LIFECYCLE_EMAILS_SQL,
 } from "../../../lib/database/schema/02-features.mjs";
+import { GOOGLE_REMOVAL_SQL } from "../../../lib/database/schema/google-removal.mjs";
 import {
   BILLING_EVENTS_BACKFILL_SQL,
   BILLING_EVENTS_SQL,
@@ -2562,6 +2563,24 @@ export const upgrade = {
     // (the "ai-usage-drop-window-key" boot step has the reason). Runs after
     // addIndexes has built idx_ai_usage_user_window_kind, so the table is
     // never without a key.
+    // Google sign-in was removed in 4.0: mark the accounts it was the only way
+    // into, then clear the stored Google identity and avatars. Same statement
+    // as the boot backfill, which has the reasoning; a no-op the second time.
+    {
+      sql: GOOGLE_REMOVAL_SQL,
+      label:
+        "Clear the stored Google sign-in data and mark Google-only accounts google_removed",
+      destructive: true,
+    },
+    // lifecycle_emails' inline CHECK only reaches a table created by this
+    // step; one created before 'google_removed' was a kind is widened here,
+    // as the boot path's VALUE_SET_CHECKS entry does.
+    {
+      sql: "ALTER TABLE lifecycle_emails DROP CONSTRAINT IF EXISTS lifecycle_emails_kind_check, ADD CONSTRAINT lifecycle_emails_kind_check CHECK (kind IN ('watch_reminder', 'dormant_note', 'cert_expiry', 'google_removed'))",
+      label:
+        "Widen lifecycle_emails_kind_check to allow kind = 'google_removed'",
+      destructive: false,
+    },
     {
       sql: "ALTER TABLE ai_usage DROP CONSTRAINT IF EXISTS ai_usage_pkey",
       label:

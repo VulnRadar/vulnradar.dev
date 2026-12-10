@@ -32,6 +32,7 @@ import {
 import { isSealedSetting, sealSetting } from "@/lib/config/secret-settings";
 import { withBootClient } from "@/lib/database/boot/apply-boot-schema";
 import { DEFAULT_BADGES_SQL } from "@/lib/database/schema/seeds.mjs";
+import { GOOGLE_REMOVAL_SQL } from "@/lib/database/schema/google-removal.mjs";
 import { logError } from "@/lib/logging/log";
 import { parsedFormOf } from "@/lib/scanner/canonical-url";
 import { AI_FEEDBACK_NOTE } from "@/lib/scanner/feedback-source";
@@ -78,6 +79,7 @@ export async function runBootBackfills(
     await canonicalizeStoredScanUrls(executor);
     await redactSecretSettingAuditRows(executor);
     await encryptStoredDataExports(executor, appName);
+    await clearGoogleSignIn(executor);
     // Awaited, unlike the finding id remap that follows it (see
     // carryOverLegacyTriage): every read that hides a finding goes by
     // source, so an AI row still marked human would suppress a finding from
@@ -258,6 +260,25 @@ export async function redactSecretSettingAuditRows(
     logError(
       "admin",
       "Failed to redact secret settings from the audit log (non-fatal)",
+      err,
+    );
+  }
+}
+
+/**
+ * Clear what Google sign-in left behind (removed in 4.0) on a database that
+ * boots 4.0 without running db:migrate first. The statement and its reasoning
+ * are in lib/database/schema/google-removal.mjs; the migration runs the same
+ * one. Idempotent: a second boot matches no row.
+ */
+export async function clearGoogleSignIn(pool: BackfillExecutor): Promise<void> {
+  try {
+    const { rowCount } = await pool.query(GOOGLE_REMOVAL_SQL);
+    recordBackfill("google_sign_in_removed", rowCount ?? 0);
+  } catch (err) {
+    logError(
+      "db",
+      "Failed to clear the stored Google sign-in data (non-fatal)",
       err,
     );
   }
