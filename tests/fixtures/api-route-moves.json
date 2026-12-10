@@ -176,6 +176,7 @@
     "app/api/internal/admin/backup/targets/test/route.ts",
     "app/api/internal/auth/me/route.ts",
     "app/api/internal/history/[id]/benchmark/route.ts",
+    "app/api/internal/history/[id]/target-type/route.ts",
     "app/api/internal/history/resolve/route.ts",
     "app/api/internal/scan/finding-recheck/route.ts",
     "app/api/v4/openapi.json/route.ts"

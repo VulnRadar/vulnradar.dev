@@ -342,6 +342,10 @@ export const API = {
    *  through a team (GET ?id=), for a bookmark or ?scan= link that predates
    *  the public ids. */
   HISTORY_RESOLVE: int("/history/resolve"),
+  /** Change one finished scan's target type and regrade it (PATCH
+   *  { targetType }), without scanning again. */
+  HISTORY_TARGET_TYPE: (id: string | number) =>
+    int(`/history/${segment(id)}/target-type`),
   /** How one scan's score compares with other hosts' (GET). */
   HISTORY_BENCHMARK: (id: string | number) =>
     int(`/history/${segment(id)}/benchmark`),
