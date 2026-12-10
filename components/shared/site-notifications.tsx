@@ -765,7 +765,7 @@ export function SiteNotifications({
       <div
         aria-live="polite"
         aria-relevant="additions"
-        className="fixed bottom-[calc(1rem+var(--vr-cookie-h,0px))] right-4 left-4 sm:left-auto z-50 flex flex-col gap-2 pointer-events-none transition-[bottom] duration-300"
+        className="fixed bottom-[calc(1rem+var(--vr-cookie-h,0px))] max-sm:bottom-[calc(1rem+var(--vr-tab-bar-h,0px)+env(safe-area-inset-bottom)+var(--vr-cookie-h,0px))] right-4 left-4 sm:left-auto z-50 flex flex-col gap-2 pointer-events-none transition-[bottom] duration-300"
       >
         {toastQueue.slice(0, 3).map((notification) => (
           <SiteToast

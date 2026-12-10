@@ -42,7 +42,6 @@ function code(rel: string): string {
  */
 const BOTTOM_PINNED = [
   "app/profile/page.tsx",
-  "components/admin/features/system-settings-manager.tsx",
   "components/admin/shared/admin-mobile-toc.tsx",
   "components/admin/shared/toast.tsx",
   "components/shared/offline-banner.tsx",
@@ -114,6 +113,55 @@ describe("bottom-pinned overlays clear the cookie notice", () => {
     expect(src).toContain('setProperty("--vr-cookie-h"');
     expect(src).toContain("ResizeObserver");
   });
+});
+
+/**
+ * The phone tab bar (components/shared/mobile-tab-bar.tsx) is fixed to the
+ * bottom edge of every signed-in page and publishes its height as
+ * --vr-tab-bar-h. Anything else pinned there has to add it on a phone
+ * (max-sm: only, because the variable is set at every width but the bar is
+ * hidden from sm), or it sits behind the bar and its actions cannot be
+ * reached. Listed files are the ones pinned there on purpose: the bar itself,
+ * the cookie notice that deliberately covers it, overlays that cover the whole
+ * page, and the browser viewer, which has no app shell and so no tab bar.
+ */
+const TAB_BAR_EXEMPT = new Set([
+  "components/shared/mobile-tab-bar.tsx",
+  "components/shared/cookie-notice.tsx",
+  "components/shared/floating-save-bar.tsx",
+  "components/docs/docs-mobile-nav.tsx",
+  "components/auth/account-state-dialog.tsx",
+  "app/browser/[id]/page.tsx",
+]);
+
+function sourceFiles(dir: string): string[] {
+  return fs
+    .readdirSync(path.join(ROOT, dir), { withFileTypes: true })
+    .flatMap((entry) => {
+      const rel = `${dir}/${entry.name}`;
+      if (entry.isDirectory()) return sourceFiles(rel);
+      return rel.endsWith(".tsx") ? [rel] : [];
+    });
+}
+
+describe("bottom-pinned overlays clear the phone tab bar", () => {
+  const pinned = [
+    ...sourceFiles("components").filter((f) => !f.startsWith("components/ui/")),
+    ...sourceFiles("app"),
+  ].filter((rel) => /(fixed|sticky)[^"`\n]*\bbottom-/.test(code(rel)));
+
+  it("finds the pinned files it is meant to check", () => {
+    expect(pinned).toContain("components/scanner/results-list.tsx");
+  });
+
+  it.each(pinned.filter((rel) => !TAB_BAR_EXEMPT.has(rel)))(
+    "%s offsets by --vr-tab-bar-h on a phone only",
+    (rel) => {
+      const src = code(rel);
+      expect(src).toContain("--vr-tab-bar-h");
+      expect(src).toMatch(/max-sm:[^"`\s]*--vr-tab-bar-h/);
+    },
+  );
 });
 
 describe("top-pinned headers clear both banners", () => {
@@ -471,5 +519,13 @@ describe("the AI chat panel is sized to the visible screen, not the layout viewp
     // so the panel kept a height measured for the previous orientation.
     const render = src.slice(src.indexOf("return (\n    <>"));
     expect(render).not.toContain("window.innerHeight");
+  });
+});
+
+describe("the admin settings save bar is the shared one", () => {
+  it("renders FloatingSaveBar, which already clears the cookie notice and the tab bar", () => {
+    const src = code("components/admin/features/system-settings-manager.tsx");
+    expect(src).toContain("<FloatingSaveBar");
+    expect(src).not.toContain("fixed bottom-");
   });
 });

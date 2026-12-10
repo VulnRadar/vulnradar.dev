@@ -1297,7 +1297,7 @@ function ProfileContent() {
       {/* Bottom spacer for the floating save bar, plus the cookie notice
             underneath it when that is showing. */}
       {hasPendingChanges && (
-        <div className="h-[calc(5rem+var(--vr-cookie-h,0px))]" />
+        <div className="h-[calc(5rem+var(--vr-cookie-h,0px))] max-sm:h-[calc(5rem+var(--vr-tab-bar-h,0px)+env(safe-area-inset-bottom)+var(--vr-cookie-h,0px))]" />
       )}
 
       {/* Floating Save Bar. Fixed-position, so it is not a flex item of the
@@ -1310,7 +1310,7 @@ function ProfileContent() {
           // and Save/Discard were unreachable until it was dismissed.
           // components/shared/cookie-notice.tsx publishes its real height as
           // --vr-cookie-h for exactly this.
-          className="fixed bottom-(--vr-cookie-h,0px) left-0 right-0 z-50 p-4 pointer-events-none transition-[bottom] duration-300"
+          className="fixed bottom-(--vr-cookie-h,0px) max-sm:bottom-[calc(var(--vr-tab-bar-h,0px)+env(safe-area-inset-bottom)+var(--vr-cookie-h,0px))] left-0 right-0 z-50 p-4 pointer-events-none transition-[bottom] duration-300"
           role="status"
         >
           <div className="max-w-lg mx-auto pointer-events-auto">
@@ -1322,10 +1322,19 @@ function ProfileContent() {
                 </p>
               </div>
               <div className="flex items-center gap-2">
-                <Button variant="ghost" size="sm" onClick={discardAllChanges}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="max-sm:h-11"
+                  onClick={discardAllChanges}
+                >
                   Discard
                 </Button>
-                <Button size="sm" onClick={() => setShowSaveModal(true)}>
+                <Button
+                  size="sm"
+                  className="max-sm:h-11"
+                  onClick={() => setShowSaveModal(true)}
+                >
                   Save Changes
                 </Button>
               </div>

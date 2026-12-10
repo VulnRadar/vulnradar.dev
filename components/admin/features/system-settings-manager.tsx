@@ -13,11 +13,8 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import {
   Settings,
   AlertTriangle,
-  Save,
   RefreshCw,
   Loader2,
-  CheckCircle2,
-  X,
   Trash2,
   Download,
   Upload,
@@ -42,6 +39,7 @@ import {
   type AdminTocItem,
 } from "@/components/admin/shared";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { FloatingSaveBar } from "@/components/shared/floating-save-bar";
 import { cn } from "@/lib/ui/utils";
 import { pluralize } from "@/lib/ui/plural";
 import {
@@ -971,56 +969,16 @@ export function SystemSettingsManager() {
       {/* Floating save bar for every pending change, whichever tab it is on.
           It used to save only the open tab, so an edit made on Billing and
           then left for Rate Limits sat unsaved behind a bar that did not
-          mention it. bottom offsets by --vr-cookie-h so the cookie notice does
-          not cover it, same as /profile's save bar. */}
-      {pendingKeys.length > 0 && (
-        <div className="pointer-events-none fixed bottom-(--vr-cookie-h,0px) left-0 right-0 z-50 p-4">
-          <div className="pointer-events-auto mx-auto max-w-lg">
-            <div className="flex items-center justify-between gap-4 rounded-xl border border-border bg-card px-4 py-3 shadow-lg">
-              <div className="flex min-w-0 items-center gap-3">
-                <div className="rounded-lg bg-primary/10 p-1.5">
-                  <Save
-                    className="h-3.5 w-3.5 text-primary"
-                    aria-hidden="true"
-                  />
-                </div>
-                <p className="truncate text-sm font-medium text-foreground">
-                  {pluralize(pendingKeys.length, "unsaved change")}
-                </p>
-              </div>
-              <div className="flex shrink-0 items-center gap-2">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={discardChanges}
-                  disabled={saving}
-                  aria-label="Discard changes"
-                  className="h-8 gap-1.5"
-                >
-                  <X className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span className="hidden sm:inline">Discard</span>
-                </Button>
-                <Button
-                  size="sm"
-                  className="h-8 gap-1.5"
-                  onClick={() => setShowSaveModal(true)}
-                  disabled={saving}
-                >
-                  {saving ? (
-                    <Loader2
-                      className="h-3.5 w-3.5 animate-spin"
-                      aria-hidden="true"
-                    />
-                  ) : (
-                    <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  )}
-                  Save
-                </Button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+          mention it. The shared bar clears the cookie notice and, on a
+          phone, the tab bar. Save opens the review dialog below rather than
+          saving at once, so onSave has nothing to wait for. */}
+      <FloatingSaveBar
+        count={pendingKeys.length}
+        onDiscard={discardChanges}
+        onSave={() => {
+          setShowSaveModal(true);
+        }}
+      />
 
       <SaveConfirmationModal
         isOpen={showSaveModal}

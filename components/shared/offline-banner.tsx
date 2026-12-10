@@ -28,7 +28,7 @@ export function OfflineBanner() {
       // z-70, above that bar's z-60, so at a flat bottom-4 it painted its own
       // two lines of text straight over the notice's copy on a phone, where
       // the notice is roughly 125px tall.
-      className="pointer-events-none fixed inset-x-0 bottom-[calc(1rem+var(--vr-cookie-h,0px))] z-70 flex justify-center px-4 transition-[bottom] duration-300"
+      className="pointer-events-none fixed inset-x-0 bottom-[calc(1rem+var(--vr-cookie-h,0px))] max-sm:bottom-[calc(1rem+var(--vr-tab-bar-h,0px)+env(safe-area-inset-bottom)+var(--vr-cookie-h,0px))] z-70 flex justify-center px-4 transition-[bottom] duration-300"
     >
       <InlineAlert
         tone="warning"
