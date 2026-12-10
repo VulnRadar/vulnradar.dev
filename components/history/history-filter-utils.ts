@@ -2,6 +2,13 @@ import {
   scanRowState,
   type ScanRecord,
 } from "@/components/history/history-types";
+import {
+  TARGET_TYPES,
+  isTargetType,
+  rowTypeKey,
+  type RowWithType,
+  type TargetType,
+} from "@/components/scanner/target-type";
 
 /**
  * Filtering and ordering for the history list.
@@ -27,6 +34,14 @@ import {
 
 export type HistorySeverityFilter = "any" | "critical" | "high" | "clean";
 export type HistoryDateFilter = "any" | "7d" | "30d";
+/** One known target type, "unclassified" (no type stored), or no filter. */
+export type HistoryTypeFilter = "any" | "unclassified" | TargetType;
+/** The filter's options in menu order. */
+export const HISTORY_TYPE_FILTERS: readonly HistoryTypeFilter[] = [
+  "any",
+  ...TARGET_TYPES,
+  "unclassified",
+];
 export type HistorySort =
   "newest" | "oldest" | "severity" | "findings" | "host";
 
@@ -35,6 +50,7 @@ export interface HistoryQuery {
   tag: string | null;
   severity: HistorySeverityFilter;
   date: HistoryDateFilter;
+  type: HistoryTypeFilter;
   sort: HistorySort;
 }
 
@@ -43,6 +59,7 @@ export const DEFAULT_HISTORY_QUERY: HistoryQuery = {
   tag: null,
   severity: "any",
   date: "any",
+  type: "any",
   sort: "newest",
 };
 
@@ -80,6 +97,7 @@ export const HISTORY_QUERY_PARAMS = [
   "tag",
   "severity",
   "date",
+  "type",
   "sort",
 ] as const;
 
@@ -95,6 +113,10 @@ function oneOf<T extends string>(
     : fallback;
 }
 
+function readTypeFilter(value: string | null): HistoryTypeFilter {
+  return value === "unclassified" || isTargetType(value) ? value : "any";
+}
+
 /** A query read from URL parameters; anything unrecognised is the default. */
 export function historyQueryFromParams(
   get: (name: string) => string | null,
@@ -104,6 +126,7 @@ export function historyQueryFromParams(
     tag: get("tag") || null,
     severity: oneOf(get("severity"), SEVERITY_FILTER_LABELS, "any"),
     date: oneOf(get("date"), DATE_FILTER_LABELS, "any"),
+    type: readTypeFilter(get("type")),
     sort: oneOf(get("sort"), SORT_LABELS, "newest"),
   };
 }
@@ -117,6 +140,7 @@ export function historyQueryToParams(
     tag: query.tag,
     severity: query.severity === "any" ? null : query.severity,
     date: query.date === "any" ? null : query.date,
+    type: query.type === "any" ? null : query.type,
     sort: query.sort === "newest" ? null : query.sort,
   };
 }
@@ -183,6 +207,12 @@ function matchesSeverity(
   return c.critical === 0 && c.high === 0 && c.medium === 0 && c.low === 0;
 }
 
+function matchesType(scan: ScanRecord & RowWithType, type: HistoryTypeFilter) {
+  if (type === "any") return true;
+  const key = rowTypeKey(scan);
+  return type === "unclassified" ? key === null : key === type;
+}
+
 function matchesDate(
   scan: ScanRecord,
   date: HistoryDateFilter,
@@ -211,6 +241,7 @@ export function filterHistory(
     }
     if (!matchesSeverity(scan, query.severity)) return false;
     if (!matchesDate(scan, query.date, now)) return false;
+    if (!matchesType(scan, query.type)) return false;
     return true;
   });
 
@@ -253,5 +284,6 @@ export function activeFilterCount(query: HistoryQuery): number {
   if (query.tag) n++;
   if (query.severity !== "any") n++;
   if (query.date !== "any") n++;
+  if (query.type !== "any") n++;
   return n;
 }

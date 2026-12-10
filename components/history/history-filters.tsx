@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowUpDown, Calendar, Check, Filter } from "lucide-react";
+import { ArrowUpDown, Calendar, Check, Filter, Layers } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { LevelBarsIcon } from "@/components/history/level-bars-icon";
 import { Button } from "@/components/ui/button";
 import { tourAnchor } from "@/lib/tour/anchors";
@@ -22,11 +23,14 @@ import {
   createDebouncedWriter,
   type DebouncedWriter,
 } from "@/lib/history/url-writes";
+import { useTargetTypeName } from "@/components/scanner/use-target-type-name";
 import {
   DATE_FILTER_LABELS,
+  HISTORY_TYPE_FILTERS,
   SEVERITY_FILTER_LABELS,
   SORT_LABELS,
   type HistoryQuery,
+  type HistoryTypeFilter,
 } from "@/components/history/history-filter-utils";
 
 const ALL_TAGS_LABEL = "All tags";
@@ -71,6 +75,18 @@ export function HistoryFilters({
   selecting = false,
   onToggleSelect,
 }: HistoryFiltersProps) {
+  const th = useTranslations("history");
+  const typeName = useTargetTypeName();
+  const typeLabels = Object.fromEntries(
+    HISTORY_TYPE_FILTERS.map((key) => [
+      key,
+      key === "any"
+        ? th("typeFilterAny")
+        : key === "unclassified"
+          ? th("typeFilterUnclassified")
+          : typeName(key),
+    ]),
+  ) as Record<HistoryTypeFilter, string>;
   // The box keeps what is typed and tells the page after a pause. query.search
   // drives the filter pass, the request and the URL write, so handing it every
   // keystroke re-rendered the whole page (and wrote the address bar twice) per
@@ -178,6 +194,15 @@ export function HistoryFilters({
               labels={DATE_FILTER_LABELS}
               active={query.date !== "any"}
               onChange={(date) => onChange({ date })}
+            />
+
+            <FilterDropdown
+              icon={Layers}
+              label={th("typeFilterLabel")}
+              value={query.type}
+              labels={typeLabels}
+              active={query.type !== "any"}
+              onChange={(type) => onChange({ type })}
             />
 
             <FilterDropdown

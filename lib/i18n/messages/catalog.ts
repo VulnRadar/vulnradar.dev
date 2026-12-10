@@ -11,6 +11,7 @@ import deCookie from "./de/cookie.json";
 import deDashboard from "./de/dashboard.json";
 import deEmail from "./de/email.json";
 import deFooter from "./de/footer.json";
+import deHistory from "./de/history.json";
 import deLanguage from "./de/language.json";
 import deLegal from "./de/legal.json";
 import deNav from "./de/nav.json";
@@ -24,6 +25,7 @@ import enCookie from "./en/cookie.json";
 import enDashboard from "./en/dashboard.json";
 import enEmail from "./en/email.json";
 import enFooter from "./en/footer.json";
+import enHistory from "./en/history.json";
 import enLanguage from "./en/language.json";
 import enLegal from "./en/legal.json";
 import enNav from "./en/nav.json";
@@ -37,6 +39,7 @@ import esCookie from "./es/cookie.json";
 import esDashboard from "./es/dashboard.json";
 import esEmail from "./es/email.json";
 import esFooter from "./es/footer.json";
+import esHistory from "./es/history.json";
 import esLanguage from "./es/language.json";
 import esLegal from "./es/legal.json";
 import esNav from "./es/nav.json";
@@ -50,6 +53,7 @@ import frCookie from "./fr/cookie.json";
 import frDashboard from "./fr/dashboard.json";
 import frEmail from "./fr/email.json";
 import frFooter from "./fr/footer.json";
+import frHistory from "./fr/history.json";
 import frLanguage from "./fr/language.json";
 import frLegal from "./fr/legal.json";
 import frNav from "./fr/nav.json";
@@ -63,6 +67,7 @@ import jaCookie from "./ja/cookie.json";
 import jaDashboard from "./ja/dashboard.json";
 import jaEmail from "./ja/email.json";
 import jaFooter from "./ja/footer.json";
+import jaHistory from "./ja/history.json";
 import jaLanguage from "./ja/language.json";
 import jaLegal from "./ja/legal.json";
 import jaNav from "./ja/nav.json";
@@ -76,6 +81,7 @@ import ptBRCookie from "./pt-BR/cookie.json";
 import ptBRDashboard from "./pt-BR/dashboard.json";
 import ptBREmail from "./pt-BR/email.json";
 import ptBRFooter from "./pt-BR/footer.json";
+import ptBRHistory from "./pt-BR/history.json";
 import ptBRLanguage from "./pt-BR/language.json";
 import ptBRLegal from "./pt-BR/legal.json";
 import ptBRNav from "./pt-BR/nav.json";
@@ -92,6 +98,7 @@ export const CATALOG = {
     dashboard: deDashboard,
     email: deEmail,
     footer: deFooter,
+    history: deHistory,
     language: deLanguage,
     legal: deLegal,
     nav: deNav,
@@ -107,6 +114,7 @@ export const CATALOG = {
     dashboard: enDashboard,
     email: enEmail,
     footer: enFooter,
+    history: enHistory,
     language: enLanguage,
     legal: enLegal,
     nav: enNav,
@@ -122,6 +130,7 @@ export const CATALOG = {
     dashboard: esDashboard,
     email: esEmail,
     footer: esFooter,
+    history: esHistory,
     language: esLanguage,
     legal: esLegal,
     nav: esNav,
@@ -137,6 +146,7 @@ export const CATALOG = {
     dashboard: frDashboard,
     email: frEmail,
     footer: frFooter,
+    history: frHistory,
     language: frLanguage,
     legal: frLegal,
     nav: frNav,
@@ -152,6 +162,7 @@ export const CATALOG = {
     dashboard: jaDashboard,
     email: jaEmail,
     footer: jaFooter,
+    history: jaHistory,
     language: jaLanguage,
     legal: jaLegal,
     nav: jaNav,
@@ -167,6 +178,7 @@ export const CATALOG = {
     dashboard: ptBRDashboard,
     email: ptBREmail,
     footer: ptBRFooter,
+    history: ptBRHistory,
     language: ptBRLanguage,
     legal: ptBRLegal,
     nav: ptBRNav,

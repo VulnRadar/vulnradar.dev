@@ -12,6 +12,7 @@ import {
   ChevronRight,
   AlertTriangle,
 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -25,6 +26,11 @@ import { tourAnchor } from "@/lib/tour/anchors";
 import { plural } from "@/lib/ui/plural";
 import { SEVERITY_LEVELS } from "@/lib/config/client-constants";
 import { severityTone } from "@/components/scanner/severity-badge";
+import {
+  rowTypeKey,
+  targetTypeKey,
+  type RowWithType,
+} from "@/components/scanner/target-type";
 import { SeverityPill } from "./severity-pill";
 import { ScanTags } from "./scan-tags";
 import {
@@ -64,6 +70,13 @@ export function HistoryScanRow({
   selected = false,
   onSelectedChange,
 }: HistoryScanRowProps) {
+  const th = useTranslations("history");
+  // The type column: a short label, or a dash for a scan that was never
+  // classified. The source (web or API key) moved to the icon's tooltip.
+  const typeKey = rowTypeKey(scan as ScanRecord & RowWithType);
+  const typeLabel = typeKey
+    ? th(`type${typeKey === "repo" ? "Repo" : targetTypeKey(typeKey)}`)
+    : null;
   const domain = getDomain(scan.url);
   const fullDisplay = displayUrl(scan.url);
   const path = fullDisplay.startsWith(domain)
@@ -178,11 +191,7 @@ export function HistoryScanRow({
             </label>
           )}
           <div
-            title={
-              scan.source === "api"
-                ? "Started with an API key"
-                : "Started from the web app"
-            }
+            title={scan.source === "api" ? th("sourceApi") : th("sourceWeb")}
             className={cn(
               "flex h-9 w-9 shrink-0 items-center justify-center rounded-md",
               inconclusive
@@ -255,13 +264,20 @@ export function HistoryScanRow({
         </div>
       </div>
 
-      {/* Source - lg and up only. Demoted from a bordered badge to plain small
-          caps: on nearly every row it reads "Web", and a bordered chip gave
-          that constant the same visual weight as the severity counts beside
-          it, which are the reason anyone scans this column. */}
+      {/* Type - lg and up only. Plain small caps, not a bordered badge: it is
+          context for the severity counts beside it, not a second verdict. An
+          unclassified scan shows a dash that a screen reader reads aloud. */}
       <div className="hidden lg:flex items-center justify-center w-20">
-        <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-          {scan.source === "api" ? "API" : "Web"}
+        <span
+          data-history-type
+          className="truncate text-[10px] font-semibold uppercase tracking-wider text-muted-foreground"
+        >
+          {typeLabel ?? (
+            <>
+              <span aria-hidden>-</span>
+              <span className="sr-only">{th("typeNone")}</span>
+            </>
+          )}
         </span>
       </div>
 
@@ -376,7 +392,12 @@ export function HistoryScanRow({
           "3 findings, worst high" is a triage signal, "3 findings" is not. */}
       <div className="flex sm:hidden items-center justify-between gap-2 text-xs text-muted-foreground ml-12">
         <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-          {scan.source === "api" ? "API" : "Web"}
+          {typeLabel ?? (
+            <>
+              <span aria-hidden>-</span>
+              <span className="sr-only">{th("typeNone")}</span>
+            </>
+          )}
         </span>
         <span
           className={cn(

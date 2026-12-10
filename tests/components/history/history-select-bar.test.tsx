@@ -7,6 +7,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import "../../_helpers/dom";
+import { Intl } from "../../_helpers/intl";
 import { HistorySelectBar } from "@/components/history/history-select-bar";
 import { HistoryFilters } from "@/components/history/history-filters";
 import { HistoryStats } from "@/components/history/history-stats";
@@ -67,13 +68,15 @@ describe("the history select bar", () => {
 describe("the history filter row", () => {
   function mount(onToggleSelect = vi.fn(), selecting = false) {
     render(
-      <HistoryFilters
-        query={DEFAULT_HISTORY_QUERY}
-        onChange={vi.fn()}
-        allTags={[]}
-        selecting={selecting}
-        onToggleSelect={onToggleSelect}
-      />,
+      <Intl>
+        <HistoryFilters
+          query={DEFAULT_HISTORY_QUERY}
+          onChange={vi.fn()}
+          allTags={[]}
+          selecting={selecting}
+          onToggleSelect={onToggleSelect}
+        />
+      </Intl>,
     );
     return onToggleSelect;
   }

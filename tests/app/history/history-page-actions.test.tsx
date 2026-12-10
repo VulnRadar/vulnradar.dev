@@ -6,6 +6,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import "../../_helpers/dom";
+import { Intl } from "../../_helpers/intl";
 import { API } from "@/lib/config/client-constants";
 
 const toast = vi.fn();
@@ -118,7 +119,11 @@ afterEach(() => {
 describe("Rescan", () => {
   it("posts the url and reports a 202 as started, then reloads the list", async () => {
     serve(202, { id: "f".repeat(32), status: "pending" });
-    render(<HistoryPage />);
+    render(
+      <Intl>
+        <HistoryPage />
+      </Intl>,
+    );
 
     fireEvent.click(
       await screen.findByRole("button", { name: `rescan ${ID}` }),
@@ -148,7 +153,11 @@ describe("Rescan", () => {
       code: "DAILY_LIMIT",
       requestId: "r",
     });
-    render(<HistoryPage />);
+    render(
+      <Intl>
+        <HistoryPage />
+      </Intl>,
+    );
 
     fireEvent.click(
       await screen.findByRole("button", { name: `rescan ${ID}` }),
@@ -169,7 +178,11 @@ describe("Rescan", () => {
 describe("Clear all history", () => {
   it("deletes the list after the word is typed, and empties the page", async () => {
     serve();
-    render(<HistoryPage />);
+    render(
+      <Intl>
+        <HistoryPage />
+      </Intl>,
+    );
 
     fireEvent.click(
       await screen.findByRole("button", { name: /Clear all history/ }),

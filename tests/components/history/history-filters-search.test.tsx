@@ -7,6 +7,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import "../../_helpers/dom";
+import { Intl } from "../../_helpers/intl";
 import { HistoryFilters } from "@/components/history/history-filters";
 import {
   DEFAULT_HISTORY_QUERY,
@@ -21,21 +22,25 @@ function box() {
 
 function mount(query: HistoryQuery, onChange = vi.fn()) {
   const view = render(
-    <HistoryFilters
-      query={query}
-      onChange={onChange}
-      allTags={[]}
-      showDropdowns={false}
-    />,
-  );
-  const again = (next: HistoryQuery) =>
-    view.rerender(
+    <Intl>
       <HistoryFilters
-        query={next}
+        query={query}
         onChange={onChange}
         allTags={[]}
         showDropdowns={false}
-      />,
+      />
+    </Intl>,
+  );
+  const again = (next: HistoryQuery) =>
+    view.rerender(
+      <Intl>
+        <HistoryFilters
+          query={next}
+          onChange={onChange}
+          allTags={[]}
+          showDropdowns={false}
+        />
+      </Intl>,
     );
   return { onChange, again };
 }

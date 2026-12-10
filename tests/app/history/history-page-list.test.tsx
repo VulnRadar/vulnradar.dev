@@ -7,6 +7,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import "../../_helpers/dom";
+import { Intl } from "../../_helpers/intl";
 
 const router = { push: vi.fn() };
 vi.mock("next/navigation", () => ({
@@ -105,7 +106,11 @@ describe("loading /history", () => {
       ),
     );
 
-    render(<HistoryPage />);
+    render(
+      <Intl>
+        <HistoryPage />
+      </Intl>,
+    );
 
     expect(
       (await screen.findAllByText(/foo-1\.example\.com/)).length,
@@ -141,7 +146,11 @@ describe("a scan that is still running", () => {
       );
     });
 
-    render(<HistoryPage />);
+    render(
+      <Intl>
+        <HistoryPage />
+      </Intl>,
+    );
     expect((await screen.findAllByText("Running")).length).toBeGreaterThan(0);
 
     await act(async () => {
@@ -174,7 +183,11 @@ describe("rows past the first page of results", () => {
       );
     });
 
-    render(<HistoryPage />);
+    render(
+      <Intl>
+        <HistoryPage />
+      </Intl>,
+    );
     const button = await screen.findByRole("button", {
       name: "Load older scans",
     });
