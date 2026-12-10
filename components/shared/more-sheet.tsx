@@ -4,7 +4,14 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { LogOut, Palette, Sparkles } from "lucide-react";
+import {
+  Bell,
+  LifeBuoy,
+  LogOut,
+  Palette,
+  Sparkles,
+  type LucideIcon,
+} from "lucide-react";
 import { clearAuthCache, useAuth } from "@/components/providers/auth-provider";
 import { chatHiddenOn } from "@/components/ai-chat/chat-visibility";
 import { openAiChat } from "@/components/ai-chat/open-chat";
@@ -91,12 +98,28 @@ const rowClass = cn(
   focus.ring,
 );
 
+/**
+ * Two destinations that are pages of their own but not tabs: the tickets with
+ * the team and the full notification list. Plain labels beside the nav
+ * namespace's keyed ones until the shell's strings are translated.
+ */
+interface ExtraDestination {
+  href: string;
+  text: string;
+  icon: LucideIcon;
+}
+
+const SUPPORT_DESTINATIONS: ExtraDestination[] = [
+  { href: ROUTES.SUPPORT, text: "Support", icon: LifeBuoy },
+  { href: ROUTES.NOTIFICATIONS, text: "Notifications", icon: Bell },
+];
+
 function Destination({
   dest,
   layout,
   onNavigate,
 }: {
-  dest: NavDestination;
+  dest: NavDestination | ExtraDestination;
   layout: "grid" | "list";
   onNavigate: () => void;
 }) {
@@ -123,7 +146,7 @@ function Destination({
         aria-hidden="true"
         className={cn("h-5 w-5 shrink-0", layout === "grid" && "text-primary")}
       />
-      {t(dest.label)}
+      {"text" in dest ? dest.text : t(dest.label)}
     </Link>
   );
 }
@@ -190,6 +213,14 @@ function AccountBody({
         )}
       >
         {destinations.map((dest) => (
+          <Destination
+            key={dest.href}
+            dest={dest}
+            layout={layout}
+            onNavigate={onNavigate}
+          />
+        ))}
+        {SUPPORT_DESTINATIONS.map((dest) => (
           <Destination
             key={dest.href}
             dest={dest}

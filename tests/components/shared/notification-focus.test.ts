@@ -135,39 +135,43 @@ describe("focusAfterRemoval", () => {
 
 describe("the notification panel is wired to it", () => {
   const ROOT = path.resolve(__dirname, "../../..");
-  const src = fs
-    .readFileSync(
-      path.join(ROOT, "components/shared/notification-center.tsx"),
-      "utf8",
-    )
-    .replace(/\/\*[\s\S]*?\*\//g, "")
-    .replace(/(^|[^:])\/\/.*$/gm, "$1");
+  const read = (rel: string) =>
+    fs
+      .readFileSync(path.join(ROOT, rel), "utf8")
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .replace(/(^|[^:])\/\/.*$/gm, "$1");
+  const bell = read("components/shared/notification-center.tsx");
+  const row = read("components/notifications/notification-row.tsx");
+  const hook = read("components/notifications/use-removal-focus.ts");
+  const model = read("components/notifications/notification-model.ts");
 
-  it("marks every kind of row and its dismiss control", () => {
-    expect(src).toContain("data-notif-row={`user-${n.id}`}");
-    expect(src).toContain('data-notif-row="version"');
-    expect(src).toContain("data-notif-row={`api-${n.id}`}");
-    expect(src.match(/data-notif-dismiss=""/g)).toHaveLength(3);
+  it("marks every kind of row and its dismiss control, once, in the shared row", () => {
+    // Every source (user, version, broadcast) is one FeedItem drawn by the one
+    // row, so the marker is written once and carries the item's key.
+    expect(row).toContain("data-notif-row={item.key}");
+    expect(row.match(/data-notif-dismiss=""/g)).toHaveLength(1);
+    expect(model).toContain("key: `user-${n.id}`");
+    expect(model).toContain('key: "version"');
+    expect(model).toContain("key: `broadcast-${n.id}`");
     // The selector the helper uses is the attribute the panel renders.
     expect(DISMISS_SELECTOR).toBe("[data-notif-dismiss]");
   });
 
-  it("remembers the row before it goes, from each dismiss click", () => {
-    expect(src.match(/rememberRow\(e\.currentTarget\)/g)).toHaveLength(3);
+  it("remembers the row before it goes, from the dismiss click", () => {
+    expect(bell).toContain("remember(button)");
+    expect(row).toContain("onDismiss(e.currentTarget)");
+    expect(hook).toContain('closest<HTMLElement>("[data-notif-row]")');
   });
 
   it("gives the panel heading a focus target for an emptied list", () => {
-    expect(src).toMatch(/<h2\s+ref=\{headingRef\}\s+tabIndex=\{-1\}/);
-    expect(src).toContain(
-      "focusAfterRemoval(rows, pending.index, headingRef.current)",
+    expect(bell).toMatch(/<h2\s+ref=\{headingRef\}\s+tabIndex=\{-1\}/);
+    expect(hook).toContain(
+      "focusAfterRemoval(rows, entry.index, headingRef.current)",
     );
   });
 
   it("drops the pending focus when the dismissal fails", () => {
-    const failure = src.slice(
-      src.indexOf("Could not dismiss the notification") - 200,
-      src.indexOf("Could not dismiss the notification"),
-    );
-    expect(failure).toContain("pendingFocusRef.current = null");
+    expect(bell).toMatch(/if \(!ok\) forget\(\)/);
+    expect(hook).toContain("pending.current = null");
   });
 });

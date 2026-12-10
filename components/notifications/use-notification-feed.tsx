@@ -1,0 +1,450 @@
+"use client";
+
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { useAuth } from "@/components/providers/auth-provider";
+import { fetchActiveNotifications } from "@/components/shared/active-notifications";
+import { SignInLink, signInHrefOf } from "@/components/shared/sign-in-link";
+import { useToast } from "@/components/ui/use-toast";
+import {
+  apiDelete,
+  apiGet,
+  apiPatch,
+  apiPost,
+  ApiError,
+} from "@/lib/api/client";
+import {
+  API,
+  APP_VERSION,
+  ROUTES,
+  STAFF_ROLES,
+  VERSION_COOKIE_NAME,
+} from "@/lib/config/client-constants";
+import { useClientConfig } from "@/lib/hooks/use-client-config";
+import { useVisibleInterval } from "@/lib/hooks/use-visible-interval";
+import { matchesPathPattern } from "@/lib/notifications/match-path";
+import {
+  broadcastItem,
+  getCookie,
+  setCookie,
+  userItem,
+  versionItem,
+  type BroadcastNotification,
+  type FeedItem,
+  type UserNotification,
+} from "@/components/notifications/notification-model";
+
+const STAFF_ROLE_VALUES: readonly string[] = Object.values(STAFF_ROLES);
+
+/** One tab's own mutations tell the other surfaces (the bell, the page). */
+const FEED_CHANGED_EVENT = "vr:notifications-changed";
+
+const dismissedCookie = (cookieId: string) => `dismissed_${cookieId}`;
+
+interface FeedOptions {
+  /** Poll for new notifications. Only the bell does: it is mounted everywhere. */
+  poll?: boolean;
+  /**
+   * The route the bell is on, so a notice staff aimed at one page only shows
+   * there. The page lists everything and passes nothing.
+   */
+  pathname?: string;
+}
+
+/**
+ * The bell's data and the Notifications page's data: one fetch, one set of
+ * actions, so what is read on one is read on the other.
+ *
+ * "Read" is the user's own move: following a row's link, Mark all read, or an
+ * invite answered. The server keeps unread rows only (GET /notifications), so a
+ * row read in this visit stays listed, dimmed, until the page is left; a staff
+ * notice or the version notice is read when its dismissal cookie is set, which
+ * is also what the bell has always used to hide it.
+ */
+export function useNotificationFeed({
+  poll = false,
+  pathname,
+}: FeedOptions = {}) {
+  const { me } = useAuth();
+  const { toast } = useToast();
+  const clientConfig = useClientConfig();
+  const userId = me?.userId;
+  // Read out once rather than as `me?.role` inside the callbacks: the React
+  // Compiler infers the whole `me` object as the dependency otherwise and
+  // skips optimizing the component.
+  const role = me?.role;
+  const isStaff = !!role && STAFF_ROLE_VALUES.includes(role);
+  // Tells this hook's own announcements from another surface's.
+  const instanceId = useId();
+
+  const [broadcasts, setBroadcasts] = useState<BroadcastNotification[]>([]);
+  const [userRows, setUserRows] = useState<UserNotification[]>([]);
+  const [loading, setLoading] = useState(true);
+  // One flag per fetch: they resolve in either order, and a shared flag let a
+  // good poll clear the failure of the invite load that had already failed.
+  const [broadcastError, setBroadcastError] = useState(false);
+  const [inviteError, setInviteError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
+  const [showVersion, setShowVersion] = useState(false);
+  /** Keys read or answered during this visit, kept listed as read. */
+  const [readKeys, setReadKeys] = useState<ReadonlySet<string>>(new Set());
+  /** Keys the user removed with the X. */
+  const [removedKeys, setRemovedKeys] = useState<ReadonlySet<string>>(
+    new Set(),
+  );
+  /** An accepted invite turns into its result, keyed by the row. */
+  const [accepted, setAccepted] = useState<ReadonlySet<string>>(new Set());
+  const [actingKey, setActingKey] = useState<string | null>(null);
+  /** Staff notices whose dismissal cookie is set, read from the cookies. */
+  const [dismissedCookies, setDismissedCookies] = useState<ReadonlySet<string>>(
+    new Set(),
+  );
+  const userReq = useRef(0);
+
+  useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- reads a cookie (unavailable during SSR) to seed initial value
+    setShowVersion(getCookie(VERSION_COOKIE_NAME) !== APP_VERSION);
+  }, []);
+
+  const fetchBroadcasts = useCallback(
+    async (force = false) => {
+      try {
+        const data = await fetchActiveNotifications<BroadcastNotification>(
+          !!userId,
+          isStaff,
+          force,
+        );
+        // Only "bell" notices belong in the bell. The route filter is applied
+        // below, at render time, so it stays current as the user navigates.
+        setBroadcasts(data.filter((n) => n.type === "bell"));
+        setBroadcastError(false);
+      } catch (err) {
+        console.error("Failed to fetch notifications:", err);
+        setBroadcastError(true);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [userId, isStaff],
+  );
+
+  useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- fetch-on-mount: setState runs only in fetchBroadcasts' async continuation
+    void fetchBroadcasts();
+  }, [fetchBroadcasts, reloadKey]);
+
+  // Guards a logout (or account switch) landing mid-flight: the reset branch
+  // below bumps the ticket, so a response for the previous identity can no
+  // longer repopulate the list after it has been cleared.
+  const fetchUserRows = useCallback(async () => {
+    if (!userId) return;
+    const reqId = ++userReq.current;
+    try {
+      const data = await apiGet<{ notifications: UserNotification[] }>(
+        API.NOTIFICATIONS,
+      );
+      if (reqId !== userReq.current) return;
+      setUserRows(data.notifications);
+      setInviteError(false);
+    } catch (err) {
+      console.error("Failed to fetch user notifications:", err);
+      // Team invites arrive on this endpoint, so a failure here is the one
+      // that most needs saying out loud rather than showing an empty list.
+      if (reqId === userReq.current) setInviteError(true);
+    }
+  }, [userId]);
+
+  useEffect(() => {
+    if (!userId) {
+      userReq.current++;
+      // oxlint-disable-next-line react/set-state-in-effect -- resets the rows when the identity changes to logged-out
+      setUserRows([]);
+      // oxlint-disable-next-line react/set-state-in-effect -- same identity-change reset: a signed-out user has no invite request to have failed
+      setInviteError(false);
+      return;
+    }
+    void fetchUserRows();
+  }, [userId, fetchUserRows, reloadKey]);
+
+  // Stops while the tab is hidden and refreshes once on the way back in.
+  useVisibleInterval(
+    () => void fetchBroadcasts(true),
+    poll ? clientConfig.notificationPollIntervalMs : null,
+  );
+  useVisibleInterval(
+    () => void fetchUserRows(),
+    poll && userId ? clientConfig.notificationPollIntervalMs : null,
+  );
+
+  const announce = useCallback(() => {
+    window.dispatchEvent(
+      new CustomEvent(FEED_CHANGED_EVENT, { detail: instanceId }),
+    );
+  }, [instanceId]);
+
+  useEffect(() => {
+    const onChanged = (e: Event) => {
+      if ((e as CustomEvent).detail !== instanceId) {
+        setReloadKey((k) => k + 1);
+      }
+    };
+    window.addEventListener(FEED_CHANGED_EVENT, onChanged);
+    return () => window.removeEventListener(FEED_CHANGED_EVENT, onChanged);
+  }, [instanceId]);
+
+  // The bell has always hidden a notice once its cookie is set, and a cookie
+  // is not state, so the set of them is read here whenever the notices
+  // arrive, including after another surface announced a change.
+  useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- reads cookies (unavailable during SSR) whenever the notices arrive
+    setDismissedCookies(
+      new Set(
+        broadcasts
+          .filter((n) => getCookie(dismissedCookie(n.cookie_id)) === "1")
+          .map((n) => n.cookie_id),
+      ),
+    );
+  }, [broadcasts]);
+
+  const items: FeedItem[] = useMemo(() => {
+    const out: FeedItem[] = [];
+    for (const n of userRows) {
+      const item = userItem(n);
+      if (accepted.has(item.key)) {
+        out.push({
+          ...item,
+          title: "You joined the team",
+          message:
+            "You are a member now. The team's scans, repos and shared links are under Teams.",
+          kind: "Team",
+          actions: [
+            { label: "Open the team", href: ROUTES.TEAMS, external: false },
+          ],
+          invite: null,
+        });
+      } else out.push(item);
+    }
+    if (showVersion) out.push(versionItem());
+    for (const n of broadcasts) {
+      if (
+        pathname !== undefined &&
+        !matchesPathPattern(pathname, n.path_pattern)
+      )
+        continue;
+      const item = broadcastItem(n);
+      const dismissed = dismissedCookies.has(n.cookie_id);
+      // Under a route filter (the bell) a dismissed notice is gone, as it has
+      // always been; on the page it is listed again as read.
+      if (dismissed && pathname !== undefined) continue;
+      out.push({ ...item, read: dismissed });
+    }
+    return out
+      .filter((i) => !removedKeys.has(i.key))
+      .map((i) => (readKeys.has(i.key) ? { ...i, read: true } : i));
+  }, [
+    userRows,
+    broadcasts,
+    showVersion,
+    accepted,
+    readKeys,
+    removedKeys,
+    pathname,
+    dismissedCookies,
+  ]);
+
+  const unreadCount = items.filter((i) => !i.read).length;
+  const loadError = broadcastError || inviteError;
+
+  const rowOf = useCallback(
+    (key: string) => items.find((i) => i.key === key),
+    [items],
+  );
+
+  const fail = useCallback(
+    (title: string, description: string) =>
+      toast({ variant: "error", title, description }),
+    [toast],
+  );
+
+  const addTo = useCallback(
+    (
+      set: (fn: (prev: ReadonlySet<string>) => ReadonlySet<string>) => void,
+      key: string,
+    ) => set((prev) => new Set(prev).add(key)),
+    [],
+  );
+
+  // A staff notice and the version notice are read by writing their cookie;
+  // the per-user inbox is read on the server.
+  const writeLocalRead = useCallback(
+    (item: FeedItem) => {
+      if (item.source === "version") {
+        setCookie(
+          VERSION_COOKIE_NAME,
+          APP_VERSION,
+          clientConfig.versionCookieMaxAgeSeconds,
+        );
+      } else if (item.source === "broadcast" && item.dismissible) {
+        const cookieId = broadcasts.find(
+          (b) => `broadcast-${b.id}` === item.key,
+        );
+        if (cookieId) {
+          const hours = cookieId.dismiss_duration_hours;
+          setCookie(
+            dismissedCookie(cookieId.cookie_id),
+            "1",
+            hours
+              ? hours * 60 * 60
+              : clientConfig.notificationDefaultDismissMaxAgeSeconds,
+          );
+          setDismissedCookies((prev) => new Set(prev).add(cookieId.cookie_id));
+        }
+      }
+    },
+    [broadcasts, clientConfig],
+  );
+
+  const markRead = useCallback(
+    async (key: string) => {
+      const item = rowOf(key);
+      if (!item || item.read) return;
+      addTo(setReadKeys, key);
+      if (item.source !== "user") {
+        writeLocalRead(item);
+        announce();
+        return;
+      }
+      try {
+        await apiPatch(API.NOTIFICATIONS, {
+          id: Number(key.replace("user-", "")),
+        });
+        announce();
+      } catch {
+        setReadKeys((prev) => {
+          const next = new Set(prev);
+          next.delete(key);
+          return next;
+        });
+        fail("Could not mark it read", "Try again in a moment.");
+      }
+    },
+    [rowOf, addTo, writeLocalRead, announce, fail],
+  );
+
+  const markAllRead = useCallback(async () => {
+    const unread = items.filter((i) => !i.read);
+    if (unread.length === 0) return;
+    const hasUser = unread.some((i) => i.source === "user");
+    try {
+      if (hasUser) await apiPatch(API.NOTIFICATIONS, { markAllRead: true });
+    } catch {
+      fail("Could not mark them read", "Nothing was changed. Try again.");
+      return;
+    }
+    for (const i of unread) if (i.source !== "user") writeLocalRead(i);
+    setReadKeys((prev) => new Set([...prev, ...unread.map((i) => i.key)]));
+    announce();
+  }, [items, writeLocalRead, announce, fail]);
+
+  /** The X: the row leaves, and is read on the server on its way out. */
+  const dismiss = useCallback(
+    async (key: string): Promise<boolean> => {
+      const item = rowOf(key);
+      if (!item) return false;
+      if (item.source !== "user") {
+        if (item.source === "version" || item.dismissible) writeLocalRead(item);
+        addTo(setRemovedKeys, key);
+        announce();
+        return true;
+      }
+      setActingKey(key);
+      try {
+        await apiPatch(API.NOTIFICATIONS, {
+          id: Number(key.replace("user-", "")),
+        });
+        addTo(setRemovedKeys, key);
+        announce();
+        return true;
+      } catch {
+        fail("Could not dismiss the notification", "Try again in a moment.");
+        return false;
+      } finally {
+        setActingKey(null);
+      }
+    },
+    [rowOf, writeLocalRead, addTo, announce, fail],
+  );
+
+  // Accept goes by the invite's id, not the emailed link's token: the token is
+  // never stored after the invite is created, and the route still requires the
+  // invitee's email to match, so a notification only lets its recipient act.
+  const acceptInvite = useCallback(
+    async (key: string) => {
+      const item = rowOf(key);
+      if (!item?.invite) return;
+      setActingKey(key);
+      try {
+        await apiPost(API.TEAMS_ACCEPT_INVITE, {
+          inviteId: item.invite.inviteId,
+        });
+        addTo(setAccepted, key);
+        announce();
+      } catch (err) {
+        toast({
+          variant: "error",
+          title: "Could not join the team",
+          description: (
+            <>
+              {err instanceof ApiError && err.message
+                ? err.message
+                : "The invite could not be accepted. Try again, or open it from Teams."}
+              <SignInLink href={signInHrefOf(err)} />
+            </>
+          ),
+        });
+      } finally {
+        setActingKey(null);
+      }
+    },
+    [rowOf, addTo, announce, toast],
+  );
+
+  /** Throws on failure, so a confirm dialog around it stays open with why. */
+  const declineInvite = useCallback(
+    async (key: string) => {
+      const item = rowOf(key);
+      if (!item?.invite) return;
+      await apiDelete(API.TEAMS_INVITATIONS, {
+        inviteId: item.invite.inviteId,
+      });
+      // The invite is gone; clear its inbox row too. The inbox heals itself on
+      // the next load if this misses, so a failure here is not worth a dialog.
+      await apiPatch(API.NOTIFICATIONS, {
+        id: item.invite.notificationId,
+      }).catch(() => undefined);
+      addTo(setRemovedKeys, key);
+      announce();
+    },
+    [rowOf, addTo, announce],
+  );
+
+  return {
+    items,
+    unreadCount,
+    loading,
+    loadError,
+    actingKey,
+    reload: () => setReloadKey((k) => k + 1),
+    markRead,
+    markAllRead,
+    dismiss,
+    acceptInvite,
+    declineInvite,
+  };
+}

@@ -86,7 +86,7 @@ describe("the bell when only the invite load fails", () => {
     active.settle(json(200, { notifications: [] }));
 
     expect(await screen.findByText("Couldn't load notifications")).toBeTruthy();
-    expect(document.body.textContent).not.toContain("Nothing waiting");
+    expect(document.body.textContent).not.toContain("All caught up");
   });
 
   it("shows the error when the broadcast poll resolves before the invite failure", async () => {
@@ -96,7 +96,7 @@ describe("the bell when only the invite load fails", () => {
     invites.settle(json(500, { error: "boom" }));
 
     expect(await screen.findByText("Couldn't load notifications")).toBeTruthy();
-    expect(document.body.textContent).not.toContain("Nothing waiting");
+    expect(document.body.textContent).not.toContain("All caught up");
   });
 
   it("shows the error when only the broadcast load fails", async () => {
@@ -112,6 +112,6 @@ describe("the bell when only the invite load fails", () => {
     invites.settle(json(200, { notifications: [] }));
     active.settle(json(200, { notifications: [] }));
 
-    expect(await screen.findByText("Nothing waiting")).toBeTruthy();
+    expect(await screen.findByText("All caught up")).toBeTruthy();
   });
 });

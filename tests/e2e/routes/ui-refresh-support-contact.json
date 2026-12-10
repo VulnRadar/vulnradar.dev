@@ -1,0 +1,90 @@
+{
+  "cluster": "ui-refresh-support-contact",
+  "routes": [
+    {
+      "path": "/contact",
+      "auth": "anonymous",
+      "seed": "Nothing: the page is public. Turnstile may be on or off; the form shows its own bot-check line either way.",
+      "states": [
+        {
+          "name": "bug-report",
+          "open": "[role=\"radio\"][data-category=\"bug\"]",
+          "mockup": "contact.html"
+        },
+        {
+          "name": "staff-application",
+          "open": "[role=\"radio\"][data-category=\"staff_application\"]",
+          "mockup": "contact-staff.html"
+        }
+      ]
+    },
+    {
+      "path": "/contact",
+      "auth": "user",
+      "seed": "A signed-in free-plan user with a verified email, so the form prefills name and email and the Support Ticket category can open the new-ticket dialog.",
+      "states": [
+        {
+          "name": "support-ticket-dialog",
+          "open": "[role=\"radio\"][data-category=\"ticket\"]",
+          "mockup": "support-new.html"
+        }
+      ]
+    },
+    {
+      "path": "/support",
+      "auth": "user",
+      "seed": "Three tickets of the user's own: one awaiting_user with a staff answer (4 messages), one awaiting_staff (2 messages), one resolved (5 messages); plus one ticket shared by a teammate. Ticket 1 is the awaiting_user one.",
+      "states": [
+        {
+          "name": "new-ticket-dialog",
+          "open": "[data-focus-id=\"new-ticket\"]",
+          "mockup": "support-new.html"
+        },
+        {
+          "name": "resolved-and-closed-tab",
+          "open": "#ticket-tab-closed",
+          "mockup": "support-tab-closed.html"
+        },
+        {
+          "name": "shared-with-me-tab",
+          "open": "#ticket-tab-shared",
+          "mockup": "support-tab-shared.html"
+        }
+      ]
+    },
+    {
+      "path": "/support?ticket=1",
+      "auth": "user",
+      "seed": "The same tickets as /support. Ticket 1 is awaiting_user with a user message, a staff answer, a reply and a second staff answer, so the thread, Translate, Share and the composer all show.",
+      "states": [
+        {
+          "name": "close-confirm",
+          "open": "[data-focus-id=\"close-ticket\"]",
+          "mockup": "support-thread-close.html"
+        }
+      ]
+    },
+    {
+      "path": "/notifications",
+      "auth": "user",
+      "seed": "Six notifications of mixed kinds in user_notifications: a team invite (Kettle Labs, from Priya Nair, with a live team_invites row), a support reply (links to /support?ticket=1), a certificate-expiry warning, a domain re-verification failure, plus the version notice (cookie unset) and one staff broadcast of type bell.",
+      "states": [
+        {
+          "name": "decline-confirm",
+          "open": "[data-notif-decline]",
+          "mockup": "notifications-decline-confirm.html"
+        },
+        {
+          "name": "bell-panel",
+          "open": "header button[aria-label^=\"Notifications\"]",
+          "mockup": "notifications-bell-unread.html"
+        },
+        {
+          "name": "marked-read",
+          "open": "[data-mark-all-read]",
+          "mockup": "notifications-marked-read.html"
+        }
+      ]
+    }
+  ]
+}
