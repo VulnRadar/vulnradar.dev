@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { CATALOG } from "@/lib/i18n/messages/catalog";
+import { AI_BOT_NAME } from "@/lib/config/client-constants";
 
 /**
  * The public navbar's phone menu is how a visitor reaches the chat on a phone:
@@ -38,7 +39,7 @@ describe("the phone menu's chat item", () => {
     const listener = (e: Event) => seen.push((e as CustomEvent).detail);
     window.addEventListener("vr:ai-chat-ask", listener);
     open();
-    const item = screen.getByRole("button", { name: "Ask the assistant" });
+    const item = screen.getByRole("button", { name: `Ask ${AI_BOT_NAME}` });
     expect(item.className).toContain("sm:hidden");
     fireEvent.click(item);
     window.removeEventListener("vr:ai-chat-ask", listener);
@@ -52,7 +53,7 @@ describe("the phone menu's chat item", () => {
       h.pathname = path;
       open();
       expect(
-        screen.queryByRole("button", { name: "Ask the assistant" }),
+        screen.queryByRole("button", { name: `Ask ${AI_BOT_NAME}` }),
       ).toBeNull();
     },
   );

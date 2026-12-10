@@ -7,6 +7,7 @@ import { usePathname } from "next/navigation";
 import { ArrowRight, LayoutDashboard, Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
+  AI_BOT_NAME,
   APP_NAME,
   BILLING_ENABLED,
   ROUTES,
@@ -66,11 +67,7 @@ export function LandingNav({ badge }: LandingNavProps) {
   // Read without `loaded`: the pre-fetch value is the build-time FEATURES
   // default, so a deployment configured at build time never sees the row move.
   const links = navLinks(featureDemoMode);
-  // nav.askAssistant is added to every locale by the shell cluster; until it
-  // lands the English text stands in rather than printing a missing-key path.
-  const askLabel = t.has("askAssistant")
-    ? t("askAssistant")
-    : "Ask the assistant";
+  const askLabel = t("askAssistant", { bot: AI_BOT_NAME });
 
   function isActive(href: string) {
     return pathname === href || pathname.startsWith(`${href}/`);
