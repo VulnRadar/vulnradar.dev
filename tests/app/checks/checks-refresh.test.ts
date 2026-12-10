@@ -71,6 +71,21 @@ describe("/checks index", () => {
   });
 });
 
+describe("the filter's states", () => {
+  const filter = read("app/checks/checks-filter.tsx");
+
+  it("says how many of the catalogue match, and names a single category", () => {
+    expect(filter).toContain("checks match");
+    expect(filter).toContain("data-label");
+  });
+
+  it("shows an empty panel with the way out when nothing matches", () => {
+    expect(filter).toContain("emptyRef.current.hidden = total !== 0");
+    expect(filter).toContain("Clear search");
+    expect(filter).toContain("Propose a check");
+  });
+});
+
 describe("the category tab row", () => {
   const src = read("app/checks/category-tabs.tsx");
 

@@ -222,7 +222,7 @@ export default async function ChecksIndexPage() {
                           aria-hidden="true"
                           className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-90"
                         />
-                        {label}
+                        <span data-label>{label}</span>
                         {/* The blurb sits in the closed row on a wide screen
                             and under the open one everywhere, never both. */}
                         <span className="ml-1 hidden min-w-0 flex-1 truncate text-[13px] font-normal text-muted-foreground sm:inline group-open:sm:hidden">

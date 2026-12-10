@@ -2,10 +2,13 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Search, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { plural } from "@/lib/ui/plural";
 import { cn } from "@/lib/ui/utils";
 import {
+  APP_NAME,
+  APP_REPO,
   SEVERITY_ORDER,
   type SeverityName,
 } from "@/lib/config/client-constants";
@@ -47,6 +50,8 @@ export function ChecksFilter({ children }: { children: React.ReactNode }) {
   // just mutated, and routing it back through setState would re-render the
   // whole island on every keystroke to say something it already knows.
   const statusRef = useRef<HTMLParagraphElement>(null);
+  const emptyRef = useRef<HTMLDivElement>(null);
+  const emptyTitleRef = useRef<HTMLParagraphElement>(null);
   const inputId = useId();
 
   const active = query.trim().length > 0 || severities.length > 0;
@@ -69,6 +74,7 @@ export function ChecksFilter({ children }: { children: React.ReactNode }) {
         if (badge) badge.textContent = badge.dataset.count ?? "";
       });
       if (statusRef.current) statusRef.current.textContent = IDLE_STATUS;
+      if (emptyRef.current) emptyRef.current.hidden = true;
       return;
     }
 
@@ -96,11 +102,29 @@ export function ChecksFilter({ children }: { children: React.ReactNode }) {
       if (badge) badge.textContent = String(visible);
     });
 
+    // A single surviving group is worth naming: "3 of 760 checks match
+    // "cors", all in Headers."
+    const openGroups = Array.from(groups).filter(
+      (group) => !group.hidden && group.querySelector("[data-count]"),
+    );
+    const label = needle ? ` "${query.trim()}"` : "";
+    const where =
+      openGroups.length === 1
+        ? `, all in ${openGroups[0].querySelector("[data-label]")?.textContent ?? "one category"}`
+        : "";
     if (statusRef.current) {
       statusRef.current.textContent =
         total === 0
-          ? "No check matches that. Try a header name, a check id, or a single word."
-          : `${total} matching ${plural(total, "check")}.`;
+          ? `0 of ${rows.length} checks match${label}.`
+          : `${total} of ${rows.length} ${plural(rows.length, "check")} match${label}${where}.`;
+    }
+    // Nothing matched: a panel that says so and offers the way out, instead
+    // of an accordion list that is simply empty.
+    if (emptyRef.current) emptyRef.current.hidden = total !== 0;
+    if (emptyTitleRef.current) {
+      emptyTitleRef.current.textContent = needle
+        ? `No check matches "${query.trim()}"`
+        : "No check matches those severities";
     }
   }, [query, severities, active]);
 
@@ -207,6 +231,39 @@ export function ChecksFilter({ children }: { children: React.ReactNode }) {
 
       <div ref={rootRef} className="mt-4 space-y-2.5">
         {children}
+      </div>
+
+      <div
+        ref={emptyRef}
+        hidden
+        className="mt-4 rounded-xl border border-border bg-card px-5 py-9 text-center"
+      >
+        <p ref={emptyTitleRef} className="font-semibold text-foreground" />
+        <p className="mx-auto mt-1.5 max-w-[46ch] text-sm text-muted-foreground">
+          {APP_NAME} scans web surfaces. Try a header, a cookie flag or an
+          exposed path, or pick a category.
+        </p>
+        <div className="mt-4 flex flex-wrap justify-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              setQuery("");
+              setSeverities([]);
+            }}
+          >
+            Clear search
+          </Button>
+          <Button asChild variant="outline" size="sm">
+            <a
+              href={`https://github.com/${APP_REPO}/issues/new?template=detector.md`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Propose a check
+            </a>
+          </Button>
+        </div>
       </div>
     </div>
   );

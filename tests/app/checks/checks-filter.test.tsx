@@ -30,7 +30,7 @@ describe("ChecksFilter", () => {
 
   it("counts matches through plural()", () => {
     const source = read("app/checks/checks-filter.tsx");
-    expect(source).toContain('plural(total, "check")');
+    expect(source).toContain('plural(rows.length, "check")');
     expect(source).not.toMatch(/===? 1 \? "check"/);
     expect(source).not.toMatch(/(?:^|[\s"'`])rounded(?=[\s"'`])/m);
   });
