@@ -95,6 +95,13 @@ describe("verdictScale", () => {
     expect(verdictScale("possible_fp", 100).score).toBe(0);
   });
 
+  it("puts a stored verdict with no usable confidence in the middle", () => {
+    expect(verdictScale("confirmed", NaN)).toMatchObject({
+      score: 50,
+      band: "needs_human",
+    });
+  });
+
   it("covers 0 to 100 with no gap or overlap", () => {
     for (let i = 1; i < VERDICT_BANDS.length; i++) {
       expect(VERDICT_BANDS[i].min).toBe(VERDICT_BANDS[i - 1].max + 1);
@@ -132,7 +139,7 @@ describe("the checked lines", () => {
         "a [link](https://evil.test)",
         "a `code` span",
         "   ",
-        "kept\n  across‮   lines\u0000",
+        "kept\n  across\u202e   lines\u0000",
       ],
     });
     expect(r.checks).toEqual([{ text: "kept across lines" }]);
@@ -260,10 +267,18 @@ describe("the rubric caps", () => {
   });
 });
 
+function scanData(prompt: string) {
+  return JSON.parse(
+    /<<<SCAN_DATA (\w+)>>>\n([\s\S]*?)\n<<<END_SCAN_DATA \1>>>/.exec(
+      prompt,
+    )![2],
+  );
+}
+
 describe("what the prompt tells the model about the engine", () => {
   it("sends the evidence class, detection method and the engine's own factors", () => {
     const prompt = buildVerifyPrompt(
-      finding("f1", {
+      finding("csp-missing--1a2b3c", {
         detectionMethod: "HTTP header presence check",
         confidenceFactors: [
           { source: "evidence", effect: 95, reason: "Read from the response" },
@@ -272,11 +287,9 @@ describe("what the prompt tells the model about the engine", () => {
       }),
       probe,
     );
-    const block =
-      /<<<SCAN_DATA (\w+)>>>\n([\s\S]*?)\n<<<END_SCAN_DATA \1>>>/.exec(prompt)!;
-    const data = JSON.parse(block[2]);
+    const data = scanData(prompt);
     expect(data.engine).toEqual({
-      evidence_class: expect.any(String),
+      evidence_class: "observed",
       detection_method: "HTTP header presence check",
       confidence: 95,
       factors: [
@@ -284,6 +297,24 @@ describe("what the prompt tells the model about the engine", () => {
       ],
     });
     expect(prompt).toContain('"checked"');
+  });
+
+  it("leaves out an evidence class it cannot resolve and factors it cannot read", () => {
+    const prompt = buildVerifyPrompt(
+      finding("not-a-check", {
+        confidenceFactors: [
+          { source: "evidence", effect: 70, reason: "ok" },
+          { source: { deep: true }, effect: 1, reason: "bad source" },
+          null,
+        ] as unknown as Vulnerability["confidenceFactors"],
+      }),
+      probe,
+    );
+    const data = scanData(prompt);
+    expect(data.engine.evidence_class).toBeUndefined();
+    expect(data.engine.factors).toEqual([
+      { source: "evidence", effect: 70, reason: "ok" },
+    ]);
   });
 });
 
@@ -392,10 +423,7 @@ describe("what a pass writes back", () => {
     expect(after.every((f) => f.aiConfidence === 97)).toBe(true);
     for (const [i, f] of after.entries()) {
       // The shown confidence moved, through the one confidence model...
-      const expected = combineConfidence(
-        { ...findings[i], ...f },
-        { ai: { verdict: "possible_fp", confidence: 97 } },
-      );
+      const expected = combineConfidence({ ...findings[i], ...f });
       expect(f.confidence).toBe(expected.confidence);
       expect(f.confidenceFactors).toEqual(expected.confidenceFactors);
       expect(f.confidence!).toBeLessThan(findings[i].confidence!);

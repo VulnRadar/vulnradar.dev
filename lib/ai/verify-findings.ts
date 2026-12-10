@@ -2,7 +2,11 @@ import pool from "@/lib/database/db";
 import { decryptApiKey } from "@/lib/auth/crypto";
 import type { Vulnerability } from "@/lib/scanner/types";
 import { combineConfidence } from "@/lib/scanner/confidence";
-import { evidenceClassFor } from "@/lib/scanner/evidence-class";
+import { evidenceOf } from "@/lib/scanner/adaptive-confidence";
+import type {
+  EvidenceClass,
+  ResolvedEvidence,
+} from "@/lib/scanner/evidence-class";
 import { VERIFY_SYSTEM_PROMPT } from "./verify-context";
 import {
   buildPassContext,
@@ -69,8 +73,9 @@ export function verdictScale(
   confidence: number,
 ): { score: number; band: VerdictBand; label: string } {
   const c = Math.max(0, Math.min(100, Math.round(confidence)));
-  const score =
-    verdict === "confirmed"
+  const score = !Number.isFinite(c)
+    ? UNCERTAIN_SCALE_SCORE
+    : verdict === "confirmed"
       ? c
       : verdict === "possible_fp"
         ? 100 - c
@@ -529,10 +534,9 @@ Return only JSON: {"verdict":"confirmed|possible_fp|uncertain","confidence":60-9
  * body.
  */
 function engineContext(finding: Vulnerability): { engine?: object } {
+  const evidenceClass = evidenceClassOf(finding);
   const engine = {
-    ...(typeof finding.id === "string"
-      ? { evidence_class: evidenceClassFor(finding) }
-      : {}),
+    ...(evidenceClass ? { evidence_class: evidenceClass } : {}),
     ...(typeof finding.detectionMethod === "string"
       ? { detection_method: finding.detectionMethod }
       : {}),
@@ -541,12 +545,32 @@ function engineContext(finding: Vulnerability): { engine?: object } {
       : {}),
     ...(Array.isArray(finding.confidenceFactors)
       ? {
-          // An earlier pass's own verdict would only anchor this one.
-          factors: finding.confidenceFactors.filter((f) => f?.source !== "ai"),
+          // An earlier pass's own verdict would only anchor this one. Rebuilt
+          // field by field because on verify-batch the array is the body's.
+          factors: finding.confidenceFactors
+            .filter(
+              (f) =>
+                typeof f?.source === "string" &&
+                f.source !== "ai" &&
+                typeof f.effect === "number" &&
+                typeof f.reason === "string",
+            )
+            .map(({ source, effect, reason }) => ({ source, effect, reason })),
         }
       : {}),
   };
   return Object.keys(engine).length > 0 ? { engine } : {};
+}
+
+function evidenceClassOf(finding: Vulnerability): EvidenceClass | undefined {
+  try {
+    // evidenceOf returns resolveEvidence's whole result; its declared type
+    // names only what combineConfidence reads.
+    return (evidenceOf(finding) as ResolvedEvidence).evidenceClass;
+  } catch {
+    // A verify-batch element the resolver cannot read just goes without one.
+    return undefined;
+  }
 }
 
 /**
@@ -1232,9 +1256,8 @@ function applyVerdicts(
     try {
       return {
         ...judged,
-        ...combineConfidence(judged, {
-          ai: { verdict: v.verdict, confidence: v.confidence },
-        }),
+        // combineConfidence reads the ai factor from aiVerdict/aiConfidence.
+        ...combineConfidence(judged),
       };
     } catch {
       // verify-batch hands back elements of any shape it was sent; one the
