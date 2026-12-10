@@ -297,25 +297,24 @@ export const POST = withErrorHandling(async (request: Request) => {
 
   // Check if already a member. Compared as getUserByEmail does (see the
   // reason there), so an account saved with capitals is still recognised: as
-  // a member already on the team, and below for its bell notification.
+  // a member already on the team, and below for its bell notification. One
+  // statement whether or not the address has an account, so the time the
+  // answer takes does not say which.
   const existingUser = await pool.query(
-    `SELECT id, email_verified_at FROM users
+    `SELECT id, email_verified_at,
+            EXISTS (SELECT 1 FROM team_members
+                     WHERE team_id = $2 AND user_id = users.id) AS is_member
+       FROM users
      WHERE LOWER(email) = LOWER($1)
      ORDER BY (email = $1) DESC, id
      LIMIT 1`,
-    [email],
+    [email, teamId],
   );
-  if (existingUser.rows.length > 0) {
-    const existingMember = await pool.query(
-      "SELECT id FROM team_members WHERE team_id = $1 AND user_id = $2",
-      [teamId, existingUser.rows[0].id],
+  if (existingUser.rows[0]?.is_member) {
+    return NextResponse.json(
+      { error: "User is already a team member." },
+      { status: 400 },
     );
-    if (existingMember.rows.length > 0) {
-      return NextResponse.json(
-        { error: "User is already a team member." },
-        { status: 400 },
-      );
-    }
   }
 
   // Check for existing pending invite

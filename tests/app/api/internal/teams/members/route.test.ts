@@ -164,12 +164,15 @@ function queueUpToInsert({
   mockQuery.mockResolvedValueOnce({ rows: [{ role: "owner" }] }); // memberRes
   mockQuery.mockResolvedValueOnce({
     rows: existingUserId
-      ? [{ id: existingUserId, email_verified_at: emailVerifiedAt }]
+      ? [
+          {
+            id: existingUserId,
+            email_verified_at: emailVerifiedAt,
+            is_member: false,
+          },
+        ]
       : [],
-  }); // existingUser
-  if (existingUserId) {
-    mockQuery.mockResolvedValueOnce({ rows: [] }); // existingMember (not already a member)
-  }
+  }); // existingUser, with whether it is already on the team
   mockQuery.mockResolvedValueOnce({ rows: [] }); // existingInvite
   mockQuery.mockResolvedValueOnce({ rows: [{ owner_id: ownerId }] }); // ownerRes
   mockQuery.mockResolvedValueOnce({ rows: [{ id: inviteId }] }); // INSERT ... RETURNING id
@@ -437,15 +440,20 @@ describe("POST /api/v3/teams/members", () => {
   });
 
   // The answer was already "Invite sent." either way, but an address with a
-  // confirmed account also waited on its bell write before answering, so the
-  // timing still said which addresses had accounts.
+  // confirmed account also waited on its bell write, and on a membership
+  // lookup, before answering, so the timing still said which addresses had
+  // accounts.
   it("answers an address with an account and one without the same way", async () => {
+    const statementsSince = (from: number) =>
+      mockQuery.mock.calls.slice(from).map(([sql]) => String(sql));
+
     queueUpToInsert({ existingUserId: 99, inviteId: 7 });
     mockQuery.mockResolvedValueOnce({ rows: [{ name: "Acme" }] });
     mockQuery.mockResolvedValueOnce({ rows: [{ name: "Alice" }] });
     const withAccount = await POST(
       postRequest({ teamId: 1, email: "bob@example.com", role: "viewer" }),
     );
+    const split = mockQuery.mock.calls.length;
 
     queueUpToInsert({ existingUserId: null, inviteId: 8 });
     mockQuery.mockResolvedValueOnce({ rows: [{ name: "Acme" }] });
@@ -457,6 +465,7 @@ describe("POST /api/v3/teams/members", () => {
     expect(withAccount.status).toBe(200);
     expect(withoutAccount.status).toBe(withAccount.status);
     expect(await withoutAccount.json()).toEqual(await withAccount.json());
+    expect(statementsSince(split)).toEqual(statementsSince(0).slice(0, split));
   });
 
   it("does not wait for the bell write before answering", async () => {
@@ -558,11 +567,14 @@ describe("POST /api/v3/teams/members, invitee stored in mixed case", () => {
             stored.toLowerCase() === wanted.toLowerCase());
         if (!visible) return { rows: [] };
         return {
-          rows: [{ id: 99, email_verified_at: "2026-01-01T00:00:00.000Z" }],
+          rows: [
+            {
+              id: 99,
+              email_verified_at: "2026-01-01T00:00:00.000Z",
+              is_member: s.includes("FROM team_members") && opts.alreadyMember,
+            },
+          ],
         };
-      }
-      if (s.startsWith("SELECT id FROM team_members")) {
-        return { rows: opts.alreadyMember ? [{ id: 1 }] : [] };
       }
       if (s.startsWith("SELECT owner_id FROM teams")) {
         return { rows: [{ owner_id: 1 }] };
@@ -621,7 +633,7 @@ describe("POST /api/v3/teams/members, invitee stored in mixed case", () => {
       expect(read.sql).toContain("WHERE LOWER(email) = LOWER($1)");
       expect(read.sql).toContain("ORDER BY (email = $1) DESC, id");
       expect(read.sql).toContain("LIMIT 1");
-      expect(read.params).toEqual(["bob@example.com"]);
+      expect(read.params).toEqual(["bob@example.com", 1]);
     }
   });
 });
