@@ -94,4 +94,31 @@ describe("StatCards", () => {
     expect(loaded).toContain("grid-cols-2");
     expect(skeleton).toContain("grid-cols-2");
   });
+
+  it("links a card that has an href and prints its sub line inside the link", () => {
+    render(
+      <StatCards
+        items={[
+          {
+            value: 3,
+            label: "Critical and high",
+            sub: "latest scan per host",
+            href: "/history?severity=high",
+          },
+          { value: 9, label: "Scans" },
+        ]}
+      />,
+    );
+    const link = screen.getByRole("link", { name: /Critical and high/ });
+    expect(link.getAttribute("href")).toBe("/history?severity=high");
+    expect(link.textContent).toContain("latest scan per host");
+    expect(screen.queryByRole("link", { name: /Scans/ })).toBeNull();
+  });
+
+  it("reserves the sub line in the placeholder when asked", () => {
+    const plain = renderToStaticMarkup(<StatCardsSkeleton cards={2} />);
+    const withSub = renderToStaticMarkup(<StatCardsSkeleton cards={2} sub />);
+    expect(withSub.match(/mt-0\.5/g)).toHaveLength(2);
+    expect(plain).not.toContain("mt-0.5");
+  });
 });

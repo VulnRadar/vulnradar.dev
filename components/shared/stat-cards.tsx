@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import Link from "next/link";
 import { cn } from "@/lib/ui/utils";
 import { focus } from "@/lib/ui/animations";
 import { SkeletonBlock } from "@/components/shared/skeleton";
@@ -18,7 +19,8 @@ import { SkeletonBlock } from "@/components/shared/skeleton";
  * (tests/repo/no-coloured-stat-rows.test.ts), so there is no tone prop.
  *
  * An item with `onClick` is a real button with `aria-pressed`, used to filter
- * the table below it. Numbers are locale-formatted; strings print verbatim.
+ * the table below it. An item with `href` is a link to where its rows are
+ * listed. Numbers are locale-formatted; strings print verbatim.
  */
 export interface StatCardItem {
   label: string;
@@ -28,6 +30,8 @@ export interface StatCardItem {
   onClick?: () => void;
   /** Pressed state for an `onClick` item. */
   active?: boolean;
+  /** Makes the card a link to where its rows are listed. */
+  href?: string;
 }
 
 export interface StatDetailGroup {
@@ -73,6 +77,20 @@ function Card({ item, nested }: { item: StatCardItem; nested: boolean }) {
     </>
   );
   const base = cn("min-w-0 p-4 text-left", cardTone(nested));
+  if (item.href) {
+    return (
+      <Link
+        href={item.href}
+        className={cn(
+          base,
+          "block transition-colors hover:bg-muted/40",
+          focus.ring,
+        )}
+      >
+        {body}
+      </Link>
+    );
+  }
   return item.onClick ? (
     <button
       type="button"
@@ -109,6 +127,16 @@ function Row({ item }: { item: StatCardItem }) {
       </dd>
     </>
   );
+  if (item.href) {
+    return (
+      <Link
+        href={item.href}
+        className={cn(ROW, "transition-colors hover:bg-muted/40", focus.ring)}
+      >
+        {inner}
+      </Link>
+    );
+  }
   return item.onClick ? (
     <button
       type="button"
@@ -194,10 +222,13 @@ export function StatCards({
 export function StatCardsSkeleton({
   cards = MAX_CARDS_PER_ROW,
   rows = 0,
+  sub = false,
   nested = false,
   className,
 }: {
   cards?: number;
+  /** Reserves the sub line every loaded card has. */
+  sub?: boolean;
   /** Rows in the details list. 0 draws none. */
   rows?: number;
   nested?: boolean;
@@ -210,6 +241,9 @@ export function StatCardsSkeleton({
           <div key={i} className={cn("p-4", cardTone(nested))}>
             <SkeletonBlock width={48} height={32} />
             <SkeletonBlock width={80} height={16} className="mt-1" />
+            {sub && (
+              <SkeletonBlock width={112} height={16} className="mt-0.5" />
+            )}
           </div>
         ))}
       </div>

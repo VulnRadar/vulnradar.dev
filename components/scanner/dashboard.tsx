@@ -22,7 +22,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { GettingStarted } from "@/components/dashboard/getting-started";
 import { WatchedSitesPanel } from "@/components/dashboard/watched-sites-panel";
 import { EmptyState } from "@/components/shared/empty-state";
-import { StatStrip, StatStripSkeleton } from "@/components/shared/stat-strip";
+import { StatCards, StatCardsSkeleton } from "@/components/shared/stat-cards";
 import { SkeletonRegion } from "@/components/shared/skeleton-shapes";
 import {
   Tooltip,
@@ -191,12 +191,7 @@ export function DashboardSkeleton() {
             <Skeleton className="h-6 w-20" />
             <Skeleton className="h-4 w-16" />
           </div>
-          <StatStripSkeleton
-            cells={4}
-            withNote
-            bordered={false}
-            className="px-4"
-          />
+          <StatCardsSkeleton cards={4} sub nested className="p-4" />
         </section>
         <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
           <div className="flex flex-col gap-4">
@@ -427,14 +422,14 @@ export function Dashboard() {
             {t("allHistory")}
           </a>
         </div>
-        <StatStrip
-          bordered={false}
-          className="px-4"
+        <StatCards
+          nested
+          className="p-4"
           items={[
             {
               label: t("scansRun"),
               value: data.totalScans,
-              note:
+              sub:
                 activity.length > 0
                   ? COPY.inTheLast(
                       t("scansCount", { count: windowScans }),
@@ -446,19 +441,19 @@ export function Dashboard() {
             {
               label: t("hostsCovered"),
               value: data.uniqueSites,
-              note: COPY.distinctAddresses,
+              sub: COPY.distinctAddresses,
               href: ROUTES.ASSETS,
             },
             {
               label: t("criticalAndHigh"),
               value: highPlusCritical,
-              note: COPY.latestPerHost,
+              sub: COPY.latestPerHost,
               href: `${ROUTES.HISTORY}?severity=high`,
             },
             {
               label: t("startedFromApi"),
               value: apiCount,
-              note: COPY.apiShare(apiCount, data.totalScans),
+              sub: COPY.apiShare(apiCount, data.totalScans),
               href: FEATURES.API_KEYS
                 ? `${ROUTES.PROFILE}?tab=developer`
                 : undefined,
