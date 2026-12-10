@@ -1093,16 +1093,23 @@ describe("processSchedule", () => {
     const schedule = makeSchedule({ id: 32 });
     mockCheckAccessRules.mockResolvedValue({
       allowed: false,
-      reason: "Target is on the blocklist",
-    });
+      reason: "Abuse report #4411 from J. Doe",
+      refusal: "BLOCKED_BY_ADMIN",
+    } as { allowed: boolean; reason?: string });
 
     const result = await processSchedule(schedule);
 
+    // The owner is told which kind of rule, never the admin's own reason:
+    // the detail is what their email and watch card say.
     expect(result).toEqual({
       id: 32,
       outcome: "blocked",
-      detail: "Target is on the blocklist",
+      detail:
+        "An admin of this server has blocked scans of this site. If you think that is a mistake, contact support.",
     });
+    expect(JSON.stringify(mockPoolQuery.mock.calls)).not.toContain(
+      "Abuse report",
+    );
     expect(mockExecuteScan).not.toHaveBeenCalled();
     expect(mockIncrementDailyCountCapped).not.toHaveBeenCalled();
   });

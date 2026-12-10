@@ -187,7 +187,13 @@ const mockLogAction = vi.fn(async (..._args: unknown[]) => undefined);
 vi.mock("@/lib/auth/authorization", async (importOriginal) => {
   const actual =
     await importOriginal<typeof import("@/lib/auth/authorization")>();
-  return { ...actual, logAction: mockLogAction };
+  // A non-admin caller, decided without a query: the refusal tests below
+  // assert that a refused target never reaches the database.
+  return {
+    ...actual,
+    logAction: mockLogAction,
+    requireAdmin: async () => null,
+  };
 });
 
 // This route builds its own pipeline rather than calling executeScan, so it

@@ -36,5 +36,16 @@
   "specNotJson": "Esse arquivo não é um JSON válido. Exporte a especificação como JSON (uma em YAML precisa ser convertida antes).",
   "specTooMany": "São {count} URLs. Um lote aceita no máximo {limit}, então reduza a lista antes de escanear.",
   "specAdded": "{count, plural, one {# URL adicionada de uma especificação {format}.} other {# URLs adicionadas de uma especificação {format}.}}",
-  "specAllListed": "Especificação {format} lida: todas as URLs já estavam na lista."
+  "specAllListed": "Especificação {format} lida: todas as URLs já estavam na lista.",
+  "refusal": {
+    "BLOCKED_BY_ADMIN": "Um administrador deste servidor bloqueou as varreduras deste site. Se achar que é um engano, fale com o suporte.",
+    "BLOCKED_BY_OWNER": "O dono deste site bloqueou as varreduras dele. Só o dono pode remover o bloqueio.",
+    "NOT_ON_ALLOWLIST": "Neste servidor só é possível varrer sites de uma lista aprovada, e este não está nela. Peça a um administrador para adicioná-lo.",
+    "RULES_UNAVAILABLE": "As varreduras estão pausadas porque o scanner não consegue verificar as regras agora. Tente de novo em um minuto.",
+    "staffTitle": "Somente administradores",
+    "staffBlocklist": "Recusado pela regra de bloqueio {value}.",
+    "staffAllowlist": "Recusado porque há uma lista de permissões ativa e este alvo não está nela.",
+    "staffReason": "Motivo na regra: {reason}",
+    "staffOpen": "Abrir regras de acesso"
+  }
 }

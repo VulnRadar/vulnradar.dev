@@ -78,7 +78,26 @@ describe("readCreateRefusal", () => {
       reason: "Restricted for compliance reasons.",
       status: 403,
       code: "BLOCKED",
+      reasonCode: null,
+      rule: null,
     });
+  });
+
+  it("reads which kind of rule refused, and the rule when an admin is sent it", () => {
+    const rule = {
+      type: "blacklist",
+      value: "blocked.example",
+      reason: "Abuse report",
+      adminUrl: "/admin?tab=access-rules",
+    };
+    expect(
+      readCreateRefusal(403, {
+        error: "This target cannot be scanned.",
+        code: "BLOCKED",
+        requestId: "r7",
+        details: { reason: "x", reasonCode: "BLOCKED_BY_ADMIN", rule },
+      }),
+    ).toMatchObject({ reasonCode: "BLOCKED_BY_ADMIN", rule });
   });
 
   it("falls back to the caller's sentence for a body that is not an envelope", () => {
@@ -88,6 +107,8 @@ describe("readCreateRefusal", () => {
       reason: null,
       status: 502,
       code: null,
+      reasonCode: null,
+      rule: null,
     });
   });
 });

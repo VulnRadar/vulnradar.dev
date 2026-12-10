@@ -67,7 +67,7 @@ export const ERROR_GUIDE: Record<ErrorCode, ErrorGuide> = {
     retry: "no",
     where: "Scan creation",
     action:
-      "The target is not allowed. details.reason says why. Do not retry the same target.",
+      "The target is not allowed. details.reason says why, and details.reasonCode names the kind of rule: BLOCKED_BY_OWNER, BLOCKED_BY_ADMIN, NOT_ON_ALLOWLIST or RULES_UNAVAILABLE. Do not retry the same target, except after RULES_UNAVAILABLE, which clears on its own.",
   },
   DOMAIN_NOT_VERIFIED: {
     retry: "no",

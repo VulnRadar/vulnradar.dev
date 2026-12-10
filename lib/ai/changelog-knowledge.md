@@ -2206,6 +2206,8 @@ The largest release since 3.0, and a pass over the whole product rather than one
   The Users tab shows how many former Google-only accounts still have no password, with a filter that lists them, and the user detail says when an account has not set a password since Google sign-in was removed.
 - [Settings] **[SELFHOST]** **Google Sign-In Variables No Longer Read**
   GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are no longer read. A deployment that still sets them starts normally and logs one warning; they and the Google Cloud OAuth client can be deleted.
+- [ShieldQuestion] **[FIXED]** **A Refused Scan Says Which Rule Refused It**
+  A scan refused by an access rule used to blame private address space every time, so on a server with an allowlist nothing could be scanned and nothing said why. It now says whether the site's owner blocked it, an admin blocked it, the server only scans an approved list, or the rules could not be checked, with a reasonCode in the API answer. Admins also see the rule and its reason, with a link to the access rules. The admin's reason no longer reaches anyone else: site discovery and the watched-site email used to show it.
 
 ---
 
@@ -4514,6 +4516,6 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 ## Quick reference
 
 - **Total releases:** 73
-- **Total changes documented:** 1949
+- **Total changes documented:** 1950
 - **Latest:** v4.0.0 (Unreleased) - The Things That Were Written Down Twice
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release

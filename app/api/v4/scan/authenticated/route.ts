@@ -63,6 +63,7 @@ import {
 } from "@/lib/scanner/scan-identity";
 import { validateScanTarget, safeFetch } from "@/lib/scanner/safe-fetch";
 import { checkAccessRules } from "@/lib/scanner/access-rules";
+import { accessRefusalBody } from "@/lib/scanner/access-refusal";
 import { isUrlOwnedByUser } from "@/lib/domains/scope";
 import { requestsActiveProbing } from "@/lib/scanner/active-probe-catalog";
 import { parseScannerSelection } from "@/lib/scanner/scanner-selection";
@@ -394,7 +395,8 @@ async function createAuthenticatedScan(
   }
   const access = await checkAccessRules(url);
   if (!access.allowed) {
-    return ApiResponse.forbidden("This target cannot be scanned.");
+    const { error, ...refusal } = await accessRefusalBody(access);
+    return ApiResponse.forbidden(error, refusal);
   }
 
   // Domain ownership. Two separate reasons to demand it, both checked

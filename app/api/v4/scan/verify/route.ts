@@ -16,6 +16,7 @@ import { reserveAiTokens } from "@/lib/billing/ai-usage";
 import { scanNumericId } from "@/lib/history/resolve-scan";
 import { isAiDisabledForUser } from "@/lib/ai/user-ai-config";
 import { checkAccessRules } from "@/lib/scanner/access-rules";
+import { accessRefusalBody } from "@/lib/scanner/access-refusal";
 
 export const runtime = "nodejs";
 // Must stay above CONFIG_AI_VERIFY_TOTAL_TIMEOUT_MS (lib/config/config-values.ts)
@@ -133,15 +134,9 @@ export const POST = versioned(
     // this one included, with the answer a new scan would get.
     const access = await checkAccessRules(asProbeUrl(url as string));
     if (!access.allowed) {
-      return NextResponse.json(
-        {
-          error: "This target cannot be scanned.",
-          details:
-            "This domain or IP address has been restricted from scanning for security, privacy, or compliance reasons. Access controls are enforced to protect sensitive infrastructure and user data. If you believe this is an error, please contact support.",
-          statusCode: "BLOCKED",
-        },
-        { status: 403 },
-      );
+      return NextResponse.json(await accessRefusalBody(access), {
+        status: 403,
+      });
     }
 
     // Pre-call gate: bounds VulnRadar's own AI cost per plan tier. Reserves the

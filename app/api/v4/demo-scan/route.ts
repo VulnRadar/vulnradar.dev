@@ -18,6 +18,7 @@ import { getSettings } from "@/lib/config/runtime-config";
 import { checkRateLimit } from "@/lib/rate-limiting/rate-limit";
 import { getClientIp, rateLimitIpKey } from "@/lib/api/request-utils";
 import { checkAccessRules } from "@/lib/scanner/access-rules";
+import { accessRefusalFields } from "@/lib/scanner/access-refusal";
 import { safeFetch } from "@/lib/scanner/safe-fetch";
 import { redactSensitiveResponseHeaders } from "@/lib/scanner/response-headers";
 import {
@@ -130,12 +131,8 @@ async function createDemoScan(request: NextRequest): Promise<NextResponse> {
     const accessCheck = await checkAccessRules(urlObj.href);
     if (!accessCheck.allowed) {
       return NextResponse.json(
-        {
-          error: "This target cannot be scanned.",
-          details:
-            "This domain or IP address has been restricted from scanning for security, privacy, or compliance reasons. Access controls are enforced to protect sensitive infrastructure and user data. If you believe this is an error, please contact support.",
-          statusCode: "BLOCKED",
-        },
+        // Anonymous: never the rule itself.
+        accessRefusalFields(accessCheck, false),
         { status: 403 },
       );
     }

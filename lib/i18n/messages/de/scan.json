@@ -36,5 +36,16 @@
   "specNotJson": "Die Datei ist kein gültiges JSON. Exportiere die Spezifikation als JSON (YAML muss vorher konvertiert werden).",
   "specTooMany": "Das sind {count} URLs. Ein Stapelscan nimmt höchstens {limit} an, kürze die Liste also vor dem Scan.",
   "specAdded": "{count, plural, one {# URL aus einer {format}-Spezifikation hinzugefügt.} other {# URLs aus einer {format}-Spezifikation hinzugefügt.}}",
-  "specAllListed": "{format}-Spezifikation gelesen: Alle URLs standen schon in der Liste."
+  "specAllListed": "{format}-Spezifikation gelesen: Alle URLs standen schon in der Liste.",
+  "refusal": {
+    "BLOCKED_BY_ADMIN": "Ein Admin dieses Servers hat Scans dieser Website gesperrt. Wenn du das für einen Fehler hältst, wende dich an den Support.",
+    "BLOCKED_BY_OWNER": "Der Inhaber dieser Website hat Scans gesperrt. Nur der Inhaber kann das aufheben.",
+    "NOT_ON_ALLOWLIST": "Auf diesem Server dürfen nur Websites aus einer freigegebenen Liste gescannt werden, und diese steht nicht darauf. Bitte einen Admin, sie hinzuzufügen.",
+    "RULES_UNAVAILABLE": "Scans sind pausiert, weil der Scanner seine Regeln gerade nicht prüfen kann. Versuch es in einer Minute noch einmal.",
+    "staffTitle": "Nur für Admins",
+    "staffBlocklist": "Abgelehnt durch die Sperrregel {value}.",
+    "staffAllowlist": "Abgelehnt, weil eine Freigabeliste aktiv ist und dieses Ziel nicht darauf steht.",
+    "staffReason": "Begründung in der Regel: {reason}",
+    "staffOpen": "Zugriffsregeln öffnen"
+  }
 }

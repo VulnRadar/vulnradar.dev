@@ -41,6 +41,13 @@ vi.mock("@/lib/auth", async (importOriginal) => {
   return { ...actual, getSession: () => mockGetSession() };
 });
 
+// Who may see the access rule behind a refusal (lib/scanner/access-refusal.ts).
+const mockRequireAdmin = vi.fn(async (): Promise<unknown> => null);
+vi.mock("@/lib/auth/authorization", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/auth/authorization")>()),
+  requireAdmin: () => mockRequireAdmin(),
+}));
+
 const mockBurstLimit = vi.fn();
 vi.mock("@/lib/rate-limiting/rate-limit", async (importOriginal) => {
   const actual =
@@ -260,6 +267,8 @@ beforeEach(() => {
   mockValidateScanTarget.mockResolvedValue({ safe: true });
   mockCheckAccessRules.mockReset();
   mockCheckAccessRules.mockResolvedValue({ allowed: true });
+  mockRequireAdmin.mockReset();
+  mockRequireAdmin.mockResolvedValue(null);
   mockIncrementDailyCountCapped.mockReset();
   mockIncrementDailyCountCapped.mockResolvedValue({ recorded: true, count: 1 });
 });
@@ -328,6 +337,62 @@ describe("POST /api/v3/scan - target safety gates", () => {
     expect(res.status).toBe(403);
     expect((await res.json()).statusCode).toBe("BLOCKED");
     expect(mockExecuteScan).not.toHaveBeenCalled();
+  });
+
+  const adminBlock = {
+    allowed: false,
+    reason: "Abuse report #4411 filed by Jane Doe",
+    ruleType: "blacklist",
+    matchedValue: "blocked.test",
+    refusal: "BLOCKED_BY_ADMIN",
+  };
+
+  it.each([
+    "BLOCKED_BY_ADMIN",
+    "BLOCKED_BY_OWNER",
+    "NOT_ON_ALLOWLIST",
+    "RULES_UNAVAILABLE",
+  ])("names the kind of rule: %s", async (refusal) => {
+    mockCheckAccessRules.mockResolvedValue({ allowed: false, refusal });
+
+    const res = await POST(postRequest({ url: "https://blocked.test" }));
+
+    expect(res.status).toBe(403);
+    expect((await res.json()).reasonCode).toBe(refusal);
+  });
+
+  it("never sends a non-admin the rule's value or the admin's reason", async () => {
+    mockCheckAccessRules.mockResolvedValue(adminBlock);
+
+    const text = await (
+      await POST(postRequest({ url: "https://blocked.test" }))
+    ).text();
+
+    expect(text).not.toContain("Abuse report");
+    expect(text).not.toContain('"rule"');
+  });
+
+  it("sends an admin the rule, in v4 under details", async () => {
+    mockCheckAccessRules.mockResolvedValue(adminBlock);
+    mockRequireAdmin.mockResolvedValue({ userId: 1, role: "admin" });
+
+    const res = await POST(
+      new NextRequest("http://localhost/api/v4/scan", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ url: "https://blocked.test" }),
+      }),
+    );
+    const body = await res.json();
+
+    expect(body.code).toBe("BLOCKED");
+    expect(body.details.reasonCode).toBe("BLOCKED_BY_ADMIN");
+    expect(body.details.reason).toMatch(/admin of this server/);
+    expect(body.details.rule).toMatchObject({
+      type: "blacklist",
+      value: "blocked.test",
+      reason: "Abuse report #4411 filed by Jane Doe",
+    });
   });
 });
 

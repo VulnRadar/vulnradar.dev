@@ -52,6 +52,7 @@ import {
   targetScanLimitMessage,
 } from "@/lib/rate-limiting/target-limits";
 import { checkAccessRules } from "@/lib/scanner/access-rules";
+import { accessRefusalBody } from "@/lib/scanner/access-refusal";
 import {
   isBrowserExtensionRequest,
   resolveScanIsPublic,
@@ -378,15 +379,9 @@ const createScan = withErrorHandling(async (request: NextRequest) => {
     }
 
     if (!accessCheck.allowed) {
-      return NextResponse.json(
-        {
-          error: "This target cannot be scanned.",
-          details:
-            "This domain or IP address has been restricted from scanning for security, privacy, or compliance reasons. Access controls are enforced to protect sensitive infrastructure and user data. If you believe this is an error, please contact support.",
-          statusCode: "BLOCKED",
-        },
-        { status: 403 },
-      );
+      return NextResponse.json(await accessRefusalBody(accessCheck), {
+        status: 403,
+      });
     }
 
     if (!targetLimit.allowed) {

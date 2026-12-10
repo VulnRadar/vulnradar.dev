@@ -37,6 +37,7 @@ import { recordAuditEvent } from "@/lib/audit/record";
 import { hostOfUrlSql } from "@/lib/database/sql-fragments";
 import { coveringDomainCandidates } from "./covering";
 import { clearAccessRulesCache } from "@/lib/scanner/access-rules";
+import { OWNER_BLOCK_DESCRIPTION_PREFIX } from "@/lib/scanner/access-refusal";
 
 export interface OwnedDomain {
   id: number;
@@ -345,7 +346,7 @@ export async function blockDomain(
            reason = EXCLUDED.reason
      WHERE access_rules.is_active = false
         OR access_rules.expires_at <= NOW()`,
-    [domain, `Blocked by the verified owner of ${domain}.`, reason, userId],
+    [domain, `${OWNER_BLOCK_DESCRIPTION_PREFIX}${domain}.`, reason, userId],
   );
   clearAccessRulesCache();
   // Only a block that came into force: pressing the button on a domain that

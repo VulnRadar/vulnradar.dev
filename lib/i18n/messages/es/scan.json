@@ -36,5 +36,16 @@
   "specNotJson": "Ese archivo no es JSON válido. Exporta la especificación como JSON (una en YAML hay que convertirla antes).",
   "specTooMany": "Son {count} URL. Un análisis por lotes admite como máximo {limit}, así que recorta la lista antes de analizar.",
   "specAdded": "{count, plural, one {Se añadió # URL de una especificación {format}.} other {Se añadieron # URL de una especificación {format}.}}",
-  "specAllListed": "Especificación {format} leída: todas sus URL ya estaban en la lista."
+  "specAllListed": "Especificación {format} leída: todas sus URL ya estaban en la lista.",
+  "refusal": {
+    "BLOCKED_BY_ADMIN": "Un administrador de este servidor ha bloqueado los análisis de este sitio. Si crees que es un error, contacta con soporte.",
+    "BLOCKED_BY_OWNER": "El propietario de este sitio ha bloqueado los análisis. Solo el propietario puede quitar el bloqueo.",
+    "NOT_ON_ALLOWLIST": "En este servidor solo se pueden analizar los sitios de una lista aprobada, y este no está en ella. Pide a un administrador que lo añada.",
+    "RULES_UNAVAILABLE": "Los análisis están en pausa porque el escáner no puede comprobar sus reglas ahora mismo. Inténtalo de nuevo en un minuto.",
+    "staffTitle": "Solo administradores",
+    "staffBlocklist": "Rechazado por la regla de bloqueo {value}.",
+    "staffAllowlist": "Rechazado porque hay una lista de permitidos activa y este objetivo no está en ella.",
+    "staffReason": "Motivo en la regla: {reason}",
+    "staffOpen": "Abrir reglas de acceso"
+  }
 }

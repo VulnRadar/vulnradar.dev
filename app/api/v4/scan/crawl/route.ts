@@ -22,6 +22,7 @@ import { getSetting, getSettings } from "@/lib/config/runtime-config";
 import { canMakeRequest } from "@/lib/rate-limiting/daily-limits";
 import { getUserPlanLimits } from "@/lib/billing/plan-limits";
 import { checkAccessRules } from "@/lib/scanner/access-rules";
+import { accessRefusalBody } from "@/lib/scanner/access-refusal";
 import {
   checkTargetScanLimit,
   targetScanLimitMessage,
@@ -359,15 +360,9 @@ const createCrawlScan = withErrorHandling(async (request: NextRequest) => {
   // Check access rules (blacklist/whitelist) for the main URL
   const accessCheck = await checkAccessRules(normalizedMainUrl);
   if (!accessCheck.allowed) {
-    return NextResponse.json(
-      {
-        error: "This target cannot be scanned.",
-        details:
-          "This domain or IP address has been restricted from scanning for security, privacy, or compliance reasons. Access controls are enforced to protect sensitive infrastructure and user data. If you believe this is an error, please contact support.",
-        statusCode: "BLOCKED",
-      },
-      { status: 403 },
-    );
+    return NextResponse.json(await accessRefusalBody(accessCheck), {
+      status: 403,
+    });
   }
 
   // Per-target volume, shared across every account (see

@@ -29,6 +29,7 @@ import {
   type ErrorKind,
 } from "@/components/scanner/dashboard-error-state";
 import { errorKindForFailure } from "@/components/scanner/scan-failure";
+import type { AccessRuleDetail } from "@/components/scanner/dashboard-error-state";
 import { DashboardBulkResult } from "@/components/scanner/dashboard-bulk-result";
 import { DashboardResults } from "@/components/scanner/dashboard-results";
 import type { ScanAuthReport } from "@/lib/scanner/auth/types";
@@ -175,6 +176,10 @@ function DashboardContent() {
   // The server's code for a refusal, so the failure screen does not have to
   // tell three kinds of 429 apart by reading their sentences.
   const [errorCode, setErrorCode] = useState<string | null>(null);
+  const [errorRefusal, setErrorRefusal] = useState<{
+    reasonCode: string | null;
+    rule: AccessRuleDetail | null;
+  } | null>(null);
   const [errorUrl, setErrorUrl] = useState<string | null>(null);
   const [errorForcedKind, setErrorForcedKind] = useState<ErrorKind | undefined>(
     undefined,
@@ -756,6 +761,7 @@ function DashboardContent() {
       setErrorDetails(null);
       setErrorStatus(null);
       setErrorCode(null);
+      setErrorRefusal(null);
       setErrorUrl(null);
       setErrorForcedKind(undefined);
       setAuthReport(null);
@@ -826,6 +832,10 @@ function DashboardContent() {
           setErrorDetails(refusal.reason);
           setErrorStatus(refusal.status);
           setErrorCode(refusal.code);
+          setErrorRefusal({
+            reasonCode: refusal.reasonCode,
+            rule: refusal.rule,
+          });
           setErrorUrl(url);
           setStatus("failed");
           return;
@@ -1282,6 +1292,8 @@ function DashboardContent() {
           url={errorUrl ?? undefined}
           status={errorStatus ?? undefined}
           code={errorCode ?? undefined}
+          reasonCode={errorRefusal?.reasonCode ?? undefined}
+          rule={errorRefusal?.rule ?? undefined}
           forcedKind={errorForcedKind}
           onRetry={handleRetryScan}
           onBack={handleReset}

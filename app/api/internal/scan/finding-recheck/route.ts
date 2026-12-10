@@ -14,6 +14,7 @@ import {
 } from "@/lib/rate-limiting/target-limits";
 import { validateScanTarget } from "@/lib/scanner/safe-fetch";
 import { checkAccessRules } from "@/lib/scanner/access-rules";
+import { accessRefusalBody } from "@/lib/scanner/access-refusal";
 import { isUrlOwnedByUser } from "@/lib/domains/scope";
 import { requestsActiveProbing } from "@/lib/scanner/active-probe-catalog";
 import { canonicalScanUrl } from "@/lib/scanner/scan-identity";
@@ -144,7 +145,8 @@ export async function POST(req: NextRequest) {
     );
   }
   if (!accessCheck.allowed) {
-    return ApiResponse.forbidden("This target cannot be scanned.");
+    const { error, ...refusal } = await accessRefusalBody(accessCheck);
+    return ApiResponse.forbidden(error, refusal);
   }
   if (!ownsUrl) {
     return ApiResponse.forbidden(

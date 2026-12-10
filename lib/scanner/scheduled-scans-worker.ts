@@ -81,6 +81,7 @@ import {
   userMeetsScheduleFrequency,
 } from "@/lib/billing/plan-limits";
 import { checkAccessRules } from "./access-rules";
+import { ACCESS_REFUSAL_TEXT } from "./access-refusal";
 import {
   checkTargetScanLimit,
   targetScanLimitMessage,
@@ -619,10 +620,13 @@ export async function processSchedule(
     // only ever consulted on the manual-scan routes.
     const accessCheck = await checkAccessRules(normalizedUrl);
     if (!accessCheck.allowed) {
+      // The public explanation, never accessCheck.reason: this goes to the
+      // schedule's owner by email and onto their watch card, and the admin's
+      // reason for a blocklist rule is not theirs to read.
       return deactivateForUnsafeTarget(
         schedule,
         owner,
-        accessCheck.reason || "Target blocked by access rules",
+        ACCESS_REFUSAL_TEXT[accessCheck.refusal ?? "BLOCKED_BY_ADMIN"],
       );
     }
 

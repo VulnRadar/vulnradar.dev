@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import {
   AlertCircle,
   ArrowLeft,
@@ -27,10 +28,19 @@ import { cn } from "@/lib/ui/utils";
 import { focus } from "@/lib/ui/animations";
 import { useFocusOnMount } from "@/lib/hooks/use-focus-on-mount";
 import { EmailLink } from "@/components/shared/email-link";
+import { InlineAlert } from "@/components/shared/inline-alert";
 import {
   useCopyFeedback,
   CopiedAnnouncement,
 } from "@/components/shared/copy-feedback";
+
+/** The access rule behind a refusal. The server sends it to admins only. */
+export interface AccessRuleDetail {
+  type: string | null;
+  value: string | null;
+  reason: string | null;
+  adminUrl: string;
+}
 
 interface DashboardErrorStateProps {
   error: string;
@@ -45,6 +55,14 @@ interface DashboardErrorStateProps {
    * money: it told people to upgrade.
    */
   code?: string;
+  /**
+   * Which kind of access rule refused a BLOCKED target (BLOCKED_BY_OWNER,
+   * NOT_ON_ALLOWLIST...). Without it every refusal read as "private address
+   * space", which is wrong for all of them.
+   */
+  reasonCode?: string;
+  /** The rule itself, present only when the viewer is an admin. */
+  rule?: AccessRuleDetail;
   /** Runs the same scan again, with the same URL, mode and options. */
   onRetry: () => void;
   /**
@@ -321,15 +339,21 @@ export function DashboardErrorState({
   url,
   status,
   code,
+  reasonCode,
+  rule,
   onRetry,
   onBack,
   forcedKind,
 }: DashboardErrorStateProps) {
+  const t = useTranslations("scan.refusal");
   const { copied, copy } = useCopyFeedback();
   const headingRef = useFocusOnMount<HTMLHeadingElement>();
   const { kind } = describeFailure(error, status, code, forcedKind);
   const meta = ERROR_META[kind];
   const Icon = meta.icon;
+  const refusalKey =
+    kind === "blocked" && reasonCode && t.has(reasonCode) ? reasonCode : null;
+  const description = refusalKey ? t(refusalKey) : meta.description;
 
   function copyDetails() {
     const text = [
@@ -395,7 +419,7 @@ export function DashboardErrorState({
                 {meta.title}
               </h1>
               <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-                {meta.description}
+                {description}
               </p>
             </div>
           </div>
@@ -421,6 +445,30 @@ export function DashboardErrorState({
                 </span>
               )}
             </div>
+          )}
+
+          {kind === "blocked" && rule && (
+            <InlineAlert tone="info" title={t("staffTitle")}>
+              <p>
+                {rule.type === "whitelist"
+                  ? t("staffAllowlist")
+                  : t("staffBlocklist", { value: rule.value ?? "" })}
+              </p>
+              {rule.reason && (
+                <p className="mt-1 wrap-break-word">
+                  {t("staffReason", { reason: rule.reason })}
+                </p>
+              )}
+              <Link
+                href={rule.adminUrl}
+                className={cn(
+                  "-my-1 mt-1 inline-block rounded-sm py-1 font-medium text-foreground underline underline-offset-4",
+                  focus.ring,
+                )}
+              >
+                {t("staffOpen")}
+              </Link>
+            </InlineAlert>
           )}
 
           {/* Raw message from the scanner */}

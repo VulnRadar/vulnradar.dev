@@ -1,5 +1,6 @@
 /** The dashboard's edge with the v4 contract: what a scan create refuses with. */
 import { readErrorEnvelope } from "@/lib/api/client";
+import type { AccessRuleDetail } from "@/components/scanner/dashboard-error-state";
 
 /** What a refused scan create comes to, read from the v4 error envelope. */
 export type CreateRefusal =
@@ -14,7 +15,19 @@ export type CreateRefusal =
       reason: string | null;
       status: number;
       code: string | null;
+      /** Which kind of access rule refused (details.reasonCode). */
+      reasonCode: string | null;
+      /** The rule itself (details.rule), sent to admins only. */
+      rule: AccessRuleDetail | null;
     };
+
+function isRule(value: unknown): value is AccessRuleDetail {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    typeof (value as { adminUrl?: unknown }).adminUrl === "string"
+  );
+}
 
 function stringOrNull(value: unknown): string | null {
   return typeof value === "string" && value !== "" ? value : null;
@@ -52,5 +65,7 @@ export function readCreateRefusal(
     reason: stringOrNull(details.reason),
     status,
     code: stringOrNull(envelope.code),
+    reasonCode: stringOrNull(details.reasonCode),
+    rule: isRule(details.rule) ? details.rule : null,
   };
 }

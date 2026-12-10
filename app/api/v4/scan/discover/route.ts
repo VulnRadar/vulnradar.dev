@@ -15,6 +15,7 @@ import {
   incrementDailyCountCapped,
 } from "@/lib/rate-limiting/daily-limits";
 import { checkAccessRules } from "@/lib/scanner/access-rules";
+import { accessRefusalBody } from "@/lib/scanner/access-refusal";
 import { requireRefreshPlan } from "@/lib/history/refresh-scan";
 import { validateScanTarget } from "@/lib/scanner/safe-fetch";
 import { getSetting } from "@/lib/config/runtime-config";
@@ -131,10 +132,10 @@ async function handler(request: NextRequest) {
     // blocklisted host must not be reachable through this route either.
     const accessCheck = await checkAccessRules(url);
     if (!accessCheck.allowed) {
-      return NextResponse.json(
-        { error: accessCheck.reason || "Target blocked by access rules" },
-        { status: 403 },
-      );
+      // Never accessCheck.reason itself: it is the admin's private note.
+      return NextResponse.json(await accessRefusalBody(accessCheck), {
+        status: 403,
+      });
     }
 
     const rootDomain = extractRootDomain(domain);

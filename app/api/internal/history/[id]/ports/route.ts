@@ -9,6 +9,7 @@ import {
 import { isUrlOwnedByUser } from "@/lib/domains/scope";
 import { proveTargetControl } from "@/lib/domains/target-proof";
 import { checkAccessRules } from "@/lib/scanner/access-rules";
+import { accessRefusalBody } from "@/lib/scanner/access-refusal";
 import { getSetting } from "@/lib/config/runtime-config";
 import {
   resolveOwnedScan,
@@ -110,15 +111,9 @@ export async function POST(
 
   const accessCheck = await checkAccessRules(scan.url);
   if (!accessCheck.allowed) {
-    return NextResponse.json(
-      {
-        error: "This target cannot be scanned.",
-        details:
-          "This domain or IP address has been restricted from scanning for security, privacy, or compliance reasons. Access controls are enforced to protect sensitive infrastructure and user data. If you believe this is an error, please contact support.",
-        statusCode: "BLOCKED",
-      },
-      { status: 403 },
-    );
+    return NextResponse.json(await accessRefusalBody(accessCheck), {
+      status: 403,
+    });
   }
 
   // Reuse a fresh sweep for this host if the short TTL cache still has one;

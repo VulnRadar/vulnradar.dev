@@ -1031,3 +1031,21 @@ describe("POST /api/v4/scan/discover - the v4 contract", () => {
     expect((await expectSchema(res, "Error")).code).toBe("INVALID_REQUEST");
   });
 });
+
+describe("POST /api/v4/scan/discover: an access-rule refusal", () => {
+  it("says which kind of rule refused and never repeats the admin's reason", async () => {
+    // A signed-in user who is not an admin: requireAdmin finds no staff row.
+    mockCheckAccessRules.mockResolvedValue({
+      allowed: false,
+      reason: "Abuse report #4411 filed by Jane Doe",
+      refusal: "BLOCKED_BY_ADMIN",
+    } as { allowed: boolean; reason?: string });
+
+    const res = await POST(postRequest({ url: "https://example.com" }));
+    const text = await res.text();
+
+    expect(res.status).toBe(403);
+    expect(text).not.toContain("Abuse report");
+    expect(JSON.parse(text).reasonCode).toBe("BLOCKED_BY_ADMIN");
+  });
+});

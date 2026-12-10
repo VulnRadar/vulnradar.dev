@@ -36,5 +36,16 @@
   "specNotJson": "That file is not valid JSON. Export the spec as JSON (a YAML spec has to be converted first).",
   "specTooMany": "That is {count} URLs. A bulk run takes at most {limit}, so trim the list before scanning.",
   "specAdded": "{count, plural, one {Added # URL from a {format} spec.} other {Added # URLs from a {format} spec.}}",
-  "specAllListed": "{format} spec read: every URL in it was already listed."
+  "specAllListed": "{format} spec read: every URL in it was already listed.",
+  "refusal": {
+    "BLOCKED_BY_ADMIN": "An admin of this server has blocked scans of this site. If you think that is a mistake, contact support.",
+    "BLOCKED_BY_OWNER": "This site's owner has blocked scans of it. Only the owner can lift that.",
+    "NOT_ON_ALLOWLIST": "Scanning is limited to an approved list of sites on this server, and this one is not on it. Ask an admin to add it.",
+    "RULES_UNAVAILABLE": "Scanning is paused because the scanner cannot check its rules right now. Try again in a minute.",
+    "staffTitle": "Admins only",
+    "staffBlocklist": "Refused by the blocklist rule {value}.",
+    "staffAllowlist": "Refused because an allowlist is active and this target is not on it.",
+    "staffReason": "Reason on the rule: {reason}",
+    "staffOpen": "Open access rules"
+  }
 }

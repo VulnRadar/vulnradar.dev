@@ -66,6 +66,11 @@ import { readJsonObject, withErrorHandling } from "@/lib/api/api-utils";
 import { getSetting, getSettings } from "@/lib/config/runtime-config";
 import { validateScanTarget } from "@/lib/scanner/safe-fetch";
 import { checkAccessRules } from "@/lib/scanner/access-rules";
+import {
+  accessRefusalFields,
+  canSeeAccessRule,
+  type AccessRefusalCode,
+} from "@/lib/scanner/access-refusal";
 import { scanningPausedResponse } from "@/lib/admin/service-state";
 
 /** One entry in the batch response: either a queued scan or a refusal. */
@@ -85,6 +90,8 @@ type BulkResultEntry =
       // without matching the sentence.
       code: ErrorCode;
       details?: string;
+      reasonCode?: AccessRefusalCode;
+      rule?: ReturnType<typeof accessRefusalFields>["rule"];
     };
 
 /**
@@ -126,6 +133,8 @@ async function validateBulkTarget(
   // validateScanTarget is deliberately NOT cached: it resolves DNS, and
   // re-resolving per URL is part of how the SSRF guard stays honest.
   accessRuleCache?: Map<string, Awaited<ReturnType<typeof checkAccessRules>>>,
+  // Asked only once a target is refused, and once per request.
+  seesRule: () => Promise<boolean> = async () => false,
 ): Promise<BulkResultEntry | null> {
   const safetyCheck = await validateScanTarget(url);
   if (!safetyCheck.safe) {
@@ -149,14 +158,11 @@ async function validateBulkTarget(
   if (host && !cached) accessRuleCache?.set(host, accessCheck);
 
   if (!accessCheck.allowed) {
-    return {
-      url,
-      success: false,
-      error: "This target cannot be scanned.",
-      code: "BLOCKED",
-      details:
-        "This domain or IP address has been restricted from scanning for security, privacy, or compliance reasons. Access controls are enforced to protect sensitive infrastructure and user data.",
-    };
+    const { statusCode, ...refusal } = accessRefusalFields(
+      accessCheck,
+      await seesRule(),
+    );
+    return { url, success: false, code: "BLOCKED", ...refusal };
   }
 
   return null;
@@ -437,8 +443,13 @@ async function createBulkScan(request: NextRequest): Promise<NextResponse> {
   // and a batch is usually many paths on a handful of domains, so this is at
   // most a query or two rather than one per URL.
   const ownershipCache = new Map<string, boolean>();
+  let seesRule: Promise<boolean> | undefined;
   for (const scanUrl of urlsToScan) {
-    const targetRejection = await validateBulkTarget(scanUrl, accessRuleCache);
+    const targetRejection = await validateBulkTarget(
+      scanUrl,
+      accessRuleCache,
+      () => (seesRule ??= canSeeAccessRule()),
+    );
     if (targetRejection) {
       results.push(targetRejection);
       continue;

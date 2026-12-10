@@ -818,9 +818,13 @@ describe("POST /api/v3/scan/bulk - per-URL refusals", () => {
     expect(mockIncrementDailyCountCapped).toHaveBeenCalledTimes(1);
   });
 
-  it("reports an access-rules rejection with a generic message, without aborting the batch", async () => {
+  it("reports an access-rules rejection with the kind of rule, without aborting the batch", async () => {
     mockCheckAccessRules
-      .mockResolvedValueOnce({ allowed: false })
+      .mockResolvedValueOnce({
+        allowed: false,
+        reason: "Abuse report #4411",
+        refusal: "NOT_ON_ALLOWLIST",
+      } as { allowed: boolean })
       .mockResolvedValueOnce({ allowed: true });
 
     const res = await POST(
@@ -836,7 +840,9 @@ describe("POST /api/v3/scan/bulk - per-URL refusals", () => {
         error: "This target cannot be scanned.",
       }),
     );
-    expect(json.results[0].details).toMatch(/restricted from scanning/);
+    expect(json.results[0].reasonCode).toBe("NOT_ON_ALLOWLIST");
+    expect(json.results[0].details).toMatch(/approved list of sites/);
+    expect(JSON.stringify(json)).not.toContain("Abuse report");
     expect(json.results[1].success).toBe(true);
     expect(mockIncrementDailyCountCapped).toHaveBeenCalledTimes(1);
   });

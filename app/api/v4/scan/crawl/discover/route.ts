@@ -12,6 +12,7 @@ import { discoverPages } from "@/lib/scanner/crawl-discovery";
 import { isUrlOwnedByUser } from "@/lib/domains/scope";
 import { proveTargetControl } from "@/lib/domains/target-proof";
 import { checkAccessRules } from "@/lib/scanner/access-rules";
+import { accessRefusalBody } from "@/lib/scanner/access-refusal";
 import {
   checkTargetScanLimit,
   targetScanLimitMessage,
@@ -122,15 +123,9 @@ async function handler(request: NextRequest) {
   // (gap-domain-verification-active-gating-5).
   const accessCheck = await checkAccessRules(startUrl.href);
   if (!accessCheck.allowed) {
-    return NextResponse.json(
-      {
-        error: "This target cannot be scanned.",
-        details:
-          "This domain or IP address has been restricted from scanning for security, privacy, or compliance reasons. Access controls are enforced to protect sensitive infrastructure and user data. If you believe this is an error, please contact support.",
-        statusCode: "BLOCKED",
-      },
-      { status: 403 },
-    );
+    return NextResponse.json(await accessRefusalBody(accessCheck), {
+      status: 403,
+    });
   }
   // Counted as one, like the crawl itself, and a verified owner is exempt.
   // Uncounted, discovery was a way to send a crawl's worth of requests at a

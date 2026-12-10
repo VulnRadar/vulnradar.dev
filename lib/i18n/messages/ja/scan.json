@@ -36,5 +36,16 @@
   "specNotJson": "このファイルは有効な JSON ではありません。仕様を JSON でエクスポートしてください（YAML は先に変換が必要です）。",
   "specTooMany": "{count} 件の URL があります。一括スキャンで扱えるのは最大 {limit} 件なので、スキャン前に減らしてください。",
   "specAdded": "{count, plural, other {{format} 仕様から # 件の URL を追加しました。}}",
-  "specAllListed": "{format} 仕様を読み取りました。含まれる URL はすべて追加済みです。"
+  "specAllListed": "{format} 仕様を読み取りました。含まれる URL はすべて追加済みです。",
+  "refusal": {
+    "BLOCKED_BY_ADMIN": "このサーバーの管理者が、このサイトのスキャンをブロックしています。誤りだと思う場合はサポートに連絡してください。",
+    "BLOCKED_BY_OWNER": "このサイトの所有者がスキャンをブロックしています。解除できるのは所有者だけです。",
+    "NOT_ON_ALLOWLIST": "このサーバーでは承認済みリストにあるサイトしかスキャンできず、このサイトはリストにありません。管理者に追加を依頼してください。",
+    "RULES_UNAVAILABLE": "スキャナーが現在ルールを確認できないため、スキャンを一時停止しています。1分後にもう一度お試しください。",
+    "staffTitle": "管理者のみ",
+    "staffBlocklist": "ブロックリストのルール {value} により拒否されました。",
+    "staffAllowlist": "許可リストが有効で、この対象がリストにないため拒否されました。",
+    "staffReason": "ルールに記載された理由: {reason}",
+    "staffOpen": "アクセスルールを開く"
+  }
 }
