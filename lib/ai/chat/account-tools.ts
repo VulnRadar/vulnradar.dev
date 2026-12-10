@@ -19,7 +19,7 @@ import { escapeLikePattern } from "@/lib/utils/escape";
 import { getCheckDef } from "@/lib/scanner/registry";
 import { getAsyncCheckDef } from "@/lib/scanner/async-check-catalog";
 import { extractCheckId } from "@/lib/scanner/check-id";
-import { confidenceLabel } from "@/lib/scanner/confidence";
+import { confidenceLabel, gradeConfidence } from "@/lib/scanner/confidence";
 import { sanitizeUserName } from "@/lib/ai/system-prompt";
 import { accountToolOutput, untrusted } from "@/lib/ai/chat/untrusted";
 import type { ScanJobStatus, Vulnerability } from "@/lib/scanner/types";
@@ -135,14 +135,18 @@ function findingText(f: Vulnerability) {
 }
 
 /** The shown confidence and its label, or nothing for a finding stored
- *  before findings carried one: a guessed number would overstate it. */
+ *  before findings carried one: a guessed number would overstate it. The
+ *  grade weighs a finding by the label of the confidence it reads, which
+ *  ignores the AI and a re-check, so that label is added when it differs. */
 function confidenceOf(f: Vulnerability) {
-  return typeof f.confidence === "number"
-    ? {
-        confidence: f.confidence,
-        confidenceLabel: confidenceLabel(f.confidence),
-      }
-    : {};
+  if (typeof f.confidence !== "number") return {};
+  const shown = confidenceLabel(f.confidence);
+  const graded = confidenceLabel(gradeConfidence(f));
+  return {
+    confidence: f.confidence,
+    confidenceLabel: shown,
+    ...(graded !== shown ? { gradeConfidenceLabel: graded } : {}),
+  };
 }
 
 /**

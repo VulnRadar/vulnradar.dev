@@ -133,10 +133,11 @@ describe("buildSystemPrompt: the small core", () => {
 
   // 10,500 until the confidence section joined it: get_scan returns a
   // confidence, a label and reasons on every finding, and the model cannot
-  // read them right without knowing what they mean.
+  // read them right without knowing what they mean. 11,500 until the grade's
+  // own label (gradeConfidenceLabel) needed one sentence.
   it("stays within the core budget, however it is built", () => {
-    expect(withTools.length).toBeLessThanOrEqual(11_500);
-    expect(without.length).toBeLessThanOrEqual(11_500);
+    expect(withTools.length).toBeLessThanOrEqual(11_700);
+    expect(without.length).toBeLessThanOrEqual(11_700);
   });
 
   it("routes a question to a tool: every tool is named in the table", () => {
@@ -262,6 +263,11 @@ describe("buildSystemPrompt: how sure the scanner is", () => {
     expect(section).toContain(
       `Low is under ${medium}, counts ${share(CONFIDENCE_GRADE_WEIGHT.low)}`,
     );
+  });
+
+  it("tells the model the grade weight follows gradeConfidenceLabel, not the shown label", () => {
+    expect(section).toContain("gradeConfidenceLabel");
+    expect(section).toContain("read the weight from that label");
   });
 
   it("names the five factor sources", () => {

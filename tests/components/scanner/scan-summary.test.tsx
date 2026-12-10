@@ -408,4 +408,32 @@ describe("the verdict strip", () => {
       "Of 4 findings: 2 high confidence, 1 medium, 1 low. The grade leans on the high ones.",
     );
   });
+
+  it("counts the hint on the confidence the grade reads, not the one an AI verdict moved", async () => {
+    const moved = {
+      id: "f-moved",
+      title: "t",
+      severity: "low" as const,
+      category: "headers" as const,
+      description: "",
+      evidence: "",
+      riskImpact: "",
+      explanation: "",
+      fixSteps: [],
+      codeExamples: [],
+      // Evidence 90 is high; the AI's -35 shows it as low, but the grade still
+      // weighs it as high.
+      confidence: 55,
+      confidenceFactors: [
+        { source: "evidence" as const, effect: 90, reason: "Seen." },
+        { source: "ai" as const, effect: -35, reason: "Maybe not." },
+      ],
+    };
+    const out = await html("en", {
+      result: { ...full(), engineConfidence: 90, findings: [moved] },
+    });
+    expect(out).toContain(
+      "Of 1 finding: 1 high confidence, 0 medium, 0 low. The grade leans on the high ones.",
+    );
+  });
 });

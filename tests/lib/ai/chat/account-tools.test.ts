@@ -347,6 +347,36 @@ describe("getScan: how sure the scanner is", () => {
       expect(finding, key).not.toHaveProperty(key);
   });
 
+  it("adds the label the grade weighs a finding by only when the AI or a re-check moved it across one", async () => {
+    // Evidence 85 and history -20 put the grade at 65 (medium); the AI's -24
+    // takes the shown score to 41 (low). The assistant must not weigh it as low.
+    mockResolveScanRow.mockResolvedValue(
+      scan([
+        sure,
+        {
+          ...sure,
+          id: "csp-missing--x",
+          confidenceFactors: undefined,
+          confidence: 90,
+        },
+      ]),
+    );
+    mockAccess.mockResolvedValue({ canRead: true, canWrite: true });
+    const one = await account.getScan(42, "abc123", {
+      findingId: "hsts-missing",
+    });
+    expect(one).toHaveProperty("finding.confidenceLabel", "low");
+    expect(one).toHaveProperty("finding.gradeConfidenceLabel", "medium");
+    const all = await account.getScan(42, "abc123");
+    if (!("findings" in all)) throw new Error("no findings");
+    const byId = Object.fromEntries(all.findings!.map((f) => [f.id, f]));
+    expect(byId["hsts-missing--1a2b3c4d"]).toHaveProperty(
+      "gradeConfidenceLabel",
+      "medium",
+    );
+    expect(byId["csp-missing--x"]).not.toHaveProperty("gradeConfidenceLabel");
+  });
+
   it("lists the surest findings first within a severity, with a label and no reasons", async () => {
     mockResolveScanRow.mockResolvedValue(
       scan([

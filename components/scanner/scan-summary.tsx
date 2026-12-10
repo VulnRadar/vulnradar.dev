@@ -39,8 +39,7 @@ import {
 } from "./severity-filter";
 import { describeIncompleteAreas } from "@/lib/scanner/incomplete-labels";
 import { getSafetyRating } from "@/lib/scanner/safety-rating";
-import { confidenceLabel } from "@/lib/scanner/confidence";
-import { shownConfidence } from "./finding-list";
+import { confidenceLabel, gradeConfidence } from "@/lib/scanner/confidence";
 import { StatIcon, type StatTone } from "@/components/shared/stat-icon";
 import { StatCards, type StatCardItem } from "@/components/shared/stat-cards";
 import { useAuth } from "@/components/providers/auth-provider";
@@ -407,10 +406,14 @@ function ScanDiffLine({
   );
 }
 
-/** How many findings are high, medium and low confidence, for the engine confidence hint. */
+/**
+ * How many findings are high, medium and low confidence, for the engine
+ * confidence hint. Counted on the confidence the grade reads, because the hint
+ * says how the grade leans and the AI verdict and a re-check never move it.
+ */
 function confidenceSpread(findings: ScanResult["findings"]) {
   const spread = { total: findings.length, high: 0, medium: 0, low: 0 };
-  for (const f of findings) spread[confidenceLabel(shownConfidence(f))]++;
+  for (const f of findings) spread[confidenceLabel(gradeConfidence(f))]++;
   return spread;
 }
 
