@@ -92,8 +92,7 @@ export function AiSecondOpinion({
   ]
     .filter(Boolean)
     .join(", ");
-  const canAct =
-    !!findingUrl && scanHistoryId !== null && scanHistoryId !== undefined;
+  const canAct = !!findingUrl && scanHistoryId != null && scanHistoryId !== "";
   const against =
     scale.band === "needs_human" ? null : DISAGREE_WITH[scale.band];
 

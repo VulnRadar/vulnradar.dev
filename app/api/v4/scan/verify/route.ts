@@ -110,6 +110,22 @@ export const POST = versioned(
     const { id: scanId, url, findings } = scanResult.rows[0];
     const parsedFindings = Array.isArray(findings) ? findings : [];
 
+    // The finding page's Re-run names one finding. Only that one is estimated,
+    // reserved and asked about; without it the pass covers the whole scan.
+    const onlyFindingId =
+      typeof parsed.data.findingId === "string" && parsed.data.findingId !== ""
+        ? parsed.data.findingId
+        : undefined;
+    if (
+      onlyFindingId !== undefined &&
+      !parsedFindings.some((f) => f?.id === onlyFindingId)
+    ) {
+      return NextResponse.json(
+        { error: "That finding is not in this scan." },
+        { status: 404 },
+      );
+    }
+
     // security: the pass probes the scan's target with a live request, the
     // same probe verify-batch runs. The scan passed the access rules when it
     // ran, but a block added since then (the admin blocklist, or the domain
@@ -136,7 +152,11 @@ export const POST = versioned(
     // finding, so a scan larger than the allowance is verified as far as it
     // goes instead of refused. A user with their own AI key is let straight
     // through and nothing is charged.
-    const { estimate, minimum } = await estimateVerifyTokens(parsedFindings);
+    const { estimate, minimum } = await estimateVerifyTokens(
+      onlyFindingId === undefined
+        ? parsedFindings
+        : parsedFindings.filter((f) => f?.id === onlyFindingId),
+    );
     const gate = await reserveAiTokens(userId, estimate, minimum);
     if (!gate.allowed) {
       return NextResponse.json({ error: gate.message }, { status: 429 });
@@ -148,6 +168,7 @@ export const POST = versioned(
       scanId,
       userId,
       gate.reservation,
+      ...(onlyFindingId === undefined ? [] : [onlyFindingId]),
     );
 
     // Return the updated findings

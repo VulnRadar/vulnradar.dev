@@ -559,6 +559,40 @@ describe("POST /api/v3/scan/verify: the AI credit reservation", () => {
     );
   });
 
+  it("estimates and verifies only the finding a Re-run names", async () => {
+    mockQuery
+      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({
+        rows: [{ id: 10, url: "https://example.com", findings }],
+      })
+      .mockResolvedValueOnce({ rows: [{ findings }] });
+
+    const res = await POST(postRequest({ scanId: 10, findingId: "f2" }));
+
+    expect(res.status).toBe(200);
+    expect(mockEstimateVerifyTokens).toHaveBeenCalledWith([findings[1]]);
+    expect(mockRunAiVerification).toHaveBeenCalledWith(
+      "https://example.com",
+      findings,
+      10,
+      42,
+      RESERVATION,
+      "f2",
+    );
+  });
+
+  it("answers 404 and reserves nothing for a finding the scan does not hold", async () => {
+    mockQuery.mockResolvedValueOnce({ rows: [] }).mockResolvedValueOnce({
+      rows: [{ id: 10, url: "https://example.com", findings }],
+    });
+
+    const res = await POST(postRequest({ scanId: 10, findingId: "nope" }));
+
+    expect(res.status).toBe(404);
+    expect(mockReserveAiTokens).not.toHaveBeenCalled();
+    expect(mockRunAiVerification).not.toHaveBeenCalled();
+  });
+
   it("hands the reservation to runAiVerification, which holds the pass to it and settles it", async () => {
     const ownKey = { ...RESERVATION, usingOwnAi: true, budget: null };
     mockReserveAiTokens.mockResolvedValue({

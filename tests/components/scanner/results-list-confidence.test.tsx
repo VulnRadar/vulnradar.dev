@@ -192,6 +192,17 @@ describe("the confidence sort", () => {
     expect(window.location.search).not.toContain("fsort");
   });
 
+  it("orders the whole list, not each severity group, in the default grouped view", async () => {
+    window.history.replaceState({}, "", "/history?fsort=confidence");
+    await mount(
+      list([
+        finding("unsure-critical", { severity: "critical", confidence: LOW }),
+        finding("sure-low", { severity: "low", confidence: HIGH }),
+      ]),
+    );
+    expect(rowIds()).toEqual(["sure-low", "unsure-critical"]);
+  });
+
   it("survives Back to the list: the order is read from the URL on mount", async () => {
     window.history.replaceState(
       {},

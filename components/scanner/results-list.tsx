@@ -652,7 +652,9 @@ export function ResultsList({
   );
 
   const groups = useMemo(() => {
-    if (!grouped)
+    // Severity groups would put a sure Low under every unsure Critical, so
+    // "most confident first" is one flat list.
+    if (!grouped || sortBy === "confidence")
       return [{ severity: null as Severity | null, items: filtered }];
     const order = sortAsc ? [...SEVERITY_ORDER].reverse() : SEVERITY_ORDER;
     return order
@@ -661,7 +663,7 @@ export function ResultsList({
         items: filtered.filter((f) => f.severity === severity),
       }))
       .filter((g) => g.items.length > 0);
-  }, [filtered, grouped, sortAsc]);
+  }, [filtered, grouped, sortAsc, sortBy]);
   const { groups: shownGroups, hidden: hiddenCount } = useMemo(
     () => capGroups(groups, rowLimit),
     [groups, rowLimit],
