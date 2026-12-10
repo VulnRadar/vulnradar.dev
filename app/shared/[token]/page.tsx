@@ -1,19 +1,10 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { safeHref } from "@/lib/ui/utils";
 import Image from "next/image";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import {
-  ArrowLeft,
-  ArrowRight,
-  CircleAlert,
-  ExternalLink,
-  ScanSearch,
-  Tag,
-  User,
-} from "lucide-react";
+import { ArrowRight, CircleAlert, ScanSearch, Tag, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PublicPageShell } from "@/components/shared/public-page-shell";
 import { IssueDetail } from "@/components/scanner/issue-detail";
@@ -42,6 +33,7 @@ import { CopyableHeading } from "@/components/shared/copyable-heading";
 import { LeadingIcon } from "@/components/shared/leading-icon";
 import { hasUnreadPages } from "@/components/scanner/crawl-pages-utils";
 import { DomainTakedownLine } from "@/components/host/domain-takedown-line";
+import { ReportHead } from "@/components/host/report-head";
 
 export default function SharedScanPage() {
   const params = useParams();
@@ -198,26 +190,25 @@ export default function SharedScanPage() {
               />
             ) : (
               <>
-                <button
-                  type="button"
-                  onClick={handleBack}
-                  className="group inline-flex w-fit items-center gap-1.5 rounded-md border border-border/60 bg-muted/40 px-2.5 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  <ArrowLeft aria-hidden className="h-4 w-4" />
-                  Back
-                </button>
-
-                {/* First screen: what this is and who shared it. The verdict
-                    itself (safe/caution/unsafe, severity breakdown) lives in
-                    ScanSummary directly below -- showing it here too was
-                    just the same story told twice. */}
-                <header className="overflow-hidden rounded-xl border border-border bg-card">
-                  <div className="flex flex-col gap-4 p-5 sm:p-6">
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <p className="text-xs text-muted-foreground">
-                        A {APP_NAME} security report, shared as a read-only
-                        link. No account needed to view it.
-                      </p>
+                {/* The head: back, the subject and who shared it, and the
+                    actions. The verdict itself (safe/caution/unsafe, severity
+                    breakdown) lives in ScanSummary below, so it is not told
+                    twice here. */}
+                <ReportHead
+                  heading={
+                    <>
+                      <CopyableHeading
+                        value={result.url}
+                        display={result.url.replace(/^https?:\/\//, "")}
+                        noun="URL"
+                      />
+                      {result.authenticated && (
+                        <AuthenticatedBadge className="shrink-0" />
+                      )}
+                    </>
+                  }
+                  sub={
+                    <>
                       {scannedBy && (
                         <div className="flex flex-wrap items-center gap-1.5">
                           {scannedByAvatar ? (
@@ -243,7 +234,7 @@ export default function SharedScanPage() {
                           {scannedByRole !== STAFF_ROLES.USER &&
                             ROLE_BADGE_STYLES[scannedByRole] && (
                               <span
-                                className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${ROLE_BADGE_STYLES[scannedByRole]}`}
+                                className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${ROLE_BADGE_STYLES[scannedByRole]}`}
                               >
                                 {STAFF_ROLE_LABELS[scannedByRole] ||
                                   scannedByRole}
@@ -252,7 +243,7 @@ export default function SharedScanPage() {
                           {scannedByBadges.slice(0, 2).map((badge) => (
                             <span
                               key={badge.id}
-                              className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-medium"
+                              className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium"
                               style={{
                                 backgroundColor: `${badge.color}15`,
                                 borderWidth: 1,
@@ -266,53 +257,18 @@ export default function SharedScanPage() {
                           ))}
                         </div>
                       )}
-                    </div>
-
-                    <DomainTakedownLine />
-
-                    <div className="flex flex-wrap items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <div className="flex min-w-0 items-center gap-2">
-                          <CopyableHeading
-                            value={result.url}
-                            display={result.url.replace(/^https?:\/\//, "")}
-                            noun="URL"
-                          />
-                          {result.authenticated && (
-                            <AuthenticatedBadge className="shrink-0" />
-                          )}
-                        </div>
-                      </div>
-                      <Button
-                        asChild
-                        variant="outline"
-                        size="sm"
-                        className="shrink-0 gap-1.5 bg-transparent"
-                      >
-                        <a
-                          href={safeHref(result.url)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        >
-                          <ExternalLink aria-hidden className="h-3.5 w-3.5" />
-                          Visit site
-                        </a>
-                      </Button>
-                    </div>
-
-                    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/60 pt-3">
-                      <ScanTags
-                        scanId={token}
-                        tags={tags}
-                        onAdd={() => {}}
-                        onRemove={() => {}}
-                        readOnly
-                        revealOnHover={false}
-                      />
-                      <ScanActionsMenu result={result} isOwner={false} />
-                    </div>
-                  </div>
-                </header>
+                      <p className="text-xs text-muted-foreground">
+                        A {APP_NAME} security report, shared as a read-only
+                        link. No account needed to view it.
+                      </p>
+                    </>
+                  }
+                  siteUrl={result.url}
+                  ctaHref={ROUTES.SIGNUP}
+                  ctaLabel="Scan a URL"
+                  onBack={handleBack}
+                  menu={<ScanActionsMenu result={result} isOwner={false} />}
+                />
 
                 <ScanResultDetail
                   result={result}
@@ -329,21 +285,42 @@ export default function SharedScanPage() {
                     />
                   }
                   panelFooter={
-                    scanNotes ? (
-                      <div className="rounded-lg border border-border bg-card p-4">
-                        <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                          Note from the person who shared this
-                        </h2>
-                        <p className="whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground">
-                          {scanNotes}
-                        </p>
-                      </div>
-                    ) : undefined
+                    <>
+                      {scanNotes && (
+                        <div className="p-4">
+                          <h2 className="text-base font-semibold tracking-tight text-foreground">
+                            Note from the person who shared this
+                          </h2>
+                          <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground">
+                            {scanNotes}
+                          </p>
+                        </div>
+                      )}
+                      {tags.length > 0 && (
+                        <div className="p-4">
+                          <h2 className="mb-2 text-base font-semibold tracking-tight text-foreground">
+                            Tags
+                          </h2>
+                          <ScanTags
+                            scanId={token}
+                            tags={tags}
+                            onAdd={() => {}}
+                            onRemove={() => {}}
+                            readOnly
+                            revealOnHover={false}
+                          />
+                        </div>
+                      )}
+                      <DomainTakedownLine />
+                    </>
                   }
                 />
 
                 {/* Converts the anonymous visitor: this is the page that sells the product. */}
-                <div className="flex flex-col items-start gap-3 rounded-xl border border-primary/20 bg-primary/5 p-5 sm:flex-row sm:items-center sm:justify-between">
+                <div
+                  data-skeleton-section="cta"
+                  className="flex flex-col items-start gap-3 rounded-xl border border-primary/20 bg-primary/5 p-5 sm:flex-row sm:items-center sm:justify-between"
+                >
                   <div className="flex items-start gap-3">
                     <LeadingIcon
                       line="sm"
@@ -365,6 +342,7 @@ export default function SharedScanPage() {
                     asChild
                     size="lg"
                     className="h-11 w-full shrink-0 gap-2 px-6 sm:w-auto"
+                    data-primary-action
                   >
                     <Link href={ROUTES.SIGNUP}>
                       Scan a URL

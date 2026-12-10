@@ -11,6 +11,11 @@ import {
 } from "@/components/ui/chart";
 import { API } from "@/lib/config/client-constants";
 import { cn } from "@/lib/ui/utils";
+import {
+  SkeletonBlock,
+  SkeletonPanel,
+  SkeletonRegion,
+} from "@/components/shared/skeleton";
 import { ScoreHint } from "@/components/scanner/score-hint";
 import {
   computeTrendDelta,
@@ -110,18 +115,29 @@ export function DangerScoreTrend({
     );
   }
 
-  // Still loading. Reserve the chart's own height so the rest of the report
-  // does not shift down when the line appears.
+  // Still loading: a picture of the loaded chart, section for section (the
+  // header line and the chart panel), so the report does not shift when the
+  // line appears. Its heights are the real ones: a 24px heading line, a 16px
+  // count line, and the chart's h-36 (h-40 from sm) inside the panel's padding.
   if (!points) {
     return (
-      <div
-        className="flex flex-col gap-3 border-t border-border/50 pt-5"
-        aria-busy="true"
-      >
-        <h2 className="text-base font-semibold tracking-tight text-foreground">
-          Risk score over time
-        </h2>
-        <div className="h-36 animate-pulse rounded-xl border border-border bg-muted/40 sm:h-40" />
+      <div className="flex flex-col gap-3 border-t border-border/50 pt-5">
+        <SkeletonRegion label="Loading risk score history">
+          <div className="flex flex-col gap-3">
+            <div
+              data-skeleton-section="header"
+              className="flex flex-wrap items-baseline justify-between gap-2"
+            >
+              <SkeletonBlock width={160} height={24} />
+              <SkeletonBlock width={128} height={16} />
+            </div>
+            <div data-skeleton-section="chart">
+              <SkeletonPanel>
+                <SkeletonBlock className="h-36 w-full sm:h-40" />
+              </SkeletonPanel>
+            </div>
+          </div>
+        </SkeletonRegion>
       </div>
     );
   }
@@ -153,7 +169,10 @@ export function DangerScoreTrend({
 
   return (
     <div className="flex flex-col gap-3 border-t border-border/50 pt-5">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
+      <div
+        data-skeleton-section="header"
+        className="flex flex-wrap items-baseline justify-between gap-2"
+      >
         <div className="flex items-center gap-1.5">
           <h2 className="text-base font-semibold tracking-tight text-foreground">
             Risk score over time
@@ -183,7 +202,10 @@ export function DangerScoreTrend({
         </p>
       </div>
 
-      <div className="rounded-xl border border-border bg-card p-4 sm:p-5">
+      <div
+        data-skeleton-section="chart"
+        className="rounded-xl border border-border bg-card p-4 sm:p-5"
+      >
         {/* The SVG recharts draws carries no text, so without this the whole
             series is unreadable to a screen reader and unreachable from the
             keyboard: the tooltip is the only way to read a value and it is

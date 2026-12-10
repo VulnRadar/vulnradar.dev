@@ -1,0 +1,122 @@
+{
+  "cluster": "ui-refresh-reports",
+  "routes": [
+    {
+      "path": "/shares",
+      "auth": "user",
+      "seed": "Five shares in mixed states: one exploitable expiring in 2 days, two with warnings (one listed publicly, shown with the Public tag and its hint), two clean that never expire. The list has more than three rows, so the search and the two filter dropdowns show.",
+      "states": [
+        {
+          "name": "list",
+          "open": "[data-share-row]",
+          "mockup": "shares.html"
+        },
+        {
+          "name": "row-menu",
+          "open": "[data-share-row] button[aria-label='Open share actions menu']",
+          "mockup": "shares-menu.html"
+        },
+        {
+          "name": "share-dialog",
+          "open": "[data-share-row] button[title='Change when this link expires']",
+          "mockup": "shares-edit.html"
+        },
+        {
+          "name": "status-filter",
+          "open": "button[aria-label='Filter shared reports by verdict']",
+          "mockup": "shares-menu-status.html"
+        },
+        {
+          "name": "sort-menu",
+          "open": "button[aria-label='Sort shared reports']",
+          "mockup": "shares-menu-sort.html"
+        }
+      ]
+    },
+    {
+      "path": "/shares",
+      "auth": "user",
+      "seed": "The same five shares. The gate opens the row menu and presses Revoke link, which asks before it deletes; the confirm dialog is the state.",
+      "states": [
+        {
+          "name": "revoke-confirm",
+          "open": "[role='alertdialog']",
+          "mockup": "shares-revoke.html"
+        }
+      ]
+    },
+    {
+      "path": "/shared/{token}",
+      "auth": "anonymous",
+      "seed": "A public scan shared by a user with an Admin role tag and two badges, with an owner note, three tags, a screenshot and subdomains. The Notes tab carries the note, the tags and Own this domain.",
+      "states": [
+        {
+          "name": "findings",
+          "open": "[data-skeleton-section='head']",
+          "mockup": "shared-scan.html"
+        },
+        {
+          "name": "notes-tab",
+          "open": "[role='tab'][data-state='inactive']:last-of-type",
+          "mockup": "shared-scan-note.html"
+        },
+        {
+          "name": "actions-menu",
+          "open": "button[aria-label='Scan actions']",
+          "mockup": "result-actions.html"
+        }
+      ]
+    },
+    {
+      "path": "/host/{hostname}",
+      "auth": "anonymous",
+      "seed": "A host with six public scans on record, so the risk score over time chart draws, a site grade, an SSL grade, response headers, DNS records, open ports and software inventory.",
+      "states": [
+        {
+          "name": "findings",
+          "open": "[data-skeleton-section='head']",
+          "mockup": "host-report.html"
+        },
+        {
+          "name": "host-tab",
+          "open": "[role='tab']:nth-of-type(2)",
+          "mockup": "host-report-host.html"
+        }
+      ]
+    },
+    {
+      "path": "/history?scan={scanId}",
+      "auth": "user",
+      "seed": "A saved scan of shop.example.test with 17 findings that the user owns, a team they can assign to and a connected GitHub account, so every row of the actions menu shows.",
+      "states": [
+        {
+          "name": "actions-menu",
+          "open": "button[aria-label='Scan actions']",
+          "mockup": "result-actions.html"
+        },
+        {
+          "name": "export-formats",
+          "open": "button[aria-label='Scan actions']",
+          "mockup": "states/export-menu.html"
+        },
+        {
+          "name": "share-dialog",
+          "open": "[role='menuitem']:has-text('Share this scan')",
+          "mockup": "states/share-dialog.html"
+        }
+      ]
+    },
+    {
+      "path": "/assets",
+      "auth": "user",
+      "seed": "Twelve hosts: five clean, five on caution and two exploitable, so the summary bar has all three parts.",
+      "states": [
+        {
+          "name": "summary",
+          "open": "[data-skeleton-section='summary']",
+          "mockup": null
+        }
+      ]
+    }
+  ]
+}

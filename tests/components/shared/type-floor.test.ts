@@ -17,7 +17,6 @@ import { readFileSync } from "node:fs";
  */
 const BASELINE: Record<string, number> = {
   "app/browser/[id]/page.tsx": 6,
-  "app/shared/[token]/page.tsx": 2,
   "components/ai-chat/chat-widget.tsx": 4,
   "components/browser/network-request-row.tsx": 4,
   "components/compare/compare-header.tsx": 1,
@@ -40,7 +39,6 @@ const BASELINE: Record<string, number> = {
   "components/scanner/third-party-lookups-panel.tsx": 1,
   "components/shared/notification-center.tsx": 1,
   "components/shared/response-readout.tsx": 1,
-  "components/shares/shares-row.tsx": 1,
 };
 
 function undersized(): Record<string, number> {

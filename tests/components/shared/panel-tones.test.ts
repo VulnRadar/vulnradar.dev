@@ -64,9 +64,7 @@ function isStrayFill(match: string): boolean {
 const FILL_BASELINE: Record<string, number> = {
   "app/alternatives/[competitor]/page.tsx": 1,
   "app/browser/[id]/page.tsx": 1,
-  "app/host/[hostname]/page.tsx": 1,
   "app/repos/page.tsx": 2,
-  "app/shared/[token]/page.tsx": 1,
   "components/admin/features/backup-manager.tsx": 1,
   "components/admin/features/billing-overview-manager.tsx": 1,
   "components/admin/features/content-manager.tsx": 1,
