@@ -3408,7 +3408,7 @@ export function certExpiryEmail(
 export function googleRemovedNoticeEmail(setPasswordUrl: string) {
   const intro = `${APP_NAME} no longer offers Google sign-in, and your account used it to sign in. Your account, its scans and its settings are unchanged.`;
   const linkLater =
-    "Once you are signed in, you can link GitHub or Discord under Profile, Connections if you would rather sign in with a button.";
+    "Once you are signed in, you can link GitHub or Discord under Profile, Social if you would rather sign in with a button.";
   return {
     template: "googleRemovedNotice",
     subject: `Set a password to keep signing in to ${APP_NAME}`,

@@ -69,7 +69,7 @@ function good(spec: Spec): Res {
       return res(400, { error: "Missing token", code: "BAD_REQUEST" });
     case "POST /api/v3/webhooks/stripe":
       return res(503, { error: "Stripe is not configured" });
-    case "GET /api/v3/auth/oauth/google/callback":
+    case "GET /api/v3/auth/oauth/github/callback":
       return res(307, "", {
         location: "http://localhost:3000/login?error=oauth_invalid",
       });
@@ -169,7 +169,7 @@ describe("the alias smoke test", () => {
     [
       "an OAuth callback the middleware sent to the login page",
       (s) =>
-        s.path === "/api/v3/auth/oauth/google/callback"
+        s.path === "/api/v3/auth/oauth/github/callback"
           ? res(307, "", {
               location:
                 "http://localhost:3000/login?redirect=%2Fapi%2Fv3%2Fauth",

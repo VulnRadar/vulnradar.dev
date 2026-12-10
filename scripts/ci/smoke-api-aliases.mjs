@@ -172,7 +172,7 @@ export function smokeCases(base) {
       ],
     },
     {
-      spec: { path: "/api/v3/auth/oauth/google/callback" },
+      spec: { path: "/api/v3/auth/oauth/github/callback" },
       check: oauthRedirectProblems,
     },
     { spec: { path: "/api/v3/whoami-ip" }, check: (r) => statusIn(r, [200]) },
