@@ -12,7 +12,7 @@ import type { HostScoreTrendPoint } from "@/app/api/internal/host/[hostname]/tre
 
 /**
  * Same 0-4 safe / 5-7 caution / 8-10 unsafe bands getDangerScore anchors
- * its own tierBase/tierCap to (lib/scanner/safety-rating.ts), reused here
+ * its band() floors and caps to (lib/scanner/safety-rating.ts), reused here
  * so the line color always agrees with what "Risk score" means elsewhere
  * on this page (the Stat pill in components/scanner/scan-summary.tsx).
  */
