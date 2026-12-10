@@ -1,5 +1,6 @@
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/ui/utils";
+import { StillLoading } from "@/components/shared/still-loading";
 
 /**
  * Declarative placeholders for the region of a page that is actually waiting
@@ -31,11 +32,14 @@ import { cn } from "@/lib/ui/utils";
 export function SkeletonRows({
   rows = 6,
   lead = true,
+  mark = false,
   trailing = [16, 20, 14],
   className,
 }: {
   rows?: number;
   lead?: boolean;
+  /** A 36px square before the first cell, for lists whose rows start with a grade or an avatar. */
+  mark?: boolean;
   trailing?: number[];
   className?: string;
 }) {
@@ -48,6 +52,7 @@ export function SkeletonRows({
     >
       {Array.from({ length: rows }).map((_, i) => (
         <div key={i} className="flex items-center gap-4 py-3.5 px-4">
+          {mark && <Skeleton className="size-9 shrink-0" />}
           {lead ? (
             <div className="flex-1 min-w-0 space-y-1.5">
               <Skeleton className="h-4 w-40 max-w-full" />
@@ -90,8 +95,31 @@ export function SkeletonForm({
 }
 
 /**
+ * The body of a loading panel (DNS records, a chart): a few lines of
+ * different lengths, so the box holds its place and does not look like a
+ * table. The panel's own heading stays real text above it.
+ */
+export function SkeletonLines({
+  widths = [70, 55, 80, 40],
+  className,
+}: {
+  /** Percent of the panel width, one entry per line. */
+  widths?: number[];
+  className?: string;
+}) {
+  return (
+    <div className={cn("space-y-2.5", className)}>
+      {widths.map((w, i) => (
+        <Skeleton key={i} className="h-3" style={{ width: `${w}%` }} />
+      ))}
+    </div>
+  );
+}
+
+/**
  * Wraps a waiting region so screen readers are told once that something is
- * loading, and told what.
+ * loading, and told what. After eight seconds it also says, in words, that it
+ * is still waiting (`StillLoading`).
  *
  * It carries the status role instead of the page's <main>, which is where the
  * old whole-page skeletons put it. That mattered: <main> keeps the role for
@@ -114,9 +142,11 @@ export function SkeletonRegion({
       role="status"
       aria-live="polite"
       aria-label={label}
+      aria-busy="true"
       className={cn("flex flex-col gap-5", className)}
     >
       {children}
+      <StillLoading />
     </div>
   );
 }

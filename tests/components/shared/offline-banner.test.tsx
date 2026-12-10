@@ -11,7 +11,11 @@ let online = false;
 vi.mock("@/lib/hooks/use-online", () => ({ useOnline: () => online }));
 vi.mock("next-intl", () => ({
   useTranslations: () => (key: string) =>
-    key === "title" ? "You are offline." : "Changes will not save.",
+    ({
+      title: "You are offline.",
+      body: "Changes will not save.",
+      retry: "Retry now",
+    })[key],
 }));
 
 import { OfflineBanner } from "@/components/shared/offline-banner";
@@ -30,6 +34,15 @@ describe("OfflineBanner", () => {
     expect(html).toContain("border-[hsl(var(--warning))]/30");
     expect(html).toContain("You are offline.");
     expect(html).toContain("Changes will not save.");
+  });
+
+  it("offers Retry now inside the alert", () => {
+    online = false;
+    const html = renderToStaticMarkup(<OfflineBanner />);
+    expect(html).toContain("Retry now");
+    expect(html.indexOf("Changes will not save.")).toBeLessThan(
+      html.indexOf("Retry now"),
+    );
   });
 
   it("keeps its position above the cookie notice", () => {

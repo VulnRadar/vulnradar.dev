@@ -30,7 +30,7 @@ import { cn } from "@/lib/ui/utils";
  */
 const TONE = {
   default: {
-    container: "border-border bg-card/50",
+    container: "border-border bg-card",
     icon: "text-muted-foreground/60",
     title: "text-foreground",
   },
@@ -108,15 +108,18 @@ export function EmptyState({
         // prefers-reduced-motion is clamped globally in app/globals.css.
         "flex animate-in flex-col items-center gap-3 px-4 text-center fade-in-0 duration-200",
         size === "sm" ? "py-12" : "py-14",
-        variant === "default" &&
-          cn("rounded-xl border border-dashed", styles.container),
+        variant === "default" && cn("rounded-xl border", styles.container),
         className,
       )}
     >
       {Icon && (
         <Icon
           aria-hidden
-          className={cn(size === "sm" ? "h-5 w-5" : "h-7 w-7", styles.icon)}
+          className={cn(
+            size === "sm" ? "h-5 w-5" : "h-6 w-6",
+            "stroke-[1.5]",
+            styles.icon,
+          )}
         />
       )}
       <div className="flex flex-col gap-1">
@@ -147,7 +150,11 @@ export function EmptyState({
           </p>
         )}
       </div>
-      {action && <div className="mt-1">{action}</div>}
+      {action && (
+        <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
+          {action}
+        </div>
+      )}
     </div>
   );
 }

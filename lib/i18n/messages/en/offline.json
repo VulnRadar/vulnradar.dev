@@ -1,4 +1,5 @@
 {
   "title": "You are offline.",
-  "body": "Nothing on this page is up to date."
+  "body": "Nothing on this page is up to date.",
+  "retry": "Retry now"
 }
