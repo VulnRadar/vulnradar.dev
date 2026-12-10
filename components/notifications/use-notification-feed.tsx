@@ -321,9 +321,13 @@ export function useNotificationFeed({
         return;
       }
       try {
-        await apiPatch(API.NOTIFICATIONS, {
-          id: Number(key.replace("user-", "")),
-        });
+        // keepalive: a followed link navigates the page away, which would
+        // otherwise cancel this request and leave the row unread.
+        await apiPatch(
+          API.NOTIFICATIONS,
+          { id: Number(key.replace("user-", "")) },
+          { keepalive: true },
+        );
         announce();
       } catch {
         setReadKeys((prev) => {
