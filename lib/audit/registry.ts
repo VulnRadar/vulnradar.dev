@@ -497,6 +497,26 @@ export const PLATFORM_AUDIT_EVENTS = {
     archive: false,
   },
 
+  // Filed under scans: the "badges" subsystem is the staff profile badges an
+  // admin awards, and an embeddable badge publishes a scan's result.
+  "badge.options_changed": {
+    subsystem: "scans",
+    actors: ["user"],
+    severity: "info",
+    label: "Badge Options Changed",
+    sentence: "Changed the badge for {host} from {before} to {after}",
+    fields: {
+      host,
+      // A preset name, "custom", or "legacy" for no saved options.
+      before: str(16),
+      after: str(16),
+      // The canonical option JSON, never the token.
+      beforeOptions: str(200),
+      afterOptions: str(200),
+    },
+    subjectVisible: true,
+    archive: false,
+  },
   "api_key.created": {
     subsystem: "api_keys",
     actors: ["user"],

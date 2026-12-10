@@ -55,8 +55,8 @@ function isTitleCase(label: string): boolean {
 }
 
 describe("audit event registry", () => {
-  it("has the 54 platform events of the design", () => {
-    expect(PLATFORM).toHaveLength(54);
+  it("has the 55 platform events of the design", () => {
+    expect(PLATFORM).toHaveLength(55);
   });
 
   it("gives every name one definition", () => {

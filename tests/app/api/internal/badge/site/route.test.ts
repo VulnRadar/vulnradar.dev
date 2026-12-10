@@ -16,8 +16,27 @@ vi.mock("@/lib/auth", () => ({
   getSession: () => mockGetSession(),
 }));
 
-const { POST, PATCH, DELETE } =
+const mockEmitAudit = vi.fn();
+vi.mock("@/lib/audit/record", () => ({
+  emitAuditEvent: (...args: unknown[]) => mockEmitAudit(...args),
+}));
+
+// The preview is the public image's own resolver; what it resolves is
+// pinned in tests/app/api/v3/badge/[token]/route.test.ts.
+const mockResolveBadge = vi.fn();
+vi.mock("@/lib/badge/resolve", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/badge/resolve")>()),
+  resolveBadge: (...args: unknown[]) => mockResolveBadge(...args),
+}));
+
+const { GET, POST, PATCH, DELETE } =
   await import("@/app/api/internal/badge/site/route");
+const { BADGE_PRESETS } = await import("@/lib/badge/options");
+
+function getRequest(url?: string): NextRequest {
+  const qs = url === undefined ? "" : `?url=${encodeURIComponent(url)}`;
+  return new NextRequest(`http://localhost/api/internal/badge/site${qs}`);
+}
 
 function postRequest(body: unknown): NextRequest {
   return new NextRequest("http://localhost/api/v3/badge/site", {
@@ -46,6 +65,8 @@ beforeEach(() => {
   mockQuery.mockReset();
   mockGetSession.mockReset();
   mockGetSession.mockResolvedValue({ userId: 42 });
+  mockEmitAudit.mockReset();
+  mockResolveBadge.mockReset();
 });
 
 describe("POST /api/v3/badge/site", () => {
@@ -162,7 +183,274 @@ describe("POST /api/v3/badge/site", () => {
     const [sql, params] = mockQuery.mock.calls[2];
     expect(sql).toContain("INSERT INTO host_badges");
     expect(sql).toContain("ON CONFLICT (user_id, url)");
-    expect(params).toEqual([42, "https://example.com", json.token]);
+    expect(params.slice(0, 3)).toEqual([42, "https://example.com", json.token]);
+  });
+
+  // Decision B1: only badges issued before options existed draw the legacy
+  // bytes. Decision B9: a re-issued badge keeps the options it had.
+  it("saves the grade and date preset on a new row and leaves an existing row's options alone", async () => {
+    mockQuery.mockResolvedValueOnce({
+      rows: [{ id: 5, url: "https://example.com" }],
+    });
+    mockQuery.mockResolvedValueOnce({ rows: [] });
+    mockQuery.mockResolvedValueOnce({ rows: [] });
+
+    await POST(postRequest({ scanId: 5 }));
+
+    const [sql, params] = mockQuery.mock.calls[2];
+    expect(JSON.parse(params[3])).toEqual(BADGE_PRESETS["grade-date"]);
+    const conflict = String(sql).split("ON CONFLICT")[1];
+    expect(conflict).not.toContain("options");
+    expect(mockEmitAudit).not.toHaveBeenCalled();
+  });
+});
+
+describe("GET /api/internal/badge/site", () => {
+  it("requires authentication", async () => {
+    mockGetSession.mockResolvedValue(null);
+    const res = await GET(getRequest("https://example.com"));
+    expect(res.status).toBe(401);
+    expect(mockQuery).not.toHaveBeenCalled();
+  });
+
+  it("rejects a missing url before touching the database", async () => {
+    const res = await GET(getRequest());
+    expect(res.status).toBe(400);
+    expect(mockQuery).not.toHaveBeenCalled();
+  });
+
+  it("404s a URL the caller has no live badge for, another user's included", async () => {
+    mockQuery.mockResolvedValueOnce({ rows: [] });
+
+    const res = await GET(getRequest("https://someone-else.example"));
+
+    expect(res.status).toBe(404);
+    const [sql, params] = mockQuery.mock.calls[0];
+    expect(sql).toContain("WHERE user_id = $1 AND url = $2");
+    expect(sql).toContain("revoked_at IS NULL");
+    expect(params).toEqual([42, "https://someone-else.example"]);
+    expect(mockResolveBadge).not.toHaveBeenCalled();
+  });
+
+  it("answers the scope, the options, the preset and the image's own data", async () => {
+    const data = {
+      status: "safe",
+      grade: "A",
+      scannedAt: "2026-11-29T12:00:00.000Z",
+      dangerScore: 1,
+      checksRun: 300,
+      host: "example.com",
+    };
+    mockQuery.mockResolvedValueOnce({
+      rows: [
+        {
+          badge_token_hash: "h".repeat(64),
+          scope: "user",
+          options: BADGE_PRESETS.status,
+        },
+      ],
+    });
+    mockResolveBadge.mockResolvedValueOnce({
+      kind: "ok",
+      options: BADGE_PRESETS.status,
+      data,
+      scoreVersion: 2,
+    });
+
+    const res = await GET(getRequest("https://example.com"));
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({
+      scope: "user",
+      options: BADGE_PRESETS.status,
+      preset: "status",
+      preview: { data, scoreVersion: 2 },
+    });
+    expect(mockResolveBadge).toHaveBeenCalledWith("h".repeat(64));
+  });
+
+  it("answers a legacy badge with null options and a null preview when nothing resolves", async () => {
+    mockQuery.mockResolvedValueOnce({
+      rows: [
+        { badge_token_hash: "h".repeat(64), scope: "global", options: null },
+      ],
+    });
+    mockResolveBadge.mockResolvedValueOnce({ kind: "expired" });
+
+    const res = await GET(getRequest("https://example.com"));
+
+    expect(await res.json()).toEqual({
+      scope: "global",
+      options: null,
+      preset: null,
+      preview: null,
+    });
+  });
+});
+
+describe("PATCH /api/internal/badge/site options", () => {
+  const CUSTOM = {
+    ...BADGE_PRESETS["grade-date"],
+    parts: ["checks", "status"],
+    style: "minimal",
+  };
+
+  it("requires authentication", async () => {
+    mockGetSession.mockResolvedValue(null);
+    const res = await PATCH(
+      patchRequest({ url: "https://example.com", options: CUSTOM }),
+    );
+    expect(res.status).toBe(401);
+    expect(mockQuery).not.toHaveBeenCalled();
+  });
+
+  it("refuses every invalid set with 400 and stores nothing", async () => {
+    for (const options of [
+      {},
+      "grade-date",
+      [CUSTOM],
+      { ...CUSTOM, style: "neon" },
+      { ...CUSTOM, parts: [] },
+      { ...CUSTOM, parts: ["grade", "grade"] },
+      { ...CUSTOM, extra: 1 },
+      { ...CUSTOM, style: "compact", size: "large" },
+    ]) {
+      const res = await PATCH(
+        patchRequest({ url: "https://example.com", options }),
+      );
+      expect(res.status, JSON.stringify(options)).toBe(400);
+      expect(typeof (await res.json()).error).toBe("string");
+    }
+    expect(mockQuery).not.toHaveBeenCalled();
+    expect(mockEmitAudit).not.toHaveBeenCalled();
+  });
+
+  it("refuses scope and options in one request", async () => {
+    const res = await PATCH(
+      patchRequest({
+        url: "https://example.com",
+        options: CUSTOM,
+        scope: "global",
+      }),
+    );
+    expect(res.status).toBe(400);
+    expect(mockQuery).not.toHaveBeenCalled();
+  });
+
+  it("404s a URL the caller has no live badge for, and audits nothing", async () => {
+    mockQuery.mockResolvedValueOnce({ rows: [] });
+
+    const res = await PATCH(
+      patchRequest({ url: "https://someone-else.example", options: CUSTOM }),
+    );
+
+    expect(res.status).toBe(404);
+    const [sql, params] = mockQuery.mock.calls[0];
+    expect(sql).toContain(
+      "WHERE user_id = $2 AND url = $3 AND revoked_at IS NULL",
+    );
+    expect(params.slice(1)).toEqual([42, "https://someone-else.example"]);
+    expect(mockEmitAudit).not.toHaveBeenCalled();
+  });
+
+  it("stores the canonical set and audits the change once, before and after", async () => {
+    mockQuery.mockResolvedValueOnce({
+      rows: [{ id: "77", before: null }],
+    });
+
+    const res = await PATCH(
+      patchRequest({ url: "https://example.com/app", options: CUSTOM }),
+    );
+
+    expect(res.status).toBe(200);
+    // Every key in the fixed order, the parts in drawing order.
+    const canonical = JSON.stringify({
+      v: 1,
+      label: "secured",
+      parts: ["status", "checks"],
+      date: "short",
+      style: "minimal",
+      size: "default",
+      theme: "dark",
+    });
+    expect(await res.json()).toEqual({
+      options: JSON.parse(canonical),
+      preset: "custom",
+    });
+    const [sql, params] = mockQuery.mock.calls[0];
+    expect(sql).toContain("UPDATE host_badges hb SET options = $1::jsonb");
+    expect(params[0]).toBe(canonical);
+
+    expect(mockEmitAudit).toHaveBeenCalledTimes(1);
+    const [event] = mockEmitAudit.mock.calls[0];
+    expect(event).toMatchObject({
+      event: "badge.options_changed",
+      adminId: 42,
+      targetUserId: 42,
+      targetRef: "77",
+      metadata: {
+        host: "example.com",
+        before: "legacy",
+        after: "custom",
+        afterOptions: canonical,
+      },
+    });
+    expect(JSON.stringify(event)).not.toMatch(/token/i);
+  });
+
+  it("names the presets in the audit row", async () => {
+    mockQuery.mockResolvedValueOnce({
+      rows: [{ id: "77", before: BADGE_PRESETS["grade-date"] }],
+    });
+
+    const res = await PATCH(
+      patchRequest({
+        url: "https://example.com",
+        options: BADGE_PRESETS.status,
+      }),
+    );
+
+    expect(await res.json()).toEqual({
+      options: BADGE_PRESETS.status,
+      preset: "status",
+    });
+    expect(mockEmitAudit.mock.calls[0][0].metadata).toMatchObject({
+      before: "grade-date",
+      after: "status",
+    });
+  });
+
+  it("does not audit a save that changed nothing", async () => {
+    mockQuery.mockResolvedValueOnce({
+      rows: [{ id: "77", before: BADGE_PRESETS.status }],
+    });
+
+    const res = await PATCH(
+      patchRequest({
+        url: "https://example.com",
+        options: BADGE_PRESETS.status,
+      }),
+    );
+
+    expect(res.status).toBe(200);
+    expect(mockEmitAudit).not.toHaveBeenCalled();
+  });
+
+  it("goes back to the legacy badge on null", async () => {
+    mockQuery.mockResolvedValueOnce({
+      rows: [{ id: "77", before: CUSTOM }],
+    });
+
+    const res = await PATCH(
+      patchRequest({ url: "https://example.com", options: null }),
+    );
+
+    expect(await res.json()).toEqual({ options: null, preset: null });
+    expect(mockQuery.mock.calls[0][1][0]).toBeNull();
+    expect(mockEmitAudit.mock.calls[0][0].metadata).toMatchObject({
+      before: "custom",
+      after: "legacy",
+    });
   });
 });
 
