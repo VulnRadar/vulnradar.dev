@@ -64,9 +64,9 @@ describe("#compare moved in from sharing", () => {
   });
 
   it("names the four groups the Compare page really shows", () => {
-    const stats = read("components/compare/compare-summary-stats.tsx");
+    const list = read("components/compare/compare-findings-list.tsx");
     for (const label of ["New", "Fixed", "Severity changed", "Unchanged"]) {
-      expect(stats).toContain(`label: "${label}"`);
+      expect(list).toMatch(new RegExp(`heading="${label}"|>${label}</h3>`));
       expect(flat).toContain(`group: "${label}"`);
     }
   });
