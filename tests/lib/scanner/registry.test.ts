@@ -24,7 +24,11 @@ import {
   getChecksByCategory,
   getCategoryCounts,
   detectorHomes,
+  buildVulnerabilityFromEvidence,
 } from "@/lib/scanner/registry";
+import { METHOD_CONFIDENCE } from "@/lib/scanner/check-types";
+import { methodForLegacyType } from "@/lib/scanner/confidence";
+import { listedEvidence, resolveEvidence } from "@/lib/scanner/evidence-class";
 import { ALL_CATEGORIES } from "@/lib/scanner/types";
 import type { Category } from "@/lib/scanner/types";
 
@@ -521,5 +525,55 @@ describe("explicit detector homes", () => {
       `these ids resolve by BUNDLES order, not by ownership: ${stragglers.join(", ")}. ` +
         "Either implement them in their own category file or add an explicit DETECTOR_HOME entry.",
     ).toEqual([]);
+  });
+});
+
+describe("registry confidence", () => {
+  const build = (def: (typeof allCheckDefs)[number]) =>
+    buildVulnerabilityFromEvidence(def, "https://example.test/", "e");
+
+  // The registry kept its own per-type table (a body-pattern guess at 70)
+  // beside METHOD_CONFIDENCE (the same guess at 55). Both now read one table.
+  it("gives every unlisted legacy check its method's number from METHOD_CONFIDENCE", () => {
+    const disagree = allCheckDefs
+      .filter((def) => !listedEvidence(def.id))
+      .filter(
+        (def) =>
+          build(def).confidence !==
+          METHOD_CONFIDENCE[methodForLegacyType(def.type)],
+      )
+      .map((def) => def.id);
+    expect(disagree).toEqual([]);
+  });
+
+  it("gives a listed legacy check the calibration's number", () => {
+    for (const def of allCheckDefs.filter((d) => listedEvidence(d.id))) {
+      expect(build(def).confidence, def.id).toBe(
+        resolveEvidence(def.id, methodForLegacyType(def.type), undefined, {
+          evidence: "e",
+        }).confidence,
+      );
+    }
+  });
+
+  it("scores a body-pattern match the same in a legacy detector and a PageCheck", () => {
+    const legacy = allCheckDefs.find(
+      (d) => d.type === "body-pattern" && !listedEvidence(d.id),
+    )!;
+    expect(build(legacy).confidence).toBe(METHOD_CONFIDENCE["body-pattern"]);
+  });
+
+  it("keeps the two old per-id overrides as calibrated values", () => {
+    const byId = (id: string) => allCheckDefs.find((d) => d.id === id)!;
+    expect(build(byId("sql-error-in-page")).confidence).toBe(65);
+    expect(build(byId("hardcoded-ip-addresses")).confidence).toBe(60);
+  });
+
+  it("no longer carries a table of its own", () => {
+    const source = fs.readFileSync(
+      path.join(process.cwd(), "lib/scanner/registry.ts"),
+      "utf8",
+    );
+    expect(source).not.toMatch(/confidenceForType|CONFIDENCE_OVERRIDES/);
   });
 });

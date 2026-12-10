@@ -85,6 +85,30 @@ export interface EvidenceExcerpt {
   line?: number;
 }
 
+/**
+ * One reason behind a finding's confidence. `evidence` sets the base (its
+ * effect is the base value itself); every other effect is added to it. A
+ * `you` factor carries no effect: the person's own false-positive mark
+ * already takes the finding out of the score.
+ */
+export interface ConfidenceFactor {
+  source: "evidence" | "history" | "recheck" | "ai" | "you";
+  effect: number;
+  /** Plain text, at most 160 characters. */
+  reason: string;
+}
+
+/** One thing the AI verifier checked, with what it looked at. */
+export interface AiCheck {
+  /** Plain text, at most 160 characters. */
+  text: string;
+  evidence?: {
+    kind: "probe" | "body" | "header" | "scanner_saw";
+    /** The probe step, "line 214", the header name: at most 80 characters. */
+    ref: string;
+  };
+}
+
 export interface Vulnerability {
   id: string;
   title: string;
@@ -114,8 +138,14 @@ export interface Vulnerability {
    * Same optionality rules as `cwe`.
    */
   owasp?: string;
-  /** 0–100: how certain we are this finding is a true positive */
+  /**
+   * 1-99: how certain we are this finding is a true positive, as shown. The
+   * sum of `confidenceFactors`' effects when they are present (see
+   * lib/scanner/confidence.ts); the grade reads gradeConfidence there instead.
+   */
   confidence?: number;
+  /** Why `confidence` is what it is, at most six, the evidence first. */
+  confidenceFactors?: ConfidenceFactor[];
   /** How the finding was detected: e.g. "HTTP header presence check", "Response body pattern matching" */
   detectionMethod?: string;
   /** Verbatim proof pulled from the response, for the evidence panel. */
@@ -145,6 +175,12 @@ export interface Vulnerability {
   aiConfidence?: number;
   /** One-sentence AI rationale for the verdict */
   aiReason?: string;
+  /** What the AI verifier checked to reach its verdict, at most four. */
+  aiChecks?: AiCheck[];
+  /** The model id that gave the verdict. */
+  aiModel?: string;
+  /** ISO time the verdict was given. */
+  aiCheckedAt?: string;
   /**
    * File + line reference for a finding that came from source code rather
    * than a live HTTP response (e.g. a GitHub repo scan). Additive and
