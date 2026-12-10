@@ -48,7 +48,7 @@ describe("/docs/teams as a guide", () => {
     expect(read("app/docs/account-security/page.tsx")).toContain(
       'id="deletion"',
     );
-    expect(read("components/profile/tabs/profile-privacy-tab.tsx")).toContain(
+    expect(read("components/profile/tabs/profile-data-tab.tsx")).toContain(
       "deletionUnblocked",
     );
   });
