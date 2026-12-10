@@ -381,7 +381,7 @@ describe("saveProfileDetails", () => {
     expect(out).toEqual({
       ok: true,
       message:
-        "Open the link we sent to ada@new.example to finish changing your email address.",
+        "We sent a confirmation link to ada@new.example. Your email changes once you open it.",
     });
   });
 
@@ -406,7 +406,7 @@ describe("saveProfileDetails", () => {
     expect(out).toEqual({
       ok: true,
       message:
-        "Your name was updated. Open the link we sent to ada@new.example to finish changing your email address.",
+        "Your name was updated. We sent a confirmation link to ada@new.example. Your email changes once you open it.",
     });
   });
 

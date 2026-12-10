@@ -1229,6 +1229,28 @@ export function signupAttemptOnExistingAccountEmail(
   };
 }
 
+/**
+ * Mailed to an address another signed-in account asked to move to. The
+ * profile route answers that request exactly as it answers one for a free
+ * address, so this mail, which only the address's owner can read, is the
+ * only place the difference shows. It names nobody: the requester's name,
+ * address and IP stay out, or the notice would hand over the account it
+ * protects.
+ */
+export function addressInUseNoticeEmail() {
+  const body = `Someone tried to use this address for another ${APP_NAME} account. Nothing changed. If it was you, sign in to the account that already uses it.`;
+  return {
+    template: "addressInUseNotice",
+    preheader: "Your account is untouched and no link was sent.",
+    subject: `Someone tried to use this address on ${APP_NAME}`,
+    text: body,
+    html: `
+      ${emailHeading("This address is already in use")}
+      ${emailLead(escapeHtml(body))}
+    `,
+  };
+}
+
 export function passwordResetEmail(
   resetLink: string,
   // PASSWORD_RESET_HOURS is admin-editable. Same reasoning as the code and

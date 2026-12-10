@@ -9,6 +9,7 @@ import {
   vi,
 } from "vitest";
 import { NextRequest } from "next/server";
+import { createHash } from "node:crypto";
 import {
   makeCookieStore,
   makeHeaderStore,
@@ -148,6 +149,8 @@ vi.mock("@/lib/database/db", () => ({
 // Issuing the new verification link is the real code unless a test makes it
 // fail, which is the case the email change has to stay safe under.
 let issueVerificationError: Error | null = null;
+// A link that never finishes issuing, for proving the answer does not wait on it.
+let issueVerificationHangs = false;
 vi.mock("@/lib/auth/email-verification", async (importOriginal) => {
   const actual =
     await importOriginal<typeof import("@/lib/auth/email-verification")>();
@@ -157,6 +160,7 @@ vi.mock("@/lib/auth/email-verification", async (importOriginal) => {
       ...args: Parameters<typeof actual.sendEmailVerification>
     ) => {
       if (issueVerificationError) throw issueVerificationError;
+      if (issueVerificationHangs) return new Promise<void>(() => {});
       return actual.sendEmailVerification(...args);
     },
   };
@@ -233,6 +237,13 @@ function updateRequest(body: unknown) {
   });
 }
 
+/** Lets the mail a change queues after answering run to the end. */
+async function flushBackground() {
+  for (let i = 0; i < 6; i += 1) {
+    await new Promise((resolve) => setImmediate(resolve));
+  }
+}
+
 function logIn(userId = 7) {
   cookieState.set(sessionCookieName(), "session-1");
   sessionRow = defaultSessionRow({
@@ -245,7 +256,7 @@ beforeEach(async () => {
   // Drain any background setImmediate email sends left pending by the
   // previous test before resetting mocks, so a leftover callback can't
   // fire mid-test and inflate a call count assertion.
-  await new Promise((resolve) => setImmediate(resolve));
+  await flushBackground();
   mockQuery.mockClear();
   mockSendEmail.mockClear();
   queries.length = 0;
@@ -274,6 +285,8 @@ beforeEach(async () => {
   sessionDeleteCalls = [];
   sessionInsertCalls = [];
   issueVerificationError = null;
+  issueVerificationHangs = false;
+  mockSendEmail.mockImplementation(async () => {});
   liveKeyCount = 0;
   mockEmitAuditEvent.mockClear();
   invalidateSettingsCache();
@@ -557,20 +570,6 @@ describe("PATCH /api/v3/auth/update", () => {
       expect(pendingEmailCalls).toHaveLength(0);
     });
 
-    it("rejects an email already taken by another account", async () => {
-      logIn();
-      existingEmailOwnerRow = { id: 999 };
-      const res = await PATCH(
-        updateRequest({
-          email: "taken@example.com",
-          currentPassword: CURRENT_PASSWORD,
-        }),
-      );
-      expect(res.status).toBe(409);
-      expect(emailUpdateCalls).toHaveLength(0);
-      expect(pendingEmailCalls).toHaveLength(0);
-    });
-
     // users has a unique index on LOWER(email), so "Taken@Example.com" and
     // "taken@example.com" are the same account. A case-sensitive pre-check
     // let a stored mixed-case address through to the UPDATE, which then
@@ -661,6 +660,7 @@ describe("PATCH /api/v3/auth/update", () => {
           currentPassword: CURRENT_PASSWORD,
         }),
       );
+      await flushBackground();
       const issued = queries.find((q) =>
         q.sql.startsWith("INSERT INTO email_verification_tokens"),
       );
@@ -734,6 +734,7 @@ describe("PATCH /api/v3/auth/update", () => {
         }),
       );
       expect(res.status).toBe(200);
+      await flushBackground();
 
       const sqls = queries.map((q) => q.sql);
       const begin = sqls.indexOf("BEGIN");
@@ -768,6 +769,7 @@ describe("PATCH /api/v3/auth/update", () => {
           currentPassword: CURRENT_PASSWORD,
         }),
       );
+      await flushBackground();
 
       const sqls = queries.map((q) => q.sql);
       const clear = sqls.findIndex((q) =>
@@ -827,6 +829,151 @@ describe("PATCH /api/v3/auth/update", () => {
         ),
       ).toBe(false);
     });
+  });
+
+  // Asking to move the account to an address another account holds used to
+  // answer 409 "Email is already in use.", so any signed-in account could test
+  // whether an address had a VulnRadar account. Both cases now do the same
+  // work and give the same answer; only the mail to the address differs, and
+  // only its owner can read it.
+  describe("an address another account already holds", () => {
+    const FREE = "free-address@example.com";
+    const TAKEN = "taken-address@example.com";
+
+    async function requestChange(address: string, taken: boolean) {
+      existingEmailOwnerRow = taken ? { id: 999 } : null;
+      // The re-auth bucket (5 per 15 minutes) is not what these cases are
+      // about, so each request starts it fresh.
+      rateLimitCounts.delete("profile-reauth:7:unknown");
+      logIn();
+      return PATCH(
+        updateRequest({ email: address, currentPassword: CURRENT_PASSWORD }),
+      );
+    }
+
+    const cookieNamesOf = (res: Response) =>
+      res.headers
+        .getSetCookie()
+        .map((c) => c.split("=")[0])
+        .sort();
+
+    const verificationLinksIssued = () =>
+      queries.filter((q) =>
+        q.sql.startsWith("INSERT INTO email_verification_tokens"),
+      );
+
+    it("answers a taken address exactly as it answers a free one", async () => {
+      const free = await requestChange(FREE, false);
+      const freeBody = await free.json();
+      const freeRotations = sessionDeleteCalls.length;
+      sessionDeleteCalls = [];
+
+      const taken = await requestChange(TAKEN, true);
+      const takenBody = await taken.json();
+
+      expect(free.status).toBe(200);
+      expect(taken.status).toBe(free.status);
+      expect(JSON.stringify(takenBody).replaceAll(TAKEN, "<address>")).toBe(
+        JSON.stringify(freeBody).replaceAll(FREE, "<address>"),
+      );
+      expect(freeBody.message).toBe(
+        `We sent a confirmation link to ${FREE}. Your email changes once you open it. All other sessions have been signed out for security.`,
+      );
+      expect(cookieNamesOf(taken)).toEqual(cookieNamesOf(free));
+      expect(cookieNamesOf(free)).toContain(sessionCookieName());
+      expect(freeRotations).toBe(1);
+      expect(sessionDeleteCalls).toEqual([[7]]);
+      expect(pendingEmailCalls).toEqual([
+        [FREE, 7],
+        [TAKEN, 7],
+      ]);
+    });
+
+    it("mails the holder of a taken address a notice and never a link", async () => {
+      const res = await requestChange(TAKEN, true);
+      expect(res.status).toBe(200);
+      await flushBackground();
+
+      expect(verificationLinksIssued()).toHaveLength(0);
+      const sent = mockSendEmail.mock.calls.map(
+        ([p]) =>
+          p as { to: string; subject: string; text: string; html: string },
+      );
+      expect(sent).toHaveLength(1);
+      expect(sent[0].to).toBe(TAKEN);
+      expect(sent[0].subject).toBe(
+        "Someone tried to use this address on VulnRadar",
+      );
+      expect(sent[0].text).not.toMatch(/verify-email/);
+      // Nothing that names who asked.
+      for (const part of [sent[0].text, sent[0].html]) {
+        expect(part).not.toContain("user@example.com");
+        expect(part).not.toContain("Original Name");
+      }
+    });
+
+    it.each([
+      ["a free address", false],
+      ["a taken address", true],
+    ])(
+      "answers %s without waiting on the mail",
+      async (_label, taken) => {
+        issueVerificationHangs = true;
+        mockSendEmail.mockImplementation(() => new Promise<void>(() => {}));
+        const answered = await Promise.race([
+          requestChange(taken ? TAKEN : FREE, taken),
+          new Promise<"waited">((resolve) =>
+            setTimeout(() => resolve("waited"), 8_000),
+          ),
+        ]);
+        expect(answered).not.toBe("waited");
+        expect((answered as Response).status).toBe(200);
+      },
+      15_000,
+    );
+
+    it("holds each account to five change requests an hour, taken or not", async () => {
+      for (let i = 0; i < 5; i += 1) {
+        const res = await requestChange(
+          `address-${i}@example.com`,
+          i % 2 === 0,
+        );
+        expect(res.status).toBe(200);
+      }
+      const free = await requestChange(FREE, false);
+      const taken = await requestChange(TAKEN, true);
+
+      expect(free.status).toBe(429);
+      expect(taken.status).toBe(429);
+      expect(await taken.json()).toEqual(await free.json());
+      expect(taken.headers.get("Retry-After")).toBeTruthy();
+      expect(pendingEmailCalls).toHaveLength(5);
+    }, 30_000);
+
+    it.each([
+      ["a free address", FREE, false],
+      ["a taken address", TAKEN, true],
+    ])(
+      "sends %s one mail a day and still answers the second request the same",
+      async (_label, address, taken) => {
+        const first = await requestChange(address, taken);
+        await flushBackground();
+        const second = await requestChange(address, taken);
+        await flushBackground();
+
+        expect(second.status).toBe(first.status);
+        expect(await second.json()).toEqual(await first.json());
+        expect(mockSendEmail).toHaveBeenCalledTimes(1);
+        expect(verificationLinksIssued()).toHaveLength(taken ? 0 : 1);
+        // The limit is kept against a hash of the address, never the address.
+        const keys = [...rateLimitCounts.keys()];
+        expect(keys.some((k) => k.includes(address))).toBe(false);
+        expect(keys).toContain(
+          `email-change-target:${createHash("sha256").update(address).digest("hex")}`,
+        );
+      },
+      15_000,
+    );
   });
 
   describe("avatar", () => {

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import {
   getSession,
@@ -15,8 +16,10 @@ import {
   meetsMinimumPasswordScore,
 } from "@/lib/auth/password-strength";
 import {
+  addressInUseNoticeEmail,
   profileNameChangedEmail,
   profilePasswordChangedEmail,
+  sendEmail,
 } from "@/lib/email/email";
 import { sendNotificationEmail } from "@/lib/notifications/notifications";
 import pool from "@/lib/database/db";
@@ -33,6 +36,51 @@ import { sendEmailVerification } from "@/lib/auth/email-verification";
 import { refuseWhileImpersonating } from "@/lib/auth/impersonation-guard";
 import { cookiesRequireHttps } from "@/lib/auth/cookie-secure";
 import { sessionCookieName } from "@/lib/auth/cookie-names";
+import { pluralize } from "@/lib/ui/plural";
+
+// Per account, before the lookup of whether the address is taken, so the
+// lookup cannot be run faster than this whichever way it comes out.
+const EMAIL_CHANGE_REQUESTER_LIMIT = {
+  maxAttempts: 5,
+  windowSeconds: 60 * 60,
+} as const;
+// Per target address: one mail of either kind a day, so the form cannot be
+// used to flood an inbox, and a notice is recorded once per window.
+const EMAIL_CHANGE_TARGET_LIMIT = {
+  maxAttempts: 1,
+  windowSeconds: 24 * 60 * 60,
+} as const;
+
+/**
+ * The one mail an email change sends, to the address asked for: the link
+ * when the address is free, a notice and no link when another account holds
+ * it, so that change can never complete. Both branches call this the same way
+ * and only after the answer is built, so neither waits on the mail server and
+ * the answer cannot tell them apart. Over the per-address limit nothing is
+ * sent and nothing is said. Failures are logged: the pending address is
+ * recorded either way, and saving the change again mails anew once the
+ * window allows.
+ */
+function mailEmailChangeTarget(
+  userId: number,
+  name: string,
+  to: string,
+  taken: boolean,
+): void {
+  setImmediate(async () => {
+    try {
+      const rl = await checkRateLimit({
+        key: `email-change-target:${createHash("sha256").update(to).digest("hex")}`,
+        ...EMAIL_CHANGE_TARGET_LIMIT,
+      });
+      if (!rl.allowed) return;
+      if (taken) await sendEmail({ to, ...addressInUseNoticeEmail() });
+      else await sendEmailVerification(userId, name, to);
+    } catch (err) {
+      console.error("Failed to send the mail for an email change:", err);
+    }
+  });
+}
 
 /**
  * The re-authentication an email or password change has to pass, or the
@@ -243,6 +291,7 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
     // dies here, before the link is even opened.
     let emailChangeRequested = false;
     let pendingEmail: string | null = null;
+    let pendingEmailTaken = false;
 
     // Update email. A blank string is a malformed email (400), not a request
     // that skipped the re-auth above.
@@ -278,20 +327,34 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
           [session.userId],
         );
       } else {
+        const requesterRl = await checkRateLimit({
+          key: `email-change:${session.userId}`,
+          ...EMAIL_CHANGE_REQUESTER_LIMIT,
+        });
+        if (!requesterRl.allowed) {
+          return NextResponse.json(
+            {
+              error: `Too many email change requests. Try again in ${pluralize(Math.ceil(requesterRl.retryAfterSeconds / 60), "minute")}.`,
+            },
+            {
+              status: 429,
+              headers: { "Retry-After": String(requesterRl.retryAfterSeconds) },
+            },
+          );
+        }
+
         // Taken by another account, compared the way the unique index on
-        // LOWER(email) compares. Checked again when the link is opened,
-        // because a pending address reserves nothing: someone can sign up
-        // with it in between.
+        // LOWER(email) compares. This decides only which mail goes to the
+        // address: answering 409 here let any signed-in account test whether
+        // an address had an account, so a taken address is held as pending
+        // like any other and its owner gets a notice instead of a link. The
+        // pending change can then never complete, and verify-email checks
+        // again for an address taken after the request.
         const existing = await pool.query(
           "SELECT id FROM users WHERE LOWER(email) = $1 AND id != $2",
           [trimmedEmail, session.userId],
         );
-        if (existing.rows.length > 0) {
-          return NextResponse.json(
-            { error: "Email is already in use." },
-            { status: 409 },
-          );
-        }
+        pendingEmailTaken = existing.rows.length > 0;
 
         // auth: the new address waits in pending_email until the link mailed
         // to it is opened (verify-email swaps it in). users.email and
@@ -327,25 +390,10 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
         }
         emailChangeRequested = true;
         pendingEmail = trimmedEmail;
-
         // The link is bound to the pending address (the token row records
-        // it), so it can move the account there and nowhere else. A failure
-        // here is logged, not thrown: the pending address is recorded and
-        // the session rotation below must run either way. Saving the change
-        // again mails a new link. "Your address was changed" goes to the old
-        // address from verify-email, once it is true.
-        try {
-          await sendEmailVerification(
-            session.userId,
-            currentName,
-            trimmedEmail,
-          );
-        } catch (err) {
-          console.error(
-            "Failed to issue the verification link after an email change:",
-            err,
-          );
-        }
+        // it), so it can move the account there and nowhere else. "Your
+        // address was changed" goes to the old address from verify-email,
+        // once it is true. Mailed by mailEmailChangeTarget after the answer.
       }
     }
 
@@ -539,6 +587,14 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
         path: "/",
         maxAge: sessionMaxAgeDays * 24 * 60 * 60,
       });
+      if (pendingEmail) {
+        mailEmailChangeTarget(
+          session.userId,
+          currentName,
+          pendingEmail,
+          pendingEmailTaken,
+        );
+      }
       return response;
     }
 
@@ -571,7 +627,7 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
         name: updated.rows[0].name,
         avatarUrl: updated.rows[0].avatar_url || null,
         pendingEmail,
-        message: `We sent a link to ${pendingEmail}. Your address changes when you open it. All other sessions have been signed out for security.`,
+        message: `We sent a confirmation link to ${pendingEmail}. Your email changes once you open it. All other sessions have been signed out for security.`,
         sessionInvalidated: true,
       });
       const sessionMaxAgeDays = await getSetting("SESSION_MAX_AGE_DAYS");
@@ -582,6 +638,14 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
         path: "/",
         maxAge: sessionMaxAgeDays * 24 * 60 * 60,
       });
+      if (pendingEmail) {
+        mailEmailChangeTarget(
+          session.userId,
+          currentName,
+          pendingEmail,
+          pendingEmailTaken,
+        );
+      }
       return response;
     }
 

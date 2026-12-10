@@ -69,6 +69,7 @@ export async function buildTemplateCorpus(
         "https://vulnradar.dev/forgot-password",
       ),
     },
+    { name: "addressInUseNotice", ...e.addressInUseNoticeEmail() },
     {
       name: "passwordReset",
       ...e.passwordResetEmail(

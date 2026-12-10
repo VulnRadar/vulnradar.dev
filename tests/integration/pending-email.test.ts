@@ -111,13 +111,20 @@ async function flushMail() {
   }
 }
 
-function lastLinkTo(to: string): string {
-  const hits = sentMail
-    .filter((m) => m.to === to.toLowerCase())
-    .map((m) => /\/verify-email\?token=([0-9a-f]{64})/.exec(m.text)?.[1])
-    .filter((t): t is string => Boolean(t));
-  expect(hits.length).toBeGreaterThan(0);
-  return hits[hits.length - 1];
+/**
+ * The link is mailed after the answer, behind a rate-limit write and the
+ * token write, so it is waited for rather than assumed after a fixed number
+ * of ticks.
+ */
+async function lastLinkTo(to: string): Promise<string> {
+  return vi.waitFor(() => {
+    const hits = sentMail
+      .filter((m) => m.to === to.toLowerCase())
+      .map((m) => /\/verify-email\?token=([0-9a-f]{64})/.exec(m.text)?.[1])
+      .filter((t): t is string => Boolean(t));
+    expect(hits.length).toBeGreaterThan(0);
+    return hits[hits.length - 1];
+  });
 }
 
 /** A verified password account with a live session in the cookie jar. */
@@ -193,7 +200,7 @@ describeIntegration("a profile email change waits for its link", () => {
     const user = await signedInAccount();
     const next = `${unique("moved")}@example.test`;
     expect((await changeEmail(next)).status).toBe(200);
-    await flushMail();
+    await lastLinkTo(next);
     sentMail.length = 0;
 
     // A private target is refused at run time, which deactivates the schedule
@@ -229,7 +236,7 @@ describeIntegration("a profile email change waits for its link", () => {
     const next = `${unique("moved")}@example.test`;
     expect((await changeEmail(next)).status).toBe(200);
     await flushMail();
-    const token = lastLinkTo(next);
+    const token = await lastLinkTo(next);
     sentMail.length = 0;
 
     const res = await clickLink(token);
@@ -257,7 +264,7 @@ describeIntegration("a profile email change waits for its link", () => {
     const next = `${unique("contested")}@example.test`;
     expect((await changeEmail(next)).status).toBe(200);
     await flushMail();
-    const token = lastLinkTo(next);
+    const token = await lastLinkTo(next);
 
     const created = await signup(
       new NextRequest("http://localhost/api/v3/auth/signup", {
@@ -292,7 +299,7 @@ describeIntegration("a profile email change waits for its link", () => {
     const second = `${unique("second")}@example.test`;
     expect((await changeEmail(first)).status).toBe(200);
     await flushMail();
-    const firstToken = lastLinkTo(first);
+    const firstToken = await lastLinkTo(first);
     expect((await changeEmail(second)).status).toBe(200);
 
     expect((await clickLink(firstToken)).status).toBe(400);
@@ -308,7 +315,7 @@ describeIntegration("a profile email change waits for its link", () => {
     const typo = `${unique("typo")}@example.test`;
     expect((await changeEmail(typo)).status).toBe(200);
     await flushMail();
-    const token = lastLinkTo(typo);
+    const token = await lastLinkTo(typo);
 
     expect((await changeEmail(user.email.toUpperCase())).status).toBe(200);
     expect(await accountState(user.id)).toEqual({

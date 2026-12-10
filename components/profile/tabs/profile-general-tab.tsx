@@ -229,7 +229,9 @@ export async function saveProfileDetails(
   // reading useAuth() need telling, not just this page's own copy.
   refreshAuthCache();
   if (pendingEmail) {
-    const finish = `Open the link we sent to ${pendingEmail} to finish changing your email address.`;
+    // The route answers this the same whether or not another account holds
+    // the address, so there is no taken-address case to show here.
+    const finish = `We sent a confirmation link to ${pendingEmail}. Your email changes once you open it.`;
     return {
       ok: true,
       message: nameSaved ? `Your name was updated. ${finish}` : finish,
