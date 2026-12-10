@@ -1,18 +1,15 @@
+import fs from "node:fs";
+import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { API } from "@/lib/config/client-constants";
 import { parseUiStateChange } from "@/lib/account/ui-state";
-import {
-  hintPending,
-  saveUiState,
-  startsByItself,
-  tourStatus,
-} from "@/lib/tour/tour-state";
+import { saveUiState, startsByItself, tourStatus } from "@/lib/tour/tour-state";
 import { tourRouteById } from "@/lib/tour/tour-routes";
 
-const ui = (over: {
-  tours?: Record<string, "done" | "dismissed">;
-  tourHints?: Record<string, true>;
-}) => ({ tours: {}, tourHints: {}, ...over });
+const ui = (over: { tours?: Record<string, "done" | "dismissed"> }) => ({
+  tours: {},
+  ...over,
+});
 
 describe("tourStatus", () => {
   it("reads done, dismissed and not started from the account", () => {
@@ -25,29 +22,6 @@ describe("tourStatus", () => {
   it("treats a missing ui state as nothing recorded", () => {
     expect(tourStatus(undefined, "history")).toBe("not-started");
     expect(tourStatus(null, "history")).toBe("not-started");
-  });
-});
-
-describe("hintPending", () => {
-  it("is owed until the hint is answered", () => {
-    expect(hintPending(ui({}), "history")).toBe(true);
-    expect(hintPending(ui({ tourHints: { history: true } }), "history")).toBe(
-      false,
-    );
-  });
-
-  it("is not owed once the tour itself is done or dismissed", () => {
-    expect(hintPending(ui({ tours: { history: "done" } }), "history")).toBe(
-      false,
-    );
-    expect(
-      hintPending(ui({ tours: { history: "dismissed" } }), "history"),
-    ).toBe(false);
-  });
-
-  it("is per tour", () => {
-    const state = ui({ tourHints: { history: true } });
-    expect(hintPending(state, "compare")).toBe(true);
   });
 });
 
@@ -79,7 +53,9 @@ describe("saveUiState", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     expect(await saveUiState({ tour: "history", state: "done" })).toBe(true);
-    expect(await saveUiState({ tourHint: "history" })).toBe(true);
+    expect(await saveUiState({ tour: "history", state: "dismissed" })).toBe(
+      true,
+    );
 
     for (const call of fetchMock.mock.calls) {
       expect(call[0]).toBe(API.ACCOUNT_UI_STATE);
@@ -89,10 +65,23 @@ describe("saveUiState", () => {
     }
   });
 
+  it("has no way to write a tour hint any more", () => {
+    const src = fs.readFileSync(
+      path.resolve(__dirname, "../../../lib/tour/tour-state.ts"),
+      "utf8",
+    );
+    expect(src).not.toContain("tourHint:");
+    expect(src).not.toContain("hintPending");
+  });
+
   it("reports a refusal or a network failure as false, never a throw", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false }));
-    expect(await saveUiState({ tourHint: "history" })).toBe(false);
+    expect(await saveUiState({ tour: "history", state: "dismissed" })).toBe(
+      false,
+    );
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
-    expect(await saveUiState({ tourHint: "history" })).toBe(false);
+    expect(await saveUiState({ tour: "history", state: "dismissed" })).toBe(
+      false,
+    );
   });
 });

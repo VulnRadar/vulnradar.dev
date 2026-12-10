@@ -1,10 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { usePathname } from "next/navigation";
 import { useAuth } from "@/components/providers/auth-provider";
 import { TOUR_SESSION_EVENT, tourSession } from "@/lib/tour/tour-session";
-import { hintMayShow, tourWanted } from "@/components/shared/tour/tour-gating";
+import { tourWanted } from "@/components/shared/tour/tour-gating";
 import { LazyMount } from "@/components/shared/lazy-mount";
 
 const loadOnboardingTour = () =>
@@ -25,15 +24,14 @@ const loadOnboardingTour = () =>
  * components/shared/chat-widget-mount.tsx makes, for the same reason.
  *
  * So: this wrapper is tiny and always loaded, the tour itself is imported only
- * once there is something for it to do: the first-sign-in tour is owed, this
- * tab has one half finished or asked for, or this page has a hint the account
- * has not answered yet. Everyone else gets a component that returns null.
+ * once there is something for it to do: the first-sign-in tour is owed, or
+ * this tab has one half finished or asked for. Everyone else gets a component
+ * that returns null.
  * What counts is decided in tour-gating.ts, which also holds the tour back
  * while a blocking modal is open.
  */
 export function TourMount() {
-  const { me, isStaff } = useAuth();
-  const pathname = usePathname();
+  const { me } = useAuth();
   const [resumable, setResumable] = useState(false);
 
   // Read in an effect rather than a lazy useState initialiser, because this
@@ -49,8 +47,7 @@ export function TourMount() {
     return () => window.removeEventListener(TOUR_SESSION_EVENT, sync);
   }, []);
 
-  const wanted =
-    tourWanted(me, resumable) || hintMayShow(me, pathname ?? "", isStaff);
-
-  return <LazyMount wanted={wanted} load={loadOnboardingTour} />;
+  return (
+    <LazyMount wanted={tourWanted(me, resumable)} load={loadOnboardingTour} />
+  );
 }

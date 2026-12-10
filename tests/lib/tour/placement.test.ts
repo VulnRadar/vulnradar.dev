@@ -118,6 +118,42 @@ describe("placeCallout", () => {
   });
 });
 
+describe("placeCallout on the smallest phone", () => {
+  // The callout is min(360px, 100vw - 24px) wide, so 296px at 320px.
+  const SMALL = { width: 320, height: 568 };
+  const NARROW = { width: 296, height: 230 };
+
+  it("stays on screen and off the control it points at, whichever side it starts on", () => {
+    const anchors = [
+      { top: 120, left: 12, width: 296, height: 44 },
+      { top: 300, left: 12, width: 296, height: 44 },
+      { top: 500, left: 250, width: 56, height: 44 },
+    ];
+    for (const anchor of anchors) {
+      for (const preferred of [
+        "auto",
+        "top",
+        "bottom",
+        "left",
+        "right",
+      ] as const) {
+        const placed = placeCallout(anchor, NARROW, SMALL, preferred);
+        expect(placed.left).toBeGreaterThanOrEqual(VIEWPORT_GUTTER);
+        expect(placed.left + NARROW.width).toBeLessThanOrEqual(
+          SMALL.width - VIEWPORT_GUTTER + 0.5,
+        );
+        const overlapsVertically =
+          placed.top < anchor.top + anchor.height &&
+          placed.top + NARROW.height > anchor.top;
+        const overlapsHorizontally =
+          placed.left < anchor.left + anchor.width &&
+          placed.left + NARROW.width > anchor.left;
+        expect(overlapsVertically && overlapsHorizontally).toBe(false);
+      }
+    }
+  });
+});
+
 describe("padRect", () => {
   it("grows the box by the padding", () => {
     const padded = padRect(

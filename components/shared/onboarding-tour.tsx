@@ -5,7 +5,6 @@ import { API } from "@/lib/config/client-constants";
 import { LOCATION_CHANGE_EVENT } from "@/lib/ui/url-state";
 import {
   refreshAuthCache,
-  type MeResponse,
   useAuth,
 } from "@/components/providers/auth-provider";
 import { resolveAnchor } from "@/lib/tour/anchors";
@@ -13,17 +12,12 @@ import { padRect } from "@/lib/tour/placement";
 import {
   liveSteps,
   nextLiveStep,
-  pickTour,
   tourById,
   type TourDef,
 } from "@/lib/tour/steps";
 import { matchesRoute, tourVisibleTo } from "@/lib/tour/tour-routes";
 import { TOUR_SESSION_EVENT, tourSession } from "@/lib/tour/tour-session";
-import {
-  hintPending,
-  saveUiState,
-  startsByItself,
-} from "@/lib/tour/tour-state";
+import { saveUiState } from "@/lib/tour/tour-state";
 import { setTourChromeSuppressed } from "@/lib/tour/tour-chrome";
 import { useAnchorRect } from "@/lib/tour/use-anchor-rect";
 import {
@@ -31,11 +25,10 @@ import {
   tourMayShow,
 } from "@/components/shared/tour/tour-gating";
 import { TourCallout } from "./tour/tour-callout";
-import { TourHint } from "./tour/tour-hint";
 import { TourSpotlight } from "./tour/tour-spotlight";
 
 /**
- * The page tours: the runner, and the one hint a page offers.
+ * The page tours: the runner.
  *
  * Four things are load bearing.
  *
@@ -49,10 +42,12 @@ import { TourSpotlight } from "./tour/tour-spotlight";
  *
  * ONLY ONE TOUR STARTS BY ITSELF. The dashboard tour, on first sign-in, gated
  * on users.onboarding_completed. Every other tour is started by a person: the
- * Tour this page control in the header, Replay in Profile, or the Start button
- * on the hint. What a person finished or dismissed, and which hints they have
- * answered, is users.ui_state, read from me.uiState with no request of its
- * own, so it follows the account to another device.
+ * Tour this page row in the account menu, Replay in Profile, or the tour row
+ * in the dashboard's getting-started list. No floating card offers one: the
+ * hint that used to appear under the header on page after page read as a stray
+ * popup. What a person finished or dismissed is users.ui_state, read from
+ * me.uiState with no request of its own, so it follows the account to another
+ * device.
  *
  * A STEP WITH NO TARGET IS SKIPPED. An empty state, a plan-gated control, the
  * phone layout and a staff-only control all leave a step with nothing to point
@@ -73,10 +68,6 @@ type End = "done" | "dismissed" | null;
 /** How much room the spotlight leaves around the element it highlights. */
 const SPOTLIGHT_PAD = 6;
 
-/** How long, and how often, the hint looks for something on the page to offer. */
-const HINT_POLL_MS = 350;
-const HINT_POLL_TRIES = 12;
-
 interface Run {
   def: TourDef;
   index: number;
@@ -88,8 +79,8 @@ export function OnboardingTour() {
   const [viewport, setViewport] = useState({ width: 0, height: 0 });
   const [loc, setLoc] = useState({ pathname: "", search: "" });
   const [sessionTick, setSessionTick] = useState(0);
-  // Tours and hints answered in this tab, so they stay gone in the window
-  // between the PATCH and the auth cache catching up with it.
+  // Tours answered in this tab, so they stay gone in the window between the
+  // PATCH and the auth cache catching up with it.
   const [answered, setAnswered] = useState<ReadonlySet<string>>(new Set());
   const shownRef = useRef(false);
   const returnFocusRef = useRef<HTMLElement | null>(null);
@@ -152,7 +143,7 @@ export function OnboardingTour() {
   }, []);
 
   // Decide whether a tour should be running. Two sources: a session record
-  // (a request from the header, Profile or the hint, or a tour a reload
+  // (a request from the account menu, Profile or the checklist, or a tour a reload
   // interrupted) and the first-sign-in tour, which asks for nothing.
   useEffect(() => {
     if (run || !loc.pathname || !tourMayShow(me)) return;
@@ -293,35 +284,7 @@ export function OnboardingTour() {
     return Number.isFinite(raw) ? Math.min(raw + SPOTLIGHT_PAD, 28) : 8;
   }, [element]);
 
-  const startFromHint = useCallback(
-    (def: TourDef) => {
-      setAnswered((prev) => new Set(prev).add(`hint:${def.id}`));
-      void saveUiState({ tourHint: def.id }).then(() => refreshAuthCache());
-      begin(def, 0);
-    },
-    [begin],
-  );
-
-  const dismissHint = useCallback((def: TourDef) => {
-    setAnswered((prev) => new Set(prev).add(`hint:${def.id}`));
-    void saveUiState({ tourHint: def.id }).then(() => refreshAuthCache());
-  }, []);
-
-  if (!run || !step) {
-    return me && tourMayShow(me) && loc.pathname ? (
-      <HintHost
-        me={me}
-        isStaff={isStaff}
-        loc={loc}
-        answered={answered}
-        holdBack={tourSession.read() !== null}
-        onStart={startFromHint}
-        onDismiss={dismissHint}
-      />
-    ) : null;
-  }
-
-  if (!found || viewport.width === 0) return null;
+  if (!run || !step || !found || viewport.width === 0) return null;
 
   const padded = padRect(rect, SPOTLIGHT_PAD, viewport);
   const live = liveSteps(run.def, run.index);
@@ -352,69 +315,5 @@ export function OnboardingTour() {
         onEnd={() => finish("dismissed")}
       />
     </>
-  );
-}
-
-/**
- * Offers the page's tour once. Looks at the page and not only at the URL: the
- * content a tour points at often arrives after the route does, and a page
- * whose every step would be skipped has nothing to offer. Gives up after a few
- * seconds so a page that never has anything stops being polled.
- */
-function HintHost({
-  me,
-  isStaff,
-  loc,
-  answered,
-  holdBack,
-  onStart,
-  onDismiss,
-}: {
-  me: MeResponse;
-  isStaff: boolean;
-  loc: { pathname: string; search: string };
-  answered: ReadonlySet<string>;
-  /** A tour is about to start or running: say nothing over it. */
-  holdBack: boolean;
-  onStart: (def: TourDef) => void;
-  onDismiss: (def: TourDef) => void;
-}) {
-  const [offer, setOffer] = useState<{ def: TourDef; steps: number } | null>(
-    null,
-  );
-
-  useEffect(() => {
-    if (holdBack) {
-      // oxlint-disable-next-line react/set-state-in-effect -- the offer is derived from the live DOM, an external system, so it can only be set from here
-      setOffer(null);
-      return;
-    }
-    let tries = 0;
-    const look = () => {
-      const def = pickTour(loc.pathname, loc.search, isStaff, true);
-      const owed =
-        def !== null &&
-        hintPending(me.uiState, def.id) &&
-        !startsByItself(def, me.onboardingCompleted, me.uiState) &&
-        !answered.has(`hint:${def.id}`) &&
-        !answered.has(def.id);
-      setOffer(def && owed ? { def, steps: liveSteps(def).length } : null);
-    };
-    look();
-    const timer = window.setInterval(() => {
-      look();
-      tries += 1;
-      if (tries >= HINT_POLL_TRIES) window.clearInterval(timer);
-    }, HINT_POLL_MS);
-    return () => window.clearInterval(timer);
-  }, [holdBack, loc, isStaff, me, answered]);
-
-  if (!offer) return null;
-  return (
-    <TourHint
-      steps={offer.steps}
-      onStart={() => onStart(offer.def)}
-      onDismiss={() => onDismiss(offer.def)}
-    />
   );
 }

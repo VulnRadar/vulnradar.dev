@@ -3,7 +3,6 @@ import fs from "node:fs";
 import path from "node:path";
 import {
   autoStartTour,
-  hintMayShow,
   termsGateOpen,
   tourMayShow,
   tourWanted,
@@ -187,72 +186,6 @@ describe("tourMayShow", () => {
   });
 });
 
-describe("hintMayShow", () => {
-  it("is owed on a page with a tour the account has not answered", () => {
-    expect(
-      hintMayShow(signedIn({ onboardingCompleted: true }), "/history", false),
-    ).toBe(true);
-  });
-
-  it("is not owed once answered, or once the tour is done", () => {
-    const answered = signedIn({
-      onboardingCompleted: true,
-      uiState: {
-        tours: {},
-        tourHints: { history: true, "scan-result": true },
-        checklistDismissed: false,
-      },
-    });
-    expect(hintMayShow(answered, "/history", false)).toBe(false);
-    const done = signedIn({
-      onboardingCompleted: true,
-      uiState: {
-        tours: { compare: "done" },
-        tourHints: {},
-        checklistDismissed: false,
-      },
-    });
-    expect(hintMayShow(done, "/compare", false)).toBe(false);
-  });
-
-  it("is not owed on the dashboard while its tour is about to start itself", () => {
-    const first = signedIn({
-      uiState: {
-        tours: {},
-        tourHints: { "scan-result": true },
-        checklistDismissed: false,
-      },
-    });
-    expect(hintMayShow(first, "/dashboard", false)).toBe(false);
-  });
-
-  it("is not owed on a page with no tour, or for a tour the account cannot see", () => {
-    expect(hintMayShow(signedIn(), "/pricing", false)).toBe(false);
-    expect(
-      hintMayShow(signedIn({ onboardingCompleted: true }), "/admin", false),
-    ).toBe(false);
-    expect(
-      hintMayShow(signedIn({ onboardingCompleted: true }), "/admin", true),
-    ).toBe(true);
-  });
-
-  it("is not owed behind a blocking modal", () => {
-    expect(
-      hintMayShow(
-        signedIn({ onboardingCompleted: true, backupCodesInvalid: true }),
-        "/history",
-        false,
-      ),
-    ).toBe(false);
-  });
-
-  it("matches the profile's developer tours by path, since the query is not read", () => {
-    expect(
-      hintMayShow(signedIn({ onboardingCompleted: true }), "/profile", false),
-    ).toBe(true);
-  });
-});
-
 describe("TourMount asks tourWanted", () => {
   it("decides from the shared gate and loads through the lazy hook", () => {
     const src = fs.readFileSync(
@@ -263,7 +196,8 @@ describe("TourMount asks tourWanted", () => {
       "utf8",
     );
     expect(src).toContain("tourWanted(me, resumable)");
-    expect(src).toContain("hintMayShow(me, pathname");
+    // No hint any more: the mount asks only whether a tour is owed or asked for.
+    expect(src).not.toContain("hintMayShow");
     expect(src).toContain("<LazyMount");
     // It used to carry its own copy of the terms comparison.
     expect(src).not.toContain("function termsGateOpen");

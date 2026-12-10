@@ -5,7 +5,7 @@ import {
   tourVisibleTo,
   type TourRoute,
 } from "@/lib/tour/tour-routes";
-import { hintPending, startsByItself } from "@/lib/tour/tour-state";
+import { startsByItself } from "@/lib/tour/tour-state";
 
 /**
  * Is the terms gate standing in front of the app right now?
@@ -90,26 +90,5 @@ export function autoStartTour(
         startsByItself(entry, me.onboardingCompleted, me.uiState) &&
         entry.routes.some((route) => matchesRoute(route, pathname, params)),
     ) ?? null
-  );
-}
-
-/**
- * Whether this page may owe the person a hint: a tour is declared for the
- * path, its hint has not been answered and it has not been done, and it is not
- * the one about to start on its own. Path only, because this runs in the
- * layout where the query string is not read; the hint itself checks the page.
- */
-export function hintMayShow(
-  me: TourAccount | null | undefined,
-  pathname: string,
-  isStaff: boolean,
-): boolean {
-  if (!me || !tourMayShow(me)) return false;
-  return TOUR_ROUTES.some(
-    (entry) =>
-      tourVisibleTo(entry, isStaff) &&
-      entry.routes.some((route) => route.split("?")[0] === pathname) &&
-      hintPending(me.uiState, entry.id) &&
-      !startsByItself(entry, me.onboardingCompleted, me.uiState),
   );
 }

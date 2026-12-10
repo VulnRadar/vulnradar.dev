@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
  * The page tours, run for real in jsdom: the first-sign-in gate, a step with
- * no target, finishing and dismissing, the hint, and the keyboard.
+ * no target, finishing and dismissing, and the keyboard.
  *
  * jsdom has no layout, so every element reports the same box. That is enough:
  * the runner only needs an anchor to be on the page with a non-empty rect.
@@ -295,88 +295,36 @@ describe("the callout's keyboard", () => {
   });
 });
 
-describe("the hint", () => {
+describe("no floating hint", () => {
   beforeEach(() => signIn({ onboardingCompleted: true }));
 
-  it("offers the page's tour once, with its step count", async () => {
+  it("offers nothing by itself on a page that has a tour", async () => {
     page("/history", ["history-tabs", "history-search", "history-row"]);
     render(<OnboardingTour />);
-    expect(
-      await screen.findByText("This page has a 3-step tour."),
-    ).toBeTruthy();
+    await new Promise((r) => setTimeout(r, 500));
+    expect(screen.queryByText(/-step tour/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "No thanks" })).toBeNull();
     expect(screen.queryByRole("dialog")).toBeNull();
+    // Nothing was written either: the old hint saved tourHint on any answer.
+    expect(sent()).toEqual([]);
   });
 
-  it("is retired by No thanks, which is saved on the account", async () => {
-    page("/history", ["history-tabs"]);
-    render(<OnboardingTour />);
-    fireEvent.click(await screen.findByRole("button", { name: "No thanks" }));
-    await waitFor(() => expect(screen.queryByText(/-step tour/)).toBeNull());
-    expect(sent()).toContainEqual({
-      url: API.ACCOUNT_UI_STATE,
-      method: "PATCH",
-      body: { tourHint: "history" },
-    });
-  });
-
-  it("starts the tour from Start, and is retired too", async () => {
-    page("/history", ["history-tabs", "history-search"]);
-    render(<OnboardingTour />);
-    fireEvent.click(await screen.findByRole("button", { name: "Start" }));
-    const dialog = await screen.findByRole("dialog");
-    expect(dialog.textContent).toContain("Several views over the same scans");
-    expect(screen.queryByText(/-step tour/)).toBeNull();
-    expect(sent()).toContainEqual({
-      url: API.ACCOUNT_UI_STATE,
-      method: "PATCH",
-      body: { tourHint: "history" },
-    });
-  });
-
-  it("never shows again for a tour already answered or done", async () => {
-    signIn({
-      onboardingCompleted: true,
-      uiState: {
-        tours: { compare: "done" },
-        tourHints: { history: true },
-        checklistDismissed: false,
-      },
-    });
-    page("/history", ["history-tabs"]);
-    const first = render(<OnboardingTour />);
-    await new Promise((r) => setTimeout(r, 120));
-    expect(screen.queryByText(/-step tour/)).toBeNull();
-    first.unmount();
-
-    page("/compare", ["compare-hosts"]);
-    render(<OnboardingTour />);
-    await new Promise((r) => setTimeout(r, 120));
-    expect(screen.queryByText(/-step tour/)).toBeNull();
-  });
-
-  it("is not offered on a page whose every step would be skipped", async () => {
-    page("/history", []);
-    render(<OnboardingTour />);
-    await new Promise((r) => setTimeout(r, 400));
-    expect(screen.queryByText(/-step tour/)).toBeNull();
-  });
-
-  it("offers the scan-result tour instead when a result is on the page", async () => {
+  it("still starts the page's tour when it is asked for", async () => {
     page("/dashboard", ["scan-verdict", "scan-actions", "finding-row"]);
+    tourSession.request("scan-result");
     render(<OnboardingTour />);
-    expect(
-      await screen.findByText("This page has a 3-step tour."),
-    ).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Start" }));
     const dialog = await screen.findByRole("dialog");
     expect(dialog.textContent).toContain("A scan result");
   });
 
-  it("says nothing over a tour that is running", async () => {
-    page("/history", ["history-tabs"]);
+  it("marks the callout buttons as primary phone actions", async () => {
+    page("/history", ["history-tabs", "history-search"]);
     tourSession.request("history");
     render(<OnboardingTour />);
-    await screen.findByRole("dialog");
-    expect(screen.queryByText(/-step tour/)).toBeNull();
+    const dialog = await screen.findByRole("dialog");
+    const marked = Array.from(
+      dialog.querySelectorAll("button[data-primary-action]"),
+    ).map((b) => b.textContent?.trim());
+    expect(marked).toEqual(["Back", "End tour", "Next"]);
   });
 });

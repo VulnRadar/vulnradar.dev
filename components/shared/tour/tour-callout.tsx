@@ -240,6 +240,7 @@ export function TourCallout({
           variant="ghost"
           size="sm"
           onClick={onBack}
+          data-primary-action
           disabled={!canGoBack}
           className="h-11 gap-1 px-2 text-xs sm:h-7"
         >
@@ -253,6 +254,7 @@ export function TourCallout({
               variant="ghost"
               size="sm"
               onClick={onEnd}
+              data-primary-action
               className="h-11 gap-1 px-2 text-xs text-muted-foreground sm:h-7"
             >
               End tour
@@ -261,6 +263,7 @@ export function TourCallout({
           <Button
             size="sm"
             onClick={onAdvance}
+            data-primary-action
             className="h-11 shrink-0 gap-1 px-3 text-xs sm:h-7 sm:px-2.5"
           >
             {isLast ? "Finish" : "Next"}

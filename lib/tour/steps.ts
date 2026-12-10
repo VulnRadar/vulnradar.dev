@@ -48,7 +48,7 @@ export interface TourStep {
 }
 
 export interface TourDef extends TourRoute {
-  /** What the tour is called in Profile and in the hint. */
+  /** What the tour is called in Profile and in the callout. */
   title: string;
   steps: readonly TourStep[];
 }
@@ -341,8 +341,8 @@ export function tourHasTarget(tour: TourDef): boolean {
  * The tour a page offers, or null.
  *
  * Route first, then (when `needsTarget`) the page itself: a tour whose every
- * step would be skipped is not offered, so the Tour this page control and the
- * hint look at what is on screen rather than only at the URL.
+ * step would be skipped is not offered, so the Tour this page control looks
+ * at what is on screen rather than only at the URL.
  */
 export function pickTour(
   pathname: string,
