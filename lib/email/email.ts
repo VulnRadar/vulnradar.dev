@@ -3733,7 +3733,7 @@ export function supportTicketReceivedEmail(input: {
   category: string;
   body: string;
 }) {
-  const url = `${APP_URL}/contact?ticket=${input.ticketId}`;
+  const url = `${APP_URL}${ROUTES.SUPPORT}?ticket=${input.ticketId}`;
   return {
     template: "supportTicketReceived",
     subject: `[Ticket #${input.ticketId}] ${input.subject}`,
@@ -3797,7 +3797,7 @@ export function supportTicketReplyEmail(input: {
   subject: string;
   body: string;
 }) {
-  const url = `${APP_URL}/contact?ticket=${input.ticketId}`;
+  const url = `${APP_URL}${ROUTES.SUPPORT}?ticket=${input.ticketId}`;
   return {
     template: "supportTicketReply",
     subject: `Re: [Ticket #${input.ticketId}] ${input.subject}`,
@@ -3818,7 +3818,7 @@ export function supportTicketStatusChangedEmail(input: {
   subject: string;
   status: string;
 }) {
-  const url = `${APP_URL}/contact?ticket=${input.ticketId}`;
+  const url = `${APP_URL}${ROUTES.SUPPORT}?ticket=${input.ticketId}`;
   const status = input.status.toLowerCase();
   const closed = status === "resolved" || status === "closed";
   return {
