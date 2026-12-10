@@ -257,11 +257,13 @@ describe("?op= deep links", () => {
 });
 
 describe("setup copy", () => {
-  it("sends the reader to Profile > Developer > API Keys > Create key", async () => {
+  it("sends the reader to Profile > Developer > API keys > Create key", async () => {
     const { container } = await loaded();
-    const link = container.querySelector('#setup a[href*="dtab=api-keys"]');
+    const link = container.querySelector(
+      '#setup a[href="/profile?tab=developer"]',
+    );
     expect(link?.textContent?.replace(/\s|>/g, "")).toBe(
-      "ProfileDeveloperAPIKeys",
+      "ProfileDeveloperAPIkeys",
     );
     expect(container.querySelector("#setup")?.textContent).toContain(
       "Create key",

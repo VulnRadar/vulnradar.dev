@@ -8,8 +8,6 @@ export interface UiPath {
 }
 
 const profileTab = (tab: string) => `${ROUTES.PROFILE}?tab=${tab}`;
-const developerTab = (dtab: string) =>
-  `${ROUTES.PROFILE}?tab=developer&dtab=${dtab}`;
 
 /**
  * Every place the docs send a reader in the UI, in one table. Typed by hand
@@ -39,20 +37,20 @@ export const UI_PATHS = {
     href: profileTab("privacy"),
   },
   "profile.developer.apiKeys": {
-    segments: ["Profile", "Developer", "API Keys"],
-    href: developerTab("api-keys"),
+    segments: ["Profile", "Developer", "API keys"],
+    href: profileTab("developer"),
   },
+  // These four keys name where the sections used to be. Webhooks, scheduled
+  // scans and verified domains moved to pages of their own and repo access to
+  // the Social tab's GitHub card, so the label has to say where they are now.
   "profile.developer.webhooks": {
-    segments: ["Profile", "Developer", "Webhooks"],
-    href: developerTab("webhooks"),
+    segments: ["Alerts"],
+    href: ROUTES.ALERTS,
   },
   "profile.developer.schedules": {
-    segments: ["Profile", "Developer", "Scheduled Scans"],
-    href: developerTab("schedules"),
+    segments: ["Schedules"],
+    href: ROUTES.SCHEDULES,
   },
-  // These two keys name where the sections used to be. Verified domains moved
-  // to their own page and repo access to the Social tab's GitHub card, so the
-  // label has to say where they are now.
   "profile.developer.domains": {
     segments: ["Attack Surface"],
     href: ROUTES.ATTACK_SURFACE,
@@ -72,7 +70,7 @@ export const UI_PATHS = {
   shared: { segments: ["Shared"], href: ROUTES.SHARES },
   badge: { segments: ["Badge"], href: ROUTES.BADGE },
   history: { segments: ["History"], href: ROUTES.HISTORY },
-  scanner: { segments: ["Scanner"], href: ROUTES.DASHBOARD },
+  scanner: { segments: ["Scan"], href: ROUTES.DASHBOARD },
   "admin.settings": {
     segments: ["Admin", "Settings"],
     href: `${ROUTES.ADMIN}?tab=settings`,

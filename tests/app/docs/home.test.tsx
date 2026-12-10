@@ -153,31 +153,38 @@ describe("the way from the home to the API v3 migration guide", () => {
   });
 });
 
-describe("the where-you-are list reads the header's own words", () => {
-  const header = read("components/scanner/header.tsx");
-  const block = header.slice(
-    header.indexOf("const NAV_LINKS"),
-    header.indexOf("export function Header"),
+describe("the where-you-are list reads the app nav's own words", () => {
+  // The top bar and the account menu both draw from one list since the phone
+  // tab bar landed (components/shared/app-nav.ts).
+  const appNav = read("components/shared/app-nav.ts");
+  const block = appNav.slice(
+    appNav.indexOf("export const DESKTOP_NAV"),
+    appNav.indexOf("export const MORE_DESTINATIONS"),
   );
-  const keys = [...block.matchAll(/\blabel: "([a-z]+)"/g)].map((m) => m[1]);
-  const dts = [...html.matchAll(/<dt[^>]*>([^<]+)<\/dt>/g)].map((m) => m[1]);
+  const navKeys = new Set(
+    [...block.matchAll(/\blabel: "([a-z]+)"/g)].map((m) => m[1]),
+  );
+  const where = html.slice(
+    html.indexOf('id="where-heading"'),
+    html.indexOf("</dl>", html.indexOf('id="where-heading"')),
+  );
+  const dts = [...where.matchAll(/<dt[^>]*>([^<]+)<\/dt>/g)].map((m) => m[1]);
 
-  it("finds the header's eight destinations", () => {
-    expect(keys).toEqual([
-      "scanner",
-      "history",
-      "repos",
-      "compare",
-      "shared",
-      "teams",
-      "badge",
-      "profile",
-    ]);
+  it("covers every top-bar destination", () => {
+    for (const key of ["scanner", "history", "compare", "repos", "teams"]) {
+      expect(navKeys.has(key), key).toBe(true);
+      expect(dts).toContain(nav[key as keyof typeof nav]);
+    }
   });
 
-  it("uses each one's translation as the term", () => {
-    const labels = keys.map((key) => nav[key as keyof typeof nav]);
-    expect(dts.slice(0, keys.length)).toEqual(labels);
+  it("uses only terms the app nav draws", () => {
+    expect(dts.length).toBeGreaterThan(0);
+    for (const dt of dts) {
+      const key = Object.keys(nav).find(
+        (k) => nav[k as keyof typeof nav] === dt && navKeys.has(k),
+      );
+      expect(key, dt).toBeDefined();
+    }
   });
 });
 
