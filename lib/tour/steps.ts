@@ -77,8 +77,8 @@ const COPY: Record<TourId, { title: string; steps: readonly TourStep[] }> = {
       },
       {
         anchor: "scanPrivacy",
-        title: "Private scans skip the public host page",
-        body: "Left off, the findings also land on the public page for that hostname. Switched on, the scan stays inside your account. It starts from your account default, which lives under Profile, Privacy.",
+        title: "Options holds the private-scan switch",
+        body: "Keep this scan private is in here, with screenshots, ports and the check families. Left off, the findings also land on the public page for that hostname. Switched on, the scan stays inside your account. It starts from your account default, which lives under Profile, Privacy.",
         placement: "bottom",
       },
       {
