@@ -7,6 +7,7 @@ import {
   DocsHero,
   DocsNextSteps,
   DocsSection,
+  DocsSubSection,
   DocsTable,
   InlineCode,
 } from "@/components/docs";
@@ -34,6 +35,7 @@ import {
   labelRange,
   labelWeight,
 } from "./confidence-data";
+import { targetTypeRows } from "./target-type-data";
 
 const LINK =
   "text-primary underline underline-offset-2 hover:decoration-primary decoration-primary/40";
@@ -457,6 +459,83 @@ export default function ResultsDocsPage() {
           </Link>
           .
         </p>
+      </DocsSection>
+
+      <DocsSection id="target-type" title="Target type">
+        <p>
+          Before anything is checked, the scanner reads the first answer it got
+          and decides what kind of target it is. A JSON API is never rendered by
+          a browser, so a missing Content-Security-Policy or framing header on
+          it is not a weakness, and grading it as one made every API look worse
+          than it is. The type decides what runs and which findings mean nothing
+          for that target.
+        </p>
+        <DocsTable
+          caption="Each target type, what the scanner saw to decide it, what a sure or chosen type runs, and what it sets aside"
+          columns={[
+            { key: "name", header: "Type" },
+            { key: "id", header: "API value" },
+            { key: "signal", header: "What it saw", className: "w-[35%]" },
+            { key: "runs", header: "What runs" },
+            { key: "notApplicable", header: "Not applicable" },
+          ]}
+          data={targetTypeRows()}
+        />
+        <p>
+          Only a detection the scanner is sure of, at high{" "}
+          <a href="#confidence" className={LINK}>
+            confidence
+          </a>
+          , or a type you chose changes anything. A medium or low one runs every
+          category, counts every finding, and is shown on the result as a
+          suggestion. If you picked the check families yourself, exactly those
+          run, and the type only sets findings aside.
+        </p>
+        <p>
+          A finding the type sets aside moves to a Not applicable list under the
+          findings, with the reason. It never counts: not in the grade, the
+          verdict, the totals, the filters, the badge or the alerts. It is never
+          deleted either, so changing the type brings it back.
+        </p>
+        <DocsSubSection id="choosing-target-type" title="Choosing the type">
+          <p>
+            Before a scan, pick it under Target type on the scan form, or send{" "}
+            <InlineCode>targetType</InlineCode> with{" "}
+            <Link href="/docs/api#post-scan" className={LINK}>
+              Start a scan
+            </Link>{" "}
+            or{" "}
+            <Link href="/docs/api#post-scan-crawl" className={LINK}>
+              Start a crawl
+            </Link>{" "}
+            in the API. Auto-detect is the default. The form does not offer it
+            for Bulk, where each address is read on its own, or for a Quick scan
+            that signs in first, which cannot take one. On a Deep scan it covers
+            the start page, and every other page is read from its own answer.
+          </p>
+          <p>
+            After a scan, Change type on the result grades the same findings
+            again under the new type, with no new scan and no quota. Categories
+            the first type skipped never ran, so nothing can be graded for them:
+            the result names them and offers to scan again as the new type. The
+            scanner&rsquo;s own answer stays on the result beside yours.
+          </p>
+          <p>
+            A scan whose type you chose, or whose check families you picked,
+            stays your own view. The public host report, the browser
+            extension&rsquo;s verdict and a badge that follows anyone&rsquo;s
+            scans keep using the last scan that graded the whole site.
+          </p>
+        </DocsSubSection>
+        <DocsCallout variant="info" title="Can a site use this to look safer?">
+          <p>
+            Not beyond what it already could. The type is read from the same
+            answer every check reads, so a site that shows the scanner something
+            other than what browsers get can already hide anything from any
+            check. The type only moves findings into a list you can see, never
+            deletes them, and you can change it.
+          </p>
+        </DocsCallout>
       </DocsSection>
 
       <DocsSection id="example" title="A worked example">

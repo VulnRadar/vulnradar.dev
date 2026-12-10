@@ -41,6 +41,20 @@ import {
   labelRange,
   labelWeight,
 } from "@/app/docs/results/confidence-data";
+import {
+  TYPE_SIGNAL,
+  targetTypeRows,
+} from "@/app/docs/results/target-type-data";
+import {
+  FULL_PROFILE,
+  profileFor,
+  splitNotApplicable,
+} from "@/lib/scanner/scan-profile";
+import { TARGET_TYPES } from "@/lib/scanner/target-type";
+import { CATEGORY_META } from "@/lib/scanner/category-meta";
+import { ALL_CATEGORIES, type Vulnerability } from "@/lib/scanner/types";
+import { toc } from "@/components/docs/toc/results";
+import enResult from "@/lib/i18n/messages/en/result.json";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/docs/results",
@@ -93,6 +107,7 @@ describe("/docs/results renders the thresholds, it does not restate them", () =>
       "confidence",
       "ai",
       "feedback",
+      "target-type",
       "example",
       "for-you",
       "next",
@@ -206,6 +221,89 @@ describe("the confidence section", () => {
     expect(flat).toMatch(/curve changed in 4\.0/);
     expect(flat).toMatch(/before 4\.0 keeps the score it was given/);
     expect(SCORE_VERSION).toBeGreaterThan(1);
+  });
+});
+
+describe("the target type section", () => {
+  it("is the anchor the result's type chip links to, and is in the contents", () => {
+    expect(read("components/scanner/target-type-chip.tsx")).toContain(
+      "/results#target-type",
+    );
+    expect(code).toContain('id="target-type"');
+    expect(toc.map((item) => item.id)).toContain("target-type");
+    expect(read("app/docs/scanning/page.tsx")).toContain(
+      "/docs/results#target-type",
+    );
+  });
+
+  it("has one row per type, named as the result names it", () => {
+    const rows = targetTypeRows();
+    expect(rows.map((r) => r.id)).toEqual(TARGET_TYPES);
+    for (const row of rows) {
+      const key = row.id
+        .split("-")
+        .map((p) => p[0].toUpperCase() + p.slice(1))
+        .join("");
+      expect(row.name).toBe(
+        (enResult as Record<string, string>)[`targetType${key}`],
+      );
+      expect(TYPE_SIGNAL[row.id].length).toBeGreaterThan(20);
+    }
+  });
+
+  it("states what each sure or chosen type runs and sets aside, from the profile table", () => {
+    for (const row of targetTypeRows()) {
+      const profile = profileFor(row.id, "high");
+      const skip = profile.skipCategories;
+      if (skip.length === 0) {
+        expect(row.runs, row.id).toBe("Every category");
+      } else {
+        const runs = ALL_CATEGORIES.filter((c) => !skip.includes(c));
+        const named = row.runs.startsWith("Only ") ? runs : skip;
+        for (const c of named) {
+          expect(row.runs, `${row.id} ${c}`).toContain(CATEGORY_META[c].label);
+        }
+      }
+      const count = profile.notApplicableIds.size;
+      expect(row.notApplicable, row.id).toBe(
+        count === 0 ? "None" : `${count} browser-only checks`,
+      );
+    }
+  });
+
+  it("says only a sure detection or a chosen type changes anything, which the profile table holds to", () => {
+    expect(flat).toMatch(/A medium or low one runs every category/);
+    for (const type of TARGET_TYPES) {
+      expect(profileFor(type, "medium")).toBe(FULL_PROFILE);
+      expect(profileFor(type, "low")).toBe(FULL_PROFILE);
+    }
+  });
+
+  it("says a set-aside finding is never deleted, which the split holds to", () => {
+    expect(flat).toMatch(/It is never deleted either/);
+    const findings = ["csp-missing", "hsts-missing", "clickjack-missing"].map(
+      (id) =>
+        ({ id: `${id}--x`, title: id, severity: "medium" }) as Vulnerability,
+    );
+    const split = splitNotApplicable(findings, profileFor("rest-api", "high"));
+    expect(split.findings.length + split.notApplicable.length).toBe(
+      findings.length,
+    );
+    expect(split.notApplicable.length).toBeGreaterThan(0);
+  });
+
+  it("names targetType where the scan endpoints take it, and carries the abuse note", () => {
+    expect(code).toContain("targetType");
+    for (const route of [
+      "app/api/v4/scan/route.ts",
+      "app/api/v4/scan/crawl/route.ts",
+    ]) {
+      expect(read(route), route).toContain("targetType");
+    }
+    expect(flat).toMatch(
+      /only moves findings into a list you can see, never deletes them/,
+    );
+    expect(flat).toMatch(/last scan that graded the whole site/);
   });
 });
 

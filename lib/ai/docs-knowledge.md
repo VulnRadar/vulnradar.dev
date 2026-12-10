@@ -96,11 +96,15 @@ Route: /docs/results
 - **Confidence** (`#confidence`)
 - **What Verify with AI changes** (`#ai`)
 - **What marking a false positive does** (`#feedback`)
+- **Target type** (`#target-type`)
 - **A worked example** (`#example`)
 - **What this means for you** (`#for-you`)
 - **Next** (`#next`)
 
 ### Callouts
+> **INFO: Can a site use this to look safer?**
+> Not beyond what it already could. The type is read from the same answer every check reads, so a site that shows the scanner something other than what browsers get can already hide anything from any check. The type only moves findings into a list you can see, never deletes them, and you can change it.
+
 > **INFO: Same engine, every plan**
 > Scoring is identical for every account and on a self-hosted instance. Plans change how much you can scan, not how a result is read.
 
@@ -181,6 +185,22 @@ Route: /docs/results
 | medium | 60 to 79 | 50% | An exploitable finding counts as hardening. |
 | low | under 60 | 25% | Does not count. |
 
+**Table: Each target type, what the scanner saw to decide it, what a sure or chosen type runs, and what it sets aside**
+
+| Type | API value | What it saw | What runs | Not applicable |
+|---|---|---|---|---|
+| Website | website | An HTML page that is none of the kinds below. | Every category | None |
+| Single-page app | spa | An HTML page whose body is an empty mount node, or a notice asking for JavaScript, filled in by script bundles. | Every category | None |
+| Static site | static-site | An HTML page from a host that only serves files (GitHub Pages, Netlify, Cloudflare Pages and the like), with no cookie and no form posting back. | Every category | None |
+| REST API | rest-api | An answer labelled as JSON whose body parses as JSON. | Every category but Client-side, Supply chain and AI code | 109 browser-only checks |
+| GraphQL endpoint | graphql | A /graphql address that answers with a GraphQL errors or data envelope. | Every category but Client-side, Supply chain and AI code | 109 browser-only checks |
+| OpenAPI-described API | openapi-api | An OpenAPI or Swagger document, or a Link header pointing at one (rel=service-desc or describedby). | Every category but Client-side, Supply chain and AI code | 109 browser-only checks |
+| gRPC-web | grpc-web | An application/grpc-web content type, or a grpc-status header on an answer that is not a page. | Every category but Client-side, Supply chain and AI code | 109 browser-only checks |
+| Mail only | mail-only | Nothing serves HTTP (no A or AAAA record, or the connection is refused), and the name has MX records. | Only SSL, TLS, DNS, Email and Reputation | None |
+| DNS only | dns-only | Nothing serves HTTP and the name has no MX record either. | Only SSL, TLS, DNS, Email and Reputation | None |
+| Redirect only | redirect-only | The address sends every visitor to another site. | Every category but Content, Code, Secrets, Client-side, Supply chain and AI code | None |
+| Not classified | unknown | None of the above: an empty answer, an error, a refusal or a file that is neither a page nor an API answer. | Every category | None |
+
 ### Notes
 - Five levels, worst first. The level comes from the check's catalogue entry, so the same check reports the same severity on every site; what changes between sites is which checks fire. The fix-by column is a rule of thumb for planning, not something the scanner enforces.
 - Each finding also carries a CVSS 3.1 score. It is a representative score for that kind of finding, worked out from its severity, its category and how it was detected, and it always lands in the same band NVD uses for the severity. It is not a measurement of your site's exact configuration, so use it to sort, not to quote.
@@ -201,6 +221,13 @@ Route: /docs/results
 - The scan as a whole has its own figure, returned as engineConfidence. It is the grade's confidence averaged across the findings, weighted by severity, and it drops when part of the scan could not finish (DNS records, the TLS and certificate checks, or the live page fetch), because a missing group of checks is not the same as a clean one. A low figure with a named incomplete group is usually a slow target, and running the scan again often clears it. See Partial results .
 - Verify with AI re-reads a finding against live evidence and attaches a verdict (confirmed, possible false positive, or uncertain) with a reason. That is a suggestion shown on the finding. It does not change the severity, and it does not move the verdict, the danger score or the grade: the page the verifier reads was written by the site being scanned, so its opinion cannot be allowed to lower that site's own rating. Only a mark you give a finding yourself changes what counts. How to run it, and what it costs, is on AI features .
 - Marking a finding as a false positive on your own scan hides it from your views and exports, recomputes the score, grade and verdict without it, and counts against that check's accuracy. Confirmed and Not applicable change nothing about the score. The full table is on Triage and remediation .
+- Before anything is checked, the scanner reads the first answer it got and decides what kind of target it is. A JSON API is never rendered by a browser, so a missing Content-Security-Policy or framing header on it is not a weakness, and grading it as one made every API look worse than it is. The type decides what runs and which findings mean nothing for that target.
+- Only a detection the scanner is sure of, at high confidence , or a type you chose changes anything. A medium or low one runs every category, counts every finding, and is shown on the result as a suggestion. If you picked the check families yourself, exactly those run, and the type only sets findings aside.
+- A finding the type sets aside moves to a Not applicable list under the findings, with the reason. It never counts: not in the grade, the verdict, the totals, the filters, the badge or the alerts. It is never deleted either, so changing the type brings it back.
+- Before a scan, pick it under Target type on the scan form, or send targetType with Start a scan or Start a crawl in the API. Auto-detect is the default. The form does not offer it for Bulk, where each address is read on its own, or for a Quick scan that signs in first, which cannot take one. On a Deep scan it covers the start page, and every other page is read from its own answer.
+- After a scan, Change type on the result grades the same findings again under the new type, with no new scan and no quota. Categories the first type skipped never ran, so nothing can be graded for them: the result names them and offers to scan again as the new type. The scanner's own answer stays on the result beside yours.
+- A scan whose type you chose, or whose check families you picked, stays your own view. The public host report, the browser extension's verdict and a badge that follows anyone's scans keep using the last scan that graded the whole site.
+- Not beyond what it already could. The type is read from the same answer every check reads, so a site that shows the scanner something other than what browsers get can already hide anything from any check. The type only moves findings into a list you can see, never deletes them, and you can change it.
 - A scan finds one high Confirmed Open Redirect via Location Header and four medium Missing Content Security Policy (CSP)-style hardening gaps, and the scanner is sure of all five. The redirect is exploitable, so a single one is enough for , and a sure high exploitable finding holds the score at , grade . Fix the redirect and the same scan becomes , score , grade , because what is left is hardening only.
 - Now suppose the scanner is only fairly sure of the redirect, at . It then counts as a hardening gap in the verdict and at half weight in the score, and the scan reads , score , grade . The finding is still on the list, with its reasons.
 - Scoring is identical for every account and on a self-hosted instance. Plans change how much you can scan, not how a result is read.

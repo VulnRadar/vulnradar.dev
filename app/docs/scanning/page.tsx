@@ -183,6 +183,19 @@ export default function ScanningDocsPage() {
             many checks ran, so a narrowed scan is visible as one.
           </li>
           <li>
+            <strong className="text-foreground">Target type</strong> starts on
+            Auto-detect, which reads the first answer and decides whether it is
+            a website, an API, a mail-only domain or another kind. A sure
+            answer, or a type you pick, changes what runs and sets aside the
+            checks that mean nothing for it, such as framing headers on a JSON
+            API. Pick one only when you know what you deployed. It is not
+            offered for Bulk, or for a Quick scan that signs in first.{" "}
+            <Link href="/docs/results#target-type" className={LINK}>
+              What each type changes
+            </Link>
+            .
+          </li>
+          <li>
             <strong className="text-foreground">Active probing</strong> sends
             real requests that write to the target, so it is off by default and
             needs a{" "}
