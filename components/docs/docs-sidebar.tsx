@@ -16,6 +16,7 @@ import {
   isNavItemActive,
 } from "./docs-nav";
 import { DocsSearchButton } from "./docs-search";
+import { DOCS_RAIL_FADE_PX, DOCS_RAIL_SCROLL } from "./docs-toc";
 import type { NavSection } from "./docs-types";
 
 /**
@@ -93,7 +94,10 @@ export function DocsSidebar() {
     if (!nav || !link) return;
     const top = link.offsetTop;
     const bottom = top + link.offsetHeight;
-    if (top < nav.scrollTop || bottom > nav.scrollTop + nav.clientHeight) {
+    if (
+      top < nav.scrollTop ||
+      bottom > nav.scrollTop + nav.clientHeight - DOCS_RAIL_FADE_PX
+    ) {
       nav.scrollTop = top - nav.clientHeight / 3;
     }
   }, [pathname]);
@@ -108,7 +112,10 @@ export function DocsSidebar() {
         // flat 4rem the nav slid down over the rail's heading and first links
         // whenever a banner was up, and the height ran the same distance past
         // the bottom of the viewport.
-        className="sticky top-[calc(4rem+var(--vr-banner-h,0px)+var(--vr-imp-banner-h,0px))] h-[calc(100vh-4rem-var(--vr-banner-h,0px)-var(--vr-imp-banner-h,0px))] overflow-y-auto py-8 px-6 transition-[top] duration-300"
+        className={cn(
+          "sticky top-[calc(4rem+var(--vr-banner-h,0px)+var(--vr-imp-banner-h,0px))] max-h-[calc(100vh-4rem-var(--vr-banner-h,0px)-var(--vr-imp-banner-h,0px))] pt-8 px-6 transition-[top] duration-300",
+          DOCS_RAIL_SCROLL,
+        )}
       >
         <DocsSearchButton className="mb-5" />
 

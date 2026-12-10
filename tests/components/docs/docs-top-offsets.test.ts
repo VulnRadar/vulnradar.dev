@@ -126,7 +126,7 @@ describe.each([
   });
 
   it("takes both banner heights off its height, so the bottom stays in view", () => {
-    expect(src).toContain(`h-[calc(100vh-4rem-${BANNERS_SUBTRACTED})]`);
+    expect(src).toContain(`max-h-[calc(100vh-4rem-${BANNERS_SUBTRACTED})]`);
     expect(src).not.toContain("h-[calc(100vh-4rem)]");
   });
 });
