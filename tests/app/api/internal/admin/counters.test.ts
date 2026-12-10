@@ -46,7 +46,7 @@ describe("admin counters", () => {
     const sql = String(
       mockQuery.mock.calls.find((c) => /total_users/.test(String(c[0])))![0],
     );
-    expect(sql.match(/COUNT\(/g)).toHaveLength(10);
+    expect(sql.match(/COUNT\(/g)).toHaveLength(11);
     expect(uncastCounts(sql)).toEqual([]);
     const activation = String(
       mockQuery.mock.calls.find((c) =>
