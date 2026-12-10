@@ -491,7 +491,7 @@ const CHANGELOG: Release[] = [
       {
         icon: Key,
         label: "Sign-In Failures Are Logged",
-        desc: "When signing in with Google, GitHub or Discord fails at the provider, the error log now records which provider, which step, the HTTP status and the provider's error code, so a wrong client secret or redirect address is visible to admins. Codes, tokens and response bodies are never logged.",
+        desc: "When signing in with GitHub or Discord fails at the provider, the error log now records which provider, which step, the HTTP status and the provider's error code, so a wrong client secret or redirect address is visible to admins. Codes, tokens and response bodies are never logged.",
         category: "improved",
       },
       {
@@ -557,7 +557,7 @@ const CHANGELOG: Release[] = [
       {
         icon: Mail,
         label: "Better Broadcast Emails, and Accounts Keep Their Language",
-        desc: "The plain-text version of a broadcast now reads like the HTML one, with every link's address, and the header logo is an image Gmail and Outlook can show. New accounts, including ones created by signing in with Google, GitHub or Discord and by staff invites, now keep the language they signed up in.",
+        desc: "The plain-text version of a broadcast now reads like the HTML one, with every link's address, and the header logo is an image Gmail and Outlook can show. New accounts, including ones created by signing in with GitHub or Discord and by staff invites, now keep the language they signed up in.",
         category: "improved",
       },
       {
@@ -1730,7 +1730,7 @@ const CHANGELOG: Release[] = [
       {
         icon: KeyRound,
         label:
-          "Sign-In With Google, GitHub or Discord No Longer Hangs on a Stalled Provider",
+          "Sign-In With GitHub or Discord No Longer Hangs on a Stalled Provider",
         desc: "The code exchange and profile lookups now give up after 10 seconds and send you back to the login page with the usual error, and a provider that answers with something that is not valid data is handled the same way instead of failing the request.",
         category: "fixed",
       },
@@ -1866,7 +1866,7 @@ const CHANGELOG: Release[] = [
       {
         icon: KeyRound,
         label: "OAuth Sign-In Only Opens an Account That Verified Its Email",
-        desc: "Signing in with Google, GitHub or Discord no longer opens an existing account that lists the same email address but never verified it. It also no longer replaces the provider account already connected to it. Such sign-ins are refused, and the sign-in page says the address is already in use.",
+        desc: "Signing in with GitHub or Discord no longer opens an existing account that lists the same email address but never verified it. It also no longer replaces the provider account already connected to it. Such sign-ins are refused, and the sign-in page says the address is already in use.",
         category: "security",
       },
       {
@@ -1944,13 +1944,13 @@ const CHANGELOG: Release[] = [
       {
         icon: Key,
         label: "OAuth Redirects Follow the Runtime URL",
-        desc: "GitHub, Google, Discord and staff sign-in redirects on a pulled image were built from the URL baked in at build time. They now use the URL saved in Admin > Settings, then APP_URL, then NEXT_PUBLIC_APP_URL as the running container sees it, and still fall back to the address the request arrived on.",
+        desc: "GitHub, Discord and staff sign-in redirects on a pulled image were built from the URL baked in at build time. They now use the URL saved in Admin > Settings, then APP_URL, then NEXT_PUBLIC_APP_URL as the running container sees it, and still fall back to the address the request arrived on.",
         category: "fixed",
       },
       {
         icon: Lock,
         label: "Only the Super Admin Can Change the Public URL",
-        desc: "Saving or resetting the public application URL in Admin > Settings now needs the super admin, and every refused attempt is written to the audit log. The value must be an https address with nothing after the domain and port, and no user name or password. Plain http is accepted only for localhost and 127.0.0.1. The saved URL only decides where GitHub, Google, Discord and staff sign-in return to. Links that carry a token never use it.",
+        desc: "Saving or resetting the public application URL in Admin > Settings now needs the super admin, and every refused attempt is written to the audit log. The value must be an https address with nothing after the domain and port, and no user name or password. Plain http is accepted only for localhost and 127.0.0.1. The saved URL only decides where GitHub, Discord and staff sign-in return to. Links that carry a token never use it.",
         category: "security",
       },
       {
@@ -2004,7 +2004,7 @@ const CHANGELOG: Release[] = [
       {
         icon: Lock,
         label: "Sign-In Callbacks Refuse Unexpected States",
-        desc: "The Google, GitHub and Discord sign-in callbacks now refuse a signed state whose purpose or action they never issue, where they used to fall back to signing in. Connecting a Discord account also has to come from the same signed-in account that started it, and starting a Discord sign-in with any action other than connect or login is refused at once instead of after a trip through Discord.",
+        desc: "The GitHub and Discord sign-in callbacks now refuse a signed state whose purpose or action they never issue, where they used to fall back to signing in. Connecting a Discord account also has to come from the same signed-in account that started it, and starting a Discord sign-in with any action other than connect or login is refused at once instead of after a trip through Discord.",
         category: "security",
       },
       {
@@ -2312,7 +2312,7 @@ const CHANGELOG: Release[] = [
       {
         icon: UserCheck,
         label: "Mixed-Case Email Addresses Found Again",
-        desc: "Accounts whose email address was saved with capital letters before addresses were normalised can sign in with their password again, request a password reset, sign in with Google, GitHub, Discord or staff SSO, and receive, accept and decline team invites. Reset links go to the address on the account. Signing up with that address no longer tries to create a second account, and such an account can accept a staff invite without being asked for a password it has no field to enter.",
+        desc: "Accounts whose email address was saved with capital letters before addresses were normalised can sign in with their password again, request a password reset, sign in with GitHub, Discord or staff SSO, and receive, accept and decline team invites. Reset links go to the address on the account. Signing up with that address no longer tries to create a second account, and such an account can accept a staff invite without being asked for a password it has no field to enter.",
         category: "fixed",
       },
       {
@@ -2372,7 +2372,7 @@ const CHANGELOG: Release[] = [
       {
         icon: Shield,
         label: "Security Tab Forms Open in Dialogs",
-        desc: "Changing or setting your password, generating new backup codes, setting up an authenticator app, turning on email codes and turning two-step verification off now each open in their own dialog with Save and Cancel. A failed attempt shows its message inside the dialog and keeps what you typed. Setting a first password on an account that signed up with Google, GitHub or Discord now shows on the tab straight away, so the next change asks for it.",
+        desc: "Changing or setting your password, generating new backup codes, setting up an authenticator app, turning on email codes and turning two-step verification off now each open in their own dialog with Save and Cancel. A failed attempt shows its message inside the dialog and keeps what you typed. Setting a first password on an account that signed up with GitHub or Discord now shows on the tab straight away, so the next change asks for it.",
         category: "changed",
       },
       {
@@ -3050,7 +3050,7 @@ const CHANGELOG: Release[] = [
       {
         icon: Link2,
         label: "Your Destination Survives Sign-Up and Provider Sign-In",
-        desc: "A link that sent you to sign in now keeps its destination through the Google, GitHub and Discord buttons, the signup page, a two-factor prompt, a restarted two-factor step and the step after email verification, instead of landing on the dashboard.",
+        desc: "A link that sent you to sign in now keeps its destination through the GitHub and Discord buttons, the signup page, a two-factor prompt, a restarted two-factor step and the step after email verification, instead of landing on the dashboard.",
         category: "fixed",
       },
       {
@@ -3062,13 +3062,13 @@ const CHANGELOG: Release[] = [
       {
         icon: KeyRound,
         label: "Linking a Sign-In Provider Asks for Your Password",
-        desc: "Connecting Google, GitHub or Discord to an existing account that has a password now requires entering it first, and an admin signed in as you can no longer link or disconnect one, or grant GitHub repo access, at all. An account created with a provider can connect only the identity already on it or one whose verified email is the account's address.",
+        desc: "Connecting GitHub or Discord to an existing account that has a password now requires entering it first, and an admin signed in as you can no longer link or disconnect one, or grant GitHub repo access, at all. An account created with a provider can connect only the identity already on it or one whose verified email is the account's address.",
         category: "security",
       },
       {
         icon: Lock,
         label: "A Password Reset Removes Linked Sign-Ins",
-        desc: "Resetting your password now disconnects every linked Google, GitHub and Discord sign-in except the one that created the account, so a sign-in someone else attached cannot be used to get back in. Discord is told to revoke the tokens that were held for it.",
+        desc: "Resetting your password now disconnects every linked GitHub and Discord sign-in except the one that created the account, so a sign-in someone else attached cannot be used to get back in. Discord is told to revoke the tokens that were held for it.",
         category: "security",
       },
       {
@@ -3820,7 +3820,7 @@ const CHANGELOG: Release[] = [
       {
         icon: KeyRound,
         label: "Email Confirmation for Accounts Without a Password",
-        desc: "Accounts that sign in with Google, GitHub or Discord and have no password now confirm security changes with a code emailed to them: setting a password, changing the email address, changing two-step settings, generating backup codes, linking another sign-in provider, deleting the account and staff actions. Before, a stolen session was enough to make any of these changes.",
+        desc: "Accounts that sign in with GitHub or Discord and have no password now confirm security changes with a code emailed to them: setting a password, changing the email address, changing two-step settings, generating backup codes, linking another sign-in provider, deleting the account and staff actions. Before, a stolen session was enough to make any of these changes.",
         category: "security",
       },
       {
@@ -3838,7 +3838,7 @@ const CHANGELOG: Release[] = [
       {
         icon: Fingerprint,
         label: "Two-Step Sign-In With Two Sign-Ins in Progress",
-        desc: "Two-step sign-in no longer fails when a password sign-in and a Google, GitHub or Discord sign-in were started in the same browser. The code is now sent for, and checked against, the most recent one. Signing in also no longer cancels a confirmation code already on its way for a security change.",
+        desc: "Two-step sign-in no longer fails when a password sign-in and a GitHub or Discord sign-in were started in the same browser. The code is now sent for, and checked against, the most recent one. Signing in also no longer cancels a confirmation code already on its way for a security change.",
         category: "fixed",
       },
       {
@@ -4259,7 +4259,7 @@ const CHANGELOG: Release[] = [
       {
         icon: Shield,
         label: "Sign-In Cookies Under the __Host- Prefix",
-        desc: "Over HTTPS the session cookie is now __Host-vulnradar_session, the cookie that returns an administrator from an impersonation is __Host-imp_return_session, and the cookies that bind a Google, GitHub, Discord or staff single sign-on flow to your browser carry the same prefix. A browser accepts these only from this exact site, so a hostile or taken-over subdomain can no longer sign you into someone else's account. An install running without HTTPS keeps the plain names.",
+        desc: "Over HTTPS the session cookie is now __Host-vulnradar_session, the cookie that returns an administrator from an impersonation is __Host-imp_return_session, and the cookies that bind a GitHub, Discord or staff single sign-on flow to your browser carry the same prefix. A browser accepts these only from this exact site, so a hostile or taken-over subdomain can no longer sign you into someone else's account. An install running without HTTPS keeps the plain names.",
         category: "security",
       },
       {
@@ -6774,6 +6774,24 @@ const CHANGELOG: Release[] = [
         label: "A Narrowed Scan No Longer Sets a Site's Public Verdict",
         desc: "A scan of chosen categories, or one whose target type a person chose, no longer updates the public host report, its score history, the browser extension's verdict or a badge that follows anyone's scans. Anyone could scan any site that way and make it look cleaner than it is; those now keep the last scan that graded the whole site. A deep scan of chosen categories also says so in its scope now, as a single scan does.",
         category: "security",
+      },
+      {
+        icon: KeyRound,
+        label: "Google Sign-In Removed",
+        desc: "Google is no longer offered as a way to sign in or to link an account; GitHub and Discord remain. Accounts that only ever signed in with Google keep their scans and settings. Each one with a verified address gets one email with a link to set a password, and the sign-in page offers the same link. The stored Google profile fields were deleted.",
+        category: "breaking",
+      },
+      {
+        icon: Users,
+        label: "Google-Only Accounts in Admin",
+        desc: "The Users tab shows how many former Google-only accounts still have no password, with a filter that lists them, and the user detail says when an account has not set a password since Google sign-in was removed.",
+        category: "admin",
+      },
+      {
+        icon: Settings,
+        label: "Google Sign-In Variables No Longer Read",
+        desc: "GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are no longer read. A deployment that still sets them starts normally and logs one warning; they and the Google Cloud OAuth client can be deleted.",
+        category: "selfhost",
       },
     ],
   },

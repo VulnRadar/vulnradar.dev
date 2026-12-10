@@ -111,7 +111,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Globe] **[FIXED]** **A DNS Outage No Longer Revokes Verified Domains**
   A DNS timeout during the periodic domain re-check used to mark verified domains as needing verification again and switch off active scanning for them. A lookup that gets no answer now leaves the domain alone and is retried later. When a domain really loses its verification record, its owner now gets a notification.
 - [Key] **[IMPROVED]** **Sign-In Failures Are Logged**
-  When signing in with Google, GitHub or Discord fails at the provider, the error log now records which provider, which step, the HTTP status and the provider's error code, so a wrong client secret or redirect address is visible to admins. Codes, tokens and response bodies are never logged.
+  When signing in with GitHub or Discord fails at the provider, the error log now records which provider, which step, the HTTP status and the provider's error code, so a wrong client secret or redirect address is visible to admins. Codes, tokens and response bodies are never logged.
 - [Search] **[ADDED]** **Trace an Error to Its Request or Scan**
   Every row in Admin, Error Logs now shows the request and the scan it belongs to, and clicking either shows only that request's or scan's rows. Uncaught server errors record the method, path and route. During a burst of errors the panel now says how many were left out and which message repeated, instead of quietly looking complete.
 - [Activity] **[ADDED]** **Background Worker Health on the Overview**
@@ -133,7 +133,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Bell] **[FIXED]** **One-Click Unsubscribe Only Turns Off Its Own Category**
   The Unsubscribe button Gmail and Yahoo show used to switch off every email category except security alerts, sign-in and password warnings included. It now turns off only the category of the message you clicked it on, and security notices no longer carry it. Tips and guides is now correctly off for accounts that never chose.
 - [Mail] **[IMPROVED]** **Better Broadcast Emails, and Accounts Keep Their Language**
-  The plain-text version of a broadcast now reads like the HTML one, with every link's address, and the header logo is an image Gmail and Outlook can show. New accounts, including ones created by signing in with Google, GitHub or Discord and by staff invites, now keep the language they signed up in.
+  The plain-text version of a broadcast now reads like the HTML one, with every link's address, and the header logo is an image Gmail and Outlook can show. New accounts, including ones created by signing in with GitHub or Discord and by staff invites, now keep the language they signed up in.
 - [Monitor] **[FIXED]** **Long Scans No Longer Look Failed on the Dashboard**
   The dashboard now waits as long as the server's scan and crawl limits allow instead of a fixed few minutes. If it does stop waiting, it says the scan is still running and points you to History, instead of showing a failure for a scan that goes on to finish.
 - [Lock] **[SECURITY]** **A Link Can No Longer Start a Scan for You**
@@ -522,7 +522,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
   When the database is failing, sign-in, sign-up and staff invites now answer with a server error instead of saying the password is wrong, treating the address as new, or saying an existing account does not exist.
 - [Search] **[FIXED]** **Domain Matching and Re-Verification Fixes**
   Blocked-domain purges and the domain owner controls now read the host of a scan the same way, so a port, a query string or credentials in a URL can no longer hide a scan from a purge or make another site's scan look like the owner's. Domain re-verification now rotates past domains whose DNS never answers, so the domains behind them are still re-checked, and the live browser session limit stays exact when an admin changes it while sessions are open.
-- [KeyRound] **[FIXED]** **Sign-In With Google, GitHub or Discord No Longer Hangs on a Stalled Provider**
+- [KeyRound] **[FIXED]** **Sign-In With GitHub or Discord No Longer Hangs on a Stalled Provider**
   The code exchange and profile lookups now give up after 10 seconds and send you back to the login page with the usual error, and a provider that answers with something that is not valid data is handled the same way instead of failing the request.
 - [ShieldCheck] **[SECURITY]** **Stricter Sign-In and Verification Tokens**
   The signed tokens used for OAuth sign-in, Discord linking, the two-factor step and IP detection now accept only one spelling of their signature. Tokens already issued keep working. GitHub emails are also only treated as verified when GitHub says so explicitly.
@@ -567,7 +567,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Mail] **[ENGINE]** **MTA-STS Policy Behind a Redirect Is Reported as Missing**
   RFC 8461 forbids following redirects when fetching an MTA-STS policy, so sending servers treat a redirected policy as absent. The scanner used to grade a same-host redirect as a valid policy and a redirect to another host as a connection failure. Both now produce the MTA-STS Policy File Missing finding.
 - [KeyRound] **[SECURITY]** **OAuth Sign-In Only Opens an Account That Verified Its Email**
-  Signing in with Google, GitHub or Discord no longer opens an existing account that lists the same email address but never verified it. It also no longer replaces the provider account already connected to it. Such sign-ins are refused, and the sign-in page says the address is already in use.
+  Signing in with GitHub or Discord no longer opens an existing account that lists the same email address but never verified it. It also no longer replaces the provider account already connected to it. Such sign-ins are refused, and the sign-in page says the address is already in use.
 - [UserCheck] **[SECURITY]** **Staff Invites Need a Verified Address**
   A staff invite now promotes an existing account only when that account has verified the invited email address. Otherwise the invite is refused, stays open, and a security alert is raised for admins.
 - [Timer] **[PERFORMANCE]** **Faster Staff Invite Acceptance Under Load**
@@ -593,9 +593,9 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Mail] **[SELFHOST]** **Self-Hosted Email Links Use Your Own Domain**
   On an instance running the published Docker image, the links in password-reset, verification and signup emails, staff and team invites, and every unsubscribe link pointed at vulnradar.dev, which sent live tokens to a domain the operator does not own. They now use APP_URL, then NEXT_PUBLIC_APP_URL, as the running container sees it, and never the URL saved in Admin > Settings. Both compose files already pass NEXT_PUBLIC_APP_URL from .env. With a plain docker run or Kubernetes, set one of the two when the container starts.
 - [Key] **[FIXED]** **OAuth Redirects Follow the Runtime URL**
-  GitHub, Google, Discord and staff sign-in redirects on a pulled image were built from the URL baked in at build time. They now use the URL saved in Admin > Settings, then APP_URL, then NEXT_PUBLIC_APP_URL as the running container sees it, and still fall back to the address the request arrived on.
+  GitHub, Discord and staff sign-in redirects on a pulled image were built from the URL baked in at build time. They now use the URL saved in Admin > Settings, then APP_URL, then NEXT_PUBLIC_APP_URL as the running container sees it, and still fall back to the address the request arrived on.
 - [Lock] **[SECURITY]** **Only the Super Admin Can Change the Public URL**
-  Saving or resetting the public application URL in Admin > Settings now needs the super admin, and every refused attempt is written to the audit log. The value must be an https address with nothing after the domain and port, and no user name or password. Plain http is accepted only for localhost and 127.0.0.1. The saved URL only decides where GitHub, Google, Discord and staff sign-in return to. Links that carry a token never use it.
+  Saving or resetting the public application URL in Admin > Settings now needs the super admin, and every refused attempt is written to the audit log. The value must be an https address with nothing after the domain and port, and no user name or password. Plain http is accepted only for localhost and 127.0.0.1. The saved URL only decides where GitHub, Discord and staff sign-in return to. Links that carry a token never use it.
 - [Settings] **[PERFORMANCE]** **Admin Setting Changes Reach Every Part of the Server at Once**
   The server kept several separate copies of the settings cache, so after an admin saved a change some requests could see the old value for up to 30 seconds. There is now one shared cache, and a save clears it everywhere.
 - [Container] **[SELFHOST]** **Docker Quick Start Boots on a Fresh .env**
@@ -613,7 +613,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [ShieldCheck] **[SECURITY]** **Staff SSO Needs a Verified Address**
   Staff single sign-on now opens a staff account only when that account has verified the email address the identity provider matched. Otherwise it gives the usual generic refusal and files a security alert for admins, which the alerts panel labels as a refused staff SSO sign-in.
 - [Lock] **[SECURITY]** **Sign-In Callbacks Refuse Unexpected States**
-  The Google, GitHub and Discord sign-in callbacks now refuse a signed state whose purpose or action they never issue, where they used to fall back to signing in. Connecting a Discord account also has to come from the same signed-in account that started it, and starting a Discord sign-in with any action other than connect or login is refused at once instead of after a trip through Discord.
+  The GitHub and Discord sign-in callbacks now refuse a signed state whose purpose or action they never issue, where they used to fall back to signing in. Connecting a Discord account also has to come from the same signed-in account that started it, and starting a Discord sign-in with any action other than connect or login is refused at once instead of after a trip through Discord.
 - [Webhook] **[SECURITY]** **Webhook Type Detection Checks the Real Host**
   Auto-detecting a webhook's type now looks at the URL's actual host. A URL that only mentions Slack or Discord somewhere, such as in a longer hostname, a path or a query string, is no longer treated as Slack or Discord and gets the generic payload instead.
 - [Package] **[ENGINE]** **Software Inventory Reads Where a Script Really Comes From**
@@ -715,7 +715,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Timer] **[CLI]** **CLI No Longer Sends a Doomed Status Check Right Before Its Timeout**
   When the wait before the timeout ended a moment early, the CLI sent a status check with almost no time left, printed a status-check failure that never happened, and then checked a third time. It now waits out those last moments and makes one final check, so a scan that finishes right at the timeout is still reported as complete.
 - [UserCheck] **[FIXED]** **Mixed-Case Email Addresses Found Again**
-  Accounts whose email address was saved with capital letters before addresses were normalised can sign in with their password again, request a password reset, sign in with Google, GitHub, Discord or staff SSO, and receive, accept and decline team invites. Reset links go to the address on the account. Signing up with that address no longer tries to create a second account, and such an account can accept a staff invite without being asked for a password it has no field to enter.
+  Accounts whose email address was saved with capital letters before addresses were normalised can sign in with their password again, request a password reset, sign in with GitHub, Discord or staff SSO, and receive, accept and decline team invites. Reset links go to the address on the account. Signing up with that address no longer tries to create a second account, and such an account can accept a staff invite without being asked for a password it has no field to enter.
 - [UserCog] **[SECURITY]** **Staff Invites See Every Existing Account**
   Inviting staff now recognises an existing account or a pending invite whatever the letter case of the stored address, so the protection for the super admin account and the duplicate-invite check cannot be bypassed by an older mixed-case address.
 - [BookOpen] **[SELFHOST]** **Docs: Repo Review Limits and Staff SSO Upgrade**
@@ -735,7 +735,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Lock] **[SECURITY]** **Email Codes Take Your Password Exactly as Typed**
   Turning on email sign-in codes trimmed the password before checking it, so a password that starts or ends with a space was always refused. Every password on the Security tab is now sent exactly as typed.
 - [Shield] **[CHANGED]** **Security Tab Forms Open in Dialogs**
-  Changing or setting your password, generating new backup codes, setting up an authenticator app, turning on email codes and turning two-step verification off now each open in their own dialog with Save and Cancel. A failed attempt shows its message inside the dialog and keeps what you typed. Setting a first password on an account that signed up with Google, GitHub or Discord now shows on the tab straight away, so the next change asks for it.
+  Changing or setting your password, generating new backup codes, setting up an authenticator app, turning on email codes and turning two-step verification off now each open in their own dialog with Save and Cancel. A failed attempt shows its message inside the dialog and keeps what you typed. Setting a first password on an account that signed up with GitHub or Discord now shows on the tab straight away, so the next change asks for it.
 - [Fingerprint] **[IMPROVED]** **Authenticator Setup Drops Its Secret on Close**
   Closing the authenticator setup dialog in any way discards the half-finished setup key, and the key now has a copy button for apps that cannot scan the QR code.
 - [ShieldQuestion] **[IMPROVED]** **Password Change Explains What It Signs Out**
@@ -961,13 +961,13 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Link2] **[SECURITY]** **Sign-In Forms Check Where They Send You**
   After a password or two-factor code is accepted, the forms only navigate to a path on this site, so a crafted link cannot send a freshly signed-in person somewhere else.
 - [Link2] **[FIXED]** **Your Destination Survives Sign-Up and Provider Sign-In**
-  A link that sent you to sign in now keeps its destination through the Google, GitHub and Discord buttons, the signup page, a two-factor prompt, a restarted two-factor step and the step after email verification, instead of landing on the dashboard.
+  A link that sent you to sign in now keeps its destination through the GitHub and Discord buttons, the signup page, a two-factor prompt, a restarted two-factor step and the step after email verification, instead of landing on the dashboard.
 - [Eye] **[ACCESSIBILITY]** **Password Show and Hide Buttons Announce Correctly**
   Show password buttons keep one name and report their state, so screen readers no longer hear a contradiction, and the two-factor code field now announces the step it belongs to.
 - [KeyRound] **[SECURITY]** **Linking a Sign-In Provider Asks for Your Password**
-  Connecting Google, GitHub or Discord to an existing account that has a password now requires entering it first, and an admin signed in as you can no longer link or disconnect one, or grant GitHub repo access, at all. An account created with a provider can connect only the identity already on it or one whose verified email is the account's address.
+  Connecting GitHub or Discord to an existing account that has a password now requires entering it first, and an admin signed in as you can no longer link or disconnect one, or grant GitHub repo access, at all. An account created with a provider can connect only the identity already on it or one whose verified email is the account's address.
 - [Lock] **[SECURITY]** **A Password Reset Removes Linked Sign-Ins**
-  Resetting your password now disconnects every linked Google, GitHub and Discord sign-in except the one that created the account, so a sign-in someone else attached cannot be used to get back in. Discord is told to revoke the tokens that were held for it.
+  Resetting your password now disconnects every linked GitHub and Discord sign-in except the one that created the account, so a sign-in someone else attached cannot be used to get back in. Discord is told to revoke the tokens that were held for it.
 - [MessageSquare] **[FIXED]** **Clearer Connect and Sign-In Messages**
   Granting repo access with a GitHub account already used by another VulnRadar account now reports that case instead of a generic retry, and the sign-in code email states the lifetime your instance is configured with.
 - [Webhook] **[SECURITY]** **Disconnecting Revokes Access at the Provider**
@@ -1217,13 +1217,13 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Activity] **[ADDED]** **Scans Record What Changed Since Last Time**
   Each scan now stores which findings are new and which were fixed since your previous completed scan of the same URL, ready for the result view to show.
 - [KeyRound] **[SECURITY]** **Email Confirmation for Accounts Without a Password**
-  Accounts that sign in with Google, GitHub or Discord and have no password now confirm security changes with a code emailed to them: setting a password, changing the email address, changing two-step settings, generating backup codes, linking another sign-in provider, deleting the account and staff actions. Before, a stolen session was enough to make any of these changes.
+  Accounts that sign in with GitHub or Discord and have no password now confirm security changes with a code emailed to them: setting a password, changing the email address, changing two-step settings, generating backup codes, linking another sign-in provider, deleting the account and staff actions. Before, a stolen session was enough to make any of these changes.
 - [Smartphone] **[SECURITY]** **Remembered Devices Stored as a Hash**
   Remembered devices are now stored as a one-way hash, so a copy of the database can no longer be used to skip two-step sign-in. A device remembered before this update asks for the second step once more.
 - [Mail] **[FIXED]** **Email Codes Check the Inbox First**
   Turning on email sign-in codes now sends a code you enter back before anything changes, and the option is not offered on a server that cannot send email. A mistyped address or missing mail setup can no longer lock you out.
 - [Fingerprint] **[FIXED]** **Two-Step Sign-In With Two Sign-Ins in Progress**
-  Two-step sign-in no longer fails when a password sign-in and a Google, GitHub or Discord sign-in were started in the same browser. The code is now sent for, and checked against, the most recent one. Signing in also no longer cancels a confirmation code already on its way for a security change.
+  Two-step sign-in no longer fails when a password sign-in and a GitHub or Discord sign-in were started in the same browser. The code is now sent for, and checked against, the most recent one. Signing in also no longer cancels a confirmation code already on its way for a security change.
 - [MailOpen] **[SECURITY]** **Email Changes Wait for Confirmation**
   Changing your email address now takes effect only when you open the link sent to the new address. Until then you keep signing in and getting mail at your current address, and that address gets a security notice once the change goes through. If another account takes the new address first, the change is cancelled. If an admin changes the account's address in the meantime, the waiting change is cancelled and its link stops working, so opening it later cannot swap the old pending address back in.
 - [UserCog] **[FIXED]** **Long Display Names**
@@ -1363,7 +1363,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [ShieldCheck] **[SECURITY]** **Staff Two-Factor Is On by Default**
   Require 2FA for staff is now on for new installs, so a staff account without two-factor is refused by the admin panel until it enrols. An upgrade whose staff include an account without two-factor keeps it off, saved as an explicit setting, and the server log says how many accounts still need it. An ENFORCE_STAFF_2FA value set in the environment always wins over that default.
 - [Shield] **[SECURITY]** **Sign-In Cookies Under the __Host- Prefix**
-  Over HTTPS the session cookie is now __Host-vulnradar_session, the cookie that returns an administrator from an impersonation is __Host-imp_return_session, and the cookies that bind a Google, GitHub, Discord or staff single sign-on flow to your browser carry the same prefix. A browser accepts these only from this exact site, so a hostile or taken-over subdomain can no longer sign you into someone else's account. An install running without HTTPS keeps the plain names.
+  Over HTTPS the session cookie is now __Host-vulnradar_session, the cookie that returns an administrator from an impersonation is __Host-imp_return_session, and the cookies that bind a GitHub, Discord or staff single sign-on flow to your browser carry the same prefix. A browser accepts these only from this exact site, so a hostile or taken-over subdomain can no longer sign you into someone else's account. An install running without HTTPS keeps the plain names.
 - [KeyRound] **[BREAKING]** **Everyone Signs In Again Once After Upgrading**
   Upgrading to 4.0.0 signs every user out once, because over HTTPS the old session cookie name is no longer read. Signing back in sets the new cookie. A sign-in that was halfway through when the upgrade happened has to be started again.
 - [FileText] **[CHANGED]** **Privacy Policy Names the Real Cookies**
@@ -2198,6 +2198,12 @@ The largest release since 3.0, and a pass over the whole product rather than one
   The "lower risk than N% of sites" comparison now ranks a scan only against scans graded the same way: an API the scanner was sure of against other APIs, and websites, single-page apps, static sites and anything it was unsure of together as sites.
 - [Lock] **[SECURITY]** **A Narrowed Scan No Longer Sets a Site's Public Verdict**
   A scan of chosen categories, or one whose target type a person chose, no longer updates the public host report, its score history, the browser extension's verdict or a badge that follows anyone's scans. Anyone could scan any site that way and make it look cleaner than it is; those now keep the last scan that graded the whole site. A deep scan of chosen categories also says so in its scope now, as a single scan does.
+- [KeyRound] **[BREAKING]** **Google Sign-In Removed**
+  Google is no longer offered as a way to sign in or to link an account; GitHub and Discord remain. Accounts that only ever signed in with Google keep their scans and settings. Each one with a verified address gets one email with a link to set a password, and the sign-in page offers the same link. The stored Google profile fields were deleted.
+- [Users] **[ADMIN]** **Google-Only Accounts in Admin**
+  The Users tab shows how many former Google-only accounts still have no password, with a filter that lists them, and the user detail says when an account has not set a password since Google sign-in was removed.
+- [Settings] **[SELFHOST]** **Google Sign-In Variables No Longer Read**
+  GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are no longer read. A deployment that still sets them starts normally and logs one warning; they and the Google Cloud OAuth client can be deleted.
 
 ---
 
@@ -4506,6 +4512,6 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 ## Quick reference
 
 - **Total releases:** 73
-- **Total changes documented:** 1945
+- **Total changes documented:** 1948
 - **Latest:** v4.0.0 (Unreleased) - The Things That Were Written Down Twice
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release

@@ -190,6 +190,11 @@ hashed value using scrypt.
 TOTP secret, encrypted, and your backup recovery codes, hashed the
 same way as your password (one-way, so we cannot recover a lost
 backup code any more than we can recover a lost password).
+- Google sign-in profile: before version 4.0, an
+account that signed in with Google stored that Google
+account&apos;s ID, email address, name and photo address. Version
+4.0 removed Google sign-in and deleted those fields from every
+account.
 
 Usage Data
 
@@ -349,9 +354,6 @@ card numbers.
 - Email Service (SMTP Provider): We use an email
 service for transactional emails. Only your email and name are
 shared.
-- Google OAuth (Optional): If you sign in with
-Google, we receive your basic account information (email address
-and profile) to create or match your account.
 - Discord OAuth (Optional): If you sign in with
 Discord, we receive basic account information.
 - GitHub OAuth (Optional): If you sign in with
@@ -544,9 +546,9 @@ password confirms a security change with a code from its email.
 
 __Host-vr_discord_nonce
 
-: short-lived, set while an OAuth sign-in (Google and GitHub, or
-Discord) is in progress to protect the flow against CSRF. Like the
-session cookie, they have no prefix without HTTPS.
+: short-lived, set while an OAuth sign-in (GitHub or Discord) is
+in progress to protect the flow against CSRF. Like the session
+cookie, they have no prefix without HTTPS.
 - oauth_pending_login
 
 /
