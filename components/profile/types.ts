@@ -181,6 +181,24 @@ export interface BillingInfo {
   };
 }
 
+export interface WebhookItem {
+  id: number;
+  /** null for a teammate who cannot write to it: the URL of a Discord or Slack
+   *  webhook is the credential for posting there. */
+  url: string | null;
+  /** Just the host, for showing a row whose URL is withheld. */
+  url_host?: string | null;
+  name: string;
+  type: string;
+  active: boolean;
+  created_at: string;
+  /** Who created it. The list also carries webhooks a teammate shared, and
+   *  only the creator may change a webhook's team. */
+  user_id?: number;
+  /** The team it fires for, or null when it is personal. */
+  team_id?: number | null;
+}
+
 export interface ScheduleItem {
   id: number;
   url: string;
