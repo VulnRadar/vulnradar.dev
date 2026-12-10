@@ -91,11 +91,9 @@ describe("pickTour", () => {
     expect(pickTour("/admin", "", true, true)?.id).toBe("admin");
   });
 
-  it("separates the developer sub-tabs by what is on them", () => {
-    mount(["webhooks-form", "api-keys-create"]);
-    expect(
-      pickTour("/profile", "?tab=developer&dtab=webhooks", false, true)?.id,
-    ).toBe("webhooks");
+  it("separates the developer surfaces by what is on them", () => {
+    mount(["webhooks-form"]);
+    expect(pickTour("/alerts", "", false, true)?.id).toBe("webhooks");
     mount(["api-keys-create"]);
     expect(pickTour("/profile", "?tab=developer", false, true)?.id).toBe(
       "api-keys",

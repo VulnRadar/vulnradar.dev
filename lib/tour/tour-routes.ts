@@ -55,11 +55,8 @@ export const TOUR_ROUTES: readonly TourRoute[] = [
   { id: "dashboard", routes: [ROUTES.DASHBOARD], autoStart: true },
   { id: "history", routes: [ROUTES.HISTORY] },
   { id: "compare", routes: [ROUTES.COMPARE] },
-  { id: "schedules", routes: [`${DEVELOPER}&dtab=schedules`] },
-  { id: "webhooks", routes: [`${DEVELOPER}&dtab=webhooks`] },
-  // Matches every developer sub-tab, because the default one has no dtab in
-  // its URL. It is listed after the other two, and its anchors only exist on
-  // its own sub-tab, so a pick that looks at the page still lands correctly.
+  { id: "schedules", routes: [ROUTES.SCHEDULES] },
+  { id: "webhooks", routes: [ROUTES.ALERTS] },
   { id: "api-keys", routes: [DEVELOPER] },
   { id: "profile", routes: [ROUTES.PROFILE] },
   { id: "teams", routes: [ROUTES.TEAMS] },

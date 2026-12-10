@@ -65,17 +65,12 @@ describe("toursForLocation", () => {
     expect(ids("/history")).toEqual(["scan-result", "history"]);
   });
 
-  it("tells the three developer sub-tabs apart", () => {
-    expect(ids("/profile", "?tab=developer&dtab=schedules")).toEqual([
-      "schedules",
-      "api-keys",
-      "profile",
-    ]);
-    expect(ids("/profile", "?tab=developer&dtab=webhooks")).toEqual([
-      "webhooks",
-      "api-keys",
-      "profile",
-    ]);
+  it("finds the schedules and webhooks tours on their own pages", () => {
+    // Both were Profile > Developer sub-tabs and moved to /schedules and
+    // /alerts; their anchors moved with them.
+    expect(ids("/schedules")).toEqual(["schedules"]);
+    expect(ids("/alerts")).toEqual(["webhooks"]);
+    expect(ids("/profile", "?tab=developer")).toEqual(["api-keys", "profile"]);
     expect(ids("/profile", "?tab=security")).toEqual(["profile"]);
   });
 
