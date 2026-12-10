@@ -50,5 +50,8 @@
   "specAllListed": "Spécification {format} lue : toutes ses URL figuraient déjà dans la liste.",
   "specAdded": "{added, plural, one {# URL ajoutée depuis une spécification {format}.} other {# URL ajoutées depuis une spécification {format}.}}",
   "specTooMany": "Cela fait {count} URL. Une exécution en lot en accepte au plus {limit}, réduisez donc la liste avant d'analyser.",
-  "specNetwork": "Impossible de joindre le serveur pour lire cette spécification."
+  "specNetwork": "Impossible de joindre le serveur pour lire cette spécification.",
+  "targetTypeLabel": "Type de cible",
+  "targetTypeAuto": "Détection automatique",
+  "targetTypeHint": "La détection automatique lit les premières réponses. Ne choisissez un type que si vous savez ce que vous avez déployé."
 }

@@ -50,5 +50,8 @@
   "specAllListed": "{format} の仕様を読み取りました。含まれる URL はすべて追加済みです。",
   "specAdded": "{added, plural, other {{format} の仕様から # 件の URL を追加しました。}}",
   "specTooMany": "URL は {count} 件です。一括実行は最大 {limit} 件なので、スキャン前に減らしてください。",
-  "specNetwork": "サーバーに接続できず、その仕様を読み取れませんでした。"
+  "specNetwork": "サーバーに接続できず、その仕様を読み取れませんでした。",
+  "targetTypeLabel": "ターゲットの種類",
+  "targetTypeAuto": "自動判定",
+  "targetTypeHint": "自動判定は最初のレスポンスから種類を読み取ります。何をデプロイしたか分かっている場合だけ種類を選んでください。"
 }

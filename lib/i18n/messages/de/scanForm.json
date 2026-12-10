@@ -50,5 +50,8 @@
   "specAllListed": "{format}-Spezifikation gelesen: Alle URLs darin standen schon in der Liste.",
   "specAdded": "{added, plural, one {# URL aus einer {format}-Spezifikation hinzugefügt.} other {# URLs aus einer {format}-Spezifikation hinzugefügt.}}",
   "specTooMany": "Das sind {count} URLs. Ein Stapellauf nimmt höchstens {limit}, kürze die Liste vor dem Scan.",
-  "specNetwork": "Der Server war nicht erreichbar, um die Spezifikation zu lesen."
+  "specNetwork": "Der Server war nicht erreichbar, um die Spezifikation zu lesen.",
+  "targetTypeLabel": "Zieltyp",
+  "targetTypeAuto": "Automatisch erkennen",
+  "targetTypeHint": "Die automatische Erkennung liest die ersten Antworten. Wähle nur dann einen Typ, wenn du weißt, was du betreibst."
 }

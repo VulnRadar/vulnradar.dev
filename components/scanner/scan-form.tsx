@@ -36,6 +36,12 @@ import {
   useQuerySeededState,
 } from "@/lib/ui/url-state";
 import { buildScanFormQuery } from "@/components/scanner/scan-form-query";
+import {
+  TARGET_TYPES,
+  isTargetType,
+  type TargetType,
+} from "@/components/scanner/target-type";
+import { useTargetTypeName } from "@/components/scanner/use-target-type-name";
 import { parsePrefillUrl } from "@/components/scanner/scan-form-prefill";
 import {
   InlineAuthForm,
@@ -99,6 +105,10 @@ export interface ScanFormPayload {
    *  same verified-domain-ownership gate as active probing. Single-target
    *  scans only (quick/deep). */
   portScan?: boolean;
+  /** From the "Target type" choice. Only present when the person picked a
+   *  type: Auto-detect (the default) sends nothing, so the scanner classifies
+   *  the target itself. Quick and deep scans only; a bulk run never has one. */
+  targetType?: TargetType;
 }
 
 interface ScanFormProps {
@@ -313,6 +323,18 @@ export function ScanForm({
     false,
   );
 
+  // "Target type": null is Auto-detect. Seeded from ?type= so "Scan again as
+  // <type>" on a result lands here with the type already picked. Not mirrored
+  // back into the URL like the options above: it is a one-off hand-over.
+  const [targetType, setTargetType] = useQuerySeededState<TargetType | null>(
+    () => {
+      const raw = getQueryParam("type");
+      return isTargetType(raw) ? raw : null;
+    },
+    null,
+  );
+  const typeName = useTargetTypeName();
+
   // Whether the target typed above is covered by a domain this account has
   // verified. A hint, not a gate: the API re-checks against the database and
   // that is what actually refuses the work. It exists because the refusal
@@ -470,6 +492,7 @@ export function ScanForm({
       isPublic: privacy.isPublic,
       captureScreenshot,
       portScan,
+      ...(targetType ? { targetType } : {}),
     });
     // The one request this login material was for has just been built and
     // handed off above. Wipe it immediately: nothing here survives a
@@ -801,6 +824,44 @@ export function ScanForm({
                 {targetNote}
               </p>
             )}
+          </div>
+        )}
+
+        {mode !== "bulk" && (
+          <div data-target-type-choice className="mt-3">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+              <label
+                htmlFor="scan-target-type"
+                className="text-xs text-muted-foreground"
+              >
+                {tf("targetTypeLabel")}
+              </label>
+              <select
+                id="scan-target-type"
+                value={targetType ?? ""}
+                disabled={isScanning}
+                onChange={(e) =>
+                  setTargetType(
+                    isTargetType(e.target.value) ? e.target.value : null,
+                  )
+                }
+                aria-describedby="scan-target-type-hint"
+                className="h-11 min-w-[11rem] rounded-md border border-input bg-background px-2 text-base text-foreground sm:text-sm outline-hidden focus-visible:border-foreground/35 disabled:cursor-not-allowed disabled:opacity-50 sm:h-9"
+              >
+                <option value="">{tf("targetTypeAuto")}</option>
+                {TARGET_TYPES.map((type) => (
+                  <option key={type} value={type}>
+                    {typeName(type)}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <p
+              id="scan-target-type-hint"
+              className="mt-1 text-xs leading-snug text-muted-foreground"
+            >
+              {tf("targetTypeHint")}
+            </p>
           </div>
         )}
 

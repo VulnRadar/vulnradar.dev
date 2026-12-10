@@ -50,5 +50,8 @@
   "specAllListed": "{format} spec read: every URL in it was already listed.",
   "specAdded": "{added, plural, one {Added # URL from a {format} spec.} other {Added # URLs from a {format} spec.}}",
   "specTooMany": "That is {count} URLs. A bulk run takes at most {limit}, so trim the list before scanning.",
-  "specNetwork": "Could not reach the server to read that spec."
+  "specNetwork": "Could not reach the server to read that spec.",
+  "targetTypeLabel": "Target type",
+  "targetTypeAuto": "Auto-detect",
+  "targetTypeHint": "Auto-detect reads the first responses. Pick a type only when you know what you deployed."
 }

@@ -50,5 +50,8 @@
   "specAllListed": "Especificación {format} leída: todas sus URL ya estaban en la lista.",
   "specAdded": "{added, plural, one {Se añadió # URL de una especificación {format}.} other {Se añadieron # URL de una especificación {format}.}}",
   "specTooMany": "Son {count} URL. Una ejecución masiva admite como máximo {limit}, así que recorta la lista antes de analizar.",
-  "specNetwork": "No se pudo contactar con el servidor para leer esa especificación."
+  "specNetwork": "No se pudo contactar con el servidor para leer esa especificación.",
+  "targetTypeLabel": "Tipo de destino",
+  "targetTypeAuto": "Detectar automáticamente",
+  "targetTypeHint": "La detección automática lee las primeras respuestas. Elige un tipo solo si sabes qué has desplegado."
 }
