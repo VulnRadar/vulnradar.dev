@@ -5,9 +5,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
-  SkeletonRegion,
   AdminPanelHeader,
-  FactPanelSkeleton,
   StatusPill,
   StatusValue,
   type AdminStatusTone,
@@ -35,6 +33,7 @@ import {
 } from "@/components/admin/shared/staff-second-factor-dialog";
 import { useAuth } from "@/components/providers/auth-provider";
 import { API } from "@/lib/config/client-constants";
+import { UpdaterSkeleton } from "@/components/admin/panel-skeletons";
 
 interface UpdaterStatus {
   current: string;
@@ -277,14 +276,11 @@ export function UpdaterManager() {
     !!job && job.status !== "completed" && job.status !== "failed";
 
   if (loading) {
-    // Same reason as the Backups panel: the old centred spinner in a p-8 box
-    // was a fraction of the height of the loaded card, so the tab resized
-    // under the cursor when the status landed.
-    return (
-      <SkeletonRegion label="Loading updater status">
-        <FactPanelSkeleton facts={4} />
-      </SkeletonRegion>
-    );
+    // The status card as it is when nothing is wrong: header, the four facts
+    // (Running, Latest, cosign, tar), the release notes link and the Update
+    // now button. The job card, the unsupported note and the behind alert only
+    // exist for some installs, so they are not reserved.
+    return <UpdaterSkeleton />;
   }
 
   const behind = status?.status === "behind";
@@ -320,7 +316,7 @@ export function UpdaterManager() {
         </InlineAlert>
       )}
 
-      <Card className="overflow-hidden">
+      <Card data-skeleton-section="status" className="overflow-hidden">
         <AdminPanelHeader
           icon={DownloadCloud}
           tone={behind ? "warn" : "info"}

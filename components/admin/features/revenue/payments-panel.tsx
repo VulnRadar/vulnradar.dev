@@ -25,7 +25,7 @@ export function PaymentsPanel({ data }: { data: RevenueOverview }) {
 
   if (payments === null) {
     return (
-      <RevenuePanel title="Recent payments">
+      <RevenuePanel section="payments" title="Recent payments">
         <SectionError section="recent payments" />
       </RevenuePanel>
     );
@@ -35,6 +35,7 @@ export function PaymentsPanel({ data }: { data: RevenueOverview }) {
 
   return (
     <RevenuePanel
+      section="payments"
       title="Recent payments"
       hint={
         <>

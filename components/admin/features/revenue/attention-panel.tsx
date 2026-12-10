@@ -248,7 +248,7 @@ export function AttentionPanel({ data }: { data: RevenueOverview }) {
 
   if (attention === null || dunning === null) {
     return (
-      <RevenuePanel title="Needs attention">
+      <RevenuePanel section="attention" title="Needs attention">
         <SectionError section="the attention list" />
       </RevenuePanel>
     );
@@ -260,6 +260,7 @@ export function AttentionPanel({ data }: { data: RevenueOverview }) {
 
   return (
     <RevenuePanel
+      section="attention"
       title="Needs attention"
       aside={total > 0 ? `${total} open` : undefined}
       hint={

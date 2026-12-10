@@ -3,8 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronDown, MailQuestion, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
-import { SkeletonRegion } from "@/components/shared/skeleton-shapes";
+import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
 import { EmptyState } from "@/components/shared/empty-state";
 import { InlineAlert } from "@/components/shared/inline-alert";
 import { EmailLink } from "@/components/shared/email-link";
@@ -220,20 +219,25 @@ export function ContactSubmissionsView() {
 
       {error && <InlineAlert tone="error">{error}</InlineAlert>}
 
-      <div className="overflow-hidden rounded-xl border border-border bg-card">
+      <div
+        data-skeleton-section="list"
+        className="overflow-hidden rounded-xl border border-border bg-card"
+      >
         {rows === null ? (
-          <SkeletonRegion label="Loading contact messages" className="gap-0">
+          <SkeletonRegion label="Loading contact messages">
+            {/* A collapsed row: subject and id on one line, who wrote it, and
+                the two-line message preview. */}
             {[0, 1, 2].map((i) => (
               <div
                 key={i}
                 className="flex flex-col gap-1 border-b border-border/40 px-4 py-3 last:border-b-0"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <Skeleton className="h-3.5 w-1/2" />
-                  <Skeleton className="h-3 w-16 shrink-0" />
+                  <SkeletonBlock width="50%" height={20} />
+                  <SkeletonBlock width={96} height={16} />
                 </div>
-                <Skeleton className="h-3 w-2/3" />
-                <Skeleton className="h-3 w-full" />
+                <SkeletonBlock width="66%" height={16} />
+                <SkeletonBlock width="100%" height={32} />
               </div>
             ))}
           </SkeletonRegion>

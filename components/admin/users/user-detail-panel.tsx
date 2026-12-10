@@ -96,13 +96,13 @@ import {
   ActionCard,
   AdminMobileToc,
   AdminMobileTocTrigger,
-  Skeleton,
   StatCards,
-  StatBarSkeleton,
   StatusPill,
   EmptyState,
   type AdminTocItem,
 } from "@/components/admin/shared";
+import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
+import { StatCardsSkeleton } from "@/components/shared/stat-cards";
 import { AdminReauthDialog } from "@/components/admin/shared/admin-reauth-dialog";
 import { StaffSecondFactorDialog } from "@/components/admin/shared/staff-second-factor-dialog";
 import { useAdminPermissions } from "@/components/admin/hooks";
@@ -798,25 +798,31 @@ export function UserDetailPanel({
           </div>
 
           {detailLoading ? (
-            <div
-              role="status"
-              aria-live="polite"
-              aria-label="Loading user details"
-            >
-              {/* Matches the StatBar the loaded state renders. It used to be
-                  a 4-up grid of bordered icon tiles, which is not the shape
-                  that arrives, so the card reflowed as the request landed. */}
-              <div className="mt-5">
-                <StatBarSkeleton segments={4} />
+            <SkeletonRegion label="Loading user details">
+              {/* Matches the StatCards the loaded state renders: four nested
+                  cards, then the Security chips under a rule. */}
+              <div data-skeleton-section="stats" className="mt-5">
+                <StatCardsSkeleton nested cards={4} />
               </div>
-              <div className="mt-4 pt-4 border-t border-border/50">
-                <Skeleton className="h-2.5 w-16 mb-2.5" />
+              <div
+                data-skeleton-section="security"
+                className="mt-4 border-t border-border/50 pt-4"
+              >
+                <SkeletonBlock width={64} height={16} className="mb-2.5" />
                 <div className="flex flex-wrap gap-2">
-                  <Skeleton className="h-6 w-24 rounded-full" />
-                  <Skeleton className="h-6 w-20 rounded-full" />
+                  <SkeletonBlock
+                    width={96}
+                    height={32}
+                    className="rounded-full"
+                  />
+                  <SkeletonBlock
+                    width={80}
+                    height={32}
+                    className="rounded-full"
+                  />
                 </div>
               </div>
-            </div>
+            </SkeletonRegion>
           ) : (
             <>
               {/* Quick stats. This was a hand-rolled 4-up grid of bordered
@@ -827,7 +833,7 @@ export function UserDetailPanel({
                   screens agree. --severity-medium was also doing duty as a
                   decorative tone on "API Keys"; severity tokens encode how bad
                   a scan finding is, not how many keys someone has. */}
-              <div className="mt-5">
+              <div data-skeleton-section="stats" className="mt-5">
                 <StatCards
                   nested
                   items={[
@@ -852,7 +858,10 @@ export function UserDetailPanel({
               </div>
 
               {/* Security status */}
-              <div className="mt-4 pt-4 border-t border-border/50">
+              <div
+                data-skeleton-section="security"
+                className="mt-4 pt-4 border-t border-border/50"
+              >
                 <p className="mb-2.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                   Security
                 </p>

@@ -23,11 +23,8 @@ import {
   ImageOff,
 } from "lucide-react";
 import {
-  Skeleton,
-  SkeletonRegion,
   AdminPanelHeader,
   EmptyState,
-  LogListSkeleton,
   listViewState,
   StatusPill,
   Toast,
@@ -36,6 +33,8 @@ import {
   type AdminStatusTone,
 } from "@/components/admin/shared";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
+import { LogRowsBones } from "@/components/admin/shared/skeleton-parts";
 import {
   formatTimestamp as formatAdminTimestamp,
   formatRelativeTime,
@@ -520,10 +519,12 @@ export function EmailLogsManager() {
 
         <CardContent className="p-0">
           {view === "loading" ? (
-            // Matches the divided list below rather than DataTableSkeleton's
-            // table header and avatar column, neither of which this panel has.
+            // The divided list below: no table header and no avatar column,
+            // neither of which this panel has.
             <SkeletonRegion label="Loading email logs">
-              <LogListSkeleton rows={pageSize} />
+              <div data-skeleton-section="list">
+                <LogRowsBones rows={pageSize} />
+              </div>
             </SkeletonRegion>
           ) : view === "error" ? (
             <EmptyState
@@ -557,6 +558,7 @@ export function EmailLogsManager() {
             />
           ) : (
             <div
+              data-skeleton-section="list"
               className={cn(
                 "divide-y divide-border/40 border-t border-border/50 transition-opacity duration-200",
                 // Caps and scrolls like every other admin list. This one grew
@@ -855,7 +857,11 @@ export function EmailLogsManager() {
                     // this one carried a bare animate-pulse, so a 600px block
                     // throbbed on a machine that had asked for less motion.
                     <SkeletonRegion label="Loading message preview">
-                      <Skeleton className="h-[600px] w-full rounded-lg border border-border/50 bg-muted/20" />
+                      <SkeletonBlock
+                        width="100%"
+                        height={600}
+                        className="rounded-lg"
+                      />
                     </SkeletonRegion>
                   ) : detailError ? (
                     <div className="rounded-lg border border-border/50 bg-muted/20 px-4 py-6 text-center text-sm text-muted-foreground">

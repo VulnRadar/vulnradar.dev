@@ -50,6 +50,7 @@ export function TrendPanel({ data }: { data: RevenueOverview }) {
 
   return (
     <RevenuePanel
+      section="trend"
       title="MRR and cash"
       hint={
         <>

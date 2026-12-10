@@ -29,13 +29,22 @@ import {
 } from "@/lib/ui/url-state";
 import {
   AdminPanelSkeleton,
-  PanelSkeleton,
   AdminMobileToc,
   AdminMobileSectionTrigger,
   type AdminTocItem,
   type SortDirection,
 } from "@/components/admin/shared";
-import { SkeletonRegion } from "@/components/shared/skeleton-shapes";
+import { SkeletonRegion } from "@/components/shared/skeleton";
+import {
+  BackupSkeleton,
+  NotificationsSkeleton,
+  RevenuePanelSkeleton,
+  UpdaterSkeleton,
+} from "@/components/admin/panel-skeletons";
+import {
+  CardBones,
+  PanelHeaderBones,
+} from "@/components/admin/shared/skeleton-parts";
 import { InlineAlert } from "@/components/shared/inline-alert";
 import { AdminDataSkeleton } from "@/components/admin/admin-skeleton";
 import { useAdminScroll } from "@/components/admin/hooks/use-admin-scroll";
@@ -141,14 +150,28 @@ import {
 // this file switches on, so the fallback, app/admin/loading.tsx and the panel's
 // own pre-fetch state cannot describe one tab three different ways. Passing the
 // key here rather than a shape object is what makes that true.
+//
+// The four panels that draw their own loading picture (Backups, Updater,
+// Revenue, Site Notifications) use that same picture here, so the fallback and
+// the panel's own pre-fetch state are one component and the sequence does not
+// change shape between them. Every other tab still draws its ADMIN_PANEL_SHAPES
+// entry until its panel gets its own.
+const OWN_FALLBACKS: Partial<Record<AdminTabKey, React.ComponentType>> = {
+  backup: BackupSkeleton,
+  updater: UpdaterSkeleton,
+  "billing-overview": RevenuePanelSkeleton,
+  notifications: NotificationsSkeleton,
+};
 const panel = (
   tab: AdminTabKey,
   load: () => Promise<{ default: React.ComponentType }>,
-): React.ComponentType =>
-  dynamic(load, {
+): React.ComponentType => {
+  const Own = OWN_FALLBACKS[tab];
+  return dynamic(load, {
     ssr: false,
-    loading: () => <AdminPanelSkeleton tab={tab} />,
+    loading: () => (Own ? <Own /> : <AdminPanelSkeleton tab={tab} />),
   });
+};
 
 const IPRulesManager = panel("access-rules", () =>
   import("@/components/admin/features/ip-rules-manager").then((m) => ({
@@ -190,9 +213,8 @@ const SupportInbox = panel("support-tickets", () =>
     default: m.SupportInbox,
   })),
 );
-// Updater and Backups open with a fact grid, and each already renders its own
-// FactPanelSkeleton once mounted. Drawing a stat strip over a table here made
-// the load sequence three shapes deep; the same fact grid makes it one.
+// Updater and Backups open with a fact grid; their fallback is their own
+// loading picture (OWN_FALLBACKS above), not a stat strip over a table.
 const UpdaterManager = panel("updater", () =>
   import("@/components/admin/features/updater-manager").then((m) => ({
     default: m.UpdaterManager,
@@ -249,7 +271,7 @@ const NotificationsManager = dynamic(
     import("@/components/admin/notifications").then((m) => ({
       default: m.NotificationsManager,
     })),
-  { ssr: false, loading: () => <AdminPanelSkeleton tab="notifications" /> },
+  { ssr: false, loading: () => <NotificationsSkeleton /> },
 );
 const UserDetailPanel = dynamic(
   () =>
@@ -264,7 +286,9 @@ const UserDetailPanel = dynamic(
     // reservation.
     loading: () => (
       <SkeletonRegion label="Loading account">
-        <PanelSkeleton cards={[{ body: "none" }]} />
+        <CardBones section="detail">
+          <PanelHeaderBones />
+        </CardBones>
       </SkeletonRegion>
     ),
   },

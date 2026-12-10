@@ -32,11 +32,8 @@ import {
   FileSpreadsheet,
 } from "lucide-react";
 import {
-  SkeletonRegion,
   AdminPanelHeader,
   EmptyState,
-  DataTableSkeleton,
-  Skeleton,
   TableScrollArea,
   SortableHeader,
   StatusPill,
@@ -44,6 +41,8 @@ import {
   Toast,
   type SortDirection,
 } from "@/components/admin/shared";
+import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
+import { TableBones } from "@/components/admin/shared/skeleton-parts";
 import type { ToastState } from "@/components/admin/types";
 import {
   PageActionsMenu,
@@ -829,10 +828,14 @@ export function EngineFeedbackManager() {
             />
           </div>
         </AdminPanelHeader>
-        <div>
+        <div data-skeleton-section="checks">
           {loading ? (
             <SkeletonRegion label="Loading check accuracy">
-              <DataTableSkeleton rows={6} />
+              <TableBones
+                rows={6}
+                from="md"
+                columns={[64, 64, 48, 48, 40, 48, 48, 48, 48, 56]}
+              />
             </SkeletonRegion>
           ) : filteredChecks.length === 0 ? (
             <EmptyState
@@ -1227,10 +1230,10 @@ export function EngineFeedbackManager() {
             />
           }
         />
-        <div>
+        <div data-skeleton-section="tags">
           {loading ? (
             <SkeletonRegion label="Loading auto-tag dismissals">
-              <DataTableSkeleton rows={4} />
+              <TableBones rows={4} from="md" columns={[64, 56, 56]} />
             </SkeletonRegion>
           ) : filteredTags.length === 0 ? (
             <EmptyState
@@ -1385,10 +1388,10 @@ export function EngineFeedbackManager() {
             </>
           }
         />
-        <div>
+        <div data-skeleton-section="candidates">
           {loading ? (
             <SkeletonRegion label="Loading AI tag candidates">
-              <DataTableSkeleton rows={3} />
+              <TableBones rows={3} from="md" columns={[48, 48, 64]} />
             </SkeletonRegion>
           ) : aiCandidates.length === 0 ? (
             <EmptyState
@@ -1571,24 +1574,24 @@ function VerdictDetail({
 }) {
   if (loading || !rows) {
     return (
-      <div
-        role="status"
-        aria-live="polite"
-        aria-label="Loading submitted verdicts"
-        className="rounded-lg border border-border/50 bg-muted/30 p-3"
-      >
-        {/* The divided verdict rows, not a line of text: one sentence stood in
-            for a list several rows tall, so the expanded row grew as it
-            arrived and pushed the rest of the table down. */}
-        <ul className="divide-y divide-border/40">
-          {[0, 1, 2].map((i) => (
-            <li key={i} className="py-2 first:pt-0 last:pb-0 space-y-1.5">
-              <Skeleton className="h-3 w-1/3" />
-              <Skeleton className="h-3 w-2/3" />
-            </li>
-          ))}
-        </ul>
-      </div>
+      <SkeletonRegion label="Loading submitted verdicts">
+        <div className="rounded-lg border border-border/50 bg-muted/30 p-3">
+          {/* The divided verdict rows, not a line of text: one sentence stood
+              in for a list several rows tall, so the expanded row grew as it
+              arrived and pushed the rest of the table down. */}
+          <ul className="divide-y divide-border/40">
+            {[0, 1, 2].map((i) => (
+              <li
+                key={i}
+                className="flex flex-col gap-1.5 py-2 first:pt-0 last:pb-0"
+              >
+                <SkeletonBlock width="33%" height={16} />
+                <SkeletonBlock width="66%" height={16} />
+              </li>
+            ))}
+          </ul>
+        </div>
+      </SkeletonRegion>
     );
   }
   if (rows.length === 0) {

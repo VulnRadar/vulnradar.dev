@@ -141,6 +141,15 @@ describe("tables", () => {
     expect(users).not.toMatch(/SortableHeader[^]{0,400}LOW_PRIORITY_COLUMN/);
   });
 
+  it("right-aligns the Members count in the teams table, header and cells", () => {
+    const teams = read("components/admin/teams/teams-list.tsx");
+    expect(teams).toContain('align="right"');
+    expect(teams).not.toMatch(/text-center">\s*<Badge/);
+    expect(teams).toMatch(
+      /<TableCell className="px-4 py-4 text-right">\s*<Badge/,
+    );
+  });
+
   it("right-aligns the Actions column of the user table", () => {
     expect(read("components/admin/users/users-tab.tsx")).toMatch(
       /text-right[^>]*>\s*Actions/,

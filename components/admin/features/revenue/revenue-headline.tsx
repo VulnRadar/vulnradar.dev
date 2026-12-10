@@ -24,7 +24,7 @@ export function RevenueHeadline({ data }: { data: RevenueOverview }) {
     : "Repeated failed attempts cancel the plan automatically.";
 
   return (
-    <div className="space-y-2">
+    <div data-skeleton-section="headline" className="space-y-2">
       <StatCards
         items={[
           {

@@ -21,7 +21,7 @@ export function PlanMixPanel({ data }: { data: RevenueOverview }) {
 
   if (planMix === null) {
     return (
-      <RevenuePanel title="Plan mix">
+      <RevenuePanel section="plan-mix" title="Plan mix">
         <SectionError section="the plan mix" />
       </RevenuePanel>
     );
@@ -31,6 +31,7 @@ export function PlanMixPanel({ data }: { data: RevenueOverview }) {
 
   return (
     <RevenuePanel
+      section="plan-mix"
       title="Plan mix"
       hint={
         <>

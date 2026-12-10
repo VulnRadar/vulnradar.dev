@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { History } from "lucide-react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Skeleton } from "@/components/ui/skeleton";
+import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
 import { ActionBadge } from "@/components/admin/shared";
 import { ActorGlyph } from "@/components/admin/audit/audit-actor";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -89,11 +89,22 @@ export function AccountHistory({ userId }: { userId: number }) {
             title="Couldn't load the history"
           />
         ) : entries === null ? (
-          <div className="space-y-2" aria-hidden="true">
-            <Skeleton className="h-9 w-full" />
-            <Skeleton className="h-9 w-full" />
-            <Skeleton className="h-9 w-full" />
-          </div>
+          // One row per entry the list asks for: a 20px action badge, the
+          // sentence and the age, in a px-2 py-2.5 row with a hairline.
+          <SkeletonRegion label="Loading account history">
+            <div data-skeleton-section="list" className="flex flex-col">
+              {Array.from({ length: HISTORY_ROWS }).map((_, i) => (
+                <div
+                  key={i}
+                  className="flex items-center gap-3 border-b border-border/50 px-2 py-2.5 last:border-0"
+                >
+                  <SkeletonBlock width={72} height={20} />
+                  <SkeletonBlock width="60%" height={16} className="flex-1" />
+                  <SkeletonBlock width={48} height={16} />
+                </div>
+              ))}
+            </div>
+          </SkeletonRegion>
         ) : entries.length === 0 ? (
           <EmptyState
             icon={History}
@@ -103,7 +114,7 @@ export function AccountHistory({ userId }: { userId: number }) {
           />
         ) : (
           <>
-            <ul className="flex flex-col">
+            <ul data-skeleton-section="list" className="flex flex-col">
               {entries.map((entry) => (
                 <li
                   key={entry.id}

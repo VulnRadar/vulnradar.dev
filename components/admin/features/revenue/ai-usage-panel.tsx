@@ -34,6 +34,7 @@ export function AiUsagePanel({ report }: { report: AiUsageReport | null }) {
 
   return (
     <RevenuePanel
+      section="ai-usage"
       title="AI token usage"
       hint={
         <>

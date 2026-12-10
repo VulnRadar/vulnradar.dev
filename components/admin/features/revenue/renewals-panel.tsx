@@ -16,7 +16,7 @@ export function RenewalsPanel({ data }: { data: RevenueOverview }) {
 
   if (renewals === null) {
     return (
-      <RevenuePanel title="Upcoming renewals">
+      <RevenuePanel section="renewals" title="Upcoming renewals">
         <SectionError section="upcoming renewals" />
       </RevenuePanel>
     );
@@ -24,6 +24,7 @@ export function RenewalsPanel({ data }: { data: RevenueOverview }) {
 
   return (
     <RevenuePanel
+      section="renewals"
       title="Upcoming renewals"
       hint={
         <>

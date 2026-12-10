@@ -373,10 +373,10 @@ export function TeamsList({
                           <TableHead className="px-4 h-10 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                             Owner
                           </TableHead>
-                          <TableHead className="px-4 h-10 text-center">
+                          <TableHead className="px-4 h-10 text-right">
                             <SortableHeader
                               label="Members"
-                              align="center"
+                              align="right"
                               active={teamSort.column === "members"}
                               direction={
                                 teamSort.column === "members"
@@ -450,7 +450,7 @@ export function TeamsList({
                                 </div>
                               </div>
                             </TableCell>
-                            <TableCell className="px-4 py-4 text-center">
+                            <TableCell className="px-4 py-4 text-right">
                               <Badge className="px-2 py-0.5 text-[11px] font-medium tabular-nums bg-primary/10 text-primary border-primary/20">
                                 {pluralize(team.member_count, "member")}
                               </Badge>

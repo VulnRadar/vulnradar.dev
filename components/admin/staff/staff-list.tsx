@@ -42,7 +42,6 @@ import {
   usePagination,
 } from "@/components/ui/pagination-control";
 import {
-  SkeletonRegion,
   UserAvatar,
   ActionBadge,
   StatCards,
@@ -50,13 +49,13 @@ import {
   TableScrollArea,
   SortableHeader,
   nextSortDirection,
-  DataTableSkeleton,
-  RowListSkeleton,
-  StatBarSkeleton,
   AdminPanelHeader,
   StatusPill,
   type SortDirection,
 } from "@/components/admin/shared";
+import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
+import { StatCardsSkeleton } from "@/components/shared/stat-cards";
+import { TableBones } from "@/components/admin/shared/skeleton-parts";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { InlineAlert } from "@/components/shared/inline-alert";
 import {
@@ -923,7 +922,20 @@ export function StaffList({
               // text says nothing about what is coming and collapses to a
               // third of the height the list arrives at.
               <SkeletonRegion label="Loading invites">
-                <RowListSkeleton rows={2} lead="none" lines={1} boxed />
+                <div className="flex flex-col gap-2">
+                  {[0, 1].map((i) => (
+                    <div
+                      key={i}
+                      className="flex flex-col gap-2 rounded-lg border border-border/50 bg-muted/30 px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3"
+                    >
+                      <div className="flex flex-col gap-1">
+                        <SkeletonBlock width={192} height={20} />
+                        <SkeletonBlock width={128} height={22} />
+                      </div>
+                      <SkeletonBlock width={72} height={32} />
+                    </div>
+                  ))}
+                </div>
               </SkeletonRegion>
             ) : pendingInvites.length === 0 ? (
               <p className="py-3 text-sm text-muted-foreground">
@@ -1027,45 +1039,49 @@ export function StaffList({
         )}
 
         {/* Stats row */}
-        {adminsLoading ? (
-          <StatBarSkeleton segments={5} />
-        ) : (
-          <StatCards
-            items={[
-              {
-                label: "Total Staff",
-                value: activeAdmins.length,
-                onClick: () => handleStatusFilter("all"),
-                active: statusFilter === "all",
-              },
-              {
-                label: "Active Now",
-                value: activeNow,
-                onClick: () => handleStatusFilter("active"),
-                active: statusFilter === "active",
-              },
-              {
-                label: "Recently Active",
-                value: recentlyActive,
-                onClick: () => handleStatusFilter("recent"),
-                active: statusFilter === "recent",
-              },
-              {
-                label: "Offline",
-                value: offline,
-                onClick: () => handleStatusFilter("offline"),
-                active: statusFilter === "offline",
-              },
-              {
-                label: "2FA Enabled",
-                value: with2FA,
-              },
-            ]}
-          />
-        )}
+        <div data-skeleton-section="stats">
+          {adminsLoading ? (
+            <SkeletonRegion label="Loading staff counts">
+              <StatCardsSkeleton cards={4} rows={1} />
+            </SkeletonRegion>
+          ) : (
+            <StatCards
+              items={[
+                {
+                  label: "Total Staff",
+                  value: activeAdmins.length,
+                  onClick: () => handleStatusFilter("all"),
+                  active: statusFilter === "all",
+                },
+                {
+                  label: "Active Now",
+                  value: activeNow,
+                  onClick: () => handleStatusFilter("active"),
+                  active: statusFilter === "active",
+                },
+                {
+                  label: "Recently Active",
+                  value: recentlyActive,
+                  onClick: () => handleStatusFilter("recent"),
+                  active: statusFilter === "recent",
+                },
+                {
+                  label: "Offline",
+                  value: offline,
+                  onClick: () => handleStatusFilter("offline"),
+                  active: statusFilter === "offline",
+                },
+                {
+                  label: "2FA Enabled",
+                  value: with2FA,
+                },
+              ]}
+            />
+          )}
+        </div>
 
         {/* Staff table */}
-        <Card className="overflow-hidden">
+        <Card data-skeleton-section="directory" className="overflow-hidden">
           <AdminPanelHeader
             icon={Shield}
             title="Staff Directory"
@@ -1147,7 +1163,12 @@ export function StaffList({
           <CardContent className="p-0">
             {adminsLoading ? (
               <SkeletonRegion label="Loading staff directory">
-                <DataTableSkeleton rows={6} />
+                <TableBones
+                  rows={6}
+                  from="md"
+                  avatar
+                  columns={[88, 72, 96, 64]}
+                />
               </SkeletonRegion>
             ) : adminsError ? (
               <EmptyState

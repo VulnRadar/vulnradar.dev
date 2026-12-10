@@ -19,9 +19,13 @@ export function RevenuePanel({
   title,
   hint,
   aside,
+  section,
   children,
 }: {
   title: string;
+  /** The data-skeleton-section name the loading placeholder uses for this
+   *  panel, so the two can be compared section for section. */
+  section?: string;
   /** Up to three sentences. Plain text and inline formatting only. */
   hint?: ReactNode;
   /** Short text on the right of the band, e.g. a count. */
@@ -32,6 +36,7 @@ export function RevenuePanel({
   return (
     <section
       aria-labelledby={headingId}
+      data-skeleton-section={section}
       className="overflow-hidden rounded-xl border border-border bg-card"
     >
       <div className="flex items-center gap-2 border-b border-border/50 bg-muted/30 px-4 py-3 sm:px-5">

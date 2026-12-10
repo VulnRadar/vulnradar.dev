@@ -5,12 +5,8 @@ import { Button } from "@/components/ui/button";
 import { RefreshCw, AlertTriangle, Info, ExternalLink } from "lucide-react";
 import { EmptyState } from "@/components/shared/empty-state";
 import { InlineAlert } from "@/components/shared/inline-alert";
-import {
-  PanelSkeleton,
-  ADMIN_PANEL_SHAPES,
-  SkeletonRegion,
-  StatusPill,
-} from "@/components/admin/shared";
+import { StatusPill } from "@/components/admin/shared";
+import { RevenueSkeleton } from "@/components/admin/panel-skeletons";
 import { cn } from "@/lib/ui/utils";
 import { formatTime } from "@/lib/ui/format-date";
 import { API } from "@/lib/config/client-constants";
@@ -99,9 +95,7 @@ export function BillingOverviewManager() {
       </div>
 
       {loading ? (
-        <SkeletonRegion label="Loading revenue">
-          <PanelSkeleton {...ADMIN_PANEL_SHAPES["billing-overview"]} />
-        </SkeletonRegion>
+        <RevenueSkeleton />
       ) : failedWithoutData ? (
         // A failed request is not an empty page: nothing here may read as
         // "no account is past due" when the truth is that nothing loaded.

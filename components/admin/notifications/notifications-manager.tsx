@@ -40,9 +40,9 @@ import { EmptyState } from "@/components/shared/empty-state";
 import {
   AdminPanelHeader,
   StatCards,
-  AdminPanelSkeleton,
   StatusPill,
 } from "@/components/admin/shared";
+import { NotificationsSkeleton } from "@/components/admin/panel-skeletons";
 
 import { cn } from "@/lib/ui/utils";
 import { formatTimestamp } from "@/components/admin/utils";
@@ -482,12 +482,10 @@ export function NotificationsManager() {
   });
 
   if (loading) {
-    // The tab's own entry in ADMIN_PANEL_SHAPES, so this and the dynamic()
-    // fallback that precedes it are the same picture rather than two guesses.
-    // This branch replaces the panel header too, which the hand-rolled version
-    // left out entirely: a stat strip over a padded, double-bordered table,
-    // and then a header appeared above it all.
-    return <AdminPanelSkeleton tab="notifications" />;
+    // The two regions below: four stat cards, then the Site Notifications
+    // panel with its header and the tall rows (variant tile, title, chip row,
+    // two-line message, id line, the three row buttons).
+    return <NotificationsSkeleton />;
   }
 
   return (
@@ -495,37 +493,46 @@ export function NotificationsManager() {
       {error && <InlineAlert tone="error">{error}</InlineAlert>}
 
       {/* Stats */}
-      <StatCards
-        items={[
-          { label: "Total", value: stats.total },
-          {
-            label: "Active",
-            value: stats.active,
-            onClick: () =>
-              setStatusFilter(statusFilter === "active" ? "all" : "active"),
-            active: statusFilter === "active",
-          },
-          {
-            label: "Inactive",
-            value: stats.inactive,
-            onClick: () =>
-              setStatusFilter(statusFilter === "inactive" ? "all" : "inactive"),
-            active: statusFilter === "inactive",
-          },
-          {
-            label: "Expiring Soon",
-            value: stats.expiring,
-            onClick: () =>
-              setStatusFilter(statusFilter === "expiring" ? "all" : "expiring"),
-            active: statusFilter === "expiring",
-          },
-        ]}
-      />
+      <div data-skeleton-section="stats">
+        <StatCards
+          items={[
+            { label: "Total", value: stats.total },
+            {
+              label: "Active",
+              value: stats.active,
+              onClick: () =>
+                setStatusFilter(statusFilter === "active" ? "all" : "active"),
+              active: statusFilter === "active",
+            },
+            {
+              label: "Inactive",
+              value: stats.inactive,
+              onClick: () =>
+                setStatusFilter(
+                  statusFilter === "inactive" ? "all" : "inactive",
+                ),
+              active: statusFilter === "inactive",
+            },
+            {
+              label: "Expiring Soon",
+              value: stats.expiring,
+              onClick: () =>
+                setStatusFilter(
+                  statusFilter === "expiring" ? "all" : "expiring",
+                ),
+              active: statusFilter === "expiring",
+            },
+          ]}
+        />
+      </div>
 
       {/* Notifications list. A hand-rolled rounded-xl pane rather than a
           <Card>: the StatBar directly above is rounded-xl and the two are the
           same width, so a rounded-lg card under it visibly disagreed. */}
-      <div className="overflow-hidden rounded-xl border border-border bg-card">
+      <div
+        data-skeleton-section="list"
+        className="overflow-hidden rounded-xl border border-border bg-card"
+      >
         <AdminPanelHeader
           icon={Bell}
           tone={stats.expiring > 0 ? "warn" : "info"}

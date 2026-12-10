@@ -68,7 +68,7 @@ const FILL_BASELINE: Record<string, number> = {
   "components/admin/features/backup-manager.tsx": 1,
   "components/admin/features/billing-overview-manager.tsx": 1,
   "components/admin/features/content-manager.tsx": 1,
-  "components/admin/features/email-logs-manager.tsx": 6,
+  "components/admin/features/email-logs-manager.tsx": 5,
   "components/admin/features/error-logs-manager.tsx": 1,
   "components/admin/features/queue-status-manager.tsx": 3,
   "components/admin/features/updater-manager.tsx": 1,

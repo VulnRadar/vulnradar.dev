@@ -13,10 +13,7 @@ import {
   formatRelativeTime,
 } from "@/components/admin/utils";
 import {
-  SkeletonRegion,
   AdminPanelHeader,
-  PanelSkeleton,
-  ADMIN_PANEL_SHAPES,
   StatusPill,
   StatusValue,
   type AdminStatusTone,
@@ -29,6 +26,7 @@ import { InlineAlert } from "@/components/shared/inline-alert";
 import { InfoHint } from "@/components/shared/info-hint";
 import { API } from "@/lib/config/client-constants";
 import { BackupTargetsPanel } from "./backup-targets-panel";
+import { BackupSkeleton } from "@/components/admin/panel-skeletons";
 
 interface BackupJob {
   id: string;
@@ -197,19 +195,7 @@ export function BackupManager() {
     }
   };
 
-  if (loading) {
-    // The card's own shape, not a centred spinner in a p-8 box: that version
-    // was about a third of the height of the loaded panel, so the whole tab
-    // jumped the moment the status arrived.
-    return (
-      <SkeletonRegion label="Loading backup status">
-        {/* The route-level shape, not a hand-written one: it draws both
-            cards the loaded panel shows, where facts={3} drew only the first
-            and the second popped in after the fetch. */}
-        <PanelSkeleton {...ADMIN_PANEL_SHAPES.backup} />
-      </SkeletonRegion>
-    );
-  }
+  if (loading) return <BackupSkeleton />;
 
   const job = status?.job ?? null;
   const showOutcome = !!job && !jobRunning && job.status !== "running";
@@ -250,7 +236,7 @@ export function BackupManager() {
 
   return (
     <div className="space-y-6">
-      <Card className="overflow-hidden">
+      <Card data-skeleton-section="status" className="overflow-hidden">
         <AdminPanelHeader
           icon={DatabaseBackup}
           tone={panelTone}
@@ -382,7 +368,7 @@ export function BackupManager() {
         </CardContent>
       </Card>
 
-      <Card className="overflow-hidden">
+      <Card data-skeleton-section="local" className="overflow-hidden">
         <AdminPanelHeader
           icon={HardDrive}
           tone="neutral"

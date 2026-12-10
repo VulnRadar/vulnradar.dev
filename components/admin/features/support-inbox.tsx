@@ -15,8 +15,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
-import { SkeletonRegion } from "@/components/shared/skeleton-shapes";
+import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { EmptyState } from "@/components/shared/empty-state";
 import { InlineAlert } from "@/components/shared/inline-alert";
@@ -682,32 +681,28 @@ function TicketInbox() {
           {/* No title bar on this pane: the selected filter chip immediately
               above it already carries the same label and the same count, so
               the header was that pair written twice, a few pixels apart. */}
-          <div className="min-h-0 flex-1 overflow-y-auto">
+          <div
+            data-skeleton-section="list"
+            className="min-h-0 flex-1 overflow-y-auto"
+          >
             {tickets === null ? (
               // Four bands, in the order a real row draws them: subject and
-              // time, requester, the clamped last message, then the meta line.
-              // A single centred spinner told the reader nothing about the
-              // shape of what was coming.
-              // SkeletonRegion rather than a bare role="status": it carries
-              // aria-live too, which this had lost, so a screen reader was
-              // told the region's name only if focus happened to land in it.
-              // gap-0 because these rows are their own dividers.
-              <SkeletonRegion label="Loading tickets" className="gap-0">
+              // time, requester, the clamped two-line last message, then the
+              // meta line. The rows are their own dividers.
+              <SkeletonRegion label="Loading tickets">
                 {[0, 1, 2].map((i) => (
                   <div
                     key={i}
-                    // gap-1, matching the row. gap-1.5 put an extra 6px
-                    // between four bands, so three rows of placeholder stood
-                    // 18px taller than three rows of ticket.
+                    // gap-1, matching the row.
                     className="flex flex-col gap-1 border-b border-border/40 px-4 py-3 pl-5 last:border-b-0"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <Skeleton className="h-3.5 w-1/2" />
-                      <Skeleton className="h-3 w-10 shrink-0" />
+                      <SkeletonBlock width="50%" height={20} />
+                      <SkeletonBlock width={40} height={16} />
                     </div>
-                    <Skeleton className="h-3 w-2/3" />
-                    <Skeleton className="h-3 w-full" />
-                    <Skeleton className="mt-0.5 h-3 w-1/3" />
+                    <SkeletonBlock width="66%" height={16} />
+                    <SkeletonBlock width="100%" height={39} />
+                    <SkeletonBlock width="33%" height={20} className="mt-0.5" />
                   </div>
                 ))}
               </SkeletonRegion>
@@ -803,6 +798,7 @@ function TicketInbox() {
 
         {/* Thread */}
         <div
+          data-skeleton-section="thread"
           className={cn(
             "flex min-h-0 flex-col overflow-hidden rounded-xl border border-border bg-card",
             openId === null && "hidden lg:flex",
@@ -1069,10 +1065,10 @@ function TicketInbox() {
             // where a header and a transcript arrive, and on a phone (where
             // this pane is not the fixed 38rem it is on desktop) the pane grew
             // to several screens the moment the fetch landed.
-            <SkeletonRegion label="Loading conversation" className="gap-0">
-              <div className="shrink-0 border-b border-border/60 px-4 py-3 space-y-2">
-                <Skeleton className="h-4 w-1/2" />
-                <Skeleton className="h-3 w-2/3" />
+            <SkeletonRegion label="Loading conversation">
+              <div className="flex flex-col gap-2 border-b border-border/60 px-4 py-3">
+                <SkeletonBlock width="50%" height={20} />
+                <SkeletonBlock width="66%" height={16} />
               </div>
               <div className="space-y-4 p-4">
                 {[0, 1, 2].map((i) => (
@@ -1080,7 +1076,11 @@ function TicketInbox() {
                     key={i}
                     className={cn("flex", i % 2 === 0 ? "" : "justify-end")}
                   >
-                    <Skeleton className="h-16 w-full max-w-[85%] rounded-lg" />
+                    <SkeletonBlock
+                      width="100%"
+                      height={64}
+                      className="max-w-[85%] rounded-lg"
+                    />
                   </div>
                 ))}
               </div>

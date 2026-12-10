@@ -302,7 +302,7 @@ export function BackupTargetsPanel() {
 
   if (!data) {
     return (
-      <Card className="overflow-hidden">
+      <Card data-skeleton-section="targets" className="overflow-hidden">
         {header()}
         <CardContent className="p-4 sm:p-5">
           {loadFailed ? (
@@ -339,7 +339,7 @@ export function BackupTargetsPanel() {
 
   return (
     <>
-      <Card className="overflow-hidden">
+      <Card data-skeleton-section="targets" className="overflow-hidden">
         {header(
           <>
             <Button
