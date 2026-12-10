@@ -120,16 +120,14 @@ function LegendEntry({
         <b
           className={cn(
             "font-semibold tabular-nums",
-            zero ? "text-muted-foreground/70" : "text-foreground",
+            zero ? "text-muted-foreground" : "text-foreground",
             strip ? "text-lg sm:text-base" : "text-[13px]",
           )}
         >
           {part.count.toLocaleString()}
         </b>
       </span>
-      <span className={cn(zero && "text-muted-foreground/70")}>
-        {part.label}
-      </span>
+      <span>{part.label}</span>
     </>
   );
   const cls = cn(
@@ -142,12 +140,15 @@ function LegendEntry({
     // Padding on the control, negative margin returning the room: the target
     // is 24px tall and the legend does not grow.
     "-mx-1.5 -my-0.5 rounded-md px-1.5 py-0.5 text-left transition-colors hover:bg-muted/40",
+    // A count that filters a list is the primary control of its card, so it
+    // is 44px tall on a phone; the negative margin hands the room back.
+    strip && "max-sm:-my-1 max-sm:min-h-11 max-sm:py-1",
     focus.ring,
     part.active && "bg-muted/60",
   );
   if (part.href) {
     return (
-      <li className="min-w-0">
+      <li data-part={part.key} className="min-w-0">
         <Link href={part.href} className={cn(cls, interactive)}>
           {body}
         </Link>
@@ -156,7 +157,7 @@ function LegendEntry({
   }
   if (part.onClick) {
     return (
-      <li className="min-w-0">
+      <li data-part={part.key} className="min-w-0">
         <button
           type="button"
           onClick={part.onClick}
@@ -169,7 +170,7 @@ function LegendEntry({
     );
   }
   return (
-    <li className="min-w-0">
+    <li data-part={part.key} className="min-w-0">
       <span className={cls}>{body}</span>
     </li>
   );
@@ -182,7 +183,10 @@ export function StatSummary({
   totalLabel,
   emptyNote,
   bordered = true,
+  label,
+  hint,
   className,
+  "data-tour": dataTour,
 }: {
   parts: StatSummaryPart[];
   layout?: "summary" | "strip";
@@ -198,7 +202,12 @@ export function StatSummary({
   emptyNote?: ReactNode;
   /** The hairline under a summary. Off inside a card that has its own edge. */
   bordered?: boolean;
+  /** Names the block for a screen reader ("Findings by severity"). */
+  label?: string;
+  /** An explainer drawn at the end of the bar, such as an (i) hint. */
+  hint?: ReactNode;
   className?: string;
+  "data-tour"?: string;
 }) {
   const strip = layout === "strip";
   const drawn = barParts(parts);
@@ -249,8 +258,20 @@ export function StatSummary({
 
   if (strip) {
     return (
-      <div className={cn("grid min-w-0 gap-y-2.5", className)}>
-        {bar}
+      <div
+        role={label ? "group" : undefined}
+        aria-label={label}
+        data-tour={dataTour}
+        className={cn("grid min-w-0 gap-y-2.5", className)}
+      >
+        {hint ? (
+          <div className="flex items-center gap-2">
+            <div className="min-w-0 flex-1">{bar}</div>
+            {hint}
+          </div>
+        ) : (
+          bar
+        )}
         {legend}
         {nothing && (
           <p className="m-0 text-[12.5px] text-[hsl(var(--success))]">

@@ -40,23 +40,3 @@ export function pressSeverity(
     ? new Set(SEVERITY_ORDER)
     : next;
 }
-
-export interface BarSegment {
-  severity: Severity;
-  count: number;
-  /** Share of the bar, 0 to 100. Segments sum to 100. */
-  percent: number;
-}
-
-/** The proportional bar: every severity above info that has findings. Info is
- *  left out because it is not a problem, and a scan of nothing but info reads
- *  as clean on the bar. */
-export function barSegments(counts: Record<Severity, number>): BarSegment[] {
-  const parts = SEVERITY_ORDER.filter((s) => s !== "info" && counts[s] > 0);
-  const total = parts.reduce((n, s) => n + counts[s], 0);
-  return parts.map((severity) => ({
-    severity,
-    count: counts[severity],
-    percent: (counts[severity] / total) * 100,
-  }));
-}

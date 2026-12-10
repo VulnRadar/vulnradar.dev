@@ -258,7 +258,7 @@ describe("the verdict strip", () => {
   it("shows the severity counts once", async () => {
     const out = await html("en", { result: full() });
     expect(out.match(/aria-label="Findings by severity"/g)).toHaveLength(1);
-    expect(out.match(/data-severity="critical"/g)).toHaveLength(1);
+    expect(out.match(/data-part="critical"/g)).toHaveLength(1);
   });
 
   it("keeps the readings: findings, risk score, SSL grade, confidence, checks, duration, scanned", async () => {

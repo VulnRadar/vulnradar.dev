@@ -10,7 +10,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 import type { Severity } from "@/lib/scanner/types";
 import { SeverityStrip } from "@/components/scanner/severity-strip";
 import {
-  barSegments,
   parseSeverityFilter,
   pressSeverity,
   serializeSeverityFilter,
@@ -26,30 +25,6 @@ const counts = (over: Partial<Record<Severity, number>> = {}) => ({
   ...over,
 });
 
-describe("barSegments", () => {
-  it("is proportional, sums to 100 and leaves out zero levels", () => {
-    const segs = barSegments(
-      counts({ critical: 1, high: 1, medium: 6, low: 7 }),
-    );
-    expect(segs.map((s) => s.severity)).toEqual([
-      "critical",
-      "high",
-      "medium",
-      "low",
-    ]);
-    expect(segs.map((s) => s.count)).toEqual([1, 1, 6, 7]);
-    expect(segs.reduce((n, s) => n + s.percent, 0)).toBeCloseTo(100);
-    expect(segs[2].percent).toBeCloseTo((6 / 15) * 100);
-  });
-
-  it("excludes info, so a result of nothing but info has no segments", () => {
-    expect(barSegments(counts({ info: 9 }))).toEqual([]);
-    const segs = barSegments(counts({ low: 2, info: 40 }));
-    expect(segs).toHaveLength(1);
-    expect(segs[0].percent).toBe(100);
-  });
-});
-
 describe("SeverityStrip", () => {
   it("renders the five counts in order, each with its label", () => {
     const html = renderToStaticMarkup(
@@ -57,9 +32,7 @@ describe("SeverityStrip", () => {
         counts={counts({ critical: 1, high: 2, medium: 3, low: 4, info: 5 })}
       />,
     );
-    const order = SEVERITY_ORDER.map((s) =>
-      html.indexOf(`data-severity="${s}"`),
-    );
+    const order = SEVERITY_ORDER.map((s) => html.indexOf(`data-part="${s}"`));
     expect(order.every((i) => i > -1)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     for (const label of ["Critical", "High", "Medium", "Low", "Info"]) {
@@ -71,21 +44,28 @@ describe("SeverityStrip", () => {
     const html = renderToStaticMarkup(
       <SeverityStrip counts={counts({ high: 2 })} />,
     );
-    expect(html.match(/data-dot="zero"/g)).toHaveLength(4);
-    expect(html).toContain('data-dot="high"');
+    expect(html.match(/bg-transparent ring-\[1.5px\]/g)).toHaveLength(4);
+    expect(html).toContain("bg-[hsl(var(--severity-high))]");
     expect(html).toContain("ring-muted-foreground/50");
-    expect(html).toContain("text-muted-foreground/60");
+  });
+
+  it("keeps a zero count at full muted strength, not a faded one", () => {
+    const html = renderToStaticMarkup(
+      <SeverityStrip counts={counts({ high: 2 })} />,
+    );
+    expect(html).not.toMatch(/text-muted-foreground\/\d/);
   });
 
   it("draws segments with flex proportional to the count and none for info", () => {
     const html = renderToStaticMarkup(
       <SeverityStrip counts={counts({ critical: 1, medium: 3, info: 8 })} />,
     );
-    expect(html).toContain('data-segment="critical"');
-    expect(html).toContain('data-segment="medium"');
-    expect(html).not.toContain('data-segment="info"');
-    expect(html).toMatch(/data-segment="medium"[^>]*style="flex:3"/);
-    expect(html).toMatch(/data-segment="critical"[^>]*style="flex:1"/);
+    expect(html.match(/flex:\d+ 1 0%/g)).toEqual([
+      "flex:1 1 0%",
+      "flex:3 1 0%",
+    ]);
+    expect(html).toContain("bg-[hsl(var(--severity-critical))]");
+    expect(html).toContain("bg-[hsl(var(--severity-medium))]");
   });
 
   it("says nothing above info, on a green bar, when there is nothing else", () => {
@@ -93,7 +73,7 @@ describe("SeverityStrip", () => {
       const html = renderToStaticMarkup(<SeverityStrip counts={c} />);
       expect(html).toContain("Nothing above info");
       expect(html).toContain("bg-[hsl(var(--success))]");
-      expect(html).not.toContain("data-segment=");
+      expect(html).not.toMatch(/flex:\d+ 1 0%/);
     }
   });
 
@@ -107,12 +87,13 @@ describe("SeverityStrip", () => {
     const html = renderToStaticMarkup(
       <SeverityStrip counts={counts({ high: 1 })} />,
     );
-    expect(html).toMatch(/<div aria-hidden="true"[^>]*data-severity-bar/);
+    expect(html).toMatch(/<div aria-hidden="true"[^>]*h-1\.5/);
   });
 
   it("is five equal columns on a phone with the number over the label", () => {
     const html = renderToStaticMarkup(<SeverityStrip counts={counts()} />);
-    expect(html).toContain("grid-cols-5");
+    expect(html).toContain("grid-cols-[repeat(var(--cols),minmax(0,1fr))]");
+    expect(html).toContain("--cols:5");
     expect(html).toContain("flex-col");
     expect(html).toContain("sm:flex-row");
   });
@@ -133,7 +114,7 @@ describe("SeverityStrip", () => {
     expect(filtered).not.toContain('aria-pressed="true"');
   });
 
-  it("marks the narrowed level pressed and fades the others", () => {
+  it("marks only the narrowed level pressed, and does not fade the rest", () => {
     const html = renderToStaticMarkup(
       <SeverityStrip
         counts={counts({ high: 1, low: 2 })}
@@ -142,9 +123,9 @@ describe("SeverityStrip", () => {
     );
     expect(html.match(/aria-pressed="true"/g)).toHaveLength(1);
     expect(html).toMatch(
-      /aria-pressed="true"[^>]*data-severity="high"|data-severity="high"[^>]*aria-pressed="true"/,
+      /<li data-part="high"[^>]*><button[^>]*aria-pressed="true"/,
     );
-    expect(html).toContain("opacity-50");
+    expect(html).not.toContain("opacity-50");
   });
 
   it("makes each count a 44px target on a phone", () => {
@@ -154,7 +135,7 @@ describe("SeverityStrip", () => {
         filter={{ active: new Set(SEVERITY_ORDER), onPress: () => {} }}
       />,
     );
-    expect(html).toContain("min-h-11");
+    expect(html).toContain("max-sm:min-h-11");
   });
 });
 

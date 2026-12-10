@@ -174,4 +174,32 @@ describe("StatSummary strip layout (the severity strip)", () => {
     });
     expect(out).not.toContain("Nothing above info");
   });
+
+  it("names the block and draws the hint beside the bar", () => {
+    const out = html(SEVERITIES, {
+      layout: "strip",
+      label: "Findings by severity",
+      hint: <i data-hint />,
+      "data-tour": "scanSeverity",
+    });
+    expect(out).toContain('role="group"');
+    expect(out).toContain('aria-label="Findings by severity"');
+    expect(out).toContain('data-tour="scanSeverity"');
+    expect(out.indexOf("data-hint")).toBeGreaterThan(out.indexOf("flex:"));
+  });
+
+  it("makes a filtering count a 44px target on a phone, and a plain one not", () => {
+    const filtered = html(
+      SEVERITIES.map((p) => ({ ...p, onClick: () => {} })),
+      { layout: "strip" },
+    );
+    expect(filtered).toContain("max-sm:min-h-11");
+    expect(html(SEVERITIES, { layout: "strip" })).not.toContain("min-h-11");
+  });
+
+  it("keeps a zero count at full muted strength", () => {
+    expect(html(SEVERITIES, { layout: "strip" })).not.toMatch(
+      /text-muted-foreground\/\d/,
+    );
+  });
 });
