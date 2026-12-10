@@ -72,25 +72,46 @@ export function TeamDetailSkeleton() {
           <SkeletonBlock width="25%" height={20} />
         </div>
       </div>
-      <div
-        data-skeleton-section="members"
-        className="overflow-hidden rounded-xl border border-border bg-card"
-      >
-        <div className="border-b border-border px-4 py-3.5">
-          <SkeletonBlock width={96} height={24} />
-        </div>
-        <div className="divide-y divide-border/70">
-          {["48%", "65%", "52%", "69%"].map((w, i) => (
-            <div
-              key={i}
-              className="flex min-h-[60px] items-center gap-3 px-4 py-2.5"
-            >
-              <SkeletonBlock width={36} height={36} className="rounded-full" />
-              <div className="flex min-w-0 flex-1 flex-col gap-1">
-                <SkeletonBlock width={w} height={20} />
-                <SkeletonBlock width="40%" height={16} />
+      {/* The loaded page's grid (app/teams/page.tsx): people on the left, the
+          roles rail on the right from md, so nothing moves on arrival. */}
+      <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-[minmax(0,1fr)_320px]">
+        <div
+          data-skeleton-section="members"
+          className="min-w-0 overflow-hidden rounded-xl border border-border bg-card"
+        >
+          <div className="border-b border-border px-4 py-3.5">
+            <SkeletonBlock width={96} height={24} />
+          </div>
+          <div className="divide-y divide-border/70">
+            {["48%", "65%", "52%", "69%"].map((w, i) => (
+              <div
+                key={i}
+                className="flex min-h-[60px] items-center gap-3 px-4 py-2.5"
+              >
+                <SkeletonBlock
+                  width={36}
+                  height={36}
+                  className="rounded-full"
+                />
+                <div className="flex min-w-0 flex-1 flex-col gap-1">
+                  <SkeletonBlock width={w} height={20} />
+                  <SkeletonBlock width="40%" height={16} />
+                </div>
+                <SkeletonBlock width={56} height={18} />
+                <span className="w-11 sm:w-8" aria-hidden />
               </div>
-              <SkeletonBlock width={56} height={18} />
+            ))}
+          </div>
+        </div>
+        <div
+          data-skeleton-section="team-rail"
+          className="flex flex-col gap-2.5 rounded-xl border border-border bg-card px-4 py-4 sm:px-5"
+        >
+          <SkeletonBlock width="60%" height={24} />
+          {["70%", "85%", "75%", "80%", "65%", "70%"].map((w, i) => (
+            <div key={i} className="flex flex-col gap-1">
+              <SkeletonBlock width={72} height={20} />
+              <SkeletonBlock width={w} height={20} />
             </div>
           ))}
         </div>

@@ -138,6 +138,21 @@ describe("skeletons are the region's own shape", () => {
     expect(SKELETON).toContain('data-skeleton-section="members"');
   });
 
+  it("draws the deep-link team in the loaded page's own sections and grid", () => {
+    for (const name of ["team-header", "members", "team-rail"]) {
+      expect(SKELETON).toContain(`data-skeleton-section="${name}"`);
+    }
+    expect(HEADER).toContain('data-skeleton-section="team-header"');
+    expect(read("components/teams/team-side-rail.tsx")).toContain(
+      'data-skeleton-section="team-rail"',
+    );
+    expect(SKELETON).toContain("md:grid-cols-[minmax(0,1fr)_320px]");
+  });
+
+  it("keeps the load error on screen while Try again runs", () => {
+    expect(PAGE).toContain("onRetry={fetchTeams}");
+  });
+
   it("keeps the title and Create team real while the list loads", () => {
     expect(LIST).toMatch(/if \(loading\) \{\s*body = <TeamsDataSkeleton \/>/);
     expect(PAGE).toContain("<TeamDetailSkeleton />");

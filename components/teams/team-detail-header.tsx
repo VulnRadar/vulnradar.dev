@@ -148,7 +148,10 @@ export function TeamDetailHeader({
         Back to teams
       </button>
 
-      <section className="rounded-xl border border-border bg-card px-5 py-5 sm:px-6">
+      <section
+        data-skeleton-section="team-header"
+        className="rounded-xl border border-border bg-card px-5 py-5 sm:px-6"
+      >
         <div className="flex flex-wrap items-center gap-4">
           <div className="flex min-w-60 flex-1 items-center gap-3.5">
             <TeamAvatar

@@ -958,10 +958,9 @@ export default function TeamsPage() {
           teams={teams}
           loading={loading}
           loadError={loadError}
-          onRetry={() => {
-            setLoadError(null);
-            fetchTeams();
-          }}
+          // loadError stays until the retry succeeds (fetchTeams clears it):
+          // clearing it first showed "You are not in a team" while it ran.
+          onRetry={fetchTeams}
           searchQuery={searchQuery}
           teamLimit={limits?.teams ?? null}
           // Rendered inside the list rather than above it so the page's h1
