@@ -343,6 +343,11 @@ describe("the phone collapse is progressive", () => {
     expect(src).toContain("matchMedia(PHONE_QUERY)");
   });
 
+  it("opens again when the viewport grows past a phone, so a rotated phone is not left with a closed block it cannot open", () => {
+    expect(src).toContain('addEventListener("change", sync)');
+    expect(src).toContain('removeEventListener("change", sync)');
+  });
+
   it("swallows the summary click from sm up, where the block is plain text", () => {
     expect(src).toContain("event.preventDefault()");
   });

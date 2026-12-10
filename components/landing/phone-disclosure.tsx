@@ -20,8 +20,15 @@ const PHONE_QUERY = "(max-width: 639px)";
 export function useOpenUnlessPhone(): [boolean, (open: boolean) => void] {
   const [open, setOpen] = useState(true);
   useEffect(() => {
+    const phone = window.matchMedia(PHONE_QUERY);
+    // Leaving the phone width (a rotated phone, a resized window) opens it
+    // again: from sm up the summary click is swallowed, so a block left closed
+    // there would have no way back.
+    const sync = () => setOpen(!phone.matches);
     // oxlint-disable-next-line react/set-state-in-effect -- one-shot post-mount read of the viewport; the server markup is always the open one
-    if (window.matchMedia(PHONE_QUERY).matches) setOpen(false);
+    if (phone.matches) setOpen(false);
+    phone.addEventListener("change", sync);
+    return () => phone.removeEventListener("change", sync);
   }, []);
   return [open, setOpen];
 }
