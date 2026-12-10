@@ -253,6 +253,20 @@ describe("the new key, shown once (ledger 6k14)", () => {
     fireEvent.click(screen.getByRole("button", { name: "I copied it" }));
     expect(onDismissNewKey).toHaveBeenCalledTimes(1);
   });
+
+  it("does not close on a click outside it, which would lose the key", async () => {
+    const onDismissNewKey = vi.fn();
+    mount(
+      <ApiKeysSection {...props({ newlyCreatedKey: RAW, onDismissNewKey })} />,
+    );
+    screen.getByRole("dialog", { name: "Copy this key now" });
+    // Radix arms its outside-click listener on the next tick after opening.
+    await new Promise((r) => setTimeout(r, 10));
+    fireEvent.pointerDown(document.body);
+    fireEvent.pointerUp(document.body);
+    fireEvent.click(document.body);
+    expect(onDismissNewKey).not.toHaveBeenCalled();
+  });
 });
 
 describe("Use it in CI", () => {

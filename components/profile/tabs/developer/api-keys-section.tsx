@@ -675,7 +675,14 @@ export function ApiKeysSection({
         open={newlyCreatedKey !== null}
         onOpenChange={(open) => !open && onDismissNewKey()}
       >
-        <DialogContent variant="shell" size="sm">
+        {/* A stray click on the backdrop must not be the last sighting of the
+            key: it closes only from a button (the old in-page panel could not
+            be dismissed by accident at all). */}
+        <DialogContent
+          variant="shell"
+          size="sm"
+          onInteractOutside={(e) => e.preventDefault()}
+        >
           <DialogHeader>
             <DialogTitle>Copy this key now</DialogTitle>
             <DialogDescription>
