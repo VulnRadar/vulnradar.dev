@@ -313,7 +313,7 @@ export function CommandPalette({
           {
             id: "privacy",
             label: "Privacy and data",
-            href: `${ROUTES.PROFILE}?tab=privacy`,
+            href: `${ROUTES.PROFILE}?tab=data`,
             icon: Shield,
             keywords: "export delete account gdpr",
             hint: "Profile",
