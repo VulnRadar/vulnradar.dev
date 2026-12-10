@@ -199,6 +199,35 @@ export async function recomputeScanScore(
   }
 }
 
+/**
+ * One entry per finding id, the pages of both merged. A crawl merges its
+ * counted findings and its set-aside ones separately, page by page, and the
+ * merged id is page-neutral, so a header missing on an HTML page (kept) and
+ * on a JSON page (set aside) arrives in both lists under one id.
+ * shortcut: two single-page instances carry no affectedPages to merge, so the
+ * first page's instance stands for both; upgrade if a crawl ever stores the
+ * page on a merged finding.
+ */
+function oncePerId(list: readonly Vulnerability[]): Vulnerability[] {
+  const byId = new Map<string, Vulnerability>();
+  for (const finding of list) {
+    const seen = byId.get(finding.id);
+    if (!seen) {
+      byId.set(finding.id, finding);
+      continue;
+    }
+    const pages = [
+      ...new Set([
+        ...(seen.affectedPages ?? []),
+        ...(finding.affectedPages ?? []),
+      ]),
+    ];
+    if (pages.length > 0)
+      byId.set(finding.id, { ...seen, affectedPages: pages });
+  }
+  return [...byId.values()];
+}
+
 export interface ApplyTargetTypeResult {
   /**
    * Categories the scan skipped under the type it ran as, which the new type
@@ -256,7 +285,10 @@ export async function applyTargetType(
       : undefined;
     const { target, profile } = chosenTarget(type, detected);
     const { findings, notApplicable } = splitNotApplicable(
-      [...parseFindings(rows[0].findings), ...setAside.map((na) => na.finding)],
+      oncePerId([
+        ...parseFindings(rows[0].findings),
+        ...setAside.map((na) => na.finding),
+      ]),
       profile,
     );
 

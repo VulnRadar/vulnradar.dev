@@ -219,6 +219,49 @@ describe("applyTargetType", () => {
     expect(await applyTargetType(5, "website", 7)).toEqual({ notRun: [] });
   });
 
+  // A crawl splits each page by its own response and merges the two lists
+  // separately, so one id can be in both: kept on an HTML page, set aside on
+  // a JSON one.
+  describe("on a crawl that holds one finding in both lists", () => {
+    const onHtml = {
+      ...CSP,
+      affectedPages: ["https://a.test/", "https://a.test/about"],
+    };
+    const onJson = { ...CSP, affectedPages: ["https://a.test/api"] };
+    const crawlRow = () => ({
+      findings: [onHtml, HSTS],
+      result_meta: {
+        target: detected("website"),
+        notApplicable: [{ finding: onJson, reason: "JSON" }],
+        crawl: { pagesScanned: 3, pagesDiscovered: 3, pages: [] },
+      },
+    });
+
+    it("counts it once, with every page, as a website", async () => {
+      row = crawlRow();
+      await applyTargetType(5, "website", 7);
+      const u = update();
+      expect(u.findings.map((f) => f.id)).toEqual([CSP.id, HSTS.id]);
+      expect(u.count).toBe(2);
+      expect(
+        (u.findings[0] as { affectedPages?: string[] }).affectedPages,
+      ).toEqual([
+        "https://a.test/",
+        "https://a.test/about",
+        "https://a.test/api",
+      ]);
+    });
+
+    it("sets it aside once as an API", async () => {
+      row = crawlRow();
+      await applyTargetType(5, "rest-api", 7);
+      const ids = update().meta.notApplicable.map(
+        (n: { finding: { id: string } }) => n.finding.id,
+      );
+      expect(ids).toEqual([CSP.id]);
+    });
+  });
+
   it("answers null and changes nothing for a scan that is not the caller's", async () => {
     expect(await applyTargetType(5, "website", 8)).toBeNull();
     expect(calls.map((c) => c.sql)).toEqual([
