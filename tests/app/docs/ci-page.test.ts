@@ -192,6 +192,17 @@ describe("the gate's timeouts and the incomplete default", () => {
     expect(text).toContain("VR_FAIL_ON_INCOMPLETE");
   });
 
+  it("documents min-confidence, its template variable and the report parameter, default 0", () => {
+    expect(pageDefault("input", "min-confidence")).toBe("0");
+    expect(actionDefault("min-confidence")).toBe("0");
+    expect(pageDefault("variable", "VR_MIN_CONFIDENCE")).toBe("0");
+    expect(text).toContain("min-confidence");
+    expect(text).toContain("VR_MIN_CONFIDENCE");
+    expect(text).toContain("minConfidence");
+    expect(text).toContain("AI verdict and a re-check never move a finding");
+    expect(html).toContain('href="/docs/results#confidence"');
+  });
+
   it("says an admin's check override is applied before the gate counts and include-suppressed does not undo it", () => {
     expect(text).toContain("hidden or set to info is left out");
     expect(text).toContain("before the gate counts anything");

@@ -23,6 +23,15 @@ describe("/docs/triage as a guide", () => {
     );
   });
 
+  it("says a low confidence score weighs less and only a false-positive mark takes a finding out", () => {
+    const at = flat.indexOf('id="false-positives"');
+    const section = flat.slice(at, flat.indexOf('id="compare"'));
+    expect(section).toContain("A low confidence score is not a verdict");
+    expect(section).toContain("only weighs less");
+    expect(section).toContain("own false-positive mark takes it out");
+    expect(section).toContain("/docs/results#confidence");
+  });
+
   it("keeps the remediation API heading with only the sentence and the link", () => {
     const at = page.indexOf('id="remediation-api"');
     expect(page.slice(at, page.indexOf("</DocsSubSection>", at))).toContain(

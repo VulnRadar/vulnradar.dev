@@ -24,6 +24,16 @@ import {
   scenarioRows,
   scoreOf,
 } from "./results-data";
+import {
+  FACTOR_NUMBERS,
+  LABEL_ORDER,
+  SCORE_RANGE,
+  UNSURE_CONFIDENCE,
+  UNSURE_EXAMPLE,
+  evidenceRows,
+  labelRange,
+  labelWeight,
+} from "./confidence-data";
 
 const LINK =
   "text-primary underline underline-offset-2 hover:decoration-primary decoration-primary/40";
@@ -67,6 +77,7 @@ const SEVERITY_MEANING: Record<string, { meaning: string; fixBy: string }> = {
 export default function ResultsDocsPage() {
   const worked = scoreOf(WORKED_EXAMPLE);
   const fixed = scoreOf(FIXED_EXAMPLE);
+  const unsure = scoreOf(UNSURE_EXAMPLE);
 
   return (
     <div className="space-y-12 sm:space-y-16">
@@ -236,13 +247,19 @@ export default function ResultsDocsPage() {
 
       <DocsSection id="danger-score" title="Danger score">
         <p>
-          The danger score runs from 0 to 10 and is always a whole number. It
-          starts from the verdict, adds each finding by severity (exploitable
-          findings count most, hardening gaps a fraction, everything else almost
-          nothing), rounds, and is then held inside the verdict&rsquo;s band.
-          That is why a Clean site with a long list of hardening gaps never
-          reads 10 out of 10, and why an Exploitable one never reads as low as a
-          clean one.
+          The danger score runs from 0 to 10 and is always a whole number. The
+          verdict picks a band and the findings pick the place inside it:
+          exploitable findings count most, hardening gaps a fraction, everything
+          else almost nothing, and each is weighed by how sure the scanner is of
+          it (see Confidence below). That is why a Clean site with a long list
+          of hardening gaps never reads 10 out of 10, and why an Exploitable one
+          never reads as low as a clean one.
+        </p>
+        <p>
+          The curve changed in 4.0. A scan from before 4.0 keeps the score it
+          was given on the old curve until it is scanned or recomputed again, so
+          do not read a 4.0 score against an older one as if the site had
+          changed.
         </p>
         <DocsTable
           caption="Scans of different shapes and the verdict, score and grade each one produces"
@@ -287,24 +304,121 @@ export default function ResultsDocsPage() {
         <p>
           Because the score is held inside the verdict&rsquo;s band, a Clean
           site can only grade A+, A or B. A Caution site lands in C or D, and an
-          Exploitable one in D or F.
+          Exploitable one in D or F. A finding the scanner is less sure of
+          weighs less in all of this, as the next section sets out.
         </p>
       </DocsSection>
 
       <DocsSection id="confidence" title="Confidence">
         <p>
-          Engine confidence is a percentage shown on the scan summary and
-          returned as <InlineCode>engineConfidence</InlineCode>. It says how far
-          to trust the result, and it is not a measure of how safe the site is.
-          It drops when part of the scan could not finish (DNS records, the TLS
-          and certificate checks, or the live page fetch), because a missing
-          group of checks is not the same as a clean one. It also reflects how
-          each finding was detected: a header that is plainly absent is more
-          certain than a pattern found in page text.
+          Every finding carries a confidence score from {SCORE_RANGE.min} to{" "}
+          {SCORE_RANGE.max}: how sure the scanner is that the finding is real.
+          It is not how bad the finding is, which is its severity. The score
+          starts from what the finding stands on, which is one of four kinds of
+          evidence.
+        </p>
+        <DocsTable
+          caption="The four kinds of evidence, where each starts, and one real example of each"
+          columns={[
+            { key: "kind", header: "Evidence" },
+            { key: "start", header: "Starts at" },
+            { key: "what", header: "What it is", className: "w-[35%]" },
+            { key: "example", header: "Example" },
+          ]}
+          data={evidenceRows().map((row) => ({
+            kind: row.evidenceClass,
+            start: String(row.start),
+            what: row.what,
+            example: row.example,
+          }))}
+        />
+        <p>
+          A check can sit a little off its kind&rsquo;s start when it is
+          stronger or weaker than the rest of its kind. The reasons are on the
+          finding: each step is listed with what it added or took away, from up
+          to five sources.
+        </p>
+        <DocsTable
+          caption="The five sources of a finding's confidence and what each does to the number"
+          columns={[
+            { key: "source", header: "Source" },
+            { key: "what", header: "What it does", className: "w-[60%]" },
+            { key: "grade", header: "Read by the grade" },
+          ]}
+          data={[
+            {
+              source: "Evidence",
+              what: "Where the finding starts, from the table above.",
+              grade: "Yes",
+            },
+            {
+              source: "History",
+              what: `What people's verdicts on the check say across sites. A check people keep marking as a false positive is pulled down, never below ${FACTOR_NUMBERS.floor}, and one they keep confirming gains ${FACTOR_NUMBERS.historyRaise}.`,
+              grade: "Yes",
+            },
+            {
+              source: "Re-check",
+              what: `A re-check that saw the finding again adds ${FACTOR_NUMBERS.recheck}.`,
+              grade: "No",
+            },
+            {
+              source: "AI",
+              what: `Verify with AI adds up to ${FACTOR_NUMBERS.aiUp} when it confirms a finding and takes off up to ${FACTOR_NUMBERS.aiDown} when it thinks one is a false positive.`,
+              grade: "No",
+            },
+            {
+              source: "You",
+              what: "Your own false-positive mark. It does not change the number, because it takes the finding out of the score altogether.",
+              grade: "Not applicable",
+            },
+          ]}
+        />
+        <p>
+          The score maps to three labels, and the label is what the grade reads.
+        </p>
+        <DocsTable
+          caption="The three confidence labels, their scores, and how much each finding counts toward the danger score"
+          columns={[
+            { key: "label", header: "Label" },
+            { key: "range", header: "Score" },
+            { key: "weight", header: "Weight in the danger score" },
+            { key: "verdict", header: "In the verdict", className: "w-[35%]" },
+          ]}
+          data={LABEL_ORDER.map((label) => ({
+            label,
+            range: labelRange(label),
+            weight: labelWeight(label),
+            verdict:
+              label === "high"
+                ? "Counts as what it is."
+                : label === "medium"
+                  ? "An exploitable finding counts as hardening."
+                  : "Does not count.",
+          }))}
+        />
+        <p>
+          So a critical the scanner proved can make a site Exploitable, and a
+          pattern that only looks like one cannot. A low-confidence finding is
+          never hidden: it stays in the list and the exports and still weighs a
+          little. Only your own false-positive mark takes a finding out of the
+          score.
         </p>
         <p>
-          A low figure with a named incomplete group is usually a slow target,
-          and running the scan again often clears it. See{" "}
+          The AI verdict and a re-check change the score shown on the finding
+          and never the grade. The page the verifier reads, and the answer a
+          re-check gets, are written by the site being scanned, so neither is
+          allowed to lower that site&rsquo;s own rating. The grade reads the
+          evidence and history sources only.
+        </p>
+        <p>
+          The scan as a whole has its own figure, returned as{" "}
+          <InlineCode>engineConfidence</InlineCode>. It is the average of the
+          grade&rsquo;s confidence across the findings, and it drops when part
+          of the scan could not finish (DNS records, the TLS and certificate
+          checks, or the live page fetch), because a missing group of checks is
+          not the same as a clean one. A low figure with a named incomplete
+          group is usually a slow target, and running the scan again often
+          clears it. See{" "}
           <Link href="/docs/troubleshooting#incomplete" className={LINK}>
             Partial results
           </Link>
@@ -347,13 +461,20 @@ export default function ResultsDocsPage() {
         <p>
           A scan finds one high <InlineCode>{EXPLOITABLE_EXAMPLE}</InlineCode>{" "}
           and four medium <InlineCode>{HARDENING_EXAMPLE}</InlineCode>-style
-          hardening gaps. The redirect is exploitable, so a single one is enough
-          for <Verdict rating={worked.verdict} />. Its full weight plus a
-          fraction for each of the four gaps takes the score to the top of that
-          band: {worked.score}, grade {worked.grade}. Fix the redirect and the
-          same scan becomes <Verdict rating={fixed.verdict} />, score{" "}
-          {fixed.score}, grade {fixed.grade}, because what is left is hardening
-          only.
+          hardening gaps, and the scanner is sure of all five. The redirect is
+          exploitable, so a single one is enough for{" "}
+          <Verdict rating={worked.verdict} />, and a sure high exploitable
+          finding holds the score at {worked.score}, grade {worked.grade}. Fix
+          the redirect and the same scan becomes{" "}
+          <Verdict rating={fixed.verdict} />, score {fixed.score}, grade{" "}
+          {fixed.grade}, because what is left is hardening only.
+        </p>
+        <p>
+          Now suppose the scanner is only fairly sure of the redirect, at{" "}
+          {UNSURE_CONFIDENCE}. It then counts as a hardening gap in the verdict
+          and at half weight in the score, and the scan reads{" "}
+          <Verdict rating={unsure.verdict} />, score {unsure.score}, grade{" "}
+          {unsure.grade}. The finding is still on the list, with its reasons.
         </p>
         <DocsCallout variant="info" title="Same engine, every plan">
           <p>

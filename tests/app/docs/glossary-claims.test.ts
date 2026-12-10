@@ -6,6 +6,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { DOCS_PAGES } from "@/components/docs/docs-nav";
 import { CREDIT_KINDS } from "@/components/billing/credit-kinds";
 import { GLOSSARY } from "@/app/docs/glossary/glossary-data";
+import { CONFIDENCE_MAX, CONFIDENCE_MIN } from "@/lib/scanner/confidence";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/docs/glossary",
@@ -93,5 +94,15 @@ describe("/docs/glossary", () => {
       expect(html).toContain(`href="${entry.href}"`);
     }
     expect(html).not.toMatch(/[–—·]/);
+  });
+
+  it("defines confidence per finding, with the range read from the scorer", () => {
+    const entry = GLOSSARY.find((e) => e.term === "Confidence")!;
+    expect(entry.meaning).toContain(
+      `from ${CONFIDENCE_MIN} to ${CONFIDENCE_MAX}`,
+    );
+    expect(entry.meaning).toMatch(/finding/);
+    expect(entry.meaning).toMatch(/never hidden/);
+    expect(entry.href).toBe("/docs/results#confidence");
   });
 });

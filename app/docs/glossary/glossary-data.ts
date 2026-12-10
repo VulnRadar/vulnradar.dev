@@ -2,6 +2,7 @@ import {
   CREDIT_KINDS,
   type CreditKindId,
 } from "@/components/billing/credit-kinds";
+import { CONFIDENCE_MAX, CONFIDENCE_MIN } from "@/lib/scanner/confidence";
 import { slugifyHeading } from "@/components/docs/docs-prose";
 
 export interface GlossaryEntry {
@@ -63,8 +64,7 @@ const WRITTEN: GlossaryEntry[] = [
   },
   {
     term: "Confidence",
-    meaning:
-      "How far to trust a result, as a percentage. It drops when part of a scan could not finish.",
+    meaning: `How sure the scanner is that a finding is real, from ${CONFIDENCE_MIN} to ${CONFIDENCE_MAX}, with the reasons on the finding. A less sure finding weighs less in the grade and is never hidden.`,
     href: "/docs/results#confidence",
   },
   {

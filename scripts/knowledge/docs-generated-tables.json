@@ -2834,6 +2834,72 @@
       ]
     },
     {
+      "route": "/docs/results",
+      "caption": "The four kinds of evidence, where each starts, and one real example of each",
+      "headers": [
+        "Evidence",
+        "Starts at",
+        "What it is",
+        "Example"
+      ],
+      "rows": [
+        [
+          "proof",
+          "97",
+          "The scanner retrieved the problem itself.",
+          "A Git ref served at /.git/HEAD."
+        ],
+        [
+          "observed",
+          "95",
+          "A fact read straight from a response or a record.",
+          "A Content-Security-Policy header that is not there."
+        ],
+        [
+          "inferred",
+          "65",
+          "A pattern that usually means the problem but can match harmless code.",
+          "A script that writes location.hash into the page."
+        ],
+        [
+          "heuristic",
+          "45",
+          "A weak signal, reported so you can look.",
+          "A link parameter named like a redirect target."
+        ]
+      ]
+    },
+    {
+      "route": "/docs/results",
+      "caption": "The three confidence labels, their scores, and how much each finding counts toward the danger score",
+      "headers": [
+        "Label",
+        "Score",
+        "Weight in the danger score",
+        "In the verdict"
+      ],
+      "rows": [
+        [
+          "high",
+          "80 and up",
+          "100%",
+          "Counts as what it is."
+        ],
+        [
+          "medium",
+          "60 to 79",
+          "50%",
+          "An exploitable finding counts as hardening."
+        ],
+        [
+          "low",
+          "under 60",
+          "25%",
+          "Does not count."
+        ]
+      ]
+    },
+    {
       "route": "/docs/scanning",
       "caption": "Each result panel, what it shows, and where its data comes from",
       "headers": [

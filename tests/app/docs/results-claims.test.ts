@@ -10,7 +10,14 @@ import {
   CONFIG_SAFETY_UNSAFE_CRITICAL_EXPLOIT_WEIGHT,
   CONFIG_SAFETY_UNSAFE_HIGH_EXPLOIT_WEIGHT,
 } from "@/lib/config/config-values";
-import { getSafetyRating } from "@/lib/scanner/safety-rating";
+import { getDangerScore, getSafetyRating } from "@/lib/scanner/safety-rating";
+import {
+  CONFIDENCE_GRADE_WEIGHT,
+  CONFIDENCE_THRESHOLDS,
+  confidenceLabel,
+} from "@/lib/scanner/confidence";
+import { CLASS_BASE } from "@/lib/scanner/evidence-class";
+import { SCORE_VERSION } from "@/lib/scanner/score-findings";
 import { GRADE_THRESHOLDS, SITE_GRADE_SUMMARY } from "@/lib/scanner/site-grade";
 import { SAFETY_RATING_LABEL } from "@/components/public-scans/public-scans-types";
 import {
@@ -25,6 +32,15 @@ import {
   scenarioRows,
   scoreOf,
 } from "@/app/docs/results/results-data";
+import {
+  EVIDENCE_ORDER,
+  LABEL_ORDER,
+  UNSURE_CONFIDENCE,
+  UNSURE_EXAMPLE,
+  evidenceRows,
+  labelRange,
+  labelWeight,
+} from "@/app/docs/results/confidence-data";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/docs/results",
@@ -35,6 +51,7 @@ vi.mock("next/navigation", () => ({
 const read = (file: string) => readFileSync(file, "utf8");
 const page = read("app/docs/results/page.tsx");
 const code = page.replace(/\/\*[\s\S]*?\*\//g, "");
+const flat = code.replace(/\s+/g, " ");
 
 describe("/docs/results renders the thresholds, it does not restate them", () => {
   it("has no literal comparison against a number", () => {
@@ -93,19 +110,102 @@ describe("the grade table", () => {
     expect(rows.map((r) => r.grade)).toEqual(
       GRADE_THRESHOLDS.map((t) => t.grade),
     );
-    expect(rows.map((r) => r.range)).toEqual([
-      "0",
-      "1 to 2",
-      "3 to 4",
-      "5 to 6",
-      "7 to 8",
-      "9 to 10",
-    ]);
+    let next = 0;
+    for (const [i, row] of rows.entries()) {
+      const top = GRADE_THRESHOLDS[i].maxScore;
+      expect(row.range).toBe(next === top ? String(top) : `${next} to ${top}`);
+      next = top + 1;
+    }
+    expect(next).toBe(11);
     for (const row of rows) {
       expect(row.meaning).toBe(
         SITE_GRADE_SUMMARY[row.grade as keyof typeof SITE_GRADE_SUMMARY],
       );
     }
+  });
+
+  it("says in one sentence that a less sure finding weighs less", () => {
+    expect(flat).toMatch(/less sure of weighs less/);
+  });
+});
+
+describe("the confidence section", () => {
+  it("prints each evidence class's start from the evidence table", () => {
+    const rows = evidenceRows();
+    expect(rows.map((r) => r.evidenceClass)).toEqual([...EVIDENCE_ORDER]);
+    expect(EVIDENCE_ORDER).toHaveLength(4);
+    for (const row of rows) {
+      expect(row.start).toBe(CLASS_BASE[row.evidenceClass]);
+      expect(row.example.length).toBeGreaterThan(10);
+    }
+  });
+
+  it("prints each label's range and weight from the confidence thresholds", () => {
+    expect(LABEL_ORDER).toEqual(["high", "medium", "low"]);
+    for (const label of LABEL_ORDER) {
+      expect(labelWeight(label)).toBe(
+        `${CONFIDENCE_GRADE_WEIGHT[label] * 100}%`,
+      );
+    }
+    expect(labelRange("high")).toContain(String(CONFIDENCE_THRESHOLDS.high));
+    expect(labelRange("medium")).toContain(
+      String(CONFIDENCE_THRESHOLDS.medium),
+    );
+    expect(labelRange("low")).toContain(String(CONFIDENCE_THRESHOLDS.medium));
+    // Every score lands in the label whose printed range names it.
+    expect(confidenceLabel(CONFIDENCE_THRESHOLDS.high)).toBe("high");
+    expect(confidenceLabel(CONFIDENCE_THRESHOLDS.high - 1)).toBe("medium");
+    expect(confidenceLabel(CONFIDENCE_THRESHOLDS.medium - 1)).toBe("low");
+  });
+
+  it("describes the verdict rule the scorer applies to each label", () => {
+    const exploitable = (confidence: number) => ({
+      id: "open-redirect-location-confirmed--sample",
+      severity: "high",
+      confidence,
+    });
+    // High counts as what it is, medium as hardening, low not at all.
+    expect(getSafetyRating([exploitable(CONFIDENCE_THRESHOLDS.high)])).toBe(
+      "caution",
+    );
+    expect(getSafetyRating([exploitable(CONFIDENCE_THRESHOLDS.medium)])).toBe(
+      "safe",
+    );
+    expect(
+      getSafetyRating([exploitable(CONFIDENCE_THRESHOLDS.medium - 1)]),
+    ).toBe("safe");
+    expect(
+      getDangerScore([exploitable(CONFIDENCE_THRESHOLDS.medium - 1)]),
+    ).toBeLessThan(getDangerScore([exploitable(CONFIDENCE_THRESHOLDS.medium)]));
+    expect(
+      getDangerScore([exploitable(CONFIDENCE_THRESHOLDS.medium)]),
+    ).toBeLessThan(getDangerScore([exploitable(CONFIDENCE_THRESHOLDS.high)]));
+  });
+
+  it("names the five sources and says the AI and a re-check never move the grade", () => {
+    const html = flat;
+    for (const source of ["Evidence", "History", "Re-check", "AI", "You"]) {
+      expect(html, source).toContain(`source: "${source}"`);
+    }
+    expect(html).toMatch(/AI verdict and a re-check change the score shown/);
+    expect(html).toContain("never the grade");
+  });
+
+  it("scores the unsure example at the confidence the page prints, and lower than the sure one", () => {
+    expect(UNSURE_CONFIDENCE).toBeGreaterThanOrEqual(
+      CONFIDENCE_THRESHOLDS.medium,
+    );
+    expect(UNSURE_CONFIDENCE).toBeLessThan(CONFIDENCE_THRESHOLDS.high);
+    expect(scoreOf(UNSURE_EXAMPLE).verdict).toBe("safe");
+    expect(scoreOf(UNSURE_EXAMPLE).score).toBeLessThan(
+      scoreOf(WORKED_EXAMPLE).score,
+    );
+  });
+
+  it("says scans from before 4.0 were scored on the old curve", () => {
+    expect(flat).toMatch(/curve changed in 4\.0/);
+    expect(flat).toMatch(/before 4\.0 keeps the score it was given/);
+    expect(SCORE_VERSION).toBeGreaterThan(1);
   });
 });
 
@@ -126,12 +226,11 @@ describe("the verdict wording", () => {
 });
 
 describe("the scored examples", () => {
-  it("the worked example is Caution, held at the top of its band", () => {
-    expect(scoreOf(WORKED_EXAMPLE)).toEqual({
-      verdict: "caution",
-      score: 7,
-      grade: "D",
-    });
+  it("the worked example is Caution, and a sure high exploitable finding grades D", () => {
+    const { verdict, grade } = scoreOf(WORKED_EXAMPLE);
+    expect(verdict).toBe("caution");
+    expect(grade).toBe("D");
+    expect(scoreOf(WORKED_EXAMPLE).score).toBe(getDangerScore(WORKED_EXAMPLE));
   });
 
   it("fixing the exploitable finding leaves a Clean verdict", () => {

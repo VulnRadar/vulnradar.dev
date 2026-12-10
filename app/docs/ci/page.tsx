@@ -109,6 +109,11 @@ const ACTION_INPUTS = [
     what: "Count findings you marked a false positive. Off matches the dashboard and the reports.",
   },
   {
+    input: "min-confidence",
+    default: "0",
+    what: "Count only findings the scanner is at least this sure of, 0 to 99. See Limits and gotchas.",
+  },
+  {
     input: "fail-on-incomplete",
     default: "blocking",
     what: "blocking, any or never. See Limits and gotchas.",
@@ -188,6 +193,11 @@ const GITLAB_VARIABLES = [
     what: "true counts findings you marked a false positive.",
   },
   {
+    variable: "VR_MIN_CONFIDENCE",
+    default: "0",
+    what: "Count only findings the scanner is at least this sure of, 0 to 99. See Limits and gotchas.",
+  },
+  {
     variable: "VR_FAIL_ON_INCOMPLETE",
     default: "never",
     what: "blocking, any or never. See Limits and gotchas.",
@@ -263,6 +273,27 @@ const LIMIT_ROWS = [
         counted as info, before the gate counts anything, and the gate prints no
         count for it. <InlineCode>include-suppressed</InlineCode> does not bring
         it back.
+      </>
+    ),
+  },
+  {
+    limit: "Confidence",
+    value: "Every finding counts",
+    happens: (
+      <>
+        Set <InlineCode>min-confidence</InlineCode> (
+        <InlineCode>VR_MIN_CONFIDENCE</InlineCode> in the template) to count
+        only findings the scanner is at least that sure of. It reads the
+        confidence the grade uses, the same score that sets a finding&apos;s
+        weight in the{" "}
+        <Link href="/docs/results#confidence" className={LINK}>
+          grade
+        </Link>
+        , so the AI verdict and a re-check never move a finding across it. The
+        gate prints how many findings it left out, and the SARIF report leaves
+        them out too. The report endpoint takes the same figure as{" "}
+        <InlineCode>minConfidence</InlineCode>. The default, 0, counts every
+        finding.
       </>
     ),
   },

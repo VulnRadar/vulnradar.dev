@@ -287,6 +287,15 @@ export default function TriageDocsPage() {
           in the score and still fails the CI gate until you mark it.
         </p>
         <p>
+          A low confidence score is not a verdict. A finding the scanner is less
+          sure of stays in the score and only weighs less, and nothing but your
+          own false-positive mark takes it out. How the score works is under{" "}
+          <Link href="/docs/results#confidence" className={LINK}>
+            Confidence
+          </Link>
+          .
+        </p>
+        <p>
           The verdict buttons call <InlineCode>POST /scan/feedback</InlineCode>,
           which takes a signed-in session only, with no API key equivalent.
         </p>
