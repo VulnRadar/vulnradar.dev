@@ -565,6 +565,23 @@ export default async function PrivacyPage() {
             </>,
           ]}
         />
+        <p className="mt-4">
+          <strong className="text-foreground">Backups:</strong> deleting your
+          account removes your data from the live database at once. Encrypted
+          database backups keep a copy of it until they are pruned, which is up
+          to 90 days at the latest: scheduled backups are kept 14 days by
+          default (
+          <code className="text-xs bg-muted px-1.5 py-0.5 rounded-md">
+            BACKUP_RETENTION_DAYS
+          </code>
+          ) and the backups taken before a database upgrade 90 days (
+          <code className="text-xs bg-muted px-1.5 py-0.5 rounded-md">
+            MIGRATION_BACKUP_RETENTION_DAYS
+          </code>
+          ). A backup is only ever restored whole, after an outage, and never to
+          bring back one account, so a deleted account stays deleted. If you run
+          your own copy of {APP_NAME}, both values are yours to set.
+        </p>
       </LegalSection>
 
       <LegalSection id="your-rights" title="7. Your Rights">
