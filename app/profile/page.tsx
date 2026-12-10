@@ -3,7 +3,6 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
-import { cn } from "@/lib/ui/utils";
 import { tourAnchor } from "@/lib/tour/anchors";
 import { API } from "@/lib/config/client-constants";
 import { refreshAuthCache } from "@/components/providers/auth-provider";
@@ -29,37 +28,24 @@ import type {
   ProfileTab,
   PendingChanges,
 } from "@/components/profile/types";
+import { countPendingChanges } from "@/components/profile/types";
 import {
-  Key,
-  AlertTriangle,
-  Shield,
-  UserCog,
-  Lock,
-  Save,
-  Bell,
-  Share2,
-  CreditCard,
-  Bot,
-} from "lucide-react";
+  PROFILE_SECTION_GROUPS,
+  resolveProfileTab,
+} from "@/components/profile/profile-sections";
+import { AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useClientConfig } from "@/lib/hooks/use-client-config";
 import { profileTabEnabled } from "@/lib/config/feature-surfaces";
 import { AppPageShell } from "@/components/shared/app-page-shell";
 import { ProfileDataSkeleton } from "@/components/profile/profile-skeleton";
-import {
-  SaveConfirmationModal,
-  type ChangeItem,
-} from "@/components/shared/save-confirmation-modal";
 import { InlineAlert } from "@/components/shared/inline-alert";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { FloatingSaveBar } from "@/components/shared/floating-save-bar";
+import { SectionPicker } from "@/components/shared/section-picker";
+import { useConfirm } from "@/components/shared/use-confirm";
 import { pluralize } from "@/lib/ui/plural";
 import { scrollBehavior } from "@/lib/ui/scroll-behavior";
-import {
-  SCROLL_FADE,
-  useScrollActiveIntoView,
-} from "@/lib/hooks/use-scroll-active-into-view";
-
-// Types imported from @/components/profile/types
 
 // Every tab is code-split. All eight were static imports (~9,500 lines once the
 // Developer tab's three sections are counted, plus the QR-code library behind
@@ -86,6 +72,7 @@ const tabChunks = {
     import("@/components/profile/tabs/profile-notifications-tab"),
   privacy: () => import("@/components/profile/tabs/profile-privacy-tab"),
   ai: () => import("@/components/profile/tabs/profile-ai-settings-tab"),
+  data: () => import("@/components/profile/tabs/profile-data-tab"),
 } satisfies Record<ProfileTab, () => Promise<unknown>>;
 
 const tabLoading = () => <ProfileDataSkeleton />;
@@ -125,16 +112,32 @@ const ProfileAiSettingsTab = dynamic(
   () => tabChunks.ai().then((m) => ({ default: m.ProfileAiSettingsTab })),
   { ssr: false, loading: tabLoading },
 );
+const ProfileDataTab = dynamic(
+  () => tabChunks.data().then((m) => ({ default: m.ProfileDataTab })),
+  { ssr: false, loading: tabLoading },
+);
 
 // Starts a tab's download without rendering it. Run for the tab in the URL as
 // the page mounts, so its code arrives while the account is still loading
-// instead of after it, and for a sidebar entry on hover or focus, so the click
+// instead of after it, and for a section entry on hover or focus, so the click
 // finds the chunk already there. A failure is dropped on purpose: dynamic()
 // asks for the chunk again when the tab actually renders, and that is the
 // attempt whose failure matters.
 const prefetchTab = (id: ProfileTab) => {
   tabChunks[id]().catch(() => {});
 };
+
+// The section picker draws its own entries, so the page finds which one the
+// pointer or focus is on from the entry's text: the desktop entry reads just
+// the label, a sheet row the label and then its description, and no label is
+// the start of another.
+const ALL_SECTIONS = PROFILE_SECTION_GROUPS.flatMap((g) => g.sections);
+function sectionUnder(target: EventTarget | null): ProfileTab | null {
+  if (!(target instanceof Element)) return null;
+  const entry = target.closest("button, a");
+  const text = entry?.textContent?.trim() ?? "";
+  return ALL_SECTIONS.find((s) => text.startsWith(s.label))?.id ?? null;
+}
 
 // Keyed by the ?github_error= the OAuth callback sends back. A Map, not an
 // object literal: the code comes from the URL, and ?github_error=constructor
@@ -181,36 +184,38 @@ export default function ProfilePage() {
 
 function ProfileContent() {
   const router = useRouter();
-  const VALID_TABS: ProfileTab[] = [
-    "general",
-    "security",
-    "social",
-    "billing",
-    "developer",
-    "notifications",
-    "privacy",
-    "ai",
-  ];
-  const isValidProfileTab = (v: string | null): v is ProfileTab =>
-    v !== null && VALID_TABS.includes(v as ProfileTab);
   const [activeProfileTab, setActiveProfileTabRaw] = useQueryParam<string>(
     "tab",
     "general",
   );
+  const [devSection] = useQueryParam<string>("dtab", "");
+  // An old ?tab= lands on the section that holds it now, or on the page its
+  // content moved to (webhooks, schedules, verified domains).
+  const target = resolveProfileTab(activeProfileTab, devSection);
   // Developer is entirely one feature group: API keys + webhooks + scheduled
   // scans, so it survives while any one of the three is on. Each flag stands
   // in at its compiled build-time default until the live config lands, which
-  // is the value the deployment was built with, so the strip does not reflow
+  // is the value the deployment was built with, so the nav does not reflow
   // after paint.
   const clientConfig = useClientConfig();
   const tabEnabled = (tab: ProfileTab): boolean =>
     profileTabEnabled(tab, clientConfig);
   // A ?tab= pointing at a disabled tab lands on General rather than on a panel
-  // the strip no longer offers a way back from.
+  // the nav no longer offers a way back from.
   const activeProfileTabSafe: ProfileTab =
-    isValidProfileTab(activeProfileTab) && tabEnabled(activeProfileTab)
-      ? (activeProfileTab as ProfileTab)
-      : "general";
+    target.kind === "section" && tabEnabled(target.id) ? target.id : "general";
+  const movedTo = target.kind === "page" ? target.href : null;
+
+  // The redirect keeps whatever else the old link carried (?preset=,
+  // ?schedule=), minus the two parameters that named this page's section.
+  useEffect(() => {
+    if (!movedTo) return;
+    const params = new URLSearchParams(window.location.search);
+    params.delete("tab");
+    params.delete("dtab");
+    const query = params.toString();
+    router.replace(query ? `${movedTo}?${query}` : movedTo);
+  }, [movedTo, router]);
 
   // admin: always reflect the current tab in the URL, even on first
   // load when no tab has been clicked. Otherwise the URL is
@@ -230,7 +235,8 @@ function ProfileContent() {
   // made. A deep link to ?tab=security would otherwise prefetch the wrong tab.
   useEffect(() => {
     const fromUrl = getQueryParam("tab");
-    prefetchTab(isValidProfileTab(fromUrl) ? fromUrl : "general");
+    const landing = resolveProfileTab(fromUrl, getQueryParam("dtab"));
+    prefetchTab(landing.kind === "section" ? landing.id : "general");
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -252,6 +258,7 @@ function ProfileContent() {
   const [pendingTabSwitch, setPendingTabSwitch] = useState<ProfileTab | null>(
     null,
   );
+  const { confirm, confirmDialog } = useConfirm();
 
   // Change tab: just update the query param, no page reload
   const handleProfileTabChange = (tab: ProfileTab) => {
@@ -264,20 +271,14 @@ function ProfileContent() {
       return;
     }
     // Clear any pending changes when switching tabs
-    if (Object.keys(pendingChanges).length > 0 || showSaveModal) {
+    if (Object.keys(pendingChanges).length > 0) {
       setPendingChanges({});
-      setShowSaveModal(false);
     }
     // dtab is a sub-tab that only means something within whichever tab set
-    // it (Developer's api-keys/webhooks/schedules, the GitHub-connect
-    // redirect's "github"). Switching the top-level tab without clearing it
-    // left it stuck in the URL -- e.g. tab=developer&dtab=schedules ->
-    // tab=ai still carried dtab=schedules, and switching back to Developer
-    // later would jump straight to Schedules instead of the actual default.
-    // setQueryParams updates both atomically and emits change events for
-    // both keys, which the useQueryParam hooks driving activeProfileTab
-    // (here) and Developer's own dtab default ("api-keys") already listen
-    // for, so clearing it here is enough to land back on the real default.
+    // it (the GitHub-connect redirect's "github", Developer's old sub-tabs).
+    // Switching the top-level tab without clearing it left it stuck in the
+    // URL. setQueryParams updates both atomically and emits change events for
+    // both keys, which the useQueryParam hooks above already listen for.
     setQueryParams({ tab, dtab: null });
   };
   const [user, setUser] = useState<ProfileUser | null>(null);
@@ -299,20 +300,10 @@ function ProfileContent() {
     [],
   );
 
-  // API key state is now managed in ProfileDeveloperTab component
-
-  // Profile editing state
-  const [savingProfile, setSavingProfile] = useState(false);
-
   // Unified pending changes system
   const [pendingChanges, setPendingChanges] = useState<PendingChanges>({});
-  const [showSaveModal, setShowSaveModal] = useState(false);
   const [discardKey, setDiscardKey] = useState(0); // Incremented to trigger child component resets
   const [saveKey, setSaveKey] = useState(0); // Incremented after save to update original values
-
-  // Data request and delete state are now managed in ProfilePrivacyTab component
-
-  // Billing state is now managed in ProfileBillingTab component
 
   // Avatar state
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
@@ -422,10 +413,7 @@ function ProfileContent() {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const onPopState = () => {
-      setPendingChanges({});
-      setShowSaveModal(false);
-    };
+    const onPopState = () => setPendingChanges({});
     window.addEventListener("popstate", onPopState);
     return () => window.removeEventListener("popstate", onPopState);
   }, []);
@@ -602,20 +590,15 @@ function ProfileContent() {
     });
   }, [error]);
 
-  // Eight tabs never fit a phone, so a deep link such as ?tab=billing would
-  // open with the active one scrolled out of sight.
-  const mobileTabStripRef = React.useRef<HTMLDivElement | null>(null);
-  useScrollActiveIntoView(mobileTabStripRef, activeProfileTabSafe);
-
-  // ---- Account handlers ----
-  // Data request and delete handlers are now managed in ProfilePrivacyTab component
-
-  // Unified save all changes
+  // The save bar's Save. Each setting goes in its own request, in this order,
+  // and the first one refused stops the rest. A failure is returned rather
+  // than put in the page banner: the bar stays up with the message under it
+  // and keeps everything that was changed, so saying it twice would only
+  // repeat itself.
   async function saveAllPendingChanges(): Promise<{
     ok: boolean;
     error?: string;
   }> {
-    setSavingProfile(true);
     setError(null);
 
     try {
@@ -627,9 +610,10 @@ function ProfileContent() {
           body: JSON.stringify(pendingChanges.notifications),
         });
         if (!res.ok) {
-          const message = "Failed to update notification preferences.";
-          setError(message);
-          return { ok: false, error: message };
+          return {
+            ok: false,
+            error: "Failed to update notification preferences.",
+          };
         }
         // The tab seeds its switches from notifPrefs every time it mounts, so
         // without this a saved switch flipped back after leaving the tab and
@@ -648,14 +632,11 @@ function ProfileContent() {
             scansPrivateByDefault: pendingChanges.scansPrivateByDefault,
           }),
         });
-        if (res.ok) {
-          const data = await res.json();
-          setScansPrivateByDefault(Boolean(data.scansPrivateByDefault));
-        } else {
-          const message = "Failed to update scan privacy default.";
-          setError(message);
-          return { ok: false, error: message };
+        if (!res.ok) {
+          return { ok: false, error: "Failed to update scan privacy default." };
         }
+        const data = await res.json();
+        setScansPrivateByDefault(Boolean(data.scansPrivateByDefault));
       }
 
       // Save the account-level Public Scans directory listing default, if changed
@@ -668,17 +649,16 @@ function ProfileContent() {
               pendingChanges.sharePubliclyListedByDefault,
           }),
         });
-        if (res.ok) {
-          const data = await res.json();
-          setSharePubliclyListedByDefault(
-            Boolean(data.sharePubliclyListedByDefault),
-          );
-        } else {
-          const message =
-            "Failed to update Public Scans directory listing default.";
-          setError(message);
-          return { ok: false, error: message };
+        if (!res.ok) {
+          return {
+            ok: false,
+            error: "Failed to update Public Scans directory listing default.",
+          };
         }
+        const data = await res.json();
+        setSharePubliclyListedByDefault(
+          Boolean(data.sharePubliclyListedByDefault),
+        );
       }
 
       // Save the account-level posture-digest opt-in, if changed
@@ -690,14 +670,14 @@ function ProfileContent() {
             digestEmailEnabled: pendingChanges.digestEmailEnabled,
           }),
         });
-        if (res.ok) {
-          const data = await res.json();
-          setDigestEmailEnabled(Boolean(data.digestEmailEnabled));
-        } else {
-          const message = "Failed to update posture digest setting.";
-          setError(message);
-          return { ok: false, error: message };
+        if (!res.ok) {
+          return {
+            ok: false,
+            error: "Failed to update posture digest setting.",
+          };
         }
+        const data = await res.json();
+        setDigestEmailEnabled(Boolean(data.digestEmailEnabled));
       }
 
       // Every branch above updates only this page's own local state
@@ -714,99 +694,45 @@ function ProfileContent() {
       refreshAuthCache();
 
       setPendingChanges({});
-      setShowSaveModal(false);
       setSaveKey((prev) => prev + 1); // Trigger child components to update their original values
       setSuccess(`Changes saved successfully.`);
       return { ok: true };
     } catch {
-      const message = "Failed to save some changes.";
-      setError(message);
-      return { ok: false, error: message };
-    } finally {
-      setSavingProfile(false);
+      return { ok: false, error: "Failed to save some changes." };
     }
   }
 
-  // Check for pending changes
-  const hasPendingChanges = Object.keys(pendingChanges).length > 0;
+  const pendingCount = countPendingChanges(pendingChanges);
 
-  // Build change items for modal - include all types of changes
-  const pendingChangeItems: ChangeItem[] = [
-    // Include notification preference changes
-    ...(pendingChanges.notifications
-      ? Object.entries(pendingChanges.notifications as Record<string, boolean>)
-          // The Posture Digest switch writes two columns (users.digest_email_enabled
-          // and notification_preferences.email_posture_digest, see the Notifications
-          // tab), so without this the review modal listed the same change twice.
-          .filter(([key]) => key !== "email_posture_digest")
-          .map(([key, value]) => ({
-            field: key,
-            label: key
-              .replace("email_", "")
-              .replace(/_/g, " ")
-              .replace(/\b\w/g, (c) => c.toUpperCase()),
-            oldValue: value ? "Disabled" : "Enabled",
-            newValue: value ? "Enabled" : "Disabled",
-          }))
-      : []),
-    ...(pendingChanges.scansPrivateByDefault !== undefined
-      ? [
-          {
-            field: "scansPrivateByDefault",
-            label: "Scans Are Private By Default",
-            oldValue: pendingChanges.scansPrivateByDefault ? "Off" : "On",
-            newValue: pendingChanges.scansPrivateByDefault ? "On" : "Off",
-          },
-        ]
-      : []),
-    ...(pendingChanges.sharePubliclyListedByDefault !== undefined
-      ? [
-          {
-            field: "sharePubliclyListedByDefault",
-            label: "List New Shares In Public Scans By Default",
-            oldValue: pendingChanges.sharePubliclyListedByDefault
-              ? "Off"
-              : "On",
-            newValue: pendingChanges.sharePubliclyListedByDefault
-              ? "On"
-              : "Off",
-          },
-        ]
-      : []),
-    ...(pendingChanges.digestEmailEnabled !== undefined
-      ? [
-          {
-            field: "digestEmailEnabled",
-            label: "Posture Digest",
-            oldValue: pendingChanges.digestEmailEnabled
-              ? "Disabled"
-              : "Enabled",
-            newValue: pendingChanges.digestEmailEnabled
-              ? "Enabled"
-              : "Disabled",
-          },
-        ]
-      : []),
-  ];
-
-  // Discard all pending changes
-  function discardAllChanges() {
-    setPendingChanges({});
-    setDiscardKey((prev) => prev + 1); // Trigger child components to reset
+  // Discard asks first: it throws away every switch flipped on the section,
+  // and the bar is the only place they were held.
+  function requestDiscard() {
+    confirm({
+      title: `Discard ${pluralize(pendingCount, "unsaved change")}?`,
+      description: "The switches go back to what is saved.",
+      confirmLabel: "Discard changes",
+      cancelLabel: "Keep editing",
+      danger: true,
+      onConfirm: () => {
+        setPendingChanges({});
+        setDiscardKey((prev) => prev + 1); // Trigger child components to reset
+      },
+    });
   }
 
   // ---- Helpers ----
 
   // A 401/403 is already on its way to /login, so it keeps the panel greyed
   // rather than flashing the "could not be loaded" screen at someone who is
-  // simply signed out.
-  const showSkeleton = loading || redirectingToLogin;
+  // simply signed out. An old link on its way to the page its section moved
+  // to keeps it greyed as well.
+  const showSkeleton = loading || redirectingToLogin || movedTo !== null;
 
   // Loading finished but the account never arrived: a 5xx or a network fault
   // on /auth/me. Every tab below reads `user`, so rendering them against null
   // would show a settings page full of blanks. Say what happened instead, and
   // give the one action that can fix it. This one branch does replace the
-  // page: with no account there is no sidebar worth keeping mounted.
+  // page: with no account there is no section nav worth keeping mounted.
   if (!user && !showSkeleton) {
     return (
       <AppPageShell
@@ -840,110 +766,52 @@ function ProfileContent() {
     );
   }
 
-  // Eight panels behind eight flat entries told you nothing about which one
-  // holds what you came for, so finding a setting meant opening tabs until it
-  // appeared. The three groups are the three reasons anyone is on this page:
-  // the account itself, the things you build against it, and the switches
-  // that change what the product does to you. The mobile strip stays flat,
-  // because it already scrolls and group labels in a horizontal row would
-  // just be more to scroll past.
-  const ALL_TAB_GROUPS: {
-    label: string;
-    tabs: { id: ProfileTab; label: string; icon: React.ReactNode }[];
-  }[] = [
-    {
-      label: "Account",
-      tabs: [
-        {
-          id: "general" as ProfileTab,
-          label: "General",
-          icon: <UserCog className="h-4 w-4" />,
-        },
-        {
-          id: "security" as ProfileTab,
-          label: "Security",
-          icon: <Lock className="h-4 w-4" />,
-        },
-        {
-          id: "social" as ProfileTab,
-          label: "Social",
-          icon: <Share2 className="h-4 w-4" />,
-        },
-        {
-          id: "billing" as ProfileTab,
-          label: "Billing",
-          icon: <CreditCard className="h-4 w-4" />,
-        },
-      ],
-    },
-    {
-      label: "Build with it",
-      tabs: [
-        {
-          id: "developer" as ProfileTab,
-          label: "Developer",
-          icon: <Key className="h-4 w-4" />,
-        },
-        {
-          id: "ai" as ProfileTab,
-          label: "AI",
-          icon: <Bot className="h-4 w-4" />,
-        },
-      ],
-    },
-    {
-      label: "Preferences",
-      tabs: [
-        {
-          id: "notifications" as ProfileTab,
-          label: "Notifications",
-          icon: <Bell className="h-4 w-4" />,
-        },
-        {
-          id: "privacy" as ProfileTab,
-          label: "Privacy",
-          icon: <Shield className="h-4 w-4" />,
-        },
-      ],
-    },
-  ];
-  // A group whose every tab is disabled goes with them, so the strip never
-  // shows a heading with nothing under it.
-  const TAB_GROUPS = ALL_TAB_GROUPS.map((g) => ({
-    ...g,
-    tabs: g.tabs.filter((t) => tabEnabled(t.id)),
-  })).filter((g) => g.tabs.length > 0);
-  const TABS = TAB_GROUPS.flatMap((g) => g.tabs);
+  // One list of sections drives the phone picker, its sheet and the desktop
+  // sub-nav (components/profile/profile-sections.ts). A group whose every
+  // section is turned off goes with them, so the nav never shows a heading
+  // with nothing under it.
+  const pickerGroups = PROFILE_SECTION_GROUPS.map((group) => ({
+    label: group.label,
+    items: group.sections
+      .filter((section) => tabEnabled(section.id))
+      .map((section) => ({
+        id: section.id,
+        label: section.label,
+        description: section.description,
+        icon: section.icon,
+        onSelect: () => handleProfileTabChange(section.id),
+      })),
+  })).filter((group) => group.items.length > 0);
+
+  const prefetchUnder = (e: React.SyntheticEvent) => {
+    const id = sectionUnder(e.target);
+    if (id) prefetchTab(id);
+  };
 
   return (
     <AppPageShell
       maxWidth="max-w-5xl"
       padding="py-8 sm:py-10"
-      className="lg:px-8 flex flex-col gap-6 sm:gap-8"
+      className="lg:px-8 flex flex-col gap-6"
     >
-      {/* Page header, top-left pattern (matches Admin / Shared pages). The
-            H1 is the Tier B in-app scale shared with History, Assets, Shares,
-            Repos and Public scans, so the title does not change size as the
-            user moves between them. */}
-      <div className="mb-2">
+      {/* Tier B: a panel reached from inside the app. */}
+      <div>
         <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-balance text-foreground">
-          Account Settings
+          Account settings
         </h1>
         <p className="text-sm text-muted-foreground mt-1">
-          Manage your account settings and preferences
+          Manage your account settings and preferences.
         </p>
       </div>
 
       {/* Status banner. Every tab writes its success/error here, and the
-            tabs are long: the Developer tab alone stacks API keys, webhooks
-            and schedules vertically, so a failed delete near its bottom used
-            to set a message hundreds of pixels above the viewport and the
-            click read as having done nothing. Sticky below the fixed header
-            (which itself shifts down by --vr-banner-h and --vr-imp-banner-h
-            when a site notice or the impersonation banner is up, the same
-            offset the desktop sidebar uses), plus a scroll-into-view
-            on the first render of an error, so the message is always where
-            the user is looking. */}
+            tabs are long, so a failure near the bottom of one used to set a
+            message hundreds of pixels above the viewport and the click read
+            as having done nothing. Sticky below the fixed header (which
+            itself shifts down by --vr-banner-h and --vr-imp-banner-h when a
+            site notice or the impersonation banner is up), plus a
+            scroll-into-view on the first render of an error, so the message
+            is always where the user is looking. */}
       {(error || success) && (
         <div
           ref={statusBannerRef}
@@ -961,114 +829,35 @@ function ProfileContent() {
         </div>
       )}
 
-      {/* Two-column layout: Sidebar + Content */}
-      <div className="flex flex-col lg:flex-row gap-6 lg:gap-8">
-        {/* Sidebar Navigation */}
-        {/* One anchor covering both tab renderings. The tour resolves an
-              anchor to the first copy with a real box, and only one of the
-              mobile strip and the desktop sidebar is ever laid out, so a step
-              that says "open the Developer section" points at whichever of
-              them the reader can actually see. */}
-        <aside {...tourAnchor("profileTabs")} className="lg:w-48 lg:shrink-0">
-          {/* Mobile: Scrollable horizontal tab bar.
-                The label used to be `hidden sm:inline`, which below 640px
-                left eight buttons holding nothing but a lucide glyph. lucide
-                marks its SVG aria-hidden whenever no a11y prop is passed, so
-                each button had no accessible name at all and a screen reader
-                announced "button" eight times with nothing to tell them
-                apart. The row already scrolls horizontally, so width was
-                never the constraint that justified hiding the labels: they
-                stay at every width now. type="button" keeps these out of any
-                enclosing form's submit path and aria-current names the one
-                that is showing. */}
-          <div
-            ref={mobileTabStripRef}
-            className={cn(
-              "lg:hidden scroll-x-only scrollbar-hide -mx-4 px-4 border-b border-border/80",
-              SCROLL_FADE,
-            )}
-          >
-            <div className="flex gap-0.5 min-w-max">
-              {TABS.map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => handleProfileTabChange(tab.id)}
-                  onFocus={() => prefetchTab(tab.id)}
-                  aria-current={
-                    activeProfileTabSafe === tab.id ? "page" : undefined
-                  }
-                  className={cn(
-                    "flex items-center gap-2 px-3.5 py-3 text-sm font-medium transition-colors whitespace-nowrap border-b-2 -mb-px",
-                    activeProfileTabSafe === tab.id
-                      ? "border-primary text-foreground"
-                      : "border-transparent text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  {tab.icon}
-                  <span>{tab.label}</span>
-                </button>
-              ))}
-            </div>
-          </div>
+      {/* One section picker on a phone, a left sub-nav from 640px (ledger
+            6k13): never two rows of tabs. The section column is static, so
+            only the content column waits for the account. */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-[188px_minmax(0,1fr)] sm:gap-10">
+        {/* One anchor covering both renderings. The tour resolves an anchor
+              to the first copy with a real box, and only one of the phone
+              picker and the desktop nav is ever laid out. */}
+        <div
+          {...tourAnchor("profileTabs")}
+          data-qa="profile-sections"
+          className="min-w-0"
+          onMouseOver={prefetchUnder}
+          onFocus={prefetchUnder}
+        >
+          <SectionPicker
+            groups={pickerGroups}
+            current={activeProfileTabSafe}
+            title="Account settings"
+          />
+        </div>
 
-          {/* Desktop: Vertical sidebar. self-start is required for sticky to work in a flex row.
-                top offset grows by --vr-banner-h (site-notifications.tsx) and
-                --vr-imp-banner-h (admin/impersonation-banner.tsx) when either banner is
-                showing, since the fixed Header above shifts down to stay below them too. */}
-          <nav
-            aria-label="Account settings sections"
-            className="hidden lg:flex flex-col gap-5 sticky top-[calc(5rem+var(--vr-banner-h,0px)+var(--vr-imp-banner-h,0px))] self-start transition-[top] duration-300"
-          >
-            {TAB_GROUPS.map((group) => (
-              <div key={group.label} className="flex flex-col gap-0.5">
-                <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                  {group.label}
-                </p>
-                {group.tabs.map((tab) => (
-                  <a
-                    key={tab.id}
-                    href={`/profile?tab=${tab.id}`}
-                    onMouseEnter={() => prefetchTab(tab.id)}
-                    onFocus={() => prefetchTab(tab.id)}
-                    onClick={(e) => {
-                      if (!e.ctrlKey && !e.metaKey) {
-                        e.preventDefault();
-                        handleProfileTabChange(tab.id);
-                      }
-                    }}
-                    // a11y (SC 4.1.2): the mobile tab list already marks the
-                    // active entry; the desktop sidebar carried the state in
-                    // colour and weight only.
-                    aria-current={
-                      activeProfileTabSafe === tab.id ? "page" : undefined
-                    }
-                    className={cn(
-                      "flex items-center gap-2.5 px-3 py-2.5 text-sm rounded-lg transition-colors",
-                      activeProfileTabSafe === tab.id
-                        ? "bg-primary/10 text-primary font-medium"
-                        : "text-muted-foreground hover:text-foreground hover:bg-muted/50",
-                    )}
-                  >
-                    {tab.icon}
-                    <span>{tab.label}</span>
-                  </a>
-                ))}
-              </div>
-            ))}
-          </nav>
-        </aside>
-
-        {/* Main Content Area. The sidebar above is static, so only this
-              column waits: `!user` here is unreachable once showSkeleton is
-              false (the branch above returns), and is written out so the tabs
-              below narrow to a non-null account. */}
-        <div {...tourAnchor("profilePanel")} className="flex-1 min-w-0">
+        {/* Main Content Area. `!user` here is unreachable once showSkeleton
+              is false (the branch above returns), and is written out so the
+              tabs below narrow to a non-null account. */}
+        <div {...tourAnchor("profilePanel")} className="min-w-0 max-w-[740px]">
           {showSkeleton || !user ? (
             <ProfileDataSkeleton />
           ) : (
             <>
-              {/* ===================== GENERAL TAB ===================== */}
               {activeProfileTabSafe === "general" && (
                 <ProfileGeneralTab
                   user={user}
@@ -1092,7 +881,6 @@ function ProfileContent() {
                 />
               )}
 
-              {/* ===================== SOCIAL TAB ===================== */}
               {activeProfileTabSafe === "social" && (
                 <ProfileSocialTab
                   user={user}
@@ -1111,7 +899,6 @@ function ProfileContent() {
                 />
               )}
 
-              {/* ===================== BILLING TAB ===================== */}
               {activeProfileTabSafe === "billing" && (
                 <ProfileBillingTab
                   user={user}
@@ -1127,7 +914,6 @@ function ProfileContent() {
                 />
               )}
 
-              {/* ===================== SECURITY TAB ===================== */}
               {activeProfileTabSafe === "security" && (
                 <ProfileSecurityTab
                   user={user}
@@ -1144,7 +930,6 @@ function ProfileContent() {
                 />
               )}
 
-              {/* ===================== DEVELOPER TAB ===================== */}
               {activeProfileTabSafe === "developer" && (
                 <ProfileDeveloperTab
                   user={user}
@@ -1165,7 +950,6 @@ function ProfileContent() {
                 />
               )}
 
-              {/* ===================== NOTIFICATIONS TAB ===================== */}
               {activeProfileTabSafe === "notifications" && (
                 <ProfileNotificationsTab
                   user={user}
@@ -1184,7 +968,6 @@ function ProfileContent() {
                 />
               )}
 
-              {/* ===================== PRIVACY TAB ===================== */}
               {activeProfileTabSafe === "privacy" && (
                 <ProfilePrivacyTab
                   user={user}
@@ -1198,7 +981,6 @@ function ProfileContent() {
                   setPendingChanges={setPendingChanges}
                   discardKey={discardKey}
                   saveKey={saveKey}
-                  preloadedDataReqInfo={dataReqInfo}
                   preloadedScansPrivateByDefault={scansPrivateByDefault}
                   preloadedSharePubliclyListedByDefault={
                     sharePubliclyListedByDefault
@@ -1206,7 +988,21 @@ function ProfileContent() {
                 />
               )}
 
-              {/* ===================== AI SETTINGS TAB ===================== */}
+              {activeProfileTabSafe === "data" && (
+                <ProfileDataTab
+                  user={user}
+                  loading={loading}
+                  error={error}
+                  success={success}
+                  setError={setError}
+                  setSuccess={setSuccess}
+                  onTabChange={handleProfileTabChange}
+                  pendingChanges={pendingChanges}
+                  setPendingChanges={setPendingChanges}
+                  preloadedDataReqInfo={dataReqInfo}
+                />
+              )}
+
               {activeProfileTabSafe === "ai" && (
                 <ProfileAiSettingsTab
                   user={user}
@@ -1223,60 +1019,26 @@ function ProfileContent() {
             </>
           )}
         </div>
-        {/* End Main Content Area */}
       </div>
-      {/* End Two-column layout */}
 
-      {/* Bottom spacer for the floating save bar, plus the cookie notice
-            underneath it when that is showing. */}
-      {hasPendingChanges && (
-        <div className="h-[calc(5rem+var(--vr-cookie-h,0px))] max-sm:h-[calc(5rem+var(--vr-tab-bar-h,0px)+env(safe-area-inset-bottom)+var(--vr-cookie-h,0px))]" />
-      )}
-
-      {/* Floating Save Bar. Fixed-position, so it is not a flex item of the
-          shell's main and the column gap above never sees it. */}
-      {hasPendingChanges && (
+      {/* The floating save bar (ledger 6k12). Its own spacer is turned off
+          because it does not know about the cookie notice: the bar rides up
+          by --vr-cookie-h while that notice is showing, so the room kept
+          under the last row has to grow by the same amount or the bar sits
+          on top of it. */}
+      {pendingCount > 0 && (
         <div
-          // Sits above the cookie notice rather than under it. That bar is
-          // z-60 and mounted last in the root layout, so at bottom-0 it
-          // covered this one completely: on a phone it is roughly 125px tall
-          // and Save/Discard were unreachable until it was dismissed.
-          // components/shared/cookie-notice.tsx publishes its real height as
-          // --vr-cookie-h for exactly this.
-          className="fixed bottom-(--vr-cookie-h,0px) max-sm:bottom-[calc(var(--vr-tab-bar-h,0px)+env(safe-area-inset-bottom)+var(--vr-cookie-h,0px))] left-0 right-0 z-50 p-4 pointer-events-none transition-[bottom] duration-300"
-          role="status"
-        >
-          <div className="max-w-lg mx-auto pointer-events-auto">
-            <div className="flex items-center justify-between gap-4 px-4 py-3 rounded-lg bg-card border border-border shadow-lg">
-              <div className="flex items-center gap-3">
-                <Save className="h-4 w-4 text-primary" aria-hidden="true" />
-                <p className="text-sm font-medium text-foreground">
-                  {pluralize(pendingChangeItems.length, "unsaved change")}
-                </p>
-              </div>
-              <div className="flex items-center gap-2">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="max-sm:h-11"
-                  onClick={discardAllChanges}
-                >
-                  Discard
-                </Button>
-                <Button
-                  size="sm"
-                  className="max-sm:h-11"
-                  onClick={() => setShowSaveModal(true)}
-                >
-                  Save Changes
-                </Button>
-              </div>
-            </div>
-          </div>
-        </div>
+          aria-hidden
+          className="h-[calc(6rem+var(--vr-cookie-h,0px))] max-sm:h-[calc(170px+var(--vr-cookie-h,0px))]"
+        />
       )}
+      <FloatingSaveBar
+        count={pendingCount}
+        spacer={false}
+        onDiscard={requestDiscard}
+        onSave={saveAllPendingChanges}
+      />
 
-      {/* Save Confirmation Modal */}
       {/* Switching tabs unmounts the Security tab and takes the one-time
           backup codes with it. The same dialog every other "this cannot be
           undone" in the app uses. */}
@@ -1295,20 +1057,7 @@ function ProfileContent() {
         }}
         onCancel={() => setPendingTabSwitch(null)}
       />
-
-      <SaveConfirmationModal
-        isOpen={showSaveModal}
-        onClose={() => setShowSaveModal(false)}
-        onConfirm={async () => {
-          return await saveAllPendingChanges();
-        }}
-        title="Save Changes"
-        description="Review your pending changes before saving."
-        changes={pendingChangeItems}
-        loading={savingProfile}
-        isAdminAction={false}
-        confirmText="Save All Changes"
-      />
+      {confirmDialog}
 
       <ImageCropDialog
         open={cropDialogOpen}

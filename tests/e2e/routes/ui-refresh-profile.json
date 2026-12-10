@@ -1,0 +1,213 @@
+{
+  "cluster": "ui-refresh-profile",
+  "seed": "A password account with a display name, an avatar and one badge, an email change pending to a second address, two-factor on with the authenticator app and 2 of 8 backup codes left, two active sessions and one trusted device, GitHub and Discord linked with repo access granted, a paid plan with two invoices and a card on file, two active API keys (one expiring within a week, one legacy key with no scopes) plus one webhook (paused) and two schedules (one paused), a saved AI provider, notification preferences with product updates off, scans public by default, a past data export on cooldown, and a team it owns with three other members (the blocked delete).",
+  "routes": [
+    {
+      "path": "/profile?tab=general",
+      "auth": "user",
+      "seed": "The account above.",
+      "states": [
+        { "name": "loaded", "open": null, "mockup": "profile-general.html" },
+        {
+          "name": "section picker",
+          "open": "[data-qa=\"profile-sections\"] button[aria-haspopup=\"dialog\"]",
+          "mockup": "profile-sections.html"
+        },
+        {
+          "name": "edit name and email",
+          "open": "[data-qa=\"edit-details\"]",
+          "mockup": "profile-general-edit.html"
+        },
+        {
+          "name": "email already held by another account (answers as a normal pending change)",
+          "open": "[data-qa=\"edit-details\"]",
+          "steps": [
+            "type an address another seeded account holds into #profile-details-email",
+            "type the password into #profile-details-password",
+            "press Save"
+          ],
+          "mockup": "profile-general-edit-email-taken.html"
+        },
+        {
+          "name": "remove picture",
+          "open": "[data-qa=\"remove-avatar\"]",
+          "mockup": "profile-general-avatar-remove.html"
+        }
+      ]
+    },
+    {
+      "path": "/profile?tab=security",
+      "auth": "user",
+      "seed": "Two-factor on (authenticator app) with 2 backup codes left, two sessions, one trusted device.",
+      "states": [
+        { "name": "loaded", "open": null, "mockup": "profile-security.html" },
+        {
+          "name": "change password",
+          "open": "[data-qa=\"change-password\"]",
+          "mockup": "profile-security-password.html"
+        },
+        {
+          "name": "generate new backup codes",
+          "open": "[data-qa=\"regenerate-codes\"]",
+          "mockup": "profile-security-codes-confirm.html"
+        },
+        {
+          "name": "backup codes shown once",
+          "open": "[data-qa=\"regenerate-codes\"]",
+          "steps": [
+            "type the password into #regen-backup-password",
+            "press Generate new codes"
+          ],
+          "mockup": "profile-security-codes.html"
+        },
+        {
+          "name": "sign out everywhere",
+          "open": "[data-qa=\"sign-out-everywhere\"]",
+          "mockup": "profile-security-signout-all.html"
+        }
+      ]
+    },
+    {
+      "path": "/profile?tab=security",
+      "auth": "user",
+      "seed": "A second account with two-factor off.",
+      "states": [
+        {
+          "name": "two-factor off",
+          "open": null,
+          "mockup": "profile-security-2fa-off.html"
+        },
+        {
+          "name": "authenticator setup",
+          "open": "[data-qa=\"setup-totp\"]",
+          "mockup": "profile-security-setup.html"
+        }
+      ]
+    },
+    {
+      "path": "/profile?tab=social",
+      "auth": "user",
+      "seed": "GitHub and Discord linked, repo access granted.",
+      "states": [
+        { "name": "loaded", "open": null, "mockup": "profile-social.html" }
+      ]
+    },
+    {
+      "path": "/profile?tab=billing",
+      "auth": "user",
+      "seed": "A paid plan with two invoices and a card on file.",
+      "states": [
+        { "name": "loaded", "open": null, "mockup": "profile-billing.html" },
+        {
+          "name": "cancel subscription",
+          "open": "[data-qa=\"cancel-subscription\"]",
+          "mockup": "profile-billing-cancel.html"
+        },
+        {
+          "name": "verification",
+          "open": "[data-qa=\"billing-verify\"]",
+          "mockup": "profile-billing-verify.html"
+        }
+      ]
+    },
+    {
+      "path": "/profile?tab=developer",
+      "auth": "user",
+      "seed": "Two API keys (one expiring in five days, one legacy), one paused webhook, two schedules (one paused).",
+      "states": [
+        { "name": "loaded", "open": null, "mockup": "profile-api-keys.html" },
+        {
+          "name": "create key",
+          "open": "[data-qa=\"create-key\"]",
+          "mockup": "profile-api-keys-new.html"
+        },
+        {
+          "name": "key created, shown once",
+          "open": "[data-qa=\"create-key\"]",
+          "steps": [
+            "type a name into #key-name",
+            "press Create key in the dialog"
+          ],
+          "mockup": "profile-api-keys-created.html"
+        },
+        {
+          "name": "rotate",
+          "open": "[data-qa=\"rotate-key\"]",
+          "mockup": "profile-api-keys-rotate.html"
+        }
+      ]
+    },
+    {
+      "path": "/profile?tab=ai",
+      "auth": "user",
+      "seed": "A saved AI provider.",
+      "states": [
+        { "name": "loaded", "open": null, "mockup": "profile-ai.html" },
+        {
+          "name": "edit provider",
+          "open": "[data-qa=\"edit-ai-provider\"]",
+          "mockup": "profile-ai-edit.html"
+        }
+      ]
+    },
+    {
+      "path": "/profile?tab=notifications",
+      "auth": "user",
+      "seed": "Product updates off.",
+      "states": [
+        {
+          "name": "loaded",
+          "open": null,
+          "mockup": "profile-notifications.html"
+        },
+        {
+          "name": "one unsaved change, save bar up",
+          "open": "button[role=\"switch\"][aria-label=\"Scan finished\"]",
+          "mockup": "profile-notifications-one-change.html"
+        }
+      ]
+    },
+    {
+      "path": "/profile?tab=privacy",
+      "auth": "user",
+      "seed": "Scans public by default.",
+      "states": [
+        {
+          "name": "loaded",
+          "open": null,
+          "mockup": "profile-privacy-clean.html"
+        },
+        {
+          "name": "one unsaved change, save bar up",
+          "open": "button[role=\"switch\"][aria-label=\"Scans are public by default\"]",
+          "mockup": "profile-privacy.html"
+        }
+      ]
+    },
+    {
+      "path": "/profile?tab=data",
+      "auth": "user",
+      "seed": "A past export on cooldown, and a team it owns with three other members.",
+      "states": [
+        { "name": "loaded", "open": null, "mockup": "profile-data.html" },
+        {
+          "name": "delete blocked by an owned team",
+          "open": "[data-qa=\"delete-account\"]",
+          "mockup": "profile-data-delete.html"
+        }
+      ]
+    },
+    {
+      "path": "/profile?tab=data",
+      "auth": "user",
+      "seed": "A second account that owns no team with other members.",
+      "states": [
+        {
+          "name": "delete ready",
+          "open": "[data-qa=\"delete-account\"]",
+          "mockup": "profile-data-delete-ready.html"
+        }
+      ]
+    }
+  ]
+}

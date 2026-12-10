@@ -7,13 +7,7 @@
  * same list in place instead of an error line.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import {
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 
 vi.mock("@/components/providers/auth-provider", () => ({
   refreshAuthCache: vi.fn(),
@@ -24,8 +18,8 @@ vi.mock("@/lib/hooks/use-client-config", () => ({
 }));
 
 const { API } = await import("@/lib/config/client-constants");
-const { ProfilePrivacyTab } =
-  await import("@/components/profile/tabs/profile-privacy-tab");
+const { ProfileDataTab } =
+  await import("@/components/profile/tabs/profile-data-tab");
 
 const mockFetch = vi.fn();
 
@@ -40,7 +34,7 @@ const acme = { id: 1, name: "Acme", memberCount: 4 };
 
 function openDialog() {
   render(
-    <ProfilePrivacyTab
+    <ProfileDataTab
       user={{
         userId: 7,
         email: "me@example.com",
@@ -56,15 +50,11 @@ function openDialog() {
       pendingChanges={{}}
       setPendingChanges={() => undefined}
       preloadedDataReqInfo={{ hasData: false, canDownloadNew: true }}
-      preloadedScansPrivateByDefault={false}
-      preloadedSharePubliclyListedByDefault={false}
     />,
   );
   fireEvent.click(screen.getByRole("button", { name: /Delete account/ }));
 }
 
-const confirmField = () =>
-  screen.getByLabelText("Type DELETE to confirm") as HTMLInputElement;
 const passwordField = () =>
   screen.getByLabelText("Current password") as HTMLInputElement;
 const deleteButton = () =>
@@ -83,7 +73,7 @@ afterEach(() => {
 });
 
 describe("deleting an account that owns a team with other members", () => {
-  it("shuts the confirm text and the password while a team is listed", async () => {
+  it("draws no confirm text or password while a team is listed", async () => {
     mockFetch.mockResolvedValue(reply({ teams: [acme] }));
     openDialog();
 
@@ -92,48 +82,48 @@ describe("deleting an account that owns a team with other members", () => {
       screen.getByRole("link", { name: "Transfer ownership of Acme" }),
     ).toBeTruthy();
     expect(screen.getByRole("link", { name: "Delete team Acme" })).toBeTruthy();
-    expect(confirmField().matches(":disabled")).toBe(true);
-    expect(passwordField().matches(":disabled")).toBe(true);
-    expect(deleteButton().disabled).toBe(true);
+    expect(screen.queryByLabelText("Type DELETE to confirm")).toBeNull();
+    expect(screen.queryByLabelText("Current password")).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Permanently delete account" }),
+    ).toBeNull();
   });
 
-  it("keeps them shut while the list is still loading", () => {
+  it("draws none while the list is still loading", () => {
     mockFetch.mockReturnValue(new Promise(() => {}));
     openDialog();
 
-    expect(confirmField().matches(":disabled")).toBe(true);
-    expect(passwordField().matches(":disabled")).toBe(true);
+    expect(screen.getByText("Checking which teams you own...")).toBeTruthy();
+    expect(screen.queryByLabelText("Type DELETE to confirm")).toBeNull();
+    expect(screen.queryByLabelText("Current password")).toBeNull();
   });
 
-  it("opens them once the list comes back empty", async () => {
+  it("draws them once the list comes back empty", async () => {
     mockFetch.mockResolvedValue(reply({ teams: [] }));
     openDialog();
 
-    await waitFor(() =>
-      expect(confirmField().matches(":disabled")).toBe(false),
-    );
+    expect(await screen.findByLabelText("Type DELETE to confirm")).toBeTruthy();
     expect(passwordField().matches(":disabled")).toBe(false);
   });
 
-  it("shows the list in place when the delete itself is refused with 409", async () => {
+  it("shows the list in place of the fields when the delete itself is refused with 409", async () => {
     mockFetch.mockImplementation(async (_url: string, init?: RequestInit) =>
       init?.method === "POST"
         ? reply({ error: "team_ownership", teams: [acme] }, 409)
         : reply({ teams: [] }),
     );
     openDialog();
-    await waitFor(() =>
-      expect(confirmField().matches(":disabled")).toBe(false),
-    );
-    fireEvent.change(confirmField(), { target: { value: "DELETE" } });
+    fireEvent.change(await screen.findByLabelText("Type DELETE to confirm"), {
+      target: { value: "DELETE" },
+    });
     fireEvent.change(passwordField(), { target: { value: "pw" } });
 
     fireEvent.click(deleteButton());
 
     expect(await screen.findByText("Acme")).toBeTruthy();
+    expect(screen.getByText("You still own a team")).toBeTruthy();
     expect(screen.queryByText("team_ownership")).toBeNull();
-    expect(confirmField().matches(":disabled")).toBe(true);
-    expect(deleteButton().disabled).toBe(true);
+    expect(screen.queryByLabelText("Type DELETE to confirm")).toBeNull();
     expect(
       mockFetch.mock.calls.filter(
         ([url, init]) => url === API.ACCOUNT && init?.method === "POST",

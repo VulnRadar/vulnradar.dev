@@ -65,6 +65,7 @@ describe("the email change message", () => {
       ok: true,
       message:
         "We sent a confirmation link to ada@new.example. Your email changes once you open it.",
+      pendingEmail: "ada@new.example",
     });
   });
 

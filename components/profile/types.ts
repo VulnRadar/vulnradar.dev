@@ -231,7 +231,8 @@ export type ProfileTab =
   | "developer"
   | "notifications"
   | "privacy"
-  | "ai";
+  | "ai"
+  | "data";
 
 /**
  * Edits held for the profile page's save bar. The name, the email and the
@@ -250,6 +251,24 @@ export interface PendingChanges {
   /** Pending edit to the account-level posture-digest opt-in (Notifications
    *  tab). See PUT /api/v3/account/posture-digest. */
   digestEmailEnabled?: boolean;
+}
+
+/**
+ * How many fields the save bar is holding. The Posture Digest switch writes
+ * two columns (users.digest_email_enabled and
+ * notification_preferences.email_posture_digest, see the Notifications tab),
+ * so the mirror is not counted or one switch read as two changes.
+ */
+export function countPendingChanges(pending: PendingChanges): number {
+  const notifications = Object.keys(pending.notifications ?? {}).filter(
+    (key) => key !== "email_posture_digest",
+  ).length;
+  return (
+    notifications +
+    (pending.scansPrivateByDefault !== undefined ? 1 : 0) +
+    (pending.sharePubliclyListedByDefault !== undefined ? 1 : 0) +
+    (pending.digestEmailEnabled !== undefined ? 1 : 0)
+  );
 }
 
 // Common props for all profile tab components

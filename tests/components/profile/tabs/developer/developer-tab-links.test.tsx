@@ -1,13 +1,14 @@
 // @vitest-environment jsdom
 /**
- * Profile > Developer keeps API keys and one line linking to each of the pages
- * webhooks and scheduled scans moved to. A link written before the move
- * (?dtab=webhooks, ?dtab=schedules) is sent on to the page with its other
- * parameters, so a tour, an email or a bookmark still reaches the feature.
+ * Profile > Developer keeps API keys and one row linking to each of the pages
+ * webhooks and scheduled scans moved to, with how many there are ("Also in
+ * Developer", profile-api-keys.html). A link written before the move
+ * (?dtab=webhooks, ?dtab=schedules) is sent on by app/profile/page.tsx, which
+ * tests/app/profile/page-state.test.tsx covers.
  */
 import "../../../../_helpers/dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 
 const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
 vi.mock("next/navigation", async (importOriginal) => ({
@@ -33,7 +34,20 @@ vi.mock("@/components/profile/tabs/developer/api-keys-section", () => ({
   ApiKeysSection: () => <div>api keys panel</div>,
 }));
 
-import { ProfileDeveloperTab } from "@/components/profile/tabs/profile-developer-tab";
+import {
+  ProfileDeveloperTab,
+  describeMovedCount,
+} from "@/components/profile/tabs/profile-developer-tab";
+
+const fetchMock = vi.fn();
+function lists(webhooks: unknown, schedules: unknown) {
+  fetchMock.mockImplementation(async (url: string) => {
+    const body = url.includes("webhooks") ? webhooks : schedules;
+    return body === null
+      ? new Response("{}", { status: 500 })
+      : new Response(JSON.stringify(body), { status: 200 });
+  });
+}
 
 function mount() {
   const props = {
@@ -51,6 +65,9 @@ function mount() {
 
 beforeEach(() => {
   router.replace.mockClear();
+  fetchMock.mockReset();
+  lists({ webhooks: [] }, { schedules: [] });
+  vi.stubGlobal("fetch", fetchMock);
   flags.featureApiKeys = true;
   flags.featureWebhooks = true;
   flags.featureScheduledScans = true;
@@ -63,7 +80,7 @@ describe("the Developer tab", () => {
     expect(screen.getByText("api keys panel")).toBeTruthy();
     expect(
       screen
-        .getByRole("link", { name: /Alerts and webhooks/ })
+        .getByRole("link", { name: /Webhooks and alerts/ })
         .getAttribute("href"),
     ).toBe("/alerts");
     expect(
@@ -80,39 +97,46 @@ describe("the Developer tab", () => {
     flags.featureWebhooks = false;
     mount();
     expect(
-      screen.queryByRole("link", { name: /Alerts and webhooks/ }),
+      screen.queryByRole("link", { name: /Webhooks and alerts/ }),
     ).toBeNull();
     expect(screen.getByRole("link", { name: /Scheduled scans/ })).toBeTruthy();
   });
 
-  it("sends an old ?dtab=webhooks link to /alerts, keeping the preset", async () => {
-    window.history.replaceState(
-      null,
-      "",
-      "/profile?tab=developer&dtab=webhooks&preset=slack",
+  it("counts what is on each page, paused ones too", async () => {
+    lists(
+      { webhooks: [{ active: true }, { active: false }] },
+      { schedules: [{ active: true }, { active: true }, { active: false }] },
     );
     mount();
-    await waitFor(() =>
-      expect(router.replace).toHaveBeenCalledWith("/alerts?preset=slack"),
-    );
+    expect(await screen.findByText("2 webhooks, 1 paused")).toBeTruthy();
+    expect(await screen.findByText("3 schedules, 1 paused")).toBeTruthy();
   });
 
-  it("sends an old ?dtab=schedules link to /schedules, keeping the prefill", async () => {
-    window.history.replaceState(
-      null,
-      "",
-      "/profile?tab=developer&dtab=schedules&schedule=https%3A%2F%2Fa.test%2F&schedulePorts=1",
-    );
+  it("keeps the row, without a count, when a list does not load", async () => {
+    lists(null, { schedules: [] });
     mount();
-    await waitFor(() =>
-      expect(router.replace).toHaveBeenCalledWith(
-        "/schedules?schedule=https%3A%2F%2Fa.test%2F&schedulePorts=1",
+    expect(await screen.findByText("No schedules yet")).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Post finished scans to Discord, Slack, Teams or any endpoint.",
       ),
-    );
+    ).toBeTruthy();
   });
 
   it("does not redirect a visit to the tab itself", () => {
     mount();
     expect(router.replace).not.toHaveBeenCalled();
+  });
+});
+
+describe("describeMovedCount", () => {
+  it("says none, a plain count, or a count with the paused ones", () => {
+    expect(describeMovedCount([], "webhook")).toBe("No webhooks yet");
+    expect(describeMovedCount([{ active: true }], "schedule")).toBe(
+      "1 schedule",
+    );
+    expect(
+      describeMovedCount([{ active: true }, { active: false }], "webhook"),
+    ).toBe("2 webhooks, 1 paused");
   });
 });

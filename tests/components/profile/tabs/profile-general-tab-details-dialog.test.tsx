@@ -154,13 +154,13 @@ describe("the Personal details block", () => {
 
   it("has an Edit trigger that is a real button with a name and a 44px phone target", () => {
     const html = renderTab();
-    const trigger = html.match(
-      /<button[^>]*aria-label="Edit name and email"[^>]*>/,
-    );
-    expect(trigger).not.toBeNull();
-    // 44px on a phone (owner decision T12), 28px above it.
-    expect(trigger![0]).toContain("h-11 sm:h-7");
-    expect(trigger![0]).toContain('type="button"');
+    // The label is the visible text, as mocked (profile-general.html).
+    const end = html.indexOf("Edit name and email</button>");
+    expect(end).toBeGreaterThan(-1);
+    const trigger = html.slice(html.lastIndexOf("<button", end), end);
+    // 44px on a phone (owner decision T12).
+    expect(trigger).toContain("max-sm:h-11");
+    expect(trigger).toContain('type="button"');
   });
 });
 
@@ -382,6 +382,7 @@ describe("saveProfileDetails", () => {
       ok: true,
       message:
         "We sent a confirmation link to ada@new.example. Your email changes once you open it.",
+      pendingEmail: "ada@new.example",
     });
   });
 
@@ -407,6 +408,7 @@ describe("saveProfileDetails", () => {
       ok: true,
       message:
         "Your name was updated. We sent a confirmation link to ada@new.example. Your email changes once you open it.",
+      pendingEmail: "ada@new.example",
     });
   });
 

@@ -30,14 +30,14 @@ vi.mock("@/lib/ui/download", async (importOriginal) => ({
 }));
 
 const { API } = await import("@/lib/config/client-constants");
-const { ProfilePrivacyTab } =
-  await import("@/components/profile/tabs/profile-privacy-tab");
+const { ProfileDataTab } =
+  await import("@/components/profile/tabs/profile-data-tab");
 
 const mockFetch = vi.fn();
 
 function renderTab() {
   render(
-    <ProfilePrivacyTab
+    <ProfileDataTab
       user={{
         userId: 7,
         email: "a@example.com",
@@ -57,8 +57,6 @@ function renderTab() {
         canDownloadNew: true,
         lastDownloadAt: "2026-11-01T00:00:00.000Z",
       }}
-      preloadedScansPrivateByDefault={false}
-      preloadedSharePubliclyListedByDefault={false}
     />,
   );
 }

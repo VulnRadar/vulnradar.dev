@@ -77,7 +77,7 @@ describe("ProfileNotificationsTab", () => {
   it("draws a switch for certificate expiry with the scans and for reminders with the product mail", () => {
     const scans = html.indexOf(">Scans<");
     const apiSection = html.indexOf(">API and webhooks<");
-    const product = html.indexOf(">Product<");
+    const product = html.indexOf(">From us<");
     const cert = html.indexOf('aria-label="Certificate expiry"');
     const reminders = html.indexOf('aria-label="Reminders"');
     expect(cert).toBeGreaterThan(scans);

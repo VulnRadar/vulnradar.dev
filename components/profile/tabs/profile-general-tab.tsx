@@ -5,17 +5,8 @@ import { InfoHint } from "@/components/shared/info-hint";
 import { LanguageSelect } from "@/components/shared/language-select";
 import { useTranslations } from "next-intl";
 import Image from "next/image";
-import {
-  UserCog,
-  Award,
-  Mail,
-  Pencil,
-  Camera,
-  Loader2,
-  Tag,
-} from "lucide-react";
+import { Pencil, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -32,6 +23,13 @@ import { useConfirm } from "@/components/shared/use-confirm";
 import { EditDialog } from "@/components/shared/edit-dialog";
 import { EmailStepUp, stepUpCanSave } from "@/components/shared/email-step-up";
 import { useClientConfig } from "@/lib/hooks/use-client-config";
+import { InlineAlert } from "@/components/shared/inline-alert";
+import { focus } from "@/lib/ui/animations";
+import {
+  SettingRow,
+  SettingsPanel,
+  SettingsSection,
+} from "@/components/profile/settings-layout";
 
 interface ProfileGeneralTabProps extends ProfileTabProps {
   onAvatarCrop?: (croppedDataUrl: string) => void;
@@ -142,7 +140,8 @@ export function profileDetailsCanSave(
 }
 
 export type ProfileDetailsSaveResult =
-  { ok: true; message: string } | { ok: false; error: string };
+  | { ok: true; message: string; pendingEmail?: string }
+  | { ok: false; error: string };
 
 async function patchProfile(
   body: Record<string, string>,
@@ -235,6 +234,7 @@ export async function saveProfileDetails(
     return {
       ok: true,
       message: nameSaved ? `Your name was updated. ${finish}` : finish,
+      pendingEmail,
     };
   }
   return {
@@ -340,7 +340,8 @@ export function ProfileDetailsDialog({
   user: DetailsUser;
   onClose: () => void;
   onUserPatch?: (patch: Partial<ProfileUser>) => void;
-  onSaved: (message: string) => void;
+  /** `pendingEmail` is the address typed, while its link is unopened. */
+  onSaved: (message: string, pendingEmail?: string) => void;
 }) {
   const [draft, setDraft] = useState(() => profileDetailsDraftFrom(user));
   const { emailConfigured } = useClientConfig();
@@ -357,7 +358,7 @@ export function ProfileDetailsDialog({
       onSave={async () => {
         const result = await saveProfileDetails(draft, user, onUserPatch);
         if (!result.ok) return result.error;
-        onSaved(result.message);
+        onSaved(result.message, result.pendingEmail);
         return null;
       }}
     >
@@ -384,6 +385,10 @@ export function ProfileGeneralTab({
   const tCommon = useTranslations("common");
   const { confirm, confirmDialog } = useConfirm();
   const [editingDetails, setEditingDetails] = useState(false);
+  // The address typed in the dialog, until its link is opened. Only this
+  // page's own memory: the account does not report a waiting address, so
+  // after a reload the confirmation email is what is left to say so.
+  const [pendingEmail, setPendingEmail] = useState<string | null>(null);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const avatarInputRef = useRef<HTMLInputElement>(null);
 
@@ -444,268 +449,236 @@ export function ProfileGeneralTab({
     }
   }
 
+  const maxMb = Math.floor(MAX_AVATAR_UPLOAD_BYTES / (1024 * 1024));
+  const initial =
+    user?.name?.charAt(0)?.toUpperCase() ||
+    user?.email?.charAt(0)?.toUpperCase() ||
+    "?";
+  const linkButton = `font-medium text-primary underline-offset-4 hover:underline rounded-sm ${focus.ring}`;
+
   return (
     <div className="flex flex-col gap-8">
-      {/* Personal Information */}
-      <section>
-        <div className="mb-4">
-          <h2 className="text-base font-semibold tracking-tight text-foreground">
-            Personal information
-          </h2>
-          <p className="text-sm text-muted-foreground mt-0.5">
-            Manage your profile picture, name, and email
-          </p>
-        </div>
-        <Card className="rounded-xl border-border bg-card">
-          <CardContent className="pt-6 flex flex-col gap-5">
-            {/* Profile Picture */}
-            <div className="flex flex-col gap-2">
+      <SettingsSection
+        title="Personal information"
+        description="Manage your profile picture, name, and email"
+        skeletonName="personal"
+      >
+        <SettingsPanel>
+          <div className="flex items-start gap-4 px-4 py-4 sm:px-[18px]">
+            <div className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-full border border-border bg-muted/40">
+              {user?.avatarUrl ? (
+                <Image
+                  src={user.avatarUrl}
+                  alt="Profile"
+                  width={56}
+                  height={56}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <span className="text-lg font-semibold text-muted-foreground">
+                  {initial}
+                </span>
+              )}
+            </div>
+            <div className="min-w-0 flex-1">
               <Label
                 htmlFor="avatar-upload"
-                className="text-sm font-medium text-muted-foreground"
+                className="text-sm font-semibold text-foreground"
               >
                 Profile picture
               </Label>
-              <div className="flex items-center gap-4">
-                <div className="relative group">
-                  <div className="h-16 w-16 rounded-full border-2 border-border bg-secondary/40 flex items-center justify-center overflow-hidden">
-                    {user?.avatarUrl ? (
-                      <Image
-                        src={user.avatarUrl}
-                        alt="Profile"
-                        width={64}
-                        height={64}
-                        className="h-full w-full object-cover"
-                      />
-                    ) : (
-                      <span className="text-xl font-bold text-muted-foreground">
-                        {user?.name?.charAt(0)?.toUpperCase() ||
-                          user?.email?.charAt(0)?.toUpperCase() ||
-                          "?"}
-                      </span>
-                    )}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => avatarInputRef.current?.click()}
-                    disabled={uploadingAvatar}
-                    aria-label="Change profile picture"
-                    className="absolute inset-0 flex items-center justify-center rounded-full bg-background/70 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    {uploadingAvatar ? (
-                      <Loader2
-                        className="h-5 w-5 animate-spin text-foreground"
-                        aria-hidden="true"
-                      />
-                    ) : (
-                      <Camera
-                        className="h-5 w-5 text-foreground"
-                        aria-hidden="true"
-                      />
-                    )}
-                  </button>
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <div className="flex gap-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="bg-transparent text-xs"
-                      onClick={() => avatarInputRef.current?.click()}
-                      disabled={uploadingAvatar}
-                    >
-                      {uploadingAvatar ? "Uploading..." : "Upload"}
-                    </Button>
-                    {user?.avatarUrl && (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="text-xs text-destructive hover:text-destructive"
-                        onClick={() =>
-                          confirm({
-                            title: "Remove your profile picture?",
-                            description:
-                              "Your picture goes back to the default initials. We do not keep a copy, so putting it back means uploading the file again.",
-                            confirmLabel: "Remove picture",
-                            danger: true,
-                            onConfirm: handleRemoveAvatar,
-                          })
-                        }
-                        disabled={uploadingAvatar}
-                      >
-                        Remove
-                      </Button>
-                    )}
-                  </div>
-                  <p className="text-[11px] text-muted-foreground">
-                    JPG, PNG, or GIF. Max{" "}
-                    {Math.floor(MAX_AVATAR_UPLOAD_BYTES / (1024 * 1024))}MB.
-                  </p>
-                </div>
-                <input
-                  ref={avatarInputRef}
-                  id="avatar-upload"
-                  type="file"
-                  accept="image/*"
-                  onChange={handleAvatarFileSelect}
-                  className="hidden"
-                />
-              </div>
-            </div>
-
-            {/* Badges section */}
-            {user?.badges && user.badges.length > 0 && (
-              <div className="flex flex-col gap-2">
-                <Label className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-                  <Award className="h-4 w-4" /> Badges
-                </Label>
-                <div className="flex flex-wrap gap-2 p-3 rounded-lg border border-border bg-secondary/20">
-                  {user.badges.map((badge) => (
-                    <div
-                      key={badge.id}
-                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium"
-                      style={{
-                        backgroundColor: `${badge.color}15`,
-                        borderWidth: 1,
-                        borderColor: `${badge.color}40`,
-                        color: badge.color || undefined,
-                      }}
-                      title={badge.description || undefined}
-                    >
-                      <Tag className="h-3 w-3" />
-                      {badge.display_name}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Read-only here. Edit opens ProfileDetailsDialog, which saves
-                the name and email itself rather than through the save bar. */}
-            <div className="flex items-center justify-between mb-1">
-              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                Personal Details
+              <p className="mt-0.5 text-[13px] text-muted-foreground">
+                JPG, PNG, or GIF. Max {maxMb}MB.
               </p>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="h-11 sm:h-7 text-xs gap-1.5"
-                aria-label="Edit name and email"
-                onClick={() => setEditingDetails(true)}
+              <div className="mt-2.5 flex flex-wrap gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="gap-1.5 max-sm:h-11"
+                  onClick={() => avatarInputRef.current?.click()}
+                  disabled={uploadingAvatar}
+                >
+                  <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                  {uploadingAvatar ? "Uploading..." : "Upload"}
+                </Button>
+                {user?.avatarUrl && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="text-destructive hover:text-destructive max-sm:h-11"
+                    data-qa="remove-avatar"
+                    onClick={() =>
+                      confirm({
+                        title: "Remove your profile picture?",
+                        description:
+                          "Your picture goes back to the default initials. We do not keep a copy, so putting it back means uploading the file again.",
+                        confirmLabel: "Remove picture",
+                        danger: true,
+                        onConfirm: handleRemoveAvatar,
+                      })
+                    }
+                    disabled={uploadingAvatar}
+                  >
+                    Remove picture
+                  </Button>
+                )}
+              </div>
+            </div>
+            <input
+              ref={avatarInputRef}
+              id="avatar-upload"
+              type="file"
+              accept="image/*"
+              onChange={handleAvatarFileSelect}
+              className="hidden"
+            />
+          </div>
+
+          {user?.badges && user.badges.length > 0 && (
+            <div className="px-4 py-3.5 sm:px-[18px]">
+              <p className="mb-1.5 text-[13px] text-muted-foreground">Badges</p>
+              <div className="flex flex-wrap gap-1.5">
+                {user.badges.map((badge) => (
+                  <span
+                    key={badge.id}
+                    className="rounded-md border px-1.5 py-0.5 text-xs font-medium"
+                    style={{
+                      backgroundColor: `${badge.color}15`,
+                      borderColor: `${badge.color}40`,
+                      color: badge.color || undefined,
+                    }}
+                    title={badge.description || undefined}
+                  >
+                    {badge.display_name}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Read-only here. Edit opens ProfileDetailsDialog, which saves the
+              name and email itself rather than through the save bar. */}
+          <SettingRow
+            title={
+              <span className="text-[13px] font-normal text-muted-foreground">
+                Display name
+              </span>
+            }
+            description={
+              <span className="block truncate text-sm font-semibold text-foreground">
+                {user?.name || (
+                  <span className="font-normal italic text-muted-foreground">
+                    Not set
+                  </span>
+                )}
+              </span>
+            }
+          />
+          <SettingRow
+            title={
+              <span className="text-[13px] font-normal text-muted-foreground">
+                Email address
+              </span>
+            }
+            description={
+              <span className="block break-all font-mono text-[13.5px] font-semibold text-foreground">
+                {user?.email}
+              </span>
+            }
+          >
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="gap-1.5 max-sm:h-11"
+              data-qa="edit-details"
+              data-primary-action
+              onClick={() => setEditingDetails(true)}
+            >
+              <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+              Edit name and email
+            </Button>
+          </SettingRow>
+          {pendingEmail && (
+            <div className="px-4 py-3.5 sm:px-[18px]">
+              {/* Both addresses in full: the new one is what was just typed
+                  (catches a typo), the old one is the account's own. */}
+              <InlineAlert
+                tone="warning"
+                live="off"
+                title="Confirm your new email."
               >
-                <Pencil className="h-3 w-3" aria-hidden="true" />
-                Edit
-              </Button>
+                We sent a link to {pendingEmail}. Until you open it you keep
+                signing in with {user?.email}.
+              </InlineAlert>
             </div>
+          )}
+        </SettingsPanel>
+      </SettingsSection>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="flex flex-col gap-1 p-3 rounded-lg border bg-muted/20 border-border">
-                <div className="flex items-center gap-2 mb-1">
-                  <UserCog className="h-3.5 w-3.5 text-muted-foreground" />
-                  <span className="text-[11px] text-muted-foreground font-medium">
-                    Display Name
-                  </span>
-                </div>
-                <span className="text-sm font-medium text-foreground truncate">
-                  {user?.name || (
-                    <span className="text-muted-foreground italic">
-                      Not set
-                    </span>
-                  )}
-                </span>
-              </div>
-              <div className="flex flex-col gap-1 p-3 rounded-lg border bg-muted/20 border-border">
-                <div className="flex items-center gap-2 mb-1">
-                  <Mail className="h-3.5 w-3.5 text-muted-foreground" />
-                  <span className="text-[11px] text-muted-foreground font-medium">
-                    Email Address
-                  </span>
-                </div>
-                <span className="text-sm font-mono text-foreground truncate">
-                  {user?.email}
-                </span>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </section>
-
-      {/* Language */}
-      <section>
-        <div className="mb-4">
-          <div className="flex items-center gap-2">
-            <h2 className="text-base font-semibold tracking-tight text-foreground">
-              {t("label")}
-            </h2>
-            <InfoHint label={tCommon("aboutLabel", { topic: t("hintTopic") })}>
-              {t("appliesEverywhere")}
-            </InfoHint>
-          </div>
-          <p className="text-sm text-muted-foreground mt-0.5">
-            {t("description")}
-          </p>
-        </div>
-        <Card className="rounded-xl border-border bg-card">
-          <CardContent className="pt-6 flex flex-col gap-4">
+      <SettingsSection
+        title={t("label")}
+        description={t("description")}
+        hint={
+          <InfoHint label={tCommon("aboutLabel", { topic: t("hintTopic") })}>
+            {t("appliesEverywhere")}
+          </InfoHint>
+        }
+        skeletonName="language"
+      >
+        <SettingsPanel className="px-4 py-4 sm:px-[18px]">
+          <div className="max-w-[280px]">
             <LanguageSelect className="shrink-0" />
-            {/* Translation is a thing readers are better at than we are, and
-                the files are in the open repo, so the ask belongs where
-                somebody has just noticed the problem. */}
-            <p className="border-t border-border/50 pt-3 text-xs leading-relaxed text-muted-foreground">
-              {t.rich("help", {
-                repo: (chunks) => (
-                  <a
-                    href={`https://github.com/${APP_REPO}/tree/main/lib/i18n/messages`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-primary underline underline-offset-2 hover:text-primary/80"
-                  >
-                    {chunks}
-                  </a>
-                ),
-                code: (chunks) => <code className="font-mono">{chunks}</code>,
-                contact: (chunks) => (
-                  <a
-                    href={ROUTES.CONTACT}
-                    className="text-primary underline underline-offset-2 hover:text-primary/80"
-                  >
-                    {chunks}
-                  </a>
-                ),
-              })}
-            </p>
-          </CardContent>
-        </Card>
-      </section>
-
-      {/* Page tours */}
-      <section>
-        <div className="mb-4">
-          <div className="flex items-center gap-2">
-            <h2 className="text-base font-semibold tracking-tight text-foreground">
-              Page tours
-            </h2>
-            <InfoHint label="About page tours">
-              Each tour belongs to one page and points at what is on it. Replay
-              takes you to that page and starts it there. What you have finished
-              or skipped follows your account to other devices.
-            </InfoHint>
           </div>
-          <p className="text-sm text-muted-foreground mt-0.5">
-            Short walkthroughs, one per page, that you start yourself
+          {/* Translation is a thing readers are better at than we are, and
+              the files are in the open repo, so the ask belongs where
+              somebody has just noticed the problem. */}
+          <p className="mt-3.5 border-t border-border/50 pt-3 text-xs leading-relaxed text-muted-foreground">
+            {t.rich("help", {
+              repo: (chunks) => (
+                <a
+                  href={`https://github.com/${APP_REPO}/tree/main/lib/i18n/messages`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-primary underline underline-offset-2 hover:text-primary/80"
+                >
+                  {chunks}
+                </a>
+              ),
+              code: (chunks) => <code className="font-mono">{chunks}</code>,
+              contact: (chunks) => (
+                <a
+                  href={ROUTES.CONTACT}
+                  className="text-primary underline underline-offset-2 hover:text-primary/80"
+                >
+                  {chunks}
+                </a>
+              ),
+            })}
           </p>
-        </div>
-        <ProfileTours />
-      </section>
+        </SettingsPanel>
+      </SettingsSection>
 
-      {/* Getting started list */}
-      <section>
-        <h2 className="mb-3 text-base font-semibold tracking-tight text-foreground">
-          Getting started list
-        </h2>
+      <SettingsSection
+        title="Page tours"
+        description={
+          <>Short walkthroughs, one per page, that you start yourself</>
+        }
+        hint={
+          <InfoHint label="About page tours">
+            Each tour belongs to one page and points at what is on it. Replay
+            takes you to that page and starts it there. What you have finished
+            or skipped follows your account to other devices.
+          </InfoHint>
+        }
+        skeletonName="tours"
+      >
+        <ProfileTours />
+      </SettingsSection>
+
+      <SettingsSection title="Getting started list" skeletonName="checklist">
         <GettingStartedSwitch />
-      </section>
+      </SettingsSection>
 
       {/* A quiet pointer to the two settings people go looking for right
           after they land here, styled as text rather than another card grid. */}
@@ -715,7 +688,7 @@ export function ProfileGeneralTab({
         <button
           type="button"
           onClick={() => onTabChange("security")}
-          className="text-primary hover:underline underline-offset-4 font-medium rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+          className={linkButton}
         >
           Security
         </button>
@@ -723,7 +696,7 @@ export function ProfileGeneralTab({
         <button
           type="button"
           onClick={() => onTabChange("social")}
-          className="text-primary hover:underline underline-offset-4 font-medium rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+          className={linkButton}
         >
           Social
         </button>
@@ -735,9 +708,10 @@ export function ProfileGeneralTab({
           user={user}
           onClose={() => setEditingDetails(false)}
           onUserPatch={onUserPatch}
-          onSaved={(message) => {
+          onSaved={(message, pending) => {
             setError(null);
             setSuccess(message);
+            setPendingEmail(pending ?? null);
           }}
         />
       )}

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * Deleting the account from the Privacy tab. A password account re-enters its
+ * Deleting the account from the Data tab. A password account re-enters its
  * password. An account created through Google, GitHub or Discord has none,
  * and the route used to delete it on its session alone, so a stolen session
  * cookie could permanently destroy it. The route now asks such an account for
@@ -29,8 +29,8 @@ vi.mock("@/lib/hooks/use-client-config", () => ({
 }));
 
 const { API } = await import("@/lib/config/client-constants");
-const { ProfilePrivacyTab } =
-  await import("@/components/profile/tabs/profile-privacy-tab");
+const { ProfileDataTab } =
+  await import("@/components/profile/tabs/profile-data-tab");
 
 const mockFetch = vi.fn();
 
@@ -43,7 +43,7 @@ function reply(body: unknown, statusCode = 200) {
 
 function renderTab(hasPassword: boolean) {
   render(
-    <ProfilePrivacyTab
+    <ProfileDataTab
       user={{ userId: 7, email: "oa@example.com", name: null, hasPassword }}
       loading={false}
       error={null}
@@ -54,8 +54,6 @@ function renderTab(hasPassword: boolean) {
       pendingChanges={{}}
       setPendingChanges={() => undefined}
       preloadedDataReqInfo={{ hasData: false, canDownloadNew: true }}
-      preloadedScansPrivateByDefault={false}
-      preloadedSharePubliclyListedByDefault={false}
     />,
   );
   fireEvent.click(screen.getByRole("button", { name: /Delete account/ }));

@@ -223,6 +223,8 @@ export function AiProviderSummary({
             type="button"
             size="sm"
             className="h-11 sm:h-7 text-xs gap-1.5 shrink-0"
+            data-qa="edit-ai-provider"
+            data-primary-action
             onClick={onEdit}
           >
             <Pencil className="h-3 w-3" aria-hidden="true" />
@@ -265,6 +267,8 @@ export function AiProviderSummary({
             variant="outline"
             size="sm"
             className="h-11 sm:h-7 text-xs gap-1.5 shrink-0"
+            data-qa="edit-ai-provider"
+            data-primary-action
             onClick={onEdit}
           >
             <Pencil className="h-3 w-3" aria-hidden="true" />

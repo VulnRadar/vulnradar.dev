@@ -1,55 +1,85 @@
-import { Skeleton } from "@/components/ui/skeleton";
 import { AppPageShell } from "@/components/shared/app-page-shell";
-import { SkeletonRegion } from "@/components/shared/skeleton-shapes";
-
-const TAB_COUNT = 8;
-
-// How the desktop sidebar is grouped (Account 4, Build with it 2,
-// Preferences 2). Kept here so the placeholder has the same rhythm as the
-// real nav and the sidebar does not reflow when it swaps in.
-const TAB_GROUP_SIZES = [4, 2, 2];
+import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
+import { PROFILE_SECTION_GROUPS } from "@/components/profile/profile-sections";
 
 /**
- * The settings panel only. The title and the tab sidebar next to it need no
- * data, so ProfileContent renders both for real from its first frame and swaps
- * only this column: the tab you clicked stays clickable while the account
- * loads, instead of the whole page turning grey and then rebuilding itself.
+ * The section column only. The title and the section nav beside it need no
+ * data, so ProfileContent renders both for real from its first frame and
+ * swaps only this column: the section you picked stays clickable while the
+ * account loads.
  *
- * Shaped as the General tab, which is where /profile lands unless ?tab= says
- * otherwise: two titled sections in a gap-8 column, each a heading over a
- * card, rather than the three bare rectangles at gap-4 that used to stand here
- * and matched no tab on the page. Eight tabs share this one slot so no set of
- * numbers can be right for all of them, but every tab is built from this same
- * heading-over-card rhythm, so the shape is honest even where the height is
- * only close.
+ * Shaped as General, which is where /profile lands unless ?tab= says
+ * otherwise (profile-general-loading.html): the personal information panel
+ * with its avatar row and the name and email rows, then the language panel.
+ * Each part carries the data-skeleton-section name of the loaded section it
+ * stands in for. The other sections draw their own loading state once their
+ * code has arrived; this is what shows while it is on its way.
  */
 export function ProfileDataSkeleton() {
   return (
-    <SkeletonRegion label="Loading your account settings" className="gap-8">
-      <div>
-        <div className="mb-4 space-y-1.5">
-          <Skeleton className="h-5 w-44" />
-          <Skeleton className="h-4 w-64" />
+    <SkeletonRegion label="Loading your account settings">
+      <div className="flex flex-col gap-8">
+        <div data-skeleton-section="personal" className="flex flex-col gap-3">
+          <SectionHeadingSkeleton titleWidth={170} />
+          <div className="rounded-xl border border-border bg-card divide-y divide-border/70">
+            <div className="flex items-start gap-4 px-4 py-4 sm:px-[18px]">
+              <SkeletonBlock width={56} height={56} className="rounded-full" />
+              <div className="flex flex-1 flex-col gap-1">
+                <SkeletonBlock width={110} height={20} />
+                <SkeletonBlock width={170} height={18} />
+                <div className="mt-2.5 flex gap-2">
+                  <SkeletonBlock height={32} className="h-11 w-24 sm:h-8" />
+                  <SkeletonBlock height={32} className="h-11 w-32 sm:h-8" />
+                </div>
+              </div>
+            </div>
+            {[0, 1].map((i) => (
+              <div
+                key={i}
+                className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5 px-4 py-3.5 sm:px-[18px]"
+              >
+                <div className="flex min-w-0 flex-1 basis-[60%] flex-col gap-1">
+                  <SkeletonBlock width={90} height={18} />
+                  <SkeletonBlock width="50%" height={20} />
+                </div>
+                {i === 1 && (
+                  <SkeletonBlock height={32} className="h-11 w-44 sm:h-8" />
+                )}
+              </div>
+            ))}
+          </div>
         </div>
-        {/* Avatar row, name and email: the tallest card on the tab. */}
-        <Skeleton className="h-80 w-full rounded-xl" />
-      </div>
-      <div>
-        <div className="mb-4 space-y-1.5">
-          <Skeleton className="h-5 w-32" />
-          <Skeleton className="h-4 w-72" />
+        <div data-skeleton-section="language" className="flex flex-col gap-3">
+          <SectionHeadingSkeleton titleWidth={90} />
+          <div className="rounded-xl border border-border bg-card px-4 py-4 sm:px-[18px]">
+            <SkeletonBlock height={40} className="max-w-[280px]" />
+            <div className="mt-3.5 flex flex-col gap-1 border-t border-border/50 pt-3">
+              <SkeletonBlock width="95%" height={16} />
+              <SkeletonBlock width="70%" height={16} />
+            </div>
+          </div>
         </div>
-        <Skeleton className="h-28 w-full rounded-xl" />
       </div>
     </SkeletonRegion>
   );
 }
 
+function SectionHeadingSkeleton({ titleWidth }: { titleWidth: number }) {
+  return (
+    <div className="flex flex-col gap-1">
+      <SkeletonBlock width={titleWidth} height={24} />
+      <SkeletonBlock width="55%" height={20} />
+    </div>
+  );
+}
+
 /**
- * The same panel inside the app chrome, for app/profile/loading.tsx, which
- * runs before ProfileContent exists. The title and sidebar are placeholders
- * here for that reason and only that reason: nothing has mounted yet to draw
- * them for real.
+ * The same column inside the app chrome, for app/profile/loading.tsx, which
+ * runs before ProfileContent exists. The title and the section nav are
+ * placeholders here for that reason and only that reason: nothing has
+ * mounted yet to draw them for real. Measured off the real frame: one 44px
+ * picker button on a phone, and from 640px a 188px column of 34px entries
+ * grouped as profile-sections.ts groups them.
  *
  * lg:px-8 rather than the shell default alone: /profile is the one app page
  * that widens its gutter at lg, and the two must not disagree.
@@ -59,44 +89,30 @@ export function ProfileSkeleton() {
     <AppPageShell
       maxWidth="max-w-5xl"
       padding="py-8 sm:py-10"
-      className="lg:px-8 flex flex-col gap-6 sm:gap-8"
+      className="lg:px-8 flex flex-col gap-6"
     >
-      <div className="mb-2 space-y-2">
-        <Skeleton className="h-7 w-48" />
-        <Skeleton className="h-4 w-72" />
+      <div className="flex flex-col gap-1">
+        <SkeletonBlock width={210} height={32} className="h-7 sm:h-8" />
+        <SkeletonBlock width={300} height={20} />
       </div>
 
-      <div className="flex flex-col lg:flex-row gap-6 lg:gap-8">
-        {/* Sidebar */}
-        {/* Both strips are measured off the real nav rather than eyeballed,
-            which is what the old copy got wrong in both directions: the mobile
-            chips were h-8 against buttons that are px-3.5 py-3 (44px) and had
-            a pb-3 the real strip does not have, and the desktop entries were
-            h-9 at gap-1.5 against px-3 py-2.5 links (40px) at gap-0.5. Across
-            eight entries that added up to a sidebar of the wrong height under
-            a page claiming it would not move. */}
-        <aside className="lg:w-48 lg:shrink-0">
-          <div className="lg:hidden overflow-x-auto -mx-4 px-4 border-b border-border/80">
-            <div className="flex gap-0.5 min-w-max">
-              {Array.from({ length: TAB_COUNT }).map((_, i) => (
-                <Skeleton key={i} className="h-11 w-24 rounded-md shrink-0" />
-              ))}
-            </div>
-          </div>
-          <div className="hidden lg:flex flex-col gap-5">
-            {TAB_GROUP_SIZES.map((size, g) => (
-              <div key={g} className="flex flex-col gap-0.5">
-                <Skeleton className="h-4 w-20 ml-3 mb-1 rounded-md" />
-                {Array.from({ length: size }).map((_, i) => (
-                  <Skeleton key={i} className="h-10 w-full rounded-lg" />
-                ))}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-[188px_minmax(0,1fr)] sm:gap-10">
+        <div data-skeleton-section="sections" className="min-w-0">
+          <SkeletonBlock height={44} className="w-full sm:hidden" />
+          <div className="hidden flex-col sm:flex">
+            {PROFILE_SECTION_GROUPS.map((group, g) => (
+              <div key={group.label} className={g === 0 ? "" : "pt-4"}>
+                <SkeletonBlock width={80} height={20} className="mx-2.5 mb-1" />
+                <div className="flex flex-col gap-px">
+                  {group.sections.map((s) => (
+                    <SkeletonBlock key={s.id} height={34} className="w-full" />
+                  ))}
+                </div>
               </div>
             ))}
           </div>
-        </aside>
-
-        {/* Content */}
-        <div className="flex-1 min-w-0">
+        </div>
+        <div className="min-w-0 max-w-[740px]">
           <ProfileDataSkeleton />
         </div>
       </div>

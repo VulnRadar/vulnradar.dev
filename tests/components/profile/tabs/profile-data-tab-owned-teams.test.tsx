@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
 /**
- * ux-flows-7 (owner decision D7): deleting an account deleted every team it
- * owned, for everyone in it, and the dialog said nothing. The server now
- * refuses while an owned team has other members, and the dialog reads that
- * same list (GET API.ACCOUNT_DELETE_BLOCKERS) to name each team with its
- * member count and the two ways out. Failed requests are worded so the reader
- * knows nothing was deleted (ux-copy-16).
+ * ux-flows-7 (owner decision D7) and ledger 6k15: deleting an account deleted
+ * every team it owned, for everyone in it, and the dialog said nothing. The
+ * server now refuses while an owned team has other members, and the Data
+ * section reads that same list (GET API.ACCOUNT_DELETE_BLOCKERS) to say so on
+ * the row and, in the dialog, to name each team with its member count and the
+ * two ways out, with no confirm field drawn until nothing is in the way
+ * (profile-data-delete.html). Failed requests are worded so the reader knows
+ * nothing was deleted (ux-copy-16).
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -32,8 +34,8 @@ vi.mock("@/lib/hooks/use-client-config", () => ({
 }));
 
 const { API } = await import("@/lib/config/client-constants");
-const { ProfilePrivacyTab, OwnedTeamsNotice } =
-  await import("@/components/profile/tabs/profile-privacy-tab");
+const { ProfileDataTab, OwnedTeamsNotice, blockedLine } =
+  await import("@/components/profile/tabs/profile-data-tab");
 
 const mockFetch = vi.fn();
 
@@ -48,9 +50,9 @@ function team(id: number, name: string, members: number) {
   return { id, name, memberCount: members };
 }
 
-function openDialog() {
+function renderTab() {
   render(
-    <ProfilePrivacyTab
+    <ProfileDataTab
       user={{
         userId: 7,
         email: "me@example.com",
@@ -66,17 +68,23 @@ function openDialog() {
       pendingChanges={{}}
       setPendingChanges={() => undefined}
       preloadedDataReqInfo={{ hasData: false, canDownloadNew: true }}
-      preloadedScansPrivateByDefault={false}
-      preloadedSharePubliclyListedByDefault={false}
     />,
   );
+}
+
+function openDialog() {
+  renderTab();
   fireEvent.click(screen.getByRole("button", { name: /Delete account/ }));
-  fireEvent.change(screen.getByLabelText("Type DELETE to confirm"), {
+}
+
+async function fillAndFindDelete() {
+  fireEvent.change(await screen.findByLabelText("Type DELETE to confirm"), {
     target: { value: "DELETE" },
   });
   fireEvent.change(screen.getByLabelText("Current password"), {
     target: { value: "pw" },
   });
+  return deleteButton();
 }
 
 function deleteButton() {
@@ -97,23 +105,20 @@ afterEach(() => {
 });
 
 describe("OwnedTeamsNotice", () => {
-  it("names a team with other members and links both ways out to it", () => {
+  it("names a team with other members and gives both ways out to it", () => {
     const html = renderToStaticMarkup(
       <OwnedTeamsNotice
         check={{ status: "ready", teams: [team(1, "Acme", 4)] }}
       />,
     );
-    expect(html).toContain("You own 1 team with other members.");
-    expect(html).toContain(
-      "Transfer it or delete it before you delete your account.",
-    );
-    expect(html).toContain("Acme</span>, 4 members");
+    expect(html).toContain(">Acme</span>");
+    expect(html).toContain("4 members, you are the owner");
     expect(html.split('href="/teams?team=1"')).toHaveLength(3);
     expect(html).toContain(">Transfer ownership</a>");
     expect(html).toContain(">Delete team</a>");
   });
 
-  it("counts several teams", () => {
+  it("lists several teams, each with its own way out", () => {
     const html = renderToStaticMarkup(
       <OwnedTeamsNotice
         check={{
@@ -122,10 +127,9 @@ describe("OwnedTeamsNotice", () => {
         }}
       />,
     );
-    expect(html).toContain(
-      "You own 2 teams with other members. Transfer each team or delete it before you delete your account.",
-    );
+    expect(html).toContain('href="/teams?team=1"');
     expect(html).toContain('href="/teams?team=2"');
+    expect(html).toContain("2 members, you are the owner");
   });
 
   it("renders nothing for an account that owns no team", () => {
@@ -135,27 +139,61 @@ describe("OwnedTeamsNotice", () => {
       ),
     ).toBe("");
   });
+
+  it("says on the row who is in the way, counting the others only", () => {
+    expect(blockedLine([team(1, "Kettle Labs", 4)])).toBe(
+      "Blocked for now: you own Kettle Labs, which has 3 other members.",
+    );
+    expect(blockedLine([team(1, "Acme", 2), team(2, "B", 3)])).toBe(
+      "Blocked for now: you own 2 teams with other members.",
+    );
+  });
 });
 
 describe("the delete account dialog and owned teams", () => {
-  it("holds the deletion while an owned team has other members", async () => {
+  it("holds the deletion while an owned team has other members, with no confirm fields", async () => {
     mockFetch.mockImplementation(async (url: string) =>
       url === API.ACCOUNT_DELETE_BLOCKERS
         ? reply({ teams: [team(1, "Acme", 4)] })
         : reply({}, 500),
     );
-    openDialog();
+    renderTab();
+    // The row says so before anything is opened.
+    expect(
+      await screen.findByText(
+        "Blocked for now: you own Acme, which has 3 other members.",
+      ),
+    ).toBeTruthy();
 
-    expect(await screen.findByText("Acme")).toBeTruthy();
-    expect(deleteButton().disabled).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: /Delete account/ }));
+    expect(await screen.findByText("You still own a team")).toBeTruthy();
+    expect(
+      screen.getByRole("link", { name: "Transfer ownership of Acme" }),
+    ).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Delete team Acme" })).toBeTruthy();
+    expect(screen.queryByLabelText("Type DELETE to confirm")).toBeNull();
+    expect(screen.queryByLabelText("Current password")).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Permanently delete account" }),
+    ).toBeNull();
+    // The footer has the one way out; the corner chip is the dialog's own.
+    expect(
+      screen
+        .getAllByRole("button", { name: "Close" })
+        .some((b) => b.hasAttribute("data-primary-action")),
+    ).toBe(true);
   });
 
   it("lets the deletion go when nothing holds it back", async () => {
     mockFetch.mockResolvedValue(reply({ teams: [] }));
     openDialog();
 
-    await waitFor(() => expect(deleteButton().disabled).toBe(false));
+    const button = await fillAndFindDelete();
+    await waitFor(() => expect(button.disabled).toBe(false));
     expect(mockFetch).toHaveBeenCalledWith(API.ACCOUNT_DELETE_BLOCKERS);
+    expect(
+      screen.getByText("Teams only you are in are deleted with the account."),
+    ).toBeTruthy();
   });
 
   it("holds the deletion when it cannot tell which teams are owned", async () => {
@@ -165,14 +203,15 @@ describe("the delete account dialog and owned teams", () => {
     expect(
       await screen.findByText(/Could not check which teams you own/),
     ).toBeTruthy();
-    expect(deleteButton().disabled).toBe(true);
+    expect(screen.queryByLabelText("Type DELETE to confirm")).toBeNull();
   });
 
   it("does not ask when teams are switched off", async () => {
     clientConfig.value = { emailConfigured: true, featureTeams: false };
     openDialog();
 
-    await waitFor(() => expect(deleteButton().disabled).toBe(false));
+    const button = await fillAndFindDelete();
+    await waitFor(() => expect(button.disabled).toBe(false));
     expect(mockFetch).not.toHaveBeenCalled();
   });
 
@@ -180,9 +219,10 @@ describe("the delete account dialog and owned teams", () => {
     clientConfig.value = { emailConfigured: true, featureTeams: false };
     mockFetch.mockRejectedValue(new TypeError("Failed to fetch"));
     openDialog();
-    await waitFor(() => expect(deleteButton().disabled).toBe(false));
+    const button = await fillAndFindDelete();
+    await waitFor(() => expect(button.disabled).toBe(false));
 
-    fireEvent.click(deleteButton());
+    fireEvent.click(button);
 
     expect(
       await screen.findByText(

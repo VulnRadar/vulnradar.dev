@@ -476,6 +476,7 @@ export function ProfileBillingTab({
                         setShowVerificationModal(true);
                       }
                     }}
+                    data-qa="billing-verify"
                     className="text-xs gap-1"
                   >
                     {sensitiveInfoVisible ? (
@@ -862,6 +863,7 @@ export function ProfileBillingTab({
                 ) : (
                   <Button
                     variant="outline"
+                    data-qa="cancel-subscription"
                     onClick={() => setShowCancelDialog(true)}
                     className="w-full text-destructive hover:text-destructive hover:bg-destructive/10"
                   >

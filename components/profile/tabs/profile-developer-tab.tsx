@@ -1,16 +1,14 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useCopyFeedback } from "@/components/shared/copy-feedback";
 import { formatDate as formatAbsoluteDate } from "@/lib/ui/format-date";
 import {
   Key,
   Webhook,
   CalendarClock,
-  ShieldCheck,
-  ArrowRight,
+  ChevronRight,
   type LucideIcon,
 } from "lucide-react";
 import {
@@ -19,7 +17,7 @@ import {
   ROUTES,
   type ApiKeyScope,
 } from "@/lib/config/client-constants";
-import { useQueryParam } from "@/lib/ui/url-state";
+import { pluralize } from "@/lib/ui/plural";
 import { useAuth } from "@/components/providers/auth-provider";
 import { useClientConfig } from "@/lib/hooks/use-client-config";
 import {
@@ -45,29 +43,29 @@ import { DeveloperTabSkeleton } from "./developer/developer-tab-skeleton";
 const UNLIMITED_API_KEYS = -1;
 
 // Webhooks and scheduled scans were sub-tabs here. They are pages of their own
-// now (/alerts and /schedules), and this tab keeps one line linking to each so
-// the way to them is still where people look. A ?dtab=webhooks or
-// ?dtab=schedules link written before the move is sent on to the page, with its
-// other parameters (?preset=, ?schedule=), instead of landing on API keys.
+// now (/alerts and /schedules), and this tab keeps one row linking to each,
+// with how many there are, so the way to them is still where people look. An
+// old ?dtab=webhooks or ?dtab=schedules link is sent on to the page by
+// app/profile/page.tsx before this tab ever mounts.
 
-const MOVED_SECTIONS: Record<string, string> = {
-  webhooks: ROUTES.ALERTS,
-  schedules: ROUTES.SCHEDULES,
-};
+type MovedFeature = "webhooks" | "schedules";
 
 const PAGE_LINKS: Array<{
   href: string;
   label: string;
   note: string;
   icon: LucideIcon;
-  feature: "webhooks" | "schedules";
+  feature: MovedFeature;
+  /** Where the list lives, the key it sits under, and the noun for a count. */
+  list: { url: string; key: string; noun: string };
 }> = [
   {
     href: ROUTES.ALERTS,
-    label: "Alerts and webhooks",
+    label: "Webhooks and alerts",
     note: "Post finished scans to Discord, Slack, Teams or any endpoint.",
     icon: Webhook,
     feature: "webhooks",
+    list: { url: API.WEBHOOKS, key: "webhooks", noun: "webhook" },
   },
   {
     href: ROUTES.SCHEDULES,
@@ -75,8 +73,21 @@ const PAGE_LINKS: Array<{
     note: "Re-scan a URL on a timetable you pick.",
     icon: CalendarClock,
     feature: "schedules",
+    list: { url: API.SCHEDULES, key: "schedules", noun: "schedule" },
   },
 ];
+
+/** "2 webhooks, 1 paused" from a list of rows that carry `active`. */
+export function describeMovedCount(
+  rows: Array<{ active?: boolean }>,
+  noun: string,
+): string {
+  if (rows.length === 0) return `No ${noun}s yet`;
+  const paused = rows.filter((r) => r.active === false).length;
+  return paused > 0
+    ? `${pluralize(rows.length, noun)}, ${paused} paused`
+    : pluralize(rows.length, noun);
+}
 
 export function ProfileDeveloperTab({
   setError,
@@ -90,7 +101,6 @@ export function ProfileDeveloperTab({
   apiKeysLoadFailed?: boolean;
   onRetryApiKeys?: () => void;
 }) {
-  const router = useRouter();
   const { me, isLoading: authLoading } = useAuth();
   // `me?.plan` is a guess while /auth/me is still in flight, and every
   // consumer below would spend it as fact: a paying account saw "1/1 active"
@@ -105,11 +115,6 @@ export function ProfileDeveloperTab({
   const apiKeys = preloadedApiKeys ?? localApiKeys;
   const setApiKeys = parentSetApiKeys ?? setLocalApiKeys;
 
-  // Kept in the URL, same pattern as the top-level profile `tab` param, so a
-  // link to a specific section can be shared or bookmarked.
-  const [devSectionRaw] = useQueryParam<string>("dtab", "api-keys");
-  const movedTo = MOVED_SECTIONS[devSectionRaw];
-
   // Waiting on the feature flags too, not just the account data: every part
   // below is behind one, so drawing it first would mean drawing a section this
   // deployment may have turned off and then taking it away.
@@ -120,16 +125,36 @@ export function ProfileDeveloperTab({
     isSurfaceEnabled(l.feature, flags),
   );
 
-  // The redirect keeps whatever else the old link carried, minus the two
-  // parameters that named this tab.
+  // How many webhooks and schedules there are, for the rows that link to
+  // their pages. Read-only, and only for a feature that is on. A failed read
+  // drops the count and keeps the row: the link still works.
+  const [movedCounts, setMovedCounts] = useState<
+    Partial<Record<MovedFeature, string>>
+  >({});
+  const linkFeatures = pageLinks.map((l) => l.feature).join(",");
   useEffect(() => {
-    if (!movedTo || !configLoaded) return;
-    const params = new URLSearchParams(window.location.search);
-    params.delete("tab");
-    params.delete("dtab");
-    const query = params.toString();
-    router.replace(query ? `${movedTo}?${query}` : movedTo);
-  }, [movedTo, configLoaded, router]);
+    if (!configLoaded) return;
+    let cancelled = false;
+    for (const link of PAGE_LINKS) {
+      if (!linkFeatures.split(",").includes(link.feature)) continue;
+      fetch(link.list.url)
+        .then((res) => (res.ok ? res.json() : Promise.reject()))
+        .then((data: unknown) => {
+          const rows = Array.isArray(data)
+            ? data
+            : (data as Record<string, unknown> | null)?.[link.list.key];
+          if (cancelled || !Array.isArray(rows)) return;
+          setMovedCounts((prev) => ({
+            ...prev,
+            [link.feature]: describeMovedCount(rows, link.list.noun),
+          }));
+        })
+        .catch(() => {});
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [configLoaded, linkFeatures]);
 
   const [newKeyName, setNewKeyName] = useState("");
   // scoping: defaults to scan:write + scan:read (not scan:delete) -- the
@@ -141,13 +166,13 @@ export function ProfileDeveloperTab({
   );
   const [generatingKey, setGeneratingKey] = useState(false);
   const [newlyCreatedKey, setNewlyCreatedKey] = useState<string | null>(null);
-  const [showKey, setShowKey] = useState(false);
+  // Shown in full, as the reveal dialog is mocked; Hide is one press away.
+  const [showKey, setShowKey] = useState(true);
   const { copied: copiedKey, copy: copyKeyText } = useCopyFeedback();
   const [keyActionPending, setKeyActionPending] = useState<{
     id: number;
     kind: "rotate" | "revoke";
   } | null>(null);
-  const newKeyPanelRef = useRef<HTMLDivElement>(null);
   const [newKeyLifetime, setNewKeyLifetime] = useState<ApiKeyLifetime>("never");
 
   // Confirmation gate for rotate and revoke.
@@ -178,12 +203,6 @@ export function ProfileDeveloperTab({
     apiKeyLimit !== UNLIMITED_API_KEYS &&
     activeKeys.length >= apiKeyLimit;
 
-  // Pull focus to a freshly issued key: it is shown once, so it must not be
-  // possible to scroll past it without noticing.
-  useEffect(() => {
-    if (newlyCreatedKey) newKeyPanelRef.current?.focus();
-  }, [newlyCreatedKey]);
-
   // API Key handlers
   function handleToggleNewKeyScope(scope: ApiKeyScope) {
     setNewKeyScopes((prev) =>
@@ -191,16 +210,14 @@ export function ProfileDeveloperTab({
     );
   }
 
-  async function handleGenerateKey() {
+  /** Resolves to null when the key was made, otherwise why not. The Create key
+   *  dialog shows the reason and stays open with what was typed. */
+  async function handleGenerateKey(): Promise<string | null> {
     if (atKeyLimit) {
-      setError(
-        `Your plan allows up to ${apiKeyLimit} active keys. Rotate one, or revoke it first.`,
-      );
-      return;
+      return `Your plan allows up to ${apiKeyLimit} active keys. Rotate one, or revoke it first.`;
     }
     if (newKeyScopes.length === 0) {
-      setError("Select at least one scope for the new key.");
-      return;
+      return "Select at least one scope for the new key.";
     }
     setGeneratingKey(true);
     setError(null);
@@ -220,8 +237,7 @@ export function ProfileDeveloperTab({
       const data = await res.json();
 
       if (!res.ok) {
-        setError(data.error || "Failed to generate key.");
-        return;
+        return data.error || "Failed to generate key.";
       }
       // API returns { key: { id, key_prefix, name, daily_limit, created_at, scopes, raw_key } }
       const keyRecord = data.key;
@@ -231,8 +247,9 @@ export function ProfileDeveloperTab({
       setApiKeys((prev) => [keyRecord, ...prev]);
       setNewKeyName("");
       setSuccess("API key generated successfully!");
+      return null;
     } catch {
-      setError("Failed to generate key.");
+      return "Failed to generate key.";
     } finally {
       setGeneratingKey(false);
     }
@@ -341,7 +358,7 @@ export function ProfileDeveloperTab({
     return formatAbsoluteDate(dateStr);
   }
 
-  if (loading || !configLoaded || movedTo) {
+  if (loading || !configLoaded) {
     return <DeveloperTabSkeleton />;
   }
 
@@ -359,8 +376,8 @@ export function ProfileDeveloperTab({
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      {keysEnabled && devSectionRaw !== "domains" && (
+    <div className="flex flex-col gap-8">
+      {keysEnabled && (
         <ApiKeysSection
           apiKeys={apiKeys}
           maxActiveKeys={planKnown ? apiKeyLimit : null}
@@ -377,9 +394,8 @@ export function ProfileDeveloperTab({
           onCopyKey={handleCopyKey}
           onDismissNewKey={() => {
             setNewlyCreatedKey(null);
-            setShowKey(false);
+            setShowKey(true);
           }}
-          newKeyPanelRef={newKeyPanelRef}
           keyActionPending={keyActionPending}
           onRequestConfirm={requestConfirm}
           formatDate={formatDate}
@@ -390,63 +406,46 @@ export function ProfileDeveloperTab({
         />
       )}
 
-      {/* "domains" is deliberately not a section of this tab. Verified domains
-          moved to /attack-surface, so an old ?dtab=domains bookmark lands on a
-          pointer instead of silently falling back to API keys. */}
-      {devSectionRaw === "domains" && (
-        <div className="rounded-lg border border-border/60 bg-card p-5 sm:p-6">
-          <div className="flex items-start gap-3">
-            <div className="rounded-lg border border-primary/20 bg-primary/10 p-2 text-primary">
-              <ShieldCheck className="h-5 w-5" aria-hidden="true" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <h3 className="text-sm font-semibold text-foreground">
-                Domain verification moved to Attack Surface
-              </h3>
-              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                Verified domains now live in one place: the Attack Surface page,
-                where they double as your scanned-domain portfolio. Add, verify,
-                and remove domains there.
-              </p>
-              <Link
-                href={ROUTES.ATTACK_SURFACE}
-                className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline underline-offset-4"
-              >
-                Go to Attack Surface
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </Link>
-            </div>
-          </div>
-        </div>
-      )}
-
       {pageLinks.length > 0 && (
-        <ul className="divide-y divide-border/60 overflow-hidden rounded-xl border border-border bg-card">
-          {pageLinks.map(({ href, label, note, icon: Icon }) => (
-            <li key={href}>
-              <Link
-                href={href}
-                className="flex items-center gap-3 px-4 py-3 text-sm transition-colors hover:bg-muted/30 focus-visible:bg-muted/30 focus-visible:outline-hidden"
-              >
-                <Icon
-                  className="h-4 w-4 shrink-0 text-muted-foreground"
-                  aria-hidden="true"
-                />
-                <span className="min-w-0 flex-1">
-                  <span className="font-medium text-foreground">{label}</span>
-                  <span className="hidden text-muted-foreground sm:inline">
-                    {" "}
-                    {note}
+        <section
+          aria-labelledby="also-in-developer"
+          data-skeleton-section="also"
+          className="flex flex-col gap-3"
+        >
+          <h2
+            id="also-in-developer"
+            className="text-base font-semibold tracking-tight text-foreground"
+          >
+            Also in Developer
+          </h2>
+          <ul className="m-0 list-none divide-y divide-border/70 overflow-hidden rounded-xl border border-border bg-card p-0">
+            {pageLinks.map(({ href, label, note, icon: Icon, feature }) => (
+              <li key={href}>
+                <Link
+                  href={href}
+                  className="flex min-h-14 items-center gap-3 px-4 py-3 text-sm transition-colors hover:bg-muted/30 focus-visible:bg-muted/30 focus-visible:outline-hidden sm:px-[18px]"
+                >
+                  <Icon
+                    className="h-4 w-4 shrink-0 text-muted-foreground"
+                    aria-hidden="true"
+                  />
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-semibold text-foreground">
+                      {label}
+                    </span>
+                    <span className="block text-[13px] text-muted-foreground">
+                      {movedCounts[feature] ?? note}
+                    </span>
                   </span>
-                </span>
-                <ArrowRight
-                  className="h-3.5 w-3.5 shrink-0 text-muted-foreground"
-                  aria-hidden="true"
-                />
-              </Link>
-            </li>
-          ))}
-        </ul>
+                  <ChevronRight
+                    className="h-4 w-4 shrink-0 text-muted-foreground"
+                    aria-hidden="true"
+                  />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
       {/* Every rotate/revoke above opens here instead of firing immediately:
