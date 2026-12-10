@@ -35,7 +35,6 @@ const BASELINE: Record<string, number> = {
   "components/compare/compare-header.tsx": 1,
   "components/compare/compare-host-picker.tsx": 1,
   "components/compare/compare-host-scan-picker.tsx": 1,
-  "components/dashboard/dashboard-skeleton.tsx": 1,
   "components/docs/docs-endpoint-card.tsx": 1,
   "components/docs/docs-search.tsx": 1,
   "components/landing/landing-api-example.tsx": 1,
