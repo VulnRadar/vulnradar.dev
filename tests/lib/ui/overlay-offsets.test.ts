@@ -71,3 +71,15 @@ describe("overlay offsets", () => {
     expect(toastViewportMetrics.bottomDesktop).toBe(toastBottomOffset(1440));
   });
 });
+
+describe("the chat launcher draws the size and inset the stack clears", () => {
+  it("matches CHAT_LAUNCHER in its classes", async () => {
+    const { readFileSync } = await import("node:fs");
+    const src = readFileSync("components/ai-chat/chat-launcher.tsx", "utf8");
+    // h-11 is 44px and right-5 is 20px; the bottom offset reads the constant.
+    expect(CHAT_LAUNCHER).toEqual({ size: 44, inset: 20 });
+    expect(src).toContain("h-11 w-11");
+    expect(src).toContain("right-5");
+    expect(src).toContain("`${CHAT_LAUNCHER.inset}px`");
+  });
+});

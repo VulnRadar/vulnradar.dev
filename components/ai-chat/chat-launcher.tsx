@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import { Sparkles, X } from "lucide-react";
 import { focus } from "@/lib/ui/animations";
 import { cn } from "@/lib/ui/utils";
+import { CHAT_LAUNCHER } from "@/lib/ui/overlay-offsets";
 
 /**
  * The look of the floating chat launcher, shared by the real one in
@@ -30,7 +31,8 @@ export const LAUNCHER_CLASS = cn(
 /** What the launcher is called in the tooltip, and what a pointer user is told. */
 export const LAUNCHER_TOOLTIP = "Ask AI";
 
-const BASE_BOTTOM = "1.25rem";
+// right-5 and h-11 w-11 above are this same inset and size as Tailwind literals.
+const BASE_BOTTOM = `${CHAT_LAUNCHER.inset}px`;
 
 /**
  * Where the launcher sits. `--vr-cookie-h` is the cookie notice's measured
