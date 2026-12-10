@@ -8,7 +8,6 @@ import { V4_SCHEMAS } from "@/lib/api/v4/schemas";
 import type { OpName } from "@/lib/api/v4/types";
 import { confidenceLabel } from "@/lib/scanner/confidence";
 import { TARGET_TYPES } from "@/lib/scanner/target-type";
-import { CHOOSABLE_TARGET_TYPES } from "@/lib/scanner/target-type-choice";
 
 /**
  * The OpenAPI 3.1 description of API v4, served at /api/v4/openapi.json.
@@ -706,8 +705,6 @@ const SCAN_REQUEST_NOTES = {
       "Teams to share the scan with when it is created. You must be a member of each.",
   },
   targetType: {
-    type: "string",
-    enum: ["auto", ...CHOOSABLE_TARGET_TYPES],
     default: "auto",
     description:
       "What the target is, when you know better than the scanner. `auto` lets the scanner tell from the first response. A type you give decides which checks run and which are marked not applicable, and the scanner's own answer is still kept beside it. Any other value is a 400 that lists these.",
@@ -1259,6 +1256,15 @@ const SCAN_TARGET_PROPERTIES: Record<string, Json> = {
         enum: ["detected", "user"],
         description:
           "`user` when the type was given in the request or changed after the scan, `detected` when the scanner chose it.",
+      },
+      detected: {
+        type: "object",
+        description:
+          "The scanner's own answer, kept when a person chose the type. Absent otherwise.",
+        properties: {
+          type: TARGET_TYPE,
+          confidence: { type: "integer", minimum: 0, maximum: 100 },
+        },
       },
       evidence: {
         type: "array",

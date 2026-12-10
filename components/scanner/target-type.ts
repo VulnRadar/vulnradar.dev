@@ -79,17 +79,23 @@ export function readResultTarget(result: unknown): ResultTarget | null {
   if (!raw) return null;
   const type = isTargetType(raw.type) ? raw.type : null;
   const setByUser = raw.source === "user";
+  const detectedType = asRecord(raw.detected)?.type ?? raw.detected;
   return {
     type,
     confidence: readConfidence(raw.confidence),
     setByUser,
-    detected: isTargetType(raw.detected)
-      ? raw.detected
+    detected: isTargetType(detectedType)
+      ? detectedType
       : setByUser
         ? null
         : type,
+    // The engine stores { signal, detail }; the detail is the sentence.
     evidence: Array.isArray(raw.evidence)
-      ? raw.evidence.filter((line): line is string => typeof line === "string")
+      ? raw.evidence
+          .map((line) =>
+            typeof line === "string" ? line : asRecord(line)?.detail,
+          )
+          .filter((line): line is string => typeof line === "string")
       : [],
   };
 }
@@ -100,14 +106,17 @@ export function readNotApplicable(result: unknown): NotApplicableCheck[] {
   if (!Array.isArray(raw)) return [];
   const rows: NotApplicableCheck[] = [];
   for (const item of raw) {
-    const row = asRecord(item);
+    const entry = asRecord(item);
+    // The API sends { id, title, reason }; a stored result keeps the whole
+    // finding as { finding, reason }.
+    const row = asRecord(entry?.finding) ?? entry;
     if (!row || typeof row.id !== "string" || typeof row.title !== "string") {
       continue;
     }
     rows.push({
       id: row.id,
       title: row.title,
-      reason: typeof row.reason === "string" ? row.reason : "",
+      reason: typeof entry?.reason === "string" ? entry.reason : "",
     });
   }
   return rows;

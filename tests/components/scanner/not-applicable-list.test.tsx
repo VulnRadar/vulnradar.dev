@@ -10,7 +10,10 @@ import "../../_helpers/dom";
 import { Intl } from "../../_helpers/intl";
 import type { ScanResult } from "@/lib/scanner/types";
 import { NotApplicableList } from "@/components/scanner/not-applicable-list";
-import { readNotApplicable } from "@/components/scanner/target-type";
+import {
+  readNotApplicable,
+  readResultTarget,
+} from "@/components/scanner/target-type";
 
 vi.mock("next/dynamic", () => ({ default: () => () => null }));
 vi.mock("@/components/scanner/scan-summary", () => ({
@@ -79,6 +82,49 @@ describe("readNotApplicable", () => {
       }),
     ).toEqual([rows[0], { id: "a", title: "A", reason: "" }]);
     expect(readNotApplicable({})).toEqual([]);
+  });
+
+  it("reads a stored result's { finding, reason } entries, and links the check id", () => {
+    const checks = readNotApplicable({
+      notApplicable: [
+        {
+          finding: { id: "csp-missing--a1b2", title: "No CSP" },
+          reason: "JSON.",
+        },
+      ],
+    });
+    expect(checks).toEqual([
+      { id: "csp-missing--a1b2", title: "No CSP", reason: "JSON." },
+    ]);
+    render(
+      <Intl>
+        <NotApplicableList checks={checks} />
+      </Intl>,
+    );
+    expect(
+      screen.getByRole("link", { name: "No CSP" }).getAttribute("href"),
+    ).toBe("/checks/csp-missing");
+  });
+});
+
+describe("readResultTarget", () => {
+  it("reads the engine's evidence objects and detected answer", () => {
+    expect(
+      readResultTarget({
+        target: {
+          type: "rest-api",
+          confidence: 90,
+          source: "user",
+          evidence: [{ signal: "Chosen", detail: "Set by a person." }],
+          detected: { type: "website", confidence: 80 },
+        },
+      }),
+    ).toMatchObject({
+      type: "rest-api",
+      setByUser: true,
+      detected: "website",
+      evidence: ["Set by a person."],
+    });
   });
 });
 

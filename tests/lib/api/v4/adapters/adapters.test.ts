@@ -271,6 +271,43 @@ describe("history", () => {
     expect(typeof body.id).toBe("string");
   });
 
+  it("detail names the target without engine context and lists set-aside findings by id, title and reason", () => {
+    const owner = v3Cases("history-detail").owner;
+    const body = adapt("history.get", {
+      ...owner,
+      body: {
+        ...(owner.body as Record<string, unknown>),
+        target: {
+          type: "rest-api",
+          confidence: 90,
+          evidenceClass: "observed",
+          label: "high",
+          source: "detected",
+          evidence: [{ signal: "JSON", detail: "The body parses as JSON." }],
+          runnerUp: { type: "website", confidence: 40 },
+          note: "engine only",
+        },
+        notApplicable: [
+          {
+            finding: { id: "csp-missing", title: "No CSP", severity: "medium" },
+            reason: "JSON is never rendered.",
+          },
+        ],
+      },
+    }).body as Record<string, unknown>;
+    expect(body.target).toEqual({
+      type: "rest-api",
+      confidence: 90,
+      label: "high",
+      source: "detected",
+      evidence: [{ signal: "JSON", detail: "The body parses as JSON." }],
+    });
+    expect(body.notApplicable).toEqual([
+      { id: "csp-missing", title: "No CSP", reason: "JSON is never rendered." },
+    ]);
+    expect(schemaErrors("Scan", body)).toEqual([]);
+  });
+
   it("detail of an unfinished scan sends neither its progress nor where it hung", () => {
     const cases = v3Cases("history-detail");
     expect(adapt("history.get", cases.running).body).not.toHaveProperty(
@@ -299,8 +336,10 @@ describe("history", () => {
         "The site did not respond. Check the address and try again.",
       incomplete: false,
       tags: [],
+      targetType: null,
     });
     expect(body.total).toBe(41);
+    expect(body).toHaveProperty("type", null);
   });
 
   it("update drops the single-team alias", () => {

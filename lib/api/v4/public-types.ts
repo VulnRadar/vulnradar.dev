@@ -9,7 +9,12 @@ import type { ErrorCode } from "@/lib/api/error-codes";
 import type { FailureKind } from "@/lib/scanner/failure-kinds";
 import type { ScanAuthReport } from "@/lib/scanner/auth/types";
 import type { PageUnreachable } from "@/lib/scanner/target-failure";
-import type { ScanResult, Severity, Vulnerability } from "@/lib/scanner/types";
+import type {
+  ScanResult,
+  Severity,
+  TargetType,
+  Vulnerability,
+} from "@/lib/scanner/types";
 
 export type V4ScanId = string;
 
@@ -112,6 +117,18 @@ export interface V4Scan {
   diffAgainst?: V4ScanDiff;
   authReport?: ScanAuthReport;
   crawl?: V4Crawl;
+  /** Absent on a scan stored before target types existed. */
+  target?: {
+    type: TargetType;
+    confidence: number;
+    label: "high" | "medium" | "low";
+    source: "detected" | "user";
+    evidence: { signal: string; detail: string }[];
+    /** The scanner's own answer, when a person chose the type. */
+    detected?: { type: TargetType; confidence: number };
+  };
+  /** Findings the target type set aside; none of them count. */
+  notApplicable?: { id: string; title: string; reason: string }[];
   /** Absent on a history scan that has not finished. */
   outcome?: V4ScanOutcome;
   /** Why the outcome is not "complete". Absent when it is. */
@@ -166,6 +183,8 @@ export interface V4HistoryRow {
   errorMessage: string | null;
   incomplete: boolean;
   tags: V4ScanTag[];
+  /** Null for a scan stored before target types existed. */
+  targetType: TargetType | null;
 }
 
 export interface V4HistoryPage {
@@ -178,6 +197,8 @@ export interface V4HistoryPage {
   offset: number;
   maxLimit: number;
   truncated: boolean;
+  /** The ?type= filter, or null. */
+  type: string | null;
 }
 
 export interface V4HistoryUpdate {

@@ -17,6 +17,8 @@
  */
 import { ERROR_CODE_NAMES } from "@/lib/api/error-codes";
 import { FAILURE_KINDS } from "@/lib/scanner/failure-kinds";
+import { TARGET_TYPES } from "@/lib/scanner/target-type";
+import { CHOOSABLE_TARGET_TYPES } from "@/lib/scanner/target-type-choice";
 
 type Schema = Readonly<Record<string, unknown>>;
 
@@ -229,6 +231,43 @@ const SCAN_PROPERTIES = {
   },
   authReport: DATA_OBJECT,
   crawl: CRAWL,
+  target: {
+    type: "object",
+    properties: {
+      type: { type: "string", enum: [...TARGET_TYPES] },
+      confidence: { type: "integer", minimum: 0, maximum: 100 },
+      label: { type: "string", enum: ["high", "medium", "low"] },
+      source: { type: "string", enum: ["detected", "user"] },
+      detected: {
+        type: "object",
+        properties: {
+          type: { type: "string", enum: [...TARGET_TYPES] },
+          confidence: { type: "integer", minimum: 0, maximum: 100 },
+        },
+      },
+      evidence: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            signal: { type: "string" },
+            detail: { type: "string" },
+          },
+        },
+      },
+    },
+  },
+  notApplicable: {
+    type: "array",
+    items: {
+      type: "object",
+      properties: {
+        id: { type: "string" },
+        title: { type: "string" },
+        reason: { type: "string" },
+      },
+    },
+  },
   outcome: ScanOutcomeSchema,
   outcomeReason: { type: "string" },
 } as const;
@@ -338,6 +377,7 @@ const HISTORY_ROW: Schema = {
     "errorMessage",
     "incomplete",
     "tags",
+    "targetType",
   ],
   properties: {
     id: SCAN_ID,
@@ -351,6 +391,7 @@ const HISTORY_ROW: Schema = {
     errorMessage: { type: ["string", "null"] },
     incomplete: { type: "boolean" },
     tags: { type: "array", items: TAG },
+    targetType: { type: ["string", "null"], enum: [...TARGET_TYPES, null] },
   },
 };
 
@@ -369,6 +410,7 @@ export const HistoryPageSchema: Schema = {
     "offset",
     "maxLimit",
     "truncated",
+    "type",
   ],
   properties: {
     scans: { type: "array", items: HISTORY_ROW },
@@ -380,6 +422,10 @@ export const HistoryPageSchema: Schema = {
     offset: COUNT,
     maxLimit: COUNT,
     truncated: { type: "boolean" },
+    type: {
+      type: ["string", "null"],
+      description: "The ?type= filter, or null.",
+    },
   },
 };
 
@@ -558,6 +604,7 @@ export const ScanCreateRequestSchema: Schema = {
     captureScreenshot: { type: "boolean" },
     portScan: { type: "boolean" },
     teamIds: TEAM_IDS,
+    targetType: { type: "string", enum: ["auto", ...CHOOSABLE_TARGET_TYPES] },
   },
 };
 

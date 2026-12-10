@@ -381,6 +381,7 @@ describe("the v4 document: target type", () => {
         "confidence",
         "label",
         "source",
+        "detected",
         "evidence",
       ]);
       expect(target.properties.type.enum).toEqual([...TARGET_TYPES]);
@@ -401,7 +402,7 @@ describe("the v4 document: target type", () => {
       schemas.HistoryPage.properties.scans.items,
     ]) {
       expect(row.properties.targetType.enum).toEqual([...TARGET_TYPES, null]);
-      expect(row.required).not.toContain("targetType");
+      expect(row.required).toContain("targetType");
     }
   });
 

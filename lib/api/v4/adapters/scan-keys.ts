@@ -153,12 +153,14 @@ export const SCAN_KEYS = {
     why: "No reader. incomplete and outcome already say the site refused the scanner",
   },
   target: {
-    v4: "dropped",
-    why: "What kind of target was scanned. No client reads it yet; the result views and the API report that use it decide its public shape",
+    v4: "kept",
+    readBy:
+      "the result's target type chip and Change type dialog; type, confidence, label, source and evidence only",
   },
   notApplicable: {
-    v4: "dropped",
-    why: "Findings the target type set aside. No client reads it yet; it ships with the view that shows them",
+    v4: "kept",
+    readBy:
+      "the result's not-applicable list; each entry is the finding's id and title with the reason",
   },
   partialFindings: {
     v4: "dropped",

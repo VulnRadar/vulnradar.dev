@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { ROUTES } from "@/lib/config/client-constants";
+import { extractCheckId } from "@/lib/scanner/check-id";
 import { focus } from "@/lib/ui/animations";
 import { cn } from "@/lib/ui/utils";
 import type { NotApplicableCheck } from "./target-type";
@@ -51,7 +52,7 @@ export function NotApplicableList({
           {checks.map((check) => (
             <li key={check.id} className="py-1.5">
               <Link
-                href={`${ROUTES.CHECKS}/${encodeURIComponent(check.id)}`}
+                href={`${ROUTES.CHECKS}/${encodeURIComponent(extractCheckId(check.id))}`}
                 className={cn(
                   "-my-0.5 block w-fit max-w-full rounded-sm py-0.5 text-sm text-foreground underline-offset-2 hover:underline",
                   focus.ring,

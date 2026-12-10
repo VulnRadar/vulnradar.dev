@@ -29,6 +29,7 @@ function projectRow(row: unknown): V4HistoryRow | unknown {
     errorMessage: row.error_message ?? null,
     incomplete: row.incomplete === true,
     tags: Array.isArray(row.tags) ? row.tags : [],
+    targetType: row.target_type ?? null,
   };
 }
 
@@ -38,6 +39,7 @@ export const historyListAdapter: V4Adapter = (body) => {
   const page = {
     scans: Array.isArray(body.scans) ? body.scans.map(projectRow) : [],
     ...pick(body, PAGE_KEYS),
+    type: body.type ?? null,
   };
   return { body: page as V4HistoryPage };
 };

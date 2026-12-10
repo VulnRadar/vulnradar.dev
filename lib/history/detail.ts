@@ -38,7 +38,13 @@ export function summaryWithCounts(
  * because ScanResultDetail reads those straight off the result.
  */
 export function scanResultFromV4(scan: Omit<V4Scan, "id">): ScanResult {
-  return { ...scan, summary: summaryWithCounts(scan.summary) };
+  // These two arrive in their public shape, which the result view reads
+  // defensively (components/scanner/target-type.ts), not as the engine's.
+  const { target, notApplicable, ...rest } = scan;
+  const typed: Record<string, unknown> = {};
+  if (target) typed.target = target;
+  if (notApplicable) typed.notApplicable = notApplicable;
+  return { ...rest, ...typed, summary: summaryWithCounts(scan.summary) };
 }
 
 /** What a page needs from one v4 Scan to open it: the report, and the history-only fields beside it. */
