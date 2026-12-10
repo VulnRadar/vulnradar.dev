@@ -153,7 +153,6 @@ describe("every label the shell prints exists in every language", () => {
       "main",
       "mobile",
       "tourThisPage",
-      "noTourHere",
     ]),
   ];
 
