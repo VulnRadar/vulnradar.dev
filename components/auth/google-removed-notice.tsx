@@ -5,10 +5,14 @@ import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { InlineAlert } from "@/components/shared/inline-alert";
-import { API, APP_NAME } from "@/lib/config/client-constants";
+import { requestResetLink } from "@/components/auth/forgot-password-form";
+import { APP_NAME } from "@/lib/config/client-constants";
 import { cn } from "@/lib/ui/utils";
-import { authFieldClass, authFocusRing } from "@/components/auth/auth-shell";
+import {
+  AuthAlert,
+  authFieldClass,
+  authFocusRing,
+} from "@/components/auth/auth-shell";
 
 /** The `?notice=` value the old Google callback and the notice email land on. */
 export const GOOGLE_REMOVED_NOTICE = "google_removed";
@@ -33,28 +37,10 @@ export function GoogleRemovedNotice({
     e.preventDefault();
     setLoading(true);
     setError("");
-    try {
-      const res = await fetch(API.AUTH.FORGOT_PASSWORD, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: email.trim().toLowerCase() }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setError(
-          data.error ||
-            "That request was refused. Wait a minute and send it again.",
-        );
-        return;
-      }
-      setSent(true);
-    } catch {
-      setError(
-        "Could not reach the server. Check your connection, then retry.",
-      );
-    } finally {
-      setLoading(false);
-    }
+    const result = await requestResetLink(email);
+    setLoading(false);
+    if (result.ok) setSent(true);
+    else setError(result.error);
   }
 
   return (
@@ -74,10 +60,10 @@ export function GoogleRemovedNotice({
       </p>
 
       {sent ? (
-        <InlineAlert tone="success" className="mt-4">
+        <AuthAlert tone="info">
           If an account uses that address, the link to set a password is on its
           way. Your scans and settings are where you left them.
-        </InlineAlert>
+        </AuthAlert>
       ) : (
         <form
           onSubmit={handleSubmit}
@@ -103,7 +89,7 @@ export function GoogleRemovedNotice({
               className={authFieldClass}
             />
           </div>
-          {error && <InlineAlert>{error}</InlineAlert>}
+          {error && <AuthAlert>{error}</AuthAlert>}
           <Button
             type="submit"
             size="lg"
