@@ -813,6 +813,13 @@ async function runScan(params: ExecuteScanParams): Promise<void> {
       selectedScanners,
       detected?.profile ?? FULL_PROFILE,
     );
+    // What the profile left out of the plan, kept with the result: a later
+    // type change can only bring back what ran, and the type alone does not
+    // say what that was once it has been changed or reclassified.
+    const skippedCategories =
+      scanners !== selectedScanners
+        ? (detected?.profile ?? FULL_PROFILE).skipCategories
+        : [];
     // The row's categories_total follows, so the next scan of the same API
     // compares its grade with this one on the same footing.
     let plannedTotal = categoriesTotal;
@@ -1232,6 +1239,7 @@ async function runScan(params: ExecuteScanParams): Promise<void> {
         ...(pageInfo ? { page: pageInfo } : {}),
         ...(detected ? { target: detected.target } : {}),
         ...(notApplicable.length > 0 ? { notApplicable } : {}),
+        ...(skippedCategories.length > 0 ? { skippedCategories } : {}),
         ...(diffAgainst ? { diffAgainst } : {}),
         ...(previousGrade ? { previousGrade } : {}),
         // A chosen subset grades less than the whole site, so the benchmark

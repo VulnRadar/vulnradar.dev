@@ -199,6 +199,10 @@ describe("a JSON API", () => {
       expect(scanners).toContain("headers");
       expect(scanners).toContain("api");
     }
+    // Recorded, so a later change of type can say what never ran.
+    expect(
+      (storedMeta().skippedCategories as string[] | undefined)?.sort(),
+    ).toEqual(["client-side", "supply-chain", "vibe-code"]);
   });
 
   it("moves CSP and framing findings to notApplicable while HSTS stays a finding", async () => {
@@ -232,6 +236,7 @@ describe("a JSON API", () => {
     expect(syncCategories()).toEqual(["client-side", "headers"]);
     expect(storedMeta().scanners).toEqual(["client-side", "headers"]);
     expect(storedMeta().notApplicable).toHaveLength(2);
+    expect(storedMeta()).not.toHaveProperty("skippedCategories");
   });
 
   it("grades the previous scan through the same profile", async () => {
@@ -281,6 +286,12 @@ describe("a type the person chose", () => {
       detected: { type: "website" },
     });
     expect(meta.notApplicable).toHaveLength(2);
+    // What the chosen type skipped, not what the classifier's answer would.
+    expect((meta.skippedCategories as string[]).sort()).toEqual([
+      "client-side",
+      "supply-chain",
+      "vibe-code",
+    ]);
     expect(typeWrite()?.[1]).toEqual(["rest-api", "user", 42]);
   });
 
@@ -318,6 +329,7 @@ describe("a medium-confidence API", () => {
     const meta = storedMeta();
     expect(meta.target).toMatchObject({ type: "rest-api", label: "medium" });
     expect(meta).not.toHaveProperty("notApplicable");
+    expect(meta).not.toHaveProperty("skippedCategories");
     expect(storedFindingIds()).toHaveLength(3);
   });
 });
@@ -355,6 +367,8 @@ describe("a host without a web server", () => {
     const target = storedMeta().target as { type: string; note: string };
     expect(target.type).toBe("mail-only");
     expect(target.note).toMatch(/mail and DNS/);
+    // It ran everything before DNS said what it was.
+    expect(storedMeta()).not.toHaveProperty("skippedCategories");
   });
 });
 

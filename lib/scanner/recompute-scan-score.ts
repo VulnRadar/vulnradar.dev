@@ -42,13 +42,7 @@ import {
   scoreFindings,
   scoreMeta,
 } from "./score-findings";
-import { confidenceLabel } from "./confidence";
-import {
-  FULL_PROFILE,
-  chosenTarget,
-  profileFor,
-  splitNotApplicable,
-} from "./scan-profile";
+import { chosenTarget, splitNotApplicable } from "./scan-profile";
 import type {
   Category,
   NotApplicableFinding,
@@ -266,15 +260,14 @@ export async function applyTargetType(
       profile,
     );
 
-    // What the scan ran as decides what it skipped; a hand-picked category
-    // list ran exactly what was picked.
-    const ranAs =
-      detected && !meta.scanners
-        ? profileFor(detected.type, confidenceLabel(detected.confidence))
-        : FULL_PROFILE;
-    const notRun = ranAs.skipCategories.filter(
-      (c) => !profile.skipCategories.includes(c),
-    );
+    // What the scan really left out, as execute-scan recorded it. The
+    // classifier's answer cannot say: a type chosen at scan time ran its own
+    // profile, a crawl never skips a category, and a host first read as
+    // unreachable ran everything before DNS called it mail-only.
+    const skipped = Array.isArray(meta.skippedCategories)
+      ? (meta.skippedCategories as Category[])
+      : [];
+    const notRun = skipped.filter((c) => !profile.skipCategories.includes(c));
 
     const fpRes = await tx.query<{ finding_id: string }>(
       `SELECT finding_id FROM scan_finding_feedback

@@ -120,6 +120,7 @@ describe("applyTargetType", () => {
           { finding: CSP, reason: "JSON" },
           { finding: MIXED, reason: "JSON" },
         ],
+        skippedCategories: ["client-side", "supply-chain", "vibe-code"],
       },
     };
     const result = await applyTargetType(5, "website", 7);
@@ -138,6 +139,58 @@ describe("applyTargetType", () => {
       type: "rest-api",
       confidence: 95,
     });
+    // What never ran stays recorded for the next change.
+    expect(u.meta).not.toHaveProperty("skippedCategories");
+    expect(u.sql).not.toContain("- 'skippedCategories'");
+  });
+
+  // The classifier's answer is not what ran once a person chose the type at
+  // scan time: here the scan ran as an API although it was detected as a site.
+  it("names what a type chosen at scan time skipped, whatever was detected", async () => {
+    row = {
+      findings: [HSTS],
+      result_meta: {
+        target: {
+          ...detected("rest-api"),
+          source: "user",
+          detected: { type: "website", confidence: 95 },
+        },
+        skippedCategories: ["client-side", "supply-chain", "vibe-code"],
+      },
+    };
+    const result = await applyTargetType(5, "website", 7);
+    expect(result!.notRun.sort()).toEqual([
+      "client-side",
+      "supply-chain",
+      "vibe-code",
+    ]);
+  });
+
+  it.each([
+    [
+      "a scan chosen as a website that the classifier read as an API",
+      {
+        target: {
+          ...detected("website"),
+          source: "user",
+          detected: { type: "rest-api", confidence: 95 },
+        },
+      },
+    ],
+    [
+      "a crawl whose start page read as an API (a crawl never skips a category)",
+      {
+        target: detected("rest-api"),
+        crawl: { pagesScanned: 2, pagesDiscovered: 2, pages: [] },
+      },
+    ],
+    [
+      "a host DNS reclassified as mail-only after everything had run",
+      { target: detected("mail-only") },
+    ],
+  ])("names nothing as not run for %s", async (_label, result_meta) => {
+    row = { findings: [HSTS], result_meta };
+    expect(await applyTargetType(5, "website", 7)).toEqual({ notRun: [] });
   });
 
   it("keeps the classifier's first answer across a second change", async () => {

@@ -489,6 +489,13 @@ export interface ScanResult {
    * nothing and a change of type can bring them back without a new scan.
    */
   notApplicable?: NotApplicableFinding[];
+  /**
+   * Categories the target type's profile left out of this scan's plan, stored
+   * in result_meta.skippedCategories so a change of type knows what never
+   * ran. Absent when nothing was left out (a full scan, a crawl, picked
+   * categories).
+   */
+  skippedCategories?: Category[];
 }
 
 export type ScanStatus = "idle" | "scanning" | "done" | "failed";

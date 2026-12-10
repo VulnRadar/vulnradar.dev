@@ -162,6 +162,10 @@ export const SCAN_KEYS = {
     readBy:
       "the result's not-applicable list; each entry is the finding's id and title with the reason",
   },
+  skippedCategories: {
+    v4: "dropped",
+    why: "Which categories the target type left out of the plan, kept so a later type change can name the ones only a new scan runs. The type change answer carries them",
+  },
   partialFindings: {
     v4: "dropped",
     why: "Progress of a running scan. ScanStatus carries it; a Scan is a result",
