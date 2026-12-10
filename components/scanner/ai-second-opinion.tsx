@@ -13,10 +13,11 @@ import {
   type VerdictBand,
 } from "@/lib/ai/verdict-scale";
 import { API } from "@/lib/config/client-constants";
-import { DISAGREE_NOTE } from "@/lib/scanner/feedback-source";
+import { DISAGREE_NOTE, isAiFeedback } from "@/lib/scanner/feedback-source";
 import type { Vulnerability } from "@/lib/scanner/types";
 import { formatDateTime } from "@/lib/ui/format-date";
 import { cn } from "@/lib/ui/utils";
+import type { SavedVerdict } from "./use-saved-verdict";
 
 type AiFields = Pick<
   Vulnerability,
@@ -60,9 +61,10 @@ type Disagreement = (typeof DISAGREE_WITH)[keyof typeof DISAGREE_WITH];
  * Everything in `aiReason` and `aiChecks` is model output derived from the
  * target's page, so it is rendered as text and nothing else.
  *
- * Undo takes the Disagree back. It only knows about a Disagree made while the
- * panel is open: whether an earlier visit left one is in the feedback GET,
- * which this panel does not read.
+ * Undo takes the Disagree back. Whether there is one to take back comes from
+ * the saved verdict "Mark this result" shows too (`saved`), so a Disagree
+ * from an earlier visit shows pressed, and a mark in either panel shows in
+ * the other.
  *
  * Re-run and Disagree need a signed-in owner of this scan, which is what
  * `findingUrl` and `scanHistoryId` stand for; without them the panel is a
@@ -72,22 +74,29 @@ export function AiSecondOpinion({
   issue,
   findingUrl,
   scanHistoryId,
+  saved,
   onVerdictChanged,
 }: {
   issue: AiFields & Pick<Vulnerability, "id">;
   findingUrl?: string;
   scanHistoryId?: string | number | null;
+  saved: SavedVerdict;
   onVerdictChanged?: () => void;
 }) {
   const t = useTranslations("result");
   const { confirm, confirmDialog } = useConfirm();
   const [fresh, setFresh] = useState<AiFields | null>(null);
   const [rerunning, setRerunning] = useState(false);
-  const [disagreed, setDisagreed] = useState<Disagreement | null>(null);
   const [failed, setFailed] = useState(false);
   const [undoing, setUndoing] = useState(false);
   const [undoFailed, setUndoFailed] = useState(false);
   const disagreeButton = useRef<HTMLButtonElement>(null);
+
+  const row = saved.row;
+  const disagreed =
+    row && !isAiFeedback(row) && row.notes === DISAGREE_NOTE
+      ? (row.verdict as Disagreement)
+      : null;
 
   const ai = fresh ?? issue;
   if (!ai.aiVerdict) return null;
@@ -116,7 +125,6 @@ export function AiSecondOpinion({
       const next = data.findings?.find((f) => f.id === issue.id);
       if (!next?.aiVerdict) throw new Error("no verdict");
       setFresh(next);
-      setDisagreed(null);
     } catch {
       setFailed(true);
     } finally {
@@ -132,7 +140,7 @@ export function AiSecondOpinion({
       verdict,
       notes: DISAGREE_NOTE,
     });
-    setDisagreed(verdict);
+    saved.setRow({ verdict, notes: DISAGREE_NOTE, source: "human" });
     onVerdictChanged?.();
   }
 
@@ -147,7 +155,7 @@ export function AiSecondOpinion({
         scanHistoryId: String(scanHistoryId),
       });
       await apiDelete(`${API.SCAN_FEEDBACK}?${query}`);
-      setDisagreed(null);
+      saved.setRow(null);
       onVerdictChanged?.();
       // The Undo button is gone; keep keyboard focus on the control it gave back.
       requestAnimationFrame(() => disagreeButton.current?.focus());
@@ -259,7 +267,7 @@ export function AiSecondOpinion({
             />
             {rerunning ? t("aiOpinionRerunning") : t("aiOpinionRerun")}
           </Button>
-          {against && (
+          {(against || disagreed) && (
             <Button
               ref={disagreeButton}
               type="button"
@@ -274,7 +282,7 @@ export function AiSecondOpinion({
               {disagreed ? t("aiOpinionDisagreed") : t("aiOpinionDisagree")}
             </Button>
           )}
-          {against && disagreed && (
+          {disagreed && (
             <Button
               type="button"
               variant="ghost"

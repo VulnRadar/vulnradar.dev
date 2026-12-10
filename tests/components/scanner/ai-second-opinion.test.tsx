@@ -5,12 +5,13 @@
  * actions. Disagree writes the person's call to triage through the feedback
  * route, and the direction that takes a finding out of the grade asks first.
  */
-import type { ComponentProps, ReactElement } from "react";
+import { useState, type ComponentProps, type ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import "../../_helpers/dom";
 import { AiSecondOpinion } from "@/components/scanner/ai-second-opinion";
+import type { SavedVerdictRow } from "@/components/scanner/use-saved-verdict";
 import { VERDICT_BANDS, verdictScale } from "@/lib/ai/verdict-scale";
 import { API } from "@/lib/config/client-constants";
 import { getMessages } from "@/lib/i18n/messages";
@@ -56,6 +57,25 @@ function issue(over: Partial<Vulnerability> = {}): Vulnerability {
   };
 }
 
+/**
+ * The panel with the saved verdict IssueDetail hands it (useSavedVerdict),
+ * already read: `initial` is what the read found.
+ */
+function Panel({
+  initial = null,
+  ...props
+}: Omit<ComponentProps<typeof AiSecondOpinion>, "saved"> & {
+  initial?: SavedVerdictRow | null;
+}) {
+  const [row, setRow] = useState(initial);
+  return (
+    <AiSecondOpinion
+      {...props}
+      saved={{ row, loaded: true, loadFailed: false, setRow }}
+    />
+  );
+}
+
 function mount(ui: ReactElement) {
   return render(
     <NextIntlClientProvider
@@ -98,13 +118,13 @@ describe("the verdict on its scale", () => {
     ],
     [{ aiVerdict: "uncertain", aiConfidence: 65 }, "Needs a human", "50"],
   ] as const)("%j reads %s at %s / 100", (over, label, score) => {
-    const { container } = mount(<AiSecondOpinion issue={issue(over)} />);
+    const { container } = mount(<Panel issue={issue(over)} />);
     expect(container.textContent).toContain(`${score} / 100`);
     expect(screen.getAllByText(label).length).toBeGreaterThan(0);
   });
 
   it("draws the three band names from the one scale the verifier uses", () => {
-    const { container } = mount(<AiSecondOpinion issue={issue()} />);
+    const { container } = mount(<Panel issue={issue()} />);
     for (const { label } of VERDICT_BANDS) {
       expect(container.textContent).toContain(label);
     }
@@ -113,7 +133,7 @@ describe("the verdict on its scale", () => {
   });
 
   it("is tagged as not the scanner and says it can move the shown confidence but never the grade", () => {
-    const { container } = mount(<AiSecondOpinion issue={issue()} />);
+    const { container } = mount(<Panel issue={issue()} />);
     expect(container.textContent).toContain("Not the scanner");
     expect(container.textContent).toContain(
       "can move the confidence shown for this finding",
@@ -124,7 +144,7 @@ describe("the verdict on its scale", () => {
 
   it("draws nothing for a finding the AI has not judged", () => {
     const { container } = mount(
-      <AiSecondOpinion issue={issue({ aiVerdict: undefined })} />,
+      <Panel issue={issue({ aiVerdict: undefined })} />,
     );
     expect(container.textContent).toBe("");
   });
@@ -132,7 +152,7 @@ describe("the verdict on its scale", () => {
 
 describe("the reasons", () => {
   it("numbers them and prints each evidence ref as text, only where there is one", () => {
-    const { container } = mount(<AiSecondOpinion issue={issue()} />);
+    const { container } = mount(<Panel issue={issue()} />);
     const items = container.querySelectorAll("ol > li");
     expect(items).toHaveLength(2);
     expect(items[0].textContent).toContain("1");
@@ -145,7 +165,7 @@ describe("the reasons", () => {
 
   it("prints markup in a reason or a ref as characters", () => {
     const { container } = mount(
-      <AiSecondOpinion
+      <Panel
         issue={issue({
           aiReason: "Saw <script>alert(1)</script>",
           aiChecks: [
@@ -165,7 +185,7 @@ describe("the reasons", () => {
   });
 
   it("names the model and the time the verdict was given", () => {
-    const { container } = mount(<AiSecondOpinion issue={issue()} />);
+    const { container } = mount(<Panel issue={issue()} />);
     expect(container.textContent).toContain(
       `test-model-1, ${formatDateTime(CHECKED_AT)}`,
     );
@@ -174,7 +194,7 @@ describe("the reasons", () => {
 
 describe("Re-run and Disagree", () => {
   it("are absent where the viewer is not the owner of the scan", () => {
-    mount(<AiSecondOpinion issue={issue()} />);
+    mount(<Panel issue={issue()} />);
     expect(screen.queryByRole("button", { name: "Re-run" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Disagree" })).toBeNull();
   });
@@ -187,7 +207,7 @@ describe("Re-run and Disagree", () => {
         ],
       }),
     );
-    mount(<AiSecondOpinion issue={issue()} {...OWNER} />);
+    mount(<Panel issue={issue()} {...OWNER} />);
     fireEvent.click(button("Re-run"));
     await waitFor(() =>
       expect(
@@ -200,7 +220,7 @@ describe("Re-run and Disagree", () => {
 
   it("says so when a re-run fails, and keeps the old verdict", async () => {
     fetchMock.mockResolvedValueOnce(json({ error: "no" }, 500));
-    mount(<AiSecondOpinion issue={issue()} {...OWNER} />);
+    mount(<Panel issue={issue()} {...OWNER} />);
     fireEvent.click(button("Re-run"));
     expect(await screen.findByRole("alert")).toBeTruthy();
     expect(screen.getAllByText("Likely real").length).toBeGreaterThan(0);
@@ -210,7 +230,7 @@ describe("Re-run and Disagree", () => {
     fetchMock.mockResolvedValueOnce(json({ ok: true }));
     const onVerdictChanged = vi.fn();
     mount(
-      <AiSecondOpinion
+      <Panel
         issue={issue({ aiVerdict: "possible_fp", aiConfidence: 90 })}
         {...OWNER}
         onVerdictChanged={onVerdictChanged}
@@ -236,7 +256,7 @@ describe("Re-run and Disagree", () => {
 
   it("asks before recording a false positive against Likely real, because that takes the finding out of the grade", async () => {
     fetchMock.mockResolvedValueOnce(json({ ok: true }));
-    mount(<AiSecondOpinion issue={issue()} {...OWNER} />);
+    mount(<Panel issue={issue()} {...OWNER} />);
     fireEvent.click(button("Disagree"));
     expect(
       await screen.findByText("Mark this finding a false positive?"),
@@ -255,7 +275,7 @@ describe("Re-run and Disagree", () => {
   });
 
   it("records nothing when the confirmation is cancelled", async () => {
-    mount(<AiSecondOpinion issue={issue()} {...OWNER} />);
+    mount(<Panel issue={issue()} {...OWNER} />);
     fireEvent.click(button("Disagree"));
     await screen.findByText("Mark this finding a false positive?");
     fireEvent.click(button("Cancel"));
@@ -265,7 +285,7 @@ describe("Re-run and Disagree", () => {
 
   it("has nothing to disagree with when the verdict is Needs a human", () => {
     mount(
-      <AiSecondOpinion
+      <Panel
         issue={issue({ aiVerdict: "uncertain", aiConfidence: 65 })}
         {...OWNER}
       />,
@@ -280,7 +300,7 @@ describe("Re-run and Disagree", () => {
       .mockResolvedValueOnce(json({ ok: true, removed: true }));
     const onVerdictChanged = vi.fn();
     mount(
-      <AiSecondOpinion
+      <Panel
         issue={issue({ aiVerdict: "possible_fp", aiConfidence: 90 })}
         {...OWNER}
         onVerdictChanged={onVerdictChanged}
@@ -313,7 +333,7 @@ describe("Re-run and Disagree", () => {
       .mockResolvedValueOnce(json({ ok: true }))
       .mockResolvedValueOnce(json({ error: "no" }, 500));
     mount(
-      <AiSecondOpinion
+      <Panel
         issue={issue({ aiVerdict: "possible_fp", aiConfidence: 90 })}
         {...OWNER}
       />,
@@ -324,6 +344,71 @@ describe("Re-run and Disagree", () => {
     expect(
       await screen.findByText("Could not undo that. Try again."),
     ).toBeTruthy();
+    expect(button("Disagreed").getAttribute("aria-pressed")).toBe("true");
+    expect(button("Undo")).toBeTruthy();
+  });
+
+  it("shows a Disagree saved on an earlier visit as pressed, with Undo", () => {
+    mount(
+      <Panel
+        issue={issue({ aiVerdict: "possible_fp", aiConfidence: 90 })}
+        {...OWNER}
+        initial={{
+          verdict: "confirmed",
+          notes: DISAGREE_NOTE,
+          source: "human",
+        }}
+      />,
+    );
+    expect(button("Disagreed").getAttribute("aria-pressed")).toBe("true");
+    expect(button("Undo")).toBeTruthy();
+    expect(screen.getByText("Recorded in triage as confirmed.")).toBeTruthy();
+  });
+
+  it.each([
+    [
+      "a person's own mark",
+      { verdict: "confirmed", notes: null, source: "human" },
+    ],
+    [
+      "an AI verifier row",
+      { verdict: "confirmed", notes: DISAGREE_NOTE, source: "ai" },
+    ],
+  ] as const)("does not read %s as a Disagree", (_label, initial) => {
+    mount(
+      <Panel
+        issue={issue({ aiVerdict: "possible_fp", aiConfidence: 90 })}
+        {...OWNER}
+        initial={initial}
+      />,
+    );
+    expect(button("Disagree").getAttribute("aria-pressed")).toBe("false");
+    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+  });
+
+  // The saved verdict outlives a new AI opinion, so the way to take it back
+  // has to as well, even when the new opinion has nothing to disagree with.
+  it("keeps Undo after a Re-run while the Disagree verdict still exists", async () => {
+    fetchMock.mockResolvedValueOnce(
+      json({
+        findings: [issue({ aiVerdict: "uncertain", aiConfidence: 65 })],
+      }),
+    );
+    mount(
+      <Panel
+        issue={issue({ aiVerdict: "possible_fp", aiConfidence: 90 })}
+        {...OWNER}
+        initial={{
+          verdict: "confirmed",
+          notes: DISAGREE_NOTE,
+          source: "human",
+        }}
+      />,
+    );
+    fireEvent.click(button("Re-run"));
+    await waitFor(() =>
+      expect(screen.getAllByText("Needs a human").length).toBeGreaterThan(1),
+    );
     expect(button("Disagreed").getAttribute("aria-pressed")).toBe("true");
     expect(button("Undo")).toBeTruthy();
   });

@@ -61,6 +61,11 @@ import { useTeammates, type Teammate } from "./use-teammates";
 import { noteFindingClosed } from "./finding-focus";
 import { FindingRecheckButton } from "./finding-recheck-button";
 import { AiSecondOpinion } from "./ai-second-opinion";
+import {
+  useSavedVerdict,
+  type FeedbackVerdict,
+  type SavedVerdict,
+} from "./use-saved-verdict";
 import { ConfidenceLine } from "./confidence-reasons";
 import { InfoHint } from "@/components/shared/info-hint";
 import {
@@ -100,8 +105,6 @@ const FOCUS_RING =
   "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring";
 
 const EVIDENCE_PREVIEW_LINES = 8;
-
-type FeedbackVerdict = "confirmed" | "false_positive" | "not_applicable";
 
 const FEEDBACK_OPTIONS: {
   verdict: FeedbackVerdict;
@@ -146,11 +149,14 @@ export function FindingFeedback({
   findingId,
   findingUrl,
   scanHistoryId,
+  saved,
   onVerdictChanged,
 }: {
   findingId: string;
   findingUrl: string;
   scanHistoryId?: string | number | null;
+  /** The saved verdict, shared with the AI second opinion (useSavedVerdict). */
+  saved: SavedVerdict;
   /** Called after a verdict is saved successfully. The server already
    *  recalculates and persists the scan's summary/dangerScore excluding
    *  false_positive-marked findings (lib/scanner/recompute-scan-score.ts);
@@ -159,60 +165,11 @@ export function FindingFeedback({
    *  reopened. Callers should refetch/patch their scan state here. */
   onVerdictChanged?: () => void;
 }) {
-  const [verdict, setVerdict] = useState<FeedbackVerdict | null>(null);
-  const [aiSuggestion, setAiSuggestion] = useState<FeedbackVerdict | null>(
-    null,
-  );
-  const [loaded, setLoaded] = useState(false);
+  const { row, loaded, loadFailed } = saved;
+  const verdict = row && !isAiFeedback(row) ? row.verdict : null;
+  const aiSuggestion = row && isAiFeedback(row) ? row.verdict : null;
   const [saving, setSaving] = useState<FeedbackVerdict | null>(null);
   const [error, setError] = useState(false);
-  // Separate from `error`, which is a SAVE failure. A failed READ used to be
-  // swallowed: `loaded` flipped true with `verdict` still null, so all three
-  // buttons rendered unpressed and a finding the user had already marked
-  // "False positive" read as never marked, with nothing said. Absence of a
-  // verdict and inability to read one are different claims.
-  const [loadFailed, setLoadFailed] = useState(false);
-
-  useEffect(() => {
-    let cancelled = false;
-    // oxlint-disable-next-line react/set-state-in-effect -- resets stale feedback state before the fresh fetch-on-mount below; the actual verdict setState calls happen only after the request resolves
-    setLoaded(false);
-    setVerdict(null);
-    setAiSuggestion(null);
-    setError(false);
-    setLoadFailed(false);
-    fetch(
-      `${API.SCAN_FEEDBACK}?url=${encodeURIComponent(findingUrl)}&findingId=${encodeURIComponent(findingId)}`,
-    )
-      .then((res) => {
-        if (!res.ok) throw new Error("feedback read failed");
-        return res.json();
-      })
-      .then(
-        (
-          data: {
-            feedback?: {
-              verdict: FeedbackVerdict;
-              source?: string | null;
-            }[];
-          } | null,
-        ) => {
-          if (cancelled || !data?.feedback?.length) return;
-          const row = data.feedback[0];
-          if (isAiFeedback(row)) setAiSuggestion(row.verdict);
-          else setVerdict(row.verdict);
-        },
-      )
-      .catch(() => {
-        if (!cancelled) setLoadFailed(true);
-      })
-      .finally(() => {
-        if (!cancelled) setLoaded(true);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [findingId, findingUrl]);
 
   async function submit(next: FeedbackVerdict) {
     setSaving(next);
@@ -232,8 +189,7 @@ export function FindingFeedback({
         }),
       });
       if (!res.ok) throw new Error("Failed to save feedback");
-      setVerdict(next);
-      setAiSuggestion(null);
+      saved.setRow({ verdict: next, notes: null, source: "human" });
       onVerdictChanged?.();
     } catch {
       setError(true);
@@ -1019,6 +975,7 @@ export function IssueDetail({
   // overridden by a stale "fixed" here.
   const [recheckedFixedId, setRecheckedFixedId] = useState<string | null>(null);
   const recheckedFixed = recheckedFixedId === issue.id;
+  const saved = useSavedVerdict(issue.id, findingUrl);
   // This component explicitly supports `issue` changing while mounted (see
   // the effect keyed on issue.id below, and the finding-derived keys Evidence
   // and RemediationControl were given for the same reason), but activeTab was
@@ -1319,9 +1276,11 @@ export function IssueDetail({
           it?), which is the order the two cards' own copy assumes. */}
           {findingUrl && (
             <FindingFeedback
+              key={`feedback:${issue.id}`}
               findingId={issue.id}
               findingUrl={findingUrl}
               scanHistoryId={scanHistoryId}
+              saved={saved}
               onVerdictChanged={onVerdictChanged}
             />
           )}
@@ -1358,6 +1317,7 @@ export function IssueDetail({
               issue={issue}
               findingUrl={findingUrl}
               scanHistoryId={scanHistoryId}
+              saved={saved}
               onVerdictChanged={onVerdictChanged}
             />
           )}
