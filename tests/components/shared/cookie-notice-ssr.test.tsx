@@ -63,9 +63,12 @@ describe("a visitor who already dismissed it", () => {
     );
   });
 
-  it("does not hide the support launcher for a dismissed visitor", () => {
-    expect(css).toMatch(
-      /:root\[data-cookie-notice="open"\]:not\(\[data-vr-cookie-dismissed\]\)/,
+  it("needs no rule to keep the launcher off the notice on a phone", () => {
+    // The launcher is hidden below sm by its own class, so the old
+    // notice-open rule that stood it down there had nothing left to hide.
+    expect(css).not.toContain("data-cookie-notice");
+    expect(read("components/ai-chat/chat-launcher.tsx")).toContain(
+      "hidden sm:flex",
     );
   });
 
