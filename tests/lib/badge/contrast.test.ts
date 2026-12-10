@@ -44,6 +44,9 @@ function contrast(a: Rgb, b: Rgb): number {
 }
 
 const WHITE: Rgb = [255, 255, 255];
+const BLACK: Rgb = [0, 0, 0];
+/** The black overlay at the bottom of the sheen, its darkest point. */
+const SHEEN_BOTTOM_OPACITY = 0.15;
 const STATES = Object.keys(BADGE_STATE_FILLS) as BadgeState[];
 const STATUS_OF: Record<BadgeState, "safe" | "caution" | "unsafe" | null> = {
   safe: "safe",
@@ -71,8 +74,16 @@ describe("saved badge contrast", () => {
         branch === "dark" || branch === "light" ? branch : ("auto" as const);
       const label =
         BADGE_LABEL_COLORS[branch.endsWith("dark") ? "dark" : "light"];
-      const sheen = badgeHasSheen(style) ? BADGE_SHEEN_TOP_OPACITY : 0;
-      const at = (bg: string) => over(hex(bg), WHITE, sheen);
+      const sheen = badgeHasSheen(style);
+      // White text is weakest at the sheen's light top, the light label's
+      // dark text at its dark bottom: both ends are measured.
+      const ends = (bg: string): Rgb[] =>
+        sheen
+          ? [
+              over(hex(bg), WHITE, BADGE_SHEEN_TOP_OPACITY),
+              over(hex(bg), BLACK, SHEEN_BOTTOM_OPACITY),
+            ]
+          : [hex(bg)];
       const fill = BADGE_STATE_FILLS[state];
 
       const pairs: [string, string, string][] =
@@ -86,10 +97,12 @@ describe("saved badge contrast", () => {
               ["value", BADGE_VALUE_TEXT, fill],
             ];
       for (const [which, text, bg] of pairs) {
-        expect(
-          contrast(hex(text), at(bg)),
-          `${which} ${text} on ${bg}`,
-        ).toBeGreaterThanOrEqual(4.5);
+        for (const behind of ends(bg)) {
+          expect(
+            contrast(hex(text), behind),
+            `${which} ${text} on ${bg}`,
+          ).toBeGreaterThanOrEqual(4.5);
+        }
       }
 
       const svg = renderBadgeSvg(
@@ -106,6 +119,12 @@ describe("saved badge contrast", () => {
       for (const [, text, bg] of pairs) {
         expect(svg).toContain(bg);
         expect(svg).toContain(text);
+      }
+      if (sheen) {
+        expect(svg).toContain(`stop-opacity="${BADGE_SHEEN_TOP_OPACITY}"`);
+        expect(svg).toContain(
+          `stop-opacity="${String(SHEEN_BOTTOM_OPACITY).replace(/^0/, "")}"`,
+        );
       }
     },
   );
