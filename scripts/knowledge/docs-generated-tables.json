@@ -2763,14 +2763,14 @@
         [
           "4 medium hardening gaps, nothing else",
           "Clean",
-          "1",
+          "2",
           "A"
         ],
         [
           "200 low hardening gaps",
           "Clean",
-          "4",
-          "B"
+          "2",
+          "A"
         ],
         [
           "5 high hardening gaps",
@@ -2787,8 +2787,8 @@
         [
           "2 high exploitable findings",
           "Exploitable",
-          "10",
-          "F"
+          "8",
+          "D"
         ]
       ]
     },
@@ -2804,22 +2804,22 @@
         [
           "A+",
           "0",
-          "No issues found."
+          "No findings above informational."
         ],
         [
           "A",
           "1 to 2",
-          "Informational findings only."
+          "Low-severity findings or a few hardening gaps only."
         ],
         [
           "B",
           "3 to 4",
-          "Hardening gaps: best-practice headers or settings are missing."
+          "One or two exploitable medium-severity issues, or many hardening gaps."
         ],
         [
           "C",
           "5 to 6",
-          "Significant hardening gaps, or one exploitable medium-severity issue."
+          "Several exploitable medium-severity issues, or many high hardening gaps."
         ],
         [
           "D",
@@ -2829,7 +2829,7 @@
         [
           "F",
           "9 to 10",
-          "Critical exploitable vulnerabilities found."
+          "A critical exploitable vulnerability the scanner is sure of."
         ]
       ]
     },

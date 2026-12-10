@@ -38,6 +38,55 @@ interface Finding {
   confidence?: number;
 }
 
+// How sure the grade is of a finding (owner decision C3). A high-confidence
+// finding counts in full, a medium one half and a low one a quarter, and the
+// verdict below trusts only high: an exploitable finding the scanner is only
+// fairly sure of counts there as hardening, and a low one not at all. So
+// "unsafe" needs a critical the scanner proved or observed, and a regex that
+// merely looks like an injection cannot make a site unsafe on its own.
+//
+// shortcut: engine-confidence-model (wave 8e4) adds gradeConfidence and
+// confidenceLabel to lib/scanner/confidence.ts. Until it lands, the stored
+// confidence is the grade's confidence (only the history discount moves it
+// today), with the 85 a finding without one has always been read as; swap
+// these three for its exports when it does.
+const DEFAULT_GRADE_CONFIDENCE = 85;
+const HIGH_CONFIDENCE_MIN = 80;
+const MEDIUM_CONFIDENCE_MIN = 60;
+
+type ConfidenceLabel = "high" | "medium" | "low";
+
+function gradeConfidence(finding: { confidence?: unknown }): number {
+  const c = finding.confidence;
+  return typeof c === "number" && Number.isFinite(c)
+    ? c
+    : DEFAULT_GRADE_CONFIDENCE;
+}
+
+function confidenceLabel(confidence: number): ConfidenceLabel {
+  if (confidence >= HIGH_CONFIDENCE_MIN) return "high";
+  return confidence >= MEDIUM_CONFIDENCE_MIN ? "medium" : "low";
+}
+
+/** The share of a finding's weight the danger score counts, by confidence. */
+const CONFIDENCE_WEIGHT: Record<ConfidenceLabel, number> = {
+  high: 1,
+  medium: 0.5,
+  low: 0.25,
+};
+
+function labelOf(finding: Finding): ConfidenceLabel {
+  return confidenceLabel(gradeConfidence(finding));
+}
+
+/** The bucket a finding counts in for the verdict, or null when it does not count. */
+function verdictTier(finding: Finding): FindingTier | null {
+  const label = labelOf(finding);
+  if (label === "low") return null;
+  const tier = tierOf(finding);
+  return label === "medium" && tier === "exploitable" ? "hardening" : tier;
+}
+
 /** The thresholds getSafetyRating compares against, for /docs/results to print. */
 export const SAFETY_THRESHOLDS = {
   unsafeCriticalExploitWeight: CONFIG_SAFETY_UNSAFE_CRITICAL_EXPLOIT_WEIGHT,
@@ -52,7 +101,7 @@ export function getSafetyRating(findings: Finding[]): SafetyRating {
 
   for (const f of findings) {
     if (f.severity === SEVERITY_LEVELS.INFO) continue;
-    const tier = tierOf(f);
+    const tier = verdictTier(f);
     if (tier === "exploitable") exploitable.push(f);
     else if (tier === "hardening") hardening.push(f);
   }
@@ -102,12 +151,25 @@ export function getSafetyRating(findings: Finding[]): SafetyRating {
 // ════════════════════════════════════════════════════════════════════════════
 // DANGER SCORE  (0–10)
 //
-// 0  = nothing found
-// 1–2 = info/low findings only
-// 3–4 = hardening gaps (missing best-practice headers)
-// 5–6 = significant hardening gaps or one exploitable medium
-// 7–8 = exploitable high-severity issues
-// 9–10 = critical exploitable vulnerabilities
+// The verdict above picks the band; the findings pick the place inside it.
+// lib/scanner/site-grade.ts reads the letter straight off this number, so each
+// band below is a grade's golden row:
+//
+//   0      A+  nothing above informational
+//   1-2    A   low, informational or unclassified findings, or a few hardening
+//              gaps (their weight rounds to 1 or 2)
+//   3-4    B   one or two exploitable mediums the scanner is sure of (a floor
+//              of 3), or more hardening gaps (weight 3 or 4)
+//   5-6    C   caution without a sure high or critical exploitable finding:
+//              three or more exploitable mediums, or the high-hardening count
+//   7      D   caution with one
+//   8      D   unsafe without a sure critical exploitable finding (two highs)
+//   9-10   F   unsafe with one
+//
+// The old curve added the band's base to the summed weights and then capped,
+// so every caution site scored 7 and every unsafe one 10, C needed exactly
+// five high hardening gaps, and A+ meant "rounds to 0" rather than "nothing
+// found": a low finding graded A+ under "No issues found."
 // ════════════════════════════════════════════════════════════════════════════
 
 const SEVERITY_WEIGHTS: Record<string, number> = {
@@ -115,50 +177,67 @@ const SEVERITY_WEIGHTS: Record<string, number> = {
   high: 2,
   medium: 1,
   low: 0.3,
-  info: 0.05,
 };
 
-// Exploitable: full weight. Hardening: 15%. Informational and the rest: 5%.
+// Exploitable: one and a half times its severity. Hardening: 0.6, so two high
+// gaps or four medium ones still round to 2 (A), and a third high gap or a
+// fifth medium one makes it B. Informational and the rest: 5%, never past A.
 const TIER_MULTIPLIER: Record<FindingTier, number> = {
   exploitable: 1.5,
-  hardening: 0.15,
+  hardening: 0.6,
   informational: 0.05,
   other: 0.05,
 };
 
+/** The floor and ceiling of each band, and what moves a site between them. */
+function band(
+  rating: SafetyRating,
+  sure: { medium: boolean; high: boolean; critical: boolean },
+  mediumOrWorse: boolean,
+): [floor: number, cap: number] {
+  if (rating === "unsafe") return sure.critical ? [9, 10] : [8, 8];
+  if (rating === "caution") return sure.high || sure.critical ? [7, 7] : [5, 6];
+  return [sure.medium ? 3 : 1, mediumOrWorse ? 4 : 2];
+}
+
 export function getDangerScore(findings: Finding[]): number {
-  if (findings.length === 0) return 0;
+  const counted = findings.filter((f) => f.severity !== SEVERITY_LEVELS.INFO);
+  if (counted.length === 0) return 0;
 
-  // Anchor the score and its ceiling to the safety tier so a "Safe to Visit"
-  // site can never show 10/10 risk just because it has many hardening gaps.
-  const rating = getSafetyRating(findings);
-  const tierBase: Record<SafetyRating, number> = {
-    safe: 0,
-    caution: 5,
-    unsafe: 8,
-  };
-  const tierCap: Record<SafetyRating, number> = {
-    safe: 4,
-    caution: 7,
-    unsafe: 10,
-  };
-
-  let score = tierBase[rating];
-
-  for (const f of findings) {
-    const sev = f.severity.toLowerCase();
-    const baseWeight = SEVERITY_WEIGHTS[sev] ?? 0.1;
-
-    score += baseWeight * TIER_MULTIPLIER[tierOf(f)];
+  // A sure exploitable finding of each severity, and whether anything of
+  // medium severity or worse is an exploitable or hardening finding at all.
+  const sure = { medium: false, high: false, critical: false };
+  let mediumOrWorse = false;
+  let weight = 0;
+  for (const f of counted) {
+    const severity = f.severity.toLowerCase();
+    const tier = tierOf(f);
+    const label = labelOf(f);
+    weight +=
+      (SEVERITY_WEIGHTS[severity] ?? 0.1) *
+      TIER_MULTIPLIER[tier] *
+      CONFIDENCE_WEIGHT[label];
+    const serious =
+      severity === SEVERITY_LEVELS.MEDIUM ||
+      severity === SEVERITY_LEVELS.HIGH ||
+      severity === SEVERITY_LEVELS.CRITICAL;
+    if (serious && (tier === "exploitable" || tier === "hardening")) {
+      mediumOrWorse = true;
+    }
+    if (serious && tier === "exploitable" && label === "high") {
+      sure[severity as keyof typeof sure] = true;
+    }
   }
 
-  return Math.min(tierCap[rating], Math.round(score));
+  const [floor, cap] = band(getSafetyRating(findings), sure, mediumOrWorse);
+  return Math.min(cap, Math.max(floor, Math.round(weight)));
 }
 
 // ════════════════════════════════════════════════════════════════════════════
 // ENGINE CONFIDENCE  (0–100 %)
 //
-// Reflects how certain we are that the findings are accurate.
+// Reflects how certain we are that the findings are accurate: the average of
+// the confidence the grade reads, not of the score a finding shows.
 //
 //  - Header-missing/present checks: 97% (binary presence).
 //  - Header value / combined checks: 85-93%.
@@ -191,7 +270,7 @@ export function getEngineConfidence(
   let totalWeight = 0;
   let weightedSum = 0;
   for (const f of findings) {
-    const confidence = f.confidence ?? 85;
+    const confidence = gradeConfidence(f);
     const w = sevWeight[f.severity.toLowerCase()] ?? 1;
     weightedSum += confidence * w;
     totalWeight += w;

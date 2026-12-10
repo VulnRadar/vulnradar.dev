@@ -3,7 +3,14 @@ import { RATING_FINDINGS_SQL } from "@/lib/scanner/rating-findings-sql";
 import { getDangerScore, getSafetyRating } from "@/lib/scanner/safety-rating";
 import type { Vulnerability } from "@/lib/scanner/types";
 
-const PROJECTED = ["id", "severity", "aiVerdict", "aiConfidence"];
+const PROJECTED = [
+  "id",
+  "severity",
+  "aiVerdict",
+  "aiConfidence",
+  "confidence",
+  "confidenceFactors",
+];
 
 /** A finding that records every property the code under test reads off it. */
 function spyFinding(fields: Record<string, unknown>, reads: Set<string>) {
@@ -16,7 +23,7 @@ function spyFinding(fields: Record<string, unknown>, reads: Set<string>) {
 }
 
 describe("RATING_FINDINGS_SQL", () => {
-  it("projects exactly the four fields", () => {
+  it("projects exactly these fields", () => {
     const keys = [...RATING_FINDINGS_SQL.matchAll(/'(\w+)', e->/g)].map(
       (m) => m[1],
     );
@@ -55,4 +62,35 @@ describe("RATING_FINDINGS_SQL", () => {
       for (const key of reads) expect(PROJECTED).toContain(key);
     },
   );
+
+  // A list rates from the projected row and the result page from the stored
+  // finding. The grade weighs a finding by its confidence, so a projection
+  // without it graded an inferred critical F on the list and B on the page.
+  it("rates a projected fixture row the same as the full finding", () => {
+    const stored = {
+      id: "sql-injection-patterns--a1",
+      title: "SQL injection pattern",
+      severity: "critical",
+      description: "d",
+      evidence: "e",
+      confidence: 70,
+      confidenceFactors: [
+        { source: "evidence", effect: 70, reason: "A pattern match." },
+      ],
+      aiVerdict: "confirmed",
+      aiConfidence: 90,
+    };
+    const projected = Object.fromEntries(
+      PROJECTED.filter((key) => key in stored).map((key) => [
+        key,
+        stored[key as keyof typeof stored],
+      ]),
+    ) as unknown as Vulnerability;
+    const full = stored as unknown as Vulnerability;
+
+    expect(projected.confidence).toBe(70);
+    expect(getSafetyRating([projected])).toBe(getSafetyRating([full]));
+    expect(getDangerScore([projected])).toBe(getDangerScore([full]));
+    expect(getSafetyRating([full])).toBe("safe");
+  });
 });

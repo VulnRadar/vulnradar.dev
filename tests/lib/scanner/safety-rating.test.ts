@@ -183,16 +183,27 @@ describe("getDangerScore — regression (no AI verdict at all)", () => {
   });
 
   it("caps a hardening-only scan at 4 (safe tier ceiling) no matter how many findings", () => {
-    const findings = Array.from({ length: 20 }, () => hardeningHigh());
-    // 20 high hardening findings would trip the "5+ = caution" rule, so use
-    // a check that only ever buckets as hardening and stays under it.
-    const fourFindings = findings.slice(0, 4);
-    expect(getSafetyRating(fourFindings)).toBe("safe");
-    expect(getDangerScore(fourFindings)).toBeLessThanOrEqual(4);
+    // Five high hardening findings would trip the "5+ = caution" rule, so
+    // four of them and a pile of mediums.
+    const findings = [
+      ...Array.from({ length: 4 }, () => hardeningHigh()),
+      ...Array.from({ length: 30 }, () => of(HARDENING, "medium")),
+    ];
+    expect(getSafetyRating(findings)).toBe("safe");
+    expect(getDangerScore(findings)).toBe(4);
   });
 
-  it("scores a single unverified critical exploitable finding at the top of the unsafe range", () => {
-    expect(getDangerScore([critical()])).toBe(10);
+  it("scores a single unverified critical exploitable finding at the bottom of F, and a second one at the top", () => {
+    expect(getDangerScore([critical()])).toBe(9);
+    expect(getDangerScore([critical(), critical()])).toBe(10);
+  });
+
+  it("no longer puts every caution site on 7 and every unsafe one on 10", () => {
+    // The old curve added the band's base before the cap, so one exploitable
+    // finding already filled the band.
+    expect(getDangerScore([medium(), medium(), medium()])).toBe(5);
+    expect(getDangerScore([high()])).toBe(7);
+    expect(getDangerScore([high(), high()])).toBe(8);
   });
 
   it("falls back to a default weight for an unrecognized severity string", () => {
@@ -202,22 +213,23 @@ describe("getDangerScore — regression (no AI verdict at all)", () => {
     // with an unrecognised severity jumped to the top of the risk scale.
     // Assert the weight instead, by bracketing it.
     //
-    // A single such finding rounds to 0, so the comparison needs enough of
-    // them for the weights to separate: at 400 findings the shipped 0.1
-    // fallback lands strictly between info (0.05) and low (0.3), which is
-    // exactly what "a sensible default for something we do not recognise"
-    // means. Every id here is unlisted, so none of them is exploitable or
-    // hardening unless its severity says so.
+    // Twenty hardening findings separate the weights: the shipped 0.1
+    // fallback (20 x 0.1 x 0.6 = 1.2) lands strictly between info (never
+    // counted) and low (0.3: 3.6, held at A's ceiling of 2), which is exactly
+    // what "a sensible default for something we do not recognise" means.
     const many = (severity: string) =>
-      Array.from({ length: 400 }, (_, i) => of(`${UNLISTED}-${i}`, severity));
+      Array.from({ length: 20 }, (_, i) =>
+        of(HARDENING, severity, { id: `${HARDENING}--${i}` }),
+      );
 
     const unknown = getDangerScore(many("unknown"));
     const info = getDangerScore(many("info"));
     const low = getDangerScore(many("low"));
 
+    expect(info).toBe(0);
     expect(unknown).toBeGreaterThan(info);
     expect(unknown).toBeLessThan(low);
-    expect(getDangerScore([of(UNLISTED, "unknown")])).toBe(0);
+    expect(getDangerScore([of(UNLISTED, "unknown")])).toBe(1);
   });
 });
 
@@ -226,7 +238,7 @@ describe("the hardcoded-secrets family, by check id", () => {
     const secret = of("hardcoded-secrets", "critical");
 
     expect(getSafetyRating([secret])).toBe("unsafe");
-    expect(getDangerScore([secret])).toBe(10);
+    expect(getDangerScore([secret])).toBe(9);
   });
 
   it("classifies a scan stored before the title was reworded the same way", () => {
@@ -238,7 +250,7 @@ describe("the hardcoded-secrets family, by check id", () => {
           title: "Hardcoded API Keys or Secrets Detected",
         }),
       ]),
-    ).toBe(10);
+    ).toBe(9);
   });
 
   it("only the two genuinely dangerous siblings count as exploitable, however many pile up", () => {
@@ -299,6 +311,54 @@ describe("the tier comes from the check id, never the title", () => {
   });
 });
 
+/**
+ * Owner decision C3: how sure the scanner is decides how much a finding
+ * counts. High (80 and up) counts in full and in its own tier; medium (60 to
+ * 79) counts half, and an exploitable finding at medium counts as hardening in
+ * the verdict; low (under 60) counts a quarter and never in the verdict. A
+ * stored finding with no confidence reads as 85, as it always has.
+ */
+describe("confidence weights", () => {
+  it("lets only a sure critical make a site unsafe", () => {
+    expect(getSafetyRating([critical({ confidence: 80 })])).toBe("unsafe");
+    expect(getDangerScore([critical({ confidence: 80 })])).toBe(9);
+    // Fairly sure: a high hardening gap in the verdict, half weight (3).
+    expect(getSafetyRating([critical({ confidence: 79 })])).toBe("safe");
+    expect(getDangerScore([critical({ confidence: 79 })])).toBe(3);
+    // Unsure: not in the verdict, a quarter of its weight (1.5, rounds to 2).
+    expect(getSafetyRating([critical({ confidence: 59 })])).toBe("safe");
+    expect(getDangerScore([critical({ confidence: 59 })])).toBe(2);
+  });
+
+  it("reads a finding with no confidence, or a corrupt one, as 85", () => {
+    expect(getSafetyRating([critical()])).toBe("unsafe");
+    expect(
+      getSafetyRating([critical({ confidence: "high" as unknown as number })]),
+    ).toBe("unsafe");
+    expect(getSafetyRating([critical({ confidence: NaN })])).toBe("unsafe");
+  });
+
+  it("counts fairly sure exploitable highs as high hardening gaps", () => {
+    const fair = () => high({ confidence: 70 });
+    expect(getSafetyRating([fair(), fair()])).toBe("safe");
+    expect(getSafetyRating(Array.from({ length: 5 }, fair))).toBe("caution");
+  });
+
+  it("never counts an unsure finding in the verdict, however many", () => {
+    const unsure = () => hardeningHigh({ confidence: 50 });
+    expect(getSafetyRating(Array.from({ length: 12 }, unsure))).toBe("safe");
+    expect(getSafetyRating([critical({ confidence: 30 })])).toBe("safe");
+  });
+
+  it("weighs a hardening gap by its confidence too", () => {
+    // 0.6 per medium gap when sure: four round to 2, five to 3.
+    const gap = (confidence: number) => of(HARDENING, "medium", { confidence });
+    expect(getDangerScore(Array.from({ length: 5 }, () => gap(97)))).toBe(3);
+    expect(getDangerScore(Array.from({ length: 5 }, () => gap(70)))).toBe(2);
+    expect(getDangerScore(Array.from({ length: 5 }, () => gap(40)))).toBe(1);
+  });
+});
+
 describe("getEngineConfidence", () => {
   it("is high when there are no findings", () => {
     expect(getEngineConfidence([])).toBe(97);
@@ -321,6 +381,14 @@ describe("getEngineConfidence", () => {
     const value = getEngineConfidence([of(UNLISTED, "unknown")]);
     expect(value).toBeGreaterThanOrEqual(50);
     expect(value).toBeLessThanOrEqual(100);
+  });
+
+  it("averages the confidence the grade reads, 85 for a finding without one", () => {
+    // 97 x 0.3 + 85 x 0.7 = 88.6
+    expect(getEngineConfidence([of(UNLISTED, "high")])).toBe(89);
+    expect(
+      getEngineConfidence([of(UNLISTED, "high", { confidence: 85 })]),
+    ).toBe(89);
   });
 });
 

@@ -1,70 +1,261 @@
 /**
  * Tests for the whole-site A+ to F grade.
  *
- * The grade is deliberately a pure function of the danger score, so the thing
- * worth pinning is that it can never contradict the safety rating shown beside
- * it: a "safe" site must not be able to grade D, and an "unsafe" one must not
- * be able to grade A. ref: AUDIT-014#comp-03
+ * The grade is deliberately a pure function of the danger score, so it can
+ * never contradict the safety rating shown beside it: a "safe" site cannot
+ * grade C, and an "unsafe" one cannot grade better than D. The golden rows
+ * below are the curve itself (owner decision C1): each letter, what puts a
+ * site in it, and the score it lands on. ref: AUDIT-014#comp-03
  */
 import { describe, it, expect } from "vitest";
 import {
   getSiteGrade,
+  GRADE_THRESHOLDS,
   isSiteGrade,
   SITE_GRADE_SUMMARY,
+  type SiteGrade,
 } from "@/lib/scanner/site-grade";
 import { getSafetyRating, getDangerScore } from "@/lib/scanner/safety-rating";
 
-function finding(severity: string, checkId: string) {
-  return { id: `${checkId}--t`, severity };
+interface F {
+  id: string;
+  severity: string;
+  confidence?: number;
 }
 
-describe("getSiteGrade", () => {
-  it("grades a clean scan A+", () => {
-    expect(getSiteGrade([])).toBe("A+");
+let n = 0;
+function finding(severity: string, checkId: string, confidence?: number): F {
+  n += 1;
+  return {
+    id: `${checkId}--t${n}`,
+    severity,
+    ...(confidence === undefined ? {} : { confidence }),
+  };
+}
+const many = (count: number, make: () => F) =>
+  Array.from({ length: count }, make);
+
+// Listed checks: two exploitable, a hardening one and an informational one.
+// A check nobody listed is judged by severity (medium: unclassified).
+const EXPLOIT_MEDIUM = () => finding("medium", "confirmed-open-redirect", 95);
+const EXPLOIT_HIGH = () =>
+  finding("high", "open-redirect-location-confirmed", 95);
+const EXPLOIT_CRITICAL = () => finding("critical", "sql-injection-error-based");
+const GAP = (severity: string) => () => finding(severity, "csp-missing");
+const UNCLASSIFIED = (severity: string) => () =>
+  finding(severity, "zz-unlisted-check");
+
+const golden: {
+  row: string;
+  findings: F[];
+  rating: "safe" | "caution" | "unsafe";
+  score: number;
+  grade: SiteGrade;
+}[] = [
+  // A+: nothing above informational.
+  { row: "no findings", findings: [], rating: "safe", score: 0, grade: "A+" },
+  {
+    row: "informational findings only",
+    findings: many(30, () => finding("info", "server-header-disclosure")),
+    rating: "safe",
+    score: 0,
+    grade: "A+",
+  },
+  // A: low, informational or unclassified only, or a few hardening gaps.
+  {
+    row: "one low finding (the floor of 1: never A+)",
+    findings: [finding("low", "server-header-disclosure")],
+    rating: "safe",
+    score: 1,
+    grade: "A",
+  },
+  {
+    row: "unclassified mediums only",
+    findings: many(9, UNCLASSIFIED("medium")),
+    rating: "safe",
+    score: 1,
+    grade: "A",
+  },
+  {
+    row: "forty low hardening gaps (lows never pass A)",
+    findings: many(40, GAP("low")),
+    rating: "safe",
+    score: 2,
+    grade: "A",
+  },
+  {
+    row: "two high hardening gaps",
+    findings: many(2, GAP("high")),
+    rating: "safe",
+    score: 2,
+    grade: "A",
+  },
+  {
+    row: "four medium hardening gaps",
+    findings: many(4, GAP("medium")),
+    rating: "safe",
+    score: 2,
+    grade: "A",
+  },
+  // B: a sure exploitable medium (one or two), or hardening weight 3 or 4.
+  {
+    row: "one sure exploitable medium (the floor of 3)",
+    findings: [EXPLOIT_MEDIUM()],
+    rating: "safe",
+    score: 3,
+    grade: "B",
+  },
+  {
+    row: "two sure exploitable mediums",
+    findings: many(2, EXPLOIT_MEDIUM),
+    rating: "safe",
+    score: 3,
+    grade: "B",
+  },
+  {
+    row: "five medium hardening gaps",
+    findings: many(5, GAP("medium")),
+    rating: "safe",
+    score: 3,
+    grade: "B",
+  },
+  {
+    row: "three high hardening gaps",
+    findings: many(3, GAP("high")),
+    rating: "safe",
+    score: 4,
+    grade: "B",
+  },
+  {
+    row: "four high hardening gaps and a pile of mediums (the cap of 4)",
+    findings: [...many(4, GAP("high")), ...many(10, GAP("medium"))],
+    rating: "safe",
+    score: 4,
+    grade: "B",
+  },
+  // C: caution without a sure high or critical exploitable finding.
+  {
+    row: "three sure exploitable mediums",
+    findings: many(3, EXPLOIT_MEDIUM),
+    rating: "caution",
+    score: 5,
+    grade: "C",
+  },
+  {
+    row: "five high hardening gaps",
+    findings: many(5, GAP("high")),
+    rating: "caution",
+    score: 6,
+    grade: "C",
+  },
+  {
+    row: "nine high hardening gaps (the cap of 6)",
+    findings: many(9, GAP("high")),
+    rating: "caution",
+    score: 6,
+    grade: "C",
+  },
+  // D: one sure high exploitable finding, or two with no critical.
+  {
+    row: "one sure high exploitable finding",
+    findings: [EXPLOIT_HIGH()],
+    rating: "caution",
+    score: 7,
+    grade: "D",
+  },
+  {
+    row: "one sure high exploitable finding and many gaps",
+    findings: [EXPLOIT_HIGH(), ...many(4, GAP("high"))],
+    rating: "caution",
+    score: 7,
+    grade: "D",
+  },
+  {
+    row: "two sure high exploitable findings",
+    findings: many(2, EXPLOIT_HIGH),
+    rating: "unsafe",
+    score: 8,
+    grade: "D",
+  },
+  {
+    row: "five sure high exploitable findings, still no critical",
+    findings: many(5, EXPLOIT_HIGH),
+    rating: "unsafe",
+    score: 8,
+    grade: "D",
+  },
+  // F: a critical exploitable finding the scanner is sure of.
+  {
+    row: "one sure critical exploitable finding",
+    findings: [EXPLOIT_CRITICAL()],
+    rating: "unsafe",
+    score: 9,
+    grade: "F",
+  },
+  {
+    row: "two sure critical exploitable findings",
+    findings: many(2, EXPLOIT_CRITICAL),
+    rating: "unsafe",
+    score: 10,
+    grade: "F",
+  },
+];
+
+describe("the grade curve's golden rows", () => {
+  it.each(golden)(
+    "$row: $rating, score $score, grade $grade",
+    ({ findings, rating, score, grade }) => {
+      expect(getSafetyRating(findings)).toBe(rating);
+      expect(getDangerScore(findings)).toBe(score);
+      expect(getSiteGrade(findings)).toBe(grade);
+    },
+  );
+
+  it("reaches every letter", () => {
+    expect(new Set(golden.map((g) => g.grade))).toEqual(
+      new Set(GRADE_THRESHOLDS.map((t) => t.grade)),
+    );
+  });
+});
+
+describe("the curve's boundaries", () => {
+  // Two exploitable mediums the scanner is only fairly sure of weigh 0.75
+  // each: exactly 1.5, which rounds up.
+  it("rounds .5 up", () => {
+    const fair = () => finding("medium", "confirmed-open-redirect", 70);
+    expect(getDangerScore([fair()])).toBe(1);
+    expect(getDangerScore([fair(), fair()])).toBe(2);
   });
 
-  it("keeps a scan with only informational findings in the A band", () => {
-    // The danger score rounds a lone info finding back to 0, so this is A+ in
-    // practice; what the grade must never do is drop it below A.
-    const findings = [finding("info", "server-header-disclosure")];
-    expect(getSafetyRating(findings)).toBe("safe");
-    expect(["A+", "A"]).toContain(getSiteGrade(findings));
+  it("puts A+ and A apart on whether anything is above informational", () => {
+    const info = finding("info", "server-header-disclosure");
+    expect(getSiteGrade([info])).toBe("A+");
+    expect(getSiteGrade([info, finding("low", "zz-unlisted-check")])).toBe("A");
   });
 
-  it("grades a scan with critical exploitable findings F", () => {
-    const findings = [
-      finding("critical", "sql-injection-error-based"),
-      finding("critical", "os-command-injection"),
-    ];
-    expect(getSafetyRating(findings)).toBe("unsafe");
-    expect(getSiteGrade(findings)).toBe("F");
+  it("puts a site on the B floor for one sure exploitable medium, however light", () => {
+    // 1.5 on its own rounds to 2: the floor is what makes it B.
+    expect(getDangerScore([EXPLOIT_MEDIUM()])).toBe(3);
+    expect(
+      getDangerScore([finding("medium", "confirmed-open-redirect", 70)]),
+    ).toBe(1);
   });
 
-  it("never grades a safe site worse than B", () => {
-    // A pile of pure hardening gaps: real advice, but not a dangerous site,
-    // and the danger score caps a safe site at 4 for exactly this reason.
-    const findings = [
-      finding("high", "csp-missing"),
-      finding("high", "hsts-missing"),
-      finding("medium", "clickjack-missing"),
-      finding("medium", "referrer-policy-missing"),
-      finding("low", "permissions-policy-missing"),
-    ];
-    if (getSafetyRating(findings) === "safe") {
-      expect(["A+", "A", "B"]).toContain(getSiteGrade(findings));
+  it("never grades a safe site worse than B, a caution site outside C and D, or an unsafe one better than D", () => {
+    const allowed = {
+      safe: ["A+", "A", "B"],
+      caution: ["C", "D"],
+      unsafe: ["D", "F"],
+    };
+    for (const { findings } of golden) {
+      expect(allowed[getSafetyRating(findings)]).toContain(
+        getSiteGrade(findings),
+      );
     }
   });
 
-  it("never grades an unsafe site better than D", () => {
-    const findings = [finding("critical", "sql-injection-error-based")];
-    expect(getSafetyRating(findings)).toBe("unsafe");
-    expect(["D", "F"]).toContain(getSiteGrade(findings));
-  });
-
   it("agrees with the danger score for every score the scorer can produce", () => {
-    // The mapping is a total function over 0..10 with no gaps, so any score
-    // the engine emits has exactly one grade.
-    const expected: Record<number, string> = {
+    const expected: Record<number, SiteGrade> = {
       0: "A+",
       1: "A",
       2: "A",
@@ -77,22 +268,24 @@ describe("getSiteGrade", () => {
       9: "F",
       10: "F",
     };
-    for (const findings of [
-      [],
-      [finding("info", "server-header-disclosure")],
-      [finding("critical", "sql-injection-error-based")],
-      [finding("high", "csp-missing")],
-      [finding("medium", "reflected-xss-query-parameter")],
-    ]) {
-      const score = getDangerScore(findings);
-      expect(getSiteGrade(findings)).toBe(expected[score]);
+    for (const { findings } of golden) {
+      expect(getSiteGrade(findings)).toBe(expected[getDangerScore(findings)]);
+    }
+  });
+});
+
+describe("SITE_GRADE_SUMMARY", () => {
+  it("has a summary line for every grade it can return", () => {
+    for (const { grade } of GRADE_THRESHOLDS) {
+      expect(SITE_GRADE_SUMMARY[grade]).toBeTruthy();
     }
   });
 
-  it("has a summary line for every grade it can return", () => {
-    for (const grade of ["A+", "A", "B", "C", "D", "F"] as const) {
-      expect(SITE_GRADE_SUMMARY[grade]).toBeTruthy();
-    }
+  it("no longer tells an A+ with a low finding that nothing was found", () => {
+    expect(SITE_GRADE_SUMMARY["A+"]).not.toMatch(/no issues/i);
+    expect(SITE_GRADE_SUMMARY.C).toBe(
+      "Several exploitable medium-severity issues, or many high hardening gaps.",
+    );
   });
 });
 
