@@ -77,10 +77,16 @@ describe("SARIF confidence", () => {
       result([
         finding({ id: "hsts-missing--a1", confidence: 92 }),
         finding({ id: "hsts-missing--a2" }),
+        // A JSONB row can hold null, and SARIF's schema refuses a null rank.
+        finding({
+          id: "hsts-missing--a3",
+          confidence: null as unknown as number,
+        }),
       ]),
     ).runs[0];
     expect(run.results[0].rank).toBe(92);
     expect(run.results[1]).not.toHaveProperty("rank");
+    expect(run.results[2]).not.toHaveProperty("rank");
   });
 
   it("says in the run's properties how many findings a minimum confidence left out", () => {

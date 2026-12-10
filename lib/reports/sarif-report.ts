@@ -365,7 +365,9 @@ export function generateSarifReport(
       level: LEVEL_BY_SEVERITY[finding.severity],
       // SARIF's rank is 0 to 100, the same scale as confidence, and a viewer
       // sorts by it, so the findings most likely to be real come first.
-      ...(finding.confidence !== undefined ? { rank: finding.confidence } : {}),
+      ...(typeof finding.confidence === "number"
+        ? { rank: finding.confidence }
+        : {}),
       message: { text: toMessage(finding) },
       locations: [toLocation(finding, result.url)],
       partialFingerprints: { vulnradarFindingId: finding.id },
