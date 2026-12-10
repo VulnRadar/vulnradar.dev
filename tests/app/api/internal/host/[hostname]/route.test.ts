@@ -542,6 +542,33 @@ describe("GET /api/v3/host/[hostname]", () => {
     expect(queryParams3).toEqual(["fellback.com"]);
   });
 
+  // A person's later Change type rewrites the source row's findings; that is
+  // their account's view, so the report keeps the snapshot.
+  it("reads the live source scan only while nobody has narrowed it", async () => {
+    mockQuery.mockResolvedValueOnce({
+      rows: [
+        {
+          danger_score: 6,
+          severity_counts: { critical: 0, high: 1, medium: 0, low: 0, info: 0 },
+          response_headers: null,
+          last_scanned_at: "2026-01-01T00:00:00.000Z",
+          result_meta: {},
+          authenticated: false,
+          auto_tags: [],
+          source_scan_id: 99,
+        },
+      ],
+      rowCount: 1,
+    });
+
+    await GET(getRequest("narrowed.com"), params("narrowed.com"));
+
+    const [liveSql] = mockQuery.mock.calls[1];
+    expect(liveSql).toContain("FROM scan_history");
+    expect(liveSql).toContain("target_type_source IS DISTINCT FROM 'user'");
+    expect(liveSql).toContain("? 'scanners'");
+  });
+
   it("500s and does not leak the raw error when the query throws", async () => {
     mockQuery.mockRejectedValue(new Error("db exploded"));
     const res = await GET(getRequest("example.com"), params("example.com"));
