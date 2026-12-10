@@ -3,7 +3,9 @@
 import { useEffect, useState } from "react";
 import { PowerOff } from "lucide-react";
 import { Header } from "@/components/scanner/header";
-import { Footer } from "@/components/scanner/footer";
+import { cn } from "@/lib/ui/utils";
+import { AppFooter } from "@/components/scanner/footer";
+import { TAB_BAR_CLEARANCE } from "@/components/shared/app-nav";
 import { HistoryViewTabs } from "@/components/history/history-view-tabs";
 import { DomainsSection } from "@/components/profile/tabs/developer/domains-section";
 import { InlineAlert } from "@/components/shared/inline-alert";
@@ -42,7 +44,12 @@ export default function AttackSurfacePage() {
   }, [error]);
 
   return (
-    <div className="flex min-h-screen flex-col bg-background">
+    <div
+      className={cn(
+        "flex min-h-screen flex-col bg-background",
+        TAB_BAR_CLEARANCE,
+      )}
+    >
       <Header />
       <main
         id="main-content"
@@ -93,7 +100,7 @@ export default function AttackSurfacePage() {
           )}
         </div>
       </main>
-      <Footer />
+      <AppFooter />
     </div>
   );
 }

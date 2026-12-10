@@ -10,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "../../_helpers/dom";
 
 vi.mock("@/components/scanner/header", () => ({ Header: () => null }));
-vi.mock("@/components/scanner/footer", () => ({ Footer: () => null }));
+vi.mock("@/components/scanner/footer", () => ({ AppFooter: () => null }));
 vi.mock("@/components/history/history-view-tabs", () => ({
   HistoryViewTabs: () => null,
 }));
