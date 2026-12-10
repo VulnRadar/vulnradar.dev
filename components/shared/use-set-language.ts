@@ -40,7 +40,7 @@ export function useSetLanguage() {
   useEffect(() => {
     if (!announce.current || saving || pending) return;
     announce.current = false;
-    toast({ title: t("changed") });
+    toast({ variant: "success", title: t("changed") });
   }, [saving, pending, t, toast]);
 
   async function setLanguage(next: Locale) {

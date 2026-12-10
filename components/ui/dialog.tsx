@@ -193,6 +193,16 @@ const DialogBody = ({
 };
 DialogBody.displayName = "DialogBody";
 
+/**
+ * On a phone a footer's actions stack full width, 44px tall, primary on top
+ * (the footer is flex-col-reverse and the primary action comes last in the
+ * markup), so neither can end up half off-screen or under a thumb-sized gap.
+ * From sm up the footer is the usual right-aligned row. Applied here and in
+ * AlertDialogFooter, so EditDialog, useConfirm and every dialog get it.
+ */
+export const modalFooterPhone =
+  "max-sm:[&>a]:min-h-11 max-sm:[&>a]:w-full max-sm:[&>button]:min-h-11 max-sm:[&>button]:w-full";
+
 const DialogFooter = ({
   className,
   ...props
@@ -202,6 +212,7 @@ const DialogFooter = ({
     <div
       className={cn(
         tier === "shell" ? modalBand.footer : modalCompact.footer,
+        modalFooterPhone,
         className,
       )}
       {...props}

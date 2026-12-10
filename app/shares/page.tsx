@@ -203,7 +203,7 @@ export default function SharesPage() {
           description:
             data.error ||
             "Nothing changed, the report is still exactly as it was. Try again in a moment.",
-          variant: "destructive",
+          variant: "error",
         });
       }
     } catch (err) {
@@ -212,7 +212,7 @@ export default function SharesPage() {
         title: "Could not change that report's visibility",
         description:
           "Nothing changed. Check your connection and try the switch again.",
-        variant: "destructive",
+        variant: "error",
       });
     } finally {
       setTogglingPubliclyListed(null);
@@ -240,7 +240,7 @@ export default function SharesPage() {
           description:
             data.error ||
             "Nothing changed, the link still expires when it did. Try again in a moment.",
-          variant: "destructive",
+          variant: "error",
         });
         return;
       }
@@ -257,7 +257,7 @@ export default function SharesPage() {
       toast({
         title: "Could not change when this link expires",
         description: "Check your connection and try again.",
-        variant: "destructive",
+        variant: "error",
       });
     } finally {
       setUpdatingExpiry(false);
@@ -299,7 +299,7 @@ export default function SharesPage() {
           title: "Could not revoke that share link",
           description:
             data.error || "The link is still active. Please try again.",
-          variant: "destructive",
+          variant: "error",
         });
       }
     } catch (err) {
@@ -307,7 +307,7 @@ export default function SharesPage() {
       toast({
         title: "Could not revoke that share link",
         description: "The link is still active. Check your connection.",
-        variant: "destructive",
+        variant: "error",
       });
     } finally {
       setRevoking(null);

@@ -632,10 +632,14 @@ export function ScanActionsMenu({
     await new Promise((resolve) => setTimeout(resolve, 0));
     try {
       const filename = await generate();
-      toast({ title: "Report downloaded", description: filename });
+      toast({
+        variant: "success",
+        title: "Report downloaded",
+        description: filename,
+      });
     } catch {
       toast({
-        variant: "destructive",
+        variant: "error",
         title: "Export failed",
         description:
           "The report could not be generated. Nothing was downloaded.",
@@ -669,14 +673,14 @@ export function ScanActionsMenu({
         // The modal simply never opened before, so a failed share request
         // was identical to a menu item that did nothing.
         toast({
-          variant: "destructive",
+          variant: "error",
           title: "Couldn't create a share link",
           description: data.error || "The server refused the request.",
         });
       }
     } catch {
       toast({
-        variant: "destructive",
+        variant: "error",
         title: "Couldn't create a share link",
         description: "Couldn't reach the server. Check your connection.",
       });
@@ -712,7 +716,7 @@ export function ScanActionsMenu({
     const reportFailure = () => {
       setSharePubliclyListed(previous);
       toast({
-        variant: "destructive",
+        variant: "error",
         title: "Public listing unchanged",
         description: previous
           ? "This scan is still listed in Public Scans."
@@ -757,7 +761,7 @@ export function ScanActionsMenu({
       } else {
         setShareExpiresAt(previous);
         toast({
-          variant: "destructive",
+          variant: "error",
           title: "Link expiry unchanged",
           description: data.error || "That change did not go through.",
         });
@@ -765,7 +769,7 @@ export function ScanActionsMenu({
     } catch {
       setShareExpiresAt(previous);
       toast({
-        variant: "destructive",
+        variant: "error",
         title: "Link expiry unchanged",
         description: "Couldn't reach the server. Try again in a moment.",
       });
@@ -814,6 +818,7 @@ export function ScanActionsMenu({
         teamLoadedRef.current = true;
         setTeamLoadFailed(false);
         toast({
+          variant: "success",
           title:
             changed.id === null
               ? "Removed from every team"
@@ -829,14 +834,14 @@ export function ScanActionsMenu({
         });
       } else {
         toast({
-          variant: "destructive",
+          variant: "error",
           title: "Team sharing unchanged",
           description: data.error || "That change did not go through.",
         });
       }
     } catch {
       toast({
-        variant: "destructive",
+        variant: "error",
         title: "Team sharing unchanged",
         description: "Couldn't reach the server. Try again in a moment.",
       });
@@ -860,7 +865,7 @@ export function ScanActionsMenu({
     setTogglingPrivacy(true);
     const reportFailure = (description: string) =>
       toast({
-        variant: "destructive",
+        variant: "error",
         title: "Visibility unchanged",
         description,
       });

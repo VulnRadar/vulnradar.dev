@@ -43,7 +43,9 @@ describe("a failed or finished language save", () => {
 
   it("toasts the success in the language that was just chosen", () => {
     // After the refreshed route is in, so the translator is the new one.
-    expect(hook).toContain('toast({ title: t("changed") })');
+    expect(hook).toContain(
+      'toast({ variant: "success", title: t("changed") })',
+    );
     expect(hook).toMatch(/if \(!announce\.current \|\| saving \|\| pending\)/);
   });
 

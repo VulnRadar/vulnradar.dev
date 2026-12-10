@@ -66,10 +66,14 @@ export function CompareActionsMenu({ result }: CompareActionsMenuProps) {
     if (await copyToClipboard(window.location.href)) {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
-      toast({ title: "Comparison link copied" });
+      toast({
+        variant: "success",
+        title: "Comparison link copied",
+        description: "Paste it anywhere to reopen this comparison.",
+      });
     } else {
       toast({
-        variant: "destructive",
+        variant: "error",
         title: "Could not copy the link",
         description: "Copy it from the address bar instead.",
       });

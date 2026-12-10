@@ -335,7 +335,7 @@ export function NotificationBell() {
         router.push(ROUTES.TEAMS);
       } catch (err) {
         toast({
-          variant: "destructive",
+          variant: "error",
           title: "Could not join the team",
           description: (
             <>
@@ -366,7 +366,7 @@ export function NotificationBell() {
         // The row is staying, so there is nothing for focus to move on from.
         pendingFocusRef.current = null;
         toast({
-          variant: "destructive",
+          variant: "error",
           title: "Could not dismiss the notification",
           description: "Try again in a moment.",
         });

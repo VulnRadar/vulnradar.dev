@@ -58,7 +58,7 @@ export function LanguageMenuImpl({
   useEffect(() => {
     if (!error) return;
     toast({
-      variant: "destructive",
+      variant: "error",
       title: t("saveFailedTitle"),
       description: t(error),
     });

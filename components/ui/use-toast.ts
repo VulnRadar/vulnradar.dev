@@ -5,14 +5,27 @@ import * as React from "react";
 
 import type { ToastActionElement, ToastProps } from "@/components/ui/toast";
 
-const TOAST_LIMIT = 1;
-const TOAST_REMOVE_DELAY = 1000000;
+/** The short form of an action: a label and a handler, no element to build. */
+export interface ToastActionSpec {
+  label: string;
+  onClick: () => void;
+  /** What assistive tech announces for the action. Defaults to the label. */
+  altText?: string;
+}
+
+// How many toasts the store holds (the Toaster shows 3 of them and folds the
+// rest into "+N more"). It was 1, so a second toast replaced the first before
+// anyone could read it.
+const TOAST_LIMIT = 8;
+// Long enough for the exit animation to finish, short enough that a closed
+// toast stops taking a slot: it was 1000000ms, 16 minutes.
+const TOAST_REMOVE_DELAY = 500;
 
 type ToasterToast = ToastProps & {
   id: string;
   title?: React.ReactNode;
   description?: React.ReactNode;
-  action?: ToastActionElement;
+  action?: ToastActionElement | ToastActionSpec;
 };
 
 const _actionTypes = {
