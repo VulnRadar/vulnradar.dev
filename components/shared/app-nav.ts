@@ -92,8 +92,18 @@ export const TAB_BAR: NavDestination[] = [
 /** What the desktop avatar menu lists beyond the top bar's own destinations. */
 export const ACCOUNT_DESTINATIONS: NavDestination[] = [
   { href: ROUTES.SHARES, label: "shared", icon: Link2, tour: "navShares" },
-  { href: ROUTES.SCHEDULES, label: "schedules", icon: CalendarClock },
-  { href: ROUTES.ALERTS, label: "alerts", icon: Webhook },
+  {
+    href: ROUTES.SCHEDULES,
+    label: "schedules",
+    icon: CalendarClock,
+    feature: "schedules",
+  },
+  {
+    href: ROUTES.ALERTS,
+    label: "alerts",
+    icon: Webhook,
+    feature: "webhooks",
+  },
   { href: ROUTES.PROFILE, label: "profile", icon: User, tour: "navProfile" },
   { href: ROUTES.DOCS, label: "docs", icon: BookOpen },
 ];

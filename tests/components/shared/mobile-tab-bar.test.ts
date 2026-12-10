@@ -316,3 +316,24 @@ describe("an icon beside a heading is centred on the heading's first line", () =
     }
   });
 });
+
+describe("a feature a deployment turned off is not listed", () => {
+  const byLabel = (list: typeof ACCOUNT_DESTINATIONS, label: string) =>
+    list.find((d) => d.label === label);
+
+  it.each([
+    ["schedules", "schedules"],
+    ["alerts", "webhooks"],
+  ])("%s depends on the %s feature", (label, feature) => {
+    expect(byLabel(ACCOUNT_DESTINATIONS, label)?.feature).toBe(feature);
+    expect(byLabel(MORE_DESTINATIONS, label)?.feature).toBe(feature);
+  });
+
+  it("filters the account menu and the More sheet through visibleSurfaces", () => {
+    const sheet = code("components/shared/more-sheet.tsx");
+    expect(sheet).toContain("useClientConfig()");
+    expect(sheet).toMatch(
+      /visibleSurfaces\(\s*layout === "grid" \? MORE_DESTINATIONS : ACCOUNT_DESTINATIONS,\s*flags,?\s*\)/,
+    );
+  });
+});

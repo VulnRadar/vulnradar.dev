@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -24,6 +24,8 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { BottomSheet } from "@/components/shared/bottom-sheet";
+import { useClientConfig } from "@/lib/hooks/use-client-config";
+import { visibleSurfaces } from "@/lib/config/feature-surfaces";
 import { cn } from "@/lib/ui/utils";
 import { focus } from "@/lib/ui/animations";
 import { AI_BOT_NAME, API, ROUTES } from "@/lib/config/client-constants";
@@ -137,9 +139,18 @@ function AccountBody({
   const tLanguage = useTranslations("language");
   const pathname = usePathname();
   const { isStaff } = useAuth();
+  const flags = useClientConfig();
 
-  const destinations =
-    layout === "grid" ? MORE_DESTINATIONS : ACCOUNT_DESTINATIONS;
+  // A destination whose feature the deployment turned off would open a page
+  // that only says so; the tab bar and the top bar already leave those out.
+  const destinations = useMemo(
+    () =>
+      visibleSurfaces(
+        layout === "grid" ? MORE_DESTINATIONS : ACCOUNT_DESTINATIONS,
+        flags,
+      ),
+    [layout, flags],
+  );
   // Phones only: there is no floating launcher below sm, so this is the way in;
   // a desktop keeps the launcher and a second entry would only repeat it.
   const assistant = layout === "grid" && !chatHiddenOn(pathname);
