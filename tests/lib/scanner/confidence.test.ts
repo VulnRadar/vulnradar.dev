@@ -291,7 +291,7 @@ describe("combineConfidence", () => {
 });
 
 describe("gradeConfidence", () => {
-  it("reads evidence and history only", () => {
+  it("reads the evidence only, so feedback from other accounts never moves it", () => {
     expect(
       gradeConfidence({
         confidence: 50,
@@ -302,7 +302,7 @@ describe("gradeConfidence", () => {
           { source: "ai", effect: -23, reason: "x" },
         ],
       }),
-    ).toBe(57);
+    ).toBe(95);
   });
 
   it("uses a legacy row's stored confidence, or 85 when it has none", () => {

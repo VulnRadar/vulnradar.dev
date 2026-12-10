@@ -407,8 +407,10 @@ export default function ResultsDocsPage() {
           The AI verdict and a re-check change the score shown on the finding
           and never the grade. The page the verifier reads, and the answer a
           re-check gets, are written by the site being scanned, so neither is
-          allowed to lower that site&rsquo;s own rating. The grade reads the
-          evidence and history sources only.
+          allowed to lower that site&rsquo;s own rating. Other people&rsquo;s
+          false-positive marks can lower the shown score too, but never the
+          grade, so a few accounts cannot lift a site&rsquo;s rating. The grade
+          reads the evidence source only.
         </p>
         <p>
           The scan as a whole has its own figure, returned as{" "}

@@ -55,8 +55,8 @@ type Disagreement = (typeof DISAGREE_WITH)[keyof typeof DISAGREE_WITH];
  * lines it says it checked, who gave it and when. Tagged "Not the scanner"
  * because the verdict can move the confidence shown on the finding (it is an
  * `ai` factor in that score's reasons) but never the grade, which reads
- * evidence and history only (owner decision T2: the verifier reads text the
- * scanned site wrote).
+ * the evidence only (owner decision T2: the verifier reads text the scanned
+ * site wrote).
  *
  * Everything in `aiReason` and `aiChecks` is model output derived from the
  * target's page, so it is rendered as text and nothing else.

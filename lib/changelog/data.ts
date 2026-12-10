@@ -6718,7 +6718,7 @@ const CHANGELOG: Release[] = [
       {
         icon: BookOpen,
         label: "Docs Explain Confidence and the New Grade",
-        desc: "How a scan is scored now explains the per-finding confidence score: the four kinds of evidence, where each starts, the five things that move it, and how a finding the scanner is less sure of weighs less in the grade. The AI verdict and a re-check change the score shown on a finding and never the grade. Scans from before 4.0 keep the score they were given on the old curve.",
+        desc: "How a scan is scored now explains the per-finding confidence score: the four kinds of evidence, where each starts, the five things that move it, and how a finding the scanner is less sure of weighs less in the grade. The AI verdict, a re-check and other people's false-positive marks change the score shown on a finding and never the grade, so a few accounts cannot lift a site's rating. Scans from before 4.0 keep the score they were given on the old curve.",
         category: "changed",
       },
       {

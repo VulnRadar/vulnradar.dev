@@ -10,8 +10,9 @@
  * The grade does not read the shown number. Owner decision T2: whatever scores
  * reads a person's verdict only, and the scanned site writes the page the
  * verifier reads and answers the re-check, so either could launder its own
- * grade. gradeConfidence recomputes from the evidence and history factors
- * alone.
+ * grade. History is left out for the same reason: a few accounts marking a
+ * check as noise would lift every site's grade, theirs included.
+ * gradeConfidence recomputes from the evidence factor alone.
  *
  * Client-safe: the UI, the reports and the AI prompt read the labels and their
  * thresholds from here, so nobody types 80 or 60 again.
@@ -315,24 +316,25 @@ export function combineConfidence(
 }
 
 /**
- * The confidence the grade weighs a finding at: evidence and history only,
- * never the AI or a re-check. A stored finding from before factors uses its
+ * The confidence the grade weighs a finding at: the evidence alone, never
+ * history, the AI or a re-check, since other accounts or the scanned site
+ * write those. A stored finding from before factors uses its
  * stored number, or LEGACY_CONFIDENCE when it has none.
  */
 export function gradeConfidence(
   finding: Pick<Vulnerability, "confidence" | "confidenceFactors">,
 ): number {
-  const factors = finding.confidenceFactors?.filter(
-    (f) => f.source === "evidence" || f.source === "history",
+  const evidence = finding.confidenceFactors?.find(
+    (f) => f.source === "evidence",
   );
-  if (!factors?.some((f) => f.source === "evidence")) {
+  if (!evidence) {
     // A JSONB row can hold null or a string where the number should be.
     return typeof finding.confidence === "number" &&
       Number.isFinite(finding.confidence)
       ? finding.confidence
       : LEGACY_CONFIDENCE;
   }
-  return clamp(factors.reduce((sum, f) => sum + f.effect, 0));
+  return clamp(evidence.effect);
 }
 
 /** How much a finding counts toward the grade, from its grade confidence. */

@@ -276,9 +276,9 @@ describe("buildSystemPrompt: how sure the scanner is", () => {
   });
 
   it("says an AI verdict moves the shown score and never the grade", () => {
-    expect(section).toContain("The grade reads evidence and history only.");
+    expect(section).toContain("The grade reads evidence only.");
     expect(section).toContain(
-      "An AI verdict or a re-check changes the shown confidence and never the grade",
+      "An AI verdict, a re-check or other people's history with the check changes the shown confidence and never the grade",
     );
   });
 

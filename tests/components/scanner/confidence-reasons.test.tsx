@@ -184,7 +184,7 @@ describe("ConfidenceReasons", () => {
     expect(container.textContent).toContain("<b>bold</b>");
   });
 
-  it("says how much the finding counts toward the grade, from evidence and history only", () => {
+  it("says how much the finding counts toward the grade, from the evidence only", () => {
     const grade = (confidence: number, factors: ConfidenceFactor[]) =>
       mount(
         <ConfidenceReasons

@@ -352,9 +352,9 @@ describe("confidence weights", () => {
     expect(getSafetyRating([critical({ confidence: 30 })])).toBe("safe");
   });
 
-  it("grades on evidence and history, never the AI or a re-check factor", () => {
+  it("grades on evidence, never history, the AI or a re-check factor", () => {
     // Shown 70 after the AI called it a likely false positive; the grade still
-    // reads the 95 the evidence and history give it.
+    // reads the 95 the evidence gives it.
     const disputed = critical({
       confidence: 70,
       confidenceFactors: [
@@ -371,6 +371,16 @@ describe("confidence weights", () => {
       ],
     });
     expect(getSafetyRating([discounted])).toBe("safe");
+    // Three accounts calling the check noise drop it to the floor on screen;
+    // the proved critical still decides the verdict.
+    const crowdDiscounted = critical({
+      confidence: 30,
+      confidenceFactors: [
+        { source: "evidence", effect: 95, reason: "Observed." },
+        { source: "history", effect: -65, reason: "Marked as noise." },
+      ],
+    });
+    expect(getSafetyRating([crowdDiscounted])).toBe("unsafe");
   });
 
   it("weighs a hardening gap by its confidence too", () => {

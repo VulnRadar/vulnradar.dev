@@ -2179,7 +2179,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Bot] **[CHANGED]** **AI Second Opinion Panel**
   The AI verdict on a finding is now a separate panel marked Not the scanner. It shows the verdict on a 0 to 100 scale from Likely false positive to Likely real, the numbered checks with what each one looked at, the model and the time. Re-run checks that one finding again, and Disagree records your call in triage and asks first before marking a false positive.
 - [BookOpen] **[CHANGED]** **Docs Explain Confidence and the New Grade**
-  How a scan is scored now explains the per-finding confidence score: the four kinds of evidence, where each starts, the five things that move it, and how a finding the scanner is less sure of weighs less in the grade. The AI verdict and a re-check change the score shown on a finding and never the grade. Scans from before 4.0 keep the score they were given on the old curve.
+  How a scan is scored now explains the per-finding confidence score: the four kinds of evidence, where each starts, the five things that move it, and how a finding the scanner is less sure of weighs less in the grade. The AI verdict, a re-check and other people's false-positive marks change the score shown on a finding and never the grade, so a few accounts cannot lift a site's rating. Scans from before 4.0 keep the score they were given on the old curve.
 - [BookOpen] **[ADDED]** **CI Docs Cover Min-Confidence**
   The CI guide documents the min-confidence input, the VR_MIN_CONFIDENCE variable and the minConfidence report parameter. The default is 0, every finding counts, and it filters on the confidence the grade uses.
 - [Database] **[SELFHOST]** **Off-Site Backups Work With the Fallback Key**

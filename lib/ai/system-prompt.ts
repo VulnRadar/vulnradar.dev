@@ -63,7 +63,7 @@ function confidenceSection(): string {
 
 Every finding has a confidence from ${CONFIDENCE_MIN} to ${CONFIDENCE_MAX}: how sure the scanner is that it is real. High is ${high} or more and counts ${gradeShare("high")} toward the grade. Medium is ${medium} to ${high - 1} and counts ${gradeShare("medium")}. Low is under ${medium}, counts ${gradeShare("low")} and never decides the safety rating on its own.
 Its reasons come from ${Object.keys(FACTOR_SOURCES).length} sources: ${sources}.
-The grade reads evidence and history only. An AI verdict or a re-check changes the shown confidence and never the grade, because the scanned site can influence both. Weights follow the grade's label: when a verdict moved the shown one across ${high} or ${medium}, get_scan adds gradeConfidenceLabel, so read the weight from that label.
+The grade reads evidence only. An AI verdict, a re-check or other people's history with the check changes the shown confidence and never the grade, because the scanned site or a few accounts can influence those. Weights follow the grade's label: when a verdict moved the shown one across ${high} or ${medium}, get_scan adds gradeConfidenceLabel, so read the weight from that label.
 Asked what to fix first, lead with high-confidence findings, worst first, then name the less certain ones and why. Never call a finding more certain than its confidence.`;
 }
 
