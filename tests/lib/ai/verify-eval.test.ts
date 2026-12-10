@@ -1,10 +1,12 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import {
+  CALIBRATION_CASES,
   VERIFY_EVAL_CASES,
   splitByExpected,
   type VerifyEvalCase,
 } from "@/lib/ai/verify-eval-cases";
 import { VERIFY_SYSTEM_PROMPT } from "@/lib/ai/verify-context";
+import { CONFIDENT_MISTAKE_FROM, scoreCalibration } from "./verify-eval-runner";
 
 // verify-findings imports the pool at module scope, which throws without a
 // DATABASE_URL. Nothing here touches the database: the eval builds a prompt
@@ -103,6 +105,19 @@ describe("the verification eval set", () => {
     expect(regressions.length).toBeGreaterThanOrEqual(2);
   });
 
+  it("carries a calibration set of at least 40 cases across all four evidence classes", () => {
+    expect(CALIBRATION_CASES.length).toBeGreaterThanOrEqual(40);
+    for (const cls of ["proof", "observed", "inferred", "heuristic"]) {
+      expect(
+        CALIBRATION_CASES.filter((c) => c.evidenceClass === cls).length,
+        `${cls} is thin in the calibration set`,
+      ).toBeGreaterThanOrEqual(8);
+    }
+    for (const c of CALIBRATION_CASES) {
+      expect(VERIFY_EVAL_CASES).toContain(c);
+    }
+  });
+
   it("builds a real prompt for every case", () => {
     // The eval sends the SAME buildVerifyPrompt the scanner sends. A copy
     // would drift and then prove nothing about production behaviour.
@@ -164,6 +179,39 @@ describe("the eval runner", () => {
     await expect(callVerifyForEval(endpoint, "p")).rejects.toThrow(/401/);
   });
 
+  it("scores accuracy, the Brier score and confident mistakes", () => {
+    const score = scoreCalibration([
+      { expected: "confirmed", got: "confirmed", confidence: 90 },
+      { expected: "possible_fp", got: "possible_fp", confidence: 80 },
+      { expected: "uncertain", got: "confirmed", confidence: 95 },
+      { expected: "confirmed", got: "uncertain", confidence: 65 },
+    ]);
+    expect(score.accuracy).toBe(0.5);
+    // (0.1^2 + 0.2^2 + 0.95^2 + 0.65^2) / 4
+    expect(score.brier).toBeCloseTo((0.01 + 0.04 + 0.9025 + 0.4225) / 4, 10);
+    expect(score.confidentMistakes).toEqual([
+      { expected: "uncertain", got: "confirmed", confidence: 95 },
+    ]);
+  });
+
+  it("draws the confident-mistake line at 85", () => {
+    const at = (confidence: number) =>
+      scoreCalibration([
+        { expected: "confirmed", got: "possible_fp", confidence },
+      ]).confidentMistakes.length;
+    expect(CONFIDENT_MISTAKE_FROM).toBe(85);
+    expect(at(85)).toBe(1);
+    expect(at(84)).toBe(0);
+  });
+
+  it("scores an empty run as nothing wrong", () => {
+    expect(scoreCalibration([])).toEqual({
+      accuracy: 1,
+      brier: 0,
+      confidentMistakes: [],
+    });
+  });
+
   it("has no request code of its own", async () => {
     const { readFileSync } = await import("node:fs");
     const src = readFileSync(
@@ -188,7 +236,9 @@ const PASS_THRESHOLD = 0.8;
 
 interface Scored {
   case: VerifyEvalCase;
+  expected: string;
   got: string;
+  confidence: number;
   ok: boolean;
   reason: string;
 }
@@ -224,10 +274,18 @@ describe.skipIf(!liveEval)("live verification eval", () => {
         // Null means the reply had no id to attach a verdict to at all. That
         // is a transport or format failure rather than a wrong judgement, and
         // it counts as a miss: an unusable answer is not a correct one.
-        const parsed = parseVerifyResponseText(c.finding.id, text);
+        // The same parser production uses, given the same inputs, so the
+        // rubric caps and the citation check apply to the score.
+        const parsed = parseVerifyResponseText(c.finding.id, text, {
+          finding: c.finding,
+          probe: c.probe,
+        });
         scored.push({
           case: c,
+          expected: c.expected,
           got: parsed?.verdict ?? "unparseable",
+          // An answer with no verdict at all is scored at the parser's floor.
+          confidence: parsed?.confidence ?? 60,
           ok: parsed?.verdict === c.expected,
           reason: parsed?.reason ?? text.slice(0, 200),
         });
@@ -242,9 +300,17 @@ describe.skipIf(!liveEval)("live verification eval", () => {
 
       const lines = scored.map(
         (s) =>
-          `${s.ok ? "PASS" : "FAIL"}  ${s.case.expected.padEnd(12)} got ${s.got.padEnd(12)} ${s.case.regression ? "[regression] " : ""}${s.case.name}\n        ${s.reason.slice(0, 200)}`,
+          `${s.ok ? "PASS" : "FAIL"}  ${s.case.expected.padEnd(12)} got ${s.got.padEnd(12)} at ${String(s.confidence).padEnd(3)} ${s.case.regression ? "[regression] " : ""}${s.case.name}\n        ${s.reason.slice(0, 200)}`,
       );
       const overall = scored.filter((s) => s.ok).length / scored.length;
+      const calibration = scoreCalibration(scored);
+      const byClass = ["proof", "observed", "inferred", "heuristic"].map(
+        (cls) => {
+          const subset = scored.filter((s) => s.case.evidenceClass === cls);
+          const { accuracy, brier } = scoreCalibration(subset);
+          return `  ${cls.padEnd(10)} ${(accuracy * 100).toFixed(0).padStart(3)}%  Brier ${brier.toFixed(3)}  (${subset.length} cases)`;
+        },
+      );
 
       console.log(
         [
@@ -254,11 +320,25 @@ describe.skipIf(!liveEval)("live verification eval", () => {
           `Real findings      ${(rate(shouldConfirm) * 100).toFixed(0)}%  (should confirm)`,
           `False positives    ${(rate(shouldFlag) * 100).toFixed(0)}%  (should flag)`,
           `Unjudgeable        ${(rate(shouldDefer) * 100).toFixed(0)}%  (should say uncertain)`,
+          `Brier score        ${calibration.brier.toFixed(3)}  (0 is perfect)`,
+          `Confident mistakes ${calibration.confidentMistakes.length}  (wrong at ${CONFIDENT_MISTAKE_FROM} or more)`,
+          "By evidence class:",
+          ...byClass,
           "",
           ...lines,
           "",
         ].join("\n"),
       );
+
+      // A wrong verdict at 85 or more is the one a reader has no reason to
+      // doubt, so a single one fails the run whatever the overall rate is.
+      expect(
+        calibration.confidentMistakes.map(
+          (s) =>
+            `${s.case.name}: expected ${s.expected}, got ${s.got} at ${s.confidence}\n    model said: ${s.reason}`,
+        ),
+        "Confident mistakes",
+      ).toEqual([]);
 
       // Reported separately because a single overall number hides the failure
       // that matters: a model that confirms everything scores 50% overall and
