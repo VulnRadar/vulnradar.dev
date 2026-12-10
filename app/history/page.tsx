@@ -7,7 +7,7 @@ import { useIsomorphicLayoutEffect } from "@/lib/ui/use-isomorphic-layout-effect
 import { AlertTriangle, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Skeleton } from "@/components/ui/skeleton";
+import { SkeletonBlock } from "@/components/shared/skeleton";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { useConfirm } from "@/components/shared/use-confirm";
 import { AppPageShell } from "@/components/shared/app-page-shell";
@@ -75,6 +75,9 @@ import {
 } from "@/components/history/scan-param-sync";
 import type { CrawlInfo } from "@/components/scanner/crawl-pages-info";
 import { InlineAlert } from "@/components/shared/inline-alert";
+import { HistorySelectBar } from "@/components/history/history-select-bar";
+import { HistoryBulkTagDialog } from "@/components/history/history-bulk-tag-dialog";
+import { useHistorySelection } from "@/components/history/use-history-selection";
 import { EmptyState } from "@/components/shared/empty-state";
 
 // Both render only once a scan (or a finding in it) is open, and the default
@@ -524,13 +527,14 @@ export default function HistoryPage() {
       const data = await res.json().catch(() => ({}));
       if (res.ok) {
         toast({
+          variant: "success",
           title: "Rescan started",
           description: `${getDomain(scan.url)} is scanning now. It shows at the top of this list and fills in when it finishes, in a minute or so.`,
         });
         await fetchHistory();
       } else {
         toast({
-          variant: "destructive",
+          variant: "error",
           title: "Rescan not started",
           description:
             data.error ||
@@ -541,7 +545,7 @@ export default function HistoryPage() {
       }
     } catch {
       toast({
-        variant: "destructive",
+        variant: "error",
         title: "Rescan not started",
         description: "Couldn't reach the scanner. Check your connection.",
       });
@@ -634,6 +638,16 @@ export default function HistoryPage() {
       return "Couldn't reach the server to remove that tag.";
     }
   };
+
+  const selection = useHistorySelection({
+    scans,
+    setScans,
+    setTotalScans,
+    setMatchedScans,
+    fetchHistory,
+    addTag: handleAddTag,
+  });
+  const [bulkTagOpen, setBulkTagOpen] = useState(false);
 
   const handleFindingsUpdated = useCallback((findings: Vulnerability[]) => {
     setScanDetail((prev) => (prev ? { ...prev, findings } : prev));
@@ -941,7 +955,7 @@ export default function HistoryPage() {
                     they have none, which is the same lie the listError panel
                     below exists to avoid. */}
               {loading ? (
-                <Skeleton className="mt-1 h-5 w-64 max-w-full" />
+                <SkeletonBlock className="mt-1 h-5 w-64 max-w-full" />
               ) : (
                 <p className="mt-1 text-sm text-muted-foreground">
                   {pluralize(totalScans, "scan")} on record
@@ -965,7 +979,7 @@ export default function HistoryPage() {
                   button is a second row, so its arrival would move the stats,
                   the filters and the list down with it. */}
             {loading ? (
-              <Skeleton className="h-9 w-40 shrink-0 self-start" />
+              <SkeletonBlock className="h-9 w-40 shrink-0 self-start" />
             ) : (
               scans.length > 0 && (
                 <Button
@@ -1047,6 +1061,8 @@ export default function HistoryPage() {
                   // /shares. Search stays up regardless: it costs one row and
                   // is still useful on a short list.
                   showDropdowns={worthFiltering(scans.length)}
+                  selecting={selection.selecting}
+                  onToggleSelect={selection.toggleMode}
                 />
               )}
 
@@ -1122,6 +1138,40 @@ export default function HistoryPage() {
                   onAddTag={handleAddTag}
                   onRemoveTag={handleRemoveTag}
                   rescanningScanId={rescanning}
+                  selectedIds={selection.selectedIds}
+                  onSelectedChange={selection.setOne}
+                  selectBar={
+                    selection.selecting && (
+                      <HistorySelectBar
+                        count={selection.selected.length}
+                        pageCount={paginatedScans.length}
+                        busy={selection.busy}
+                        onSelectAll={() => selection.selectAll(paginatedScans)}
+                        onClearSelection={selection.clear}
+                        onCancel={selection.cancel}
+                        onExport={selection.exportSelected}
+                        onAddTag={() => setBulkTagOpen(true)}
+                        onRescan={() =>
+                          confirm({
+                            title: `Scan ${pluralize(selection.selected.length, "site")} again?`,
+                            description: `Each one is scanned fresh and spends one of today's scans. The results you already have are kept.`,
+                            confirmLabel: "Scan again",
+                            onConfirm: selection.rescanSelected,
+                          })
+                        }
+                        onDelete={() =>
+                          confirm({
+                            title: `Delete ${pluralize(selection.selected.length, "scan")}?`,
+                            description:
+                              "Their findings and notes are deleted with them. This cannot be undone.",
+                            confirmLabel: "Delete",
+                            danger: true,
+                            onConfirm: selection.deleteSelected,
+                          })
+                        }
+                      />
+                    )
+                  }
                 />
               )}
 
@@ -1144,6 +1194,14 @@ export default function HistoryPage() {
       )}
 
       {confirmDialog}
+
+      {bulkTagOpen && (
+        <HistoryBulkTagDialog
+          count={selection.selected.length}
+          onSave={selection.tagSelected}
+          onClose={() => setBulkTagOpen(false)}
+        />
+      )}
 
       <ConfirmDialog
         open={showClearConfirm}

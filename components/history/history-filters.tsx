@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowUpDown, Calendar, Filter, ShieldAlert } from "lucide-react";
+import { ArrowUpDown, Calendar, Check, Filter } from "lucide-react";
+import { LevelBarsIcon } from "@/components/history/level-bars-icon";
 import { Button } from "@/components/ui/button";
 import { tourAnchor } from "@/lib/tour/anchors";
 import {
@@ -36,6 +37,9 @@ interface HistoryFiltersProps {
   allTags: string[];
   /** Narrowing controls only. The search field is always rendered. */
   showDropdowns?: boolean;
+  /** Select mode. Without a toggle handler the row has no Select button. */
+  selecting?: boolean;
+  onToggleSelect?: () => void;
 }
 
 /**
@@ -64,6 +68,8 @@ export function HistoryFilters({
   onChange,
   allTags,
   showDropdowns = true,
+  selecting = false,
+  onToggleSelect,
 }: HistoryFiltersProps) {
   // The box keeps what is typed and tells the page after a pause. query.search
   // drives the filter pass, the request and the URL write, so handing it every
@@ -98,89 +104,115 @@ export function HistoryFilters({
   useEffect(() => () => writer.current?.cancel(), [replaced]);
 
   return (
-    <ListFilterBar>
-      {/* The wrapping div, not ListSearchInput itself, carries the tour
+    <div data-skeleton-section="filters">
+      <ListFilterBar>
+        {/* The wrapping div, not ListSearchInput itself, carries the tour
           anchor: the shared component's props are closed and do not accept a
           passthrough data-tour attribute. flex-1 here is what min-w-[12rem]
           flex-1 was doing directly on the search box before. */}
-      <div {...tourAnchor("historySearch")} className="min-w-[12rem] flex-1">
-        <ListSearchInput
-          value={draft}
-          onChange={(search) => {
-            setDraft(search);
-            writer.current?.call(search);
-          }}
-          placeholder="Search by URL..."
-          label="Filter scan history by URL"
-        />
-      </div>
-
-      {showDropdowns && (
-        <div className="flex flex-wrap items-center gap-2">
-          {allTags.length > 0 && (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                {/* Same recipe as FilterDropdown: the name is the hidden
-                    "what" plus the visible value, never an aria-label that
-                    replaces the value. */}
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className={filterTriggerClass(!!query.tag)}
-                >
-                  <Filter aria-hidden className="h-4 w-4" />
-                  <span className="sr-only">Filter scan history by tag: </span>
-                  <span>{query.tag || ALL_TAGS_LABEL}</span>
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                {/* "" stands for no tag: a real tag is never empty, so it
-                    cannot collide with one. */}
-                <DropdownMenuRadioGroup
-                  value={query.tag ?? ""}
-                  onValueChange={(tag) => onChange({ tag: tag || null })}
-                >
-                  <DropdownMenuRadioItem value="">
-                    {ALL_TAGS_LABEL}
-                  </DropdownMenuRadioItem>
-                  {allTags.map((tag) => (
-                    <DropdownMenuRadioItem key={tag} value={tag}>
-                      {tag}
-                    </DropdownMenuRadioItem>
-                  ))}
-                </DropdownMenuRadioGroup>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )}
-
-          <FilterDropdown
-            icon={ShieldAlert}
-            label="Filter scan history by severity"
-            value={query.severity}
-            labels={SEVERITY_FILTER_LABELS}
-            active={query.severity !== "any"}
-            onChange={(severity) => onChange({ severity })}
-          />
-
-          <FilterDropdown
-            icon={Calendar}
-            label="Filter scan history by date"
-            value={query.date}
-            labels={DATE_FILTER_LABELS}
-            active={query.date !== "any"}
-            onChange={(date) => onChange({ date })}
-          />
-
-          <FilterDropdown
-            icon={ArrowUpDown}
-            label="Sort scan history"
-            value={query.sort}
-            labels={SORT_LABELS}
-            active={query.sort !== "newest"}
-            onChange={(sort) => onChange({ sort })}
+        <div {...tourAnchor("historySearch")} className="min-w-[12rem] flex-1">
+          <ListSearchInput
+            value={draft}
+            onChange={(search) => {
+              setDraft(search);
+              writer.current?.call(search);
+            }}
+            placeholder="Search by URL..."
+            label="Filter scan history by URL"
           />
         </div>
-      )}
-    </ListFilterBar>
+
+        {showDropdowns && (
+          <div className="flex flex-wrap items-center gap-2">
+            {allTags.length > 0 && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  {/* Same recipe as FilterDropdown: the name is the hidden
+                    "what" plus the visible value, never an aria-label that
+                    replaces the value. */}
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className={filterTriggerClass(!!query.tag)}
+                  >
+                    <Filter aria-hidden className="h-4 w-4" />
+                    <span className="sr-only">
+                      Filter scan history by tag:{" "}
+                    </span>
+                    <span>{query.tag || ALL_TAGS_LABEL}</span>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  {/* "" stands for no tag: a real tag is never empty, so it
+                    cannot collide with one. */}
+                  <DropdownMenuRadioGroup
+                    value={query.tag ?? ""}
+                    onValueChange={(tag) => onChange({ tag: tag || null })}
+                  >
+                    <DropdownMenuRadioItem value="">
+                      {ALL_TAGS_LABEL}
+                    </DropdownMenuRadioItem>
+                    {allTags.map((tag) => (
+                      <DropdownMenuRadioItem key={tag} value={tag}>
+                        {tag}
+                      </DropdownMenuRadioItem>
+                    ))}
+                  </DropdownMenuRadioGroup>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
+
+            <FilterDropdown
+              icon={LevelBarsIcon}
+              label="Filter scan history by severity"
+              value={query.severity}
+              labels={SEVERITY_FILTER_LABELS}
+              active={query.severity !== "any"}
+              onChange={(severity) => onChange({ severity })}
+            />
+
+            <FilterDropdown
+              icon={Calendar}
+              label="Filter scan history by date"
+              value={query.date}
+              labels={DATE_FILTER_LABELS}
+              active={query.date !== "any"}
+              onChange={(date) => onChange({ date })}
+            />
+
+            <FilterDropdown
+              icon={ArrowUpDown}
+              label="Sort scan history"
+              value={query.sort}
+              labels={SORT_LABELS}
+              active={query.sort !== "newest"}
+              onChange={(sort) => onChange({ sort })}
+            />
+          </div>
+        )}
+
+        {onToggleSelect && (
+          <Button
+            variant="outline"
+            size="sm"
+            aria-pressed={selecting}
+            onClick={onToggleSelect}
+            className={filterTriggerClass(selecting)}
+          >
+            <span
+              aria-hidden
+              className={
+                selecting
+                  ? "flex h-4 w-4 items-center justify-center rounded-md border border-primary bg-primary text-primary-foreground"
+                  : "h-4 w-4 rounded-md border border-input"
+              }
+            >
+              {selecting && <Check className="h-3 w-3" />}
+            </span>
+            Select
+          </Button>
+        )}
+      </ListFilterBar>
+    </div>
   );
 }

@@ -5,14 +5,15 @@ import {
   RefreshCw,
   Terminal,
   Globe,
-  ShieldCheck,
-  ShieldAlert,
+  CircleCheck,
+  TriangleAlert,
   Loader2,
   MoreHorizontal,
   ChevronRight,
   AlertTriangle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -46,6 +47,10 @@ interface HistoryScanRowProps {
   onAddTag: (scanId: string | number, tag: string) => TagMutationResult;
   onRemoveTag: (scanId: string | number, tag: string) => TagMutationResult;
   rescanning: boolean;
+  /** Select mode: a checkbox leads the row and a click selects, not opens. */
+  selecting?: boolean;
+  selected?: boolean;
+  onSelectedChange?: (selected: boolean) => void;
 }
 
 export function HistoryScanRow({
@@ -55,6 +60,9 @@ export function HistoryScanRow({
   onAddTag,
   onRemoveTag,
   rescanning,
+  selecting = false,
+  selected = false,
+  onSelectedChange,
 }: HistoryScanRowProps) {
   const domain = getDomain(scan.url);
   const fullDisplay = displayUrl(scan.url);
@@ -142,6 +150,7 @@ export function HistoryScanRow({
       className={cn(
         "group relative isolate flex flex-col gap-3 border-l-2 border-transparent py-3.5 pl-4 pr-16 sm:pr-4 transition-colors hover:bg-muted/30 focus-within:bg-muted/30 sm:grid sm:grid-cols-[auto_minmax(0,1fr)_auto_auto_48px] lg:grid-cols-[auto_1fr_auto_auto_auto_auto] sm:items-center sm:gap-4",
         isLoud && tone.panel,
+        selected && "bg-muted/50",
       )}
       style={{
         borderLeftColor: inconclusive
@@ -156,27 +165,45 @@ export function HistoryScanRow({
           under the header's spacer and "Target" columns, instead of both
           sharing one auto-sized column the header doesn't account for. */}
       <div className="flex items-center gap-3 sm:contents">
-        <div
-          className={cn(
-            "flex h-9 w-9 shrink-0 items-center justify-center rounded-md",
-            inconclusive
-              ? "bg-[hsl(var(--warning))]/10 text-[hsl(var(--warning))]"
-              : isClean
-                ? "bg-[hsl(var(--success))]/10 text-[hsl(var(--success))]"
-                : cn(tone.surface, tone.text),
+        {/* The checkbox shares the icon chip's grid cell, so select mode adds
+            no track to the row's templates. */}
+        <div className="flex shrink-0 items-center gap-2.5">
+          {selecting && (
+            <label className="relative z-10 -m-1 flex cursor-pointer items-center p-1">
+              <Checkbox
+                checked={selected}
+                onCheckedChange={(on) => onSelectedChange?.(on === true)}
+                aria-label={`Select ${domain}`}
+              />
+            </label>
           )}
-        >
-          {isUnfinished ? (
-            <ShieldAlert className="h-4 w-4" />
-          ) : isRunning ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : isClean ? (
-            <ShieldCheck className="h-4 w-4" />
-          ) : scan.source === "api" ? (
-            <Terminal className="h-4 w-4" />
-          ) : (
-            <Globe className="h-4 w-4" />
-          )}
+          <div
+            title={
+              scan.source === "api"
+                ? "Started with an API key"
+                : "Started from the web app"
+            }
+            className={cn(
+              "flex h-9 w-9 shrink-0 items-center justify-center rounded-md",
+              inconclusive
+                ? "bg-[hsl(var(--warning))]/10 text-[hsl(var(--warning))]"
+                : isClean
+                  ? "bg-[hsl(var(--success))]/10 text-[hsl(var(--success))]"
+                  : cn(tone.surface, tone.text),
+            )}
+          >
+            {isUnfinished ? (
+              <TriangleAlert className="h-4 w-4" />
+            ) : isRunning ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : isClean ? (
+              <CircleCheck className="h-4 w-4" />
+            ) : scan.source === "api" ? (
+              <Terminal className="h-4 w-4" />
+            ) : (
+              <Globe className="h-4 w-4" />
+            )}
+          </div>
         </div>
 
         {/* URL + Tags */}
@@ -197,7 +224,10 @@ export function HistoryScanRow({
           <button
             type="button"
             title={isPartial ? PARTIAL_SCAN_HINT : undefined}
-            onClick={() => onView(scan)}
+            onClick={() =>
+              selecting ? onSelectedChange?.(!selected) : onView(scan)
+            }
+            aria-pressed={selecting ? selected : undefined}
             className="flex w-full min-w-0 cursor-pointer items-center gap-2 text-left outline-hidden after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring"
           >
             <span className="max-w-full shrink-0 truncate font-mono text-sm font-medium text-foreground sm:max-w-[55%]">
@@ -240,7 +270,7 @@ export function HistoryScanRow({
         {inconclusive ? (
           <span className="inline-flex items-center gap-1.5 rounded-md border border-[hsl(var(--warning))]/25 bg-[hsl(var(--warning))]/10 px-2.5 py-1 text-xs font-semibold text-[hsl(var(--warning))]">
             {isUnfinished ? (
-              <ShieldAlert className="h-3 w-3" />
+              <TriangleAlert className="h-3 w-3" />
             ) : (
               <Loader2 className="h-3 w-3 animate-spin" />
             )}
@@ -248,7 +278,7 @@ export function HistoryScanRow({
           </span>
         ) : isClean ? (
           <span className="inline-flex items-center gap-1.5 rounded-md border border-[hsl(var(--success))]/20 bg-[hsl(var(--success))]/10 px-2.5 py-1 text-xs font-semibold text-[hsl(var(--success))]">
-            <ShieldCheck className="h-3 w-3" />
+            <CircleCheck className="h-3 w-3" />
             Clean
           </span>
         ) : (
@@ -360,7 +390,7 @@ export function HistoryScanRow({
         {inconclusive ? (
           <span className="flex items-center gap-1 font-medium text-[hsl(var(--warning))]">
             {isUnfinished ? (
-              <ShieldAlert className="h-3 w-3" />
+              <TriangleAlert className="h-3 w-3" />
             ) : (
               <Loader2 className="h-3 w-3 animate-spin" />
             )}
@@ -368,7 +398,7 @@ export function HistoryScanRow({
           </span>
         ) : isClean ? (
           <span className="flex items-center gap-1 text-[hsl(var(--success))]">
-            <ShieldCheck className="h-3 w-3" />
+            <CircleCheck className="h-3 w-3" />
             Clean
           </span>
         ) : (
