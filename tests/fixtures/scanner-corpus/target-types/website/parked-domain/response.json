@@ -1,0 +1,8 @@
+{
+  "url": "https://parked.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html"
+  },
+  "bodyFile": "body.html"
+}

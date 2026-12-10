@@ -1,0 +1,5 @@
+{
+  "kind": "look-alike",
+  "type": "website",
+  "note": "The scanned root is HTML; its /api/ path answering a JSON 404 does not make the site an API."
+}

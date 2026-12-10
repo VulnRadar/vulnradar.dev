@@ -1,0 +1,5 @@
+{
+  "kind": "look-alike",
+  "type": "rest-api",
+  "note": "A GraphQL-shaped JSON answer at a path that is not a /graphql segment is a plain JSON API."
+}

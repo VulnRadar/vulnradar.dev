@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "type": "unknown",
+  "note": "A redirect to another host of the same site is not a redirect away from it.",
+  "url": "https://example.test/"
+}

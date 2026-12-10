@@ -18,8 +18,60 @@ import type { PortScanResult } from "./port-scan";
 import type { ThreatIntelSummary } from "./reputation-lookup";
 import type { SoftwareInventorySummary } from "./software-inventory";
 import type { SiteGrade } from "./site-grade";
+import type { EvidenceClass } from "./evidence-class";
+import type { ConfidenceLabel } from "./confidence";
 
 export type Severity = "critical" | "high" | "medium" | "low" | "info";
+
+/**
+ * What was scanned, read from the first response (lib/scanner/target-type.ts).
+ * Distinct from a scan's source, which is the web app or an API key.
+ */
+export type TargetType =
+  | "website"
+  | "spa"
+  | "static-site"
+  | "rest-api"
+  | "graphql"
+  | "openapi-api"
+  | "grpc-web"
+  | "mail-only"
+  | "dns-only"
+  | "redirect-only"
+  | "unknown";
+
+/** One reason behind a target classification, plain text. */
+export interface TargetEvidence {
+  signal: string;
+  /** At most 160 characters. */
+  detail: string;
+}
+
+export interface TargetClassification {
+  type: TargetType;
+  confidence: number;
+  evidenceClass: EvidenceClass;
+  /** At most six entries. */
+  evidence: TargetEvidence[];
+  /** The next most likely type, when another rule also matched. */
+  runnerUp?: { type: TargetType; confidence: number };
+}
+
+/** result_meta.target: the classification a scan was graded under. */
+export interface ScanTarget extends TargetClassification {
+  label: ConfidenceLabel;
+  source: "detected" | "user";
+  /** The classifier's own answer, kept when a person changed the type. */
+  detected?: { type: TargetType; confidence: number };
+  /** What the profile ran, when it ran less than a website gets. */
+  note?: string;
+}
+
+/** A finding the target type makes meaningless, kept with the reason. */
+export interface NotApplicableFinding {
+  finding: Vulnerability;
+  reason: string;
+}
 
 export type Category =
   | "headers"
@@ -425,6 +477,18 @@ export interface ScanResult {
    * Absent when nothing was detected (a clean/empty host renders no panel).
    */
   softwareInventory?: SoftwareInventorySummary;
+  /**
+   * What kind of target this was (a website, a JSON API, a mail-only domain)
+   * and how sure the classifier was, stored in result_meta.target. Absent on a
+   * scan from before classification and on a non-HTTP target.
+   */
+  target?: ScanTarget;
+  /**
+   * Findings the target type makes meaningless (a framing header on a JSON
+   * answer), moved out of `findings` with the reason, so they count towards
+   * nothing and a change of type can bring them back without a new scan.
+   */
+  notApplicable?: NotApplicableFinding[];
 }
 
 export type ScanStatus = "idle" | "scanning" | "done" | "failed";

@@ -1,0 +1,8 @@
+{
+  "url": "https://www.example.test/index.html",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": "[{\"id\":1},{\"id\":2}]"
+}

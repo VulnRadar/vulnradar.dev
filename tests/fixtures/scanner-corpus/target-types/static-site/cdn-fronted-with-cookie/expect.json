@@ -1,0 +1,5 @@
+{
+  "kind": "look-alike",
+  "type": "website",
+  "note": "A dynamic site behind a hosting CDN sets a session cookie, so it is not static."
+}

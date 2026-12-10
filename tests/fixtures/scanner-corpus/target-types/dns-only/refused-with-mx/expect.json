@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "type": "mail-only",
+  "note": "Nothing answers HTTP, but the name receives mail.",
+  "url": "https://records.example.test/"
+}

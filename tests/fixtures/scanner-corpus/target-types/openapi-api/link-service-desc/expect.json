@@ -1,0 +1,5 @@
+{
+  "kind": "true-case",
+  "type": "openapi-api",
+  "note": "RFC 8631: the API links its own description."
+}
