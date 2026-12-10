@@ -106,5 +106,5 @@
   "aiOpinionConfirmTitle": "Diesen Fund als Fehlalarm markieren?",
   "aiOpinionConfirmBody": "Er fällt aus der Zählung und dem Risikowert dieses Scans, wie jede Fehlalarm-Markierung. Du kannst das später ändern, indem du dieses Ergebnis neu markierst.",
   "aiOpinionConfirmLabel": "Als Fehlalarm markieren",
-  "aiOpinionFine": "Die Meinung eines separaten Modells, kein Scanner-Ergebnis: Sie ändert nie die Konfidenz des Scanners oder die Note. Erneut prüfen verbraucht KI-Kontingent. Widersprechen hält deine Entscheidung in der Triage fest."
+  "aiOpinionFine": "Die Meinung eines separaten Modells, kein Scanner-Ergebnis: Sie kann die für diesen Befund gezeigte Konfidenz verschieben (sie steht in den Gründen dieses Werts), ändert aber nie die Note. Erneut prüfen verbraucht KI-Kontingent. Widersprechen hält deine Entscheidung in der Triage fest."
 }

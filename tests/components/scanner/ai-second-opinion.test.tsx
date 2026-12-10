@@ -114,12 +114,14 @@ describe("the verdict on its scale", () => {
     expect(container.textContent).toContain(`${score} / 100`);
   });
 
-  it("is tagged as not the scanner and says it never changes the scanner's confidence", () => {
+  it("is tagged as not the scanner and says it can move the shown confidence but never the grade", () => {
     const { container } = mount(<AiSecondOpinion issue={issue()} />);
     expect(container.textContent).toContain("Not the scanner");
     expect(container.textContent).toContain(
-      "never changes the scanner's own confidence",
+      "can move the confidence shown for this finding",
     );
+    expect(container.textContent).toContain("but never the grade");
+    expect(container.textContent).not.toContain("never changes the scanner");
   });
 
   it("draws nothing for a finding the AI has not judged", () => {

@@ -106,5 +106,5 @@
   "aiOpinionConfirmTitle": "Marquer ce résultat comme faux positif ?",
   "aiOpinionConfirmBody": "Il sort du décompte et du score de risque de cette analyse, comme toute marque de faux positif. Vous pourrez le changer ensuite en marquant de nouveau ce résultat.",
   "aiOpinionConfirmLabel": "Marquer comme faux positif",
-  "aiOpinionFine": "L'avis d'un modèle distinct, pas un résultat du scanner : il ne change jamais la confiance du scanner ni la note. Relancer consomme du quota d'IA. Contester enregistre votre décision dans le triage."
+  "aiOpinionFine": "L'avis d'un modèle distinct, pas un résultat du scanner : il peut déplacer la confiance affichée pour ce constat (il figure dans les raisons de ce score), mais jamais la note. Relancer consomme du quota d'IA. Contester enregistre votre décision dans le triage."
 }

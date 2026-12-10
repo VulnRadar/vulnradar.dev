@@ -106,5 +106,5 @@
   "aiOpinionConfirmTitle": "¿Marcar este hallazgo como falso positivo?",
   "aiOpinionConfirmBody": "Sale del recuento y de la puntuación de riesgo de este análisis, como cualquier marca de falso positivo. Puedes cambiarlo después volviendo a marcar este resultado.",
   "aiOpinionConfirmLabel": "Marcar como falso positivo",
-  "aiOpinionFine": "La opinión de un modelo aparte, no un resultado del escáner: nunca cambia la confianza del propio escáner ni la nota. Repetir gasta cuota de IA. Discrepar guarda tu decisión en el triaje."
+  "aiOpinionFine": "La opinión de un modelo aparte, no un resultado del escáner: puede mover la confianza que se muestra en este hallazgo (aparece en los motivos de esa puntuación), pero nunca la nota. Repetir gasta cuota de IA. Discrepar guarda tu decisión en el triaje."
 }

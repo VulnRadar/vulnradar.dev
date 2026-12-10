@@ -106,5 +106,5 @@
   "aiOpinionConfirmTitle": "Mark this finding a false positive?",
   "aiOpinionConfirmBody": "It leaves this scan's count and risk score, like any false-positive mark. You can change it later by marking this result again.",
   "aiOpinionConfirmLabel": "Mark false positive",
-  "aiOpinionFine": "A separate model's opinion, not a scanner result: it never changes the scanner's own confidence or the grade. Re-run spends AI allowance. Disagree records your call in triage."
+  "aiOpinionFine": "A separate model's opinion, not a scanner result: it can move the confidence shown for this finding (it appears in that score's reasons) but never the grade. Re-run spends AI allowance. Disagree records your call in triage."
 }
