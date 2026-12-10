@@ -17,7 +17,10 @@ import {
 } from "@/lib/scanner/active-probe-catalog";
 import { COMMON_PORT_COUNT, ROUTES } from "@/lib/config/client-constants";
 import { OPTIONS_COPY } from "@/components/scanner/scan-options";
-import { useIsPhone } from "@/components/scanner/use-is-phone";
+import {
+  PHONE_QUERY,
+  useMediaQuery,
+} from "@/components/shared/use-media-query";
 
 const FOCUS_RING =
   "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring";
@@ -71,7 +74,7 @@ export function ScanOptionsPanel(props: ScanOptionsPanelProps) {
   const t = useTranslations("scan");
   // The sheet has the room for the reason in full; the inline panel keeps the
   // short sentence, as the row used to.
-  const phone = useIsPhone();
+  const phone = useMediaQuery(PHONE_QUERY);
   const tf = useTranslations("scanForm");
   const [open, setOpen] = useState<"families" | "probes" | null>(
     props.defaultOpenSection ?? null,

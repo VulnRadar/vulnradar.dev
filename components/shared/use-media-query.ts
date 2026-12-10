@@ -2,6 +2,9 @@
 
 import { useSyncExternalStore } from "react";
 
+/** Tailwind's `sm` breakpoint from below: where a phone's layout takes over. */
+export const PHONE_QUERY = "(max-width: 639px)";
+
 /**
  * Whether a media query matches, read through useSyncExternalStore so the
  * server render and the hydration pass agree (both say `false`) and the client
@@ -14,11 +17,14 @@ import { useSyncExternalStore } from "react";
 export function useMediaQuery(query: string): boolean {
   return useSyncExternalStore(
     (onChange) => {
+      if (typeof window.matchMedia !== "function") return () => {};
       const mq = window.matchMedia(query);
       mq.addEventListener("change", onChange);
       return () => mq.removeEventListener("change", onChange);
     },
-    () => window.matchMedia(query).matches,
+    () =>
+      typeof window.matchMedia === "function" &&
+      window.matchMedia(query).matches,
     () => false,
   );
 }

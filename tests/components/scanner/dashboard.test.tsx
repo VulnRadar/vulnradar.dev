@@ -239,7 +239,7 @@ describe("the totals panel", () => {
     const panel = document.querySelector(
       '[data-skeleton-section="totals"]',
     ) as HTMLElement;
-    const numbers = panel.querySelectorAll("span.text-lg");
+    const numbers = panel.querySelectorAll("span.tabular-nums");
     expect(numbers.length).toBe(4);
     for (const number of numbers) {
       expect(number.className).toContain("text-foreground");

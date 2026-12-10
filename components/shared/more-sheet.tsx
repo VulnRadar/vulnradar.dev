@@ -23,12 +23,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import {
-  Sheet,
-  SheetBody,
-  SheetContent,
-  SheetTitle,
-} from "@/components/ui/sheet";
+import { BottomSheet } from "@/components/shared/bottom-sheet";
 import { cn } from "@/lib/ui/utils";
 import { focus } from "@/lib/ui/animations";
 import { AI_BOT_NAME, API, ROUTES } from "@/lib/config/client-constants";
@@ -248,14 +243,9 @@ export function MoreSheet({
 }) {
   const t = useTranslations("nav");
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="bottom" className="rounded-t-xl">
-        <SheetTitle className="sr-only">{t("more")}</SheetTitle>
-        <SheetBody className="overflow-y-auto p-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] pt-3">
-          <AccountBody layout="grid" onNavigate={() => onOpenChange(false)} />
-        </SheetBody>
-      </SheetContent>
-    </Sheet>
+    <BottomSheet open={open} onOpenChange={onOpenChange} title={t("more")}>
+      <AccountBody layout="grid" onNavigate={() => onOpenChange(false)} />
+    </BottomSheet>
   );
 }
 

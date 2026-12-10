@@ -4,7 +4,10 @@ import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
 import { BottomSheet } from "@/components/shared/bottom-sheet";
-import { useMediaQuery } from "@/components/shared/use-media-query";
+import {
+  PHONE_QUERY,
+  useMediaQuery,
+} from "@/components/shared/use-media-query";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -87,7 +90,7 @@ export function ActionMenu({
   onOpenChange,
   className,
 }: ActionMenuProps) {
-  const phone = useMediaQuery("(max-width: 639px)");
+  const phone = useMediaQuery(PHONE_QUERY);
   const [open, setOpen] = useState(false);
   const entries = visibleEntries(items);
   if (entries.every((e) => "separator" in e)) return null;

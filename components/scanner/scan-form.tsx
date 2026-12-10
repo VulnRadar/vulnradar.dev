@@ -12,15 +12,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Sheet,
-  SheetBody,
-  SheetContent,
-  SheetDescription,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+import { BottomSheet } from "@/components/shared/bottom-sheet";
 import { cn } from "@/lib/ui/utils";
 import { useIsomorphicLayoutEffect } from "@/lib/ui/use-isomorphic-layout-effect";
 import { toggles } from "@/lib/ui/animations";
@@ -56,7 +48,10 @@ import {
   type ChangedOptionId,
 } from "@/components/scanner/scan-options";
 import { ScanOptionsPanel } from "@/components/scanner/scan-options-panel";
-import { useIsPhone } from "@/components/scanner/use-is-phone";
+import {
+  PHONE_QUERY,
+  useMediaQuery,
+} from "@/components/shared/use-media-query";
 import {
   API,
   BULK_SCAN_CLIENT_URL_LIMIT,
@@ -242,7 +237,7 @@ export function ScanForm({
   // The Options panel: inline under the form from sm up, a bottom sheet on a
   // phone. One flag drives whichever one this screen shows.
   const [optionsOpen, setOptionsOpen] = useState(false);
-  const isPhone = useIsPhone();
+  const isPhone = useMediaQuery(PHONE_QUERY);
   const [bulkUrls, setBulkUrls] = useState("");
   const [bulkError, setBulkError] = useState("");
   // POST /api/internal/scan/import-spec turns an OpenAPI 3, Swagger 2, or Postman
@@ -1091,27 +1086,22 @@ export function ScanForm({
       </div>
 
       {isPhone && (
-        <Sheet open={optionsOpen} onOpenChange={setOptionsOpen}>
-          <SheetContent side="bottom">
-            <SheetHeader>
-              <SheetTitle>{OPTIONS_COPY.title}</SheetTitle>
-              <SheetDescription className="sr-only">
-                {modeHint}
-              </SheetDescription>
-            </SheetHeader>
-            <SheetBody className="p-0">{optionsPanel}</SheetBody>
-            <SheetFooter>
-              <Button
-                type="button"
-                data-primary-action
-                className="h-11 w-full"
-                onClick={() => setOptionsOpen(false)}
-              >
-                {OPTIONS_COPY.done}
-              </Button>
-            </SheetFooter>
-          </SheetContent>
-        </Sheet>
+        <BottomSheet
+          open={optionsOpen}
+          onOpenChange={setOptionsOpen}
+          title={OPTIONS_COPY.title}
+          description={modeHint}
+        >
+          {optionsPanel}
+          <Button
+            type="button"
+            data-primary-action
+            className="mt-2 h-11 w-full"
+            onClick={() => setOptionsOpen(false)}
+          >
+            {OPTIONS_COPY.done}
+          </Button>
+        </BottomSheet>
       )}
     </div>
   );

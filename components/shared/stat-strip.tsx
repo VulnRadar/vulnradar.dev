@@ -1,8 +1,9 @@
+import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/ui/utils";
 import { focus } from "@/lib/ui/animations";
 import type { StatTone } from "@/components/shared/stat-icon";
-import { SkeletonStatCell } from "@/components/shared/skeleton";
+import { SkeletonBlock, SkeletonStatCell } from "@/components/shared/skeleton";
 
 /**
  * The calm stat line: independent counts as one quiet row.
@@ -54,6 +55,14 @@ export interface StatStripItem {
   onClick?: () => void;
   /** Pressed state for an `onClick` count. Ignored without one. */
   active?: boolean;
+  /** Makes the count a link to where its rows are listed. */
+  href?: string;
+  /**
+   * A line under the count saying what it counts, for a number that reads as
+   * more than it is ("critical and high" is the latest scan per host, not
+   * every finding ever made).
+   */
+  note?: string;
 }
 
 const LINE_CLASS =
@@ -84,7 +93,7 @@ export function StatStrip({
       )}
     >
       {items.map((item) => {
-        const inner = (
+        const head = (
           <>
             <span className="text-[15px] font-semibold leading-tight tabular-nums text-foreground">
               {typeof item.value === "number"
@@ -98,23 +107,46 @@ export function StatStrip({
             </span>
           </>
         );
-        const cell =
+        const row =
           "flex min-w-0 flex-col gap-px text-left sm:flex-row sm:items-baseline sm:gap-1.5";
+        const inner = item.note ? (
+          <>
+            <span className={row}>{head}</span>
+            <span className="leading-snug text-muted-foreground">
+              {item.note}
+            </span>
+          </>
+        ) : (
+          head
+        );
+        const cell = item.note
+          ? "flex min-w-0 flex-col gap-0.5 text-left"
+          : row;
+        const control = cn(
+          // Padding on the control with the negative margin giving the
+          // room back, so the target is 24px tall and the line does not
+          // grow (CLAUDE.md, "Target size").
+          "-mx-2 -my-1 rounded-md px-2 py-1 transition-colors hover:bg-muted/40",
+          focus.ring,
+        );
+        if (item.href) {
+          return (
+            <Link
+              key={item.label}
+              href={item.href}
+              className={cn(cell, control)}
+            >
+              {inner}
+            </Link>
+          );
+        }
         return item.onClick ? (
           <button
             key={item.label}
             type="button"
             onClick={item.onClick}
             aria-pressed={item.active}
-            className={cn(
-              cell,
-              // Padding on the control with the negative margin giving the
-              // room back, so the target is 24px tall and the line does not
-              // grow (CLAUDE.md, "Target size").
-              "-mx-2 -my-1 rounded-md px-2 py-1 transition-colors hover:bg-muted/40",
-              focus.ring,
-              item.active && "bg-muted/60",
-            )}
+            className={cn(cell, control, item.active && "bg-muted/60")}
           >
             {inner}
           </button>
@@ -142,9 +174,12 @@ export function StatStripSkeleton({
   cells = 4,
   size = "md",
   bordered = true,
+  withNote = false,
   className,
 }: {
   cells?: number;
+  /** Reserves the second line a cell with a `note` has. */
+  withNote?: boolean;
   size?: "sm" | "md";
   /** Mirrors StatStrip's own prop, so the dashboard's unbordered strip can
    *  draw its placeholder the same way. */
@@ -161,9 +196,16 @@ export function StatStripSkeleton({
       )}
       aria-hidden
     >
-      {Array.from({ length: cells }).map((_, i) => (
-        <SkeletonStatCell key={i} />
-      ))}
+      {Array.from({ length: cells }).map((_, i) =>
+        withNote ? (
+          <span key={i} className="flex min-w-0 flex-col gap-0.5">
+            <SkeletonStatCell />
+            <SkeletonBlock width={112} height={18} />
+          </span>
+        ) : (
+          <SkeletonStatCell key={i} />
+        ),
+      )}
     </div>
   );
 }

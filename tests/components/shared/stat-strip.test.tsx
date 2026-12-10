@@ -79,4 +79,33 @@ describe("StatStrip", () => {
     expect(lineClasses).toBeTruthy();
     expect(skeleton).toContain(lineClasses);
   });
+
+  it("links a count that has an href and prints its note beneath it", () => {
+    render(
+      <StatStrip
+        items={[
+          {
+            value: 3,
+            label: "Critical and high",
+            note: "latest scan per host",
+            href: "/history?severity=high",
+          },
+          { value: 9, label: "Scans" },
+        ]}
+      />,
+    );
+    const link = screen.getByRole("link", { name: /Critical and high/ });
+    expect(link.getAttribute("href")).toBe("/history?severity=high");
+    expect(link.textContent).toContain("latest scan per host");
+    expect(screen.queryByRole("link", { name: /Scans/ })).toBeNull();
+  });
+
+  it("reserves the note line in the placeholder when asked", () => {
+    const plain = renderToStaticMarkup(<StatStripSkeleton cells={2} />);
+    const noted = renderToStaticMarkup(
+      <StatStripSkeleton cells={2} withNote />,
+    );
+    expect(noted.length).toBeGreaterThan(plain.length);
+    expect(noted.match(/flex min-w-0 flex-col gap-0.5/g)).toHaveLength(2);
+  });
 });

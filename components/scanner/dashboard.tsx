@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, type ReactNode } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { AlertTriangle, TrendingDown, TrendingUp } from "lucide-react";
 import { cn } from "@/lib/ui/utils";
 import { useLocale, useTranslations } from "next-intl";
@@ -22,6 +22,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { GettingStarted } from "@/components/dashboard/getting-started";
 import { WatchedSitesPanel } from "@/components/dashboard/watched-sites-panel";
 import { EmptyState } from "@/components/shared/empty-state";
+import { StatStrip, StatStripSkeleton } from "@/components/shared/stat-strip";
 import { SkeletonRegion } from "@/components/shared/skeleton-shapes";
 import {
   Tooltip,
@@ -190,15 +191,12 @@ export function DashboardSkeleton() {
             <Skeleton className="h-6 w-20" />
             <Skeleton className="h-4 w-16" />
           </div>
-          <div className="grid grid-cols-2 gap-px bg-border sm:grid-cols-4">
-            {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="flex flex-col gap-1 bg-card px-4 py-3">
-                <Skeleton className="h-4 w-20" />
-                <Skeleton className="h-7 w-12" />
-                <Skeleton className="h-4 w-28" />
-              </div>
-            ))}
-          </div>
+          <StatStripSkeleton
+            cells={4}
+            withNote
+            bordered={false}
+            className="px-4"
+          />
         </section>
         <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
           <div className="flex flex-col gap-4">
@@ -304,49 +302,6 @@ function FirstRunPanel() {
         </ol>
       </div>
     </div>
-  );
-}
-
-/**
- * One of the four totals. A calm stat: a muted label over a plain foreground
- * number, and a line saying what the number counts, because "critical and
- * high" on its own reads as every finding ever made and is not.
- */
-function TotalCell({
-  label,
-  value,
-  note,
-  href,
-}: {
-  label: string;
-  value: number;
-  note: string;
-  href?: string;
-}) {
-  const inner: ReactNode = (
-    <>
-      <span className="text-xs text-muted-foreground">{label}</span>
-      <span className="text-lg font-semibold leading-tight tabular-nums text-foreground">
-        {value.toLocaleString()}
-      </span>
-      <span className="text-xs text-muted-foreground">{note}</span>
-    </>
-  );
-  const base = "flex min-w-0 flex-col gap-0.5 bg-card px-4 py-3";
-  return href ? (
-    <a
-      href={href}
-      className={cn(
-        base,
-        "transition-colors hover:bg-muted/40",
-        LINK_FOCUS,
-        "focus-visible:ring-inset",
-      )}
-    >
-      {inner}
-    </a>
-  ) : (
-    <div className={base}>{inner}</div>
   );
 }
 
@@ -472,41 +427,44 @@ export function Dashboard() {
             {t("allHistory")}
           </a>
         </div>
-        <div className="grid grid-cols-2 gap-px bg-border sm:grid-cols-4">
-          <TotalCell
-            label={t("scansRun")}
-            value={data.totalScans}
-            note={
-              activity.length > 0
-                ? COPY.inTheLast(
-                    t("scansCount", { count: windowScans }),
-                    t("daysCount", { count: activity.length }),
-                  )
-                : ""
-            }
-            href={ROUTES.HISTORY}
-          />
-          <TotalCell
-            label={t("hostsCovered")}
-            value={data.uniqueSites}
-            note={COPY.distinctAddresses}
-            href={ROUTES.ASSETS}
-          />
-          <TotalCell
-            label={t("criticalAndHigh")}
-            value={highPlusCritical}
-            note={COPY.latestPerHost}
-            href={`${ROUTES.HISTORY}?severity=high`}
-          />
-          <TotalCell
-            label={t("startedFromApi")}
-            value={apiCount}
-            note={COPY.apiShare(apiCount, data.totalScans)}
-            href={
-              FEATURES.API_KEYS ? `${ROUTES.PROFILE}?tab=developer` : undefined
-            }
-          />
-        </div>
+        <StatStrip
+          bordered={false}
+          className="px-4"
+          items={[
+            {
+              label: t("scansRun"),
+              value: data.totalScans,
+              note:
+                activity.length > 0
+                  ? COPY.inTheLast(
+                      t("scansCount", { count: windowScans }),
+                      t("daysCount", { count: activity.length }),
+                    )
+                  : undefined,
+              href: ROUTES.HISTORY,
+            },
+            {
+              label: t("hostsCovered"),
+              value: data.uniqueSites,
+              note: COPY.distinctAddresses,
+              href: ROUTES.ASSETS,
+            },
+            {
+              label: t("criticalAndHigh"),
+              value: highPlusCritical,
+              note: COPY.latestPerHost,
+              href: `${ROUTES.HISTORY}?severity=high`,
+            },
+            {
+              label: t("startedFromApi"),
+              value: apiCount,
+              note: COPY.apiShare(apiCount, data.totalScans),
+              href: FEATURES.API_KEYS
+                ? `${ROUTES.PROFILE}?tab=developer`
+                : undefined,
+            },
+          ]}
+        />
       </section>
 
       <GettingStarted />

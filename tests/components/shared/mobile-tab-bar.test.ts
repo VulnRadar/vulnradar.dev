@@ -216,9 +216,14 @@ describe("More reaches every keep-list destination", () => {
 
   it("uses the bottom sheet, with a 44px row at least", () => {
     const sheet = code("components/shared/more-sheet.tsx");
-    expect(sheet).toContain('side="bottom"');
+    // The shared BottomSheet is the one sheet in the app: side="bottom", the
+    // safe area under the last row and the grab handle come from it.
+    expect(sheet).toContain("<BottomSheet");
+    expect(sheet).not.toContain("components/ui/sheet");
     expect(sheet).toContain("min-h-11");
-    expect(sheet).toContain("env(safe-area-inset-bottom)");
+    const shared = code("components/shared/bottom-sheet.tsx");
+    expect(shared).toContain('side="bottom"');
+    expect(shared).toContain("env(safe-area-inset-bottom)");
   });
 });
 
