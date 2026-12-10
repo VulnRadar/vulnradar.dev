@@ -151,6 +151,7 @@ describe("the cards are the v4 document", () => {
       "format",
       "includeSuppressed",
       "applyTriage",
+      "minConfidence",
     ]);
     const get = CARDS.find((c) => c.operationId === "history.get")!;
     expect(get.pathParams?.map((p) => p.name)).toEqual(["id"]);

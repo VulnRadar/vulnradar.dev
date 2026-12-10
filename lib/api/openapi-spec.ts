@@ -5,7 +5,10 @@ import {
 } from "@/lib/config/constants";
 import { CONFIG_SUBDOMAIN_CACHE_TTL_HOURS } from "@/lib/config/config-values";
 import { HOST_COOKIE_PREFIX } from "@/lib/auth/cookie-names";
-import { buildV4Document } from "@/lib/api/openapi-v4";
+import {
+  FINDING_CONFIDENCE_PROPERTIES,
+  buildV4Document,
+} from "@/lib/api/openapi-v4";
 import { FAILURE_KINDS } from "@/lib/scanner/failure-kinds";
 
 /**
@@ -1914,11 +1917,7 @@ function buildV3Document(baseUrl: string): Record<string, unknown> {
                 "What the finding is about when one check can report several things on a page, as package@version for an outdated library. Absent for page-wide findings.",
               example: "jquery@1.12.4",
             },
-            confidence: {
-              type: "integer",
-              description:
-                "0-100: how certain the engine is this is a true positive.",
-            },
+            ...FINDING_CONFIDENCE_PROPERTIES,
             aiVerdict: {
               type: "string",
               enum: ["confirmed", "possible_fp", "uncertain"],

@@ -77,6 +77,15 @@ vi.mock("@/lib/scanner/remediation-store", () => ({
     ),
 }));
 
+// The grade confidence is engine-confidence-model's rule, tested there. This
+// stub answers it per id, apart from the score a finding shows, so a test can
+// tell which of the two the route filtered on.
+const mockGradeConfidence = new Map<string, number>();
+vi.mock("@/lib/scanner/confidence", () => ({
+  gradeConfidence: (f: { id: string; confidence?: number }) =>
+    mockGradeConfidence.get(f.id) ?? f.confidence ?? 85,
+}));
+
 const mockSarif = vi.fn((..._a: unknown[]) => ({
   version: "2.1.0",
   runs: [],
@@ -123,6 +132,7 @@ const SCAN = {
 beforeEach(() => {
   vi.clearAllMocks();
   mockSuppressedIds.clear();
+  mockGradeConfidence.clear();
   mockSarif.mockReturnValue({ version: "2.1.0", runs: [] });
   mockMarkdown.mockReturnValue("# markdown report");
   mockGetSession.mockResolvedValue({ userId: 7, role: "user" });
@@ -520,4 +530,104 @@ describe("GET /api/v4/history/:id/report - the v4 contract", () => {
     expect(res.status).toBe(401);
     expect((await expectSchema(res, "Error")).code).toBe("UNAUTHENTICATED");
   });
+});
+
+describe("GET /api/v4/history/[id]/report?minConfidence", () => {
+  const FINDINGS = [
+    { id: "proven", severity: "critical", title: "P", confidence: 97 },
+    // The AI verdict raised what this one shows; the grade never moved.
+    { id: "ai-raised", severity: "high", title: "A", confidence: 90 },
+    { id: "guess", severity: "high", title: "G", confidence: 45 },
+    {
+      id: "noise",
+      severity: "medium",
+      title: "N",
+      confidence: 30,
+      confidenceFactors: [
+        { source: "evidence", effect: 45, reason: "A pattern in the page." },
+      ],
+    },
+  ];
+
+  beforeEach(() => {
+    mockResolveScanRow.mockResolvedValue({ ...SCAN, findings: FINDINGS });
+    mockGradeConfidence.set("ai-raised", 50);
+  });
+
+  it("keeps every finding, and says nothing about exclusions, when it is not set", async () => {
+    const body = await (await GET(req(), params)).json();
+    expect(body.findings).toHaveLength(4);
+    expect(body).not.toHaveProperty("excludedLowConfidence");
+    expect(body.findings[3].confidenceFactors).toEqual(
+      FINDINGS[3].confidenceFactors,
+    );
+  });
+
+  it("drops findings under it from the list and the counts, judged on the grade confidence", async () => {
+    const body = await (
+      await GET(req(undefined, undefined, "minConfidence=60"), params)
+    ).json();
+    expect(body.findings.map((f: { id: string }) => f.id)).toEqual(["proven"]);
+    expect(body.summary).toEqual({
+      critical: 1,
+      high: 0,
+      medium: 0,
+      low: 0,
+      info: 0,
+      total: 1,
+    });
+    expect(body.excludedLowConfidence).toBe(3);
+  });
+
+  it("counts only what it filtered, after the false positives already left", async () => {
+    mockSuppressedIds.add("guess");
+    const body = await (
+      await GET(req(undefined, undefined, "minConfidence=60"), params)
+    ).json();
+    expect(body.excludedLowConfidence).toBe(2);
+  });
+
+  it("reports 0 excluded when nothing was under it", async () => {
+    const body = await (
+      await GET(req(undefined, undefined, "minConfidence=1"), params)
+    ).json();
+    expect(body.findings).toHaveLength(4);
+    expect(body.excludedLowConfidence).toBe(0);
+  });
+
+  it("hands the filtered scan and the count to the SARIF generator", async () => {
+    await GET(req("sarif", undefined, "&minConfidence=60"), params);
+    const [result, options] = mockSarif.mock.calls[0] as unknown as [
+      { findings: { id: string }[] },
+      unknown,
+    ];
+    expect(result.findings.map((f) => f.id)).toEqual(["proven"]);
+    expect(options).toEqual({
+      applySuppressions: false,
+      excludedLowConfidence: 3,
+    });
+  });
+
+  it("filters the v4 answer the same way", async () => {
+    const res = await GET(
+      await inSpace(req(undefined, undefined, "minConfidence=60"), "v4"),
+      idParams(SCAN_ID),
+    );
+    const body = await res.json();
+    expect(body.findings).toHaveLength(1);
+    expect(body.excludedLowConfidence).toBe(3);
+  });
+
+  it.each(["abc", "100", "-1", "1.5", "", "1e1", " 5"])(
+    "refuses %j with a 400 before looking the scan up",
+    async (value) => {
+      const res = await GET(
+        req(undefined, undefined, `minConfidence=${encodeURIComponent(value)}`),
+        params,
+      );
+      expect(res.status).toBe(400);
+      expect((await res.json()).code).toBe("INVALID_REQUEST");
+      expect(mockResolveScanRow).not.toHaveBeenCalled();
+    },
+  );
 });

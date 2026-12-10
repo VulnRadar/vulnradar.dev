@@ -2,6 +2,11 @@ import type { ScanResult, Severity, Vulnerability } from "@/lib/scanner/types";
 import { APP_NAME, APP_URL, APP_VERSION } from "@/lib/config/constants";
 import { toDisplayExcerpts } from "@/lib/scanner/evidence-excerpts";
 import { checkPageHref } from "@/lib/seo/check-page-href";
+import { extractCheckId } from "@/lib/scanner/check-id";
+import {
+  evidenceClassOf,
+  type EvidenceClass,
+} from "@/lib/scanner/evidence-class";
 import {
   REMEDIATION_LABELS,
   type RemediationStatus,
@@ -65,9 +70,12 @@ interface SarifReportingDescriptor {
     tags: string[];
     "security-severity": string;
     category: string;
+    precision?: SarifPrecision;
     [key: string]: unknown;
   };
 }
+
+type SarifPrecision = "very-high" | "high" | "medium" | "low";
 
 /**
  * SARIF 2.1.0 §3.35. A result carrying a non-empty `suppressions` array is a
@@ -88,6 +96,7 @@ interface SarifResult {
   ruleId: string;
   ruleIndex: number;
   level: SarifLevel;
+  rank?: number;
   message: SarifMessage;
   locations: SarifLocation[];
   partialFingerprints: { vulnradarFindingId: string };
@@ -110,6 +119,7 @@ interface SarifRun {
     };
   };
   results: SarifResult[];
+  properties?: { excludedLowConfidence: number };
 }
 
 export interface SarifLog {
@@ -210,8 +220,19 @@ function helpFor(
   return { text: text.join("\n"), markdown: markdown.join("\n") };
 }
 
+// GitHub code scanning reads a rule's `precision` to decide how prominently to
+// show its alerts. It follows what the check can see, not one scan's score:
+// a check that retrieved the problem itself is as sure as a scanner gets.
+const PRECISION_BY_EVIDENCE: Record<EvidenceClass, SarifPrecision> = {
+  proof: "very-high",
+  observed: "high",
+  inferred: "medium",
+  heuristic: "low",
+};
+
 function toRule(finding: Vulnerability): SarifReportingDescriptor {
   const help = helpFor(finding);
+  const evidenceClass = evidenceClassOf(extractCheckId(finding.id));
   return {
     id: finding.id,
     name: finding.title,
@@ -226,6 +247,9 @@ function toRule(finding: Vulnerability): SarifReportingDescriptor {
       tags: ruleTags(finding),
       "security-severity": securitySeverityFor(finding),
       category: finding.category,
+      ...(evidenceClass
+        ? { precision: PRECISION_BY_EVIDENCE[evidenceClass] }
+        : {}),
     },
   };
 }
@@ -296,6 +320,11 @@ export interface SarifReportOptions {
    * as an explicit `?applyTriage=true`.
    */
   applySuppressions?: boolean;
+  /**
+   * How many findings the export left out under a minimum confidence, so a
+   * file with fewer results than the scan says why.
+   */
+  excludedLowConfidence?: number;
 }
 
 /**
@@ -334,6 +363,9 @@ export function generateSarifReport(
       ruleId: finding.id,
       ruleIndex,
       level: LEVEL_BY_SEVERITY[finding.severity],
+      // SARIF's rank is 0 to 100, the same scale as confidence, and a viewer
+      // sorts by it, so the findings most likely to be real come first.
+      ...(finding.confidence !== undefined ? { rank: finding.confidence } : {}),
       message: { text: toMessage(finding) },
       locations: [toLocation(finding, result.url)],
       partialFingerprints: { vulnradarFindingId: finding.id },
@@ -369,6 +401,13 @@ export function generateSarifReport(
           },
         },
         results,
+        ...(options.excludedLowConfidence !== undefined
+          ? {
+              properties: {
+                excludedLowConfidence: options.excludedLowConfidence,
+              },
+            }
+          : {}),
       },
     ],
   };

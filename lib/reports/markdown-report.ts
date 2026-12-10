@@ -12,6 +12,7 @@ import {
   formatExcerptLine,
 } from "@/lib/scanner/evidence-excerpts";
 import { REMEDIATION_LABELS } from "@/lib/scanner/remediation";
+import { confidenceLabel } from "@/lib/scanner/confidence";
 
 /**
  * Markdown export.
@@ -53,6 +54,13 @@ function findingSection(finding: Vulnerability): string[] {
 
   if (finding.category) {
     lines.push(`Category: ${mdText(finding.category)}`, "");
+  }
+
+  if (typeof finding.confidence === "number") {
+    lines.push(
+      `Confidence: ${finding.confidence}% (${confidenceLabel(finding.confidence)})`,
+      "",
+    );
   }
 
   if (finding.description) {

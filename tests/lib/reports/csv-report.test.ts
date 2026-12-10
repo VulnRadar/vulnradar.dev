@@ -166,3 +166,15 @@ describe("generateCsvReport", () => {
     expect(() => generateCsvReport(scan([partial]))).not.toThrow();
   });
 });
+
+describe("csv report: confidence", () => {
+  it("puts the finding's confidence in its own column, blank when it has none", () => {
+    const csv = generateCsvReport(
+      scan([finding({ confidence: 92 }), finding({ confidence: undefined })]),
+    );
+    const column = CSV_HEADERS.indexOf("Confidence");
+    expect(column).toBeGreaterThan(-1);
+    expect(rows(csv)[1].split(",")[column]).toBe("92");
+    expect(rows(csv)[2].split(",")[column]).toBe("");
+  });
+});

@@ -6,6 +6,7 @@ import { PREFIX, V4_ROUTES } from "@/lib/api/route-registry";
 import { OPERATIONS } from "@/lib/api/v4/operations";
 import { V4_SCHEMAS } from "@/lib/api/v4/schemas";
 import type { OpName } from "@/lib/api/v4/types";
+import { confidenceLabel } from "@/lib/scanner/confidence";
 
 /**
  * The OpenAPI 3.1 description of API v4, served at /api/v4/openapi.json.
@@ -354,6 +355,14 @@ function paths(): Record<string, Json> {
             schema: { type: "boolean", default: false },
             description:
               "Mark findings closed as accepted risk or won't fix as SARIF `suppressions`, which GitHub Code Scanning reads as dismissed. Turning it on changes what a CI gate counts.",
+          },
+          {
+            name: "minConfidence",
+            in: "query",
+            required: false,
+            schema: { type: "integer", minimum: 0, maximum: 99, default: 0 },
+            description:
+              "Leave out findings the scanner is less sure of than this. It reads the confidence the grade uses, which the AI verdict and a re-check never move, so a gate built on it judges what the scan proved. The findings left out are not in `findings` or `summary`, and the JSON answer and the SARIF run's properties carry `excludedLowConfidence`, how many. 0, the default, keeps every finding. Anything that is not a whole number from 0 to 99 is a 400.",
           },
         ],
         success: ok("The report in the requested format"),
@@ -794,9 +803,85 @@ const AI_OUTCOME = {
   },
 };
 
+/** The lowest score confidenceLabel gives a label, so the prose cannot drift from the grade. */
+function lowestScoreLabelled(label: ReturnType<typeof confidenceLabel>) {
+  for (let score = 1; score <= 99; score++) {
+    if (confidenceLabel(score) === label) return score;
+  }
+  return 1;
+}
+
+const HIGH_CONFIDENCE = lowestScoreLabelled("high");
+const MEDIUM_CONFIDENCE = lowestScoreLabelled("medium");
+
+/**
+ * The confidence keys of a finding, shared with the v3 builder in
+ * openapi-spec.ts so the two documents describe one model.
+ */
+export const FINDING_CONFIDENCE_PROPERTIES: Record<string, Json> = {
+  confidence: {
+    type: "integer",
+    description: `1 to 99: how sure the scanner is that this is a real problem, from its evidence, the check's track record, a re-check and the AI verdict. ${HIGH_CONFIDENCE} and up counts fully toward the grade, ${MEDIUM_CONFIDENCE} to ${HIGH_CONFIDENCE - 1} counts half, under ${MEDIUM_CONFIDENCE} a quarter. The grade itself reads only the evidence and the track record, never the AI verdict or a re-check. A scan stored before 4.0.0 can carry any value from 0 to 100.`,
+    example: 92,
+  },
+  confidenceFactors: {
+    type: "array",
+    description:
+      "Why the score is what it is, one entry per reason. Absent on a scan stored before 4.0.0.",
+    items: {
+      type: "object",
+      required: ["source", "reason"],
+      properties: {
+        source: {
+          type: "string",
+          enum: ["evidence", "history", "recheck", "ai", "you"],
+          description:
+            "evidence: what the check saw. history: how often people marked this check a false positive. recheck: a later re-check saw it again. ai: the AI verdict. you: your own false-positive mark, which takes the finding out of the score and has no effect number.",
+        },
+        effect: {
+          type: "number",
+          description:
+            "Points this reason added to or took from the score. Absent for `you`.",
+        },
+        reason: { type: "string", maxLength: 160 },
+      },
+    },
+  },
+  aiChecks: {
+    type: "array",
+    maxItems: 4,
+    description:
+      "What the AI checked before giving its verdict, written by the model. Present only after AI verification has run over this scan.",
+    items: {
+      type: "object",
+      required: ["text"],
+      properties: {
+        text: { type: "string", maxLength: 160 },
+        evidence: {
+          type: "object",
+          required: ["kind", "ref"],
+          properties: {
+            kind: {
+              type: "string",
+              enum: ["probe", "body", "header", "scanner_saw"],
+            },
+            ref: { type: "string", maxLength: 80 },
+          },
+        },
+      },
+    },
+  },
+};
+
 /** The bodies v4 passes through unchanged, which lib/api/v4/schemas leaves out. */
 const PASS_THROUGH_SCHEMAS: Record<string, Json> = {
   ScanAuth: SCAN_AUTH,
+  Finding: {
+    type: "object",
+    description:
+      "One finding. Only the confidence keys are described here; the rest of a finding is as the scan stored it.",
+    properties: FINDING_CONFIDENCE_PROPERTIES,
+  },
   HistoryUpdateRequest: {
     type: "object",
     description: "At least one field. A field left out is kept.",
@@ -1117,6 +1202,8 @@ export interface SessionCookieNames {
   plainName: string;
 }
 
+const FINDING_ITEMS = { findings: { items: schemaRef("Finding") } };
+
 function components(sessionCookie: SessionCookieNames): Json {
   const scanCreate = annotated(
     V4_SCHEMAS.ScanCreateRequest,
@@ -1189,6 +1276,8 @@ function components(sessionCookie: SessionCookieNames): Json {
     ),
     schemas: {
       ...V4_SCHEMAS,
+      Scan: annotated(V4_SCHEMAS.Scan, FINDING_ITEMS),
+      AuthenticatedScan: annotated(V4_SCHEMAS.AuthenticatedScan, FINDING_ITEMS),
       ScanCreateRequest: scanCreate,
       CrawlCreateRequest: annotated(V4_SCHEMAS.CrawlCreateRequest, {
         ...SCAN_REQUEST_NOTES,

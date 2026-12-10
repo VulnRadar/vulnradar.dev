@@ -4,6 +4,7 @@ import Ajv2020 from "ajv/dist/2020";
 
 import { buildOpenApiSpec } from "@/lib/api/openapi-spec";
 import { V4_CONTRACT_REVISION } from "@/lib/api/openapi-v4";
+import { confidenceLabel } from "@/lib/scanner/confidence";
 import { V4_ROUTES } from "@/lib/api/route-registry";
 import { getAdapter } from "@/lib/api/v4/adapters";
 import { OPERATIONS } from "@/lib/api/v4/operations";
@@ -290,6 +291,50 @@ describe("the v4 document: components", () => {
     expect(me.required).not.toContain("quota");
     expect(me.properties.quota.description).toMatch(/absent|left out/i);
     expect(operationAt("auth.me").op.description).toMatch(/quota.*left out/);
+  });
+});
+
+describe("the v4 document: confidence", () => {
+  const finding = doc.components.schemas.Finding;
+
+  it("describes the confidence keys of every finding a scan carries", () => {
+    for (const name of ["Scan", "AuthenticatedScan"]) {
+      expect(doc.components.schemas[name].properties.findings.items).toEqual({
+        $ref: "#/components/schemas/Finding",
+      });
+    }
+    expect(finding.properties.confidence.type).toBe("integer");
+    expect(
+      finding.properties.confidenceFactors.items.properties.source.enum,
+    ).toEqual(["evidence", "history", "recheck", "ai", "you"]);
+    expect(finding.properties.aiChecks.maxItems).toBe(4);
+  });
+
+  it("takes the grade thresholds from confidenceLabel, so they cannot drift", () => {
+    const high = Array.from({ length: 99 }, (_, i) => i + 1).find(
+      (c) => confidenceLabel(c) === "high",
+    );
+    const medium = Array.from({ length: 99 }, (_, i) => i + 1).find(
+      (c) => confidenceLabel(c) === "medium",
+    );
+    const text = finding.properties.confidence.description;
+    expect(text).toContain(`${high} and up counts fully`);
+    expect(text).toContain(`${medium} to ${high! - 1} counts half`);
+    expect(text).toContain(`under ${medium} a quarter`);
+  });
+
+  it("offers minConfidence on the report, 0 to 99, every finding by default", () => {
+    const param = operationAt("history.report").op.parameters.find(
+      (p: any) => p.name === "minConfidence",
+    );
+    expect(param.schema).toEqual({
+      type: "integer",
+      minimum: 0,
+      maximum: 99,
+      default: 0,
+    });
+    expect(param.description).toContain("excludedLowConfidence");
+    expect(param.description).toMatch(/AI verdict and a re-check never move/);
   });
 });
 

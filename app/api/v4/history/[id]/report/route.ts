@@ -9,10 +9,14 @@ import { checkRateLimit, RATE_LIMITS } from "@/lib/rate-limiting/rate-limit";
 import { getSetting } from "@/lib/config/runtime-config";
 import { resolveScanRow } from "@/lib/history/resolve-scan";
 import { attachOwnerFindingState } from "@/lib/scanner/remediation-store";
+import { gradeConfidence } from "@/lib/scanner/confidence";
 import { severityCounts } from "@/lib/reports/severity-counts";
 import { APP_SLUG } from "@/lib/config/constants";
 import type { ScanResult, Vulnerability } from "@/lib/scanner/types";
-import { generateSarifReport } from "@/lib/reports/sarif-report";
+import {
+  generateSarifReport,
+  type SarifReportOptions,
+} from "@/lib/reports/sarif-report";
 import { generateMarkdownReport } from "@/lib/reports/markdown-report";
 import { generateComplianceReport } from "@/lib/reports/compliance-report";
 import { generatePdfReport } from "@/lib/reports/pdf-report";
@@ -46,7 +50,14 @@ import { generateCsvReport, CSV_BOM } from "@/lib/reports/csv-report";
  *                           pipeline failing on a critical somebody accepted
  *                           months ago.
  *
- * Whatever those two resolve to, `summary` is recomputed from the findings
+ * CONFIDENCE. minConfidence=<0..99> (default 0, every finding) leaves out
+ * findings whose grade confidence is under it, and the answer says how many
+ * as `excludedLowConfidence`. It reads the grade confidence, never the score
+ * the finding shows: a CI gate is a decision, and the shown score moves with
+ * the AI verdict and the re-check, which the scanned site can steer (owner
+ * decision T2).
+ *
+ * Whatever those resolve to, `summary` is recomputed from the findings
  * actually being exported, so the header and the list can never disagree.
  */
 
@@ -66,6 +77,17 @@ function flag(request: NextRequest, name: string): boolean {
   const raw = request.nextUrl.searchParams.get(name);
   if (raw === null) return false;
   return ["1", "true", "yes"].includes(raw.toLowerCase());
+}
+
+const MAX_MIN_CONFIDENCE = 99;
+
+/** 0 when absent; null when it is not a whole number from 0 to 99. */
+function minConfidenceOf(request: NextRequest): number | null {
+  const raw = request.nextUrl.searchParams.get("minConfidence");
+  if (raw === null) return 0;
+  if (!/^\d+$/.test(raw)) return null;
+  const value = Number(raw);
+  return value <= MAX_MIN_CONFIDENCE ? value : null;
 }
 
 function scanNotFound(request: Request): NextResponse {
@@ -107,6 +129,15 @@ async function handleReport(
 
   const includeSuppressed = flag(request, "includeSuppressed");
   const applyTriage = flag(request, "applyTriage");
+  const minConfidence = minConfidenceOf(request);
+  if (minConfidence === null) {
+    return ApiResponse.fail({
+      code: "INVALID_REQUEST",
+      message: `minConfidence must be a whole number from 0 to ${MAX_MIN_CONFIDENCE}.`,
+      status: 400,
+      request,
+    });
+  }
 
   // FEATURE_PDF_REPORTS used to gate only the menu item in the browser, so
   // an operator who turned PDF export off still served it to anyone who
@@ -189,9 +220,17 @@ async function handleReport(
       )
     : ((scan.findings || []) as Vulnerability[]);
 
-  const findings = includeSuppressed
+  const triaged = includeSuppressed
     ? owned
     : owned.filter((finding) => !finding.suppressed);
+  const findings =
+    minConfidence > 0
+      ? triaged.filter((finding) => gradeConfidence(finding) >= minConfidence)
+      : triaged;
+  const excluded =
+    minConfidence > 0
+      ? { excludedLowConfidence: triaged.length - findings.length }
+      : {};
 
   // Derived from the findings actually in this export rather than read from
   // scan_history.summary. The stored summary is recomputed to exclude false
@@ -215,11 +254,17 @@ async function handleReport(
     responseHeaders: scan.response_headers || undefined,
     authenticated: scan.authenticated || false,
     ...meta,
+    ...excluded,
   } as unknown as ScanResult;
 
   return completeCall(
     caller,
-    renderReport({ format, result, base: fileBase(scan.url), applyTriage }),
+    renderReport({
+      format,
+      result,
+      base: fileBase(scan.url),
+      sarifOptions: { applySuppressions: applyTriage, ...excluded },
+    }),
   );
 }
 
@@ -227,21 +272,17 @@ function renderReport({
   format,
   result,
   base,
-  applyTriage,
+  sarifOptions,
 }: {
   format: string;
   result: ScanResult;
   base: string;
-  applyTriage: boolean;
+  sarifOptions: SarifReportOptions;
 }): NextResponse {
   switch (format) {
     case "sarif":
       return new NextResponse(
-        JSON.stringify(
-          generateSarifReport(result, { applySuppressions: applyTriage }),
-          null,
-          2,
-        ),
+        JSON.stringify(generateSarifReport(result, sarifOptions), null, 2),
         {
           headers: {
             "Content-Type": "application/sarif+json",

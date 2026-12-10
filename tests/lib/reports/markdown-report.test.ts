@@ -13,6 +13,7 @@
  */
 import { describe, it, expect } from "vitest";
 import { generateMarkdownReport } from "@/lib/reports/markdown-report";
+import { confidenceLabel } from "@/lib/scanner/confidence";
 import type { ScanResult, Vulnerability } from "@/lib/scanner/types";
 
 function finding(overrides: Partial<Vulnerability> = {}): Vulnerability {
@@ -170,5 +171,24 @@ describe("generateMarkdownReport", () => {
       scannedAt: "garbage",
     });
     expect(md).toContain("Scanned: Unknown");
+  });
+});
+
+describe("markdown report: confidence", () => {
+  it("gives every finding its confidence and the band the grade puts it in", () => {
+    const md = generateMarkdownReport(
+      result([
+        finding({ id: "a--1", confidence: 92 }),
+        finding({ id: "b--1", title: "Guess", confidence: 55 }),
+      ]),
+    );
+    expect(md).toContain(`Confidence: 92% (${confidenceLabel(92)})`);
+    expect(md).toContain(`Confidence: 55% (${confidenceLabel(55)})`);
+  });
+
+  it("prints no confidence line for a finding stored without one", () => {
+    expect(generateMarkdownReport(result([finding()]))).not.toContain(
+      "Confidence:",
+    );
   });
 });

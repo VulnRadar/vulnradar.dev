@@ -28,6 +28,16 @@ describe("buildOpenApiSpec", () => {
 describe("the v3 builder", () => {
   const spec = buildOpenApiSpec("https://example.com", "v3") as any;
 
+  it("describes a finding's confidence keys as the v4 document does", () => {
+    const v4 = buildOpenApiSpec("https://example.com", "v4") as any;
+    const finding = spec.components.schemas.Finding.properties;
+    for (const key of ["confidence", "confidenceFactors", "aiChecks"]) {
+      expect(finding[key], key).toEqual(
+        v4.components.schemas.Finding.properties[key],
+      );
+    }
+  });
+
   it("is a valid-shaped OpenAPI 3.1 document with our own server", () => {
     expect(spec.openapi).toBe("3.1.0");
     expect(spec.info?.title).toBeTruthy();
