@@ -131,7 +131,9 @@ describe("the first-sign-in dashboard tour", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     await waitFor(() =>
-      expect(screen.getByRole("dialog").textContent).toContain("Private scans"),
+      expect(screen.getByRole("dialog").textContent).toContain(
+        "Options holds the private-scan switch",
+      ),
     );
     fireEvent.click(screen.getByRole("button", { name: "Finish" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
