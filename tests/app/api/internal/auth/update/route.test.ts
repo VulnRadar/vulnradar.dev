@@ -571,9 +571,9 @@ describe("PATCH /api/v3/auth/update", () => {
     });
 
     // users has a unique index on LOWER(email), so "Taken@Example.com" and
-    // "taken@example.com" are the same account. A case-sensitive pre-check
-    // let a stored mixed-case address through to the UPDATE, which then
-    // failed on the index as a 500 instead of answering 409.
+    // "taken@example.com" are the same account. A case-sensitive lookup
+    // would call a stored mixed-case address free and mail it a link instead
+    // of the notice.
     it("checks whether the address is taken case-insensitively, like the unique index", async () => {
       logIn();
       const res = await PATCH(
@@ -755,7 +755,7 @@ describe("PATCH /api/v3/auth/update", () => {
       expect(update).toBeGreaterThan(clear);
       expect(commit).toBeGreaterThan(update);
       expect(issue).toBeGreaterThan(commit);
-      expect(queries[clear].params).toEqual([7]);
+      expect(queries[clear].params).toEqual([7, "new-address@example.com"]);
     });
 
     it("leaves no old verification link live when issuing the new one fails", async () => {

@@ -249,5 +249,40 @@ describeIntegration(
       expect(after.pending_email).toBeNull();
       expect(after.email_verified_at).not.toBeNull();
     });
+
+    // Asking again inside the window mails nothing, so the repeat must not
+    // kill the link the first request mailed, or the owner is left with none.
+    it("keeps the first link working when the same change is asked for again", async () => {
+      const requester = await verifiedAccount();
+      const address = `${unique("again")}@example.test`;
+      const linkTo = () =>
+        sentMail
+          .filter((m) => m.to === address)
+          .map((m) => /\/verify-email\?token=([0-9a-f]{64})/.exec(m.text)?.[1])
+          .filter((t): t is string => Boolean(t));
+
+      await signIn(requester.id);
+      expect((await changeEmail(address)).status).toBe(200);
+      const [token] = await vi.waitFor(() => {
+        expect(linkTo()).toHaveLength(1);
+        return linkTo();
+      });
+
+      await signIn(requester.id);
+      expect((await changeEmail(address)).status).toBe(200);
+      await settle();
+      expect(linkTo()).toHaveLength(1);
+
+      const res = await verifyEmail(
+        new NextRequest("http://localhost/api/v3/auth/verify-email", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ token }),
+        }),
+      );
+      expect(res.status).toBe(200);
+      expect((await res.json()).emailChanged).toBe(true);
+      expect((await accountRow(requester.id)).email).toBe(address);
+    });
   },
 );

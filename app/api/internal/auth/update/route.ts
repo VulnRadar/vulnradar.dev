@@ -369,13 +369,16 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
         // issuing the new link threw, could still be used after the change.
         // The DELETE goes first so this locks the token rows and then the
         // user row, the order verify-email locks them in, and a racing click
-        // waits instead of deadlocking.
+        // waits instead of deadlocking. A link already bound to this same
+        // address is kept: it can only make this change, and a repeat
+        // request inside the per-address mail window sends no new one, so
+        // deleting it would leave the owner no working link for a day.
         const tx = await pool.connect();
         try {
           await tx.query("BEGIN");
           await tx.query(
-            "DELETE FROM email_verification_tokens WHERE user_id = $1",
-            [session.userId],
+            "DELETE FROM email_verification_tokens WHERE user_id = $1 AND email IS DISTINCT FROM $2",
+            [session.userId, trimmedEmail],
           );
           await tx.query(
             "UPDATE users SET pending_email = $1, updated_at = NOW() WHERE id = $2",
