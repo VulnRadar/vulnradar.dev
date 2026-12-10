@@ -98,8 +98,10 @@ function linksIn(rel: string): Link[] {
         }
         const element = ts.isJsxOpeningElement(node) ? node.parent : node;
         const container = element.parent;
+        // A fragment holds a sentence as well as an element does: table cells
+        // built as <>...</> put their prose links straight inside one.
         const inSentence =
-          ts.isJsxElement(container) &&
+          (ts.isJsxElement(container) || ts.isJsxFragment(container)) &&
           container.children.some(
             (c) =>
               ts.isJsxText(c) &&
@@ -282,24 +284,18 @@ describe.each(Object.keys(INLINE_IN_SENTENCE))("%s", (rel) => {
 const DOCS_LINK_BASELINE: Record<string, number> = {
   "app/docs/account-security/page.tsx": 1,
   "app/docs/ai/page.tsx": 3,
-  "app/docs/alerts/page.tsx": 2,
-  "app/docs/api/migrate-v4/page.tsx": 1,
-  "app/docs/api/quickstart/page.tsx": 4,
-  "app/docs/api/reference-data.tsx": 2,
-  "app/docs/api/versioning/page.tsx": 1,
+  "app/docs/alerts/page.tsx": 1,
+  "app/docs/api/quickstart/page.tsx": 1,
   "app/docs/checks/page.tsx": 1,
-  "app/docs/ci/page.tsx": 5,
-  "app/docs/contributing/page.tsx": 4,
+  "app/docs/contributing/page.tsx": 2,
   "app/docs/github/page.tsx": 1,
   "app/docs/page.tsx": 1,
-  "app/docs/quickstart/page.tsx": 5,
+  "app/docs/quickstart/page.tsx": 1,
   "app/docs/reports/page.tsx": 2,
-  "app/docs/scanning/page.tsx": 3,
+  "app/docs/scanning/page.tsx": 2,
   "app/docs/scheduled-scans/page.tsx": 1,
-  "app/docs/sdk/page.tsx": 2,
-  "app/docs/self-hosting/page.tsx": 6,
-  "app/docs/self-hosting/production/page.tsx": 6,
-  "app/docs/self-hosting/upgrades/page.tsx": 3,
+  "app/docs/self-hosting/page.tsx": 1,
+  "app/docs/self-hosting/production/page.tsx": 1,
   "app/docs/sharing/page.tsx": 1,
   "app/docs/support/page.tsx": 2,
   "app/docs/teams/page.tsx": 1,
