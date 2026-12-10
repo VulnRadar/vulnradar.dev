@@ -190,11 +190,9 @@ hashed value using scrypt.
 TOTP secret, encrypted, and your backup recovery codes, hashed the
 same way as your password (one-way, so we cannot recover a lost
 backup code any more than we can recover a lost password).
-- Google sign-in profile: before version 4.0, an
-account that signed in with Google stored that Google
-account&apos;s ID, email address, name and photo address. Version
-4.0 removed Google sign-in and deleted those fields from every
-account.
+- Google sign-in profile: version 4.0 removed
+Google sign-in and deleted the Google ID, email address, name and
+photo address it had stored.
 
 Usage Data
 

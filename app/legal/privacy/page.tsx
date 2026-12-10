@@ -112,11 +112,9 @@ export default async function PrivacyPage() {
               backup code any more than we can recover a lost password).
             </>,
             <>
-              <strong>Google sign-in profile</strong>: before version 4.0, an
-              account that signed in with Google stored that Google
-              account&apos;s ID, email address, name and photo address. Version
-              4.0 removed Google sign-in and deleted those fields from every
-              account.
+              <strong>Google sign-in profile</strong>: version 4.0 removed
+              Google sign-in and deleted the Google ID, email address, name and
+              photo address it had stored.
             </>,
           ]}
         />
