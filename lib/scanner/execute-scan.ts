@@ -543,6 +543,10 @@ async function runScan(params: ExecuteScanParams): Promise<void> {
     // the target rather than about the scanner. The scan carries on without
     // a page; see the catch below.
     let pageUnreachable: PageUnreachable | null = null;
+    // What the target classifier is told about that failure. A server that
+    // answered with something unparseable is not "no web server", so it must
+    // never make a host with MX records mail-only.
+    let classifierFailure: { code: string } | null = null;
 
     // Get protocol-specific findings first (only meaningful when URL scheme
     // is non-HTTP). For plain https/http inputs, this is a no-op.
@@ -747,6 +751,9 @@ async function runScan(params: ExecuteScanParams): Promise<void> {
           // Nothing to reset: safeFetch threw before `response` was assigned,
           // and safeReadBody keeps what it read rather than throwing.
           pageUnreachable = pageUnreachableFrom(failure);
+          classifierFailure = failure.answered
+            ? { code: "unreadable_response" }
+            : pageUnreachable;
         }
       }
     }
@@ -796,7 +803,7 @@ async function runScan(params: ExecuteScanParams): Promise<void> {
               redirect: finalScanUrl
                 ? classifyRedirect(normalizedUrl, finalScanUrl)
                 : null,
-              pageUnreachable,
+              pageUnreachable: classifierFailure,
             }),
           )
         : null;
@@ -1087,7 +1094,7 @@ async function runScan(params: ExecuteScanParams): Promise<void> {
       detected = detectedTarget(
         classifyTarget({
           url: normalizedUrl,
-          pageUnreachable,
+          pageUnreachable: classifierFailure,
           dns: dnsRecords,
         }),
       );

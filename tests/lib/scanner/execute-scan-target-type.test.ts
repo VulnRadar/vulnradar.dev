@@ -330,6 +330,34 @@ describe("a type the person chose", () => {
   });
 });
 
+describe("a host whose server answers with a malformed response", () => {
+  it("is not classified mail-only, and still records the page as unreachable", async () => {
+    mockSafeFetch.mockRejectedValue(
+      Object.assign(new TypeError("fetch failed"), {
+        cause: Object.assign(new Error("Invalid header value char"), {
+          code: "HPE_INVALID_HEADER_TOKEN",
+        }),
+      }),
+    );
+    mockDnsRecords.mockReturnValue({
+      hostname: "api.example.test",
+      resolvedAt: "2026-12-10T00:00:00.000Z",
+      a: ["192.0.2.1"],
+      aaaa: [],
+      cname: [],
+      mx: [{ priority: 10, exchange: "mx.example.test" }],
+      ns: [],
+      txt: [],
+      caa: [],
+      soa: null,
+    });
+    await run();
+    const meta = storedMeta();
+    expect(meta.target).toMatchObject({ type: "unknown" });
+    expect(meta.pageUnreachable).toMatchObject({ code: "unreachable" });
+  });
+});
+
 describe("a medium-confidence API", () => {
   it("runs the full website profile and only suggests the type", async () => {
     respond("{not json", "application/json");
