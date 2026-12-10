@@ -45,7 +45,7 @@ describe("scanFormPrivacy", () => {
   it("is what the form sends and shows", () => {
     const form = readFileSync("components/scanner/scan-form.tsx", "utf8");
     expect(form).toContain("isPublic: privacy.isPublic,");
-    expect(form).toContain("checked={privacy.keepPrivate ?? false}");
+    expect(form).toContain("keepPrivate={privacy.keepPrivate ?? false}");
     expect(form).toContain("privacy.forcedByLogin");
   });
 });

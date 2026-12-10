@@ -47,40 +47,36 @@ describe("SC-01 and SC-02: the grade readouts", () => {
   });
 });
 
-describe("SC-03 to SC-06: the phone copy of the scan form hints", () => {
+describe("SC-03 to SC-06: the scan form's lines are printed, not hinted", () => {
   const src = read(FORM);
-  const hints = findInfoHints(FORM);
+  const panel = read("components/scanner/scan-options-panel.tsx");
 
-  it("names each hint with common.aboutLabel, not an English literal", () => {
-    expect(hints).toHaveLength(4);
-    for (const h of hints) expect(h.label).toBeNull();
-    expect(src).toContain('const tc = useTranslations("common")');
-    expect(src.match(/tc\("aboutLabel"/g)).toHaveLength(4);
+  it("needs no hint button: every option's line is on screen in the Options panel", () => {
+    // The old form hid these four lines on a phone behind an (i). The options
+    // now live in one panel (inline from sm up, a sheet below it) that has
+    // room for the sentence under each switch, so nothing is hidden.
+    expect(findInfoHints(FORM)).toHaveLength(0);
+    expect(
+      findInfoHints("components/scanner/scan-options-panel.tsx"),
+    ).toHaveLength(0);
+    expect(src).not.toContain("<InfoHint");
   });
 
-  it("shows every hint below sm only, so desktop keeps the printed line", () => {
-    const opens = src.match(/<InfoHint[\s\S]*?>/g) ?? [];
-    expect(opens).toHaveLength(4);
-    for (const open of opens) expect(open).toContain("sm:hidden");
-  });
-
-  it("leaves the hidden sm:block lines in place", () => {
+  it("prints the mode line, the privacy line, the cost line and the port line", () => {
     expect(src).toContain("{modeHint}");
-    expect(src).toContain("{privacyHint}");
-    expect(src).toContain('t("captureScreenshotHint")');
-    expect(src).toContain('tf("portSweepHint"');
+    expect(src).toContain("privacyHint={privacyHint}");
+    expect(panel).toContain("description={props.privacyHint}");
+    expect(panel).toContain('t("captureScreenshotHint")');
+    expect(panel).toContain('tf("portSweepHint"');
   });
 
-  it("puts the screenshot disabled reason on screen below sm", () => {
-    expect(src).toMatch(
-      /authScanDropsExtras && \(\s*<p className="[^"]*sm:hidden">\s*\{tf\("notWithLogin"\)\}/,
-    );
+  it("says why the screenshot and the sweep are off on a scan that signs in", () => {
+    const hits = panel.match(/tf\("notWithLogin"\)/g) ?? [];
+    expect(hits.length).toBeGreaterThanOrEqual(2);
   });
 
-  it("gives the ports hint only the default sentence", () => {
-    expect(src).toMatch(
-      /!authScanDropsExtras && !portScanBlocked && \(\s*<InfoHint/,
-    );
+  it("never hides a line below sm", () => {
+    expect(panel).not.toContain("hidden sm:block");
   });
 });
 

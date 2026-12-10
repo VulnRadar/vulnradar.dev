@@ -142,7 +142,10 @@ describe("button target size under components/scanner", () => {
     const named = (file: string, label: RegExp) =>
       buttonsIn(file).filter((b) => label.test(b.text));
 
-    const enableAll = named("components/scanner/scan-form.tsx", /enableAll/);
+    const enableAll = named(
+      "components/scanner/scan-options-panel.tsx",
+      /enableAll/,
+    );
     const spec = named("components/scanner/scan-form.tsx", /importSpec/);
     const clear = named("components/scanner/scan-form.tsx", /tf\("clear"\)/);
     const selectAll = named(
