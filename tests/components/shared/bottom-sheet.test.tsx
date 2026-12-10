@@ -21,14 +21,14 @@ function Harness({ description }: { description?: string }) {
 }
 
 describe("BottomSheet", () => {
-  it("is a dialog at the bottom edge, full width, 85vh at most, with its own scroll", async () => {
+  it("is a dialog at the bottom edge, full width, 85dvh at most, with its own scroll", async () => {
     render(<Harness />);
     fireEvent.click(screen.getByRole("button", { name: "Open" }));
     const dialog = await screen.findByRole("dialog");
     const cls = dialog.className;
     expect(cls).toContain("inset-x-0");
     expect(cls).toContain("bottom-0");
-    expect(cls).toContain("max-h-[85vh]");
+    expect(cls).toContain("max-h-[85dvh]");
     expect(cls).not.toContain("max-h-[92dvh]");
     expect(cls).toContain("overflow-y-auto");
     expect(cls).toContain("rounded-t-xl");

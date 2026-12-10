@@ -16,7 +16,7 @@ import { cn } from "@/lib/ui/utils";
  * (ledger 6k9 and 6k34: in-page menus on phones are bottom sheets, never a
  * half-width panel pinned to one side).
  *
- * Full width, a grab handle, at most 85vh with its own scroll, the safe area
+ * Full width, a grab handle, at most 85dvh with its own scroll, the safe area
  * below the last row, and rounded only on top. Radix supplies what a sheet
  * needs to be a dialog: focus is trapped inside, Escape and the backdrop close
  * it, and focus returns to the trigger (or, for a sheet opened from state, to
@@ -60,7 +60,7 @@ export function BottomSheet({
         // undefined is the documented way to say there is none on purpose.
         {...(description ? {} : { "aria-describedby": undefined })}
         className={cn(
-          "max-h-[85vh] gap-0 overscroll-contain rounded-t-xl p-2 pb-[calc(12px+env(safe-area-inset-bottom))]",
+          "max-h-[85dvh] overscroll-contain rounded-t-xl p-2 pb-[calc(12px+env(safe-area-inset-bottom))]",
           className,
         )}
       >

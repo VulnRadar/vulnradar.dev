@@ -28,6 +28,9 @@ const GRAMMAR_OWNERS = [
   "components/ui/alert-dialog.tsx",
   "components/ui/sheet.tsx",
   "components/ui/command.tsx",
+  // The shared phone bottom sheet: one wrapper every in-page menu and picker
+  // uses, so its shorter 85dvh cap is set once here, not per call site.
+  "components/shared/bottom-sheet.tsx",
 ];
 
 /**
