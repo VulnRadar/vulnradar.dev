@@ -83,7 +83,7 @@ describe("the tours list in Profile", () => {
     expect(push).toHaveBeenCalledWith("/history");
   });
 
-  it("replays a developer tour on its sub-tab", () => {
+  it("replays the webhooks tour on the page it moved to", () => {
     render(<ProfileTours />);
     fireEvent.click(
       screen.getByRole("button", {
@@ -91,7 +91,7 @@ describe("the tours list in Profile", () => {
       }),
     );
     expect(tourSession.read()?.tour).toBe("webhooks");
-    expect(push).toHaveBeenCalledWith("/profile?tab=developer&dtab=webhooks");
+    expect(push).toHaveBeenCalledWith("/alerts");
   });
 
   it("replaying a finished tour does not change what the account recorded", () => {
