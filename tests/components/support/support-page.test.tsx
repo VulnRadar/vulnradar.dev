@@ -12,8 +12,11 @@ import {
   TICKET_MESSAGE_MAX,
 } from "@/lib/support/ticket-constants";
 
+const auth = vi.hoisted(() => ({
+  me: { userId: 1 } as { userId: number } | null,
+}));
 vi.mock("@/components/providers/auth-provider", () => ({
-  useAuth: () => ({ me: { userId: 1 }, isLoading: false }),
+  useAuth: () => ({ me: auth.me, isLoading: false }),
 }));
 vi.mock("@/components/shared/turnstile-widget", () => ({
   TurnstileWidget: () => null,
@@ -107,6 +110,7 @@ beforeEach(() => {
   sent = [];
   threadStatus = "awaiting_user";
   listStatus = 200;
+  auth.me = { userId: 1 };
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string, init?: RequestInit) => {
@@ -196,6 +200,16 @@ describe("the ticket list", () => {
     render(<SupportTickets />);
     expect(await screen.findByText("Could not load your tickets")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
+  });
+
+  it("asks for a new sign-in instead of an endless skeleton when the session has ended", () => {
+    auth.me = null;
+    render(<SupportTickets />);
+    expect(screen.getByText("Sign in to see your tickets")).toBeTruthy();
+    expect(
+      screen.getByRole("link", { name: "Sign in" }).getAttribute("href"),
+    ).toBe("/login");
+    expect(sent).toHaveLength(0);
   });
 
   it("opens New ticket in a dialog, marked as the primary action", async () => {

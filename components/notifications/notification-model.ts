@@ -163,13 +163,6 @@ export function groupFeed(items: readonly FeedItem[]): {
   };
 }
 
-/** The line under the page title: how many are unread, in words. */
-export function unreadSummary(unread: number, total: number): string {
-  if (total === 0) return "You have no notifications.";
-  if (unread === 0) return "Nothing unread.";
-  return `${unread} unread.`;
-}
-
 /** The first `visible` rows of a group, and how many are held back. */
 export function windowRows<T>(
   rows: readonly T[],

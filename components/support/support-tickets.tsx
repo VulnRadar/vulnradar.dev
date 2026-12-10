@@ -57,6 +57,7 @@ import { useQueryParam } from "@/lib/ui/url-state";
 import { AI_BOT_NAME, API, ROUTES } from "@/lib/config/client-constants";
 import {
   MAX_OPEN_TICKETS_PER_USER,
+  CLOSED_TICKET_SLOT_HOURS,
   OPEN_TICKET_STATUSES,
   TICKET_CATEGORY_LABELS,
   TICKET_MESSAGE_MAX,
@@ -90,7 +91,7 @@ const STATUS_STRIP: Record<TicketStatus, { box: string; text: string }> = {
 type ThreadFailure = "missing" | "failed";
 
 export function SupportTickets() {
-  const { me } = useAuth();
+  const { me, isLoading: authLoading } = useAuth();
   const { confirm, confirmDialog } = useConfirm();
   const panelId = useId();
 
@@ -345,6 +346,24 @@ export function SupportTickets() {
     </Button>
   );
 
+  // The middleware sends an anonymous visit to /login, so this is a session
+  // that ended while the page was open: without it the list would stay a
+  // skeleton, since nothing loads for a null user.
+  if (!authLoading && !me) {
+    return (
+      <EmptyState
+        icon={LifeBuoy}
+        title="Sign in to see your tickets"
+        description="Your session has ended. Sign in again and your tickets will be here."
+        action={
+          <Button asChild size="sm" className="h-9 px-3">
+            <Link href={ROUTES.LOGIN}>Sign in</Link>
+          </Button>
+        }
+      />
+    );
+  }
+
   return (
     <section ref={rootRef}>
       {/* Always mounted: a live region that appears already holding its text is
@@ -363,7 +382,7 @@ export function SupportTickets() {
                 {inFlight} of {MAX_OPEN_TICKETS_PER_USER} tickets in flight.
               </strong>{" "}
               Close or resolve one to open another. A closed ticket frees its
-              slot after 24 hours.{" "}
+              slot after {CLOSED_TICKET_SLOT_HOURS} hours.{" "}
               <Link
                 href={ROUTES.CONTACT}
                 className="rounded-sm underline underline-offset-4"
@@ -471,7 +490,8 @@ export function SupportTickets() {
                   )}
                   {!listFailed && tab === "closed" && shown.length > 0 && (
                     <p className="mt-3 text-xs text-muted-foreground">
-                      Closed tickets keep their slot for 24 hours, then free it.
+                      Closed tickets keep their slot for{" "}
+                      {CLOSED_TICKET_SLOT_HOURS} hours, then free it.
                     </p>
                   )}
                 </div>
