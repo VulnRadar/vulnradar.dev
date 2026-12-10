@@ -1,0 +1,5 @@
+{
+  "kind": "true-positive",
+  "mustFire": ["django-debug-page"],
+  "mustNotFire": []
+}

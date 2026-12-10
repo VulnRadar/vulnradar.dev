@@ -1,0 +1,5 @@
+{
+  "kind": "true-positive",
+  "mustFire": ["dotenv-file-content-leaked"],
+  "mustNotFire": []
+}

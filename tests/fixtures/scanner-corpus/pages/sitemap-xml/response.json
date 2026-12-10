@@ -1,0 +1,10 @@
+{
+  "url": "https://www.example.test/sitemap.xml",
+  "status": 200,
+  "headers": {
+    "content-type": "application/xml; charset=utf-8",
+    "strict-transport-security": "max-age=63072000; includeSubDomains; preload",
+    "x-content-type-options": "nosniff"
+  },
+  "bodyFile": "body.xml"
+}

@@ -1,0 +1,5 @@
+{
+  "kind": "true-positive",
+  "mustFire": ["dotnet-core-developer-exception-page"],
+  "mustNotFire": []
+}

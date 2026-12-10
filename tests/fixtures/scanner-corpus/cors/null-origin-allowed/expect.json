@@ -1,0 +1,5 @@
+{
+  "kind": "true-positive",
+  "mustFire": ["cors-null-origin-allowed"],
+  "mustNotFire": []
+}

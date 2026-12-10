@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CSP for beginners</title>
+</head>
+<body>
+<main>
+<article><h1>CSP for beginners</h1>
+<p>Do not ship this policy:</p>
+<pre><code class="language-http">Content-Security-Policy: script-src * 'unsafe-inline' 'unsafe-eval'; object-src *</code></pre>
+<p>And never answer every origin with credentials:</p>
+<pre><code class="language-http">Access-Control-Allow-Origin: *
+Access-Control-Allow-Credentials: true</code></pre></article>
+</main>
+</body>
+</html>

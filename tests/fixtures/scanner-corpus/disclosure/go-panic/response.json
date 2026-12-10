@@ -1,0 +1,8 @@
+{
+  "url": "https://api.example.test/v1/report",
+  "status": 500,
+  "headers": {
+    "content-type": "text/plain; charset=utf-8"
+  },
+  "bodyFile": "body.txt"
+}

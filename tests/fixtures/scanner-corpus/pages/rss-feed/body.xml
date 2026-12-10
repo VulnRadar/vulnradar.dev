@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"><channel><title>Acme blog</title><link>https://blog.example.test/</link><description>Security notes</description>
+<item><title>Reflected XSS, explained</title><link>https://blog.example.test/posts/reflected-xss-explained</link><description>&lt;p&gt;The classic proof is &lt;code&gt;&amp;lt;script&amp;gt;alert(1)&amp;lt;/script&amp;gt;&lt;/code&gt;.&lt;/p&gt;</description></item>
+</channel></rss>

@@ -1,0 +1,5 @@
+{
+  "kind": "true-positive",
+  "mustFire": ["page-form-password-cross-origin"],
+  "mustNotFire": []
+}

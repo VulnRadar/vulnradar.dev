@@ -1,0 +1,9 @@
+{
+  "url": "https://www.example.test/info.php",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=UTF-8",
+    "x-powered-by": "PHP/7.4.33"
+  },
+  "bodyFile": "body.html"
+}

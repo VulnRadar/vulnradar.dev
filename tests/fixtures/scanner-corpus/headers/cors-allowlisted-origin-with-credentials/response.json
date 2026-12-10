@@ -1,0 +1,14 @@
+{
+  "url": "https://api.example.test/v1/me",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "strict-transport-security": "max-age=63072000; includeSubDomains; preload",
+    "x-content-type-options": "nosniff",
+    "cache-control": "no-store",
+    "access-control-allow-origin": "https://app.example.test",
+    "access-control-allow-credentials": "true",
+    "vary": "Origin"
+  },
+  "body": "{\"id\":42,\"name\":\"Ada\"}"
+}

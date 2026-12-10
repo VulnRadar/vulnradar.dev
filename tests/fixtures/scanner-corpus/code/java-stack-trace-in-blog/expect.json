@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "mustFire": [],
+  "mustNotFire": "*",
+  "linear": true
+}

@@ -1,0 +1,9 @@
+{
+  "comment": "A state file with no real resources in it.",
+  "url": "https://www.example.test/terraform.tfstate",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "bodyFile": "body.txt"
+}

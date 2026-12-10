@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stop concatenating SQL</title>
+</head>
+<body>
+<main>
+<article><h1>Stop concatenating SQL</h1>
+<p>This is the bug:</p>
+<pre><code class="language-js">const rows = await db.query("SELECT * FROM users WHERE email = '" + email + "'");</code></pre>
+<p>And this is the fix:</p>
+<pre><code class="language-js">const rows = await db.query("SELECT * FROM users WHERE email = $1", [email]);</code></pre></article>
+</main>
+</body>
+</html>

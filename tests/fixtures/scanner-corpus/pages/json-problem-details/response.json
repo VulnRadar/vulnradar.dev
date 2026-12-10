@@ -1,0 +1,11 @@
+{
+  "url": "https://api.example.test/v1/orders",
+  "status": 422,
+  "headers": {
+    "content-type": "application/problem+json",
+    "strict-transport-security": "max-age=63072000; includeSubDomains; preload",
+    "x-content-type-options": "nosniff",
+    "cache-control": "no-store"
+  },
+  "body": "{\"type\":\"https://api.example.test/problems/validation\",\"title\":\"Your request is not valid.\",\"status\":422,\"detail\":\"quantity must be at least 1\",\"instance\":\"/v1/orders\"}"
+}

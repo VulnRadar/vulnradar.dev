@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deploying Django</title>
+</head>
+<body>
+<main>
+<h1>Deploying Django</h1>
+<p>Before you deploy, turn off debug mode. With it on, an error shows the Django technical 500 page, settings included.</p>
+<pre><code class="language-python"># settings.py
+DEBUG = False
+ALLOWED_HOSTS = ["www.example.test"]
+SECRET_KEY = os.environ["DJANGO_SECRET_KEY"]</code></pre>
+</main>
+</body>
+</html>

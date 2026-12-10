@@ -1,0 +1,10 @@
+{
+  "comment": "The debugger SECRET is made up.",
+  "url": "https://www.example.test/report",
+  "status": 500,
+  "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "server": "Werkzeug/3.0.1 Python/3.12.0"
+  },
+  "bodyFile": "body.html"
+}

@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Security</title>
+</head>
+<body>
+<main>
+<h1>Change password</h1>
+<form method="post" action="/settings/password"><input type="hidden" name="csrf_token" value="c0ffee1234abcd"><label>Current password <input type="password" name="current_password" autocomplete="current-password"></label><label>New password <input type="password" name="new_password" autocomplete="new-password" minlength="12"></label><button type="submit">Save</button></form>
+</main>
+</body>
+</html>

@@ -1,0 +1,5 @@
+{
+  "kind": "true-positive",
+  "mustFire": ["laravel-debug-page"],
+  "mustNotFire": []
+}

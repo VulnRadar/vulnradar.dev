@@ -1,0 +1,9 @@
+{
+  "url": "https://www.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "set-cookie": "sessionid=8f14e45fceea167a5a36dedd4bea2543; Path=/"
+  },
+  "bodyFile": "body.html"
+}

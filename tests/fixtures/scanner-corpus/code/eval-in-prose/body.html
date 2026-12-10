@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why we removed eval()</title>
+</head>
+<body>
+<main>
+<article><h1>Why we removed eval()</h1>
+<p>Our old template engine called eval() on every render and setTimeout() with a string. Both run arbitrary code if the input is attacker-controlled, so we replaced them with a compiled template and a function reference.</p>
+<p>Next on the list is document.write() in the ad loader, and the innerHTML assignment in the comment widget.</p></article>
+</main>
+</body>
+</html>

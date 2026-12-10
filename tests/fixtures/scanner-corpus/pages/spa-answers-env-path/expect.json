@@ -1,0 +1,6 @@
+{
+  "kind": "look-alike",
+  "note": "A single-page app answers every path with its index.html and 200.",
+  "mustFire": [],
+  "mustNotFire": "*"
+}

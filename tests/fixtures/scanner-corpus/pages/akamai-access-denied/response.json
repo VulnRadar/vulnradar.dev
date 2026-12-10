@@ -1,0 +1,11 @@
+{
+  "url": "https://www.example.test/",
+  "status": 403,
+  "headers": {
+    "content-type": "text/html",
+    "server": "AkamaiGHost",
+    "mime-version": "1.0",
+    "expires": "Thu, 10 Dec 2026 00:00:00 GMT"
+  },
+  "bodyFile": "body.html"
+}
