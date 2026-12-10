@@ -65,7 +65,7 @@ export function ScanRepoPanel({
             id="scan-repo-name"
             value={repo}
             onChange={(e) => setChosen(e.target.value)}
-            className="h-10 w-full min-w-0 rounded-md border border-input bg-background px-3 font-mono text-[13.5px] text-foreground focus-visible:border-foreground/35 focus-visible:outline-hidden"
+            className="h-11 w-full min-w-0 rounded-md border border-input bg-background px-3 font-mono text-base text-foreground sm:h-10 sm:text-[13.5px] focus-visible:border-foreground/35 focus-visible:outline-hidden"
           >
             {repos.map((r) => (
               <option key={r.fullName} value={r.fullName}>
