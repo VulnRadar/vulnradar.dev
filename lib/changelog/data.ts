@@ -6716,6 +6716,12 @@ const CHANGELOG: Release[] = [
         category: "changed",
       },
       {
+        icon: Bot,
+        label: "Undo a Disagree on the AI Second Opinion",
+        desc: "Disagreeing with the AI second opinion used to be final: the button stayed pressed and the verdict it recorded stayed in triage. Undo now sits next to it and removes that verdict, so the finding's score and shown confidence go back to what they were. It only removes the verdict Disagree wrote, never one you set with Mark this result.",
+        category: "fixed",
+      },
+      {
         icon: BookOpen,
         label: "Docs Explain Confidence and the New Grade",
         desc: "How a scan is scored now explains the per-finding confidence score: the four kinds of evidence, where each starts, the five things that move it, and how a finding the scanner is less sure of weighs less in the grade. The AI verdict, a re-check and other people's false-positive marks change the score shown on a finding and never the grade, so a few accounts cannot lift a site's rating. Scans from before 4.0 keep the score they were given on the old curve.",

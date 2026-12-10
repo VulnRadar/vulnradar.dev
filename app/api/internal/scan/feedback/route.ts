@@ -7,6 +7,11 @@ import { findOwnedScan, parseScanRef } from "@/lib/history/scan-ref";
 import { checkRateLimit } from "@/lib/rate-limiting/rate-limit";
 import { burstLimitedResponse } from "@/lib/api/rate-limit-response";
 import { TOO_MANY_ATTEMPTS } from "@/lib/api/retry-in";
+import { ApiResponse } from "@/lib/api/api-utils";
+import {
+  DISAGREE_NOTE,
+  HUMAN_FEEDBACK_SQL,
+} from "@/lib/scanner/feedback-source";
 
 const FeedbackSchema = z.object({
   findingId: z.string().min(1).max(200),
@@ -30,11 +35,10 @@ const FeedbackSchema = z.object({
  */
 const FEEDBACK_RATE_LIMIT = { maxAttempts: 60, windowSeconds: 60 } as const;
 
-export async function POST(req: NextRequest) {
+/** The session user, or the response that ends the request. Shared by the two writes. */
+async function writer(): Promise<{ userId: number } | NextResponse> {
   const session = await getSession();
-  if (!session?.userId) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  if (!session?.userId) return ApiResponse.unauthorized();
 
   // rate-limit: every verdict feeds lib/scanner/check-accuracy.ts, which
   // discounts that check's confidence on every customer's scans.
@@ -48,6 +52,12 @@ export async function POST(req: NextRequest) {
       TOO_MANY_ATTEMPTS("verdicts", rl.retryAfterSeconds),
     );
   }
+  return { userId: session.userId };
+}
+
+export async function POST(req: NextRequest) {
+  const session = await writer();
+  if (session instanceof NextResponse) return session;
 
   let body: unknown;
   try {
@@ -143,6 +153,63 @@ export async function POST(req: NextRequest) {
       );
     }
     console.error("[scan/feedback] DB error:", err);
+    return NextResponse.json({ error: "Internal error" }, { status: 500 });
+  }
+}
+
+/**
+ * Takes back the Disagree on the AI second opinion
+ * (components/scanner/ai-second-opinion.tsx). Only the row that button wrote
+ * goes: a person's own note-free verdict from "Mark this result", or an AI
+ * verifier row, is a different statement and stays. The row is keyed on the
+ * finding and its URL, not on the scan, so the scan is only the ownership
+ * check and the recompute target, as in POST.
+ */
+export async function DELETE(req: NextRequest) {
+  const session = await writer();
+  if (session instanceof NextResponse) return session;
+
+  const params = new URL(req.url).searchParams;
+  const result = FeedbackSchema.pick({
+    findingId: true,
+    findingUrl: true,
+    scanHistoryId: true,
+  }).safeParse({
+    findingId: params.get("findingId") ?? undefined,
+    findingUrl: params.get("url") ?? undefined,
+    scanHistoryId: params.get("scanHistoryId") ?? undefined,
+  });
+  if (!result.success) {
+    return NextResponse.json(
+      { error: "Invalid request", details: result.error.flatten() },
+      { status: 400 },
+    );
+  }
+  const { findingId, findingUrl } = result.data;
+  const scanRef = parseScanRef(result.data.scanHistoryId)!;
+
+  try {
+    const owned = await findOwnedScan(scanRef, session.userId);
+    if (!owned) {
+      return NextResponse.json({ error: "Scan not found" }, { status: 404 });
+    }
+
+    const removed = await pool.query(
+      `DELETE FROM scan_finding_feedback
+        WHERE user_id = $1 AND finding_id = $2 AND finding_url = $3
+          AND notes = $4 AND ${HUMAN_FEEDBACK_SQL}
+        RETURNING id`,
+      [session.userId, findingId, findingUrl, DISAGREE_NOTE],
+    );
+
+    // Same recompute as POST: the verdict that left may have been the false
+    // positive keeping this finding out of the score.
+    if (removed.rows.length > 0) {
+      recomputeScanScore(owned.id, session.userId).catch(() => {});
+    }
+    return NextResponse.json({ ok: true, removed: removed.rows.length > 0 });
+  } catch (err) {
+    console.error("[scan/feedback] DELETE error:", err);
     return NextResponse.json({ error: "Internal error" }, { status: 500 });
   }
 }

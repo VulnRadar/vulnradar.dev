@@ -67,7 +67,6 @@ const BASELINE: Record<string, number> = {
   "app/api/internal/badge/site/route.ts::PATCH": 1,
   "app/api/internal/badge/site/route.ts::DELETE": 1,
   "app/api/internal/checkout/verify-subscription/route.ts::GET": 1,
-  "app/api/internal/scan/feedback/route.ts::POST": 1,
   "app/api/internal/scan/feedback/route.ts::GET": 1,
   "app/api/internal/scan/github/history/route.ts::GET": 1,
   "app/api/internal/scan/github/route.ts::POST": 1,

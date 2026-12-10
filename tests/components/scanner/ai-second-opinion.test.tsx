@@ -10,13 +10,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import "../../_helpers/dom";
-import {
-  AiSecondOpinion,
-  DISAGREE_NOTE,
-} from "@/components/scanner/ai-second-opinion";
+import { AiSecondOpinion } from "@/components/scanner/ai-second-opinion";
 import { VERDICT_BANDS, verdictScale } from "@/lib/ai/verdict-scale";
 import { API } from "@/lib/config/client-constants";
 import { getMessages } from "@/lib/i18n/messages";
+import { DISAGREE_NOTE } from "@/lib/scanner/feedback-source";
 import type { Vulnerability } from "@/lib/scanner/types";
 import { formatDateTime } from "@/lib/ui/format-date";
 
@@ -274,5 +272,59 @@ describe("Re-run and Disagree", () => {
     );
     expect(screen.queryByRole("button", { name: "Disagree" })).toBeNull();
     expect(button("Re-run")).toBeTruthy();
+  });
+
+  it("offers Undo after a Disagree, removes that verdict, and gives the button back", async () => {
+    fetchMock
+      .mockResolvedValueOnce(json({ ok: true }))
+      .mockResolvedValueOnce(json({ ok: true, removed: true }));
+    const onVerdictChanged = vi.fn();
+    mount(
+      <AiSecondOpinion
+        issue={issue({ aiVerdict: "possible_fp", aiConfidence: 90 })}
+        {...OWNER}
+        onVerdictChanged={onVerdictChanged}
+      />,
+    );
+    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+    fireEvent.click(button("Disagree"));
+    fireEvent.click(await screen.findByRole("button", { name: "Undo" }));
+
+    await waitFor(() =>
+      expect(button("Disagree").getAttribute("aria-pressed")).toBe("false"),
+    );
+    const [url, init] = fetchMock.mock.calls[1];
+    expect(init?.method).toBe("DELETE");
+    const sent = new URL(url, "http://localhost");
+    expect(sent.pathname).toBe(API.SCAN_FEEDBACK);
+    expect(Object.fromEntries(sent.searchParams)).toEqual({
+      findingId: "f1",
+      url: OWNER.findingUrl,
+      scanHistoryId: "scan-1",
+    });
+    expect(button("Disagree").hasAttribute("disabled")).toBe(false);
+    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+    expect(screen.queryByText("Recorded in triage as confirmed.")).toBeNull();
+    expect(onVerdictChanged).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps the Disagree and says so when Undo fails", async () => {
+    fetchMock
+      .mockResolvedValueOnce(json({ ok: true }))
+      .mockResolvedValueOnce(json({ error: "no" }, 500));
+    mount(
+      <AiSecondOpinion
+        issue={issue({ aiVerdict: "possible_fp", aiConfidence: 90 })}
+        {...OWNER}
+      />,
+    );
+    fireEvent.click(button("Disagree"));
+    fireEvent.click(await screen.findByRole("button", { name: "Undo" }));
+
+    expect(
+      await screen.findByText("Could not undo that. Try again."),
+    ).toBeTruthy();
+    expect(button("Disagreed").getAttribute("aria-pressed")).toBe("true");
+    expect(button("Undo")).toBeTruthy();
   });
 });

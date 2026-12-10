@@ -27,6 +27,12 @@
  */
 export const AI_FEEDBACK_NOTE = "Set automatically from an AI verify verdict.";
 
+/**
+ * The `notes` the AI second opinion's Disagree writes on a person's verdict,
+ * so triage shows where the call came from and Undo removes only that row.
+ */
+export const DISAGREE_NOTE = "Disagreed with the AI second opinion";
+
 export type FeedbackSource = "human" | "ai";
 
 export function isAiFeedback(row: { source?: string | null }): boolean {

@@ -2178,6 +2178,8 @@ The largest release since 3.0, and a pass over the whole product rather than one
   The findings list can be narrowed to high confidence only, or to medium and up, and sorted by the surest first. The choice is kept in the address, so a filtered view can be linked and survives Back. A row carries a label only when the finding is not high confidence, and the severity counts still count the whole scan.
 - [Bot] **[CHANGED]** **AI Second Opinion Panel**
   The AI verdict on a finding is now a separate panel marked Not the scanner. It shows the verdict on a 0 to 100 scale from Likely false positive to Likely real, the numbered checks with what each one looked at, the model and the time. Re-run checks that one finding again, and Disagree records your call in triage and asks first before marking a false positive.
+- [Bot] **[FIXED]** **Undo a Disagree on the AI Second Opinion**
+  Disagreeing with the AI second opinion used to be final: the button stayed pressed and the verdict it recorded stayed in triage. Undo now sits next to it and removes that verdict, so the finding's score and shown confidence go back to what they were. It only removes the verdict Disagree wrote, never one you set with Mark this result.
 - [BookOpen] **[CHANGED]** **Docs Explain Confidence and the New Grade**
   How a scan is scored now explains the per-finding confidence score: the four kinds of evidence, where each starts, the five things that move it, and how a finding the scanner is less sure of weighs less in the grade. The AI verdict, a re-check and other people's false-positive marks change the score shown on a finding and never the grade, so a few accounts cannot lift a site's rating. Scans from before 4.0 keep the score they were given on the old curve.
 - [BookOpen] **[ADDED]** **CI Docs Cover Min-Confidence**
@@ -4512,6 +4514,6 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 ## Quick reference
 
 - **Total releases:** 73
-- **Total changes documented:** 1948
+- **Total changes documented:** 1949
 - **Latest:** v4.0.0 (Unreleased) - The Things That Were Written Down Twice
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release

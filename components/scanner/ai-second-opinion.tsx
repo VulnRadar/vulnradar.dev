@@ -1,17 +1,19 @@
 "use client";
 
-import { useState } from "react";
-import { RefreshCw, Sparkles, Flag } from "lucide-react";
+import { useRef, useState } from "react";
+import { RefreshCw, Sparkles, Flag, Undo2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
+import { InlineAlert } from "@/components/shared/inline-alert";
 import { useConfirm } from "@/components/shared/use-confirm";
-import { apiPost } from "@/lib/api/client";
+import { apiDelete, apiPost } from "@/lib/api/client";
 import {
   VERDICT_BANDS,
   verdictScale,
   type VerdictBand,
 } from "@/lib/ai/verdict-scale";
 import { API } from "@/lib/config/client-constants";
+import { DISAGREE_NOTE } from "@/lib/scanner/feedback-source";
 import type { Vulnerability } from "@/lib/scanner/types";
 import { formatDateTime } from "@/lib/ui/format-date";
 import { cn } from "@/lib/ui/utils";
@@ -25,9 +27,6 @@ type AiFields = Pick<
   | "aiModel"
   | "aiCheckedAt"
 >;
-
-/** Stored with the verdict so triage shows where the call came from. */
-export const DISAGREE_NOTE = "Disagreed with the AI second opinion";
 
 const BAND_KEY = {
   likely_fp: "aiOpinionBandLikelyFp",
@@ -61,6 +60,10 @@ type Disagreement = (typeof DISAGREE_WITH)[keyof typeof DISAGREE_WITH];
  * Everything in `aiReason` and `aiChecks` is model output derived from the
  * target's page, so it is rendered as text and nothing else.
  *
+ * Undo takes the Disagree back. It only knows about a Disagree made while the
+ * panel is open: whether an earlier visit left one is in the feedback GET,
+ * which this panel does not read.
+ *
  * Re-run and Disagree need a signed-in owner of this scan, which is what
  * `findingUrl` and `scanHistoryId` stand for; without them the panel is a
  * read-only record, like the rest of the owner's triage controls.
@@ -82,6 +85,9 @@ export function AiSecondOpinion({
   const [rerunning, setRerunning] = useState(false);
   const [disagreed, setDisagreed] = useState<Disagreement | null>(null);
   const [failed, setFailed] = useState(false);
+  const [undoing, setUndoing] = useState(false);
+  const [undoFailed, setUndoFailed] = useState(false);
+  const disagreeButton = useRef<HTMLButtonElement>(null);
 
   const ai = fresh ?? issue;
   if (!ai.aiVerdict) return null;
@@ -128,6 +134,28 @@ export function AiSecondOpinion({
     });
     setDisagreed(verdict);
     onVerdictChanged?.();
+  }
+
+  async function undo() {
+    if (!canAct) return;
+    setUndoing(true);
+    setUndoFailed(false);
+    try {
+      const query = new URLSearchParams({
+        findingId: issue.id,
+        url: findingUrl!,
+        scanHistoryId: String(scanHistoryId),
+      });
+      await apiDelete(`${API.SCAN_FEEDBACK}?${query}`);
+      setDisagreed(null);
+      onVerdictChanged?.();
+      // The Undo button is gone; keep keyboard focus on the control it gave back.
+      requestAnimationFrame(() => disagreeButton.current?.focus());
+    } catch {
+      setUndoFailed(true);
+    } finally {
+      setUndoing(false);
+    }
   }
 
   function disagree() {
@@ -233,6 +261,7 @@ export function AiSecondOpinion({
           </Button>
           {against && (
             <Button
+              ref={disagreeButton}
               type="button"
               variant="outline"
               size="sm"
@@ -245,6 +274,19 @@ export function AiSecondOpinion({
               {disagreed ? t("aiOpinionDisagreed") : t("aiOpinionDisagree")}
             </Button>
           )}
+          {against && disagreed && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="h-8 gap-1.5"
+              disabled={undoing}
+              onClick={undo}
+            >
+              <Undo2 aria-hidden className="h-3.5 w-3.5" />
+              {undoing ? t("aiOpinionUndoing") : t("aiOpinionUndo")}
+            </Button>
+          )}
         </div>
       )}
 
@@ -255,6 +297,7 @@ export function AiSecondOpinion({
             : t("aiOpinionDisagreedFalsePositive")}
         </p>
       )}
+      {undoFailed && <InlineAlert>{t("aiOpinionUndoFailed")}</InlineAlert>}
       {failed && (
         <p className="text-xs text-[hsl(var(--severity-high))]" role="alert">
           {t("aiOpinionFailed")}

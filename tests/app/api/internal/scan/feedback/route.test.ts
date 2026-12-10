@@ -5,6 +5,7 @@
  */
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { NextRequest } from "next/server";
+import { DISAGREE_NOTE } from "@/lib/scanner/feedback-source";
 
 const mockQuery = vi.fn();
 vi.mock("@/lib/database/db", () => ({
@@ -33,7 +34,8 @@ vi.mock("@/lib/scanner/recompute-scan-score", () => ({
   recomputeScanScore: (...args: unknown[]) => mockRecomputeScanScore(...args),
 }));
 
-const { POST, GET } = await import("@/app/api/internal/scan/feedback/route");
+const { POST, GET, DELETE } =
+  await import("@/app/api/internal/scan/feedback/route");
 
 function postRequest(body: unknown): NextRequest {
   return new NextRequest("http://localhost/api/v3/scan/feedback", {
@@ -48,6 +50,18 @@ function getRequest(params: Record<string, string> = {}): NextRequest {
   for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
   return new NextRequest(url, { method: "GET" });
 }
+
+function deleteRequest(params: Record<string, string>): NextRequest {
+  const url = new URL("http://localhost/api/v3/scan/feedback");
+  for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
+  return new NextRequest(url, { method: "DELETE" });
+}
+
+const UNDO = {
+  findingId: "csp-missing--example.com",
+  url: "https://example.com/",
+  scanHistoryId: "123",
+};
 
 function validPayload(overrides: Record<string, unknown> = {}) {
   return {
@@ -357,5 +371,92 @@ describe("GET /api/v3/scan/feedback", () => {
     mockQuery.mockRejectedValueOnce(new Error("db down"));
     const res = await GET(getRequest());
     expect(res.status).toBe(500);
+  });
+});
+
+describe("DELETE /api/v3/scan/feedback (Undo disagree)", () => {
+  it("removes the caller's own Disagree verdict and recomputes the scan", async () => {
+    mockQuery
+      .mockResolvedValueOnce({
+        rows: [{ id: 123, url: "https://example.com/" }],
+      })
+      .mockResolvedValueOnce({ rows: [{ id: 7 }] });
+
+    const res = await DELETE(deleteRequest(UNDO));
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true, removed: true });
+    const [ownerSql, ownerParams] = mockQuery.mock.calls[0];
+    expect(ownerSql).toContain("AND user_id = $3");
+    expect(ownerParams).toEqual(["123", 123, 42]);
+    const [sql, params] = mockQuery.mock.calls[1];
+    expect(sql).toContain("DELETE FROM scan_finding_feedback");
+    expect(sql).toContain("user_id = $1");
+    expect(sql).toContain("notes = $4");
+    expect(sql).toContain("source = 'human'");
+    expect(params).toEqual([
+      42,
+      "csp-missing--example.com",
+      "https://example.com/",
+      DISAGREE_NOTE,
+    ]);
+    expect(mockRecomputeScanScore).toHaveBeenCalledWith(123, 42);
+  });
+
+  it("refuses another user's scan with a 404 and deletes nothing", async () => {
+    mockQuery.mockResolvedValueOnce({ rows: [] });
+
+    const res = await DELETE(deleteRequest({ ...UNDO, scanHistoryId: "999" }));
+
+    expect(res.status).toBe(404);
+    expect(mockQuery).toHaveBeenCalledTimes(1);
+    expect(mockRecomputeScanScore).not.toHaveBeenCalled();
+  });
+
+  // The WHERE carries the Disagree note and source = 'human', so a verdict
+  // from "Mark this result" or an AI verifier row matches nothing.
+  it("leaves a verdict Disagree did not write, and recomputes nothing", async () => {
+    mockQuery
+      .mockResolvedValueOnce({
+        rows: [{ id: 123, url: "https://example.com/" }],
+      })
+      .mockResolvedValueOnce({ rows: [] });
+
+    const res = await DELETE(deleteRequest(UNDO));
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true, removed: false });
+    expect(mockRecomputeScanScore).not.toHaveBeenCalled();
+  });
+
+  it("shares POST's per-user rate limit, and deletes nothing once it is spent", async () => {
+    mockCheckRateLimit.mockResolvedValue({
+      allowed: false,
+      remaining: 0,
+      retryAfterSeconds: 30,
+    });
+
+    const res = await DELETE(deleteRequest(UNDO));
+
+    expect(res.status).toBe(429);
+    expect(mockQuery).not.toHaveBeenCalled();
+    expect(mockCheckRateLimit).toHaveBeenCalledWith(
+      expect.objectContaining({ key: "scan-feedback:42" }),
+    );
+  });
+
+  it("requires authentication", async () => {
+    mockGetSession.mockResolvedValue(null);
+    const res = await DELETE(deleteRequest(UNDO));
+    expect(res.status).toBe(401);
+    expect(mockQuery).not.toHaveBeenCalled();
+  });
+
+  it("rejects a request without a scan id before touching the database", async () => {
+    const res = await DELETE(
+      deleteRequest({ findingId: UNDO.findingId, url: UNDO.url }),
+    );
+    expect(res.status).toBe(400);
+    expect(mockQuery).not.toHaveBeenCalled();
   });
 });
