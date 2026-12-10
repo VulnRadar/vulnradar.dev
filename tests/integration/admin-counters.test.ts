@@ -48,6 +48,7 @@ describeIntegration("admin counters", () => {
       "new_users_7d",
       "disabled_users",
       "shared_scans",
+      "google_only_users",
     ];
     expect(Object.keys(stats).sort()).toEqual([...keys, "activation"].sort());
     for (const key of keys) expect(typeof stats[key], key).toBe("number");
