@@ -95,11 +95,15 @@ export function v3DocumentProblems(res) {
 
 /**
  * Where the OAuth callback sent the browser: the handler's own redirect to
- * /login?error=oauth_invalid, told from the middleware's login redirect by
+ * /login?error=oauth_invalid (or, for the Google callback,
+ * /login?notice=google_removed), told from the middleware's login redirect by
  * having no redirect= parameter. The origin is not asserted, because the
  * handler takes it from settings before the request.
  */
-export function oauthRedirectProblems(res) {
+export function oauthRedirectProblems(
+  res,
+  [name, value] = ["error", "oauth_invalid"],
+) {
   if (res.status < 300 || res.status > 399) {
     return [`status ${res.status}, expected a redirect`];
   }
@@ -111,8 +115,8 @@ export function oauthRedirectProblems(res) {
   if (location.pathname !== "/login") {
     problems.push(`redirects to ${location.pathname}, expected /login`);
   }
-  if (location.searchParams.get("error") !== "oauth_invalid") {
-    problems.push(`error=${location.searchParams.get("error")}`);
+  if (location.searchParams.get(name) !== value) {
+    problems.push(`${name}=${location.searchParams.get(name)}`);
   }
   if (location.searchParams.has("redirect")) {
     problems.push("has redirect=, so the middleware answered, not the handler");
@@ -174,6 +178,12 @@ export function smokeCases(base) {
     {
       spec: { path: "/api/v3/auth/oauth/github/callback" },
       check: oauthRedirectProblems,
+    },
+    {
+      // Registered in Google consoles, so it never moves: it answers from the
+      // handler with the set-a-password notice, not with an error.
+      spec: { path: "/api/v3/auth/oauth/google/callback" },
+      check: (res) => oauthRedirectProblems(res, ["notice", "google_removed"]),
     },
     { spec: { path: "/api/v3/whoami-ip" }, check: (r) => statusIn(r, [200]) },
     ...[

@@ -73,6 +73,10 @@ function good(spec: Spec): Res {
       return res(307, "", {
         location: "http://localhost:3000/login?error=oauth_invalid",
       });
+    case "GET /api/v3/auth/oauth/google/callback":
+      return res(307, "", {
+        location: "http://localhost:3000/login?notice=google_removed",
+      });
     case "PUT /api/v3/account/language":
       return res(200, { ok: true });
     case "GET /api/v3/auth/me":
@@ -178,6 +182,27 @@ describe("the alias smoke test", () => {
       "has redirect=",
     ],
     [
+      "the Google callback the middleware sent to the login page",
+      (s) =>
+        s.path === "/api/v3/auth/oauth/google/callback"
+          ? res(307, "", {
+              location:
+                "http://localhost:3000/login?redirect=%2Fapi%2Fv3%2Fauth",
+            })
+          : undefined,
+      "has redirect=",
+    ],
+    [
+      "the Google callback answering with an error instead of the notice",
+      (s) =>
+        s.path === "/api/v3/auth/oauth/google/callback"
+          ? res(307, "", {
+              location: "http://localhost:3000/login?error=oauth_invalid",
+            })
+          : undefined,
+      "notice=null",
+    ],
+    [
       "an anonymous internal alias that needs a session",
       (s) =>
         s.path === "/api/v3/config/client"
@@ -259,6 +284,12 @@ describe("the checks on their own", () => {
       [],
     );
     expect(at("/login?error=oauth_denied")).toEqual(["error=oauth_denied"]);
+    expect(
+      oauthRedirectProblems(
+        res(307, "", { location: "/login?notice=google_removed" }),
+        ["notice", "google_removed"],
+      ),
+    ).toEqual([]);
     expect(oauthRedirectProblems(res(404, {}))).toEqual([
       "status 404, expected a redirect",
     ]);
