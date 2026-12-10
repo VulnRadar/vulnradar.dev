@@ -50,12 +50,13 @@ function classTextOf(
   );
   const raw = attr?.initializer?.getText(sf) ?? "";
   // className={linkClass}: the contract is in the const, a few lines up.
+  const declaredAs = (name: string) =>
+    sf.text.match(new RegExp(`const ${name}\\s*=\\s*(["'\`][^;]*);`))?.[1];
   const name = raw.match(/^\{(\w+)\}$/)?.[1];
-  if (!name) return raw;
-  const declared = sf.text.match(
-    new RegExp(`const ${name}\\s*=\\s*(["'\`][^;]*);`),
-  );
-  return declared?.[1] ?? raw;
+  if (name) return declaredAs(name) ?? raw;
+  // className={cn(CHIP, CHIP_HOVER, ...)}: a shared recipe const named inside
+  // cn() carries the contract the same way, so read it in place.
+  return raw.replace(/\b[A-Z][A-Z0-9_]*\b/g, (id) => declaredAs(id) ?? id);
 }
 
 function linksIn(rel: string): Link[] {
