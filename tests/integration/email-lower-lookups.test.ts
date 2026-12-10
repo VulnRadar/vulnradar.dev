@@ -439,13 +439,16 @@ describeIntegration("every account lookup by address folds case", () => {
         [teamId, legacy.email.toLowerCase()],
       ),
     ).toBe(1);
-    expect(
-      await count(
-        `SELECT COUNT(*)::int AS n FROM user_notifications
-          WHERE user_id = $1 AND type = 'team_invite'`,
-        [legacy.id],
-      ),
-    ).toBe(1);
+    // The bell is written after the answer, so it is waited for.
+    await vi.waitFor(async () =>
+      expect(
+        await count(
+          `SELECT COUNT(*)::int AS n FROM user_notifications
+            WHERE user_id = $1 AND type = 'team_invite'`,
+          [legacy.id],
+        ),
+      ).toBe(1),
+    );
   });
 
   it("a team invite does not ring the bell of a row that never verified the address", async () => {

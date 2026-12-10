@@ -271,6 +271,9 @@ describeIntegration("email verification is bound to the mailed address", () => {
       const logged = vi.spyOn(console, "error").mockImplementation(() => {});
 
       await changeEmail(victim);
+      // The new link is issued after the answer, so the failure is waited for
+      // before the next link is allowed to succeed again.
+      await vi.waitFor(() => expect(logged).toHaveBeenCalled());
       issueVerificationError = null;
       const res = await clickLink(token);
 
@@ -356,8 +359,9 @@ describeIntegration("email verification is bound to the mailed address", () => {
     const next = `${unique("moved")}@example.test`;
 
     expect((await changeEmail(next)).status).toBe(200);
-    await flushMail();
-    const res = await clickLink(lastLinkTo(next));
+    // Mailed after the answer, behind a rate-limit write and the token write.
+    const token = await vi.waitFor(() => lastLinkTo(next));
+    const res = await clickLink(token);
 
     expect(res.status).toBe(200);
     expect((await res.json()).verified).toBe(true);
