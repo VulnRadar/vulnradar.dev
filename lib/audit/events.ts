@@ -67,6 +67,7 @@ export const AUDIT_TARGET_TYPES = [
   "setting",
   "stripe_event",
   "alert",
+  "badge",
 ] as const;
 export type AuditTargetType = (typeof AUDIT_TARGET_TYPES)[number];
 

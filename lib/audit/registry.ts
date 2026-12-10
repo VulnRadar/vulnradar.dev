@@ -503,6 +503,7 @@ export const PLATFORM_AUDIT_EVENTS = {
     subsystem: "scans",
     actors: ["user"],
     severity: "info",
+    targetType: "badge",
     label: "Badge Options Changed",
     sentence: "Changed the badge for {host} from {before} to {after}",
     fields: {
