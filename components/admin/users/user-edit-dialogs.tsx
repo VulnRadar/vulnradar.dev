@@ -285,7 +285,7 @@ export function EditAccountDialog({
                 aria-describedby={emailMissing ? emailErrorId : undefined}
                 className={cn(
                   emailMissing &&
-                    "border-destructive focus-visible:ring-destructive",
+                    "border-destructive focus-visible:border-destructive",
                 )}
               />
               {emailMissing && (

@@ -25,8 +25,7 @@ export const authFocusRing = focus.ring;
 
 export const authFieldClass = cn(
   "h-11 border-border/60 bg-background",
-  "focus-visible:border-primary/60",
-  authFocusRing,
+  "focus-visible:border-foreground/35 focus-visible:outline-hidden",
 );
 
 /** The bordered pill every secondary action in the flow wears (back to sign

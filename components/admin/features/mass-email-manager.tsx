@@ -787,7 +787,7 @@ export function MassEmailManager() {
               placeholder={`e.g., Important update from ${APP_NAME}`}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="h-10 bg-background/50 border-border/40 focus:border-primary/50"
+              className="h-10 bg-background/50 border-border/40 focus:border-foreground/35"
             />
           </div>
 
@@ -803,7 +803,7 @@ export function MassEmailManager() {
               placeholder="Write your email content here... HTML tags are supported."
               value={content}
               onChange={(e) => setContent(e.target.value)}
-              className="min-h-36 bg-background/50 border-border/40 focus:border-primary/50 resize-none"
+              className="min-h-36 bg-background/50 border-border/40 focus:border-foreground/35 resize-none"
             />
           </div>
 
@@ -821,7 +821,7 @@ export function MassEmailManager() {
                 onChange={(e) => setSegment(e.target.value)}
                 // rounded-md: a select is a control, and every other one in
                 // the admin panel is drawn on that rung of the radius ladder.
-                className="w-full h-10 rounded-md border border-border/40 bg-background/50 px-3 py-2 text-sm text-foreground focus:outline-hidden focus:ring-2 focus:ring-primary/20"
+                className="w-full h-10 rounded-md border border-border/40 bg-background/50 px-3 py-2 text-sm text-foreground focus:outline-hidden"
               >
                 {Object.entries(SEGMENT_LABELS).map(([value, label]) => (
                   <option key={value} value={value}>
@@ -843,7 +843,7 @@ export function MassEmailManager() {
                 onChange={(e) => setCategory(e.target.value)}
                 // rounded-md: a select is a control, and every other one in
                 // the admin panel is drawn on that rung of the radius ladder.
-                className="w-full h-10 rounded-md border border-border/40 bg-background/50 px-3 py-2 text-sm text-foreground focus:outline-hidden focus:ring-2 focus:ring-primary/20"
+                className="w-full h-10 rounded-md border border-border/40 bg-background/50 px-3 py-2 text-sm text-foreground focus:outline-hidden"
               >
                 {CATEGORY_OPTIONS.map(({ value, label }) => (
                   <option key={value} value={value}>
@@ -869,7 +869,7 @@ export function MassEmailManager() {
                   placeholder="user@example.com"
                   value={specificEmail}
                   onChange={(e) => setSpecificEmail(e.target.value)}
-                  className="h-10 bg-background/50 border-border/40 focus:border-primary/50"
+                  className="h-10 bg-background/50 border-border/40 focus:border-foreground/35"
                 />
               </div>
             )}

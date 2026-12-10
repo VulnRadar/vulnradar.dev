@@ -829,7 +829,7 @@ export function NotificationsManager() {
                       value={formData.title}
                       onChange={(e) => set({ title: e.target.value })}
                       placeholder="Notification title"
-                      className="bg-background/50 border-border/40 focus:border-primary/50 h-9"
+                      className="bg-background/50 border-border/40 focus:border-foreground/35 h-9"
                     />
                   </div>
                   <div className="px-4 sm:px-5 py-3.5 space-y-1.5">
@@ -845,7 +845,7 @@ export function NotificationsManager() {
                       onChange={(e) => set({ message: e.target.value })}
                       placeholder="Notification message…"
                       rows={3}
-                      className="bg-background/50 border-border/40 focus:border-primary/50 resize-none"
+                      className="bg-background/50 border-border/40 focus:border-foreground/35 resize-none"
                     />
                   </div>
                 </div>
@@ -868,7 +868,7 @@ export function NotificationsManager() {
                           type: e.target.value as AdminNotification["type"],
                         })
                       }
-                      className="w-40 h-9 rounded-md border border-border/40 bg-background/50 px-2.5 text-sm text-foreground focus:outline-hidden focus:ring-2 focus:ring-ring focus:border-primary/50"
+                      className="w-40 h-9 rounded-md border border-border/40 bg-background/50 px-2.5 text-sm text-foreground focus:outline-hidden focus:border-foreground/35"
                     >
                       <option value="bell">Bell Notification</option>
                       <option value="banner">Banner</option>
@@ -891,7 +891,7 @@ export function NotificationsManager() {
                         })
                       }
                       className={cn(
-                        "w-36 h-9 rounded-md border px-2.5 text-sm font-medium focus:outline-hidden focus:ring-2 focus:ring-ring",
+                        "w-36 h-9 rounded-md border px-2.5 text-sm font-medium focus:outline-hidden",
                         activeVariant.bg,
                         activeVariant.text,
                         activeVariant.border,
@@ -930,7 +930,7 @@ export function NotificationsManager() {
                             .value as AdminNotification["audience"],
                         })
                       }
-                      className="w-40 h-9 rounded-md border border-border/40 bg-background/50 px-2.5 text-sm text-foreground focus:outline-hidden focus:ring-2 focus:ring-ring focus:border-primary/50"
+                      className="w-40 h-9 rounded-md border border-border/40 bg-background/50 px-2.5 text-sm text-foreground focus:outline-hidden focus:border-foreground/35"
                     >
                       <option value="all">Everyone</option>
                       <option value="authenticated">Logged In Users</option>
@@ -950,7 +950,7 @@ export function NotificationsManager() {
                       value={formData.priority}
                       onChange={(e) => set({ priority: e.target.value })}
                       placeholder="0"
-                      className="w-24 h-9 bg-background/50 border-border/40 focus:border-primary/50"
+                      className="w-24 h-9 bg-background/50 border-border/40 focus:border-foreground/35"
                     />
                   </FieldRow>
                   <FieldRow
@@ -963,7 +963,7 @@ export function NotificationsManager() {
                       value={formData.path_pattern}
                       onChange={(e) => set({ path_pattern: e.target.value })}
                       placeholder="/dashboard*"
-                      className="w-48 sm:w-56 h-9 bg-background/50 border-border/40 focus:border-primary/50"
+                      className="w-48 sm:w-56 h-9 bg-background/50 border-border/40 focus:border-foreground/35"
                     />
                   </FieldRow>
                 </div>
@@ -983,7 +983,7 @@ export function NotificationsManager() {
                       type="datetime-local"
                       value={formData.starts_at}
                       onChange={(e) => set({ starts_at: e.target.value })}
-                      className="h-9 bg-background/50 border-border/40 focus:border-primary/50"
+                      className="h-9 bg-background/50 border-border/40 focus:border-foreground/35"
                     />
                   </FieldRow>
                   <FieldRow
@@ -996,7 +996,7 @@ export function NotificationsManager() {
                       type="datetime-local"
                       value={formData.ends_at}
                       onChange={(e) => set({ ends_at: e.target.value })}
-                      className="h-9 bg-background/50 border-border/40 focus:border-primary/50"
+                      className="h-9 bg-background/50 border-border/40 focus:border-foreground/35"
                     />
                   </FieldRow>
                   <FieldRow
@@ -1035,7 +1035,7 @@ export function NotificationsManager() {
                           set({ dismiss_duration_hours: e.target.value })
                         }
                         placeholder="Permanent"
-                        className="w-32 h-9 bg-background/50 border-border/40 focus:border-primary/50"
+                        className="w-32 h-9 bg-background/50 border-border/40 focus:border-foreground/35"
                       />
                     </FieldRow>
                   )}
@@ -1052,7 +1052,7 @@ export function NotificationsManager() {
                       value={formData.action_label}
                       onChange={(e) => set({ action_label: e.target.value })}
                       placeholder="Learn more"
-                      className="w-40 sm:w-48 h-9 bg-background/50 border-border/40 focus:border-primary/50"
+                      className="w-40 sm:w-48 h-9 bg-background/50 border-border/40 focus:border-foreground/35"
                     />
                   </FieldRow>
                   <FieldRow htmlFor="action_url" label="URL / path">
@@ -1061,7 +1061,7 @@ export function NotificationsManager() {
                       value={formData.action_url}
                       onChange={(e) => set({ action_url: e.target.value })}
                       placeholder="https:// or /path"
-                      className="w-40 sm:w-56 h-9 bg-background/50 border-border/40 focus:border-primary/50"
+                      className="w-40 sm:w-56 h-9 bg-background/50 border-border/40 focus:border-foreground/35"
                     />
                   </FieldRow>
                   {formData.action_url && (
@@ -1090,7 +1090,7 @@ export function NotificationsManager() {
                       value={formData.action_label_2}
                       onChange={(e) => set({ action_label_2: e.target.value })}
                       placeholder="Add to Firefox"
-                      className="w-40 sm:w-48 h-9 bg-background/50 border-border/40 focus:border-primary/50"
+                      className="w-40 sm:w-48 h-9 bg-background/50 border-border/40 focus:border-foreground/35"
                     />
                   </FieldRow>
                   <FieldRow htmlFor="action_url_2" label="URL / path">
@@ -1099,7 +1099,7 @@ export function NotificationsManager() {
                       value={formData.action_url_2}
                       onChange={(e) => set({ action_url_2: e.target.value })}
                       placeholder="https:// or /path"
-                      className="w-40 sm:w-56 h-9 bg-background/50 border-border/40 focus:border-primary/50"
+                      className="w-40 sm:w-56 h-9 bg-background/50 border-border/40 focus:border-foreground/35"
                     />
                   </FieldRow>
                   {formData.action_url_2 && (

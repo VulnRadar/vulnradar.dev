@@ -1724,7 +1724,7 @@ export function ChatWidget({
                   <button
                     type="button"
                     onClick={() => scrollToBottom(true)}
-                    className="absolute bottom-3 right-3 flex items-center gap-1 pl-2.5 pr-3 py-1.5 rounded-full text-xs font-medium bg-card border border-border/60 text-foreground shadow-md hover:bg-muted transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/60"
+                    className="absolute bottom-3 right-3 flex items-center gap-1 pl-2.5 pr-3 py-1.5 rounded-full text-xs font-medium bg-card border border-border/60 text-foreground shadow-md hover:bg-muted transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
                     Latest
@@ -1777,7 +1777,7 @@ export function ChatWidget({
                         // 36px from sm up.
                         "flex-1 min-w-0 min-h-11 sm:min-h-9 text-base sm:text-sm bg-muted/40 border rounded-md px-3 py-2 resize-none overflow-y-hidden",
                         "placeholder:text-muted-foreground/40 leading-snug outline-hidden",
-                        "transition-colors focus:border-primary/50 focus:bg-muted/60",
+                        "transition-colors focus:border-foreground/35 focus:bg-muted/60",
                         "disabled:opacity-50",
                         atLimit ? "border-destructive/40" : "border-border/40",
                       )}

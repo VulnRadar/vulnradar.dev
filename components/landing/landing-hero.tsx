@@ -64,7 +64,7 @@ export function LandingHero({ checkCount, categoryCount }: LandingHeroProps) {
             <form
               onSubmit={onSubmit}
               role="search"
-              className="mt-6 flex max-w-[520px] flex-col gap-2 rounded-xl border border-border bg-card p-2 focus-within:ring-2 focus-within:ring-ring sm:mt-7 sm:flex-row sm:items-center sm:rounded-full sm:p-1.5"
+              className="mt-6 flex max-w-[520px] flex-col gap-2 rounded-xl border border-border bg-card p-2 focus-within:border-foreground/35 sm:mt-7 sm:flex-row sm:items-center sm:rounded-full sm:p-1.5"
             >
               <label className="flex min-w-0 flex-1 items-center gap-2 px-3">
                 <Search

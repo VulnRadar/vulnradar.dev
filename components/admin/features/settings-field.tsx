@@ -49,7 +49,7 @@ export type SettingChangeHandler = (key: SettingKey, value: FieldValue) => void;
 export type SettingResetHandler = (keys: SettingKey[]) => void;
 
 export const SETTING_INPUT_CLASS =
-  "h-9 bg-background/50 border-border/40 focus:border-primary/50";
+  "h-9 bg-background/50 border-border/40 focus:border-foreground/35";
 
 /**
  * Tag/chip editor for a setting stored as one comma-separated string (see
@@ -360,7 +360,7 @@ export function SettingField({
         onChange={(e) => onChange(fieldKey, e.target.value)}
         rows={3}
         maxLength={def.max}
-        className="w-full resize-y border-border/40 bg-background/50 focus:border-primary/50"
+        className="w-full resize-y border-border/40 bg-background/50 focus:border-foreground/35"
       />
     );
   } else {

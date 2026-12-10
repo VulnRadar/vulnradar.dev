@@ -715,7 +715,7 @@ export function IPRulesManager() {
                     onChange={(e) =>
                       setRuleType(e.target.value as "whitelist" | "blacklist")
                     }
-                    className="w-full rounded-md border border-border/40 bg-background/50 px-3 py-2 text-sm text-foreground focus:outline-hidden focus:ring-2 focus:ring-primary/20"
+                    className="w-full rounded-md border border-border/40 bg-background/50 px-3 py-2 text-sm text-foreground focus:outline-hidden"
                   >
                     <option value="whitelist">Allow list</option>
                     <option value="blacklist">Block list</option>
@@ -777,7 +777,7 @@ export function IPRulesManager() {
                   id={expiryId}
                   value={expiry}
                   onChange={(e) => setExpiry(e.target.value)}
-                  className="w-full rounded-md border border-border/40 bg-background/50 px-3 py-2 text-sm text-foreground focus:outline-hidden focus:ring-2 focus:ring-primary/20"
+                  className="w-full rounded-md border border-border/40 bg-background/50 px-3 py-2 text-sm text-foreground focus:outline-hidden"
                 >
                   {EXPIRY_OPTIONS.map((o) => (
                     <option key={o.value} value={o.value}>

@@ -133,7 +133,7 @@ export function GiftSubscriptionModal({
                 id={planId}
                 value={giftPlan}
                 onChange={(e) => setGiftPlan(e.target.value)}
-                className="h-9 rounded-md border border-border/40 bg-background/50 px-2.5 text-sm text-foreground focus:outline-hidden focus:ring-2 focus:ring-primary/20 focus:border-primary/50"
+                className="h-9 rounded-md border border-border/40 bg-background/50 px-2.5 text-sm text-foreground focus:outline-hidden focus:border-foreground/35"
               >
                 {GIFTABLE_PLANS.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -157,7 +157,7 @@ export function GiftSubscriptionModal({
                 aria-invalid={endsInPast}
                 aria-describedby={endsInPast ? `${endDateId}-error` : undefined}
                 onChange={(e) => setGiftEndDate(e.target.value)}
-                className="h-9 rounded-md border border-border/40 bg-background/50 px-2.5 text-sm text-foreground focus:outline-hidden focus:ring-2 focus:ring-primary/20 focus:border-primary/50"
+                className="h-9 rounded-md border border-border/40 bg-background/50 px-2.5 text-sm text-foreground focus:outline-hidden focus:border-foreground/35"
               />
             </div>
           </div>

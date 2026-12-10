@@ -225,7 +225,7 @@ export function ShareModal({
                 readOnly
                 value={shareUrl}
                 aria-label="Share link"
-                className="w-full truncate rounded-md border border-input bg-muted/30 py-2.5 pl-9 pr-3 font-mono text-base sm:text-sm text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                className="w-full truncate rounded-md border border-input bg-muted/30 py-2.5 pl-9 pr-3 font-mono text-base sm:text-sm text-foreground focus-visible:outline-hidden focus-visible:border-foreground/35"
                 onClick={(e) => (e.target as HTMLInputElement).select()}
               />
             </div>

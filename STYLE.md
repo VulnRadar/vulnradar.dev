@@ -249,6 +249,23 @@ What does NOT confirm: a switch that flips straight back and destroys nothing
 (pause a webhook or a schedule, a notification preference, a display toggle).
 A confirmation on those is how people learn to click through confirmations.
 
+### Focus
+
+Focus is never the brand blue and a text field never draws a ring. `--ring` is
+a neutral (light 220 12% 30%, dark 210 10% 60%, both over 5:1 on the page), so
+the 2px ring that buttons, links, tabs, switches and checkboxes show to the
+keyboard reads as grey, not as a blue box. Browsers only show `:focus-visible`
+on those for keyboard use, so mouse users never see it.
+
+Text entry (input, textarea, select, contenteditable, the command search) is
+excluded from the base rule in `app/globals.css` and shows focus with its own
+border instead: `focus-visible:border-foreground/35`, plus the caret. A frame
+that IS the field (the docs search dialog, the home hero pill, a list search
+box) brightens its own border with `focus-within:border-foreground/35` and the
+input inside shows nothing. Do not write `focus:ring-*`, `focus-within:ring-*`,
+`ring-primary` or `focus:border-primary` on a field;
+`tests/components/shared/field-focus.test.ts` fails on it.
+
 ### Target size
 
 A control's tappable area is at least 24x24 CSS pixels (WCAG 2.2 SC 2.5.8),

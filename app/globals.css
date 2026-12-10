@@ -485,13 +485,15 @@
        needs 46% here and 53% in the dark block, which is a visibly heavier
        line on every secondary button in the product for a hover-only state. */
     --input: 213 16% 48%;
-    /* a11y: --ring used to be byte-identical to --primary, and the only focus
-       style in the app is an INSET ring, so keyboard focus on any primary
-       button was a 1.00:1 ring drawn on its own fill: invisible on Sign in,
-       Sign up and Start scan. A darker blue keeps the brand hue while
-       clearing 3:1 against both the page (5.97:1) and the primary fill
-       (3.00:1), so the indicator is visible wherever it lands. */
-    --ring: 213 90% 35%;
+    /* Focus ring: a neutral, not the brand blue. The blue drew a box round
+       every text field on click and clashed with frames that already show
+       focus; keyboard users still get a 2px ring on buttons, links, tabs and
+       switches, and text entry shows focus by its border instead (see the
+       focus block in @layer base). Measured against 220 12% 30%: 7.07:1 on
+       --background, 8.00:1 on --card, 6.26:1 on --muted, 5.63:1 on --accent
+       (SC 1.4.11 needs 3:1). Fills it would vanish on (primary, destructive,
+       switch, checkbox) are re-pointed below. */
+    --ring: 220 12% 30%;
     /* No --chart-1. It was 190deg, the cyan of the old brand and the only
        hue in that band left in the system; it started the ramp, so the next
        chart to reach for "the first series colour" shipped cyan. The ramp now
@@ -694,7 +696,10 @@
        heavier than the other. The hover-on---accent residual documented in
        the light block applies here too (2.56:1 inside, 4.11:1 outside). */
     --input: 224 12% 48%;
-    --ring: 213 94% 68%;
+    /* Neutral focus ring, the foreground (210 20% 95%) at about 58%:
+       6.67:1 on --background, 6.30:1 on --card, 5.14:1 on --muted, 4.14:1 on
+       --accent. */
+    --ring: 210 10% 60%;
     --chart-2: 160 60% 45%;
     --chart-3: 30 80% 55%;
     --chart-4: 280 65% 60%;
@@ -969,8 +974,49 @@
      already show which one is highlighted via focus:bg-accent (see
      dropdown-menu.tsx / select.tsx), so the extra ring was always
      redundant, not load-bearing for accessibility. */
-  :focus-visible:not([tabindex="-1"]):not([data-radix-collection-item]) {
+  :focus-visible:not([tabindex="-1"]):not([data-radix-collection-item]):not(
+      :is(
+        textarea,
+        select,
+        [contenteditable]:not([contenteditable="false"]),
+        input:not(
+          [type="checkbox"],
+          [type="radio"],
+          [type="range"],
+          [type="file"],
+          [type="button"],
+          [type="submit"],
+          [type="reset"],
+          [type="image"],
+          [type="color"]
+        )
+      )
+    ) {
     @apply outline-hidden ring-2 ring-ring ring-inset;
+  }
+
+  /* Text entry draws no ring and no outline, ever. A field matches
+     :focus-visible on every focus including a mouse click, so the ring above
+     put a box round whatever the owner clicked, inside dialogs and frames that
+     already showed focus. Focus is shown by the field's own border
+     (focus-visible:border-foreground/35 on Input, Textarea and SelectTrigger,
+     focus-within:border-foreground/35 on a frame that IS the field) and by the
+     caret. A bare field with no border of its own sits inside such a frame. */
+  textarea:focus-visible,
+  select:focus-visible,
+  [contenteditable]:not([contenteditable="false"]):focus-visible,
+  input:not(
+      [type="checkbox"],
+      [type="radio"],
+      [type="range"],
+      [type="file"],
+      [type="button"],
+      [type="submit"],
+      [type="reset"],
+      [type="image"],
+      [type="color"]
+    ):focus-visible {
+    @apply outline-hidden;
   }
 
   /* a11y: an INSET ring is drawn on the element's own fill, so on a

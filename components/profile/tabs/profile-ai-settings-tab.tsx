@@ -294,7 +294,7 @@ export function AiProviderSummary({
 }
 
 const selectClass =
-  "w-full h-10 rounded-md border border-border bg-card px-3 py-2 text-base sm:text-sm text-foreground focus:outline-hidden focus:ring-2 focus:ring-primary/20";
+  "w-full h-10 rounded-md border border-border bg-card px-3 py-2 text-base sm:text-sm text-foreground focus:outline-hidden";
 
 /**
  * Mounted only while open, so every opening starts from the saved config and
