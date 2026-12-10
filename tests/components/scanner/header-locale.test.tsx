@@ -1,11 +1,11 @@
 /**
  * The app header rendered in Japanese (bug-i18n-7).
  *
- * Its two landmarks ("Main", "Mobile"), the Admin link and the logo's alt were
- * English literals beside translated link labels. Rendered with the mobile
- * sheet open (a pass-through stands in for Radix) so both landmarks exist.
+ * Its two landmarks ("Main" for the top bar, "Mobile" for the phone tab bar),
+ * the Admin link and the logo's alt were English literals beside translated
+ * link labels. Both landmarks are always in the markup (the tab bar is hidden
+ * by CSS from sm), so a plain render sees them.
  */
-import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { NextIntlClientProvider } from "next-intl";
@@ -13,7 +13,10 @@ import { CATALOG } from "@/lib/i18n/messages/catalog";
 import type { Locale } from "@/lib/i18n/config";
 import { englishLabelsIn, textOf } from "../../lib/i18n/_chrome";
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/dashboard" }));
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/dashboard",
+  useRouter: () => ({ refresh: () => {} }),
+}));
 vi.mock("@/components/providers/auth-provider", () => ({
   useAuth: () => ({ isStaff: true, me: { userId: 1 } }),
   clearAuthCache: () => {},
@@ -24,18 +27,6 @@ vi.mock("@/components/shared/notification-center", () => ({
 vi.mock("@/components/shared/themed-logo", () => ({
   ThemedLogo: ({ alt }: { alt: string }) => <span data-logo-alt={alt} />,
 }));
-vi.mock("@/components/ui/sheet", () => {
-  const Pass = ({ children }: { children?: ReactNode }) => <>{children}</>;
-  return {
-    Sheet: Pass,
-    SheetBody: Pass,
-    SheetContent: Pass,
-    SheetFooter: Pass,
-    SheetHeader: Pass,
-    SheetTitle: Pass,
-  };
-});
-
 const { Header } = await import("@/components/scanner/header");
 
 function render(locale: Locale): string {
@@ -63,10 +54,17 @@ describe("the header in Japanese", () => {
     expect(html).toContain(`<nav aria-label="${nav("ja").main}"`);
     expect(html).toContain(`<nav aria-label="${nav("ja").mobile}"`);
     expect(html).toContain(`aria-label="${nav("ja").goToScanner}"`);
-    expect(html).toContain(`aria-label="${nav("ja").openMenu}"`);
+    expect(html).toContain(`aria-label="${nav("ja").accountMenu}"`);
     expect(html).toContain(
       `data-logo-alt="${nav("ja").logoAlt.replace("{app}", "VulnRadar")}"`,
     );
+  });
+
+  it("names the tab bar items in Japanese", () => {
+    const text = textOf(html);
+    expect(text).toContain(nav("ja").more);
+    expect(text).toContain(nav("ja").history);
+    expect(text).toContain(nav("ja").teams);
   });
 
   it("translates the staff link", () => {

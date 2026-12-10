@@ -31,5 +31,8 @@
   "gdpr": "GDPR / Data Request",
   "navLabel": "Footer navigation",
   "contactUs": "Contact us",
-  "logoAlt": "{app} logo"
+  "logoAlt": "{app} logo",
+  "appNavLabel": "App footer",
+  "madeBy": "Made by RejectModders, hosted by <link>{provider}</link>",
+  "madeByOnly": "Made by RejectModders"
 }

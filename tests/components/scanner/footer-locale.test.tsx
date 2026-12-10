@@ -19,7 +19,7 @@ vi.mock("@/components/shared/social-links", () => ({
   SocialLinks: () => null,
 }));
 
-const { Footer } = await import("@/components/scanner/footer");
+const { Footer, AppFooter } = await import("@/components/scanner/footer");
 
 function render(locale: Locale): string {
   return renderToStaticMarkup(
@@ -60,5 +60,24 @@ describe("the footer in Japanese", () => {
     const en = render("en");
     expect(en).toContain('aria-label="Footer navigation"');
     expect(textOf(en)).toContain("GDPR / Data Request");
+  });
+});
+
+describe("the app footer in Japanese", () => {
+  const html = renderToStaticMarkup(
+    <NextIntlClientProvider locale="ja" messages={CATALOG.ja} timeZone="UTC">
+      <AppFooter />
+    </NextIntlClientProvider>,
+  );
+
+  it("names its landmark in Japanese and carries the launcher marker", () => {
+    expect(html).toContain(`aria-label="${footer("ja").appNavLabel}"`);
+    expect(html).toContain("data-page-footer");
+    expect(englishLabelsIn(html)).toEqual([]);
+  });
+
+  it("keeps the credit line", () => {
+    expect(textOf(html)).toContain("RejectModders");
+    expect(textOf(html)).toContain(footer("ja").terms);
   });
 });

@@ -31,5 +31,8 @@
   "gdpr": "LGPD e GDPR / Solicitação de dados",
   "navLabel": "Navegação do rodapé",
   "contactUs": "Fale conosco",
-  "logoAlt": "Logotipo do {app}"
+  "logoAlt": "Logotipo do {app}",
+  "appNavLabel": "Rodapé do aplicativo",
+  "madeBy": "Feito por RejectModders, hospedado por <link>{provider}</link>",
+  "madeByOnly": "Feito por RejectModders"
 }

@@ -1,5 +1,5 @@
 {
-  "scanner": "Scanner",
+  "scanner": "Scan",
   "history": "History",
   "repos": "Repos",
   "compare": "Compare",
@@ -10,7 +10,6 @@
   "logOut": "Log out",
   "logIn": "Log in",
   "signUp": "Sign up",
-  "menu": "Navigation menu",
   "openMenu": "Open menu",
   "goToScanner": "Go to scanner",
   "pricing": "Pricing",
@@ -27,5 +26,11 @@
   "admin": "Admin",
   "logoAlt": "{app} logo",
   "tourThisPage": "Tour this page",
-  "noTourHere": "This page has no tour"
+  "noTourHere": "This page has no tour",
+  "more": "More",
+  "accountMenu": "Account menu",
+  "schedules": "Schedules",
+  "alerts": "Alerts",
+  "askAssistant": "Ask {bot}",
+  "theme": "Theme"
 }

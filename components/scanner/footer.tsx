@@ -334,3 +334,69 @@ export function Footer() {
     </footer>
   );
 }
+
+// Four short links and a credit: the whole job of the signed-in footer. Each
+// link carries its own 32px box (py-2 on a 16px line) so the row clears the
+// 24px target minimum without a taller bar.
+const appLinkClass = `block rounded-sm py-2 transition-colors hover:text-foreground ${focus.ring}`;
+
+/**
+ * The one-line footer for signed-in app pages (AppPageShell); public pages keep
+ * the full Footer above. The app is a tool, and a marketing footer under every
+ * table was most of what a short page showed.
+ *
+ * Legal, contact, the version (a link to what changed in it) and the credit
+ * line. data-page-footer is what the floating assistant launcher reads to stop
+ * at this footer's top edge instead of covering it.
+ *
+ * A server component for the same reason Footer is: no state, no handlers.
+ */
+export function AppFooter() {
+  const t = useTranslations("footer");
+  const host = HOSTING_PROVIDER;
+  return (
+    <footer
+      data-page-footer
+      className="mt-auto border-t border-border/50 bg-background"
+    >
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-5 gap-y-0 px-4 py-2 text-xs text-muted-foreground sm:px-6">
+        <nav
+          aria-label={t("appNavLabel")}
+          className="flex flex-wrap items-center gap-x-5"
+        >
+          <Link href={ROUTES.LEGAL_TERMS} className={appLinkClass}>
+            {t("terms")}
+          </Link>
+          <Link href={ROUTES.LEGAL_PRIVACY} className={appLinkClass}>
+            {t("privacy")}
+          </Link>
+          <Link href={ROUTES.CONTACT} className={appLinkClass}>
+            {t("contact")}
+          </Link>
+          <Link
+            href={ROUTES.CHANGELOG}
+            className={`block rounded-sm py-2 font-mono transition-colors hover:text-foreground ${focus.ring}`}
+            suppressHydrationWarning
+          >
+            v{APP_VERSION}
+          </Link>
+        </nav>
+        <p className="py-2 sm:ml-auto">
+          {host
+            ? t.rich("madeBy", {
+                provider: host.name,
+                link: (chunks) => (
+                  <a
+                    href={host.url}
+                    className={`rounded-sm py-1.5 underline underline-offset-4 decoration-border transition-colors hover:text-foreground hover:decoration-foreground ${focus.ring}`}
+                  >
+                    {chunks}
+                  </a>
+                ),
+              })
+            : t("madeByOnly")}
+        </p>
+      </div>
+    </footer>
+  );
+}

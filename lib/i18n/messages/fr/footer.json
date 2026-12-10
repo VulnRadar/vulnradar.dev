@@ -31,5 +31,8 @@
   "gdpr": "RGPD / Demande de données",
   "navLabel": "Navigation du pied de page",
   "contactUs": "Nous contacter",
-  "logoAlt": "Logo {app}"
+  "logoAlt": "Logo {app}",
+  "appNavLabel": "Pied de page de l'application",
+  "madeBy": "Créé par RejectModders, hébergé par <link>{provider}</link>",
+  "madeByOnly": "Créé par RejectModders"
 }

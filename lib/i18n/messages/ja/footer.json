@@ -31,5 +31,8 @@
   "gdpr": "GDPR / データ開示請求",
   "navLabel": "フッターのナビゲーション",
   "contactUs": "お問い合わせ",
-  "logoAlt": "{app} のロゴ"
+  "logoAlt": "{app} のロゴ",
+  "appNavLabel": "アプリのフッター",
+  "madeBy": "作成: RejectModders、ホスティング: <link>{provider}</link>",
+  "madeByOnly": "作成: RejectModders"
 }

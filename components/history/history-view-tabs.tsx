@@ -8,7 +8,10 @@ import { cn } from "@/lib/ui/utils";
 import { toggles } from "@/lib/ui/animations";
 import { tourAnchor } from "@/lib/tour/anchors";
 import { useClientConfig } from "@/lib/hooks/use-client-config";
-import { useScrollActiveIntoView } from "@/lib/hooks/use-scroll-active-into-view";
+import {
+  SCROLL_FADE,
+  useScrollActiveIntoView,
+} from "@/lib/hooks/use-scroll-active-into-view";
 import {
   visibleSurfaces,
   type FeatureSurface,
@@ -60,10 +63,13 @@ export function HistoryViewTabs() {
        44px. -mx-4 px-4 lets the scroll run edge to edge inside the page's own
        px-4 container, copying the profile page's mobile strip. The strip is
        remounted by each of the four pages, so the hook brings the active tab
-       into view and the data-fade-end mask hints that more is to the right. */
+       into view and SCROLL_FADE fades whichever edge has more to scroll to. */
     <div
       ref={stripRef}
-      className="-mx-4 overflow-x-auto scrollbar-hide px-4 sm:mx-0 sm:px-0 data-[fade-end=true]:[mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)]"
+      className={cn(
+        "-mx-4 overflow-x-auto scrollbar-hide px-4 sm:mx-0 sm:px-0",
+        SCROLL_FADE,
+      )}
     >
       {/* w-max + min-w-full: as wide as the tabs need when they overflow, but
           still full width otherwise so the bottom rule spans the page. */}

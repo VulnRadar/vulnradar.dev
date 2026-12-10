@@ -1,5 +1,5 @@
 {
-  "scanner": "Scanner",
+  "scanner": "Scannen",
   "history": "Verlauf",
   "repos": "Repositorys",
   "compare": "Vergleichen",
@@ -10,7 +10,6 @@
   "logOut": "Abmelden",
   "logIn": "Anmelden",
   "signUp": "Konto erstellen",
-  "menu": "Navigationsmenü",
   "openMenu": "Menü öffnen",
   "goToScanner": "Zum Scanner",
   "pricing": "Preise",
@@ -27,5 +26,11 @@
   "admin": "Admin",
   "logoAlt": "{app}-Logo",
   "tourThisPage": "Tour für diese Seite",
-  "noTourHere": "Diese Seite hat keine Tour"
+  "noTourHere": "Diese Seite hat keine Tour",
+  "more": "Mehr",
+  "accountMenu": "Kontomenü",
+  "schedules": "Zeitpläne",
+  "alerts": "Warnungen",
+  "askAssistant": "{bot} fragen",
+  "theme": "Design"
 }

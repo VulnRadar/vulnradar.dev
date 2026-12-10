@@ -31,5 +31,8 @@
   "gdpr": "DSGVO / Datenanfrage",
   "navLabel": "Navigation im Seitenfuß",
   "contactUs": "Kontakt aufnehmen",
-  "logoAlt": "{app}-Logo"
+  "logoAlt": "{app}-Logo",
+  "appNavLabel": "Fußzeile der App",
+  "madeBy": "Von RejectModders, gehostet von <link>{provider}</link>",
+  "madeByOnly": "Von RejectModders"
 }

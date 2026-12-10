@@ -145,7 +145,11 @@ describe("the scrolling strips use it", () => {
     expect(src).toContain('from "@/lib/hooks/use-scroll-active-into-view"');
     expect(src).toContain(`useScrollActiveIntoView(${ref},`);
     expect(src).toContain(`ref={${ref}}`);
-    expect(src).toContain("data-[fade-end=true]:[mask-image:");
+    // Either spelled out, or through the shared SCROLL_FADE that spells it.
+    expect(
+      src.includes("data-[fade-end=true]:[mask-image:") ||
+        src.includes("SCROLL_FADE"),
+    ).toBe(true);
     // One copy of the centring, not one per strip.
     expect(src).not.toMatch(/\.scrollLeft\s*=/);
   });
