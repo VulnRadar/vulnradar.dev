@@ -154,7 +154,7 @@ export function ScreenshotPanel({
   return (
     <>
       {refresh.modal}
-      <div className="overflow-hidden rounded-xl border border-border bg-card">
+      <div className="overflow-hidden">
         <button
           type="button"
           onClick={() => setExpanded(!expanded)}
@@ -170,7 +170,7 @@ export function ScreenshotPanel({
             Page screenshot
           </span>
           {captured && (
-            <span className="hidden shrink-0 text-xs text-muted-foreground sm:inline">
+            <span className="hidden shrink-0 text-xs text-muted-foreground @xl:inline">
               {captured}
             </span>
           )}
@@ -206,7 +206,7 @@ export function ScreenshotPanel({
                   ago" beside it supplies the verb. Dropped on a phone, where
                   the relative form is the more useful of the two and the bar
                   has no room for both. */}
-              <span className="hidden min-w-0 truncate text-[11px] text-muted-foreground sm:inline">
+              <span className="hidden min-w-0 truncate text-[11px] text-muted-foreground @xl:inline">
                 {captured ?? "Page screenshot"}
               </span>
             </PanelActionBar>

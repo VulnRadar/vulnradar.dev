@@ -145,7 +145,7 @@ export function PortScanPanel({
     <>
       {refresh.modal}
       <PortScanStatus busy={refresh.refreshing} message={finished} />
-      <div className="overflow-hidden rounded-xl border border-border bg-card">
+      <div className="overflow-hidden">
         <button
           ref={toggleRef}
           type="button"
@@ -161,7 +161,7 @@ export function PortScanPanel({
           <span className="flex-1 text-sm font-medium text-foreground">
             Open ports
           </span>
-          <span className="hidden flex-wrap items-center gap-1 sm:flex">
+          <span className="hidden flex-wrap items-center gap-1 @xl:flex">
             {portScan.open.slice(0, 8).map((p) => (
               <span
                 key={p.port}

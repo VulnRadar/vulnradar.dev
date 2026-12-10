@@ -11,7 +11,6 @@ import {
   useRef,
 } from "react";
 import {
-  ChevronRight,
   ArrowDownWideNarrow,
   ArrowUpNarrowWide,
   Search,
@@ -64,7 +63,6 @@ import {
   QUERY_CHANGE_EVENT,
   LOCATION_CHANGE_EVENT,
 } from "@/lib/ui/url-state";
-import { LeadingIcon } from "@/components/shared/leading-icon";
 import { InlineAlert } from "@/components/shared/inline-alert";
 import { EditDialog } from "@/components/shared/edit-dialog";
 import { Label } from "@/components/ui/label";
@@ -221,6 +219,13 @@ interface ResultsListProps {
    *  the multi-select bulk remediation bar; omitted on demo / public / repo
    *  views, which have no per-user remediation to set. */
   scanUrl?: string;
+  /**
+   * "none" leaves the severity tiles out: the verdict card above already shows
+   * the counts and filters through the same ?fsev= param, and showing them a
+   * second time is the duplication the result refresh removed. The default
+   * keeps the tiles for a list that has no verdict card over it (a repo scan).
+   */
+  severityFilter?: "tiles" | "none";
 }
 
 /**
@@ -272,7 +277,7 @@ function FindingSearchBox({
   }, [query]);
 
   return (
-    <div className="relative flex-1">
+    <div className="relative min-w-0 basis-full sm:flex-1 sm:basis-48">
       <Search
         aria-hidden
         className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none"
@@ -280,12 +285,12 @@ function FindingSearchBox({
       <input
         {...tourAnchor("findingSearch")}
         type="search"
-        placeholder="Search findings or paste a check id"
+        placeholder="Search findings or check IDs"
         value={searchInput}
         onChange={(e) => setSearchInput(e.target.value)}
         aria-label="Search findings by keyword, check id or category"
         className={cn(
-          "w-full h-9 pl-9 pr-9 rounded-md border border-border bg-card text-base sm:text-sm text-foreground placeholder:text-muted-foreground",
+          "w-full h-9 pl-9 pr-9 rounded-md border border-border bg-card text-base sm:text-sm text-foreground text-ellipsis placeholder:text-muted-foreground",
           "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
         )}
       />
@@ -317,6 +322,7 @@ export function ResultsList({
   newIds: newIdList,
   onSelectIssue,
   scanUrl,
+  severityFilter = "tiles",
 }: ResultsListProps) {
   // Every filter is URL-backed. They used to be plain useState, and selecting
   // a finding swaps this whole list out for IssueDetail on both host pages, so
@@ -645,9 +651,14 @@ export function ResultsList({
     searchQuery.trim().length > 0;
 
   return (
-    <section className="flex flex-col gap-3" aria-label="Scan findings">
+    <section
+      // overflow-clip, not -hidden: the bulk bar at the end is sticky, and a
+      // hidden overflow would make this panel its scroll container.
+      className="overflow-clip rounded-xl border border-border bg-card"
+      aria-label="Scan findings"
+    >
       {/* Search + view controls */}
-      <div className="flex flex-col sm:flex-row gap-2">
+      <div className="flex flex-wrap items-center gap-2 border-b border-border p-3">
         <FindingSearchBox query={searchQuery} onQueryChange={setSearchQuery} />
 
         {/* flex-wrap, and none of the three buttons is shrink-0. The labels
@@ -737,77 +748,81 @@ export function ResultsList({
       </div>
 
       {/* Severity filter. Doubles as the legend: colour, name and count together. */}
-      <div
-        {...tourAnchor("scanSeverity")}
-        className="flex overflow-x-auto rounded-xl border border-border bg-card divide-x divide-border"
-      >
-        {SEVERITY_ORDER.map((sev) => {
-          const count = severityCounts[sev] || 0;
-          const active = activeSeverities.has(sev);
-          const tone = SEVERITY_TONE[sev];
-          return (
-            <button
-              key={sev}
-              type="button"
-              onClick={() => toggleSeverity(sev)}
-              aria-pressed={active}
-              className={cn(
-                // 64px wide below sm rather than 76px. Five severities at
-                // 76px need 380px, against roughly 358px of usable width on
-                // a 390px phone, so the primary triage control started the
-                // page already scrolled sideways and "Critical" was the cell
-                // that fell off the edge. 5 x 64 fits, and the label still
-                // has room at text-[11px].
-                "group relative flex-1 min-w-[64px] px-2 py-2 text-left transition-colors sm:min-w-[76px] sm:px-3",
-                active ? "bg-transparent" : "bg-muted/40",
-                "hover:bg-muted/60",
-                FOCUS_RING,
-              )}
-            >
-              <span
-                aria-hidden
+      {severityFilter === "tiles" && (
+        <div
+          {...tourAnchor("scanSeverity")}
+          className="flex overflow-x-auto border-b border-border divide-x divide-border"
+        >
+          {SEVERITY_ORDER.map((sev) => {
+            const count = severityCounts[sev] || 0;
+            const active = activeSeverities.has(sev);
+            const tone = SEVERITY_TONE[sev];
+            return (
+              <button
+                key={sev}
+                type="button"
+                onClick={() => toggleSeverity(sev)}
+                aria-pressed={active}
                 className={cn(
-                  "absolute inset-x-0 top-0 h-0.5 transition-opacity",
-                  tone.solid,
-                  active && count > 0 ? "opacity-100" : "opacity-25",
-                )}
-              />
-              <span
-                className={cn(
-                  "block text-lg font-semibold tabular-nums leading-none",
-                  count === 0
-                    ? "text-muted-foreground/40"
-                    : active
-                      ? tone.text
-                      : "text-muted-foreground/60",
+                  // 64px wide below sm rather than 76px. Five severities at
+                  // 76px need 380px, against roughly 358px of usable width on
+                  // a 390px phone, so the primary triage control started the
+                  // page already scrolled sideways and "Critical" was the cell
+                  // that fell off the edge. 5 x 64 fits, and the label still
+                  // has room at text-[11px].
+                  "group relative flex-1 min-w-[64px] px-2 py-2 text-left transition-colors sm:min-w-[76px] sm:px-3",
+                  active ? "bg-transparent" : "bg-muted/40",
+                  "hover:bg-muted/60",
+                  FOCUS_RING,
                 )}
               >
-                {count}
-              </span>
-              <span
-                className={cn(
-                  "mt-1 block text-[11px]",
-                  active ? "text-muted-foreground" : "text-muted-foreground/50",
-                )}
-              >
-                {tone.label}
-              </span>
-            </button>
-          );
-        })}
-      </div>
+                <span
+                  aria-hidden
+                  className={cn(
+                    "absolute inset-x-0 top-0 h-0.5 transition-opacity",
+                    tone.solid,
+                    active && count > 0 ? "opacity-100" : "opacity-25",
+                  )}
+                />
+                <span
+                  className={cn(
+                    "block text-lg font-semibold tabular-nums leading-none",
+                    count === 0
+                      ? "text-muted-foreground/40"
+                      : active
+                        ? tone.text
+                        : "text-muted-foreground/60",
+                  )}
+                >
+                  {count}
+                </span>
+                <span
+                  className={cn(
+                    "mt-1 block text-[11px]",
+                    active
+                      ? "text-muted-foreground"
+                      : "text-muted-foreground/50",
+                  )}
+                >
+                  {tone.label}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {/* Category filter, with the "new since last scan" narrowing in front of
           it: both are one tap away from the same strip of chips. */}
       {(categories.length > 1 || newCount > 0) && (
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+        <div className="flex items-center gap-1.5 overflow-x-auto border-b border-border px-3 py-2.5">
           {newCount > 0 && (
             <button
               type="button"
               onClick={() => setNewOnly(!newOnly)}
               aria-pressed={newOnly}
               className={cn(
-                "inline-flex shrink-0 items-center gap-1.5 h-9 sm:h-7 rounded-full border px-3 sm:px-2.5 text-xs font-medium transition-colors",
+                "inline-flex shrink-0 items-center gap-1.5 h-9 sm:h-7 rounded-md border px-3 sm:px-2.5 text-xs font-medium transition-colors",
                 newOnly
                   ? "border-primary/20 bg-primary/10 text-primary"
                   : "border-border bg-card text-muted-foreground hover:text-foreground",
@@ -825,7 +840,7 @@ export function ResultsList({
                 onClick={() => setActiveCategory("all")}
                 aria-pressed={activeCategory === "all"}
                 className={cn(
-                  "inline-flex shrink-0 items-center gap-1.5 h-9 sm:h-7 rounded-full border px-3 sm:px-2.5 text-xs font-medium transition-colors",
+                  "inline-flex shrink-0 items-center gap-1.5 h-9 sm:h-7 rounded-md border px-3 sm:px-2.5 text-xs font-medium transition-colors",
                   activeCategory === "all"
                     ? "border-primary/20 bg-primary/10 text-primary"
                     : "border-border bg-card text-muted-foreground hover:text-foreground",
@@ -846,7 +861,7 @@ export function ResultsList({
                     onClick={() => setActiveCategory(isActive ? "all" : cat)}
                     aria-pressed={isActive}
                     className={cn(
-                      "inline-flex shrink-0 items-center gap-1.5 h-9 sm:h-7 rounded-full border px-3 sm:px-2.5 text-xs font-medium transition-colors",
+                      "inline-flex shrink-0 items-center gap-1.5 h-9 sm:h-7 rounded-md border px-3 sm:px-2.5 text-xs font-medium transition-colors",
                       isActive
                         ? "border-primary/20 bg-primary/10 text-primary"
                         : "border-border bg-card text-muted-foreground hover:text-foreground",
@@ -881,7 +896,7 @@ export function ResultsList({
           the "Findings" section header states already: the same number landed
           on screen twice with nothing between them but the pill row. */}
       {(isFiltered || aiCounts.verified > 0) && (
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-border px-4 py-2 text-xs">
           {isFiltered && (
             <p className="text-muted-foreground">
               Showing{" "}
@@ -919,36 +934,35 @@ export function ResultsList({
 
       {/* Findings */}
       {filtered.length === 0 ? (
-        <EmptyState
-          icon={Search}
-          size="sm"
-          title="Nothing matches those filters"
-          description={`${pluralize(findings.length, "finding")} ${findings.length === 1 ? "is" : "are"} hidden. Clear the search box or turn a severity back on.`}
-          action={
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-8 bg-transparent text-xs"
-              onClick={() => {
-                setSearchQuery(null);
-                setActiveCategory("all");
-                setNewOnly(false);
-                setActiveSeverities(new Set(SEVERITY_ORDER));
-              }}
-            >
-              Reset filters
-            </Button>
-          }
-        />
+        <div className="p-3">
+          <EmptyState
+            icon={Search}
+            size="sm"
+            title="Nothing matches those filters"
+            description={`${pluralize(findings.length, "finding")} ${findings.length === 1 ? "is" : "are"} hidden. Clear the search box or turn a severity back on.`}
+            action={
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-8 bg-transparent text-xs"
+                onClick={() => {
+                  setSearchQuery(null);
+                  setActiveCategory("all");
+                  setNewOnly(false);
+                  setActiveSeverities(new Set(SEVERITY_ORDER));
+                }}
+              >
+                Reset filters
+              </Button>
+            }
+          />
+        </div>
       ) : (
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col [&>div+div]:border-t [&>div+div]:border-border">
           {shownGroups.map((group) => (
-            <div
-              key={group.severity ?? "all"}
-              className="overflow-hidden rounded-xl border border-border bg-card"
-            >
+            <div key={group.severity ?? "all"}>
               {group.severity && (
-                <div className="flex items-center gap-2 border-b border-border bg-muted/40 px-3 py-2">
+                <div className="flex items-center gap-2 px-4 pb-1.5 pt-3.5">
                   <span
                     aria-hidden
                     className={cn(
@@ -956,20 +970,15 @@ export function ResultsList({
                       SEVERITY_TONE[group.severity].solid,
                     )}
                   />
-                  <h3
-                    className={cn(
-                      "text-xs font-semibold uppercase tracking-wide",
-                      SEVERITY_TONE[group.severity].text,
-                    )}
-                  >
+                  <h3 className="text-[13px] font-semibold text-foreground">
                     {SEVERITY_TONE[group.severity].label}
                   </h3>
-                  <span className="ml-auto text-xs tabular-nums text-muted-foreground">
+                  <span className="text-[13px] tabular-nums text-muted-foreground">
                     {group.total}
                   </span>
                 </div>
               )}
-              <ul className="divide-y divide-border">
+              <ul className="divide-y divide-border border-t border-border first:border-t-0">
                 {/* The checkbox is drawn inside the row, not beside it. It
                     used to be a bare <input> in a sibling div, so in select
                     mode every row grew a floating square in the left margin,
@@ -1007,7 +1016,7 @@ export function ResultsList({
           {hiddenCount > 0 && (
             <Button
               variant="outline"
-              className="self-center bg-transparent"
+              className="m-3 self-center bg-transparent"
               onClick={() => setRowLimit((n) => n + FINDING_ROW_CAP)}
             >
               Show {Math.min(hiddenCount, FINDING_ROW_CAP)} more of{" "}
@@ -1025,7 +1034,7 @@ export function ResultsList({
           // the whole bar parked behind it. A sticky bottom offset is
           // measured from the viewport edge, same as a fixed one, so the
           // variable works here.
-          className="sticky bottom-[calc(0.75rem+var(--vr-cookie-h,0px))] z-20 mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-border bg-card px-4 py-3 shadow-lg backdrop-blur-xs transition-[bottom] duration-300"
+          className="sticky bottom-[calc(0.75rem+var(--vr-cookie-h,0px))] z-20 m-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-border bg-card px-4 py-3 shadow-lg backdrop-blur-xs transition-[bottom] duration-300"
         >
           {/* Icon tile plus a text-sm label, matching the unsaved-changes bar
               in components/admin/features/system-settings-manager.tsx. Both
@@ -1169,43 +1178,46 @@ export const FindingRow = memo(function FindingRow({
         </span>
       )}
 
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          {showSeverity && (
+      {/* Two columns from sm up: the title and one line of description on the
+          left, the tags on the right, so a long title is never the thing that
+          gets squeezed. On a phone the tags drop under the description. */}
+      <div className="grid min-w-0 flex-1 grid-cols-1 gap-x-4 gap-y-1.5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+        <div className="flex min-w-0 flex-col gap-1">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            {showSeverity && (
+              <span
+                className={cn(
+                  "text-[11px] font-semibold uppercase tracking-wide",
+                  tone.text,
+                )}
+              >
+                {tone.label}
+              </span>
+            )}
             <span
               className={cn(
-                "text-[11px] font-semibold uppercase tracking-wide",
-                tone.text,
+                "text-sm leading-snug text-foreground line-clamp-2 transition-colors group-hover:text-primary",
+                tone.emphasis === "loud" && "font-semibold",
+                tone.emphasis === "normal" && "font-medium",
+                tone.emphasis === "quiet" &&
+                  "font-normal text-muted-foreground",
               )}
             >
-              {tone.label}
+              {issue.title}
             </span>
-          )}
-          <span
-            className={cn(
-              "text-sm leading-snug text-foreground line-clamp-2 group-hover:text-primary transition-colors",
-              tone.emphasis === "loud" && "font-semibold",
-              tone.emphasis === "normal" && "font-medium",
-              tone.emphasis === "quiet" && "font-normal text-muted-foreground",
-            )}
-          >
-            {issue.title}
+          </div>
+
+          <span className="text-xs leading-relaxed text-muted-foreground line-clamp-1">
+            {issue.description}
           </span>
         </div>
 
-        <span className="text-xs leading-relaxed text-muted-foreground line-clamp-1">
-          {issue.description}
-        </span>
-
-        <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+        <div className="flex flex-wrap items-center gap-1.5 sm:max-w-[22rem] sm:justify-end">
           {isNew && (
             <span className="inline-flex items-center rounded-md border border-primary/20 bg-primary/10 px-1.5 py-0.5 text-[11px] font-medium text-primary">
               New
             </span>
           )}
-          <span className="inline-flex items-center rounded-md bg-muted px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground">
-            {categoryLabel(issue.category)}
-          </span>
           {remediationBadge && (
             <span
               className={cn(
@@ -1228,6 +1240,9 @@ export const FindingRow = memo(function FindingRow({
               AI: {verdict.label}
             </span>
           )}
+          <span className="inline-flex items-center rounded-md bg-muted px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground">
+            {categoryLabel(issue.category)}
+          </span>
           {/* Repo-scan findings carry the file (and often the line) they came
               from. Only the CSV and SARIF exports ever read it, so a repo scan
               listed "Hardcoded API key" eight times with nothing to tell the
@@ -1244,15 +1259,6 @@ export const FindingRow = memo(function FindingRow({
           )}
         </div>
       </div>
-
-      {/* No chevron in select mode: the row does not navigate there, and an
-          arrow pointing off the card said it did. */}
-      {!selectable && (
-        <LeadingIcon
-          icon={ChevronRight}
-          className="text-muted-foreground/50 transition-colors group-hover:text-foreground"
-        />
-      )}
     </button>
   );
 });

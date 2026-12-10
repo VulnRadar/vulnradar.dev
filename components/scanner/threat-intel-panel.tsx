@@ -45,7 +45,7 @@ export function ThreatIntelPanel({ threatIntel }: ThreatIntelPanelProps) {
         : "Not reachable";
 
   return (
-    <div className="overflow-hidden rounded-xl border border-border bg-card">
+    <div className="overflow-hidden">
       <button
         type="button"
         onClick={() => setExpanded(!expanded)}
@@ -81,7 +81,7 @@ export function ThreatIntelPanel({ threatIntel }: ThreatIntelPanelProps) {
         >
           {headline}
         </span>
-        <span className="hidden shrink-0 text-xs tabular-nums text-muted-foreground sm:inline">
+        <span className="hidden shrink-0 text-xs tabular-nums text-muted-foreground @xl:inline">
           {reachableCount}/{sources.length} checked
         </span>
         <ChevronDown

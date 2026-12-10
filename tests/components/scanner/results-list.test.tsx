@@ -381,4 +381,87 @@ describe("capGroups (Show more)", () => {
   });
 });
 
+describe("the result layout of the list", () => {
+  it("keeps the severity tiles for a list with no verdict card over it", async () => {
+    await mount(<ResultsList findings={FINDINGS} onSelectIssue={() => {}} />);
+    // One toggle per severity, labelled by its name.
+    expect(
+      screen.getAllByRole("button", { name: /^\d+\s*Critical/ }),
+    ).toHaveLength(1);
+  });
+
+  it("draws no tiles when the verdict card above is the filter", async () => {
+    await mount(
+      <ResultsList
+        findings={FINDINGS}
+        onSelectIssue={() => {}}
+        severityFilter="none"
+      />,
+    );
+    expect(
+      screen.queryByRole("button", { name: /^\d+\s*Critical/ }),
+    ).toBeNull();
+    // Everything else the toolbar offers is still there.
+    expect(screen.getByRole("searchbox")).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: /Most severe first/ }),
+    ).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Select|Grouped/ })).toBeTruthy();
+  });
+
+  it("filters from the verdict strip's param: ?fsev=high shows only the high finding", async () => {
+    setUrl("?fsev=high");
+    await mount(
+      <ResultsList
+        findings={FINDINGS}
+        onSelectIssue={() => {}}
+        severityFilter="none"
+      />,
+    );
+    expect(screen.getByText("HSTS is missing")).toBeTruthy();
+    expect(screen.queryByText("No CSP")).toBeNull();
+  });
+
+  it("words the search placeholder on one line", async () => {
+    await mount(<ResultsList findings={FINDINGS} onSelectIssue={() => {}} />);
+    const box = screen.getByRole<HTMLInputElement>("searchbox");
+    expect(box.placeholder).toBe("Search findings or check IDs");
+    expect(box.className).toContain("text-ellipsis");
+  });
+
+  it("is one panel: the toolbar, the chips and the groups share a border", async () => {
+    await mount(
+      <ResultsList
+        findings={FINDINGS}
+        onSelectIssue={() => {}}
+        severityFilter="none"
+      />,
+    );
+    const section = screen.getByRole("region", { name: "Scan findings" });
+    expect(section.className).toContain("rounded-xl");
+    expect(section.className).toContain("overflow-clip");
+    expect(section.querySelectorAll("[data-finding-id]")).toHaveLength(3);
+  });
+
+  it("puts the tags in their own column from sm up and under the description on a phone, ahead of the title's room", () => {
+    const html = renderToStaticMarkup(
+      <FindingRow
+        {...findingRowData(finding("x", { severity: "high" }), {
+          showSeverity: false,
+          selectMode: false,
+          selected: new Set(),
+          overlay: new Map(),
+          newIds: new Set(["x"]),
+        })}
+        onSelect={() => {}}
+      />,
+    );
+    expect(html).toContain("sm:grid-cols-[minmax(0,1fr)_auto]");
+    // Title block first, tag column second, category tag last in the column.
+    expect(html.indexOf("Title of x")).toBeLessThan(html.indexOf(">New<"));
+    expect(html.indexOf(">New<")).toBeLessThan(html.indexOf(">Headers<"));
+    expect(html).not.toContain("lucide-chevron-right");
+  });
+});
+
 void React;

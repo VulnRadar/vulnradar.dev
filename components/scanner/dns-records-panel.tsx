@@ -181,7 +181,7 @@ export function DnsRecordsPanel({
   return (
     <>
       {refresh.modal}
-      <div className="overflow-hidden rounded-xl border border-border bg-card">
+      <div className="overflow-hidden">
         <button
           type="button"
           onClick={() => setExpanded(!expanded)}
@@ -196,7 +196,7 @@ export function DnsRecordsPanel({
           <span className="flex-1 text-sm font-medium text-foreground">
             DNS records
           </span>
-          <span className="hidden flex-wrap items-center gap-1 sm:flex">
+          <span className="hidden flex-wrap items-center gap-1 @xl:flex">
             {groups.map((g) => (
               <span
                 key={g.type}

@@ -363,7 +363,7 @@ export function PanelNotRunRow({
   state: PanelRefresh;
 }) {
   return (
-    <div className="overflow-hidden rounded-xl border border-border bg-card">
+    <div className="overflow-hidden">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
         <Icon aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground" />
         {/* No truncate: `title` is the panel's own name ("Open ports", "DNS

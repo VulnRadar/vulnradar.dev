@@ -147,7 +147,7 @@ export function DiscoverCard({
   onDiscover: () => void;
 }) {
   return (
-    <div className="rounded-xl border border-border bg-card p-4">
+    <div className="p-4">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div className="flex items-start gap-2.5">
           <LeadingIcon icon={Globe} className="text-muted-foreground" />
@@ -441,7 +441,7 @@ export function SubdomainDiscovery({
       />
       <div
         className={cn(
-          "rounded-xl border border-border bg-card overflow-hidden",
+          "overflow-hidden",
           // Skipped the loading card (fast/cached path): fade the result
           // in instead of a hard cut so it still reads as deliberate.
           !showProgressUi && "animate-fade-in",
@@ -544,7 +544,7 @@ export function SubdomainDiscovery({
                     ) : (
                       <Crown aria-hidden className="h-3.5 w-3.5" />
                     )}
-                    <span className="hidden sm:inline">
+                    <span className="hidden @xl:inline">
                       {canRefreshDNS ? "Refresh now" : "Pro"}
                     </span>
                   </button>
@@ -645,7 +645,7 @@ function SubdomainRow({
           <span
             key={source}
             className={cn(
-              "hidden sm:inline-flex px-1 py-px rounded-md text-[11px] font-medium border",
+              "hidden @xl:inline-flex px-1 py-px rounded-md text-[11px] font-medium border",
               SOURCE_BADGE,
             )}
           >
@@ -733,7 +733,7 @@ function UnreachableSection({
                   <span
                     key={source}
                     className={cn(
-                      "hidden sm:inline-flex px-1 py-px rounded-md text-[11px] font-medium border opacity-60",
+                      "hidden @xl:inline-flex px-1 py-px rounded-md text-[11px] font-medium border opacity-60",
                       SOURCE_BADGE,
                     )}
                   >
