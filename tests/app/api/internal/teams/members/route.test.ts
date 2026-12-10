@@ -435,6 +435,51 @@ describe("POST /api/v3/teams/members", () => {
     expect(res.status).toBe(429);
     expect(mockQuery).not.toHaveBeenCalled();
   });
+
+  // The answer was already "Invite sent." either way, but an address with a
+  // confirmed account also waited on its bell write before answering, so the
+  // timing still said which addresses had accounts.
+  it("answers an address with an account and one without the same way", async () => {
+    queueUpToInsert({ existingUserId: 99, inviteId: 7 });
+    mockQuery.mockResolvedValueOnce({ rows: [{ name: "Acme" }] });
+    mockQuery.mockResolvedValueOnce({ rows: [{ name: "Alice" }] });
+    const withAccount = await POST(
+      postRequest({ teamId: 1, email: "bob@example.com", role: "viewer" }),
+    );
+
+    queueUpToInsert({ existingUserId: null, inviteId: 8 });
+    mockQuery.mockResolvedValueOnce({ rows: [{ name: "Acme" }] });
+    mockQuery.mockResolvedValueOnce({ rows: [{ name: "Alice" }] });
+    const withoutAccount = await POST(
+      postRequest({ teamId: 1, email: "nobody@example.com", role: "viewer" }),
+    );
+
+    expect(withAccount.status).toBe(200);
+    expect(withoutAccount.status).toBe(withAccount.status);
+    expect(await withoutAccount.json()).toEqual(await withAccount.json());
+  });
+
+  it("does not wait for the bell write before answering", async () => {
+    queueUpToInsert({ existingUserId: 99, inviteId: 7 });
+    mockQuery.mockResolvedValueOnce({ rows: [{ name: "Acme" }] });
+    mockQuery.mockResolvedValueOnce({ rows: [{ name: "Alice" }] });
+    mockCreateUserNotification.mockImplementation(
+      () => new Promise<void>(() => {}),
+    );
+
+    const answered = await Promise.race([
+      POST(
+        postRequest({ teamId: 1, email: "bob@example.com", role: "viewer" }),
+      ),
+      new Promise<"waited">((resolve) =>
+        setTimeout(() => resolve("waited"), 2_000),
+      ),
+    ]);
+
+    expect(answered).not.toBe("waited");
+    expect((answered as Response).status).toBe(200);
+    expect(mockCreateUserNotification).toHaveBeenCalledTimes(1);
+  });
 });
 
 function deleteRequest(body: unknown): NextRequest {

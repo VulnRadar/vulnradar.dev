@@ -467,26 +467,25 @@ export const POST = withErrorHandling(async (request: Request) => {
       delivery.catch((err: unknown) => {
         console.error("Team invite email failed:", err);
       });
-    });
 
-    // Also deliver an in-app bell notification when the invitee already
-    // has an account, so they see it immediately if already logged in
-    // instead of only finding out on their next email check.
-    if (bellUserId) {
-      const roleLabel = TEAM_ROLE_INVITE_LABELS[role] || role;
-      try {
-        await createUserNotification({
+      // Also an in-app bell notification when the invitee already has an
+      // account, so they see it at once if signed in. In the background with
+      // the mail: awaited, it made the answer slower exactly when the address
+      // had an account, which told the inviter what "Invite sent." does not.
+      if (bellUserId) {
+        const roleLabel = TEAM_ROLE_INVITE_LABELS[role] || role;
+        createUserNotification({
           userId: bellUserId,
           type: "team_invite",
           title: `Team invite from ${invitedBy}`,
           message: `${invitedBy} invited you to join "${teamName}" as ${roleLabel}.`,
           relatedType: "team_invite",
           relatedId: inviteId,
+        }).catch((err: unknown) => {
+          console.error("Failed to create team invite notification:", err);
         });
-      } catch (err) {
-        console.error("Failed to create team invite notification:", err);
       }
-    }
+    });
 
     await logAction(
       session.userId,
