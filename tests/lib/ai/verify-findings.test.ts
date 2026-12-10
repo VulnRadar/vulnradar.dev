@@ -73,6 +73,13 @@ function confirmedResponse(id: string) {
               verdict: "confirmed",
               confidence: 90,
               reason: `real issue for ${id}`,
+              checked: [
+                {
+                  text: "The probe answered 200",
+                  kind: "probe",
+                  ref: "status",
+                },
+              ],
             }),
           },
         },
@@ -1844,7 +1851,7 @@ describe("verifyFindingsBatchWithOutcome: AI response that isn't clean JSON", ()
           {
             message: {
               content:
-                'Sure, here is my assessment: {"verdict":"possible_fp","confidence":80,"reason":"header is present"}',
+                'Sure, here is my assessment: {"verdict":"possible_fp","confidence":80,"reason":"header is present","checked":["The header is present"]}',
             },
           },
         ],

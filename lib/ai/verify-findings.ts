@@ -1,6 +1,8 @@
 import pool from "@/lib/database/db";
 import { decryptApiKey } from "@/lib/auth/crypto";
 import type { Vulnerability } from "@/lib/scanner/types";
+import { combineConfidence } from "@/lib/scanner/confidence";
+import { evidenceClassFor } from "@/lib/scanner/evidence-class";
 import { VERIFY_SYSTEM_PROMPT } from "./verify-context";
 import {
   buildPassContext,
@@ -28,14 +30,53 @@ import {
 } from "@/lib/billing/ai-usage";
 
 type AiVerdict = "confirmed" | "possible_fp" | "uncertain";
+type AiCheck = NonNullable<Vulnerability["aiChecks"]>[number];
+type EvidenceKind = NonNullable<AiCheck["evidence"]>["kind"];
 
 interface VerifyResult {
   id: string;
   verdict: AiVerdict;
   confidence: number;
   reason: string;
+  /** What the verifier says it looked at, each with a citation only when the citation checked out. */
+  checks: AiCheck[];
+  /** The model that answered; absent when no model was asked. */
+  model?: string;
+  checkedAt?: string;
   /** What the probe this verdict was judged against returned. */
   probeStatus?: ProbeStatus;
+}
+
+/**
+ * The AI second opinion on one 0 to 100 scale: 0 is "certainly a false
+ * positive", 100 "certainly real". A possible_fp verdict at confidence c sits
+ * at 100 - c, a confirmed one at c, and uncertain in the middle, so the bands
+ * below fall out of the verdict and its confidence without anyone retyping
+ * them in a component.
+ */
+export const VERDICT_BANDS = [
+  { band: "likely_fp", label: "Likely false positive", min: 0, max: 39 },
+  { band: "needs_human", label: "Needs a human", min: 40, max: 69 },
+  { band: "likely_real", label: "Likely real", min: 70, max: 100 },
+] as const;
+
+export type VerdictBand = (typeof VERDICT_BANDS)[number]["band"];
+
+const UNCERTAIN_SCALE_SCORE = 50;
+
+export function verdictScale(
+  verdict: AiVerdict,
+  confidence: number,
+): { score: number; band: VerdictBand; label: string } {
+  const c = Math.max(0, Math.min(100, Math.round(confidence)));
+  const score =
+    verdict === "confirmed"
+      ? c
+      : verdict === "possible_fp"
+        ? 100 - c
+        : UNCERTAIN_SCALE_SCORE;
+  const { band, label } = VERDICT_BANDS.find((b) => score <= b.max)!;
+  return { score, band, label };
 }
 
 // The endpoint type lives with the transport that sends to it. It stays
@@ -214,9 +255,162 @@ function tryParseVerdictJson(clean: string): Record<string, unknown> | null {
   }
 }
 
+/** What the call was given, which is all a citation in the answer may point at. */
+export interface VerifyInputs {
+  finding?: Vulnerability;
+  probe?: ProbeData;
+  scannerSaw?: ScannerSaw;
+}
+
+const MAX_CHECKS = 4;
+const MAX_CHECK_CHARS = 160;
+const MAX_REF_CHARS = 80;
+/** A ref this short ("a", "th") is a substring of nearly any page, so it proves nothing. */
+const MIN_QUOTED_REF_CHARS = 4;
+/** An answer that names nothing it looked at is not allowed to sound sure. */
+const NO_CHECKS_CONFIDENCE_CAP = 75;
+/** The rubric's floor for a verdict: below it the answer is uncertain. */
+const SURE_FROM = 70;
+const UNCERTAIN_CONFIDENCE_CAP = SURE_FROM - 1;
+const EVIDENCE_KINDS: readonly EvidenceKind[] = [
+  "probe",
+  "body",
+  "header",
+  "scanner_saw",
+];
+// The lines are the target's page retold by a model, so anything that would
+// render as markup or a link is refused rather than escaped and kept.
+const MARKUP = /<[a-z!/?]|\]\(|`/i;
+
+function plainLine(raw: string, max: number): string | null {
+  const line = raw
+    // Control and invisible format characters (bidi overrides, zero-width)
+    // could make the stored line read differently from what it says.
+    .replace(/[\p{Cc}\p{Cf}]+/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  return line && line.length <= max && !MARKUP.test(line) ? line : null;
+}
+
+function hasHeader(
+  headers: Record<string, unknown> | undefined,
+  name: string,
+): boolean {
+  const wanted = name.toLowerCase();
+  return Object.keys(headers ?? {}).some((k) => k.toLowerCase() === wanted);
+}
+
+function lineRef(ref: string, prefix = ""): number | null {
+  const m = new RegExp(`^${prefix}line (\\d+)$`, "i").exec(ref);
+  return m ? Number(m[1]) : null;
+}
+
+function lineCount(text: string): number {
+  return text === "" ? 0 : text.split("\n").length;
+}
+
+function quotes(text: string | undefined, ref: string): boolean {
+  return ref.length >= MIN_QUOTED_REF_CHARS && !!text?.includes(ref);
+}
+
+const PROBE_FIELDS: Record<string, (p: ProbeData) => boolean> = {
+  status: (p) => p.status_code > 0,
+  status_code: (p) => p.status_code > 0,
+  final_url: (p) => !!p.final_url,
+  headers: (p) => Object.keys(p.response_headers).length > 0,
+  response_headers: (p) => Object.keys(p.response_headers).length > 0,
+  body: (p) => p.body_snippet !== "",
+  body_snippet: (p) => p.body_snippet !== "",
+  error: (p) => !!p.error,
+};
+
+/**
+ * Whether a citation points at something the call was actually given: a
+ * probe field or header, a body line or a verbatim piece of the body, a header
+ * either response carried, or what the scanner itself reported. A citation
+ * the inputs do not hold is the model inventing its evidence.
+ */
+function refHolds(kind: EvidenceKind, ref: string, given: VerifyInputs) {
+  const { probe, scannerSaw, finding } = given;
+  switch (kind) {
+    case "header":
+      return (
+        hasHeader(probe?.response_headers, ref) ||
+        hasHeader(scannerSaw?.response_headers, ref)
+      );
+    case "probe":
+      return (
+        !!probe &&
+        (PROBE_FIELDS[ref.toLowerCase()]?.(probe) ||
+          hasHeader(probe.response_headers, ref))
+      );
+    case "body": {
+      const n = lineRef(ref);
+      if (n !== null) {
+        return (
+          (n >= 1 && n <= lineCount(probe?.body_snippet ?? "")) ||
+          (finding?.evidenceExcerpts ?? []).some((e) => e?.line === n)
+        );
+      }
+      return (
+        quotes(probe?.body_snippet, ref) ||
+        (finding?.evidenceExcerpts ?? []).some((e) => quotes(e?.value, ref))
+      );
+    }
+    case "scanner_saw": {
+      if (hasHeader(scannerSaw?.response_headers, ref)) return true;
+      if (/^status(_code)?$/i.test(ref)) {
+        return scannerSaw?.status_code !== undefined;
+      }
+      const evidence =
+        typeof finding?.evidence === "string" ? finding.evidence : "";
+      if (/^evidence$/i.test(ref)) return evidence !== "";
+      const n = lineRef(ref, "evidence ");
+      if (n !== null) return n >= 1 && n <= lineCount(evidence);
+      return (
+        quotes(evidence, ref) ||
+        (finding?.evidenceExcerpts ?? []).some((e) => quotes(e?.value, ref))
+      );
+    }
+  }
+}
+
+/**
+ * The answer's "checked" lines in the stored shape: plain text only, at most
+ * four of at most 160 characters, anything else dropped. A line keeps its
+ * citation only when refHolds says the inputs contain it; otherwise it stays
+ * as text alone, so no reason is ever shown with a reference the model made
+ * up.
+ */
+function parseChecks(raw: unknown, given: VerifyInputs): AiCheck[] {
+  if (!Array.isArray(raw)) return [];
+  const checks: AiCheck[] = [];
+  for (const entry of raw) {
+    if (checks.length === MAX_CHECKS) break;
+    const obj =
+      entry && typeof entry === "object"
+        ? (entry as Record<string, unknown>)
+        : null;
+    const rawText = typeof entry === "string" ? entry : obj?.text;
+    if (typeof rawText !== "string") continue;
+    const text = plainLine(rawText, MAX_CHECK_CHARS);
+    if (!text) continue;
+    const kind = obj?.kind as EvidenceKind;
+    const ref =
+      typeof obj?.ref === "string" ? plainLine(obj.ref, MAX_REF_CHARS) : null;
+    checks.push(
+      ref && EVIDENCE_KINDS.includes(kind) && refHolds(kind, ref, given)
+        ? { text, evidence: { kind, ref } }
+        : { text },
+    );
+  }
+  return checks;
+}
+
 export function parseVerifyResponseText(
   findingId: string,
   text: string,
+  given: VerifyInputs = {},
 ): VerifyResult | null {
   // Reasoning is never the answer: a reply cut off inside an unclosed <think>
   // carried a draft verdict the model had not committed to, and that draft
@@ -229,21 +423,33 @@ export function parseVerifyResponseText(
   if (!clean) return null;
 
   const parsed = tryParseVerdictJson(clean);
-  const verdict = parsed?.verdict;
+  const answered = parsed?.verdict;
   if (
-    verdict === "confirmed" ||
-    verdict === "possible_fp" ||
-    verdict === "uncertain"
+    answered === "confirmed" ||
+    answered === "possible_fp" ||
+    answered === "uncertain"
   ) {
-    const confidence =
+    let verdict: AiVerdict = answered;
+    const checks = parseChecks(parsed!.checked, given);
+    let confidence =
       typeof parsed!.confidence === "number"
         ? Math.min(97, Math.max(60, Math.round(parsed!.confidence as number)))
         : 70;
+    // The rubric in VERIFY_SYSTEM_PROMPT, enforced rather than trusted: a
+    // model's 95 is only worth something if a 95 cannot come with nothing
+    // behind it, and an answer under the floor is a model saying it is unsure.
+    if (checks.length === 0) {
+      confidence = Math.min(confidence, NO_CHECKS_CONFIDENCE_CAP);
+    }
+    if (confidence < SURE_FROM) verdict = "uncertain";
+    if (verdict === "uncertain") {
+      confidence = Math.min(confidence, UNCERTAIN_CONFIDENCE_CAP);
+    }
     const reason =
       typeof parsed!.reason === "string"
         ? (parsed!.reason as string).trim()
         : "";
-    return { id: findingId, verdict, confidence, reason };
+    return { id: findingId, verdict, confidence, reason, checks };
   }
 
   // The model responded (HTTP 200, non-empty body) but didn't produce a
@@ -260,6 +466,7 @@ export function parseVerifyResponseText(
     verdict: "uncertain",
     confidence: 60,
     reason: `AI response was not a parseable verdict: ${clean}`,
+    checks: [],
   };
 }
 
@@ -300,6 +507,7 @@ export function buildVerifyPrompt(
       ? { scanner_response_headers: extra.scannerSaw.response_headers }
       : {}),
     ...(extra.dnsContext ? { dns_context: extra.dnsContext } : {}),
+    ...engineContext(finding),
     live_probe: liveProbe,
   };
 
@@ -311,7 +519,34 @@ severity: ${finding.severity}
 
 ${untrustedBlock(data)}
 
-Return only JSON: {"verdict":"confirmed|possible_fp|uncertain","confidence":60-97,"reason":"one sentence citing specific live evidence, aim for roughly 300-500 characters but go longer if the evidence genuinely needs it"}`;
+Return only JSON: {"verdict":"confirmed|possible_fp|uncertain","confidence":60-97,"reason":"one sentence citing specific live evidence, aim for roughly 300-500 characters but go longer if the evidence genuinely needs it","checked":[{"text":"what you looked at and what you saw, at most 160 characters","kind":"probe|header|body|scanner_saw","ref":"the field, header, line or exact text you read"}]}`;
+}
+
+/**
+ * How strong the scanner's own evidence is, so the model can tell "the header
+ * was absent in the response" from "a regex matched minified code". Inside the
+ * data block, because on verify-batch every one of these came in the request
+ * body.
+ */
+function engineContext(finding: Vulnerability): { engine?: object } {
+  const engine = {
+    ...(typeof finding.id === "string"
+      ? { evidence_class: evidenceClassFor(finding) }
+      : {}),
+    ...(typeof finding.detectionMethod === "string"
+      ? { detection_method: finding.detectionMethod }
+      : {}),
+    ...(typeof finding.confidence === "number"
+      ? { confidence: finding.confidence }
+      : {}),
+    ...(Array.isArray(finding.confidenceFactors)
+      ? {
+          // An earlier pass's own verdict would only anchor this one.
+          factors: finding.confidenceFactors.filter((f) => f?.source !== "ai"),
+        }
+      : {}),
+  };
+  return Object.keys(engine).length > 0 ? { engine } : {};
 }
 
 /**
@@ -523,9 +758,18 @@ async function callVerify(
       return { result: null, tokensUsed: 0 };
     }
 
-    const parsed = parseVerifyResponseText(finding.id, res.text);
+    const parsed = parseVerifyResponseText(finding.id, res.text, {
+      finding,
+      probe: context.probe,
+      scannerSaw: context.scannerSaw,
+    });
     return {
-      result: parsed && { ...parsed, probeStatus: "ok" },
+      result: parsed && {
+        ...parsed,
+        model: endpoint.model,
+        checkedAt: new Date().toISOString(),
+        probeStatus: "ok",
+      },
       tokensUsed: res.tokensUsed,
       ...(res.tokensUsed > 0 ? {} : { costUnknown: true }),
     };
@@ -565,16 +809,25 @@ type ContextFor = (finding: Vulnerability) => FindingContext;
  * call, which costs no tokens and, because "uncertain" has no feedback
  * mapping, writes nothing to "Mark this result".
  */
+const COULD_NOT_RECHECK: Record<Exclude<ProbeStatus, "ok">, string> = {
+  challenge: "Could not re-check: the site answered with a challenge.",
+  blocked: "Could not re-check: the site refused the request.",
+  error: "Could not re-check: the request to the site failed.",
+};
+
 function unusableProbeVerdict(
   finding: Vulnerability,
   probe: ProbeData,
 ): VerifyResult {
+  const status = probe.probe_status ?? "error";
   return {
     id: finding.id,
     verdict: "uncertain",
     confidence: 60,
     reason: `${probe.error ?? "The verification probe was not the site's page"}. Nothing was sent to the AI for this finding.`,
-    probeStatus: probe.probe_status ?? "error",
+    checks: [{ text: COULD_NOT_RECHECK[status === "ok" ? "error" : status] }],
+    checkedAt: new Date().toISOString(),
+    probeStatus: status,
   };
 }
 
@@ -963,12 +1216,31 @@ function applyVerdicts(
     // failed. Each comes back as it was sent, whatever its id.
     const v = verdicts.get(position);
     if (!v) return f;
-    return {
+    const judged: Vulnerability = {
       ...f,
       aiVerdict: v.verdict,
       aiConfidence: v.confidence,
       aiReason: v.reason,
+      aiChecks: v.checks,
+      aiModel: v.model,
+      aiCheckedAt: v.checkedAt,
     };
+    // The verdict moves the confidence shown on the finding and its reasons,
+    // nothing else: no score or grade is recomputed here, and the grade's own
+    // confidence reads no AI factor (owner decision T2), because the site
+    // being judged wrote the page the verifier read.
+    try {
+      return {
+        ...judged,
+        ...combineConfidence(judged, {
+          ai: { verdict: v.verdict, confidence: v.confidence },
+        }),
+      };
+    } catch {
+      // verify-batch hands back elements of any shape it was sent; one the
+      // confidence model cannot read keeps the confidence it came with.
+      return judged;
+    }
   });
 }
 
@@ -1064,15 +1336,28 @@ async function readScannerSaw(
  * `reservation` is the route's reserveAiTokens gate, as for
  * verifyFindingsBatchWithOutcome: the pass is held to its budget and settles
  * it, on every path out of here.
+ *
+ * `onlyFindingId` is the Re-run on one finding: only that finding is asked
+ * about, and the whole array is still what is written back, so the other
+ * findings keep their verdicts.
  */
 export async function runAiVerification(
   url: string,
-  findings: Vulnerability[],
+  allFindings: Vulnerability[],
   scanHistoryId: number,
   userId: number | null,
   reservation: AiTokenReservation | null,
+  onlyFindingId?: string,
 ): Promise<AiVerificationOutcome> {
   const spent = { tokens: 0 };
+  // A finding left out becomes a null slot, which the pass never asks about
+  // and applyVerdicts hands back untouched, so positions still line up.
+  const findings =
+    onlyFindingId === undefined
+      ? allFindings
+      : (allFindings.map((f) =>
+          f?.id === onlyFindingId ? f : null,
+        ) as Vulnerability[]);
   try {
     const attempted = askableFindings(findings).length;
     if (attempted === 0) {
@@ -1111,7 +1396,7 @@ export async function runAiVerification(
       reservation?.budget ?? null,
       spent,
       async (partial) => {
-        const enriched = applyVerdicts(findings, partial);
+        const enriched = applyVerdicts(allFindings, partial);
         try {
           await pool.query(
             "UPDATE scan_history SET findings = $1 WHERE id = $2",
