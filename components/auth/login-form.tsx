@@ -131,13 +131,16 @@ export function LoginForm({
         setLoading(false);
         if (res.status === 403 && data.unverified) {
           setAccountState({ kind: "unverified", email });
-        } else if (res.status === 403 && /suspended/i.test(data.error ?? "")) {
+        } else if (res.status === 403 && data.disabled) {
           // Not every 403 is about the account: the proxy and CSRF checks in
           // middleware answer 403 too, and telling someone their account is
           // disabled because their reverse proxy is misconfigured is wrong.
           // Those fall through to the form-level alert with the server's text.
           setAccountState({ kind: "disabled", email });
-        } else if (res.status === 429) {
+        } else if (res.status === 429 && data.accountLocked) {
+          // Only the address's own bucket: a password reset lifts it, which
+          // the dialog promises. The per-IP limit falls through to the
+          // form-level alert with the server's own wait.
           const wait = Number(res.headers?.get?.("Retry-After"));
           setAccountState({
             kind: "locked",

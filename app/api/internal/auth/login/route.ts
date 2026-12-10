@@ -226,12 +226,17 @@ export const POST = withErrorHandling(async (request: Request) => {
       deviceCookie: lockedDevice,
     });
     if (!passes) {
+      // accountLocked tells the sign-in form this is the address's bucket,
+      // which a password reset empties, and not the per-IP limit above. Every
+      // address gets it, registered or not, so it says nothing the text does
+      // not.
       return ApiResponse.tooManyRequests(
         TOO_MANY_ATTEMPTS(
           "failed sign-in attempts",
           accountTry.retryAfterSeconds,
         ),
         accountTry.retryAfterSeconds,
+        { accountLocked: true },
       );
     }
   }
@@ -271,6 +276,7 @@ export const POST = withErrorHandling(async (request: Request) => {
   if (userInfo?.disabled_at) {
     return ApiResponse.forbidden(
       "This account has been suspended. Please contact support.",
+      { disabled: true },
     );
   }
 

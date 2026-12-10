@@ -135,6 +135,7 @@ describe("account states open the dialog", () => {
   it("disabled", async () => {
     reply(403, {
       error: "This account has been suspended. Please contact support.",
+      disabled: true,
     });
     await submitWith();
     await screen.findByRole("alertdialog", {
@@ -153,7 +154,10 @@ describe("account states open the dialog", () => {
   it("locked out: says how long is left from Retry-After", async () => {
     reply(
       429,
-      { error: "Too many failed sign-in attempts. Try again in 15 minutes." },
+      {
+        error: "Too many failed sign-in attempts. Try again in 15 minutes.",
+        accountLocked: true,
+      },
       { "Retry-After": "900" },
     );
     await submitWith();
@@ -161,6 +165,19 @@ describe("account states open the dialog", () => {
       name: "Too many attempts",
     });
     expect(dialog.textContent).toContain("try again in 15 minutes");
+  });
+
+  it("the per-IP limit is not an account lock and stays a form alert", async () => {
+    // The dialog promises a reset lifts the pause, which is only true of the
+    // address's own bucket.
+    reply(
+      429,
+      { error: "Too many login attempts. Try again in 1 minute." },
+      { "Retry-After": "60" },
+    );
+    await submitWith();
+    await screen.findByText(/Too many login attempts/);
+    expect(screen.queryByRole("alertdialog")).toBeNull();
   });
 
   it("a paused instance is not an account state", async () => {

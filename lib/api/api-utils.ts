@@ -133,8 +133,9 @@ export const ApiResponse = {
   tooManyRequests: (
     message = "Rate limit exceeded. Please slow down your requests.",
     retryAfter?: number,
+    meta?: Record<string, unknown>,
   ) => {
-    const response = legacyError(message, 429);
+    const response = legacyError(message, 429, meta);
     if (retryAfter) {
       response.headers.set("Retry-After", String(retryAfter));
     }

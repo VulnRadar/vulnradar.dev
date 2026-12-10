@@ -407,6 +407,8 @@ describe("the account bucket is spent before the password is weighed", () => {
     const res = await login(loginRequest(OWNER_EMAIL, OWNER_PASSWORD));
 
     expect(res.status).toBe(429);
+    // The form opens the account-lock dialog on this flag, not on the per-IP 429.
+    expect((await res.clone().json()).accountLocked).toBe(true);
     expect(ownerHashChecks()).toBe(0);
     // One scrypt all the same, so the refusal takes as long as a check.
     expect(vi.mocked(verifyPassword)).toHaveBeenCalledTimes(1);
