@@ -712,3 +712,139 @@ describe("generateScanSummary: what the scanned site wrote stays data", () => {
     errors.mockRestore();
   });
 });
+
+describe("generateScanSummary: how sure the scanner is", () => {
+  function sentPrompt(): () => { system: string; prompt: string } {
+    let sent = "";
+    (global.fetch as ReturnType<typeof vi.fn>).mockImplementationOnce(
+      async (_url: string, init: RequestInit) => {
+        sent = init.body as string;
+        return openAiResponse("Summary text.");
+      },
+    );
+    return () => {
+      const { messages } = JSON.parse(sent);
+      return { system: messages[0].content, prompt: messages[1].content };
+    };
+  }
+  const blockOf = (prompt: string) => {
+    const open = /^<<<SCAN_DATA ([0-9a-f]+)>>>$/m.exec(prompt)!;
+    const end = prompt.indexOf(`<<<END_SCAN_DATA ${open[1]}>>>`);
+    return JSON.parse(prompt.slice(open.index + open[0].length, end)) as {
+      findings: Record<string, string>[];
+    };
+  };
+  const withConfidence = (
+    f: Vulnerability,
+    confidence: number,
+    factors: Vulnerability["confidenceFactors"],
+  ): Vulnerability => ({ ...f, confidence, confidenceFactors: factors });
+
+  const sureHigh = withConfidence(
+    makeFinding("hsts", "high", "Missing HSTS"),
+    88,
+    [{ source: "evidence", effect: 88, reason: "The header was absent." }],
+  );
+  const noisyCritical = withConfidence(
+    makeFinding("secret", "critical", "Secret in page"),
+    35,
+    [
+      { source: "evidence", effect: 85, reason: "A key-shaped value." },
+      {
+        source: "history",
+        effect: -50,
+        reason:
+          "People marked 60% of this check's findings as false positives.",
+      },
+    ],
+  );
+  const inferredMedium = withConfidence(
+    makeFinding("cors", "medium", "CORS allows any origin"),
+    65,
+    [
+      {
+        source: "evidence",
+        effect: 62,
+        reason: "Credentials riding along was inferred.",
+      },
+      { source: "recheck", effect: 3, reason: "A re-check found it again." },
+    ],
+  );
+
+  it("lists the high-confidence findings first, each with its label and strongest reason", async () => {
+    const sent = sentPrompt();
+    await generateScanSummary(
+      makeResult([noisyCritical, inferredMedium, sureHigh]),
+      1,
+    );
+    expect(blockOf(sent().prompt).findings).toEqual([
+      {
+        severity: "high",
+        title: "Missing HSTS",
+        category: "headers",
+        confidence: "high",
+        reason: "The header was absent.",
+      },
+      {
+        severity: "medium",
+        title: "CORS allows any origin",
+        category: "headers",
+        confidence: "medium",
+        reason: "Credentials riding along was inferred.",
+      },
+      {
+        severity: "critical",
+        title: "Secret in page",
+        category: "headers",
+        confidence: "low",
+        reason:
+          "People marked 60% of this check's findings as false positives.",
+      },
+    ]);
+  });
+
+  it("still spends the finding budget on the worst findings, whatever their confidence", async () => {
+    const sent = sentPrompt();
+    const lows = Array.from({ length: 10 }, (_, i) =>
+      withConfidence(makeFinding(`l${i}`, "low", `Low ${i}`), 95, []),
+    );
+    await generateScanSummary(makeResult([...lows, noisyCritical]), 1);
+    const titles = blockOf(sent().prompt).findings.map((f) => f.title);
+    expect(titles.at(-1)).toBe("Secret in page");
+  });
+
+  it("counts the less certain findings outside the block, and says none when there are none", async () => {
+    let sent = sentPrompt();
+    await generateScanSummary(
+      makeResult([sureHigh, inferredMedium, noisyCritical]),
+      1,
+    );
+    expect(sent().prompt).toMatch(/^less_sure: medium=1 low=1$/m);
+
+    sent = sentPrompt();
+    await generateScanSummary(makeResult([sureHigh]), 1);
+    expect(sent().prompt).toMatch(/^less_sure: none$/m);
+  });
+
+  it("gives a finding stored without a score no label, never more certainty than it has", async () => {
+    const sent = sentPrompt();
+    await generateScanSummary(makeResult([makeFinding("old", "high")]), 1);
+    const { prompt } = sent();
+    expect(blockOf(prompt).findings[0]).not.toHaveProperty("confidence");
+    expect(blockOf(prompt).findings[0]).not.toHaveProperty("reason");
+    expect(prompt).toMatch(/^less_sure: none$/m);
+  });
+
+  it("asks for one sentence on the less certain findings, and nothing surer than the score", async () => {
+    const sent = sentPrompt();
+    await generateScanSummary(makeResult([sureHigh]), 1);
+    const { system } = sent();
+    expect(system).toContain(
+      'When less_sure is not "none", add exactly one sentence saying which findings the scanner is less sure about and why, from their reasons.',
+    );
+    expect(system).toContain(
+      "Never describe a finding as more certain than its confidence",
+    );
+    expect(system).toContain("lead with those");
+  });
+});
