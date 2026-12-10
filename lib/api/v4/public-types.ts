@@ -117,7 +117,7 @@ export interface V4Scan {
   diffAgainst?: V4ScanDiff;
   authReport?: ScanAuthReport;
   crawl?: V4Crawl;
-  /** Absent on a scan the scanner did not classify (an older scan, one behind a login, a raw IP or non-HTTP target). */
+  /** Absent on a scan the scanner did not classify (an older scan, a single-page scan behind a login, a raw IP or non-HTTP target). */
   target?: {
     type: TargetType;
     confidence: number;
