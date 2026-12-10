@@ -351,7 +351,7 @@ export default function GithubScanningPage() {
             operator has to configure the GitHub OAuth app first, or connecting
             fails; that setup is under{" "}
             <Link href="/docs/config#google-github" className={LINK}>
-              Google &amp; GitHub sign-in
+              GitHub sign-in
             </Link>
             .
           </p>
