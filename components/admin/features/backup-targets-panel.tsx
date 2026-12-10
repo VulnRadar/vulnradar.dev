@@ -377,9 +377,10 @@ export function BackupTargetsPanel() {
             <div className="space-y-3 border-b border-border/50 p-4 sm:px-5">
               {!encryptionConfigured && (
                 <InlineAlert tone="warning" live="off">
-                  Only encrypted backups are sent, and neither
-                  BACKUP_ENCRYPTION_KEY nor API_KEY_ENCRYPTION_KEY is set on
-                  this server, so the switches stay off.
+                  Only encrypted backups are sent, and this server has no backup
+                  key it can use, so the switches stay off. Set
+                  BACKUP_ENCRYPTION_KEY to 64 hex characters, or leave it empty
+                  to use API_KEY_ENCRYPTION_KEY.
                 </InlineAlert>
               )}
               {fallbackKey && (
