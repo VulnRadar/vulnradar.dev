@@ -53,7 +53,9 @@ export function MobileTabBar({
   useEffect(() => {
     const root = document.documentElement;
     root.style.setProperty("--vr-tab-bar-h", `${TAB_BAR_HEIGHT}px`);
-    return () => root.style.removeProperty("--vr-tab-bar-h");
+    return () => {
+      root.style.removeProperty("--vr-tab-bar-h");
+    };
   }, []);
 
   const onTab = tabs.some((tab) => isNavActive(pathname, tab.href));
