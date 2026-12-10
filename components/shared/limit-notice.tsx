@@ -165,7 +165,7 @@ export function LimitNotice({
     return (
       <InlineAlert
         tone="warning"
-        title="You have used up this window's scans."
+        title="You have used up today's allowance."
         className={className}
         actions={
           (plans || actions) && (
@@ -179,14 +179,14 @@ export function LimitNotice({
         {counted}
         {waitText ? (
           <>
-            The next one frees up in{" "}
+            It resets in{" "}
             <span title={resetTitle} className="font-medium">
               {waitText}
             </span>
             .
           </>
         ) : (
-          "The allowance refills on a rolling window, so waiting works."
+          "It resets every day, so waiting works."
         )}
       </InlineAlert>
     );

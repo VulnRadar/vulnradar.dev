@@ -70,16 +70,16 @@ describe("waits", () => {
 });
 
 describe("LimitNotice", () => {
-  it("quota: the count, when it frees up, the exact time in a tooltip, and See plans", () => {
+  it("quota: the count, when it resets, the exact time in a tooltip, and See plans", () => {
     const out = html({
       code: "DAILY_LIMIT",
       used: 50,
       limit: 50,
       resets_at: new Date(Date.now() + 2 * 3600 * 1000 + 30_000).toISOString(),
     });
-    expect(out).toContain("You have used up this window&#x27;s scans.");
+    expect(out).toContain("You have used up today&#x27;s allowance.");
     expect(out).toContain("50 of 50 used.");
-    expect(out).toContain("The next one frees up in");
+    expect(out).toContain("It resets in");
     expect(out).toMatch(/title="[A-Z][a-z]{2} \d{1,2}, \d{4}/);
     expect(out).toContain("2 hours");
     expect(out).toContain('href="/pricing"');
