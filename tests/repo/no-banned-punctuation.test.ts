@@ -38,7 +38,6 @@ const DEBT: Record<string, number> = {
   "app/checks/category/[category]/page.tsx": 1,
   "components/domains/domain-control-panel.tsx": 2,
   "components/history/history-scan-row.tsx": 1,
-  "components/legal/legal-page-header.tsx": 6,
   "components/profile/tabs/profile-social-tab.tsx": 1,
   "components/scanner/issue-detail.tsx": 1,
   "components/scanner/panel-refresh.tsx": 1,

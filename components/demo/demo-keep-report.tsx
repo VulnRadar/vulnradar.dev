@@ -44,8 +44,9 @@ export function DemoKeepReport({
         Keep this report
       </h2>
       <p className="mt-2 max-w-[62ch] text-sm leading-relaxed text-muted-foreground">
-        The demo does not store what it scans. A free account saves this report
-        to your history, so the next scan can be compared with it
+        The demo does not store what it scans. Create a free account, scan this
+        site again from your dashboard, and that run and every one after it is
+        kept in your history so you can compare them
         {freeScans > 0 ? `. Free is ${freeScans} scans a day, no card.` : "."}
       </p>
       {scansRemaining !== null && (
