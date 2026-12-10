@@ -273,32 +273,34 @@ function SiteGradeHint() {
   const t = useTranslations("result");
   return (
     <>
-      <InfoHint
-        label={t("siteGradeHelp")}
-        size="lg"
-        align="start"
-        className="ml-0.5"
-      >
-        <span className="block font-semibold text-foreground">
-          {t("siteGrade")}
-        </span>
-        <span className="mt-1 block">{t("siteGradeBody")}</span>
-        <span className="mt-2.5 grid grid-cols-[auto_1fr] gap-x-2.5 gap-y-1">
-          {(Object.keys(SITE_GRADE_SUMMARY_KEY) as SiteGrade[]).map(
-            (letter) => (
-              <Fragment key={letter}>
-                <span
-                  className={cn("font-semibold", letterGradeValueClass(letter))}
-                >
-                  {letter}
-                </span>
-                <span>{t(SITE_GRADE_SUMMARY_KEY[letter])}</span>
-              </Fragment>
-            ),
-          )}
-        </span>
-        <ScoreHintBody hint="siteGrade" more />
-      </InfoHint>
+      {/* Pinned to the tile's top-right corner, where a reader looks for
+          "what does this letter mean", instead of hanging under the tile. */}
+      <span className="absolute -right-3 -top-3">
+        <InfoHint label={t("siteGradeHelp")} size="lg" align="start">
+          <span className="block font-semibold text-foreground">
+            {t("siteGrade")}
+          </span>
+          <span className="mt-1 block">{t("siteGradeBody")}</span>
+          <span className="mt-2.5 grid grid-cols-[auto_1fr] gap-x-2.5 gap-y-1">
+            {(Object.keys(SITE_GRADE_SUMMARY_KEY) as SiteGrade[]).map(
+              (letter) => (
+                <Fragment key={letter}>
+                  <span
+                    className={cn(
+                      "font-semibold",
+                      letterGradeValueClass(letter),
+                    )}
+                  >
+                    {letter}
+                  </span>
+                  <span>{t(SITE_GRADE_SUMMARY_KEY[letter])}</span>
+                </Fragment>
+              ),
+            )}
+          </span>
+          <ScoreHintBody hint="siteGrade" more />
+        </InfoHint>
+      </span>
       <ScoreHintDocsLink hint="siteGrade" />
     </>
   );
@@ -355,7 +357,7 @@ function GradeTile({
   const t = useTranslations("result");
   const VerdictIcon = verdict.icon;
   return (
-    <div className="flex flex-col items-center gap-0.5">
+    <div className="relative flex flex-col items-center gap-0.5">
       <span
         data-grade-tile
         title={grade ? SITE_GRADE_SUMMARY[grade] : undefined}
