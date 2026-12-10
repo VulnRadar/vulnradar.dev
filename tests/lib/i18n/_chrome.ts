@@ -16,7 +16,6 @@ export const ENGLISH_CHROME_NAMES = [
   "Open menu",
   "Close menu",
   "Go to scanner",
-  "Navigation menu",
   "VulnRadar logo",
 ];
 
