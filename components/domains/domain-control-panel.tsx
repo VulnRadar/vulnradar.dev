@@ -14,9 +14,12 @@ import { InlineAlert } from "@/components/shared/inline-alert";
 import { InfoHint } from "@/components/shared/info-hint";
 import { LeadingIcon } from "@/components/shared/leading-icon";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { useConfirm } from "@/components/shared/use-confirm";
+import { Checkbox } from "@/components/ui/checkbox";
 import { SeverityPill } from "@/components/history/severity-pill";
 import { API, ROUTES, SEVERITY_ORDER } from "@/lib/config/client-constants";
 import { formatRelativeTime } from "@/lib/ui/relative-time";
+import { formatDate } from "@/lib/ui/format-date";
 import { pluralize } from "@/lib/ui/plural";
 import { cn } from "@/lib/ui/utils";
 
@@ -55,7 +58,8 @@ interface DomainBlock {
   liftable: boolean;
 }
 
-type PendingAction = "unpublish" | "revoke-shares" | "block" | "unblock" | null;
+type ScanAction = "unpublish" | "revoke-shares";
+type PendingAction = "block" | "unblock" | null;
 
 export function DomainControlPanel({
   domainId,
@@ -89,6 +93,8 @@ export function DomainControlPanel({
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState<PendingAction>(null);
   const [confirming, setConfirming] = useState<PendingAction>(null);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const { confirm, confirmDialog, confirmBusy } = useConfirm();
 
   // Bumped to re-run the fetch below. The loader lives inside the effect and
   // is re-triggered by a counter rather than being a useCallback the effect
@@ -155,33 +161,57 @@ export function DomainControlPanel({
     };
   }, [domainId, reloadKey]);
 
-  const publicCount = (scans ?? []).filter((s) => s.isPublic).length;
-  const sharedCount = (scans ?? []).filter((s) => s.hasShareLink).length;
+  // Derived from the live list, so a row that no longer exists drops out of
+  // the selection by itself after a reload.
+  const selectedIds = (scans ?? [])
+    .filter((s) => selected.has(s.publicId))
+    .map((s) => s.publicId);
+  const allSelected = !!scans?.length && selectedIds.length === scans.length;
+  const toggleOne = (id: string, on: boolean) =>
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (on) next.add(id);
+      else next.delete(id);
+      return next;
+    });
   const othersCount = (scans ?? []).filter((s) => !s.isOwnScan).length;
 
-  async function runScanAction(action: "unpublish" | "revoke-shares") {
-    setBusy(action);
+  async function runScanAction(action: ScanAction, ids: string[]) {
     setError(null);
     setNotice(null);
-    try {
-      const res = await fetch(API.DOMAIN_SCANS(domainId), {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action }),
+    const res = await fetch(API.DOMAIN_SCANS(domainId), {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action, publicIds: ids }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || "That did not go through.");
+    setNotice(
+      action === "unpublish"
+        ? `${pluralize(data.affected ?? 0, "scan")} taken off public pages.`
+        : `${pluralize(data.affected ?? 0, "share link")} revoked.`,
+    );
+    reload();
+  }
+
+  function askScanAction(action: ScanAction, ids: string[]) {
+    const n = pluralize(ids.length, "scan");
+    const keep = `Nothing is deleted: ${ids.length === 1 ? "it stays" : "each stays"} in its owner's private history.`;
+    if (action === "unpublish") {
+      confirm({
+        title: `Take ${n} off public pages?`,
+        description: `${n} will come off this domain's host page straight away. A live share link keeps working, so revoke those too if you want it fully gone. ${keep}`,
+        confirmLabel: "Take off public pages",
+        onConfirm: () => runScanAction(action, ids),
       });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || "That did not go through.");
-      setNotice(
-        action === "unpublish"
-          ? `${pluralize(data.affected ?? 0, "scan")} taken out of public view.`
-          : `${pluralize(data.affected ?? 0, "share link")} revoked.`,
-      );
-      reload();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "That did not go through.");
-    } finally {
-      setBusy(null);
-      setConfirming(null);
+    } else {
+      confirm({
+        title: `Revoke the share links on ${n}?`,
+        description: `Links people may have shared stop working straight away, for everyone holding them, and the scans leave Public Scans. ${keep}`,
+        confirmLabel: "Revoke share links",
+        danger: true,
+        onConfirm: () => runScanAction(action, ids),
+      });
     }
   }
 
@@ -338,33 +368,50 @@ export function DomainControlPanel({
                 size="sm"
                 variant="outline"
                 className="h-8 gap-1.5 text-xs"
-                disabled={busy !== null || publicCount === 0}
-                onClick={() => setConfirming("unpublish")}
+                disabled={confirmBusy || selectedIds.length === 0}
+                onClick={() => askScanAction("unpublish", selectedIds)}
               >
-                {busy === "unpublish" ? (
-                  <Loader2 aria-hidden className="h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <EyeOff aria-hidden className="h-3.5 w-3.5" />
-                )}
-                Unpublish all
+                <EyeOff aria-hidden className="h-3.5 w-3.5" />
+                Take off public pages
               </Button>
               <Button
                 size="sm"
                 variant="outline"
                 className="h-8 gap-1.5 text-xs"
-                disabled={busy !== null || sharedCount === 0}
-                onClick={() => setConfirming("revoke-shares")}
+                disabled={confirmBusy || selectedIds.length === 0}
+                onClick={() => askScanAction("revoke-shares", selectedIds)}
               >
-                {busy === "revoke-shares" ? (
-                  <Loader2 aria-hidden className="h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <Link2Off aria-hidden className="h-3.5 w-3.5" />
-                )}
+                <Link2Off aria-hidden className="h-3.5 w-3.5" />
                 Revoke share links
               </Button>
             </div>
           )}
         </div>
+
+        <p className="mb-3 max-w-prose text-xs leading-relaxed text-muted-foreground">
+          You choose which scans of your domain anyone can see. The person who
+          ran a scan keeps their private copy, and you can only withdraw a scan
+          from view, never publish one.
+        </p>
+
+        {scans && scans.length > 0 && (
+          <div className="mb-2 flex items-center gap-1 text-xs text-muted-foreground">
+            <label className="-ml-1 flex h-8 cursor-pointer items-center gap-2 rounded-md px-1">
+              <Checkbox
+                checked={allSelected}
+                onCheckedChange={(on) =>
+                  setSelected(
+                    on ? new Set(scans.map((s) => s.publicId)) : new Set(),
+                  )
+                }
+              />
+              Select all
+            </label>
+            <span aria-live="polite">
+              {pluralize(selectedIds.length, "scan")} selected
+            </span>
+          </div>
+        )}
 
         {othersCount > 0 && (
           <p className="mb-3 max-w-prose text-xs leading-relaxed text-muted-foreground">
@@ -405,6 +452,15 @@ export function DomainControlPanel({
                   key={scan.publicId}
                   className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-3.5 py-2.5"
                 >
+                  <label className="-ml-2 flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center">
+                    <Checkbox
+                      aria-label={`Select ${scan.url.replace(/^https?:\/\//, "")}, scanned ${formatDate(scan.scannedAt)}`}
+                      checked={selected.has(scan.publicId)}
+                      onCheckedChange={(on) =>
+                        toggleOne(scan.publicId, on === true)
+                      }
+                    />
+                  </label>
                   <div className="min-w-0 flex-1">
                     <p
                       title={scan.url}
@@ -437,16 +493,55 @@ export function DomainControlPanel({
                     ))}
                   </div>
 
-                  <div className="flex shrink-0 items-center gap-1.5">
+                  <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                    {scan.isOwnScan && (
+                      <span className="rounded-md border border-border bg-muted px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground">
+                        Your scan
+                      </span>
+                    )}
                     {scan.isPublic && (
-                      <span className="rounded-md border border-border bg-muted px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
-                        Public
+                      <span className="rounded-md border border-border bg-muted px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground">
+                        Public on host page
                       </span>
                     )}
                     {scan.hasShareLink && (
-                      <span className="rounded-md border border-border bg-muted px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
-                        Shared link
+                      <span className="rounded-md border border-border bg-muted px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground">
+                        Share link
                       </span>
+                    )}
+                    {scan.hasShareLink && scan.isPublic && (
+                      <span className="rounded-md border border-border bg-muted px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground">
+                        Listed on public scans
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex shrink-0 items-center gap-1">
+                    {scan.isPublic && (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="h-8 text-xs"
+                        disabled={confirmBusy}
+                        onClick={() =>
+                          askScanAction("unpublish", [scan.publicId])
+                        }
+                      >
+                        Take off
+                      </Button>
+                    )}
+                    {scan.hasShareLink && (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="h-8 text-xs"
+                        disabled={confirmBusy}
+                        onClick={() =>
+                          askScanAction("revoke-shares", [scan.publicId])
+                        }
+                      >
+                        Revoke link
+                      </Button>
                     )}
                   </div>
                 </div>
@@ -466,23 +561,7 @@ export function DomainControlPanel({
         )}
       </div>
 
-      <ConfirmDialog
-        open={confirming === "unpublish"}
-        onCancel={() => setConfirming(null)}
-        title="Take every published scan of this domain out of public view?"
-        description={`This clears the public flag on ${pluralize(publicCount, "scan")}. They come off this domain's host page immediately. Live share links keep working and keep a listed scan on Public Scans, so revoke those as well. Each scan stays in its own owner's private history, and nothing is deleted.`}
-        confirmLabel="Unpublish them"
-        onConfirm={() => runScanAction("unpublish")}
-      />
-
-      <ConfirmDialog
-        open={confirming === "revoke-shares"}
-        onCancel={() => setConfirming(null)}
-        title="Revoke every share link pointing at this domain?"
-        description={`${pluralize(sharedCount, "unlisted link")} will stop working straight away, for everyone holding them, including links you created yourself. The scans are not deleted and can be shared again later.`}
-        confirmLabel="Revoke them"
-        onConfirm={() => runScanAction("revoke-shares")}
-      />
+      {confirmDialog}
 
       <ConfirmDialog
         open={confirming === "block"}

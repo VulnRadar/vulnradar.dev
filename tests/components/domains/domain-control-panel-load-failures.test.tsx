@@ -131,9 +131,9 @@ describe("DomainControlPanel when a load fails", () => {
     render(<DomainControlPanel domainId={1} domain="example.com" />);
     await screen.findByText("example.com/");
 
-    fireEvent.click(screen.getByRole("button", { name: "Unpublish all" }));
+    fireEvent.click(screen.getByRole("button", { name: "Take off" }));
     fireEvent.click(
-      await screen.findByRole("button", { name: "Unpublish them" }),
+      await screen.findByRole("button", { name: "Take off public pages" }),
     );
 
     expect(
