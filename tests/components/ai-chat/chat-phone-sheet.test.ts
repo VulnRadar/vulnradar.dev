@@ -100,6 +100,8 @@ describe("the sheet", () => {
     expect(widget).toMatch(
       /window\.scrollTo\(\{ top: scrollY, left: 0, behavior: "instant" \}\)/,
     );
+    // ...and not after a link in a reply has moved to another page.
+    expect(widget).toContain("window.location.pathname === startPath");
   });
 });
 

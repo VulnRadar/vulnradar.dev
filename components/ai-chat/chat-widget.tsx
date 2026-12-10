@@ -969,6 +969,7 @@ export function ChatWidget({
     const isSheet = isMobile;
 
     const scrollY = window.scrollY;
+    const startPath = window.location.pathname;
     if (isSheet) {
       const s = document.body.style;
       s.position = "fixed";
@@ -1009,7 +1010,10 @@ export function ChatWidget({
         // instant, because app/globals.css sets scroll-behavior: smooth on
         // <html>: a plain scrollTo here would glide back to where the reader
         // was instead of being there when the sheet is gone.
-        window.scrollTo({ top: scrollY, left: 0, behavior: "instant" });
+        // Not after a link in a reply has changed the page: the new page
+        // starts at the top, and the offset of the old page would carry over.
+        if (window.location.pathname === startPath)
+          window.scrollTo({ top: scrollY, left: 0, behavior: "instant" });
         vv?.removeEventListener("resize", update);
         vv?.removeEventListener("scroll", update);
       }
@@ -1113,9 +1117,12 @@ export function ChatWidget({
       // Whatever had the focus when the request came in is where it goes back
       // to on close. A control that has since unmounted (the public menu
       // closes itself first) falls back to the launcher.
+      // Not when it is already open: the active element is then inside the
+      // panel and would replace the real opener.
       const from = document.activeElement;
-      openerRef.current =
-        from instanceof HTMLElement && from !== document.body ? from : null;
+      if (!panelRef.current?.contains(from))
+        openerRef.current =
+          from instanceof HTMLElement && from !== document.body ? from : null;
       setIsOpen(true);
       if (detail.prompt && isLoggedIn)
         void sendMessageRef.current(detail.prompt);
