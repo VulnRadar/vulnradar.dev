@@ -81,6 +81,8 @@ export interface CorpusKind {
   checkIds: ReadonlySet<string>;
   /** Whether this kind has anything to run for the case. */
   applies(c: CorpusCase): boolean;
+  /** Whether the check runs on the case at all; absent means every id in checkIds. */
+  runsCheck?(c: CorpusCase, checkId: string): boolean;
   run(c: CorpusCase, body?: string): KindResult;
 }
 
@@ -166,7 +168,12 @@ export function loadCorpus(root: string = CORPUS_ROOT): CorpusCase[] {
 
 /** Whether a kind that applies to the case runs the check at all. */
 export function runsOn(c: CorpusCase, checkId: string): boolean {
-  return KINDS.some((k) => k.checkIds.has(checkId) && k.applies(c));
+  return KINDS.some(
+    (k) =>
+      k.checkIds.has(checkId) &&
+      k.applies(c) &&
+      (k.runsCheck?.(c, checkId) ?? true),
+  );
 }
 
 /** Format problems in a case's own files, before anything runs. */

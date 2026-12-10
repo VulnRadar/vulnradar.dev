@@ -3,6 +3,7 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import {
+  CORPUS_ROOT,
   MAX_BODY_BYTES,
   judgeCase,
   loadCase,
@@ -149,6 +150,18 @@ describe("lookAlikeCovers", () => {
         new Set(),
       ),
     ).toBe(false);
+  });
+
+  it("never counts a check the engine skips on the response", () => {
+    const challenge = loadCase(
+      path.join(CORPUS_ROOT, "pages/cloudflare-challenge"),
+      "pages/cloudflare-challenge",
+    );
+    const json = fakeCase({});
+    json.headers = new Headers({ "content-type": "application/json" });
+    expect(lookAlikeCovers(challenge, "hsts-missing", new Set())).toBe(false);
+    expect(lookAlikeCovers(json, "csp-missing", new Set())).toBe(false);
+    expect(lookAlikeCovers(json, "hsts-missing", new Set())).toBe(true);
   });
 });
 

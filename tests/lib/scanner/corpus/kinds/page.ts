@@ -1,10 +1,26 @@
 import { runSyncChecks } from "@/lib/scanner/engine";
 import { extractCheckId } from "@/lib/scanner/check-id";
-import { describeResponse } from "@/lib/scanner/response-scope";
+import {
+  describeResponse,
+  runsNoPageChecks,
+  scopeApplies,
+  scopeOf,
+  type ResponseInfo,
+} from "@/lib/scanner/response-scope";
 import { allChecks, getCheckDef } from "@/lib/scanner/registry";
 import { pageChecks } from "@/lib/scanner/checks/page-checks";
 // Types only: the harness imports every kind, so a value import would be a cycle.
 import type { CorpusCase, CorpusKind, Firing } from "../_harness";
+
+const infoByCase = new WeakMap<CorpusCase, ResponseInfo>();
+function responseInfo(c: CorpusCase): ResponseInfo {
+  let info = infoByCase.get(c);
+  if (!info) {
+    info = describeResponse(c.response.status, c.headers, c.body);
+    infoByCase.set(c, info);
+  }
+  return info;
+}
 
 /**
  * The page a scan fetched, through the same call execute-scan makes: every
@@ -20,6 +36,14 @@ export const kind: CorpusKind = {
     ...pageChecks.map((c) => c.id),
   ]),
   applies: () => true,
+  // The engine's own scoping: a check it skips on this response proves nothing here.
+  runsCheck(c: CorpusCase, checkId: string) {
+    const info = responseInfo(c);
+    return (
+      !runsNoPageChecks(info) &&
+      scopeApplies(scopeOf(checkId, getCheckDef(checkId)?.category), info)
+    );
+  },
   run(c: CorpusCase, body: string = c.body) {
     const result = runSyncChecks(
       c.response.url,
