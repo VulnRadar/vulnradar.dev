@@ -28,12 +28,10 @@ import { countByFile, ratchet, stripComments } from "./_source-files";
 
 const KNOWN: Record<string, number> = {
   "app/unsubscribe/page.tsx": 1,
-  "components/assets/assets-stats.tsx": 6,
   "components/history/history-stats.tsx": 7,
   "components/repos/repos-stats.tsx": 6,
   "components/scanner/dashboard.tsx": 4,
   "components/scanner/scan-summary.tsx": 1,
-  "components/shares/shares-stats.tsx": 7,
 };
 
 const LITERAL = /"([^"\n]*)"|`([^`]*)`/g;
