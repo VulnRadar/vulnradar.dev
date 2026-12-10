@@ -224,7 +224,7 @@ describe("a JSON API", () => {
       source: "detected",
       evidenceClass: "observed",
     });
-    expect(typeWrite()?.[1]).toEqual(["rest-api", 42]);
+    expect(typeWrite()?.[1]).toEqual(["rest-api", "detected", 42]);
   });
 
   it("keeps a hand-picked category list exactly, and still sets the browser-only findings aside", async () => {
@@ -265,6 +265,48 @@ describe("a JSON API", () => {
     await run();
     const diff = storedMeta().diffAgainst as { fixedIds: string[] };
     expect(diff.fixedIds).toEqual([]);
+  });
+});
+
+describe("a type the person chose", () => {
+  it("decides the profile, keeps the classifier's answer and writes source user", async () => {
+    respond("<html><body><h1>Hi</h1></body></html>", "text/html");
+    await run({ targetType: "rest-api" });
+    expect(syncCategories()).not.toContain("client-side");
+    const meta = storedMeta();
+    expect(meta.target).toMatchObject({
+      type: "rest-api",
+      label: "high",
+      source: "user",
+      detected: { type: "website" },
+    });
+    expect(meta.notApplicable).toHaveLength(2);
+    expect(typeWrite()?.[1]).toEqual(["rest-api", "user", 42]);
+  });
+
+  it("is not replaced by the DNS reclassification of a host with no page", async () => {
+    mockSafeFetch.mockRejectedValue(
+      Object.assign(new Error("connect ECONNREFUSED"), {
+        code: "ECONNREFUSED",
+      }),
+    );
+    mockDnsRecords.mockReturnValue({
+      hostname: "api.example.test",
+      resolvedAt: "2026-12-10T00:00:00.000Z",
+      a: ["192.0.2.1"],
+      aaaa: [],
+      cname: [],
+      mx: [{ priority: 10, exchange: "mx.example.test" }],
+      ns: [],
+      txt: [],
+      caa: [],
+      soa: null,
+    });
+    await run({ targetType: "website" });
+    expect(storedMeta().target).toMatchObject({
+      type: "website",
+      source: "user",
+    });
   });
 });
 

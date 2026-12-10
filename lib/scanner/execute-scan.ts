@@ -22,6 +22,7 @@ import { classifyRedirect } from "./scan-target-classify";
 import { classifyTarget } from "./target-type";
 import {
   FULL_PROFILE,
+  chosenTarget,
   detectedTarget,
   effectiveScanners,
   splitNotApplicable,
@@ -57,7 +58,12 @@ import {
   pageUnreachableFrom,
   type PageUnreachable,
 } from "./target-failure";
-import type { Category, NotApplicableFinding, Vulnerability } from "./types";
+import type {
+  Category,
+  NotApplicableFinding,
+  TargetType,
+  Vulnerability,
+} from "./types";
 import { SEVERITY_PRIORITY } from "@/lib/config/constants";
 import pool from "@/lib/database/db";
 import {
@@ -261,6 +267,11 @@ export interface ExecuteScanParams {
    * whether a customer's key or the schedule worker produced it.
    */
   source?: string;
+  /**
+   * The type the person said the target is (v4 `targetType`). It decides the
+   * profile instead of the classifier, whose answer is kept beside it.
+   */
+  targetType?: TargetType;
 }
 
 /**
@@ -420,6 +431,7 @@ async function runScan(params: ExecuteScanParams): Promise<void> {
     captureScreenshot = false,
     portScan = false,
     source,
+    targetType,
   } = params;
 
   const startTime = Date.now();
@@ -771,7 +783,7 @@ async function runScan(params: ExecuteScanParams): Promise<void> {
     // confidence skips the categories that read HTML and scripts. Only an
     // HTTP host is classified; a raw IP or another protocol has no page to
     // read and keeps no type.
-    let detected =
+    const classified =
       protocolType === "http" && !isRawIpTarget
         ? detectedTarget(
             classifyTarget({
@@ -786,6 +798,17 @@ async function runScan(params: ExecuteScanParams): Promise<void> {
             }),
           )
         : null;
+    let detected = targetType
+      ? chosenTarget(
+          targetType,
+          classified
+            ? {
+                type: classified.target.type,
+                confidence: classified.target.confidence,
+              }
+            : undefined,
+        )
+      : classified;
     const scanners = effectiveScanners(
       selectedScanners,
       detected?.profile ?? FULL_PROFILE,
@@ -1051,7 +1074,7 @@ async function runScan(params: ExecuteScanParams): Promise<void> {
     // A host that never answered HTTP is told apart (mail-only, DNS-only)
     // from the records the DNS branch has just resolved, which the first
     // classification could not wait for.
-    if (detected && !response) {
+    if (detected && !response && !targetType) {
       detected = detectedTarget(
         classifyTarget({
           url: normalizedUrl,
@@ -1308,9 +1331,9 @@ async function runScan(params: ExecuteScanParams): Promise<void> {
     if (detected) {
       await pool
         .query(
-          `UPDATE scan_history SET target_type = $1, target_type_source = 'detected'
-            WHERE id = $2 AND status = 'completed'`,
-          [detected.target.type, scanId],
+          `UPDATE scan_history SET target_type = $1, target_type_source = $2
+            WHERE id = $3 AND status = 'completed'`,
+          [detected.target.type, detected.target.source, scanId],
         )
         .catch((err: unknown) =>
           logError("scan", "could not store the target type", err, { scanId }),

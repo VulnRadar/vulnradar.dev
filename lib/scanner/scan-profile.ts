@@ -20,6 +20,7 @@
 
 import { confidenceLabel, type ConfidenceLabel } from "./confidence";
 import { extractCheckId } from "./check-id";
+import { CLASS_BASE } from "./evidence-class";
 import {
   ALL_CATEGORIES,
   type Category,
@@ -322,6 +323,32 @@ export function detectedTarget(classification: TargetClassification): {
       ...classification,
       label,
       source: "detected",
+      ...(profile.note ? { note: profile.note } : {}),
+    },
+  };
+}
+
+/**
+ * A type a person chose, at scan time or afterwards, as a scan stores it. It
+ * counts as high, and the classifier's own answer is kept beside it.
+ */
+export function chosenTarget(
+  type: TargetType,
+  detected?: { type: TargetType; confidence: number },
+): { target: ScanTarget; profile: ScanProfile } {
+  const profile = profileFor(type, "high");
+  return {
+    profile,
+    target: {
+      type,
+      confidence: CLASS_BASE.observed,
+      evidenceClass: "observed",
+      label: "high",
+      evidence: [
+        { signal: "Chosen", detail: "Set by a person who knows the target." },
+      ],
+      source: "user",
+      ...(detected ? { detected } : {}),
       ...(profile.note ? { note: profile.note } : {}),
     },
   };

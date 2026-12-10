@@ -1955,6 +1955,53 @@ describe("executeCrawlScan: target type", () => {
     const typeWrite = mockQuery.mock.calls.find(([sql]) =>
       (sql as string).includes("SET target_type = $1"),
     );
-    expect(typeWrite?.[1]).toEqual(["website", 215]);
+    expect(typeWrite?.[1]).toEqual(["website", "detected", 215]);
+  });
+
+  it("follows a type the person chose for the start page and the crawl, and keeps source user", async () => {
+    mockSafeFetch.mockImplementation(
+      async () =>
+        new Response("<html><body><h1>Hi</h1></body></html>", {
+          status: 200,
+          headers: { "content-type": "text/html" },
+        }),
+    );
+    mockRunSyncChecks.mockImplementation(async (url: string) => ({
+      findings: [finding("csp-missing", url), finding("hsts-missing", url)],
+      checksRun: 2,
+      checksSkipped: 0,
+      deduped: 0,
+    }));
+
+    await executeCrawlScan(
+      baseParams({
+        scanId: 216,
+        selectedUrls: ["https://example.com/", "https://example.com/about"],
+        targetType: "rest-api",
+      }),
+    );
+
+    const completed = mockQuery.mock.calls.find(([sql]) =>
+      (sql as string).includes("status = 'completed'"),
+    );
+    const meta = JSON.parse((completed![1] as unknown[])[6] as string);
+    expect(meta.target).toMatchObject({
+      type: "rest-api",
+      source: "user",
+      detected: { type: "website" },
+    });
+    const aboutRow = childInsertTuples().find((t) =>
+      String(t[CHILD_URL]).includes("/about"),
+    )!;
+    const aboutMeta = JSON.parse(aboutRow[CHILD_RESULT_META] as string);
+    expect(aboutMeta.target).toMatchObject({
+      type: "website",
+      source: "detected",
+    });
+
+    const typeWrite = mockQuery.mock.calls.find(([sql]) =>
+      (sql as string).includes("SET target_type = $1"),
+    );
+    expect(typeWrite?.[1]).toEqual(["rest-api", "user", 216]);
   });
 });

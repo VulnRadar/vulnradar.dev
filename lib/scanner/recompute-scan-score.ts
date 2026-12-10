@@ -43,8 +43,12 @@ import {
   scoreMeta,
 } from "./score-findings";
 import { confidenceLabel } from "./confidence";
-import { CLASS_BASE } from "./evidence-class";
-import { FULL_PROFILE, profileFor, splitNotApplicable } from "./scan-profile";
+import {
+  FULL_PROFILE,
+  chosenTarget,
+  profileFor,
+  splitNotApplicable,
+} from "./scan-profile";
 import type {
   Category,
   NotApplicableFinding,
@@ -250,7 +254,13 @@ export async function applyTargetType(
     const setAside = Array.isArray(meta.notApplicable)
       ? (meta.notApplicable as NotApplicableFinding[])
       : [];
-    const profile = profileFor(type, "high");
+    const detected = previous
+      ? (previous.detected ?? {
+          type: previous.type,
+          confidence: previous.confidence,
+        })
+      : undefined;
+    const { target, profile } = chosenTarget(type, detected);
     const { findings, notApplicable } = splitNotApplicable(
       [...parseFindings(rows[0].findings), ...setAside.map((na) => na.finding)],
       profile,
@@ -258,12 +268,6 @@ export async function applyTargetType(
 
     // What the scan ran as decides what it skipped; a hand-picked category
     // list ran exactly what was picked.
-    const detected = previous
-      ? (previous.detected ?? {
-          type: previous.type,
-          confidence: previous.confidence,
-        })
-      : undefined;
     const ranAs =
       detected && !meta.scanners
         ? profileFor(detected.type, confidenceLabel(detected.confidence))
@@ -284,18 +288,6 @@ export async function applyTargetType(
       { incomplete: resultMetaIsIncomplete(meta) },
     );
     const { scoreVersion, ...scored } = scoreMeta(score);
-    const target: ScanTarget = {
-      type,
-      confidence: CLASS_BASE.observed,
-      evidenceClass: "observed",
-      label: "high",
-      evidence: [
-        { signal: "Chosen", detail: "Set by a person who knows the target." },
-      ],
-      source: "user",
-      ...(detected ? { detected } : {}),
-      ...(profile.note ? { note: profile.note } : {}),
-    };
     const merged = {
       ...scored,
       ...(findings.some((f) => f.confidenceFactors?.length)

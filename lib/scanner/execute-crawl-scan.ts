@@ -54,10 +54,15 @@ import type {
   NotApplicableFinding,
   ScanProgressHook,
   ScanTarget,
+  TargetType,
 } from "./types";
 import { classifyTarget } from "./target-type";
 import { extractCheckId } from "./check-id";
-import { detectedTarget, splitNotApplicable } from "./scan-profile";
+import {
+  chosenTarget,
+  detectedTarget,
+  splitNotApplicable,
+} from "./scan-profile";
 import type { FailureKind } from "./failure-kinds";
 import { checkAccessRules } from "./access-rules";
 import { safeFetch } from "./safe-fetch";
@@ -232,6 +237,8 @@ async function scanSingleUrl(
    * carried on would complete as a clean crawl of a site it never read.
    */
   isStartPage = false,
+  /** The type the person chose, applied to the start page only. */
+  chosenType?: TargetType,
 ): Promise<{
   url: string;
   findings: Vulnerability[];
@@ -436,12 +443,21 @@ async function scanSingleUrl(
   // critical down from 0). ref: AUDIT-013#dup-02
   // A crawl can mix HTML pages with JSON endpoints, so each page is split by
   // its own response, not by the start page's type.
-  const { target, profile } = detectedTarget(
+  const classified = detectedTarget(
     classifyTarget({
       url,
       response: { status: response.status, headers, body: bodyForChecks },
     }),
   );
+  // shortcut: a chosen type covers the start page only, the page the person
+  // described; other pages keep their own type until a crawl can say which
+  // of its pages share the start page's kind.
+  const { target, profile } = chosenType
+    ? chosenTarget(chosenType, {
+        type: classified.target.type,
+        confidence: classified.target.confidence,
+      })
+    : classified;
   const { findings, notApplicable } = splitNotApplicable(
     dedupeScanFindings([...syncFindings, ...asyncFindings]).sort(
       (a, b) => SEVERITY_PRIORITY[b.severity] - SEVERITY_PRIORITY[a.severity],
@@ -530,6 +546,8 @@ export interface ExecuteCrawlScanParams {
   /** Set by the scheduled-scans worker, which sends its own schedule email:
    *  see ScanNotificationParams.silenceRoutineEmail. */
   silenceRoutineEmail?: boolean;
+  /** The type the person said the start page is (v4 `targetType`). */
+  targetType?: TargetType;
 }
 
 /**
@@ -607,6 +625,7 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
     isPublic = true,
     crawlPageLimit,
     silenceRoutineEmail,
+    targetType,
   } = params;
 
   const startTime = Date.now();
@@ -877,6 +896,7 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
           cancelSignal,
           session,
           pagesToScan[index] === startPage,
+          pagesToScan[index] === startPage ? targetType : undefined,
         );
       }
     };
@@ -993,9 +1013,18 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
     // The crawl is the start page's kind of target. What each page's own
     // type set aside is merged the same way as its findings, one entry per
     // problem, with the reason its check was given.
-    const crawlTarget = (
+    const pageTarget = (
       readPages.find((pr) => pr.url === startPage) ?? readPages[0]
     )?.target;
+    // A start page that could not be read leaves another page's type here,
+    // and the person's choice still names the crawl.
+    const crawlTarget =
+      targetType && pageTarget && pageTarget.source !== "user"
+        ? chosenTarget(targetType, {
+            type: pageTarget.type,
+            confidence: pageTarget.confidence,
+          }).target
+        : pageTarget;
     const naReasons = new Map(
       readPages.flatMap((pr) =>
         (pr.notApplicable ?? []).map(
@@ -1430,9 +1459,9 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
     if (crawlTarget) {
       await pool
         .query(
-          `UPDATE scan_history SET target_type = $1, target_type_source = 'detected'
-            WHERE id = $2 AND status = 'completed'`,
-          [crawlTarget.type, scanId],
+          `UPDATE scan_history SET target_type = $1, target_type_source = $2
+            WHERE id = $3 AND status = 'completed'`,
+          [crawlTarget.type, crawlTarget.source, scanId],
         )
         .catch((err: unknown) =>
           logError("scan", "could not store the target type", err, { scanId }),
