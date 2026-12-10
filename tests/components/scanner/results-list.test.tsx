@@ -99,6 +99,7 @@ describe("the findings list's URL params", () => {
   it("names every param with the f prefix, none of them the History page's", () => {
     expect(Object.values(FINDINGS_PARAMS).sort()).toEqual([
       "fcat",
+      "fconf",
       "fgroup",
       "fnew",
       "fq",

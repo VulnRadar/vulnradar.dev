@@ -39,6 +39,8 @@ import {
 } from "./severity-filter";
 import { describeIncompleteAreas } from "@/lib/scanner/incomplete-labels";
 import { getSafetyRating } from "@/lib/scanner/safety-rating";
+import { confidenceLabel } from "@/lib/scanner/confidence";
+import { shownConfidence } from "./finding-list";
 import { StatIcon, type StatTone } from "@/components/shared/stat-icon";
 import { StatCards, type StatCardItem } from "@/components/shared/stat-cards";
 import { useAuth } from "@/components/providers/auth-provider";
@@ -405,6 +407,13 @@ function ScanDiffLine({
   );
 }
 
+/** How many findings are high, medium and low confidence, for the engine confidence hint. */
+function confidenceSpread(findings: ScanResult["findings"]) {
+  const spread = { total: findings.length, high: 0, medium: 0, low: 0 };
+  for (const f of findings) spread[confidenceLabel(shownConfidence(f))]++;
+  return spread;
+}
+
 export function ScanSummary({
   result,
   hideHeader,
@@ -478,7 +487,15 @@ export function ScanSummary({
     cards.push({
       label: t("confidence"),
       value: fmt.percent(result.engineConfidence / 100) ?? "",
-      hint: <ScoreHint hint="engineConfidence" align="end" />,
+      hint: (
+        <ScoreHint hint="engineConfidence" align="end">
+          {result.findings.length > 0 && (
+            <span className="mt-1.5 block">
+              {t("confidenceSummaryCounts", confidenceSpread(result.findings))}
+            </span>
+          )}
+        </ScoreHint>
+      ),
     });
   }
   const facts: StatCardItem[] = [];

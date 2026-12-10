@@ -13,6 +13,7 @@ import type { Locale } from "@/lib/i18n/config";
 import { getMessages } from "@/lib/i18n/messages";
 import type { ScanResult } from "@/lib/scanner/types";
 import { readScanDiff } from "@/components/scanner/scan-diff";
+import { CONFIDENCE_THRESHOLDS } from "@/lib/scanner/confidence";
 
 vi.mock("@/components/providers/auth-provider", () => ({
   useAuth: () => ({ me: null }),
@@ -375,5 +376,36 @@ describe("the verdict strip", () => {
       expect(out, label).toContain(`aria-label="${label}"`);
       expect(out, label).toContain(`href="/docs/results#${anchor}"`);
     }
+  });
+
+  it("says in the engine confidence hint how many findings are high, medium and low confidence", async () => {
+    const at = (confidence?: number) => ({
+      id: `f${confidence}`,
+      title: "t",
+      severity: "low" as const,
+      category: "headers" as const,
+      description: "",
+      evidence: "",
+      riskImpact: "",
+      explanation: "",
+      fixSteps: [],
+      codeExamples: [],
+      confidence,
+    });
+    const out = await html("en", {
+      result: {
+        ...full(),
+        engineConfidence: 90,
+        findings: [
+          at(CONFIDENCE_THRESHOLDS.high),
+          at(undefined),
+          at(CONFIDENCE_THRESHOLDS.medium),
+          at(CONFIDENCE_THRESHOLDS.medium - 1),
+        ],
+      },
+    });
+    expect(out).toContain(
+      "Of 4 findings: 2 high confidence, 1 medium, 1 low. The grade leans on the high ones.",
+    );
   });
 });

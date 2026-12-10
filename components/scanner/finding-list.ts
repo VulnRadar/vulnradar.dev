@@ -9,6 +9,7 @@
 import type { Severity, Vulnerability, Category } from "@/lib/scanner/types";
 import type { FindingRemediation } from "@/lib/scanner/remediation";
 import { SEVERITY_PRIORITY } from "@/lib/config/client-constants";
+import { LEGACY_CONFIDENCE, confidenceLabel } from "@/lib/scanner/confidence";
 import { findingMatchesQuery } from "./finding-search";
 
 /**
@@ -20,6 +21,35 @@ import { findingMatchesQuery } from "./finding-search";
  */
 export const FINDING_ROW_CAP = 300;
 
+/** ?fconf=: "high" keeps high confidence only, "medium" drops the low ones. */
+export type ConfidenceFilter = "all" | "high" | "medium";
+
+/** A hand-edited ?fconf= that names nothing known means no filter, never an empty list. */
+export function parseConfidenceFilter(raw: string): ConfidenceFilter {
+  return raw === "high" || raw === "medium" ? raw : "all";
+}
+
+/** ?fsort=confidence puts the surest findings first. Anything else is the severity order. */
+export type FindingSortBy = "severity" | "confidence";
+
+/**
+ * The confidence a row is judged by. A finding stored before the engine wrote
+ * one counts at the same default the grade uses, so old scans stay quiet
+ * rather than filling with "low confidence" labels.
+ */
+export function shownConfidence(finding: Pick<Vulnerability, "confidence">) {
+  return finding.confidence ?? LEGACY_CONFIDENCE;
+}
+
+export function matchesConfidenceFilter(
+  finding: Pick<Vulnerability, "confidence">,
+  filter: ConfidenceFilter,
+): boolean {
+  if (filter === "all") return true;
+  const label = confidenceLabel(shownConfidence(finding));
+  return filter === "high" ? label === "high" : label !== "low";
+}
+
 export interface FindingFilters {
   severities: ReadonlySet<Severity>;
   category: Category | "all";
@@ -28,6 +58,8 @@ export interface FindingFilters {
   newOnly: boolean;
   newIds: ReadonlySet<string>;
   sortAsc: boolean;
+  confidence?: ConfidenceFilter;
+  sortBy?: FindingSortBy;
 }
 
 /**
@@ -46,12 +78,17 @@ export function filterFindings(
   if (filters.newOnly) {
     result = result.filter((f) => filters.newIds.has(f.id));
   }
+  if (filters.confidence && filters.confidence !== "all") {
+    const wanted = filters.confidence;
+    result = result.filter((f) => matchesConfidenceFilter(f, wanted));
+  }
   if (filters.query.trim()) {
     // The predicate (title, description, check id, category key and label)
     // lives in ./finding-search so it can be tested without a DOM.
     result = result.filter((f) => findingMatchesQuery(f, filters.query));
   }
   const { sortAsc } = filters;
+  const byConfidence = filters.sortBy === "confidence";
   return [...result].sort((a, b) => {
     // A finding the owner marked a false positive is already excluded from
     // the summary counts and the danger score server-side
@@ -61,6 +98,10 @@ export function filterFindings(
     // delete, and a finding that vanished would leave no way to undo it.
     if (Boolean(a.suppressed) !== Boolean(b.suppressed)) {
       return a.suppressed ? 1 : -1;
+    }
+    if (byConfidence) {
+      const gap = shownConfidence(b) - shownConfidence(a);
+      if (gap !== 0) return gap;
     }
     const orderA = SEVERITY_PRIORITY[a.severity] ?? 0;
     const orderB = SEVERITY_PRIORITY[b.severity] ?? 0;

@@ -36,6 +36,8 @@ import {
   type FindingRemediation,
 } from "@/lib/scanner/remediation";
 import { findingLocationLabel } from "@/lib/scanner/finding-display";
+import { confidenceLabel } from "@/lib/scanner/confidence";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/ui/utils";
 import { tourAnchor } from "@/lib/tour/anchors";
 import { plural, pluralize } from "@/lib/ui/plural";
@@ -49,8 +51,13 @@ import {
   capGroups,
   filterFindings,
   findingRowData,
+  matchesConfidenceFilter,
+  parseConfidenceFilter,
+  shownConfidence,
+  type ConfidenceFilter,
   type FindingRowData,
 } from "./finding-list";
+import { ConfidenceChip } from "./confidence-reasons";
 import {
   focusFindingRow,
   rememberOpenedFinding,
@@ -88,6 +95,7 @@ export const FINDINGS_PARAMS = {
   group: "fgroup",
   search: "fq",
   newOnly: "fnew",
+  confidence: "fconf",
 } as const;
 const SEV_QUERY_PARAM = FINDINGS_PARAMS.severity;
 const CAT_QUERY_PARAM = FINDINGS_PARAMS.category;
@@ -95,6 +103,7 @@ const SORT_QUERY_PARAM = FINDINGS_PARAMS.sort;
 const GROUP_QUERY_PARAM = FINDINGS_PARAMS.group;
 const SEARCH_QUERY_PARAM = FINDINGS_PARAMS.search;
 const NEW_QUERY_PARAM = FINDINGS_PARAMS.newOnly;
+const CONFIDENCE_QUERY_PARAM = FINDINGS_PARAMS.confidence;
 
 /**
  * Where the list was scrolled to when a finding was opened. IssueDetail
@@ -339,6 +348,7 @@ export function ResultsList({
   const [groupParam] = useQueryParam<string>(GROUP_QUERY_PARAM, "");
   const [searchQuery] = useQueryParam<string>(SEARCH_QUERY_PARAM, "");
   const [newOnlyParam] = useQueryParam<string>(NEW_QUERY_PARAM, "");
+  const [confParam] = useQueryParam<string>(CONFIDENCE_QUERY_PARAM, "");
   // Filtering reads the deferred value: the URL is updated once the typist
   // pauses, and React then renders the new filter at low priority, so a long
   // list never holds the input up.
@@ -357,6 +367,8 @@ export function ResultsList({
   }, [sevParam]);
   const activeCategory = catParam as Category | "all";
   const sortAsc = sortParam === "asc";
+  const sortBy = sortParam === "confidence" ? "confidence" : "severity";
+  const confidence = parseConfidenceFilter(confParam);
   const grouped = groupParam !== "flat";
 
   const setFilterParam = useCallback((name: string, value: string | null) => {
@@ -383,6 +395,19 @@ export function ResultsList({
   );
   const setSortAsc = useCallback(
     (asc: boolean) => setFilterParam(SORT_QUERY_PARAM, asc ? "asc" : null),
+    [setFilterParam],
+  );
+  const setSortBy = useCallback(
+    (by: "severity" | "confidence") =>
+      setFilterParam(
+        SORT_QUERY_PARAM,
+        by === "confidence" ? "confidence" : null,
+      ),
+    [setFilterParam],
+  );
+  const setConfidence = useCallback(
+    (value: ConfidenceFilter) =>
+      setFilterParam(CONFIDENCE_QUERY_PARAM, value === "all" ? null : value),
     [setFilterParam],
   );
   const setGrouped = useCallback(
@@ -564,6 +589,21 @@ export function ResultsList({
     return counts;
   }, [findings]);
 
+  // The confidence control only appears when a finding is not high confidence:
+  // with nothing to separate, a filter and a sort would be two dead buttons.
+  const confidenceCounts = useMemo(() => {
+    let high = 0;
+    for (const f of findings) {
+      if (matchesConfidenceFilter(f, "high")) high++;
+    }
+    return {
+      high,
+      medium: findings.filter((f) => matchesConfidenceFilter(f, "medium"))
+        .length,
+    };
+  }, [findings]);
+  const hasConfidenceSpread = confidenceCounts.high < findings.length;
+
   const aiCounts = useMemo(() => {
     let verified = 0;
     let falsePositive = 0;
@@ -595,6 +635,8 @@ export function ResultsList({
         newOnly,
         newIds,
         sortAsc,
+        confidence,
+        sortBy,
       }),
     [
       findings,
@@ -604,6 +646,8 @@ export function ResultsList({
       newOnly,
       newIds,
       sortAsc,
+      confidence,
+      sortBy,
     ],
   );
 
@@ -648,6 +692,7 @@ export function ResultsList({
     filtered.length !== findings.length ||
     activeCategory !== "all" ||
     newOnly ||
+    confidence !== "all" ||
     searchQuery.trim().length > 0;
 
   return (
@@ -869,6 +914,18 @@ export function ResultsList({
         </div>
       )}
 
+      {(hasConfidenceSpread ||
+        confidence !== "all" ||
+        sortBy === "confidence") && (
+        <ConfidenceBar
+          confidence={confidence}
+          onConfidence={setConfidence}
+          sortBy={sortBy}
+          onSortBy={setSortBy}
+          counts={confidenceCounts}
+        />
+      )}
+
       {/* The live region is mounted unconditionally and the visible line is
           not: a region inserted at the same moment as its first text is not
           reliably announced, so filtering would silently change the list for a
@@ -938,6 +995,7 @@ export function ResultsList({
                   setSearchQuery(null);
                   setActiveCategory("all");
                   setNewOnly(false);
+                  setConfidence("all");
                   setActiveSeverities(new Set(SEVERITY_ORDER));
                 }}
               >
@@ -1081,6 +1139,96 @@ export function ResultsList({
   );
 }
 
+const CONFIDENCE_CHIPS = [
+  { value: "all", key: "confidenceFilterAll" },
+  { value: "medium", key: "confidenceFilterMedium" },
+  { value: "high", key: "confidenceFilterHigh" },
+] as const;
+
+/**
+ * Confidence filter and sort, in the same chip grammar as the category row.
+ * Both live in the URL (?fconf=, ?fsort=confidence) through the callbacks.
+ * The severity counts above are not touched by either: they count the whole
+ * scan.
+ */
+function ConfidenceBar({
+  confidence,
+  onConfidence,
+  sortBy,
+  onSortBy,
+  counts,
+}: {
+  confidence: ConfidenceFilter;
+  onConfidence: (value: ConfidenceFilter) => void;
+  sortBy: "severity" | "confidence";
+  onSortBy: (by: "severity" | "confidence") => void;
+  counts: { high: number; medium: number };
+}) {
+  const t = useTranslations("result");
+  return (
+    <div
+      role="group"
+      aria-label={t("confidenceFilterLabel")}
+      className="flex items-center gap-1.5 overflow-x-auto border-b border-border px-3 py-2.5"
+    >
+      <span className="shrink-0 pr-1 text-xs text-muted-foreground">
+        {t("confidenceFilterLabel")}
+      </span>
+      {CONFIDENCE_CHIPS.map(({ value, key }) => (
+        <ChipButton
+          key={value}
+          pressed={confidence === value}
+          onClick={() => onConfidence(value)}
+        >
+          {t(key)}
+          {value !== "all" && (
+            <span className="tabular-nums opacity-70">{counts[value]}</span>
+          )}
+        </ChipButton>
+      ))}
+      <ChipButton
+        pressed={sortBy === "confidence"}
+        onClick={() =>
+          onSortBy(sortBy === "confidence" ? "severity" : "confidence")
+        }
+        className="ml-auto"
+      >
+        {t("confidenceSortLabel")}
+      </ChipButton>
+    </div>
+  );
+}
+
+function ChipButton({
+  pressed,
+  onClick,
+  className,
+  children,
+}: {
+  pressed: boolean;
+  onClick: () => void;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={pressed}
+      className={cn(
+        "inline-flex shrink-0 items-center gap-1.5 h-9 sm:h-7 rounded-md border px-3 sm:px-2.5 text-xs font-medium transition-colors",
+        pressed
+          ? "border-primary/20 bg-primary/10 text-primary"
+          : "border-border bg-card text-muted-foreground hover:text-foreground",
+        FOCUS_RING,
+        className,
+      )}
+    >
+      {children}
+    </button>
+  );
+}
+
 /**
  * One finding row. Memoised, and its props are chosen so that React can use it:
  * `onSelect` is one function for the whole list, and `selected` is this row's
@@ -1114,6 +1262,7 @@ export const FindingRow = memo(function FindingRow({
     remediation?.status === "wont_fix";
   const demoted = issue.aiVerdict === "possible_fp" || resolved;
   const locationLabel = findingLocationLabel(issue.location);
+  const confidenceTag = confidenceLabel(shownConfidence(issue));
 
   return (
     <button
@@ -1207,6 +1356,7 @@ export const FindingRow = memo(function FindingRow({
               New
             </span>
           )}
+          {confidenceTag !== "high" && <ConfidenceChip label={confidenceTag} />}
           {remediationBadge && (
             <span
               className={cn(

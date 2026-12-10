@@ -1,0 +1,269 @@
+"use client";
+
+import { useState } from "react";
+import { RefreshCw, Sparkles, Flag } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { Button } from "@/components/ui/button";
+import { useConfirm } from "@/components/shared/use-confirm";
+import { apiPost } from "@/lib/api/client";
+import {
+  VERDICT_BANDS,
+  verdictScale,
+  type VerdictBand,
+} from "@/lib/ai/verdict-scale";
+import { API } from "@/lib/config/client-constants";
+import type { Vulnerability } from "@/lib/scanner/types";
+import { formatDateTime } from "@/lib/ui/format-date";
+import { cn } from "@/lib/ui/utils";
+
+type AiFields = Pick<
+  Vulnerability,
+  | "aiVerdict"
+  | "aiConfidence"
+  | "aiReason"
+  | "aiChecks"
+  | "aiModel"
+  | "aiCheckedAt"
+>;
+
+/** Stored with the verdict so triage shows where the call came from. */
+export const DISAGREE_NOTE = "Disagreed with the AI second opinion";
+
+const BAND_KEY = {
+  likely_fp: "aiOpinionBandLikelyFp",
+  needs_human: "aiOpinionBandNeedsHuman",
+  likely_real: "aiOpinionBandLikelyReal",
+} as const satisfies Record<VerdictBand, string>;
+
+const KIND_KEY = {
+  probe: "aiOpinionKindProbe",
+  body: "aiOpinionKindBody",
+  header: "aiOpinionKindHeader",
+  scanner_saw: "aiOpinionKindScannerSaw",
+} as const;
+
+/** What a person's disagreement records: the opposite of the band it pushes against. */
+const DISAGREE_WITH = {
+  likely_fp: "confirmed",
+  likely_real: "false_positive",
+} as const;
+
+type Disagreement = (typeof DISAGREE_WITH)[keyof typeof DISAGREE_WITH];
+
+/**
+ * The AI second opinion on a finding: a verdict on a 0 to 100 scale, the
+ * lines it says it checked, who gave it and when. Tagged "Not the scanner"
+ * because it never touches the scanner's own confidence or the grade (owner
+ * decision T2: the verifier reads text the scanned site wrote).
+ *
+ * Everything in `aiReason` and `aiChecks` is model output derived from the
+ * target's page, so it is rendered as text and nothing else.
+ *
+ * Re-run and Disagree need a signed-in owner of this scan, which is what
+ * `findingUrl` and `scanHistoryId` stand for; without them the panel is a
+ * read-only record, like the rest of the owner's triage controls.
+ */
+export function AiSecondOpinion({
+  issue,
+  findingUrl,
+  scanHistoryId,
+  onVerdictChanged,
+}: {
+  issue: AiFields & Pick<Vulnerability, "id">;
+  findingUrl?: string;
+  scanHistoryId?: string | number | null;
+  onVerdictChanged?: () => void;
+}) {
+  const t = useTranslations("result");
+  const { confirm, confirmDialog } = useConfirm();
+  const [fresh, setFresh] = useState<AiFields | null>(null);
+  const [rerunning, setRerunning] = useState(false);
+  const [disagreed, setDisagreed] = useState<Disagreement | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  const ai = fresh ?? issue;
+  if (!ai.aiVerdict) return null;
+
+  const scale = verdictScale(ai.aiVerdict, ai.aiConfidence ?? 0);
+  const checks = ai.aiChecks ?? [];
+  const who = [
+    ai.aiModel,
+    ai.aiCheckedAt ? formatDateTime(ai.aiCheckedAt) : null,
+  ]
+    .filter(Boolean)
+    .join(", ");
+  const canAct =
+    !!findingUrl && scanHistoryId !== null && scanHistoryId !== undefined;
+  const against =
+    scale.band === "needs_human" ? null : DISAGREE_WITH[scale.band];
+
+  async function rerun() {
+    if (!canAct) return;
+    setRerunning(true);
+    setFailed(false);
+    try {
+      const data = await apiPost<{ findings?: Vulnerability[] }>(
+        API.SCAN_VERIFY,
+        { scanId: scanHistoryId, findingId: issue.id },
+      );
+      const next = data.findings?.find((f) => f.id === issue.id);
+      if (!next?.aiVerdict) throw new Error("no verdict");
+      setFresh(next);
+      setDisagreed(null);
+    } catch {
+      setFailed(true);
+    } finally {
+      setRerunning(false);
+    }
+  }
+
+  async function record(verdict: Disagreement) {
+    await apiPost(API.SCAN_FEEDBACK, {
+      findingId: issue.id,
+      findingUrl,
+      scanHistoryId,
+      verdict,
+      notes: DISAGREE_NOTE,
+    });
+    setDisagreed(verdict);
+    onVerdictChanged?.();
+  }
+
+  function disagree() {
+    if (!against || disagreed) return;
+    setFailed(false);
+    if (against === "false_positive") {
+      confirm({
+        title: t("aiOpinionConfirmTitle"),
+        description: t("aiOpinionConfirmBody"),
+        confirmLabel: t("aiOpinionConfirmLabel"),
+        danger: true,
+        onConfirm: () => record("false_positive"),
+      });
+      return;
+    }
+    record(against).catch(() => setFailed(true));
+  }
+
+  return (
+    <section
+      aria-label={t("aiOpinionTitle")}
+      className="flex flex-col gap-3 rounded-xl border border-dashed border-muted-foreground/45 bg-transparent p-4 sm:p-5"
+    >
+      <div className="flex items-center gap-2">
+        <Sparkles aria-hidden className="h-4 w-4 shrink-0 text-primary" />
+        <h2 className="text-base font-semibold tracking-tight text-foreground">
+          {t("aiOpinionTitle")}
+        </h2>
+        <span className="ml-auto rounded-md border border-border bg-muted px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground">
+          {t("aiOpinionTag")}
+        </span>
+      </div>
+
+      <div>
+        <div className="flex items-baseline justify-between gap-2.5">
+          <span className="text-[17px] font-semibold tracking-tight text-foreground">
+            {t(BAND_KEY[scale.band])}
+          </span>
+          <span className="font-mono text-[13px] text-muted-foreground">
+            {t("aiOpinionScore", { score: scale.score })}
+          </span>
+        </div>
+        <div aria-hidden className="relative mt-2 h-1 rounded-full bg-muted">
+          <span
+            className="absolute inset-y-0 left-0 rounded-full bg-foreground/55"
+            style={{ width: `${scale.score}%` }}
+          />
+        </div>
+        <div
+          aria-hidden
+          className="mt-1 flex justify-between gap-2 text-[11.5px] text-muted-foreground"
+        >
+          {VERDICT_BANDS.map((b) => (
+            <span key={b.band}>{t(BAND_KEY[b.band])}</span>
+          ))}
+        </div>
+      </div>
+
+      {ai.aiReason && (
+        <p className="text-sm leading-relaxed text-foreground">{ai.aiReason}</p>
+      )}
+
+      {checks.length > 0 && (
+        <ol aria-label={t("aiOpinionChecked")} className="flex flex-col gap-2">
+          {checks.map((check, i) => (
+            <li key={i} className="flex gap-2.5 text-[13px] leading-snug">
+              <span className="w-3 shrink-0 font-mono text-[11.5px] tabular-nums text-muted-foreground">
+                {i + 1}
+              </span>
+              <span className="min-w-0">
+                {check.text}
+                {check.evidence && (
+                  <span className="ml-1 inline-block whitespace-nowrap rounded-md bg-muted px-1.5 font-mono text-[11px] text-muted-foreground">
+                    {t("aiOpinionCite", {
+                      kind: t(KIND_KEY[check.evidence.kind]),
+                      ref: check.evidence.ref,
+                    })}
+                  </span>
+                )}
+              </span>
+            </li>
+          ))}
+        </ol>
+      )}
+
+      {who && <p className="text-xs text-muted-foreground">{who}</p>}
+
+      {canAct && (
+        <div className="flex flex-wrap gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="h-8 gap-1.5"
+            disabled={rerunning}
+            onClick={rerun}
+          >
+            <RefreshCw
+              aria-hidden
+              className={cn("h-3.5 w-3.5", rerunning && "animate-spin")}
+            />
+            {rerunning ? t("aiOpinionRerunning") : t("aiOpinionRerun")}
+          </Button>
+          {against && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-8 gap-1.5"
+              aria-pressed={disagreed !== null}
+              disabled={disagreed !== null}
+              onClick={disagree}
+            >
+              <Flag aria-hidden className="h-3.5 w-3.5" />
+              {disagreed ? t("aiOpinionDisagreed") : t("aiOpinionDisagree")}
+            </Button>
+          )}
+        </div>
+      )}
+
+      {disagreed && (
+        <p className="mt-0.5 text-xs text-muted-foreground" role="status">
+          {disagreed === "confirmed"
+            ? t("aiOpinionDisagreedConfirmed")
+            : t("aiOpinionDisagreedFalsePositive")}
+        </p>
+      )}
+      {failed && (
+        <p className="text-xs text-[hsl(var(--severity-high))]" role="alert">
+          {t("aiOpinionFailed")}
+        </p>
+      )}
+
+      <p className="text-xs leading-relaxed text-muted-foreground">
+        {t("aiOpinionFine")}
+      </p>
+      {confirmDialog}
+    </section>
+  );
+}

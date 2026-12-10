@@ -11,7 +11,6 @@ import {
 import {
   ArrowLeft,
   ArrowRight,
-  BotMessageSquare,
   Check,
   ChevronDown,
   CircleCheck,
@@ -61,14 +60,14 @@ import {
 import { useTeammates, type Teammate } from "./use-teammates";
 import { noteFindingClosed } from "./finding-focus";
 import { FindingRecheckButton } from "./finding-recheck-button";
-import { ScoreHint } from "./score-hint";
+import { AiSecondOpinion } from "./ai-second-opinion";
+import { ConfidenceLine } from "./confidence-reasons";
 import { InfoHint } from "@/components/shared/info-hint";
 import {
   getQueryParam,
   removeQueryParam,
   QUERY_CHANGE_EVENT,
 } from "@/lib/ui/url-state";
-import { LeadingIcon } from "@/components/shared/leading-icon";
 import { useConfirm } from "@/components/shared/use-confirm";
 import { pluralize } from "@/lib/ui/plural";
 import { isAiFeedback } from "@/lib/scanner/feedback-source";
@@ -95,35 +94,6 @@ const CATEGORY_LABEL: Record<string, string> = {
   "host-validation": "Host validation",
   reputation: "Threat reputation",
   "active-probes": "Active probing",
-};
-
-/**
- * a11y (SC 1.4.3): the first two used to paint a tinted surface UNDER their
- * own accent text, and this block sits on the page background rather than on a
- * card, so the tint composited straight over --background. On light mode that
- * measured 4.41:1 for text-primary on bg-primary/5, and 4.02:1 for the medium
- * severity on its /10, both on a 14px medium headline, i.e. normal text under
- * the 4.5:1 floor. The accent now sits on --card, where the same two colours
- * measure 5.15:1 and 5.14:1, and the tone is carried by the border instead.
- * It also lands on the rule the rest of the page follows: the severity-tinted
- * header is the only toned surface, everything under it is a neutral card.
- */
-const AI_VERDICT_COPY: Record<
-  NonNullable<Vulnerability["aiVerdict"]>,
-  { headline: string; tone: string }
-> = {
-  confirmed: {
-    headline: "AI probed the live site and confirmed this finding",
-    tone: "border-primary/30 bg-card text-primary",
-  },
-  possible_fp: {
-    headline: "AI thinks this one may not apply to your site",
-    tone: "border-[hsl(var(--severity-medium))]/40 bg-card text-[hsl(var(--severity-medium))]",
-  },
-  uncertain: {
-    headline: "AI could not reach a verdict, review this one by hand",
-    tone: "border-border bg-muted text-muted-foreground",
-  },
 };
 
 const FOCUS_RING =
@@ -1061,7 +1031,6 @@ export function IssueDetail({
     Math.max(0, issue.codeExamples.length - 1),
   );
   const tone = SEVERITY_TONE[issue.severity] ?? SEVERITY_TONE.info;
-  const verdict = issue.aiVerdict ? AI_VERDICT_COPY[issue.aiVerdict] : null;
   const category = CATEGORY_LABEL[issue.category] || issue.category;
   const cwe = cweRef(issue.cwe);
   const owasp = owaspRef(issue.owasp);
@@ -1166,10 +1135,9 @@ export function IssueDetail({
             {issue.confidence != null && (
               <>
                 <span aria-hidden className="h-3 w-px bg-border" />
-                <span className="text-xs tabular-nums text-muted-foreground">
-                  {issue.confidence}% detection confidence
-                </span>
-                <ScoreHint hint="findingConfidence" />
+                <ConfidenceLine
+                  finding={{ ...issue, confidence: issue.confidence }}
+                />
               </>
             )}
             {issue.inKev && (
@@ -1323,7 +1291,7 @@ export function IssueDetail({
 
           The key is NAMESPACED, and that prefix is load-bearing. These two
           are siblings in one static child list, and a bare `issue.id` on both
-          made them collide: the `{verdict && ...}` slot above is null on any
+          made them collide: the `{issue.aiVerdict && ...}` slot above is null on any
           finding the AI verifier has not run, a null slot drops React out of
           its positional fast path, and the slow path builds its lookup as
           `map.set(fiber.key, fiber)`. One key for two siblings means one
@@ -1384,30 +1352,14 @@ export function IssueDetail({
             />
           )}
 
-          {verdict && (
-            <div
-              className={cn(
-                "flex items-start gap-3 rounded-lg border px-4 py-3",
-                verdict.tone,
-              )}
-            >
-              <LeadingIcon line="sm" icon={BotMessageSquare} />
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium">
-                  {verdict.headline}
-                  {issue.aiConfidence != null && (
-                    <span className="ml-1.5 text-xs font-normal tabular-nums opacity-80">
-                      ({issue.aiConfidence}% confidence)
-                    </span>
-                  )}
-                </p>
-                {issue.aiReason && (
-                  <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                    {issue.aiReason}
-                  </p>
-                )}
-              </div>
-            </div>
+          {issue.aiVerdict && (
+            <AiSecondOpinion
+              key={`ai:${issue.id}`}
+              issue={issue}
+              findingUrl={findingUrl}
+              scanHistoryId={scanHistoryId}
+              onVerdictChanged={onVerdictChanged}
+            />
           )}
         </div>
 

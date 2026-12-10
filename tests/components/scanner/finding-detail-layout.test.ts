@@ -74,7 +74,7 @@ describe("IssueDetail's layout", () => {
       "fix guides",
       "Working example",
       "Read more:",
-      "detection confidence",
+      "<ConfidenceLine",
     ]) {
       expect(src, text).toContain(text);
     }
@@ -85,8 +85,18 @@ describe("IssueDetail's layout", () => {
     expect(src).toContain("REMEDIATION_STATUSES.map");
   });
 
-  it("explains detection confidence behind an (i)", () => {
-    expect(src).toContain('<ScoreHint hint="findingConfidence"');
+  it("explains the confidence behind an (i) beside the line", () => {
+    const line = fs.readFileSync(
+      path.join(process.cwd(), "components/scanner/confidence-reasons.tsx"),
+      "utf8",
+    );
+    const at = line.indexOf("export function ConfidenceLine");
+    expect(at).toBeGreaterThan(-1);
+    const body = line.slice(at);
+    expect(body.indexOf("<InfoHint")).toBeGreaterThan(
+      body.indexOf('t("confidenceLine"'),
+    );
+    expect(body).toContain("<ConfidenceReasons");
   });
 
   it("moves the long remediation explanation behind an (i) beside its heading", () => {
