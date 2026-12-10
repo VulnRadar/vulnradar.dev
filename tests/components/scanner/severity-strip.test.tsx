@@ -90,12 +90,13 @@ describe("SeverityStrip", () => {
     expect(html).toMatch(/<div aria-hidden="true"[^>]*h-1\.5/);
   });
 
-  it("is five equal columns on a phone with the number over the label", () => {
+  it("is five equal columns at every width with the number over the label", () => {
     const html = renderToStaticMarkup(<SeverityStrip counts={counts()} />);
     expect(html).toContain("grid-cols-[repeat(var(--cols),minmax(0,1fr))]");
     expect(html).toContain("--cols:5");
     expect(html).toContain("flex-col");
-    expect(html).toContain("sm:flex-row");
+    expect(html).not.toContain("sm:flex-row");
+    expect(html).not.toContain("flex-wrap");
   });
 
   it("renders plain text without a filter and buttons with one", () => {
