@@ -1,0 +1,148 @@
+{
+  "cluster": "ui-refresh-public-pages",
+  "routes": [
+    {
+      "path": "/changelog",
+      "auth": "anonymous",
+      "seed": "none: the page renders the release history from lib/changelog/data.ts. Page 1 holds the condensed 4.0.0 card (Breaking Changes preview, Read all N changes, Permalink), full cards below it, the Releases rail from lg, the Load more releases button and the numbered pager.",
+      "states": [
+        {
+          "name": "load more releases",
+          "open": "button:has-text('Load more releases')",
+          "mockup": "changelog-loadmore.html"
+        }
+      ]
+    },
+    {
+      "path": "/changelog/page/2",
+      "auth": "anonymous",
+      "seed": "none",
+      "states": []
+    },
+    {
+      "path": "/changelog/3.9.1",
+      "auth": "anonymous",
+      "seed": "none: any release in the data. The full release with the dot-style type counts below lg and the In this release rail from lg.",
+      "states": []
+    },
+    {
+      "path": "/legal",
+      "auth": "anonymous",
+      "seed": "none",
+      "states": []
+    },
+    {
+      "path": "/legal/privacy",
+      "auth": "anonymous",
+      "seed": "none: the contents rail from lg, the On this page picker below lg.",
+      "states": [
+        {
+          "name": "on this page sheet",
+          "open": "button[data-primary-action]:has-text('On this page')",
+          "mockup": "legal.html"
+        }
+      ]
+    },
+    {
+      "path": "/legal/terms",
+      "auth": "anonymous",
+      "seed": "none",
+      "states": [
+        {
+          "name": "on this page sheet",
+          "open": "button[data-primary-action]:has-text('On this page')",
+          "mockup": "legal-terms.html"
+        }
+      ]
+    },
+    {
+      "path": "/legal/acceptable-use",
+      "auth": "anonymous",
+      "seed": "none",
+      "states": []
+    },
+    {
+      "path": "/legal/disclaimer",
+      "auth": "anonymous",
+      "seed": "none",
+      "states": []
+    },
+    {
+      "path": "/legal/accessibility",
+      "auth": "anonymous",
+      "seed": "none",
+      "states": []
+    },
+    {
+      "path": "/legal/dmca",
+      "auth": "anonymous",
+      "seed": "none",
+      "states": []
+    },
+    {
+      "path": "/checks",
+      "auth": "anonymous",
+      "seed": "none: the full catalogue is in the HTML. The category rail from lg, the category tab row below lg, the first two groups open.",
+      "states": [
+        {
+          "name": "filtered by name",
+          "open": "input[type=search]",
+          "mockup": "checks-search.html"
+        },
+        {
+          "name": "group with the rest of its checks open",
+          "open": "details.group > details > summary",
+          "mockup": "checks.html"
+        }
+      ]
+    },
+    {
+      "path": "/demo",
+      "auth": "anonymous",
+      "seed": "none: demo mode on, a fresh connection with all demo scans left.",
+      "states": [
+        {
+          "name": "scanning",
+          "open": "button[data-primary-action]:has-text('Run scan')",
+          "mockup": "demo-scanning.html"
+        }
+      ]
+    },
+    {
+      "path": "/demo?url=example.com",
+      "auth": "anonymous",
+      "seed": "the demo scan endpoint answers with a completed scan of example.com (findings of several severities, SSL and DNS present); the page runs it on arrival, so the result is the state under test.",
+      "states": [
+        {
+          "name": "result",
+          "open": "h1:has-text('example.com')",
+          "mockup": "demo-result.html"
+        }
+      ]
+    },
+    {
+      "path": "/docs",
+      "auth": "anonymous",
+      "seed": "none. Below 860px the bar holds the docs picker and the search button; the hero shows the tag, title, lede and the calm stat line.",
+      "states": [
+        {
+          "name": "docs picker sheet",
+          "open": "button[aria-controls='docs-mobile-nav']",
+          "mockup": "docs-picker.html"
+        }
+      ]
+    },
+    {
+      "path": "/docs/teams",
+      "auth": "anonymous",
+      "seed": "none: a docs page with an outline, so the picker sheet opens on This page and offers All docs.",
+      "states": [
+        {
+          "name": "docs picker sheet",
+          "open": "button[aria-controls='docs-mobile-nav']",
+          "mockup": "docs-picker.html"
+        }
+      ]
+    }
+  ]
+}
