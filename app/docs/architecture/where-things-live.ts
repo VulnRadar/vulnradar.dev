@@ -81,6 +81,10 @@ const NOTES: Record<RepoPath, { what: string; doc: string }> = {
     what: "Database backup jobs and the scheduled worker.",
     doc: "/docs/administration",
   },
+  "lib/badge": {
+    what: "The embeddable badge: its saved options, the SVG renderer and the lookup behind the badge image.",
+    doc: "/docs/sharing",
+  },
   "lib/billing": {
     what: "Stripe, the plan catalog, credits and usage.",
     doc: "/docs/architecture#billing",
@@ -263,7 +267,7 @@ const NOTES: Record<RepoPath, { what: string; doc: string }> = {
     doc: "/docs/sharing",
   },
   "components/contact": {
-    what: "The contact form and the support ticket dialog.",
+    what: "The contact form, and the Support Ticket category that opens the new-ticket dialog.",
     doc: "/docs/troubleshooting",
   },
   "components/dashboard": {
@@ -302,6 +306,10 @@ const NOTES: Record<RepoPath, { what: string; doc: string }> = {
     what: "Dialogs used across surfaces: profile cards, image crop, terms.",
     doc: "/docs/architecture",
   },
+  "components/notifications": {
+    what: "The /notifications page and the bell's shared feed.",
+    doc: "/docs/account-security#notifications",
+  },
   "components/pricing": {
     what: "The /pricing page.",
     doc: "/docs/billing",
@@ -339,8 +347,8 @@ const NOTES: Record<RepoPath, { what: string; doc: string }> = {
     doc: "/docs/sharing",
   },
   "components/support": {
-    what: "Translated messages in support conversations.",
-    doc: "/docs/administration",
+    what: "The /support page: your tickets, each thread, the new-ticket and share dialogs, and message translation.",
+    doc: "/docs/support",
   },
   "components/teams": {
     what: "Team management screens.",
