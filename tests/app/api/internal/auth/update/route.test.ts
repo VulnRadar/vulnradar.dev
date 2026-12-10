@@ -60,7 +60,13 @@ const mockQuery = vi.fn(async (sql: string, params: unknown[] = []) => {
   if (s.includes("SELECT s.user_id")) {
     return { rows: sessionRow ? [sessionRow] : [] };
   }
-  if (s.startsWith("DELETE FROM rate_limits")) return { rows: [] };
+  if (s.startsWith("DELETE FROM rate_limits")) {
+    // resetRateLimit drops every bucket of the key. The sweep that follows a
+    // first hit only drops old windows and must not clear the counter.
+    if (s === "DELETE FROM rate_limits WHERE key = $1")
+      rateLimitCounts.delete(params[0] as string);
+    return { rows: [] };
+  }
   if (s.startsWith("INSERT INTO rate_limits")) {
     const key = params[0] as string;
     if ((rateLimitCounts.get(key) ?? 0) >= (params[2] as number)) {
@@ -974,6 +980,52 @@ describe("PATCH /api/v3/auth/update", () => {
       },
       15_000,
     );
+  });
+
+  describe("a mail that never left", () => {
+    const FREE = "free-target@example.com";
+    const TAKEN = "taken-target@example.com";
+    const targetKey = (address: string) =>
+      `email-change-target:${createHash("sha256").update(address).digest("hex")}`;
+
+    async function change(address: string, taken: boolean) {
+      existingEmailOwnerRow = taken ? { id: 999 } : null;
+      rateLimitCounts.delete("profile-reauth:7:unknown");
+      logIn();
+      const res = await PATCH(
+        updateRequest({ email: address, currentPassword: CURRENT_PASSWORD }),
+      );
+      await flushBackground();
+      return res;
+    }
+
+    it.each([
+      ["a verification link", FREE, false],
+      ["an address-in-use notice", TAKEN, true],
+    ])(
+      "gives the day's allowance back when %s fails to send, so saving again mails",
+      async (_label, address, taken) => {
+        const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
+        mockSendEmail.mockRejectedValueOnce(new Error("smtp down"));
+        await change(address, taken);
+        expect(mockSendEmail).toHaveBeenCalledTimes(1);
+        expect(rateLimitCounts.has(targetKey(address))).toBe(false);
+
+        await change(address, taken);
+        expect(mockSendEmail).toHaveBeenCalledTimes(2);
+        expect(rateLimitCounts.get(targetKey(address))).toBe(1);
+        quiet.mockRestore();
+      },
+      15_000,
+    );
+
+    it("gives it back when the link cannot be issued at all", async () => {
+      const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
+      issueVerificationError = new Error("db down");
+      await change(FREE, false);
+      expect(rateLimitCounts.has(targetKey(FREE))).toBe(false);
+      quiet.mockRestore();
+    });
   });
 
   describe("avatar", () => {

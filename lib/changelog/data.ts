@@ -1992,7 +1992,7 @@ const CHANGELOG: Release[] = [
       {
         icon: KeyRound,
         label: "Email Changes Re-Check Your Password More Strictly",
-        desc: "Changing your email or password now uses the same current-password check as the rest of the account settings, and refuses the change if your account cannot be looked up instead of letting it through. If the new verification email cannot be sent, the change still signs out your other sessions, and saving the change again sends a new link.",
+        desc: "Changing your email or password now uses the same current-password check as the rest of the account settings, and refuses the change if your account cannot be looked up instead of letting it through. If the new verification email cannot be sent, the change still signs out your other sessions, and saving the change again sends a new link, at most one a day for each address.",
         category: "security",
       },
       {

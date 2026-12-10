@@ -23,7 +23,11 @@ import {
 } from "@/lib/email/email";
 import { sendNotificationEmail } from "@/lib/notifications/notifications";
 import pool from "@/lib/database/db";
-import { checkRateLimit, RATE_LIMITS } from "@/lib/rate-limiting/rate-limit";
+import {
+  checkRateLimit,
+  RATE_LIMITS,
+  resetRateLimit,
+} from "@/lib/rate-limiting/rate-limit";
 import {
   readJsonObject,
   Validate,
@@ -57,9 +61,9 @@ const EMAIL_CHANGE_TARGET_LIMIT = {
  * it, so that change can never complete. Both branches call this the same way
  * and only after the answer is built, so neither waits on the mail server and
  * the answer cannot tell them apart. Over the per-address limit nothing is
- * sent and nothing is said. Failures are logged: the pending address is
- * recorded either way, and saving the change again mails anew once the
- * window allows.
+ * sent and nothing is said. Failures are logged and give the day's allowance
+ * back, since no mail left: the pending address is recorded either way, and
+ * saving the change again mails anew.
  */
 function mailEmailChangeTarget(
   userId: number,
@@ -68,14 +72,22 @@ function mailEmailChangeTarget(
   taken: boolean,
 ): void {
   setImmediate(async () => {
+    const key = `email-change-target:${createHash("sha256").update(to).digest("hex")}`;
     try {
-      const rl = await checkRateLimit({
-        key: `email-change-target:${createHash("sha256").update(to).digest("hex")}`,
-        ...EMAIL_CHANGE_TARGET_LIMIT,
-      });
+      const rl = await checkRateLimit({ key, ...EMAIL_CHANGE_TARGET_LIMIT });
       if (!rl.allowed) return;
-      if (taken) await sendEmail({ to, ...addressInUseNoticeEmail() });
-      else await sendEmailVerification(userId, name, to);
+      try {
+        if (taken) await sendEmail({ to, ...addressInUseNoticeEmail() });
+        else
+          await sendEmailVerification(userId, name, to, undefined, {
+            awaitSend: true,
+          });
+      } catch (err) {
+        // No mail left, so the day's one allowance is given back: saving the
+        // same address again has to be able to try again.
+        await resetRateLimit(key);
+        throw err;
+      }
     } catch (err) {
       console.error("Failed to send the mail for an email change:", err);
     }
