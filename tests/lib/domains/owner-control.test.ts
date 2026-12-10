@@ -111,6 +111,14 @@ describe("listDomainScans", () => {
     expect(sql()).not.toContain("email");
   });
 
+  it("reads the directory flag with the directory's own conditions", () => {
+    expect(sql()).toContain("sh.share_publicly_listed = true");
+    expect(sql()).toMatch(
+      /sh\.share_token IS NOT NULL AND sh\.share_publicly_listed/,
+    );
+    expect(sql()).toContain("AS listed");
+  });
+
   it("bounds the list", () => {
     expect(sql()).toContain("LIMIT $3");
     expect(args()[2]).toBe(100);

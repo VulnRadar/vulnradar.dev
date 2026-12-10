@@ -48,6 +48,7 @@ interface DomainScan {
   summary: Record<string, number>;
   isPublic: boolean;
   hasShareLink: boolean;
+  listed: boolean;
   isOwnScan: boolean;
 }
 
@@ -509,7 +510,7 @@ export function DomainControlPanel({
                         Share link
                       </span>
                     )}
-                    {scan.hasShareLink && scan.isPublic && (
+                    {scan.listed && (
                       <span className="rounded-md border border-border bg-muted px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground">
                         Listed on public scans
                       </span>

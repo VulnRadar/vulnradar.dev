@@ -75,6 +75,8 @@ export interface DomainScan {
   isPublic: boolean;
   /** An unlisted share link exists for this scan. */
   hasShareLink: boolean;
+  /** The scan is in the /public-scans directory right now. */
+  listed: boolean;
   /** The caller ran this one. Nothing else is said about who did. */
   isOwnScan: boolean;
 }
@@ -120,11 +122,16 @@ export async function listDomainScans(
     summary: Record<string, number> | null;
     is_public: boolean;
     has_share_link: boolean;
+    listed: boolean;
     is_own_scan: boolean;
   }>(
     `SELECT sh.public_id, sh.url, sh.scanned_at, sh.findings_count, sh.summary,
             sh.is_public,
             (sh.share_token IS NOT NULL) AS has_share_link,
+            -- The directory's own test: revoking a link leaves the flag set.
+            (sh.share_token IS NOT NULL AND sh.share_publicly_listed = true
+             AND (sh.share_expires_at IS NULL OR sh.share_expires_at > NOW())
+             AND sh.status = 'completed') AS listed,
             (sh.user_id = $2) AS is_own_scan
        FROM scan_history sh
       WHERE (sh.is_public = true OR sh.share_token IS NOT NULL)
@@ -144,6 +151,7 @@ export async function listDomainScans(
     summary: row.summary ?? {},
     isPublic: row.is_public,
     hasShareLink: row.has_share_link,
+    listed: row.listed,
     isOwnScan: row.is_own_scan,
   }));
 }

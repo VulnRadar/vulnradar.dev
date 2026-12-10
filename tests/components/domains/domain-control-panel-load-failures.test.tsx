@@ -42,6 +42,7 @@ const SCAN = {
   summary: { high: 2 },
   isPublic: true,
   hasShareLink: false,
+  listed: false,
   isOwnScan: false,
 };
 

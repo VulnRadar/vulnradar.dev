@@ -26,11 +26,16 @@ const scan = (id: string, over: Record<string, unknown> = {}) => ({
   summary: { high: 1 },
   isPublic: true,
   hasShareLink: true,
+  listed: false,
   isOwnScan: false,
   ...over,
 });
 
-const SCANS = [scan("a"), scan("b"), scan("c", { isOwnScan: true })];
+const SCANS = [
+  scan("a", { listed: true }),
+  scan("b"),
+  scan("c", { isOwnScan: true }),
+];
 
 function patches() {
   return fetchMock.mock.calls.filter(([, init]) => init?.method === "PATCH");
@@ -92,6 +97,11 @@ describe("DomainControlPanel scan selection", () => {
       action: "revoke-shares",
       publicIds: ["a", "b", "c"],
     });
+  });
+
+  it("marks only the scan the directory lists, not every public shared one", async () => {
+    await open();
+    expect(screen.getAllByText("Listed on public scans")).toHaveLength(1);
   });
 
   it("a row action sends one id", async () => {
