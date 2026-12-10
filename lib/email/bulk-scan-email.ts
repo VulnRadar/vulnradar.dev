@@ -9,12 +9,12 @@
  */
 
 import {
-  emailBulletList,
   emailButton,
-  emailDetailPanel,
   emailHeading,
   emailLead,
-  severityChipRow,
+  emailParagraph,
+  emailRowList,
+  severityStrip,
 } from "@/lib/email/layout";
 import { pluralize } from "@/lib/ui/plural";
 
@@ -62,7 +62,8 @@ export function bulkScanCompleteEmail(
 
   const listed = outcomes.slice(0, MAX_LISTED).map(lineFor);
   const hidden = outcomes.length - listed.length;
-  if (hidden > 0) listed.push(`and ${pluralize(hidden, "more URL")}`);
+  const hiddenLine = hidden > 0 ? `and ${pluralize(hidden, "more URL")}` : "";
+  if (hiddenLine) listed.push(hiddenLine);
 
   const viewLink = historyUrl;
   const scanned = `${completed.length} of ${pluralize(outcomes.length, "URL")}`;
@@ -75,20 +76,21 @@ export function bulkScanCompleteEmail(
     subject: `Bulk scan complete: ${findingCount} across ${pluralize(completed.length, "URL")}`,
     text: `Your bulk scan finished. ${scanned} scanned, ${findingCount} in total (${totals.critical} critical, ${totals.high} high, ${totals.medium} medium, ${totals.low} low, ${totals.info} info).${notFinished > 0 ? ` ${pluralize(notFinished, "URL")} did not finish.` : ""}\n\n${listed.map((l) => `- ${l}`).join("\n")}\n\nView the full reports: ${viewLink}`,
     html: `
-      ${emailHeading("Bulk scan complete")}
-      ${emailLead(`${scanned} scanned, ${findingCount} in total.`)}
-      ${severityChipRow(totals)}
-      ${emailDetailPanel([
-        { label: "Scanned", value: String(completed.length) },
-        {
-          label: "Did not finish",
-          value: String(notFinished),
-          accent: notFinished > 0 ? "warn" : undefined,
-        },
-        { label: "Findings", value: findingCount },
-      ])}
-      ${emailBulletList(listed)}
-      ${emailButton(viewLink, "View full reports")}
+      ${emailHeading(`Bulk scan finished: ${findingCount} across ${pluralize(completed.length, "URL")}`)}
+      ${emailLead(`${scanned} scanned.${notFinished > 0 ? ` ${pluralize(notFinished, "URL")} did not finish, so ${notFinished === 1 ? "it is" : "they are"} not in the numbers below.` : ""}`)}
+      ${severityStrip(totals, `${findingCount} across ${pluralize(completed.length, "scan")}`)}
+      ${emailButton(viewLink, "Open the reports")}
+      ${emailRowList(
+        outcomes.slice(0, MAX_LISTED).map((o) => ({
+          name: o.url,
+          value:
+            o.status === "completed" && o.summary
+              ? pluralize(o.summary.total, "finding")
+              : "Did not finish",
+          dim: o.status !== "completed" || !o.summary,
+        })),
+      )}
+      ${hiddenLine ? emailParagraph(hiddenLine) : ""}
     `,
   };
 }

@@ -45,6 +45,17 @@ describe("bulkScanCompleteEmail", () => {
     expect(mail.html).not.toContain("<b>");
   });
 
+  it("lists each URL with what it came to, and mutes one that did not finish", () => {
+    const mail = bulkScanCompleteEmail(
+      [outcome(1, "completed"), outcome(2, "failed")],
+      HISTORY,
+    );
+    expect(mail.html).toContain("https://site-1.example.com/");
+    expect(mail.html).toContain("2 findings");
+    expect(mail.html).toContain("Did not finish");
+    expect(mail.html).toContain("1 URL did not finish, so it is not in");
+  });
+
   it("links to the history page it is given", () => {
     const mail = bulkScanCompleteEmail([outcome(1, "completed")], HISTORY);
     expect(mail.text).toContain(HISTORY);

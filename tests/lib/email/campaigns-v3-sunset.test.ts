@@ -5,6 +5,7 @@ import {
   V3_SUNSET_STAGE_IDS,
   isV3SunsetStageId,
   v3SunsetNotice,
+  formatSunsetDate,
   type V3SunsetKey,
 } from "@/lib/email/campaigns";
 import { MIGRATION_GUIDE_PATH } from "@/lib/api/deprecation";
@@ -120,5 +121,19 @@ describe("v3SunsetNotice", () => {
     for (const stage of V3_SUNSET_STAGES) {
       expect(stage.label + stage.when).not.toMatch(banned);
     }
+  });
+});
+
+describe("formatSunsetDate", () => {
+  it("says the day the operator wrote, in no zone, whatever offset follows it", () => {
+    expect(formatSunsetDate("2027-06-01T00:00:00Z")).toBe("Jun 1, 2027");
+    expect(formatSunsetDate("2027-06-01T23:30:00-05:00")).toBe("Jun 1, 2027");
+    expect(formatSunsetDate("2027-06-01")).toBe("Jun 1, 2027");
+  });
+
+  it("prints no time and no zone", () => {
+    expect(formatSunsetDate("2027-06-01T08:00:00Z")).not.toMatch(
+      /UTC|GMT|\d:\d/,
+    );
   });
 });

@@ -25,6 +25,8 @@ import {
   emailParagraph,
   emailStrong,
   emailQuiet,
+  emailMono,
+  emailBulletList,
   emailQuote,
   emailLink,
   emailButton,
@@ -33,10 +35,9 @@ import {
   emailDetailPanel,
   emailPanel,
   emailCodeBlock,
-  emailFindingItem,
-  emailFindingList,
+  emailFindingRows,
   emailChangeRow,
-  severityChipRow,
+  severityStrip,
   emailProse,
   type EmailAccent,
   type EmailDetailRow,
@@ -203,6 +204,136 @@ interface LayoutOptions {
   preheader?: string;
   /** The subject, which becomes the document title. */
   title?: string;
+  /** The builder's `template` name, which picks the header label. */
+  template?: string;
+  /** The preference switch this message belongs to, which names the footer's reason. */
+  column?: NotificationColumn;
+  /** The address it goes to, printed in the footer. */
+  recipient?: string;
+}
+
+/**
+ * The word across from the logo, by builder. It tells the reader what kind of
+ * message this is before they read a heading: a scan report, a security
+ * notice, a bill. A builder with no entry gets no label rather than a wrong
+ * one. English only: the label is new copy with no catalog entry yet (wave
+ * 8f3 moves the email copy into the catalogs), and the one translated builder
+ * is not drawn with a label it cannot say in its own language.
+ */
+const HEADER_LABELS: Record<string, string> = {
+  criticalFindings: "Scan alert",
+  scanComplete: "Scan report",
+  scheduledScanComplete: "Scheduled scan",
+  scheduledScanFailed: "Scheduled scan",
+  scheduleCreated: "Scheduled scan",
+  scheduleDeleted: "Scheduled scan",
+  scheduleDisabled: "Scheduled scan",
+  bulkScanComplete: "Bulk scan",
+  postureDigest: "Weekly digest",
+  watchReminder: "Reminder",
+  dormantNote: "Reminder",
+  certExpiry: "Alert",
+  webhookDeliveryFailed: "Alert",
+  rateLimited: "Alert",
+  emailVerification: "Account",
+  emailVerified: "Account",
+  signupAttemptOnExistingAccount: "Account",
+  addressInUseNotice: "Account",
+  passwordReset: "Account",
+  accountDeleted: "Account",
+  googleRemovedNotice: "Account",
+  dataRequestCreated: "Privacy",
+  email2FACode: "Sign-in",
+  billingVerificationCode: "Billing",
+  twoFactorRecoveryCode: "Sign-in",
+  newLogin: "Security",
+  failedLoginAttempts: "Security",
+  passwordChanged: "Security",
+  profilePasswordChanged: "Security",
+  profileNameChanged: "Security",
+  profileEmailChanged: "Security",
+  twoFactorEnabled: "Security",
+  twoFactorDisabled: "Security",
+  email2FAEnabled: "Security",
+  email2FADisabled: "Security",
+  backupCodesRegenerated: "Security",
+  sessionRevoked: "Security",
+  loginMethodChanged: "Security",
+  adminAccountChange: "Security",
+  apiKeyCreated: "Security",
+  apiKeyDeleted: "Security",
+  apiKeyRotation: "Security",
+  apiKeyBindingReset: "Security",
+  apiKeyExpiring: "Security",
+  webhookCreated: "Security",
+  webhookDeleted: "Security",
+  webhookModified: "Security",
+  webhookSecretRotated: "Security",
+  teamInvite: "Team invite",
+  staffInvite: "Team invite",
+  teamInviteResolved: "Team",
+  teamMemberRemoved: "Team",
+  teamRoleChanged: "Team",
+  teamDeleted: "Team",
+  teamOwnershipTransferred: "Team",
+  paymentReceipt: "Billing",
+  creditPurchaseReceipt: "Billing",
+  paymentFailed: "Billing",
+  planCancelled: "Billing",
+  subscriptionChanged: "Billing",
+  creditRefund: "Billing",
+  supportTicketReceived: "Support",
+  supportTicketReply: "Support",
+  supportTicketStatusChanged: "Support",
+  supportTicketStaffAlert: "Support",
+  contact: "Support",
+  contactConfirmation: "Support",
+  adminNotification: "Admin",
+  broadcast: "Product update",
+  broadcastTest: "Product update",
+};
+
+function headerLabel(template: string | undefined): string {
+  if (!template) return "";
+  if (template.startsWith("v3-sunset-notice")) return "Product update";
+  return HEADER_LABELS[template] ?? "";
+}
+
+/**
+ * The footer's reason on mail the recipient can turn off, naming the switch
+ * that governs it ("scan reports are on for your account") instead of saying
+ * only that they have an account. The boolean is whether the phrase is plural.
+ * A column with no entry, or a message with no column, keeps the generic line.
+ */
+const PREFERENCE_REASONS: Partial<
+  Record<NotificationColumn, [string, boolean]>
+> = {
+  email_scan_complete: ["scan reports", true],
+  email_critical_findings: ["critical findings alerts", true],
+  email_regression_alert: ["severity alerts", true],
+  email_schedules: ["schedule alerts", true],
+  email_posture_digest: ["the posture digest", false],
+  email_cert_expiry: ["certificate expiry alerts", true],
+  email_api_keys: ["API key alerts", true],
+  email_api_limit_warning: ["API usage alerts", true],
+  email_webhooks: ["webhook alerts", true],
+  email_webhook_failure: ["webhook failure alerts", true],
+  email_data_requests: ["privacy request updates", true],
+  email_account_deletion: ["account change notices", true],
+  email_team_invite: ["team invites", true],
+  email_team_changes: ["team change notices", true],
+  email_product_updates: ["product updates", true],
+  email_tips_guides: ["tips and guides", true],
+  email_reminders: ["reminders", true],
+};
+
+function preferenceReason(
+  column: NotificationColumn | undefined,
+): string | undefined {
+  const entry = column ? PREFERENCE_REASONS[column] : undefined;
+  if (!entry) return undefined;
+  const [phrase, plural] = entry;
+  return `You're getting this because ${phrase} ${plural ? "are" : "is"} on for your account. You can turn ${plural ? "them" : "it"} off in your notification settings.`;
 }
 
 // escapeHtml used to be a private copy here, byte-identical to the one in
@@ -306,11 +437,25 @@ function derivePreheader(text: string): string {
 async function layout(
   content: string,
   locale: Locale,
-  { unsubscribeUrl, preheader, title }: LayoutOptions = {},
+  {
+    unsubscribeUrl,
+    preheader,
+    title,
+    template,
+    column,
+    recipient,
+  }: LayoutOptions = {},
 ): Promise<string> {
   const t = await getTranslator(locale);
   const app = escapeHtml(APP_NAME);
+  // The label, the per-switch reason and the "Sent to" line are English-only
+  // new copy (see HEADER_LABELS), so a translated message keeps the shell it
+  // had rather than getting English words in a German footer.
+  const english = locale === DEFAULT_LOCALE;
   return emailLayout({
+    label: english ? escapeHtml(headerLabel(template)) : "",
+    reasonHtml: english ? preferenceReason(column) : undefined,
+    recipient: english ? recipient : undefined,
     content,
     appName: APP_NAME,
     appUrl: APP_URL,
@@ -324,6 +469,7 @@ async function layout(
       reasonAccount: t("email.layout.reasonAccount", { app }),
       reasonService: t("email.layout.reasonService", { app }),
       managePreferences: t("email.layout.managePreferences"),
+      sentTo: english ? "Sent to" : undefined,
     },
   });
 }
@@ -883,6 +1029,9 @@ export async function sendEmail({
         unsubscribeUrl,
         preheader: preheader ?? derivePreheader(text),
         title: subject,
+        template,
+        column: unsubscribeColumn,
+        recipient: to,
       });
 
   // Check if SMTP is configured
@@ -1517,7 +1666,7 @@ export function twoFactorRecoveryCodeEmail(code: string, issuedBy: string) {
     html: `
       ${emailHeading("Your two-factor recovery code")}
       ${emailLead(`${emailStrong(safeIssuedBy)} issued a one-time recovery code for your ${APP_NAME} account, because you asked for help getting back in.`)}
-      ${emailCodeBlock(code)}
+      ${emailCodeBlock(code, "Works once")}
       ${emailParagraph(
         'Sign in with your password as usual. At the two-factor prompt, choose "Use a backup code" and enter this one. It works once, and any backup codes you had before it no longer work.',
       )}
@@ -1969,11 +2118,12 @@ export function newLoginEmail(
   ipAddress: string,
   details: SecurityAlertDetails,
 ) {
+  const sessionsUrl = `${APP_URL}/profile?tab=security`;
   return {
     template: "newLogin",
     preheader: `${location}, ${ipAddress}. Nothing to do if that was you.`,
     subject: `New sign-in to your ${APP_NAME} account`,
-    text: `Your ${APP_NAME} account was just accessed.\n\nLocation: ${location}\nIP address: ${ipAddress}\nDevice: ${textDevice(details.userAgent)}\n\nIf that was you, there's nothing to do. If it wasn't, change your password and review your active sessions right away.`,
+    text: `Your ${APP_NAME} account was just accessed.\n\nLocation: ${location}\nIP address: ${ipAddress}\nDevice: ${textDevice(details.userAgent)}\n\nIf that was you, there's nothing to do. If it wasn't, change your password and review your active sessions right away: ${sessionsUrl}`,
     html: `
       ${emailHeading("New sign-in to your account")}
       ${emailLead(`Your ${APP_NAME} account was just accessed. If that was you, there's nothing to do.`)}
@@ -1983,6 +2133,7 @@ export function newLoginEmail(
         deviceRow(details.userAgent),
       ])}
       ${securityWarningBlock()}
+      ${emailButton(sessionsUrl, "Review active sessions")}
     `,
   };
 }
@@ -2130,9 +2281,9 @@ export function email2FACodeEmail(
     html: `
       ${emailHeading("Your sign-in code")}
       ${emailLead("Enter this code to finish signing in.")}
-      ${emailCodeBlock(code)}
+      ${emailCodeBlock(code, `Works for ${window}, once`)}
       ${emailNote(
-        `The code expires in ${window}. Don't share it with anyone; ${APP_NAME} will never ask you for it. If you didn't try to sign in, change your password.`,
+        `${emailStrong("Never share it.")} ${APP_NAME} will not ask you for this code. If you didn't try to sign in, change your password.`,
         "warn",
       )}
     `,
@@ -2152,9 +2303,9 @@ export function billingVerificationCodeEmail(
     html: `
       ${emailHeading("Billing access code")}
       ${emailLead("Enter this code to view your billing details.")}
-      ${emailCodeBlock(code)}
+      ${emailCodeBlock(code, `Works for ${window}`)}
       ${emailNote(
-        `The code expires in ${window}, and you'll need a fresh one each time you open billing. Don't share it with anyone.`,
+        `You'll need a fresh code each time you open billing. Don't share it with anyone.`,
         "warn",
       )}
       ${emailParagraph(
@@ -2279,16 +2430,15 @@ export function scanCompleteEmail(
     : `${APP_URL}/history`;
   const findingCount = pluralize(summary.total, "finding");
 
-  // This built its own chip row from a private copy of the renderer the
-  // scheduled-scan and digest reports use, so the same five severities were
-  // drawn twice from two ramps. One scan report and one scheduled-scan report
-  // of the same target could disagree about what "high" looks like.
-  const chipRow = severityChipRow(summary);
+  // One strip for the scan report, the scheduled-scan report and the bulk
+  // report, so the same five severities are never drawn from two ramps.
+  const strip = severityStrip(summary, `${findingCount} in this scan`);
+  const host = emailMono(escapeHtml(hostOf(url)));
 
   const lead =
     summary.total === 0
-      ? `We finished scanning your target in ${durationSecs}s and found nothing to flag.`
-      : `We finished scanning your target in ${durationSecs}s and reported ${findingCount}.`;
+      ? `We finished scanning ${host} in ${durationSecs}s and found nothing to flag.`
+      : `We finished scanning ${host} in ${durationSecs}s and reported ${findingCount}.${summary.critical === 0 ? " Nothing is critical." : ""}`;
 
   const priority = summary.critical + summary.high;
   const priorityNote =
@@ -2324,21 +2474,20 @@ export function scanCompleteEmail(
     subject: `${hostOf(url)}: scan complete, ${findingCount}`,
     text: `${textLead}\n\nFindings:\n- Critical: ${summary.critical}\n- High: ${summary.high}\n- Medium: ${summary.medium}\n- Low: ${summary.low}\n- Info: ${summary.info}\nTotal: ${summary.total}\n\nView the full report: ${viewLink}`,
     html: `
-      ${emailHeading("Scan complete")}
+      ${emailHeading(`Scan finished: ${findingCount} on ${host}`)}
       ${emailLead(lead)}
-      ${chipRow}
+      ${strip}
+      ${emailButton(viewLink, "Open the report")}
       ${emailDetailPanel([
         {
           label: "Target",
           value: safeUrl,
           mono: true,
-          accent: "brand",
         },
         { label: "Findings", value: findingCount },
         { label: "Scan time", value: `${durationSecs}s` },
       ])}
       ${priorityNote}
-      ${emailButton(viewLink, "View full report")}
     `,
   };
 }
@@ -2351,10 +2500,29 @@ export interface CriticalFindingSummary {
   severity: string;
 }
 
-function findingListItems(items: CriticalFindingSummary[]): string {
-  return items
-    .map((f) => emailFindingItem(f.severity, escapeHtml(f.title)))
-    .join("");
+function findingRows(label: string, items: CriticalFindingSummary[]): string {
+  return emailFindingRows(
+    label,
+    items.length,
+    items.map((f) => ({ severity: f.severity, title: escapeHtml(f.title) })),
+  );
+}
+
+/** Critical and high counts of a list, for a strip that only knows those two. */
+function severityCounts(items: CriticalFindingSummary[]) {
+  return {
+    critical: items.filter((f) => f.severity === "critical").length,
+    high: items.filter((f) => f.severity === "high").length,
+  };
+}
+
+// Said once, under the lists. The alert used to say "These pose real risk"
+// in a red note and again in the plain-text part, and "worth looking at now"
+// in the lead.
+function fixHint(critical: number): string {
+  const steps = "Every finding in the report lists the steps to fix it.";
+  if (critical === 0) return steps;
+  return `Start with the critical ${critical === 1 ? "one" : "ones"}. ${steps}`;
 }
 
 function findingListText(items: CriticalFindingSummary[]): string {
@@ -2388,9 +2556,6 @@ export function criticalFindingsEmail(
   const newHigh = newFindings.filter((f) => f.severity === "high").length;
   const newWord = newFindings.length === 1 ? "finding" : "findings";
 
-  const listBlock = (label: string, items: CriticalFindingSummary[]) =>
-    emailPanel(label, emailFindingList(findingListItems(items)));
-
   // Nothing new is the Critical findings switch on a rescan that still has a
   // known critical (lib/webhooks/scan-notifications.ts). The wording below
   // would call that "0 new critical/high findings" above an empty panel.
@@ -2402,15 +2567,12 @@ export function criticalFindingsEmail(
       subject: `${hostOf(url)}: ${stillOpen} still open`,
       text: `Critical findings are still open on your latest scan.\n\nURL: ${url}\n\nStill outstanding from before (${outstandingFindings.length}):\n${findingListText(outstandingFindings)}\n\nThese pose real risk. Review and fix them as soon as you can. View the report: ${viewLink}`,
       html: `
-      ${emailHeading("Critical findings still open")}
+      ${emailHeading(`Critical findings still open on ${emailMono(escapeHtml(hostOf(url)))}`)}
       ${emailLead(`Your latest scan of ${emailStrong(safeUrl)} found nothing new, and ${stillOpen} from before ${outstandingFindings.length === 1 ? "is" : "are"} still open.`)}
-      ${severityChipRow({ critical: outstandingFindings.length, high: 0 })}
-      ${listBlock(`Still outstanding (${outstandingFindings.length})`, outstandingFindings)}
-      ${emailNote(
-        "These pose real risk. Review and fix them as soon as you can.",
-        "bad",
-      )}
-      ${emailButton(viewLink, "View the report", "bad")}
+      ${severityStrip(severityCounts(outstandingFindings), `${stillOpen} still open`)}
+      ${emailButton(viewLink, "Open the report")}
+      ${findingRows("Still open from before", outstandingFindings)}
+      ${emailParagraph(fixHint(severityCounts(outstandingFindings).critical))}
     `,
     };
   }
@@ -2425,23 +2587,13 @@ export function criticalFindingsEmail(
         : ""
     }\nThese pose real risk. Review and fix them as soon as you can. View the report: ${viewLink}`,
     html: `
-      ${emailHeading("New critical and high findings")}
-      ${emailLead(`Your latest scan of ${emailStrong(safeUrl)} turned up ${newFindings.length} new critical or high severity ${newWord} since last time. These are worth looking at now.`)}
-      ${severityChipRow({ critical: newCritical, high: newHigh })}
-      ${listBlock("New since your last scan", newFindings)}
-      ${
-        outstandingFindings.length > 0
-          ? listBlock(
-              `Still outstanding (${outstandingFindings.length})`,
-              outstandingFindings,
-            )
-          : ""
-      }
-      ${emailNote(
-        "These pose real risk. Review and fix them as soon as you can.",
-        "bad",
-      )}
-      ${emailButton(viewLink, "View the report", "bad")}
+      ${emailHeading(`${newFindings.length} new critical or high ${newWord} on ${emailMono(escapeHtml(hostOf(url)))}`)}
+      ${emailLead(`Your latest scan of ${emailStrong(safeUrl)} found ${newFindings.length} ${newWord} that ${newFindings.length === 1 ? "was" : "were"} not in the scan before it.${outstandingFindings.length > 0 ? ` ${outstandingFindings.length} more from earlier ${outstandingFindings.length === 1 ? "is" : "are"} still open.` : ""}`)}
+      ${severityStrip({ critical: newCritical, high: newHigh }, `${newFindings.length} new critical or high ${newWord}`)}
+      ${emailButton(viewLink, "Open the report")}
+      ${findingRows("New since your last scan", newFindings)}
+      ${outstandingFindings.length > 0 ? findingRows("Still open from before", outstandingFindings) : ""}
+      ${emailParagraph(fixHint(newCritical + severityCounts(outstandingFindings).critical))}
     `,
   };
 }
@@ -2455,6 +2607,7 @@ export function scheduledScanCompleteEmail(
 ) {
   const safeName = escapeHtml(scheduleName);
   const safeUrl = escapeHtml(url);
+  const safeHost = escapeHtml(hostOf(url));
   const durationSecs = (duration / 1000).toFixed(1);
   const viewLink = scanHistoryId
     ? `${APP_URL}/history/${scanHistoryId}`
@@ -2463,8 +2616,8 @@ export function scheduledScanCompleteEmail(
 
   const lead =
     summary.total === 0
-      ? `Your scheduled scan "${safeName}" finished in ${durationSecs}s and found nothing to flag.`
-      : `Your scheduled scan "${safeName}" finished in ${durationSecs}s and reported ${findingCount}.`;
+      ? `Your schedule ${emailStrong(safeName)} ran on ${emailMono(safeHost)} in ${durationSecs}s and found nothing to flag.`
+      : `Your schedule ${emailStrong(safeName)} ran on ${emailMono(safeHost)} in ${durationSecs}s and reported ${findingCount}.`;
 
   const priority = summary.critical + summary.high;
   const priorityNote =
@@ -2481,22 +2634,21 @@ export function scheduledScanCompleteEmail(
     subject: `${hostOf(url)}: scheduled scan "${scheduleName}" complete`,
     text: `Your scheduled scan "${scheduleName}" finished in ${durationSecs}s.\n\nURL: ${url}\nFindings:\n- Critical: ${summary.critical}\n- High: ${summary.high}\n- Medium: ${summary.medium}\n- Low: ${summary.low}\n- Info: ${summary.info}\nTotal: ${summary.total}\n\nView the full report: ${viewLink}`,
     html: `
-      ${emailHeading("Scheduled scan complete")}
+      ${emailHeading(`Scheduled scan finished: ${findingCount}`)}
       ${emailLead(lead)}
-      ${severityChipRow(summary)}
+      ${severityStrip(summary, `${findingCount} in this scan`)}
+      ${emailButton(viewLink, "Open the report")}
       ${emailDetailPanel([
         { label: "Schedule", value: safeName },
         {
           label: "Target",
           value: safeUrl,
           mono: true,
-          accent: "brand",
         },
         { label: "Findings", value: findingCount },
         { label: "Scan time", value: `${durationSecs}s` },
       ])}
       ${priorityNote}
-      ${emailButton(viewLink, "View full report")}
     `,
   };
 }
@@ -2526,14 +2678,6 @@ export interface PostureDigestData {
   trend: "up" | "down" | "flat";
   /** Digest cadence in days -- only used to pick "week" vs "month" copy. */
   windowDays: number;
-}
-
-function postureFindingListItems(items: PostureDigestFinding[]): string {
-  return items
-    .map((f) =>
-      emailFindingItem(f.severity, escapeHtml(f.title), escapeHtml(f.url)),
-    )
-    .join("");
 }
 
 function postureFindingListText(items: PostureDigestFinding[]): string {
@@ -2591,7 +2735,7 @@ export function postureDigestEmail(data: PostureDigestData) {
   };
   const trend_ = trendCopy[trend];
 
-  const findingsLabel = `New since your last digest${newFindingsTotal > newFindings.length ? ` (showing ${newFindings.length} of ${newFindingsTotal})` : ""}`;
+  const findingsLabel = "New since your last digest";
 
   const text = `Your ${periodLabel}ly posture digest across ${siteLabel}.\n\nNew critical/high findings since your last digest: ${newFindingsTotal}\n${
     newFindings.length > 0 ? `\n${postureFindingListText(newFindings)}\n` : ""
@@ -2599,19 +2743,37 @@ export function postureDigestEmail(data: PostureDigestData) {
 
   const findingsBlock =
     newFindings.length > 0
-      ? emailPanel(
+      ? emailFindingRows(
           findingsLabel,
-          emailFindingList(postureFindingListItems(newFindings)),
+          newFindingsTotal > newFindings.length
+            ? `showing ${newFindings.length} of ${newFindingsTotal}`
+            : newFindingsTotal,
+          newFindings.map((f) => ({
+            severity: f.severity,
+            title: escapeHtml(f.title),
+            context: escapeHtml(f.url),
+          })),
         )
       : emailNote(
           "No new critical or high severity findings since your last digest.",
           "ok",
         );
 
+  const heading =
+    newFindingsTotal > 0
+      ? `This ${periodLabel}: ${newFindingsTotal} new critical or high finding${newFindingsTotal !== 1 ? "s" : ""} across ${siteLabel}`
+      : `This ${periodLabel}: nothing new across ${siteLabel}`;
+  const lead =
+    trend === "flat"
+      ? `Open critical and high findings are unchanged at ${currentOpenCount} since your last digest.`
+      : `Open critical and high findings went from ${previousOpenCount} to ${currentOpenCount} since your last digest.`;
+
   const html = `
-      ${emailHeading("Your posture digest")}
-      ${emailLead(`Across ${siteLabel} you've scanned with ${APP_NAME}, here's what changed since your last digest.`)}
-      ${severityChipRow({ critical: newCriticalCount, high: newHighCount })}
+      ${emailHeading(heading)}
+      ${emailLead(lead)}
+      ${severityStrip({ critical: newCriticalCount, high: newHighCount }, `${newFindingsTotal} new critical or high finding${newFindingsTotal !== 1 ? "s" : ""} since your last digest`)}
+      ${emailButton(`${APP_URL}/history`, "Open scan history")}
+      ${findingsBlock}
       ${emailDetailPanel([
         { label: "Sites monitored", value: `${siteCount}` },
         {
@@ -2629,8 +2791,6 @@ export function postureDigestEmail(data: PostureDigestData) {
           accent: trend_.accent,
         },
       ])}
-      ${findingsBlock}
-      ${emailButton(`${APP_URL}/history`, "View scan history")}
     `;
 
   const preheader = `${previousOpenCount} to ${currentOpenCount} open critical/high across ${siteLabel}.`;
@@ -2944,17 +3104,19 @@ export function accountDeletedEmail(name?: string | null) {
     preheader:
       "Scans, schedules, API keys and billing records are gone. Last email from us.",
     subject: `Your ${APP_NAME} account was deleted`,
-    text: `${greetingText} ${APP_NAME} account and all of its data have been permanently deleted. Scans, schedules, API keys, and billing records are gone and can't be recovered.\n\nThis is the last email we'll send to this address. If you didn't request this deletion, email ${SUPPORT_EMAIL} right away.\n\nThanks for trying ${APP_NAME}.`,
+    // Deletion is immediate and final: backups are whole-database copies and
+    // are never restored for one account. So the mail does not send anyone to
+    // support to "stop" it. The one useful thing left to say is what an
+    // unrequested deletion means: someone had the password.
+    text: `${greetingText} ${APP_NAME} account and all of its data have been permanently deleted. Scans, schedules, API keys, and billing records are gone and can't be recovered.\n\nThis is the last email we'll send to this address.\n\nDidn't do this? Someone had your password. Change it anywhere else you used it.\n\nThanks for trying ${APP_NAME}.`,
     html: `
       ${emailHeading("Your account was deleted")}
       ${emailLead(`${greetingHtml} ${APP_NAME} account and all of its data have been permanently deleted.`)}
-      ${emailParagraph(
-        "Scans, schedules, API keys, and billing records are gone and can't be recovered. This is the last email we'll send to this address.",
-      )}
-      ${emailNote(
-        `If you didn't request this deletion, email ${supportLink()} right away.`,
-        "bad",
-      )}
+      ${emailBulletList([
+        "Scans, schedules, API keys, and billing records are gone and can't be recovered.",
+        "This is the last email we'll send to this address.",
+      ])}
+      ${emailParagraph(`${emailStrong("Didn't do this?")} Someone had your password. Change it anywhere else you used it.`)}
       ${emailParagraph(`Thanks for trying ${APP_NAME}.`)}
     `,
   };
@@ -3559,7 +3721,8 @@ export function creditRefundEmail(
 function ticketBodyBlock(body: string): string {
   return emailQuote(
     "Message",
-    emailProse(escapeHtml(body).replace(/\n/g, "<br />")),
+    // Bright, not muted: it is the sentence the mail exists to deliver.
+    emailProse(escapeHtml(body).replace(/\n/g, "<br />"), "bright"),
   );
 }
 

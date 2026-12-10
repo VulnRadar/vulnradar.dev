@@ -331,7 +331,7 @@ describe("templates state the lifetime they were given", () => {
     const mail = email2FACodeEmail("123456", 3);
 
     expect(mail.text).toContain("expires in 3 minutes");
-    expect(mail.html).toContain("expires in 3 minutes");
+    expect(mail.html).toContain("Works for 3 minutes");
     expect(mail.preheader).toContain("expires in 3 minutes");
   });
 
@@ -341,7 +341,7 @@ describe("templates state the lifetime they were given", () => {
     const mail = billingVerificationCodeEmail("123456", 7);
 
     expect(mail.text).toContain("expires in 7 minutes");
-    expect(mail.html).toContain("expires in 7 minutes");
+    expect(mail.html).toContain("Works for 7 minutes");
     expect(mail.preheader).toContain("expires in 7 minutes");
   });
 

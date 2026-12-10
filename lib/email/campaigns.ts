@@ -626,16 +626,22 @@ export function isV3SunsetStageId(value: unknown): value is V3SunsetStageId {
 }
 
 /**
- * The sunset as a calendar day, read in UTC. It is an instant in UTC (the
- * Sunset header's), and formatDate's local zone would print midnight UTC on
- * the 1st as the 31st for every reader west of Greenwich. So the UTC calendar
- * day is rebuilt as a local date before it is formatted.
+ * The sunset as a calendar day with no time and no zone. The setting is typed
+ * as a date or an ISO timestamp, and the day the operator wrote is the day
+ * the notice should say: converting the instant into any zone moves it a day
+ * for somebody (midnight on the 1st is the 31st west of Greenwich), and the
+ * mail cannot know where its reader is. So the leading YYYY-MM-DD is read as
+ * written and rebuilt as a local date for formatDate. A value that does not
+ * start with one falls back to the parsed instant.
  */
 export function formatSunsetDate(sunset: string): string {
-  const at = new Date(sunset);
-  return formatDate(
-    new Date(at.getUTCFullYear(), at.getUTCMonth(), at.getUTCDate()),
-  );
+  const day = /^(\d{4})-(\d{2})-(\d{2})/.exec(sunset.trim());
+  if (day) {
+    return formatDate(
+      new Date(Number(day[1]), Number(day[2]) - 1, Number(day[3])),
+    );
+  }
+  return formatDate(new Date(sunset));
 }
 
 /** One key the notice names, as its owner would recognise it. */
