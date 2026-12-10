@@ -42,7 +42,7 @@ export function ChangelogList({ page }: { page: number }) {
 
   return (
     <>
-      <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-5">
         {releases.map((release, index) => (
           <ChangelogRelease
             key={release.version}

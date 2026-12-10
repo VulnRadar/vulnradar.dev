@@ -57,11 +57,13 @@ export function releaseTextSize(release: Release): number {
 export const INLINE_RELEASE_MAX = 50_000;
 
 /**
- * What a condensed card adds on top of the title and summary: the version
+ * What a condensed card adds on top of the title and summary: the first
+ * group's opening entries (CONDENSED_PREVIEW_ITEMS in changelog-release.tsx),
+ * the version
  * chip, the per-type counts and the link to the full release. Generous on
  * purpose, and asserted against the real render in the tests.
  */
-export const CONDENSED_CHROME = 1_500;
+export const CONDENSED_CHROME = 5_000;
 
 export function isOversizeRelease(release: Release): boolean {
   return releaseTextSize(release) > INLINE_RELEASE_MAX;
@@ -72,4 +74,10 @@ export function listingTextSize(release: Release): number {
   return isOversizeRelease(release)
     ? release.title.length + (release.summary?.length ?? 0) + CONDENSED_CHROME
     : releaseTextSize(release);
+}
+
+/** "September 8, 2026" as "Sep 8" for a narrow list; anything else as written. */
+export function shortReleaseDate(date: string): string {
+  const match = /^([A-Za-z]+) (\d{1,2}), \d{4}$/.exec(date.trim());
+  return match ? `${match[1].slice(0, 3)} ${match[2]}` : date;
 }

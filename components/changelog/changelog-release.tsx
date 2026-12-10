@@ -1,8 +1,9 @@
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Link2 } from "lucide-react";
 import { cn } from "@/lib/ui/utils";
-import { LeadingIcon } from "@/components/shared/leading-icon";
+import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { APP_NAME } from "@/lib/config/client-constants";
+import { pluralize } from "@/lib/ui/plural";
 import {
   isOversizeRelease,
   releaseIsoDate,
@@ -27,7 +28,7 @@ import {
  * literal class strings because Tailwind only compiles what it can see in
  * the source.
  */
-const CATEGORY_ACCENT: Record<ChangeCategory, string> = {
+export const CATEGORY_ACCENT: Record<ChangeCategory, string> = {
   security: "bg-[hsl(var(--severity-critical))]",
   added: "bg-[hsl(var(--success))]",
   fixed: "bg-[hsl(var(--warning))]",
@@ -90,7 +91,20 @@ const CATEGORY_NOUN: Record<ChangeCategory, string> = {
 const GROUP_PREVIEW = 8;
 const GROUP_COLLAPSE_MIN = 14;
 
-interface CategoryGroup {
+/** How many entries of its first group a condensed card previews. */
+export const CONDENSED_PREVIEW_ITEMS = 3;
+
+/**
+ * The tint on a type chip's border. Only the two groups a reader must not
+ * miss carry one: a row of fifteen outlined chips in fifteen colours reads as
+ * noise. Written out as literal strings for Tailwind's scanner.
+ */
+const CHIP_BORDER: Partial<Record<ChangeCategory, string>> = {
+  breaking: "border-[hsl(var(--severity-high)/0.4)]",
+  security: "border-[hsl(var(--severity-critical)/0.4)]",
+};
+
+export interface CategoryGroup {
   category: ChangeCategory | "other";
   label: string;
   /** Plural noun for the entries, used in the "show the rest" disclosure. */
@@ -99,7 +113,7 @@ interface CategoryGroup {
   items: Change[];
 }
 
-function groupByCategory(changes: Change[]): CategoryGroup[] {
+export function groupByCategory(changes: Change[]): CategoryGroup[] {
   const groups: CategoryGroup[] = [];
 
   for (const category of CATEGORY_ORDER) {
@@ -136,15 +150,34 @@ function groupByCategory(changes: Change[]): CategoryGroup[] {
 
 function ChangeRow({ change }: { change: Change }) {
   return (
-    <li className="flex items-start gap-3 py-3">
-      <LeadingIcon icon={change.icon} className="text-muted-foreground" />
-      <div className="min-w-0">
-        <h4 className="text-sm font-medium text-foreground">{change.label}</h4>
-        <p className="mt-1 max-w-[76ch] text-sm leading-relaxed text-muted-foreground">
-          {change.desc}
-        </p>
-      </div>
+    <li className="py-3">
+      <h4 className="text-sm font-semibold text-foreground">{change.label}</h4>
+      <p className="mt-1 max-w-[76ch] text-[13.5px] leading-relaxed text-muted-foreground">
+        {change.desc}
+      </p>
     </li>
+  );
+}
+
+function GroupHeading({ group, id }: { group: CategoryGroup; id?: string }) {
+  return (
+    <h3
+      id={id}
+      className="flex items-center gap-2 border-b border-border/50 pb-2"
+    >
+      <span
+        aria-hidden="true"
+        className={cn("h-3.5 w-1 shrink-0 rounded-full", group.accent)}
+      />
+      {/* One notch above the entry titles below it (15 against 14), so the
+          ladder inside a release card reads release title, group, entry. */}
+      <span className="text-[15px] font-semibold tracking-tight text-foreground">
+        {group.label}
+      </span>
+      <span className="text-xs tabular-nums text-muted-foreground">
+        {group.items.length}
+      </span>
+    </h3>
   );
 }
 
@@ -161,20 +194,7 @@ function CategorySection({
 
   return (
     <section id={`${slug}-${group.category}`} className="scroll-mt-24">
-      <h3 className="flex items-center gap-2 border-b border-border/50 pb-2">
-        <span
-          aria-hidden="true"
-          className={cn("h-3.5 w-1 shrink-0 rounded-full", group.accent)}
-        />
-        {/* One notch above the entry titles below it (15 against 14), so the
-            ladder inside a release card reads release title, group, entry. */}
-        <span className="text-[15px] font-semibold tracking-tight text-foreground">
-          {group.label}
-        </span>
-        <span className="text-xs tabular-nums text-muted-foreground">
-          {group.items.length}
-        </span>
-      </h3>
+      <GroupHeading group={group} />
 
       <ul className="divide-y divide-border/40">
         {shown.map((change, i) => (
@@ -217,21 +237,81 @@ function CategorySection({
 }
 
 /**
+ * What a card too large for a list shows of itself: the first group's first
+ * few entries (Breaking Changes on a release that has any, which is the part
+ * a reader must see before upgrading), a link to the rest of that group, and
+ * the way into the release's own page. The full text stays on that page.
+ */
+function CondensedBody({
+  group,
+  total,
+  slug,
+  permalink,
+}: {
+  group: CategoryGroup | undefined;
+  total: number;
+  slug: string;
+  permalink: string;
+}) {
+  const more = group ? group.items.length - CONDENSED_PREVIEW_ITEMS : 0;
+  return (
+    <>
+      {group && (
+        <section className="mt-6">
+          <GroupHeading group={group} />
+          <ul className="divide-y divide-border/40">
+            {group.items.slice(0, CONDENSED_PREVIEW_ITEMS).map((change, i) => (
+              <ChangeRow key={i} change={change} />
+            ))}
+          </ul>
+          {more > 0 && (
+            <Link
+              href={`${permalink}#${slug}-${group.category}`}
+              className="flex min-h-11 items-center gap-2 rounded-sm border-t border-border/40 text-sm font-medium text-muted-foreground hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <ChevronRight
+                aria-hidden="true"
+                className="h-3.5 w-3.5 shrink-0"
+              />
+              Show {more} more {group.noun}
+            </Link>
+          )}
+        </section>
+      )}
+      <div className="mt-5 flex flex-wrap gap-2.5">
+        <Button asChild>
+          <Link href={permalink} data-primary-action>
+            Read all {total} changes
+            <ChevronRight aria-hidden="true" className="h-4 w-4" />
+          </Link>
+        </Button>
+        <Button asChild variant="outline">
+          <a href={`#${slug}`}>
+            <Link2 aria-hidden="true" className="h-4 w-4" />
+            Permalink
+          </a>
+        </Button>
+      </div>
+    </>
+  );
+}
+
+/**
  * One release card.
  *
  * Deliberately not a client component. `Change.icon` is a lucide component
- * reference, which cannot cross the server/client boundary as data, so this
- * is what resolves it: the release is rendered to HTML on the server and only
- * the markup reaches the browser. That is what keeps lib/changelog/data.ts
- * (about 550 KB of release records, and growing by a block per change) out of
- * the /changelog client bundle.
+ * reference, which cannot cross the server/client boundary as data, so the
+ * release is rendered to HTML on the server and only the markup reaches the
+ * browser. That is what keeps lib/changelog/data.ts (about 550 KB of release
+ * records, and growing by a block per change) out of the /changelog client
+ * bundle.
  *
- * The entries used to be one flat list, sorted by category but with nothing
- * marking where one category ended and the next began, and every row drawn as
- * its own filled box with its own category badge. At 480 entries that is 480
- * boxes and 480 badges saying the same six words over and over. They are
- * grouped under a heading per category now, with the count on the heading and
- * the badges gone: the heading says what the whole run is.
+ * The entries are grouped under a heading per category with the count on the
+ * heading, so the heading says what the whole run is instead of every row
+ * carrying its own badge. The per-type counts take two shapes on purpose
+ * (owner, 2026-12-08): outlined chips in a list, where they sit under a
+ * summary, and the older coloured dot, bold count and label on the release's
+ * own page, where each one is a way down the page.
  */
 export function ChangelogRelease({
   release,
@@ -253,97 +333,118 @@ export function ChangelogRelease({
   const machineDate = releaseIsoDate(release.date);
   const condensed = !full && isOversizeRelease(release);
   const permalink = releaseHref(release.version);
+  const showTypes = groups.length > 1 && total >= GROUP_PREVIEW;
+  const tag = isLatest ? "Latest" : release.highlights ? "Highlights" : null;
 
   return (
     <article
       id={slug}
       aria-labelledby={`${slug}-heading`}
-      className="scroll-mt-24 rounded-xl border border-border bg-card p-5 sm:p-6"
+      className="scroll-mt-24 min-w-0 rounded-xl border border-border bg-card p-4 sm:p-6"
     >
-      <div className="mb-4 flex flex-col gap-1">
-        <div className="flex flex-wrap items-center gap-2">
-          {full ? (
-            <a
-              href={`#${slug}`}
-              aria-label={`Link to version ${release.version}`}
-              className={cn(
-                // min-h-6 states the 24px floor outright: the chip only
-                // reached it through a 20px line plus 2px of padding a
-                // side, which one change of type size would have quietly
-                // undone.
-                "inline-flex min-h-6 items-center rounded-md px-2.5 py-0.5 font-mono text-sm font-semibold",
-                "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
-                isLatest
-                  ? "bg-primary text-primary-foreground"
-                  : "bg-secondary text-foreground hover:bg-accent",
-              )}
-            >
-              v{release.version}
-            </a>
-          ) : (
-            <Link
-              href={permalink}
-              aria-label={`Open version ${release.version} on its own page`}
-              className={cn(
-                "inline-flex min-h-6 items-center rounded-md px-2.5 py-0.5 font-mono text-sm font-semibold",
-                "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
-                isLatest
-                  ? "bg-primary text-primary-foreground"
-                  : "bg-secondary text-foreground hover:bg-accent",
-              )}
-            >
-              v{release.version}
-            </Link>
-          )}
-          <time
-            className="text-sm text-muted-foreground"
-            dateTime={machineDate}
-          >
-            {release.date}
-          </time>
-          {isLatest && (
-            <span className="inline-flex items-center rounded-md border border-primary/20 bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
-              Latest
-            </span>
-          )}
-          <span className="text-xs tabular-nums text-muted-foreground">
-            {total} {total === 1 ? "change" : "changes"}
+      <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+        {full ? (
+          <span className="font-mono text-xl font-semibold tracking-tight text-foreground sm:text-[22px]">
+            {release.version}
           </span>
-        </div>
-        <h2
-          id={`${slug}-heading`}
-          className="text-lg sm:text-xl font-semibold tracking-tight text-foreground text-balance"
+        ) : (
+          <Link
+            href={permalink}
+            aria-label={`Open version ${release.version} on its own page`}
+            className="-my-1.5 inline-block rounded-sm py-1.5 font-mono text-xl font-semibold tracking-tight text-foreground hover:text-primary focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring sm:text-[22px]"
+          >
+            {release.version}
+          </Link>
+        )}
+        {tag && (
+          <span className="inline-flex items-center rounded-md border border-primary/20 bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
+            {tag}
+          </span>
+        )}
+        <time
+          className="text-[13.5px] text-muted-foreground"
+          dateTime={machineDate}
         >
-          {APP_NAME} {release.version}: {release.title}
-        </h2>
-        {release.summary && (
-          <p className="max-w-[76ch] text-sm leading-relaxed text-muted-foreground">
-            {release.summary}
-          </p>
+          {release.date}
+        </time>
+        <span className="text-xs tabular-nums text-muted-foreground">
+          {pluralize(total, "change")}
+        </span>
+        {full && (
+          <a
+            href={`#${slug}`}
+            aria-label={`Link to version ${release.version}`}
+            className="-my-1 ml-auto inline-flex size-8 min-h-8 items-center justify-center self-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <Link2 aria-hidden="true" className="h-4 w-4" />
+          </a>
         )}
       </div>
+      <h2
+        id={`${slug}-heading`}
+        className="mt-1.5 text-lg sm:text-xl font-semibold tracking-tight text-foreground text-balance"
+      >
+        <span className="sr-only">
+          {APP_NAME} {release.version}:{" "}
+        </span>
+        {release.title}
+      </h2>
+      {release.summary && (
+        <p
+          className={cn(
+            "mt-3 max-w-[72ch] text-[14.5px] leading-relaxed text-muted-foreground",
+            !full && "line-clamp-5 sm:line-clamp-none",
+          )}
+        >
+          {release.summary}
+        </p>
+      )}
 
-      {/* The shape of the release in one line. On a 480-entry release it is
-          also the only practical way in: each count jumps straight to its
-          group instead of leaving you to scroll for it. */}
-      {groups.length > 1 && total >= GROUP_PREVIEW && (
+      {/* The shape of the release. In a list the counts are outlined chips;
+          on the release's own page below lg they are the dot form, and from
+          lg the rail beside the card takes over. Each one jumps to its
+          group. */}
+      {showTypes && !full && (
         <nav
           aria-label={`Changes in ${release.version} by type`}
-          className="mb-6 flex flex-wrap gap-x-5 gap-y-2 border-y border-border/50 py-3"
+          className="mt-4 flex flex-wrap gap-1.5"
         >
           {groups.map((group) => (
             <a
               key={group.category}
               href={`${condensed ? permalink : ""}#${slug}-${group.category}`}
-              className="group/link flex min-h-9 items-center gap-1.5 rounded-sm text-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+              className={cn(
+                "inline-flex min-h-7 items-center gap-1.5 rounded-md border border-border px-2.5 text-[12.5px] text-muted-foreground transition-colors hover:text-foreground",
+                "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
+                group.category !== "other" && CHIP_BORDER[group.category],
+              )}
+            >
+              {group.label}
+              <b className="font-semibold tabular-nums text-foreground">
+                {group.items.length}
+              </b>
+            </a>
+          ))}
+        </nav>
+      )}
+      {full && showTypes && (
+        <nav
+          aria-label={`Changes in ${release.version} by type`}
+          className="mt-4 flex flex-wrap gap-x-5 gap-y-1 lg:hidden"
+        >
+          {groups.map((group) => (
+            <a
+              key={group.category}
+              href={`#${slug}-${group.category}`}
+              className="group/link flex min-h-9 items-center gap-1.5 rounded-sm text-[13.5px] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
             >
               <span
                 aria-hidden="true"
-                className={cn("h-1.5 w-1.5 rounded-full", group.accent)}
+                className={cn("h-2 w-2 shrink-0 rounded-full", group.accent)}
               />
-              <span className="font-semibold tabular-nums text-foreground">
+              <b className="font-semibold tabular-nums text-foreground">
                 {group.items.length}
-              </span>
+              </b>
               <span className="text-muted-foreground group-hover/link:text-foreground">
                 {group.label}
               </span>
@@ -351,16 +452,22 @@ export function ChangelogRelease({
           ))}
         </nav>
       )}
+      {full && (
+        <p className="mt-4 text-xs text-muted-foreground">
+          {pluralize(total, "change")} in {pluralize(groups.length, "group")}.
+          Breaking changes first, then security, then the rest by type.
+        </p>
+      )}
 
       {condensed ? (
-        <Link
-          href={permalink}
-          className="-my-1.5 inline-flex min-h-11 items-center rounded-sm py-1.5 text-sm font-medium text-primary hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          Read all {total} changes in {release.version}
-        </Link>
+        <CondensedBody
+          group={groups[0]}
+          total={total}
+          slug={slug}
+          permalink={permalink}
+        />
       ) : (
-        <div className="flex flex-col gap-7">
+        <div className="mt-6 flex flex-col gap-7">
           {groups.map((group) => (
             <CategorySection key={group.category} group={group} slug={slug} />
           ))}
