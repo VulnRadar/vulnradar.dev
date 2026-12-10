@@ -25,8 +25,6 @@ import type {
   ApiKey,
   BillingInfo,
   DataRequestInfo,
-  WebhookItem,
-  ScheduleItem,
   NotificationPrefs,
   ProfileTab,
   PendingChanges,
@@ -166,22 +164,10 @@ const GITHUB_CONNECT_ERRORS = new Map<string, string>([
   ["failed", "Could not grant repo access. Try again."],
 ]);
 
-type DeveloperSection = "apiKeys" | "webhooks" | "schedules";
-
-// Each list the Developer tab shows, where its GET lives, and the key the
-// list sits under in the answer.
-const DEVELOPER_LISTS: Record<
-  DeveloperSection,
-  { url: string; key: string; noun: string }
-> = {
-  apiKeys: { url: API.KEYS, key: "keys", noun: "API keys" },
-  webhooks: { url: API.WEBHOOKS, key: "webhooks", noun: "webhooks" },
-  schedules: {
-    url: API.SCHEDULES,
-    key: "schedules",
-    noun: "scheduled scans",
-  },
-};
+// The one list the Developer tab loads here: where its GET lives and the key
+// the list sits under in the answer. Webhooks and schedules load on /alerts
+// and /schedules.
+const API_KEYS_LIST = { url: API.KEYS, key: "keys", noun: "API keys" };
 
 function listFrom<T>(data: unknown, key: string): T[] {
   if (Array.isArray(data)) return data as T[];
@@ -370,16 +356,12 @@ function ProfileContent() {
 
   // Pre-loaded data for tabs
   const [apiKeys, setApiKeys] = useState<ApiKey[]>([]);
-  const [webhooks, setWebhooks] = useState<WebhookItem[]>([]);
-  const [schedules, setSchedules] = useState<ScheduleItem[]>([]);
-  // Which of those three lists failed to load. Kept apart from `error`, which
+  // Whether the API keys list failed to load. Kept apart from `error`, which
   // clears itself after 8 seconds: once the banner went, a failed list looked
   // exactly like an empty one with creation enabled, which reads as "my keys
   // were revoked" and invites a duplicate. This only clears on a load that
   // works.
-  const [developerLoadFailed, setDeveloperLoadFailed] = useState<
-    Record<DeveloperSection, boolean>
-  >({ apiKeys: false, webhooks: false, schedules: false });
+  const [apiKeysLoadFailed, setApiKeysLoadFailed] = useState(false);
   const [notifPrefs, setNotifPrefs] = useState<NotificationPrefs | null>(null);
   const [billingInfo, setBillingInfo] = useState<BillingInfo | null>(null);
   const [dataReqInfo, setDataReqInfo] = useState<DataRequestInfo | null>(null);
@@ -454,8 +436,6 @@ function ProfileContent() {
       const [
         userRes,
         keysRes,
-        webhooksRes,
-        schedulesRes,
         notifsRes,
         billingRes,
         dataReqRes,
@@ -465,8 +445,6 @@ function ProfileContent() {
       ] = await Promise.all([
         fetch(API.AUTH.ME),
         fetch(API.KEYS),
-        fetch(API.WEBHOOKS),
-        fetch(API.SCHEDULES),
         fetch(API.ACCOUNT_NOTIFICATIONS),
         fetch(API.BILLING),
         fetch(API.DATA_REQUEST),
@@ -504,8 +482,6 @@ function ProfileContent() {
       // ones failed and say so.
       const failedSections: string[] = [];
       if (!keysRes.ok) failedSections.push("API keys");
-      if (!webhooksRes.ok) failedSections.push("webhooks");
-      if (!schedulesRes.ok) failedSections.push("scheduled scans");
       // The two privacy defaults matter more than the rest: their fallbacks
       // render as "scans are public by default", so a failed request could
       // tell someone their scans are public when they are not, or the
@@ -528,30 +504,10 @@ function ProfileContent() {
         );
       }
 
-      setDeveloperLoadFailed({
-        apiKeys: !keysRes.ok,
-        webhooks: !webhooksRes.ok,
-        schedules: !schedulesRes.ok,
-      });
+      setApiKeysLoadFailed(!keysRes.ok);
       setApiKeys(
         keysRes.ok
-          ? listFrom<ApiKey>(await keysRes.json(), DEVELOPER_LISTS.apiKeys.key)
-          : [],
-      );
-      setWebhooks(
-        webhooksRes.ok
-          ? listFrom<WebhookItem>(
-              await webhooksRes.json(),
-              DEVELOPER_LISTS.webhooks.key,
-            )
-          : [],
-      );
-      setSchedules(
-        schedulesRes.ok
-          ? listFrom<ScheduleItem>(
-              await schedulesRes.json(),
-              DEVELOPER_LISTS.schedules.key,
-            )
+          ? listFrom<ApiKey>(await keysRes.json(), API_KEYS_LIST.key)
           : [],
       );
 
@@ -597,34 +553,22 @@ function ProfileContent() {
     } finally {
       setLoading(false);
     }
-  }, [
-    router,
-    setError,
-    setApiKeys,
-    setWebhooks,
-    setSchedules,
-    setLoadFailed,
-    setLoading,
-  ]);
+  }, [router, setError, setApiKeys, setLoadFailed, setLoading]);
 
   useEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect -- fetch-on-mount: setState only fires after the request resolves, not synchronously in this effect
     fetchData();
   }, [fetchData]);
 
-  // Retry for one failed Developer list, without reloading the rest of the
+  // Retry for the failed API keys list, without reloading the rest of the
   // page (which would reset every other tab's unsaved state).
-  async function retryDeveloperList(section: DeveloperSection) {
-    const { url, key, noun } = DEVELOPER_LISTS[section];
+  async function retryApiKeys() {
+    const { url, key, noun } = API_KEYS_LIST;
     try {
       const res = await fetch(url);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data: unknown = await res.json();
-      if (section === "apiKeys") setApiKeys(listFrom<ApiKey>(data, key));
-      else if (section === "webhooks") {
-        setWebhooks(listFrom<WebhookItem>(data, key));
-      } else setSchedules(listFrom<ScheduleItem>(data, key));
-      setDeveloperLoadFailed((prev) => ({ ...prev, [section]: false }));
+      setApiKeys(listFrom<ApiKey>(await res.json(), key));
+      setApiKeysLoadFailed(false);
     } catch {
       setError(`Still could not load your ${noun}. Try again in a moment.`);
     }
@@ -1213,22 +1157,11 @@ function ProfileContent() {
                   pendingChanges={pendingChanges}
                   setPendingChanges={setPendingChanges}
                   preloadedApiKeys={apiKeys}
-                  preloadedWebhooks={webhooks}
-                  preloadedSchedules={schedules}
                   setApiKeys={setApiKeys}
-                  setWebhooks={setWebhooks}
-                  setSchedules={setSchedules}
-                  // Passed through to each section, which shows an error with
-                  // Retry where its list would be and holds back creation.
-                  {...{
-                    apiKeysLoadFailed: developerLoadFailed.apiKeys,
-                    onRetryApiKeys: () => void retryDeveloperList("apiKeys"),
-                    webhooksLoadFailed: developerLoadFailed.webhooks,
-                    onRetryWebhooks: () => void retryDeveloperList("webhooks"),
-                    schedulesLoadFailed: developerLoadFailed.schedules,
-                    onRetrySchedules: () =>
-                      void retryDeveloperList("schedules"),
-                  }}
+                  // The section shows an error with Retry where its list would
+                  // be and holds back creation.
+                  apiKeysLoadFailed={apiKeysLoadFailed}
+                  onRetryApiKeys={() => void retryApiKeys()}
                 />
               )}
 

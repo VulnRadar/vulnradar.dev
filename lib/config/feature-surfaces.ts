@@ -109,38 +109,6 @@ export function profileTabEnabled(tab: string, flags: FeatureFlags): boolean {
 }
 
 /**
- * Where a `?dtab=` lands once the flags are applied.
- *
- * "api-keys" was the unconditional fallback, which is exactly wrong when API
- * keys is the flag that is off: it would drop every visitor onto the one
- * section the deployment has disabled. Falls back to the first section that is
- * actually on, and to null when none are.
- *
- * "domains" is not a real section (it renders a pointer at /attack-surface, so
- * an old bookmark still lands somewhere useful), which is why it is resolved
- * against domain verification rather than against the strip.
- */
-export function resolveDeveloperSection(
-  requested: string | null,
-  flags: FeatureFlags,
-): string | null {
-  const enabled = DEVELOPER_SURFACES.filter((s) => isSurfaceEnabled(s, flags));
-  const ids: Record<(typeof DEVELOPER_SURFACES)[number], string> = {
-    apiKeys: "api-keys",
-    webhooks: "webhooks",
-    schedules: "schedules",
-  };
-  const fallback = enabled.length > 0 ? ids[enabled[0]] : null;
-  if (requested === "domains") {
-    return isSurfaceEnabled("domainVerification", flags) ? "domains" : fallback;
-  }
-  const enabledIds = enabled.map((s) => ids[s]);
-  return requested !== null && enabledIds.includes(requested)
-    ? requested
-    : fallback;
-}
-
-/**
  * Where a `?mode=` lands. Bulk is the only scan mode behind a flag, and
  * POST /api/v3/scan/bulk refuses every request when it is off, so selecting it
  * meant pasting a hundred URLs and only then being told.

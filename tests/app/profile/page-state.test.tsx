@@ -5,7 +5,7 @@
  * - bug-ui-user-4: a saved notification switch flipped back after leaving the
  *   Notifications tab and returning, because the tab reseeds from the page's
  *   notifPrefs, which the save never updated.
- * - bug-ui-user-5: a failed keys, webhooks or schedules request was announced
+ * - bug-ui-user-5: a failed API keys request was announced
  *   for 8 seconds and then the list looked empty with creation enabled.
  * - ?github_error= was looked up on a plain object, so `constructor` handed
  *   setError a function.
@@ -126,11 +126,7 @@ vi.mock("@/components/profile/tabs/profile-developer-tab", () => ({
   ProfileDeveloperTab: (props: StubProps) => (
     <div>
       <p data-testid="dev-failed">
-        {JSON.stringify({
-          apiKeys: props.apiKeysLoadFailed,
-          webhooks: props.webhooksLoadFailed,
-          schedules: props.schedulesLoadFailed,
-        })}
+        {JSON.stringify({ apiKeys: props.apiKeysLoadFailed })}
       </p>
       <p data-testid="dev-keys">{(props.preloadedApiKeys as []).length}</p>
       <button
@@ -168,8 +164,6 @@ function answer(url: string, init?: RequestInit): Response {
       ? json({ error: "boom" }, 500)
       : json({ keys: [{ id: 1 }] });
   }
-  if (url === API.WEBHOOKS) return json({ webhooks: [] });
-  if (url === API.SCHEDULES) return json({ schedules: [] });
   if (url === API.ACCOUNT_NOTIFICATIONS) return json(NOTIFS);
   return json({});
 }
@@ -247,11 +241,20 @@ describe("a Developer list that failed to load", () => {
 
     expect(
       JSON.parse(screen.getByTestId("dev-failed").textContent ?? ""),
-    ).toEqual({
-      apiKeys: true,
-      webhooks: false,
-      schedules: false,
-    });
+    ).toEqual({ apiKeys: true });
+  });
+
+  // Webhooks and schedules moved to /alerts and /schedules, which load their
+  // own lists. A failure of either used to put a banner on /profile about
+  // sections the page no longer has.
+  it("does not request the webhooks or schedules the page no longer shows", async () => {
+    at("?tab=developer");
+    render(<ProfilePage />);
+    await screen.findByTestId("dev-keys");
+    const requested = fetchMock.mock.calls.map(([url]) => String(url));
+    expect(requested).toContain(API.KEYS);
+    expect(requested).not.toContain(API.WEBHOOKS);
+    expect(requested).not.toContain(API.SCHEDULES);
   });
 
   it("clears on a retry that works, and loads the list", async () => {

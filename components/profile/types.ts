@@ -181,24 +181,6 @@ export interface BillingInfo {
   };
 }
 
-export interface WebhookItem {
-  id: number;
-  /** null for a teammate who cannot write to it: the URL of a Discord or Slack
-   *  webhook is the credential for posting there. */
-  url: string | null;
-  /** Just the host, for showing a row whose URL is withheld. */
-  url_host?: string | null;
-  name: string;
-  type: string;
-  active: boolean;
-  created_at: string;
-  /** Who created it. The list also carries webhooks a teammate shared, and
-   *  only the creator may change a webhook's team. */
-  user_id?: number;
-  /** The team it fires for, or null when it is personal. */
-  team_id?: number | null;
-}
-
 export interface ScheduleItem {
   id: number;
   url: string;
@@ -271,8 +253,6 @@ export interface ProfileTabProps {
   saveKey?: number; // Incremented after successful save to update original values in child components
   // Pre-loaded data from parent to avoid loading delays
   preloadedApiKeys?: ApiKey[];
-  preloadedWebhooks?: WebhookItem[];
-  preloadedSchedules?: ScheduleItem[];
   preloadedNotifPrefs?: NotificationPrefs | null;
   preloadedBillingInfo?: BillingInfo | null;
   preloadedDataReqInfo?: DataRequestInfo | null;
@@ -285,8 +265,6 @@ export interface ProfileTabProps {
    *  PUT /api/v3/account/posture-digest. */
   preloadedDigestEmailEnabled?: boolean | null;
   setApiKeys?: React.Dispatch<React.SetStateAction<ApiKey[]>>;
-  setWebhooks?: React.Dispatch<React.SetStateAction<WebhookItem[]>>;
-  setSchedules?: React.Dispatch<React.SetStateAction<ScheduleItem[]>>;
   setNotifPrefs?: React.Dispatch<
     React.SetStateAction<NotificationPrefs | null>
   >;
