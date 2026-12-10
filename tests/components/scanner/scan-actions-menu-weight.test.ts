@@ -120,12 +120,16 @@ describe("pages that only need one piece of a barrel", () => {
   });
 
   it.each([
-    MENU,
-    "components/compare/compare-actions-menu.tsx",
-    "components/admin/features/engine-feedback-manager.tsx",
-  ])("%s imports the page actions menu from its own file", (file) => {
+    [MENU, "page-actions-menu"],
+    // The compare refresh moved its menu to ActionMenu.
+    ["components/compare/compare-actions-menu.tsx", "action-menu"],
+    [
+      "components/admin/features/engine-feedback-manager.tsx",
+      "page-actions-menu",
+    ],
+  ])("%s imports its menu from its own file", (file, menu) => {
     const src = code(file);
     expect(src).not.toMatch(FROM_SHARED_BARREL);
-    expect(src).toContain('from "@/components/shared/page-actions-menu"');
+    expect(src).toContain(`from "@/components/shared/${menu}"`);
   });
 });
