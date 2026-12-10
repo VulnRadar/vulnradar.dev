@@ -6,6 +6,13 @@ import {
 } from "@/lib/config/config-values";
 import { SEVERITY_LEVELS } from "@/lib/config/client-constants";
 import { tierOf, type FindingTier } from "./finding-tier";
+import {
+  CONFIDENCE_GRADE_WEIGHT,
+  confidenceLabel,
+  gradeConfidence,
+  type ConfidenceLabel,
+} from "./confidence";
+import type { ConfidenceFactor } from "./types";
 
 // ════════════════════════════════════════════════════════════════════════════
 // SMART SAFETY RATING ENGINE
@@ -36,6 +43,7 @@ interface Finding {
   id: string;
   severity: string;
   confidence?: number;
+  confidenceFactors?: ConfidenceFactor[];
 }
 
 // How sure the grade is of a finding (owner decision C3). A high-confidence
@@ -43,38 +51,8 @@ interface Finding {
 // verdict below trusts only high: an exploitable finding the scanner is only
 // fairly sure of counts there as hardening, and a low one not at all. So
 // "unsafe" needs a critical the scanner proved or observed, and a regex that
-// merely looks like an injection cannot make a site unsafe on its own.
-//
-// shortcut: engine-confidence-model (wave 8e4) adds gradeConfidence and
-// confidenceLabel to lib/scanner/confidence.ts. Until it lands, the stored
-// confidence is the grade's confidence (only the history discount moves it
-// today), with the 85 a finding without one has always been read as; swap
-// these three for its exports when it does.
-const DEFAULT_GRADE_CONFIDENCE = 85;
-const HIGH_CONFIDENCE_MIN = 80;
-const MEDIUM_CONFIDENCE_MIN = 60;
-
-type ConfidenceLabel = "high" | "medium" | "low";
-
-function gradeConfidence(finding: { confidence?: unknown }): number {
-  const c = finding.confidence;
-  return typeof c === "number" && Number.isFinite(c)
-    ? c
-    : DEFAULT_GRADE_CONFIDENCE;
-}
-
-function confidenceLabel(confidence: number): ConfidenceLabel {
-  if (confidence >= HIGH_CONFIDENCE_MIN) return "high";
-  return confidence >= MEDIUM_CONFIDENCE_MIN ? "medium" : "low";
-}
-
-/** The share of a finding's weight the danger score counts, by confidence. */
-const CONFIDENCE_WEIGHT: Record<ConfidenceLabel, number> = {
-  high: 1,
-  medium: 0.5,
-  low: 0.25,
-};
-
+// merely looks like an injection cannot make a site unsafe on its own. The
+// AI verdict and a re-check never move gradeConfidence (owner decision T2).
 function labelOf(finding: Finding): ConfidenceLabel {
   return confidenceLabel(gradeConfidence(finding));
 }
@@ -216,7 +194,7 @@ export function getDangerScore(findings: Finding[]): number {
     weight +=
       (SEVERITY_WEIGHTS[severity] ?? 0.1) *
       TIER_MULTIPLIER[tier] *
-      CONFIDENCE_WEIGHT[label];
+      CONFIDENCE_GRADE_WEIGHT[label];
     const serious =
       severity === SEVERITY_LEVELS.MEDIUM ||
       severity === SEVERITY_LEVELS.HIGH ||

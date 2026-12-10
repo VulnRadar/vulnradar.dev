@@ -350,6 +350,27 @@ describe("confidence weights", () => {
     expect(getSafetyRating([critical({ confidence: 30 })])).toBe("safe");
   });
 
+  it("grades on evidence and history, never the AI or a re-check factor", () => {
+    // Shown 70 after the AI called it a likely false positive; the grade still
+    // reads the 95 the evidence and history give it.
+    const disputed = critical({
+      confidence: 70,
+      confidenceFactors: [
+        { source: "evidence", effect: 95, reason: "Observed." },
+        { source: "ai", effect: -25, reason: "The AI doubted it." },
+      ],
+    });
+    expect(getSafetyRating([disputed])).toBe("unsafe");
+    const discounted = critical({
+      confidence: 99,
+      confidenceFactors: [
+        { source: "evidence", effect: 65, reason: "Inferred." },
+        { source: "recheck", effect: 3, reason: "Still there." },
+      ],
+    });
+    expect(getSafetyRating([discounted])).toBe("safe");
+  });
+
   it("weighs a hardening gap by its confidence too", () => {
     // 0.6 per medium gap when sure: four round to 2, five to 3.
     const gap = (confidence: number) => of(HARDENING, "medium", { confidence });

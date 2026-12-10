@@ -318,7 +318,11 @@ export function gradeConfidence(
     (f) => f.source === "evidence" || f.source === "history",
   );
   if (!factors?.some((f) => f.source === "evidence")) {
-    return finding.confidence ?? LEGACY_CONFIDENCE;
+    // A JSONB row can hold null or a string where the number should be.
+    return typeof finding.confidence === "number" &&
+      Number.isFinite(finding.confidence)
+      ? finding.confidence
+      : LEGACY_CONFIDENCE;
   }
   return clamp(factors.reduce((sum, f) => sum + f.effect, 0));
 }
