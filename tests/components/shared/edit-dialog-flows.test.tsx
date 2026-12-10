@@ -12,7 +12,7 @@ import "../../_helpers/dom";
 import { API } from "@/lib/config/client-constants";
 import AdminPage from "@/app/admin/page";
 import AlertsPage from "@/app/alerts/page";
-import { ShareTicketDialog } from "@/components/contact/support-tickets";
+import { ShareTicketDialog } from "@/components/support/share-ticket-dialog";
 
 /**
  * The save handlers behind three EditDialogs, run through the code that owns

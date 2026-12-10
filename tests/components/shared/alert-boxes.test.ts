@@ -72,7 +72,7 @@ const BASELINE_BOXES: Record<string, number> = {
   "components/auth/auth-shell.tsx": 1,
   "components/browser/session-countdown.tsx": 2,
   "components/contact/contact-form.tsx": 1,
-  "components/contact/support-tickets.tsx": 4,
+  "components/support/support-tickets.tsx": 1,
   "components/domains/domain-control-panel.tsx": 1,
   "components/history/history-scan-row.tsx": 2,
   "components/modals/discord-profile-modal.tsx": 1,

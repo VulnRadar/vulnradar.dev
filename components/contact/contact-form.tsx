@@ -64,7 +64,6 @@ function getPlaceholder(category: string): string {
 const NOTE_TONES = {
   warning:
     "border-[hsl(var(--warning))]/30 bg-[hsl(var(--warning))]/10 text-[hsl(var(--warning))]",
-  muted: "border-border bg-muted/40 text-muted-foreground",
   primary: "border-primary/20 bg-primary/10 text-primary",
 } as const;
 
@@ -406,11 +405,11 @@ export function ContactForm({
           )}
 
           {category === "staff_application" && (
-            <CategoryNote tone="muted">
+            <InlineAlert tone="warning" live="off">
               Staff roles are voluntary and unpaid. There are no set hours and
               you can step down whenever you want. Submitting this means you
               understand it is a community contribution, not employment.
-            </CategoryNote>
+            </InlineAlert>
           )}
 
           {category === "enterprise" && (

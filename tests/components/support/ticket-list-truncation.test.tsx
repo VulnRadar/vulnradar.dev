@@ -15,7 +15,7 @@ vi.mock("@/components/shared/turnstile-widget", () => ({
   TurnstileWidget: () => null,
 }));
 
-const { SupportTickets } = await import("@/components/contact/support-tickets");
+const { SupportTickets } = await import("@/components/support/support-tickets");
 
 function ticket(id: number) {
   return {

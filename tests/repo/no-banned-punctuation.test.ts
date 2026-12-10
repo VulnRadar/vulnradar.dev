@@ -36,7 +36,6 @@ const WITHOUT_EM_DASH =
 const DEBT: Record<string, number> = {
   "app/browser/[id]/page.tsx": 1,
   "app/checks/category/[category]/page.tsx": 1,
-  "components/contact/support-tickets.tsx": 5,
   "components/domains/domain-control-panel.tsx": 2,
   "components/history/history-scan-row.tsx": 1,
   "components/legal/legal-page-header.tsx": 6,

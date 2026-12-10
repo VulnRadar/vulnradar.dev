@@ -29,7 +29,7 @@ import {
   type NewTicketDraft,
   type ShareEntry,
   type ShareLists,
-} from "@/components/contact/support-ticket-dialog-logic";
+} from "@/components/support/ticket-dialog-logic";
 import {
   TICKET_CATEGORIES,
   TICKET_MESSAGE_MAX,
@@ -87,17 +87,19 @@ vi.mock("@/components/shared/edit-dialog", async (importOriginal) => {
   };
 });
 
-const {
-  NewTicketDialog,
-  ShareTicketDialog,
-  ShareTicketFields,
-  SupportTickets,
-} = await import("@/components/contact/support-tickets");
+const { NewTicketDialog } =
+  await import("@/components/support/new-ticket-dialog");
+const { ShareTicketDialog, ShareTicketFields } =
+  await import("@/components/support/share-ticket-dialog");
+const { SupportTickets } = await import("@/components/support/support-tickets");
 
-const SOURCE = readFileSync(
-  path.resolve(__dirname, "../../../components/contact/support-tickets.tsx"),
-  "utf8",
-);
+const read = (file: string) =>
+  readFileSync(
+    path.resolve(__dirname, "../../../components/support", file),
+    "utf8",
+  );
+const SOURCE = read("support-tickets.tsx");
+const NEW_DIALOG = read("new-ticket-dialog.tsx");
 
 const last = () => captured[captured.length - 1];
 
@@ -186,9 +188,7 @@ describe("NewTicketDialog", () => {
   });
 
   it("puts autoFocus on Subject, not on a later field", () => {
-    const dialog = SOURCE.slice(
-      SOURCE.indexOf("export function NewTicketDialog"),
-    );
+    const dialog = NEW_DIALOG;
     const subject = dialog.slice(dialog.indexOf('id="ticket-subject"'));
     const message = subject.indexOf('id="ticket-message"');
     expect(subject.slice(0, message)).toContain("autoFocus");
@@ -207,9 +207,7 @@ describe("NewTicketDialog", () => {
   });
 
   it("does not use the page-level error banner for a create failure", () => {
-    const dialog = SOURCE.slice(
-      SOURCE.indexOf("export function NewTicketDialog"),
-    );
+    const dialog = NEW_DIALOG;
     expect(dialog.slice(0, dialog.indexOf("type ShareLoad"))).not.toContain(
       "setError(",
     );
@@ -384,16 +382,16 @@ describe("the Share button", () => {
       SOURCE.indexOf("onClick={() => setShareOpen(true)}"),
     );
     expect(button.slice(0, 300)).toMatch(/Share\s*<\/Button>/);
-    // 32px tall, over the 24px floor
+    // 44px on a phone, 32px from sm, over the 24px floor
     expect(SOURCE).toMatch(
-      /className="h-8 gap-1\.5 px-2 text-xs[^"]*"\s+onClick=\{\(\) => setShareOpen\(true\)\}/,
+      /className="h-11 gap-1\.5 px-3 sm:h-8"\s+onClick=\{\(\) => setShareOpen\(true\)\}/,
     );
   });
 
   it("is closed by opening another thread, and leaves the reply draft alone", () => {
-    const openThread = SOURCE.slice(SOURCE.indexOf("const openThread"));
-    expect(openThread.slice(0, 1400)).toContain("setShareOpen(false)");
-    expect(openThread.slice(0, 1400)).not.toContain("setReply(");
+    const loadThread = SOURCE.slice(SOURCE.indexOf("const loadThread"));
+    expect(loadThread.slice(0, 1400)).toContain("setShareOpen(false)");
+    expect(loadThread.slice(0, 1400)).not.toContain("setReply(");
   });
 });
 
@@ -461,9 +459,7 @@ describe("ShareTicketFields", () => {
     for (const t of toggles) expect(t).toMatch(/\bh-8\b/);
     expect(out.match(/<li\b[^>]*min-h-8/g)).toHaveLength(4);
     expect(out).not.toContain("rounded-xl");
-    const body = SOURCE.slice(
-      SOURCE.indexOf("export function NewTicketDialog"),
-    );
+    const body = NEW_DIALOG;
     expect(body).not.toContain("rounded-xl");
   });
 

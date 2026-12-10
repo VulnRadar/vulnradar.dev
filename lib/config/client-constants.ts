@@ -594,6 +594,10 @@ export const ROUTES = {
   BADGE: "/badge",
   DEMO: "/demo",
   CONTACT: "/contact",
+  /** Your tickets with the team and their threads (app/support). */
+  SUPPORT: "/support",
+  /** Everything the bell holds, as a page (app/notifications). */
+  NOTIFICATIONS: "/notifications",
   DONATE: "/donate",
   PRICING: "/pricing",
   /** Public brand kit: logo files, colours and usage rules (app/brand). */

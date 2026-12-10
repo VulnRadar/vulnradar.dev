@@ -27,7 +27,7 @@ vi.mock("@/components/shared/turnstile-widget", () => ({
 }));
 
 const { ShareTicketDialog, droppedShareSentence } =
-  await import("@/components/contact/support-tickets");
+  await import("@/components/support/share-ticket-dialog");
 
 const ALEX = { userId: 2, email: "alex@example.com", name: "Alex" };
 const BEA = { userId: 3, email: "bea@example.com", name: "Bea" };
