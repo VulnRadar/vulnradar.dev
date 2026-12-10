@@ -5,7 +5,7 @@
  *
  * Two patterns replace them, both in components/shared: `StatSummary` for
  * numbers that are parts of a whole (a total, a proportional bar, a legend),
- * and `StatStrip` for independent counts (15px foreground numbers, no
+ * and `StatCards` for independent counts (foreground numbers on a card grid, no
  * per-number colour). This test flags the two ways the old look comes back:
  *
  * 1. a call site that passes `textTone` or `iconTone` to a stat component. The
