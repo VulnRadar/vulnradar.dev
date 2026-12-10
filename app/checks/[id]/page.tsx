@@ -170,7 +170,7 @@ function StandardChip({
       target="_blank"
       rel="noopener noreferrer nofollow"
       title={title}
-      className={cn(CHIP, CHIP_HOVER, "min-h-7", focus.ring)}
+      className={cn(CHIP, CHIP_HOVER, focus.ring)}
     >
       {label}
     </a>
@@ -270,7 +270,7 @@ export default async function CheckPage({
           </span>
           <Link
             href={categoryPath}
-            className={cn(CHIP, CHIP_HOVER, "min-h-7", focus.ring)}
+            className={cn(CHIP, CHIP_HOVER, focus.ring)}
           >
             {label}
           </Link>
