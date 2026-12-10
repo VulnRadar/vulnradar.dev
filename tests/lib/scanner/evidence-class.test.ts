@@ -4,6 +4,7 @@ import {
   CLASS_BASE,
   CLASS_RANGE,
   METHOD_CLASS,
+  evidenceClassOf,
   inClassRange,
   listedEvidence,
   resolveEvidence,
@@ -142,6 +143,11 @@ describe("the per-check table", () => {
     ["secret-aws-secret-key", "inferred"],
   ])("puts %s in %s", (id, cls) => {
     expect(listedEvidence(id)?.evidenceClass).toBe(cls);
+    expect(evidenceClassOf(id)).toBe(cls);
+  });
+
+  it("gives no class by id alone to a check it does not list", () => {
+    expect(evidenceClassOf("no-such-check")).toBeUndefined();
   });
 
   it("keeps every check's own declared confidence inside its class's range", () => {

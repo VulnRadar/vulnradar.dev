@@ -677,6 +677,16 @@ export function listedEvidence(checkId: string): CheckEvidence | undefined {
   return CHECK_EVIDENCE.get(checkId);
 }
 
+/**
+ * The class of a check by id alone, for code that cannot load the registry
+ * (the SARIF export runs in the browser).
+ * shortcut: unlisted checks return undefined because their class needs the
+ * registry's method; move the method map client-side if exports need them all.
+ */
+export function evidenceClassOf(checkId: string): EvidenceClass | undefined {
+  return CHECK_EVIDENCE.get(checkId)?.evidenceClass;
+}
+
 /** What one finding instance offers the rules below. */
 export interface EvidenceInstance {
   evidence?: string;
