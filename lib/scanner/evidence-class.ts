@@ -208,7 +208,6 @@ export const CHECK_EVIDENCE_GROUPS: readonly Group[] = [
     "docker-hub-token-exposed",
     "github-token-exposed",
     "npm-token-exposed",
-    "secret-aws-secret-key",
     "secret-digitalocean-pat",
     "secret-github-pat",
     "secret-gitlab-deploy-token",
@@ -419,6 +418,14 @@ export const CHECK_EVIDENCE_GROUPS: readonly Group[] = [
       "terraform-state-file-exposed",
       "vite-client-exposed",
     ],
+    75,
+  ),
+  // The key ID beside it has a prefix; the secret itself does not, so the
+  // match is a label or an entropy test, never a format only AWS produces.
+  group(
+    "inferred",
+    "A value labeled as an AWS secret key or found beside an access key ID; the secret has no prefix, so an example can match too.",
+    ["secret-aws-secret-key"],
     75,
   ),
   group("inferred", KEYWORD_SECRET, [

@@ -138,6 +138,8 @@ describe("the per-check table", () => {
     ["open-redirect-location-confirmed", "proof"],
     ["open-redirect-meta-refresh-confirmed", "proof"],
     ["async-git-head-file-exposed", "proof"],
+    ["secret-github-pat", "proof"],
+    ["secret-aws-secret-key", "inferred"],
   ])("puts %s in %s", (id, cls) => {
     expect(listedEvidence(id)?.evidenceClass).toBe(cls);
   });
