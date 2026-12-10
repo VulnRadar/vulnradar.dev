@@ -14,6 +14,8 @@ import { describeIntegration, createUser, createTeam } from "./_db";
  * faked pool.
  */
 
+vi.mock("server-only", () => ({}));
+
 const mockGetSession = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/auth", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/auth")>();

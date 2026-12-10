@@ -466,6 +466,10 @@ describeIntegration("read paths against real SQL", () => {
           severity: SQLI.severity,
           aiVerdict: null,
           aiConfidence: null,
+          // The grade weighs a finding by how sure the scanner is, so the
+          // projection carries both (the fixture stored neither).
+          confidence: null,
+          confidenceFactors: null,
         },
       ]);
 
