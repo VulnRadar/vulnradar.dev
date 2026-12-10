@@ -2,16 +2,18 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
+import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { InlineAlert } from "@/components/shared/inline-alert";
-import { inlineLinkClass } from "@/components/shared/inline-link";
 import {
   refreshAuthCache,
   useAuth,
 } from "@/components/providers/auth-provider";
 import { API, ROUTES } from "@/lib/config/client-constants";
+import { tourSession } from "@/lib/tour/tour-session";
+import { cn } from "@/lib/ui/utils";
 
 /** The ids lib/account/getting-started.ts answers with (that module reads the database, so it is not imported here). */
 export type GettingStartedItemId =
@@ -57,6 +59,13 @@ const COPY_KEYS = {
   ],
   apiOrCi: ["checklistApiOrCiText", "checklistApiOrCiLink"],
 } as const satisfies Record<GettingStartedItemId, readonly [string, string]>;
+
+/**
+ * The dashboard tour is the one row the server does not report: whether it was
+ * taken lives in users.ui_state, which /auth/me already carries. It is offered
+ * here, inline, instead of by a card that floated under the header.
+ */
+const TOUR_ROW = "dashboardTour";
 
 interface ChecklistEntry {
   id: GettingStartedItemId;
@@ -106,8 +115,8 @@ export async function setChecklistDismissed(
 
 /**
  * The first steps worth taking, read from what the account already holds and
- * shown until it is dismissed. Each undone step is one line with what it gets
- * you and a link to the control that does it.
+ * shown until it is dismissed. Each step is a row: a tick, what it gets you and
+ * the control that does it. Done steps stay, ticked, so the bar counts them.
  */
 export function GettingStarted() {
   const t = useTranslations("dashboard");
@@ -131,9 +140,12 @@ export function GettingStarted() {
   if (!signedIn || hiddenByAccount || hidden) return null;
   if (entries === null || entries.length === 0) return null;
 
-  const total = entries.length;
-  const undone = entries.filter((e) => !e.done);
-  const done = total - undone.length;
+  // Answered either way: a person who ended the tour has said no already.
+  const tourTaken = me?.uiState?.tours?.dashboard !== undefined;
+  const rows: { id: GettingStartedItemId | typeof TOUR_ROW; done: boolean }[] =
+    [...entries, { id: TOUR_ROW, done: tourTaken }];
+  const total = rows.length;
+  const done = rows.filter((row) => row.done).length;
 
   async function dismiss() {
     setHidden(true);
@@ -145,14 +157,15 @@ export function GettingStarted() {
     <Button
       variant="ghost"
       size="sm"
-      className="h-8 shrink-0"
+      className="h-11 shrink-0 sm:h-8"
+      data-primary-action
       onClick={() => void dismiss()}
     >
       {t("checklistDismiss")}
     </Button>
   );
 
-  if (undone.length === 0) {
+  if (done === total) {
     return (
       <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-2">
         <p className="text-sm text-muted-foreground">{t("checklistAllDone")}</p>
@@ -164,28 +177,30 @@ export function GettingStarted() {
   return (
     <section
       aria-labelledby="getting-started-title"
-      className="rounded-xl border border-border bg-card p-4 sm:p-5"
+      className="overflow-hidden rounded-xl border border-border bg-card"
     >
-      <div className="flex items-center justify-between gap-3">
-        <h2
-          id="getting-started-title"
-          className="text-base font-semibold tracking-tight text-foreground"
-        >
-          {t("checklistTitle")}
-        </h2>
+      <div className="flex items-center justify-between gap-3 px-4 pt-3 sm:px-5">
+        <div className="flex min-w-0 items-center gap-3">
+          <h2
+            id="getting-started-title"
+            className="text-base font-semibold tracking-tight text-foreground"
+          >
+            {t("checklistTitle")}
+          </h2>
+          <p className="shrink-0 text-xs tabular-nums text-muted-foreground">
+            {t("checklistProgress", { done, total })}
+          </p>
+        </div>
         {dismissButton}
       </div>
-      <div className="mt-1 flex items-center gap-3">
-        <p className="shrink-0 text-xs tabular-nums text-muted-foreground">
-          {t("checklistProgress", { done, total })}
-        </p>
+      <div className="px-4 pb-3 pt-1 sm:px-5">
         <div
           role="progressbar"
           aria-label={t("checklistProgress", { done, total })}
           aria-valuemin={0}
           aria-valuemax={total}
           aria-valuenow={done}
-          className="h-1.5 max-w-48 flex-1 overflow-hidden rounded-full bg-muted"
+          className="h-1.5 overflow-hidden rounded-full bg-muted"
         >
           <div
             className="h-full rounded-full bg-primary"
@@ -193,20 +208,62 @@ export function GettingStarted() {
           />
         </div>
       </div>
-      <ol className="mt-3 flex flex-col gap-1.5 text-sm text-muted-foreground">
-        {undone.map((entry, i) => {
-          const [text, link] = COPY_KEYS[entry.id];
+      <ol className="flex flex-col">
+        {rows.map((row) => {
+          const [text, link] =
+            row.id === TOUR_ROW
+              ? (["checklistTourText", "checklistTourLink"] as const)
+              : COPY_KEYS[row.id];
           return (
-            <li key={entry.id} className="flex gap-3">
-              <span className="shrink-0 font-mono text-xs leading-6 text-muted-foreground">
-                {String(i + 1).padStart(2, "0")}
+            <li
+              key={row.id}
+              data-done={row.done ? "true" : "false"}
+              className="flex items-center gap-3 border-t border-border/50 px-4 py-3 sm:px-5"
+            >
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "flex h-5 w-5 shrink-0 items-center justify-center rounded-full border",
+                  row.done
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "border-border",
+                )}
+              >
+                {row.done && <Check className="h-3 w-3" />}
               </span>
-              <span className="min-w-0">
-                {t(text)}{" "}
-                <a href={CHECKLIST_LINKS[entry.id]} className={inlineLinkClass}>
-                  {t(link)}
-                </a>
-              </span>
+              <p
+                className={cn(
+                  "min-w-0 flex-1 text-sm",
+                  row.done ? "text-muted-foreground" : "text-foreground",
+                )}
+              >
+                {row.done && (
+                  <span className="sr-only">{t("checklistDoneLabel")} </span>
+                )}
+                {t(text)}
+              </p>
+              {!row.done &&
+                (row.id === TOUR_ROW ? (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-11 shrink-0 sm:h-8"
+                    data-primary-action
+                    onClick={() => tourSession.request("dashboard")}
+                  >
+                    {t(link)}
+                  </Button>
+                ) : (
+                  <Button
+                    asChild
+                    variant="outline"
+                    size="sm"
+                    className="h-11 shrink-0 sm:h-8"
+                    data-primary-action
+                  >
+                    <a href={CHECKLIST_LINKS[row.id]}>{t(link)}</a>
+                  </Button>
+                ))}
             </li>
           );
         })}

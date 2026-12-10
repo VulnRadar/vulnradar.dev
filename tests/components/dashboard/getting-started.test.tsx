@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 /**
  * The getting-started checklist (components/dashboard/getting-started.tsx):
- * which steps it lists and in what order, the progress text, and that
- * dismissing it is one PATCH of the account's ui_state with no confirmation.
+ * which steps it lists and in what order, the progress text, the dashboard
+ * tour row that replaced the floating hint, and that dismissing it is one
+ * PATCH of the account's ui_state with no confirmation.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import React, { type ComponentProps } from "react";
@@ -11,6 +12,7 @@ import { NextIntlClientProvider } from "next-intl";
 import "../../_helpers/dom";
 import { API } from "@/lib/config/client-constants";
 import { getMessages } from "@/lib/i18n/messages";
+import { tourSession } from "@/lib/tour/tour-session";
 import {
   CHECKLIST_ORDER,
   GettingStarted,
@@ -21,7 +23,10 @@ import {
 const env = vi.hoisted(() => ({
   me: null as {
     userId: number;
-    uiState: { checklistDismissed: boolean };
+    uiState: {
+      checklistDismissed: boolean;
+      tours?: Record<string, "done" | "dismissed">;
+    };
   } | null,
   refresh: vi.fn(),
 }));
@@ -45,10 +50,25 @@ let leftOut: string[] = [];
 let patchOk = true;
 let fetchMock: ReturnType<typeof vi.fn>;
 
+// Keys this change adds. The message files are the integrator's, so the test
+// supplies them the way the catalog will.
+const NEW_KEYS = {
+  checklistTourText: "Take the dashboard tour.",
+  checklistTourLink: "Start the tour",
+  checklistDoneLabel: "Done.",
+};
+
 async function view(ui: React.ReactElement = <GettingStarted />) {
+  const messages = (await getMessages("en")) as unknown as Record<
+    string,
+    Record<string, string>
+  >;
   const props = {
     locale: "en",
-    messages: await getMessages("en"),
+    messages: {
+      ...messages,
+      dashboard: { ...messages.dashboard, ...NEW_KEYS },
+    },
     timeZone: "UTC",
   } as unknown as ComponentProps<typeof NextIntlClientProvider>;
   return render(
@@ -63,8 +83,9 @@ function patches() {
 }
 
 beforeEach(() => {
-  env.me = { userId: 7, uiState: { checklistDismissed: false } };
+  env.me = { userId: 7, uiState: { checklistDismissed: false, tours: {} } };
   env.refresh.mockClear();
+  tourSession.write(null);
   doneIds = ["firstScan", "watching", "alertChannel"];
   leftOut = [];
   patchOk = true;
@@ -118,42 +139,85 @@ describe("orderChecklist", () => {
 });
 
 describe("the checklist", () => {
-  it("lists the undone steps in order, numbered, with progress as text", async () => {
+  it("lists every step as a row in order, ticked or not, with progress as text", async () => {
     await view();
-    expect(await screen.findByText("3 of 6 done")).toBeTruthy();
+    expect(await screen.findByText("3 of 7 done")).toBeTruthy();
     const items = screen.getAllByRole("listitem");
-    expect(items.map((li) => li.textContent?.slice(0, 2))).toEqual([
-      "01",
-      "02",
-      "03",
+    expect(items.map((li) => li.getAttribute("data-done"))).toEqual([
+      "true",
+      "true",
+      "true",
+      "false",
+      "false",
+      "false",
+      "false",
     ]);
-    expect(items[0].textContent).toContain("Turn on two-factor");
-    expect(items[1].textContent).toContain("Verify a domain");
-    expect(items[2].textContent).toContain("Use the API or CI");
+    expect(items[3].textContent).toContain("Turn on two-factor");
+    expect(items[4].textContent).toContain("Verify a domain");
+    expect(items[5].textContent).toContain("Use the API or CI");
+    expect(items[6].textContent).toContain("Take the dashboard tour.");
+    expect(items[0].textContent).toContain("Done.");
     expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe(
       "3",
     );
   });
 
-  it("links each undone step to the control that does it", async () => {
+  it("links each undone step to the control that does it, as a 44px phone button", async () => {
     await view();
-    await screen.findByText("3 of 6 done");
-    const href = (name: string) =>
-      screen.getByRole("link", { name }).getAttribute("href");
-    expect(href("Open security")).toBe("/profile?tab=security");
-    expect(href("Verify a domain")).toBe("/attack-surface");
-    expect(href("Read the CI guide")).toBe("/docs/ci");
+    await screen.findByText("3 of 7 done");
+    const link = (name: string) => screen.getByRole("link", { name });
+    expect(link("Open security").getAttribute("href")).toBe(
+      "/profile?tab=security",
+    );
+    expect(link("Verify a domain").getAttribute("href")).toBe(
+      "/attack-surface",
+    );
+    expect(link("Read the CI guide").getAttribute("href")).toBe("/docs/ci");
+    for (const name of [
+      "Open security",
+      "Verify a domain",
+      "Read the CI guide",
+    ]) {
+      expect(link(name).hasAttribute("data-primary-action")).toBe(true);
+      expect(link(name).className).toContain("h-11");
+    }
+  });
+
+  it("offers the dashboard tour as one inline row, and asks for it without navigating", async () => {
+    await view();
+    const start = await screen.findByRole("button", { name: "Start the tour" });
+    expect(start.hasAttribute("data-primary-action")).toBe(true);
+    fireEvent.click(start);
+    expect(tourSession.read()).toMatchObject({
+      tour: "dashboard",
+      started: false,
+    });
+    expect(screen.queryByText(/-step tour/)).toBeNull();
+  });
+
+  it("counts the tour as done once it was finished or ended, and drops its button", async () => {
+    env.me = {
+      userId: 7,
+      uiState: { checklistDismissed: false, tours: { dashboard: "dismissed" } },
+    };
+    await view();
+    expect(await screen.findByText("4 of 7 done")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Start the tour" })).toBeNull();
   });
 
   it("leaves out a step the server does not offer", async () => {
     leftOut = ["verifiedDomain"];
     await view();
-    expect(await screen.findByText("3 of 5 done")).toBeTruthy();
+    expect(await screen.findByText("3 of 6 done")).toBeTruthy();
     expect(screen.queryByText(/Verify a domain/)).toBeNull();
   });
 
   it("collapses to one dismissable line when everything is done", async () => {
     doneIds = [...SERVER_ORDER];
+    env.me = {
+      userId: 7,
+      uiState: { checklistDismissed: false, tours: { dashboard: "done" } },
+    };
     await view();
     expect(
       await screen.findByText(
@@ -182,7 +246,7 @@ describe("the checklist", () => {
     await view();
     fireEvent.click(await screen.findByRole("button", { name: "Dismiss" }));
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(screen.queryByText("3 of 6 done")).toBeNull();
+    expect(screen.queryByText("3 of 7 done")).toBeNull();
     await waitFor(() => expect(env.refresh).toHaveBeenCalledTimes(1));
     const sent = patches();
     expect(sent).toHaveLength(1);
@@ -196,7 +260,7 @@ describe("the checklist", () => {
     patchOk = false;
     await view();
     fireEvent.click(await screen.findByRole("button", { name: "Dismiss" }));
-    expect(await screen.findByText("3 of 6 done")).toBeTruthy();
+    expect(await screen.findByText("3 of 7 done")).toBeTruthy();
     expect(env.refresh).not.toHaveBeenCalled();
   });
 });

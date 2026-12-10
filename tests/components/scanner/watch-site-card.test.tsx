@@ -131,6 +131,7 @@ describe("when the card shows", () => {
     for (const name of ["Watch weekly", "Not now"]) {
       const button = await screen.findByRole("button", { name });
       expect(button.className).toContain("h-11");
+      expect(button.hasAttribute("data-primary-action")).toBe(true);
     }
   });
 

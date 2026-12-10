@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
+import { Eye } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { InlineAlert } from "@/components/shared/inline-alert";
 import { inlineLinkClass } from "@/components/shared/inline-link";
@@ -224,37 +225,41 @@ export function WatchSiteCard({ url }: { url: string }) {
     else setError(outcome.error ?? t("watchFailed"));
   }
 
+  // Lead and body on top, the two answers under them: the card sits in a rail
+  // beside the verdict (and a phone's Host tab), where a row of text and two
+  // buttons side by side is cramped.
   return (
-    <div className={cn(CARD, "flex flex-col gap-2")}>
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <p className="min-w-0 flex-1 text-sm text-muted-foreground">
-          <span className="font-medium text-foreground">
-            {t("watchLead", { host })}
-          </span>{" "}
-          {t("watchBody")}
-        </p>
-        <div className="flex shrink-0 items-center gap-2">
-          <Button
-            size="sm"
-            className="h-11 sm:h-8"
-            disabled={busy}
-            onClick={() => void watch()}
-          >
-            {busy ? t("watchBusy") : t("watchAction")}
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-11 sm:h-8"
-            disabled={busy}
-            onClick={() => {
-              rememberDismissedHost(host);
-              setDismissed(true);
-            }}
-          >
-            {t("watchNotNow")}
-          </Button>
-        </div>
+    <div className={cn(CARD, "flex flex-col gap-3")}>
+      <p className="text-sm text-muted-foreground">
+        <span className="font-medium text-foreground">
+          {t("watchLead", { host })}
+        </span>{" "}
+        {t("watchBody")}
+      </p>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          size="sm"
+          className="h-11 gap-1.5 sm:h-8"
+          data-primary-action
+          disabled={busy}
+          onClick={() => void watch()}
+        >
+          <Eye aria-hidden="true" />
+          {busy ? t("watchBusy") : t("watchAction")}
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="h-11 sm:h-8"
+          data-primary-action
+          disabled={busy}
+          onClick={() => {
+            rememberDismissedHost(host);
+            setDismissed(true);
+          }}
+        >
+          {t("watchNotNow")}
+        </Button>
       </div>
       {error && <InlineAlert tone="error">{error}</InlineAlert>}
     </div>

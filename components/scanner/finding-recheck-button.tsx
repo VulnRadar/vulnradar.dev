@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Loader2, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/ui/utils";
+import { InlineAlert } from "@/components/shared/inline-alert";
 import { API } from "@/lib/config/client-constants";
 import { formatTime } from "@/lib/ui/format-date";
 import { tourAnchor } from "@/lib/tour/anchors";
@@ -89,48 +89,57 @@ export function FindingRecheckButton({
   return (
     <div
       {...tourAnchor("findingRecheck")}
-      className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-border bg-card px-4 py-3"
+      className="flex flex-col gap-3 rounded-xl border border-border bg-card px-4 py-3"
     >
       {showButton && (
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          onClick={recheck}
-          disabled={running}
-          aria-busy={running}
-          className="h-11 gap-1.5 px-2.5 text-xs sm:h-7"
-        >
-          {running ? (
-            <Loader2 aria-hidden className="h-3.5 w-3.5 animate-spin" />
-          ) : (
-            <RefreshCw aria-hidden className="h-3.5 w-3.5" />
-          )}
-          {running ? "Re-checking..." : "Re-check this finding"}
-        </Button>
+        <div>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={recheck}
+            disabled={running}
+            aria-busy={running}
+            data-primary-action
+            className="h-11 gap-1.5 px-3 text-xs sm:h-8"
+          >
+            {running ? (
+              <Loader2 aria-hidden className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <RefreshCw aria-hidden className="h-3.5 w-3.5" />
+            )}
+            {running ? "Re-checking..." : "Re-check this finding"}
+          </Button>
+        </div>
       )}
-      <div
-        role="status"
-        aria-live="polite"
-        className={cn(
-          "min-w-0 flex-1 text-xs leading-relaxed text-muted-foreground",
-          result?.kind === "error" && "text-[hsl(var(--severity-high))]",
+      {/* Mounted empty and filled in: a live region that appears together
+          with its text is announced unreliably. Empty, it takes no room. */}
+      <div role="status" aria-live="polite" className="empty:hidden">
+        {running && (
+          <InlineAlert tone="info" live="off">
+            Running this check again on the live site.
+          </InlineAlert>
         )}
-      >
-        {running && "Running this check again on the live site."}
         {!running && result?.kind === "gone" && (
-          <>
-            <span className="font-medium text-foreground">
+          <InlineAlert tone="success" live="off">
+            <span className="font-medium">
               Fixed. This check no longer finds it on{" "}
               {hostOf(findingUrl) ?? findingUrl}. Marked as fixed.
             </span>{" "}
             Run a full scan to update the grade.
-          </>
+          </InlineAlert>
         )}
-        {!running &&
-          result?.kind === "present" &&
-          `Still present as of ${formatTime(result.checkedAt)}.`}
-        {!running && result?.kind === "error" && result.message}
+        {!running && result?.kind === "present" && (
+          <InlineAlert tone="warning" live="off">
+            {`Still present as of ${formatTime(result.checkedAt)}.`} If you just
+            deployed a fix, a CDN may still be serving the old response.
+          </InlineAlert>
+        )}
+        {!running && result?.kind === "error" && (
+          <InlineAlert tone="error" live="off">
+            {result.message}
+          </InlineAlert>
+        )}
       </div>
     </div>
   );

@@ -150,6 +150,24 @@ describe("FindingRecheckButton", () => {
     await waitFor(() => expect(region.textContent).toMatch(/^Fixed\./));
   });
 
+  it("shows each state as an alert of its own tone, in the one status region", async () => {
+    let resolve!: (r: Response) => void;
+    fetchMock.mockReturnValueOnce(new Promise((r) => (resolve = r)));
+    show();
+    const region = screen.getByRole("status");
+    expect(region.className).toContain("empty:hidden");
+    expect(recheckButton()!.hasAttribute("data-primary-action")).toBe(true);
+
+    fireEvent.click(recheckButton()!);
+    await screen.findByText("Running this check again on the live site.");
+    expect(region.querySelector("[role=alert]")).toBeNull();
+
+    resolve(json({ stillPresent: true, checkedAt: CHECKED_AT }));
+    await screen.findByText(/still present as of/i);
+    expect(region.textContent).toContain("CDN may still be serving");
+    expect(screen.getByRole("status")).toBe(region);
+  });
+
   it("renders nothing for a finding already marked fixed", () => {
     show({ alreadyFixed: true });
     expect(recheckButton()).toBeNull();
