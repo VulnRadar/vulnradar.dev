@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { TARGET_TYPES as UI_TARGET_TYPES } from "@/components/scanner/target-type";
 import { TARGET_TYPES } from "@/lib/scanner/target-type";
 
 import {
@@ -40,5 +41,15 @@ describe("the type lists", () => {
     expect(CHOOSABLE_TARGET_TYPES).not.toContain("unknown");
     expect(isChoosableTargetType("unknown")).toBe(false);
     expect(TARGET_TYPES).toEqual([...CHOOSABLE_TARGET_TYPES, "unknown"]);
+  });
+});
+
+describe("the UI's own type list", () => {
+  // components/scanner/target-type.ts keeps a client-side copy so the form,
+  // the dialog and the history filter do not import the classifier.
+  it("is exactly what the API accepts", () => {
+    expect([...UI_TARGET_TYPES].sort()).toEqual(
+      [...CHOOSABLE_TARGET_TYPES].sort(),
+    );
   });
 });
