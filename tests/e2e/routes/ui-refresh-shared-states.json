@@ -1,0 +1,187 @@
+{
+  "cluster": "ui-refresh-shared-states",
+  "routes": [
+    {
+      "path": "/history",
+      "auth": "user",
+      "seed": "A user with 60 scans (so pagination shows nine pages at 25 per page), one of them critical; a second user with no scans for the first-run state. The loading, error and partial states are reached by delaying or failing the history request; the filter state by choosing Severity: Critical and a date range that matches nothing. Confirm states: the Clear all history button, then Clear history (busy by holding the request, error by failing it). Command palette: Ctrl+K. Offline banner: the gate sets the browser offline. States with a null open need no click: the seed or the viewport reaches them.",
+      "states": [
+        {
+          "name": "list loading with the still-loading line after 8 seconds",
+          "open": null,
+          "mockup": "list-states.html"
+        },
+        {
+          "name": "list empty, first run",
+          "open": null,
+          "mockup": "list-states.html"
+        },
+        {
+          "name": "list filtered to nothing",
+          "open": null,
+          "mockup": "list-states.html"
+        },
+        {
+          "name": "list error with Try again",
+          "open": null,
+          "mockup": "list-states.html"
+        },
+        {
+          "name": "list partial, one source failed",
+          "open": null,
+          "mockup": "list-states.html"
+        },
+        {
+          "name": "pagination, numbers collapsed to the current page on a phone",
+          "open": null,
+          "mockup": "nav-pieces.html"
+        },
+        {
+          "name": "confirm, danger (clear all history)",
+          "open": null,
+          "mockup": "confirm-states.html"
+        },
+        {
+          "name": "confirm, busy",
+          "open": null,
+          "mockup": "confirm-states.html"
+        },
+        {
+          "name": "confirm, error kept open",
+          "open": null,
+          "mockup": "confirm-states.html"
+        },
+        {
+          "name": "command palette",
+          "open": null,
+          "mockup": "command-palette.html"
+        },
+        {
+          "name": "offline banner with Retry now",
+          "open": null,
+          "mockup": "banners.html"
+        }
+      ]
+    },
+    {
+      "path": "/dashboard",
+      "auth": "user",
+      "seed": "A user on the free plan whose daily scan quota is spent (DAILY_LIMIT, with resets_at), and a second case with two scans already running (CONCURRENT_SCAN_LIMIT). A third case submits a private address for the off-limits notice, and a fourth submits twice in a second for the too-fast notice.",
+      "states": [
+        {
+          "name": "limit notice, scan quota",
+          "open": null,
+          "mockup": "access-states.html"
+        },
+        {
+          "name": "limit notice, too fast",
+          "open": null,
+          "mockup": "access-states.html"
+        },
+        {
+          "name": "limit notice, scans already running",
+          "open": null,
+          "mockup": "access-states.html"
+        },
+        {
+          "name": "limit notice, target off limits",
+          "open": null,
+          "mockup": "access-states.html"
+        },
+        {
+          "name": "AI choice dialog after a scan finishes",
+          "open": null,
+          "mockup": "ai-choice.html"
+        }
+      ]
+    },
+    {
+      "path": "/shared/{seeded-scan-id}",
+      "auth": "anonymous",
+      "seed": "A public scan with 17 findings across all five severities, a DNS panel not fetched yet, a DNS panel loaded two days ago, a failing resolver, and an open-ports panel on an unverified domain.",
+      "states": [
+        {
+          "name": "panel loading",
+          "open": null,
+          "mockup": "panel-states.html"
+        },
+        {
+          "name": "panel empty with the action",
+          "open": null,
+          "mockup": "panel-states.html"
+        },
+        {
+          "name": "panel error",
+          "open": null,
+          "mockup": "panel-states.html"
+        },
+        {
+          "name": "panel loaded with freshness",
+          "open": null,
+          "mockup": "panel-states.html"
+        },
+        {
+          "name": "severity badges, strong and quiet",
+          "open": null,
+          "mockup": "severity-status.html"
+        }
+      ]
+    },
+    {
+      "path": "/teams/{seeded-team-id}",
+      "auth": "user",
+      "seed": "A team owner with a team of three members, so Rename team has something to edit and Remove member has someone to remove (the member's actions menu, then Remove).",
+      "states": [
+        {
+          "name": "edit dialog, rename team",
+          "open": "[aria-label='Rename team']",
+          "mockup": "edit-dialogs.html"
+        },
+        {
+          "name": "edit dialog, save failed and kept open",
+          "open": "[aria-label='Rename team']",
+          "mockup": "edit-dialogs.html"
+        },
+        {
+          "name": "edit dialog, discard question",
+          "open": "[aria-label='Rename team']",
+          "mockup": "confirm-states.html"
+        },
+        {
+          "name": "confirm, normal and danger (remove member)",
+          "open": null,
+          "mockup": "confirm-states.html"
+        }
+      ]
+    },
+    {
+      "path": "/profile",
+      "auth": "user",
+      "seed": "Any signed-in user. A settings page with a text field, a select, a switch, checkboxes and a password field, reached with a deliberately invalid value for the error state and one disabled field.",
+      "states": [
+        {
+          "name": "form controls, resting, invalid and disabled",
+          "open": null,
+          "mockup": "form-controls.html"
+        }
+      ]
+    },
+    {
+      "path": "/pricing",
+      "auth": "anonymous",
+      "seed": "An active site notification of each kind: a banner with two links and a dismiss control, and a toast with one link that closes itself.",
+      "states": [
+        {
+          "name": "site notification, banner kind",
+          "open": null,
+          "mockup": "chrome-states.html"
+        },
+        {
+          "name": "site notification, toast kind above the tab bar",
+          "open": null,
+          "mockup": "chrome-states.html"
+        }
+      ]
+    }
+  ]
+}
