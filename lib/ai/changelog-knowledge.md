@@ -2207,7 +2207,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Settings] **[SELFHOST]** **Google Sign-In Variables No Longer Read**
   GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are no longer read. A deployment that still sets them starts normally and logs one warning; they and the Google Cloud OAuth client can be deleted.
 - [ShieldQuestion] **[FIXED]** **A Refused Scan Says Which Rule Refused It**
-  A scan refused by an access rule used to blame private address space every time, so on a server with an allowlist nothing could be scanned and nothing said why. It now says whether the site's owner blocked it, an admin blocked it, the server only scans an approved list, or the rules could not be checked, with a reasonCode in the API answer. Admins also see the rule and its reason, with a link to the access rules. The admin's reason no longer reaches anyone else: site discovery and the watched-site email used to show it.
+  A scan refused by an access rule used to blame private address space every time, so on a server with an allowlist nothing could be scanned and nothing said why. It now says whether the site's owner blocked it, an admin blocked it, the server only scans an approved list, or the rules could not be checked, with a reasonCode in the API answer. Admins also see the rule and its reason, with a link to the access rules. The admin's reason no longer reaches anyone else: site discovery and the watched-site email used to show it. A watched site is no longer switched off when the rules could not be checked: that run fails and the next one goes ahead.
 
 ---
 

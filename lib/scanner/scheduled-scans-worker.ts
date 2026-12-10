@@ -620,6 +620,20 @@ export async function processSchedule(
     // only ever consulted on the manual-scan routes.
     const accessCheck = await checkAccessRules(normalizedUrl);
     if (!accessCheck.allowed) {
+      // The rules could not be read: our outage, not the target. Fail this run
+      // and keep the schedule on, or a database blip switches off every watch
+      // due in that minute for good.
+      if (accessCheck.refusal === "RULES_UNAVAILABLE") {
+        const reason = ACCESS_REFUSAL_TEXT.RULES_UNAVAILABLE;
+        await failRun(
+          schedule,
+          owner,
+          reason,
+          false,
+          "access_rules_unavailable",
+        );
+        return { id: schedule.id, outcome: "error", detail: reason };
+      }
       // The public explanation, never accessCheck.reason: this goes to the
       // schedule's owner by email and onto their watch card, and the admin's
       // reason for a blocklist rule is not theirs to read.

@@ -1114,6 +1114,27 @@ describe("processSchedule", () => {
     expect(mockIncrementDailyCountCapped).not.toHaveBeenCalled();
   });
 
+  it("fails the run but keeps the schedule on when the access rules cannot be read", async () => {
+    const schedule = makeSchedule({ id: 33 });
+    mockCheckAccessRules.mockResolvedValue({
+      allowed: false,
+      reason: "Access rules temporarily unavailable",
+      refusal: "RULES_UNAVAILABLE",
+    } as { allowed: boolean; reason?: string });
+
+    const result = await processSchedule(schedule);
+
+    expect(result).toEqual({
+      id: 33,
+      outcome: "error",
+      detail:
+        "Scanning is paused because the scanner cannot check its rules right now. Try again in a minute.",
+    });
+    expect(deactivations()).toHaveLength(0);
+    expect(mockExecuteScan).not.toHaveBeenCalled();
+    expect(mockIncrementDailyCountCapped).not.toHaveBeenCalled();
+  });
+
   it("never throws even when scan_history insert fails -- logs, reschedules at the normal cadence, and reports the error outcome (failure isolation)", async () => {
     const schedule = makeSchedule({ id: 13 });
     mockPoolQuery.mockImplementation(async (sql: string) => {

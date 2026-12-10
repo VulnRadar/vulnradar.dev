@@ -6802,7 +6802,7 @@ const CHANGELOG: Release[] = [
       {
         icon: ShieldQuestion,
         label: "A Refused Scan Says Which Rule Refused It",
-        desc: "A scan refused by an access rule used to blame private address space every time, so on a server with an allowlist nothing could be scanned and nothing said why. It now says whether the site's owner blocked it, an admin blocked it, the server only scans an approved list, or the rules could not be checked, with a reasonCode in the API answer. Admins also see the rule and its reason, with a link to the access rules. The admin's reason no longer reaches anyone else: site discovery and the watched-site email used to show it.",
+        desc: "A scan refused by an access rule used to blame private address space every time, so on a server with an allowlist nothing could be scanned and nothing said why. It now says whether the site's owner blocked it, an admin blocked it, the server only scans an approved list, or the rules could not be checked, with a reasonCode in the API answer. Admins also see the rule and its reason, with a link to the access rules. The admin's reason no longer reaches anyone else: site discovery and the watched-site email used to show it. A watched site is no longer switched off when the rules could not be checked: that run fails and the next one goes ahead.",
         category: "fixed",
       },
     ],
