@@ -1,18 +1,17 @@
 "use client";
 
-import { useState, useEffect, useCallback, useMemo, useRef } from "react";
-import Link from "next/link";
 import {
   MessageCircle,
-  User,
   UserX,
-  Users,
   Search,
   RefreshCw,
   ArrowUpRight,
   ThumbsDown,
   AlertTriangle,
 } from "lucide-react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import Link from "next/link";
+
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -31,7 +30,7 @@ import {
   AdminPanelHeader,
   DataTableSkeleton,
   EmptyState,
-  StatBar,
+  StatCards,
   StatBarSkeleton,
   SortableHeader,
   StatusPill,
@@ -262,7 +261,7 @@ export function AIChatsManager() {
       {loading && conversations.length === 0 ? (
         <StatBarSkeleton segments={6} />
       ) : (
-        <StatBar
+        <StatCards
           items={[
             // Signed-in vs guest is an identity split, not a verdict, so
             // these carry chart hues rather than the ok/warn palette. "All
@@ -271,32 +270,14 @@ export function AIChatsManager() {
             {
               label: "All",
               value: signals.allConversations,
-              icon: Users,
-              tone: "primary",
               onClick: () => chooseIdentity("all"),
               active: identityFilter === "all",
             },
             {
               label: "Signed-in",
               value: signals.signedInConversations,
-              icon: User,
-              tone: "purple",
               onClick: () => chooseIdentity("signed-in"),
               active: identityFilter === "signed-in",
-            },
-            {
-              label: "Guests",
-              value: signals.allConversations - signals.signedInConversations,
-              icon: UserX,
-              tone: "muted",
-              onClick: () => chooseIdentity("guest"),
-              active: identityFilter === "guest",
-            },
-            {
-              label: "Messages (this page)",
-              value: messageCountOnPage,
-              icon: MessageCircle,
-              tone: "orange",
             },
             // Whole-table signals, and the two filters a moderator actually
             // needs: which answers people said were wrong, and which replies
@@ -310,8 +291,6 @@ export function AIChatsManager() {
               value:
                 signals.unhelpfulConversationsLast7Days ??
                 signals.unhelpfulLast7Days,
-              icon: ThumbsDown,
-              tone: "severity-medium",
               onClick: () => chooseQuality("unhelpful"),
               active: quality === "unhelpful",
             },
@@ -320,10 +299,18 @@ export function AIChatsManager() {
               value:
                 signals.erroredConversationsLast7Days ??
                 signals.errorsLast7Days,
-              icon: AlertTriangle,
-              tone: "destructive",
               onClick: () => chooseQuality("errored"),
               active: quality === "errored",
+            },
+            {
+              label: "Guests",
+              value: signals.allConversations - signals.signedInConversations,
+              onClick: () => chooseIdentity("guest"),
+              active: identityFilter === "guest",
+            },
+            {
+              label: "Messages (this page)",
+              value: messageCountOnPage,
             },
           ]}
         />

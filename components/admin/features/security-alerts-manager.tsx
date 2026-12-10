@@ -1,9 +1,5 @@
 "use client";
 
-import React, { useState, useEffect, useCallback, useRef } from "react";
-import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -14,11 +10,16 @@ import {
   ShieldAlert,
   Loader2,
 } from "lucide-react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+
 import { SaveConfirmationModal } from "@/components/shared/save-confirmation-modal";
 import { InlineAlert } from "@/components/shared/inline-alert";
 import {
   SkeletonRegion,
-  StatBar,
+  StatCards,
   EmptyState,
   RowListSkeleton,
   AdminPanelHeader,
@@ -355,7 +356,7 @@ export function SecurityAlertsManager() {
       )}
 
       {/* Severity stats, doubling as the severity filter */}
-      <StatBar
+      <StatCards
         className="mb-4"
         items={[
           {
@@ -363,40 +364,30 @@ export function SecurityAlertsManager() {
             // is one page, narrowed by the severity filter.
             label: "All Alerts",
             value: unresolvedTotal,
-            icon: ShieldAlert,
-            tone: "primary",
             onClick: () => setSelectedSeverity("all"),
             active: selectedSeverity === "all",
           },
           {
             label: "Critical",
             value: severityStats.critical,
-            icon: AlertTriangle,
-            tone: "destructive",
             onClick: () => setSelectedSeverity("critical"),
             active: selectedSeverity === "critical",
           },
           {
             label: "High",
             value: severityStats.high,
-            icon: AlertTriangle,
-            tone: "severity-high",
             onClick: () => setSelectedSeverity("high"),
             active: selectedSeverity === "high",
           },
           {
             label: "Medium",
             value: severityStats.medium,
-            icon: AlertTriangle,
-            tone: "severity-medium",
             onClick: () => setSelectedSeverity("medium"),
             active: selectedSeverity === "medium",
           },
           {
             label: "Low",
             value: severityStats.low,
-            icon: AlertCircle,
-            tone: "severity-low",
             onClick: () => setSelectedSeverity("low"),
             active: selectedSeverity === "low",
           },

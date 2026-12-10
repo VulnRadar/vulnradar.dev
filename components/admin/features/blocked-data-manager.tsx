@@ -1,5 +1,17 @@
 "use client";
 
+import {
+  Trash2,
+  RefreshCw,
+  Globe,
+  Network,
+  Loader2,
+  AlertTriangle,
+  Search,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+} from "lucide-react";
 import React, { useState, useEffect } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -13,20 +25,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import {
-  Trash2,
-  RefreshCw,
-  Globe,
-  Network,
-  Loader2,
-  AlertTriangle,
-  Search,
-  CheckCircle2,
-  ChevronDown,
-  ChevronUp,
-  Ban,
-  FileSearch,
-} from "lucide-react";
+
 import {
   SaveConfirmationModal,
   type ChangeItem,
@@ -36,7 +35,7 @@ import {
   EmptyState,
   TableScrollArea,
   RowListSkeleton,
-  StatBar,
+  StatCards,
   Toast,
   AdminPanelHeader,
   StatBarSkeleton,
@@ -580,13 +579,11 @@ export function BlockedDataManager() {
         {loading && blockedRules.length === 0 ? (
           <StatBarSkeleton segments={3} />
         ) : (
-          <StatBar
+          <StatCards
             items={[
               {
                 label: "Blocked Rules",
                 value: blockedRules.length,
-                icon: Ban,
-                tone: "destructive",
               },
               {
                 // Only the rules an operator has expanded contribute to this:
@@ -596,14 +593,10 @@ export function BlockedDataManager() {
                 // total the client does not have.
                 label: "Scans Found So Far",
                 value: totalScansFound,
-                icon: FileSearch,
-                tone: "primary",
               },
               {
                 label: "Block Attempts",
                 value: blockedRules.reduce((sum, r) => sum + r.hit_count, 0),
-                icon: AlertTriangle,
-                tone: "orange",
               },
             ]}
           />

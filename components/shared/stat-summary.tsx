@@ -13,7 +13,7 @@ import { focus } from "@/lib/ui/animations";
  * numbers, was called horrible twice by the owner. The colour is still here,
  * but on a 6px bar and an 8px dot, where it says which part is which, and the
  * numbers stay in the foreground colour where they can be read. Numbers that
- * have nothing to do with each other do not belong here: use `StatStrip`.
+ * have nothing to do with each other do not belong here: use `StatCards`.
  *
  * `layout="summary"` is the page-opening block: total text, bar and legend.
  * `layout="strip"` is the severity strip of the result cards: no total, the
@@ -121,7 +121,7 @@ function LegendEntry({
           className={cn(
             "font-semibold tabular-nums",
             zero ? "text-muted-foreground" : "text-foreground",
-            strip ? "text-lg sm:text-base" : "text-[13px]",
+            strip ? "text-lg" : "text-[13px]",
           )}
         >
           {part.count.toLocaleString()}
@@ -132,9 +132,7 @@ function LegendEntry({
   );
   const cls = cn(
     "flex min-w-0",
-    strip
-      ? "flex-col items-start gap-0.5 sm:flex-row sm:items-center sm:gap-1.5"
-      : "items-center gap-1.5",
+    strip ? "flex-col items-start gap-0.5" : "items-center gap-1.5",
   );
   const interactive = cn(
     // Padding on the control, negative margin returning the room: the target
@@ -243,10 +241,9 @@ export function StatSummary({
       className={cn(
         "m-0 list-none p-0 text-[13px] text-muted-foreground",
         strip
-          ? // Equal columns with the count above the label on a phone, one
-            // wrapping row from sm up.
-            "grid grid-cols-[repeat(var(--cols),minmax(0,1fr))] gap-x-2 sm:flex sm:flex-wrap sm:gap-x-[18px] sm:gap-y-2.5"
-          : "flex flex-wrap gap-x-[18px] gap-y-1.5 sm:col-start-2",
+          ? // Equal columns with the count above the label.
+            "grid grid-cols-[repeat(var(--cols),minmax(0,1fr))] gap-x-2 sm:gap-x-4"
+          : "grid grid-cols-2 gap-x-4 gap-y-1.5 sm:col-start-2 sm:grid-cols-4",
       )}
       style={{ "--cols": parts.length } as CSSProperties}
     >

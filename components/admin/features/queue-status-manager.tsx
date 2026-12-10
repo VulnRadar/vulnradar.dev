@@ -1,22 +1,22 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
-import Link from "next/link";
-import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import {
   ListOrdered,
   RefreshCw,
   AlertTriangle,
-  Clock,
   ChevronDown,
   XCircle,
   Activity,
 } from "lucide-react";
+import { useState, useEffect, useCallback } from "react";
+import Link from "next/link";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+
 import {
   SkeletonRegion,
   AdminPanelHeader,
-  StatBar,
+  StatCards,
   QueueBodySkeleton,
   StatusPill,
   StatusValue,
@@ -359,32 +359,19 @@ export function QueueStatusManager() {
             </SkeletonRegion>
           ) : (
             <>
-              <StatBar
+              <StatCards
                 items={[
                   {
                     label: "Pending",
                     value: data.counts.pending,
-                    icon: Clock,
-                    tone: pendingStale
-                      ? "orange"
-                      : data.counts.pending > 0
-                        ? "primary"
-                        : "muted",
                   },
                   {
                     label: "Running",
                     value: data.counts.running,
-                    icon: RefreshCw,
-                    tone: runningStuck
-                      ? "destructive"
-                      : data.counts.running > 0
-                        ? "primary"
-                        : "muted",
                   },
                   {
                     label: `Completed (${data.recentWindowHours}h)`,
                     value: data.counts.completedLast24h,
-                    tone: "success",
                   },
                   {
                     // The engine's own failures only. A cancel, a limit that
@@ -392,7 +379,6 @@ export function QueueStatusManager() {
                     // the scanner breaking; they are counted just below.
                     label: `Failed (${data.recentWindowHours}h)`,
                     value: engineFailed,
-                    tone: engineFailed > 0 ? "destructive" : "muted",
                   },
                 ]}
               />

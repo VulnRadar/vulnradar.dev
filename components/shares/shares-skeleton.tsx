@@ -1,5 +1,5 @@
 import { AppPageShell } from "@/components/shared/app-page-shell";
-import { StatStripSkeleton } from "@/components/shared/stat-strip";
+import { StatCardsSkeleton } from "@/components/shared/stat-cards";
 import { SkeletonRegion } from "@/components/shared/skeleton-shapes";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -81,7 +81,7 @@ export function SharesDataSkeleton() {
           with a rounded-lg icon nested inside it, so the placeholder had a
           larger radius than its own container and neither matched the
           rounded-xl strip that replaced it. */}
-      <StatStripSkeleton />
+      <StatCardsSkeleton />
       {/* Search plus the verdict and sort triggers. SharesFilters only renders
           above three links, so this bar is a bet either way: drawn, it costs
           the smallest accounts a small upward shift; left out, every account

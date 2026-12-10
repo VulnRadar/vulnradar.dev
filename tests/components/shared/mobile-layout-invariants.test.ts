@@ -313,27 +313,18 @@ describe("a label the developer wrote is never truncated", () => {
 });
 
 /**
- * The calm stat line gives its captions room.
- *
- * The old joined strip laid its cells out at `basis-24`, which clipped
- * "SESSIONS" on a 390px phone, and a 3-cell grid clipped "EXPLOITABLE". The
- * calm line (ledger 6k17) has no cell width at all: two equal columns below sm
- * with the number above its label, one wrapping row from sm up. The scan
- * summary's readout cells and their placeholder went with the verdict
- * refresh (tests/components/scanner/severity-strip.test.tsx covers the strip).
+ * Stat cards give their captions room: two columns on a phone, never a
+ * wrapping line, and the label is our own known caption so it is not clipped.
  */
-describe("stat lines give their captions room", () => {
-  it("the stat strip is two equal columns on a phone and a wrapping row from sm", () => {
-    const src = code("components/shared/stat-strip.tsx");
+describe("stat cards give their captions room", () => {
+  it("is two columns on a phone and never a flex-wrap line", () => {
+    const src = code("components/shared/stat-cards.tsx");
     expect(src).toContain("grid-cols-2");
-    expect(src).toContain("sm:flex-wrap");
+    expect(src).not.toContain("flex-wrap");
   });
 
-  it("the stat strip caption is not truncated", () => {
-    // Our own label, not user data: it is known and short, so clipping it to
-    // "CAME BACK CLEA..." destroys meaning and buys nothing.
-    const src = code("components/shared/stat-strip.tsx");
-    expect(src).not.toContain("truncate");
+  it("the caption is not truncated", () => {
+    expect(code("components/shared/stat-cards.tsx")).not.toContain("truncate");
   });
 });
 

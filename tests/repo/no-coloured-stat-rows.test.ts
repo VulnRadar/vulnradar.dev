@@ -8,9 +8,9 @@
  * and `StatStrip` for independent counts (15px foreground numbers, no
  * per-number colour). This test flags the two ways the old look comes back:
  *
- * 1. a call site that passes `textTone` or `iconTone` to StatStrip. Both are
- *    accepted and ignored so older callers compile, but passing one means the
- *    author still thinks the number should be coloured.
+ * 1. a call site that passes `textTone` or `iconTone` to a stat component. The
+ *    props are gone, so passing one means the author still thinks the number
+ *    should be coloured.
  * 2. a class string that sets a text size of text-lg or larger together with a
  *    severity, ok, warn or raw palette TEXT colour. A coloured background dot
  *    or bar is fine: it says which part is which. A coloured big number is the
@@ -21,12 +21,13 @@
  * falls, so the clusters that fix their page do not have to edit this file.
  * ui-refresh-qa-gate (wave 8g) empties the map.
  */
+import fs from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { countByFile, ratchet, stripComments } from "./_source-files";
 
 const KNOWN: Record<string, number> = {
   "app/unsubscribe/page.tsx": 1,
-  "components/admin/shared/stat-card.tsx": 1,
   "components/assets/assets-stats.tsx": 6,
   "components/history/history-stats.tsx": 7,
   "components/repos/repos-stats.tsx": 6,
@@ -34,9 +35,6 @@ const KNOWN: Record<string, number> = {
   "components/scanner/scan-summary.tsx": 1,
   "components/shares/shares-stats.tsx": 7,
 };
-
-/** The file that declares the two deprecated props. */
-const DECLARES_TONES = "components/shared/stat-strip.tsx";
 
 const LITERAL = /"([^"\n]*)"|`([^`]*)`/g;
 
@@ -117,12 +115,39 @@ export function toneProps(source: string): number {
 
 function offences(): Record<string, number> {
   return countByFile(["app", "components"], (src, file) => {
-    if (!file.endsWith(".tsx") || file === DECLARES_TONES) return 0;
+    if (!file.endsWith(".tsx")) return 0;
     return colouredBigNumbers(src) + toneProps(src);
   });
 }
 
+/** Every file that lays stats out, which must stay a grid and never a line. */
+const STAT_FILES = [
+  "components/shared/stat-cards.tsx",
+  "components/shared/stat-summary.tsx",
+  "components/assets/assets-stats.tsx",
+  "components/history/history-stats.tsx",
+  "components/repos/repos-stats.tsx",
+  "components/shares/shares-stats.tsx",
+  "components/history/history-stats-skeleton.tsx",
+];
+
 describe("no coloured stat rows", () => {
+  it.each(STAT_FILES)("%s does not render stats as a flex-wrap line", (rel) => {
+    const src = stripComments(
+      fs.readFileSync(path.join(process.cwd(), rel), "utf8"),
+    );
+    expect(src).not.toContain("flex-wrap");
+  });
+
+  it("StatCards has no state colour and no icon", () => {
+    const src = fs.readFileSync(
+      path.join(process.cwd(), "components/shared/stat-cards.tsx"),
+      "utf8",
+    );
+    expect(colouredBigNumbers(src)).toBe(0);
+    expect(src).not.toContain("lucide-react");
+  });
+
   it("has no file past its recorded count, and no new file", () => {
     expect(ratchet(offences(), KNOWN).over).toEqual([]);
   });

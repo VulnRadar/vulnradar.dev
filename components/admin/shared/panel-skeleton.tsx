@@ -79,6 +79,8 @@ export interface PanelShape {
   /** Cells in the panel's stat strip, or one entry per strip for the panels
    *  that stack two (the user directory does). Omitted means no strip. */
   stats?: number | number[];
+  /** Rows of the details card under the stat cards, when the panel has one. */
+  statRows?: number;
   /** Panels that open with a fact grid and an action row (Backups, Updater)
    *  rather than a header over a body. */
   facts?: number;
@@ -100,8 +102,12 @@ export const ADMIN_PANEL_SHAPES: Record<AdminTabKey, PanelShape> = {
   // Updater's second card only exists while an install job is running, so it
   // is not part of the resting shape.
   updater: { facts: 4 },
-  // The two growth strips, then the activation strips under them.
-  users: { stats: [5, 5, 6, 4], cards: [{ filterRows: 1, body: "table" }] },
+  // Four headline cards, then the details card of grouped rows.
+  users: {
+    stats: 4,
+    statRows: 10,
+    cards: [{ filterRows: 1, body: "table" }],
+  },
   teams: { cards: [{ filterRows: 1, body: "table" }] },
   admins: { stats: 5, cards: [{ body: "table" }] },
   // Two cards: the filter card carries the category chips and the search box
@@ -275,6 +281,7 @@ export function AdminPanelSkeleton({ tab }: { tab: AdminTabKey }) {
 export function PanelSkeleton({
   heading,
   stats,
+  statRows,
   facts,
   health,
   panes,
@@ -301,7 +308,7 @@ export function PanelSkeleton({
       {stats !== undefined && (
         <div className="space-y-3">
           {(Array.isArray(stats) ? stats : [stats]).map((segments, i) => (
-            <StatBarSkeleton key={i} segments={segments} />
+            <StatBarSkeleton key={i} segments={segments + (statRows ?? 0)} />
           ))}
         </div>
       )}

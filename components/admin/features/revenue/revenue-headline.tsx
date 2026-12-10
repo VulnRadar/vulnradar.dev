@@ -1,7 +1,6 @@
 "use client";
 
-import { AlertTriangle, CreditCard, LogOut, Users, Wallet } from "lucide-react";
-import { StatBar } from "@/components/admin/shared";
+import { StatCards } from "@/components/admin/shared";
 import { InfoHint } from "@/components/shared/info-hint";
 import { pluralize } from "@/lib/ui/plural";
 import {
@@ -26,39 +25,29 @@ export function RevenueHeadline({ data }: { data: RevenueOverview }) {
 
   return (
     <div className="space-y-2">
-      <StatBar
+      <StatCards
         items={[
           {
             label: "MRR",
             value: formatMoney(mrr.cents, currency),
-            icon: Wallet,
-            tone: "primary",
           },
           {
             label: "Subscribers",
             value: mrr.subscribers,
-            icon: Users,
-            tone: "success",
           },
           {
             label: "At risk",
             value: `${formatMoney(mrr.atRiskCents, currency)} (${formatCount(mrr.pastDue)})`,
-            icon: AlertTriangle,
-            tone: mrr.atRiskCents > 0 ? "destructive" : "muted",
-          },
-          {
-            label: "Leaving",
-            value: `${formatMoney(mrr.leavingCents, currency)} (${formatCount(mrr.canceling)})`,
-            icon: LogOut,
-            tone: mrr.leavingCents > 0 ? "severity-medium" : "muted",
           },
           {
             label: "Net, 30 days",
             value: payments
               ? formatMoney(payments.last30d.netCents, currency)
               : "Unavailable",
-            icon: CreditCard,
-            tone: "primary",
+          },
+          {
+            label: "Leaving",
+            value: `${formatMoney(mrr.leavingCents, currency)} (${formatCount(mrr.canceling)})`,
           },
         ]}
       />

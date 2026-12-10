@@ -60,21 +60,19 @@ function render(a: Partial<typeof activation> = {}) {
   );
 }
 
-/** The value printed in the same cell as `label`. */
+/** The count printed in the details row for `label`, with its share as "30 (75%)". */
 function valueOf(html: string, label: string): string | undefined {
-  // One StatStrip cell per number: the calm line's cell, number then label.
-  const cells = html.split(/<span class="flex min-w-0 flex-col gap-px /);
-  const cell = cells.find((c) => c.includes(`>${label}</span>`));
-  return cell?.match(/tabular-nums[^>]*>([^<]*)<\/span>/)?.[1];
+  const row = new RegExp(
+    `<dt[^>]*>${label}</dt><dd[^>]*>([^<]*)(?:<span[^>]*>([^<]*)</span>)?</dd>`,
+  ).exec(html);
+  if (!row) return undefined;
+  return row[2] ? `${row[1]} (${row[2]})` : row[1];
 }
 
-describe("Users tab activation line", () => {
+describe("Users tab details card", () => {
   it("renders every number with its label", () => {
     const html = render();
-    expect(html).toContain(
-      "Signups in the last 30 days, and the emails sent to bring people back",
-    );
-    expect(valueOf(html, "Signed up (30d)")).toBe("40");
+    expect(valueOf(html, "Signed up")).toBe("40");
     expect(valueOf(html, "Ran a scan")).toBe("30 (75%)");
     expect(valueOf(html, "Active schedule")).toBe("10 (25%)");
     expect(valueOf(html, "Active webhook")).toBe("4 (10%)");
@@ -93,17 +91,32 @@ describe("Users tab activation line", () => {
       watch_reminded: 0,
       watch_reminded_scheduled: 0,
     });
-    expect(valueOf(html, "Signed up (30d)")).toBe("0");
+    expect(valueOf(html, "Signed up")).toBe("0");
     expect(valueOf(html, "Ran a scan")).toBe("0");
     expect(valueOf(html, "Scheduled within 7d")).toBe("0");
     expect(html).not.toContain("(0%)");
     expect(html).not.toContain("NaN");
   });
 
-  it("labels the line by its own caption", () => {
+  it("groups the rows under three headings, not a line of numbers", () => {
     const html = render();
-    const id = html.match(/<section aria-labelledby="([^"]+)"/)?.[1];
-    expect(id).toBeTruthy();
-    expect(html).toContain(`<p id="${id}"`);
+    for (const h of [
+      "Accounts and usage",
+      "Signups in the last 30 days",
+      "Lifecycle emails",
+    ])
+      expect(html).toContain(h);
+    expect((html.match(/<dl/g) ?? []).length).toBe(3);
+  });
+
+  it("leads with four headline cards", () => {
+    const html = render();
+    for (const l of [
+      "Total users",
+      "Scans in the last 24h",
+      "New users in 7 days",
+      "Disabled",
+    ])
+      expect(html).toContain(`>${l}</span>`);
   });
 });

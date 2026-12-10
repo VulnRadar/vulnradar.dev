@@ -11,7 +11,7 @@ export function HistoryStatsSkeleton() {
       <div className="grid grid-cols-1 items-center gap-x-5 gap-y-2.5 border-b border-border px-1 pb-4 pt-3.5 sm:grid-cols-[auto_minmax(0,1fr)]">
         <SkeletonBlock width={72} height={28} />
         <SkeletonBlock height={6} className="max-w-[420px] rounded-full" />
-        <div className="flex flex-wrap gap-x-[18px] gap-y-1.5 sm:col-start-2">
+        <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 sm:col-start-2 sm:grid-cols-4">
           <SkeletonStatCell
             valueWidth={28}
             labelWidth={96}

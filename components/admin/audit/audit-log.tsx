@@ -1,14 +1,8 @@
 "use client";
 
+import { History, RefreshCw } from "lucide-react";
 import React, { useReducer, useState, type ReactNode } from "react";
-import {
-  History,
-  Shield,
-  Clock,
-  User,
-  RefreshCw,
-  CalendarDays,
-} from "lucide-react";
+
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -34,7 +28,7 @@ import {
 } from "@/components/admin/audit/audit-row";
 import {
   SkeletonRegion,
-  StatBar,
+  StatCards,
   EmptyState,
   TableScrollArea,
   DataTableSkeleton,
@@ -208,13 +202,11 @@ export function AuditLog({
           also the time filter, so the number on the tile is the number of rows
           the filter leaves. */}
       {auditStats && !isInitialLoad ? (
-        <StatBar
+        <StatCards
           items={[
             {
               label: "Last 24 hours",
               value: auditStats.last24h,
-              icon: Clock,
-              tone: "muted",
               onClick: () =>
                 applyFilters({
                   range: filters.range === "24h" ? "all" : "24h",
@@ -224,8 +216,6 @@ export function AuditLog({
             {
               label: "Last 7 days",
               value: auditStats.last7d,
-              icon: CalendarDays,
-              tone: "muted",
               onClick: () =>
                 applyFilters({ range: filters.range === "7d" ? "all" : "7d" }),
               active: filters.range === "7d",
@@ -233,14 +223,10 @@ export function AuditLog({
             {
               label: "Staff active (7d)",
               value: auditStats.activeAdmins7d,
-              icon: Shield,
-              tone: "primary",
             },
             {
               label: "On accounts (7d)",
               value: auditStats.userActions7d,
-              icon: User,
-              tone: "purple",
             },
           ]}
         />

@@ -1,5 +1,24 @@
 "use client";
 
+import {
+  Bell,
+  Plus,
+  Pencil,
+  Trash2,
+  Loader2,
+  AlertTriangle,
+  Info,
+  CheckCircle,
+  XCircle,
+  ExternalLink,
+  Megaphone,
+  Eye,
+  EyeOff,
+  Clock,
+  Users,
+  Layers,
+  RefreshCw,
+} from "lucide-react";
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,29 +39,11 @@ import { InlineAlert } from "@/components/shared/inline-alert";
 import { EmptyState } from "@/components/shared/empty-state";
 import {
   AdminPanelHeader,
-  StatBar,
+  StatCards,
   AdminPanelSkeleton,
   StatusPill,
 } from "@/components/admin/shared";
-import {
-  Bell,
-  Plus,
-  Pencil,
-  Trash2,
-  Loader2,
-  AlertTriangle,
-  Info,
-  CheckCircle,
-  XCircle,
-  ExternalLink,
-  Megaphone,
-  Eye,
-  EyeOff,
-  Clock,
-  Users,
-  Layers,
-  RefreshCw,
-} from "lucide-react";
+
 import { cn } from "@/lib/ui/utils";
 import { formatTimestamp } from "@/components/admin/utils";
 import { toLocalDatetimeInputValue } from "@/lib/notifications/local-datetime";
@@ -494,14 +495,12 @@ export function NotificationsManager() {
       {error && <InlineAlert tone="error">{error}</InlineAlert>}
 
       {/* Stats */}
-      <StatBar
+      <StatCards
         items={[
-          { label: "Total", value: stats.total, icon: Bell, tone: "primary" },
+          { label: "Total", value: stats.total },
           {
             label: "Active",
             value: stats.active,
-            icon: Eye,
-            tone: "success",
             onClick: () =>
               setStatusFilter(statusFilter === "active" ? "all" : "active"),
             active: statusFilter === "active",
@@ -509,8 +508,6 @@ export function NotificationsManager() {
           {
             label: "Inactive",
             value: stats.inactive,
-            icon: EyeOff,
-            tone: "muted",
             onClick: () =>
               setStatusFilter(statusFilter === "inactive" ? "all" : "inactive"),
             active: statusFilter === "inactive",
@@ -518,8 +515,6 @@ export function NotificationsManager() {
           {
             label: "Expiring Soon",
             value: stats.expiring,
-            icon: Clock,
-            tone: "orange",
             onClick: () =>
               setStatusFilter(statusFilter === "expiring" ? "all" : "expiring"),
             active: statusFilter === "expiring",

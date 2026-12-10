@@ -50,51 +50,24 @@ function walkTsx(rel: string): string[] {
   return out;
 }
 
-/**
- * Pages whose loading state includes the joined stat strip. All three used to
- * hand-roll a copy of it, and all three copies drew the container at
- * rounded-md with a rounded-lg icon nested inside: a child at a larger radius
- * than its own container, matching neither each other nor the rounded-xl
- * StatStrip that actually arrives. /shares was fixed first and the other two
- * were left behind for a release, which is the whole argument for the shared
- * placeholder.
- */
-const STAT_STRIP_SKELETONS = [
+/** Pages whose loading state includes the stat cards. */
+const STAT_CARD_SKELETONS = [
   "components/shares/shares-skeleton.tsx",
   "components/assets/assets-skeleton.tsx",
-  // /repos grew the strip last, when the account's list pages were brought
-  // onto one vocabulary. It is listed here from the start so its placeholder
-  // can never become the sixth hand-rolled copy.
   "components/repos/repos-skeleton.tsx",
   "components/admin/shared/skeleton.tsx",
 ];
 
-describe("stat-strip placeholders come from the strip itself", () => {
-  it.each(STAT_STRIP_SKELETONS)("%s imports StatStripSkeleton", (rel) => {
-    expect(code(rel)).toContain("StatStripSkeleton");
+describe("stat-card placeholders come from the cards themselves", () => {
+  it.each(STAT_CARD_SKELETONS)("%s imports StatCardsSkeleton", (rel) => {
+    expect(code(rel)).toContain("StatCardsSkeleton");
   });
 
-  it("StatStripSkeleton mirrors StatStrip's own bordered prop", () => {
-    // The dashboard renders the strip unbordered inside a card. Without the
-    // matching prop on the placeholder there was no way to draw that, so it
-    // drew a second border the loaded state does not have.
-    const src = code("components/shared/stat-strip.tsx");
-    expect(src).toContain("export function StatStripSkeleton");
-    const skeleton = src.slice(
-      src.indexOf("export function StatStripSkeleton"),
-    );
-    expect(skeleton).toContain("bordered");
+  it("StatCardsSkeleton lives beside StatCards", () => {
+    const src = code("components/shared/stat-cards.tsx");
+    expect(src).toContain("export function StatCards(");
+    expect(src).toContain("export function StatCardsSkeleton");
   });
-
-  it.each(STAT_STRIP_SKELETONS)(
-    "%s does not hand-roll a stat cell at rounded-md",
-    (rel) => {
-      // The exact container class every hand-rolled copy used.
-      expect(code(rel)).not.toContain(
-        "gap-px bg-border overflow-hidden rounded-md",
-      );
-    },
-  );
 });
 
 describe("the scan-result body has one skeleton, not two", () => {
@@ -245,10 +218,10 @@ describe("every admin section reserves the shape it arrives in", () => {
     expect(FILES.size).toBe(VALID_TABS.length);
   });
 
-  /** Cells in each `<StatBar items={[...]} />` the panel renders, in order. */
+  /** Cells in each `<StatCards items={[...]} />` the panel renders, in order. */
   function realStripCells(src: string): number[] {
     const out: number[] = [];
-    for (const m of src.matchAll(/<StatBar\b/g)) {
+    for (const m of src.matchAll(/<StatCards\b/g)) {
       const from = src.indexOf("items={[", m.index);
       if (from === -1) continue;
       let depth = 0;

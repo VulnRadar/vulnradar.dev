@@ -1,5 +1,8 @@
 import { cn } from "@/lib/ui/utils";
-import { StatStripSkeleton } from "@/components/shared/stat-strip";
+import {
+  MAX_CARDS_PER_ROW,
+  StatCardsSkeleton,
+} from "@/components/shared/stat-cards";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SkeletonRegion } from "@/components/shared/skeleton-shapes";
 import { HEALTH_ROW_COUNT } from "@/components/admin/features/health-overview-utils";
@@ -29,13 +32,16 @@ export { Skeleton, SkeletonRegion };
 // MORE layout shift, not less, so the generic pair is the one to extend.
 
 /**
- * Skeleton for the inline stat bar (see shared/stat-card.tsx StatBar).
- * Delegates to the shared strip's own skeleton so the two cannot drift: this
- * copy still drew the pre-consolidation container and had no icon square at
- * all, so every admin panel visibly reflowed the moment its counts landed.
+ * Skeleton for StatCards: `segments` is the item count the panel passes, so
+ * the first four draw as cards and the rest as rows of the details list.
  */
 export function StatBarSkeleton({ segments = 5 }: { segments?: number }) {
-  return <StatStripSkeleton cells={segments} size="sm" />;
+  return (
+    <StatCardsSkeleton
+      cards={Math.min(segments, MAX_CARDS_PER_ROW)}
+      rows={Math.max(0, segments - MAX_CARDS_PER_ROW)}
+    />
+  );
 }
 
 /**

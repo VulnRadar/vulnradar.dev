@@ -1,7 +1,5 @@
 "use client";
 
-import Link from "next/link";
-import { useState, useId, useMemo } from "react";
 import {
   Key,
   ShieldCheck,
@@ -44,6 +42,9 @@ import {
   Sparkles,
   Coins,
 } from "lucide-react";
+import Link from "next/link";
+import { useState, useId, useMemo } from "react";
+
 import { FaGithub, FaDiscord } from "react-icons/fa";
 import { FcGoogle } from "react-icons/fc";
 import { Button } from "@/components/ui/button";
@@ -96,7 +97,7 @@ import {
   AdminMobileToc,
   AdminMobileTocTrigger,
   Skeleton,
-  StatBar,
+  StatCards,
   StatBarSkeleton,
   StatusPill,
   EmptyState,
@@ -824,31 +825,24 @@ export function UserDetailPanel({
                   decorative tone on "API Keys"; severity tokens encode how bad
                   a scan finding is, not how many keys someone has. */}
               <div className="mt-5">
-                <StatBar
+                <StatCards
+                  nested
                   items={[
                     {
                       label: "Scans",
                       value: Number(u.scan_count),
-                      icon: Activity,
-                      tone: "primary",
                     },
                     {
                       label: "API Keys",
                       value: Number(u.api_key_count),
-                      icon: Key,
-                      tone: "orange",
                     },
                     {
                       label: "Sessions",
                       value: Number(u.session_count),
-                      icon: Globe,
-                      tone: "success",
                     },
                     {
                       label: "Joined",
                       value: formatDate(u.created_at),
-                      icon: Clock,
-                      tone: "muted",
                     },
                   ]}
                 />

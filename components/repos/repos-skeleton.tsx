@@ -1,6 +1,6 @@
 import { Skeleton } from "@/components/ui/skeleton";
 import { AppPageShell } from "@/components/shared/app-page-shell";
-import { StatStripSkeleton } from "@/components/shared/stat-strip";
+import { StatCardsSkeleton } from "@/components/shared/stat-cards";
 import { SkeletonRegion } from "@/components/shared/skeleton-shapes";
 
 const ROW_COUNT = 5;
@@ -22,7 +22,7 @@ export function ReposDataSkeleton() {
     <SkeletonRegion label="Loading your repositories">
       {/* The page opens with the same four-cell strip /history does. Left out
           here, the whole list jumped down ~74px the moment the repos landed. */}
-      <StatStripSkeleton cells={4} />
+      <StatCardsSkeleton cards={4} />
 
       {/* The search field only. It is unconditional on the loaded page, so it
           is the one control here that is always right.

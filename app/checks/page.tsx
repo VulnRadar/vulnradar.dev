@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { StatCards } from "@/components/shared/stat-cards";
 import { pageMetadata } from "@/lib/seo/metadata";
 import { BreadcrumbStructuredData } from "@/components/seo/structured-data";
 import {
@@ -96,26 +97,14 @@ export default async function ChecksIndexPage() {
             why it matters, and how to fix it with code you can paste. The rest
             report under their own ids and do not have a page yet.
           </p>
-          <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-sm border-t border-border/40 pt-4">
-            <span className="text-muted-foreground">
-              <span className="font-semibold text-foreground tabular-nums">
-                {TOTAL_CHECKS_LABEL}
-              </span>{" "}
-              checks
-            </span>
-            <span className="text-muted-foreground">
-              <span className="font-semibold text-foreground tabular-nums">
-                {EXACT_CHECK_CATEGORY_COUNT}
-              </span>{" "}
-              categories
-            </span>
-            <span className="text-muted-foreground">
-              <span className="font-semibold text-foreground tabular-nums">
-                0
-              </span>{" "}
-              agents to install
-            </span>
-          </div>
+          <StatCards
+            className="mt-5"
+            items={[
+              { value: TOTAL_CHECKS_LABEL, label: "checks" },
+              { value: EXACT_CHECK_CATEGORY_COUNT, label: "categories" },
+              { value: 0, label: "agents to install" },
+            ]}
+          />
         </header>
 
         {/* Category overview: label + what it inspects + count, linking deep. */}

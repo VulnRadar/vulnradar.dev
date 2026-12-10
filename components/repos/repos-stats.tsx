@@ -1,7 +1,6 @@
 "use client";
 
-import { FolderGit2, ScanSearch, ShieldCheck, ShieldX } from "lucide-react";
-import { StatStrip } from "@/components/shared/stat-strip";
+import { StatCards } from "@/components/shared/stat-cards";
 import type { GithubRepo, RepoScanSummary } from "./types";
 
 /**
@@ -37,26 +36,19 @@ export function ReposStats({
   );
 
   return (
-    <StatStrip
+    <StatCards
       items={[
         {
           value: repos.length,
           label: repos.length === 1 ? "Repo" : "Repos",
-          icon: FolderGit2,
-          iconTone: "primary",
         },
         {
           value: scanned,
           label: "Scanned",
-          icon: ScanSearch,
-          iconTone: "primary",
         },
         {
           value: clean,
           label: "Came back clean",
-          icon: ShieldCheck,
-          textTone: "text-[hsl(var(--success))]",
-          iconTone: "success",
         },
         {
           // Counts the LATEST scan of each repo, not every scan ever run, so
@@ -64,9 +56,6 @@ export function ReposStats({
           // it. That is the number the rows below add up to.
           value: findings,
           label: "Findings total",
-          icon: ShieldX,
-          textTone: "text-[hsl(var(--severity-high))]",
-          iconTone: "severity-high",
         },
       ]}
     />

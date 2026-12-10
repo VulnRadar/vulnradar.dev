@@ -1,18 +1,5 @@
 "use client";
 
-import { useState, useEffect, useId, useCallback } from "react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import {
-  Dialog,
-  DialogBody,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-  DialogFooter,
-} from "@/components/ui/dialog";
 import {
   Mail,
   Send,
@@ -29,6 +16,20 @@ import {
   MailOpen,
   AlertTriangle,
 } from "lucide-react";
+import { useState, useEffect, useId, useCallback } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+  DialogFooter,
+} from "@/components/ui/dialog";
+
 import { cn } from "@/lib/ui/utils";
 import {
   API,
@@ -49,7 +50,7 @@ import {
   AdminPanelHeader,
   EmptyState,
   RowListSkeleton,
-  StatBar,
+  StatCards,
   StatusPill,
   Toast,
   generateEmailPreviewHtml,
@@ -722,13 +723,11 @@ export function MassEmailManager() {
   return (
     <div className="space-y-4">
       {/* Stats */}
-      <StatBar
+      <StatCards
         items={[
           {
             label: "Total Broadcasts",
             value: messages.length,
-            icon: Mail,
-            tone: "primary",
             onClick: () => setHistoryFilter("all"),
             active: historyFilter === "all",
           },
@@ -737,14 +736,12 @@ export function MassEmailManager() {
             value: drafts.length,
             onClick: () => setHistoryFilter("draft"),
             active: historyFilter === "draft",
-            icon: FileEdit,
           },
           {
             label: "Sent",
             value: sent.length,
             onClick: () => setHistoryFilter("sent"),
             active: historyFilter === "sent",
-            icon: CheckCircle2,
           },
           // A "Contributors" segment used to sit here: a new Set(...).size over
           // created_by_name, with no tone, nothing filtering on it and no

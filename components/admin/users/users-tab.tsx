@@ -1,21 +1,8 @@
 "use client";
 
+import { Users, Search, RefreshCw, Eye } from "lucide-react";
 import { useId } from "react";
-import {
-  Users,
-  Search,
-  RefreshCw,
-  Eye,
-  Activity,
-  Zap,
-  Lock,
-  UserX,
-  UserPlus,
-  KeyRound,
-  Webhook,
-  Calendar,
-  Share2,
-} from "lucide-react";
+
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -44,7 +31,8 @@ import {
   LOW_PRIORITY_COLUMN,
   SortableHeader,
   TableScrollArea,
-  StatBar,
+  StatCards,
+  type StatDetailGroup,
   StatusPill,
   UserAvatar,
   type SortDirection,
@@ -107,11 +95,20 @@ function BillingChip({ user }: { user: AdminUser }) {
   );
 }
 
-/** "12 (40%)": a count and its share of the group it was drawn from. */
-function share(count: number, of: number): string | number {
-  return count === 0 || of === 0
-    ? count
-    : `${count.toLocaleString()} (${Math.round((count / of) * 100)}%)`;
+/** A count with its share of the group it was drawn from, as "40%". */
+function shareRow(
+  label: string,
+  count: number,
+  of: number,
+): { label: string; value: number; sub?: string } {
+  return {
+    label,
+    value: count,
+    sub:
+      count === 0 || of === 0
+        ? undefined
+        : `${Math.round((count / of) * 100)}%`,
+  };
 }
 
 /**
@@ -179,89 +176,36 @@ export function UsersTab({
 
   return (
     <>
-      {/* A live count strip, not a grid of decorative cards. Total clears the
-          filters and Disabled applies the status filter, so the numbers here
-          are also the way into the rows behind them. */}
+      {/* Four headline cards, then one details card for the rest. Total
+          clears the filters and Disabled applies the status filter, so the
+          numbers here are also the way into the rows behind them. */}
       {stats && (
-        <div className="space-y-3">
-          <StatBar
-            items={[
-              {
-                label: "Total Users",
-                value: Number(stats.total_users),
-                icon: Users,
-                tone: "primary",
-                onClick: () => onFiltersChange(EMPTY_USER_FILTERS),
-                active: !filtersActive,
-              },
-              {
-                label: "Total Scans",
-                value: Number(stats.total_scans),
-                icon: Activity,
-                tone: "purple",
-              },
-              {
-                label: "Scans (24h)",
-                value: Number(stats.scans_24h),
-                icon: Zap,
-                tone: "orange",
-              },
-              {
-                label: "2FA Enabled",
-                value: Number(stats.users_with_2fa),
-                icon: Lock,
-                tone: "success",
-              },
-              {
-                label: "Disabled",
-                value: Number(stats.disabled_users),
-                icon: UserX,
-                tone: "destructive",
-                onClick: () =>
-                  onFiltersChange({
-                    ...filters,
-                    status: filters.status === "disabled" ? "all" : "disabled",
-                  }),
-                active: filters.status === "disabled",
-              },
-            ]}
-          />
-          <StatBar
-            items={[
-              {
-                label: "New Users (7d)",
-                value: Number(stats.new_users_7d),
-                icon: UserPlus,
-                tone: "success",
-              },
-              {
-                label: "Active API Keys",
-                value: Number(stats.active_api_keys),
-                icon: KeyRound,
-                tone: "purple",
-              },
-              {
-                label: "Active Webhooks",
-                value: Number(stats.active_webhooks),
-                icon: Webhook,
-                tone: "orange",
-              },
-              {
-                label: "Schedules",
-                value: Number(stats.active_schedules),
-                icon: Calendar,
-                tone: "primary",
-              },
-              {
-                label: "Shared Scans",
-                value: Number(stats.shared_scans),
-                icon: Share2,
-                tone: "muted",
-              },
-            ]}
-          />
-          <ActivationLine activation={stats.activation} />
-        </div>
+        <StatCards
+          items={[
+            {
+              label: "Total users",
+              value: Number(stats.total_users),
+              onClick: () => onFiltersChange(EMPTY_USER_FILTERS),
+              active: !filtersActive,
+            },
+            { label: "Scans in the last 24h", value: Number(stats.scans_24h) },
+            {
+              label: "New users in 7 days",
+              value: Number(stats.new_users_7d),
+            },
+            {
+              label: "Disabled",
+              value: Number(stats.disabled_users),
+              onClick: () =>
+                onFiltersChange({
+                  ...filters,
+                  status: filters.status === "disabled" ? "all" : "disabled",
+                }),
+              active: filters.status === "disabled",
+            },
+          ]}
+          details={detailGroups(stats)}
+        />
       )}
 
       <Card className="overflow-hidden">
@@ -782,55 +726,51 @@ export function UsersTab({
 }
 
 /**
- * Whether people come back: the last 30 days of signups and how far they got,
- * then the two lifecycle emails and how many of their recipients acted on
- * them. No icons, so it reads as a second tier under the totals above.
+ * The numbers behind the headline cards: usage totals, how far the last 30
+ * days of signups got, and what the two lifecycle emails brought back.
  */
-function ActivationLine({
-  activation: a,
-}: {
-  activation: AdminStats["activation"];
-}) {
-  const headingId = useId();
+function detailGroups(stats: AdminStats): StatDetailGroup[] {
+  const a = stats.activation;
   const cohort = a.new_accounts_30d;
-  return (
-    <section aria-labelledby={headingId} className="space-y-2 pt-1">
-      <p id={headingId} className="text-xs font-medium text-muted-foreground">
-        Signups in the last 30 days, and the emails sent to bring people back
-      </p>
-      <StatBar
-        items={[
-          { label: "Signed up (30d)", value: cohort },
-          { label: "Ran a scan", value: share(a.with_completed_scan, cohort) },
-          {
-            label: "Active schedule",
-            value: share(a.with_active_schedule, cohort),
-          },
-          {
-            label: "Active webhook",
-            value: share(a.with_active_webhook, cohort),
-          },
-          {
-            label: "Back a week later",
-            value: share(a.returned_after_7d, cohort),
-          },
-          { label: "2FA on", value: share(a.with_two_factor, cohort) },
-        ]}
-      />
-      <StatBar
-        items={[
-          { label: "Watch reminders", value: a.watch_reminded },
-          {
-            label: "Scheduled within 7d",
-            value: share(a.watch_reminded_scheduled, a.watch_reminded),
-          },
-          { label: "Dormant notes", value: a.dormant_noted },
-          {
-            label: "Scanned within 14d",
-            value: share(a.dormant_noted_returned, a.dormant_noted),
-          },
-        ]}
-      />
-    </section>
-  );
+  return [
+    {
+      heading: "Accounts and usage",
+      rows: [
+        { label: "Total scans", value: Number(stats.total_scans) },
+        { label: "2FA enabled", value: Number(stats.users_with_2fa) },
+        { label: "Active API keys", value: Number(stats.active_api_keys) },
+        { label: "Active webhooks", value: Number(stats.active_webhooks) },
+        { label: "Schedules", value: Number(stats.active_schedules) },
+        { label: "Shared scans", value: Number(stats.shared_scans) },
+      ],
+    },
+    {
+      heading: "Signups in the last 30 days",
+      rows: [
+        { label: "Signed up", value: cohort },
+        shareRow("Ran a scan", a.with_completed_scan, cohort),
+        shareRow("Active schedule", a.with_active_schedule, cohort),
+        shareRow("Active webhook", a.with_active_webhook, cohort),
+        shareRow("Back a week later", a.returned_after_7d, cohort),
+        shareRow("2FA on", a.with_two_factor, cohort),
+      ],
+    },
+    {
+      heading: "Lifecycle emails",
+      rows: [
+        { label: "Watch reminders", value: a.watch_reminded },
+        shareRow(
+          "Scheduled within 7d",
+          a.watch_reminded_scheduled,
+          a.watch_reminded,
+        ),
+        { label: "Dormant notes", value: a.dormant_noted },
+        shareRow(
+          "Scanned within 14d",
+          a.dormant_noted_returned,
+          a.dormant_noted,
+        ),
+      ],
+    },
+  ];
 }

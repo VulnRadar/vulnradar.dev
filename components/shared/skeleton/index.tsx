@@ -146,7 +146,7 @@ export function SkeletonRow({
 }
 
 /**
- * One entry of a StatSummary legend or the calm stat line: a number over (on
+ * One entry of a StatSummary legend or a stat legend: a number over (on
  * a phone) or beside (from sm up) its label. Heights default to the loaded
  * line's: a 15px number at leading-tight is 19px, a 13px label at
  * leading-snug is 18px.

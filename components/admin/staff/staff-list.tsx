@@ -1,6 +1,5 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
 import {
   Shield,
   RefreshCw,
@@ -11,18 +10,18 @@ import {
   Dot,
   Eye,
   User,
-  Users,
   Key,
   Calendar,
   ShieldCheck,
   Zap,
-  CircleOff,
   UserPlus,
   Loader2,
   Check,
   Trash2,
   Mail,
 } from "lucide-react";
+import React, { useState, useEffect, useCallback } from "react";
+
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -46,7 +45,7 @@ import {
   SkeletonRegion,
   UserAvatar,
   ActionBadge,
-  StatBar,
+  StatCards,
   EmptyState,
   TableScrollArea,
   SortableHeader,
@@ -1031,45 +1030,35 @@ export function StaffList({
         {adminsLoading ? (
           <StatBarSkeleton segments={5} />
         ) : (
-          <StatBar
+          <StatCards
             items={[
               {
                 label: "Total Staff",
                 value: activeAdmins.length,
-                icon: Users,
-                tone: "primary",
                 onClick: () => handleStatusFilter("all"),
                 active: statusFilter === "all",
               },
               {
                 label: "Active Now",
                 value: activeNow,
-                icon: Zap,
-                tone: "success",
                 onClick: () => handleStatusFilter("active"),
                 active: statusFilter === "active",
               },
               {
                 label: "Recently Active",
                 value: recentlyActive,
-                icon: Clock,
-                tone: "muted",
                 onClick: () => handleStatusFilter("recent"),
                 active: statusFilter === "recent",
               },
               {
                 label: "Offline",
                 value: offline,
-                icon: CircleOff,
-                tone: "muted",
                 onClick: () => handleStatusFilter("offline"),
                 active: statusFilter === "offline",
               },
               {
                 label: "2FA Enabled",
                 value: with2FA,
-                icon: ShieldCheck,
-                tone: "success",
               },
             ]}
           />

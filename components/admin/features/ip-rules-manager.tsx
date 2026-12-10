@@ -1,5 +1,16 @@
 "use client";
 
+import {
+  Plus,
+  Trash2,
+  RefreshCw,
+  Network,
+  Globe,
+  Eye,
+  AlertTriangle,
+  PauseCircle,
+  PlayCircle,
+} from "lucide-react";
 import React, { useEffect, useId, useMemo, useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -13,20 +24,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import {
-  Plus,
-  Trash2,
-  RefreshCw,
-  Network,
-  Globe,
-  Eye,
-  AlertTriangle,
-  Ban,
-  ShieldCheck,
-  ListChecks,
-  PauseCircle,
-  PlayCircle,
-} from "lucide-react";
+
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   SaveConfirmationModal,
@@ -39,7 +37,7 @@ import {
   SortableHeader,
   DataTableSkeleton,
   nextSortDirection,
-  StatBar,
+  StatCards,
   AdminPanelHeader,
   StatusPill,
   type SortDirection,
@@ -610,37 +608,29 @@ export function IPRulesManager() {
         {loading && rules.length === 0 ? (
           <StatBarSkeleton segments={4} />
         ) : (
-          <StatBar
+          <StatCards
             items={[
               {
                 label: "All Rules",
                 value: rules.length,
-                icon: ListChecks,
-                tone: "muted",
                 onClick: () => setTypeFilter("all"),
                 active: typeFilter === "all",
               },
               {
                 label: "Block list",
                 value: blacklistCount,
-                icon: Ban,
-                tone: "destructive",
                 onClick: () => setTypeFilter("blacklist"),
                 active: typeFilter === "blacklist",
               },
               {
                 label: "Allow list",
                 value: whitelistCount,
-                icon: ShieldCheck,
-                tone: "success",
                 onClick: () => setTypeFilter("whitelist"),
                 active: typeFilter === "whitelist",
               },
               {
                 label: "Total Hits",
                 value: totalHits,
-                icon: AlertTriangle,
-                tone: "orange",
               },
             ]}
           />
