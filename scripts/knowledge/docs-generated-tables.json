@@ -4336,7 +4336,7 @@
           "name": "type",
           "type": "website | spa | static-site | rest-api | graphql | openapi-api | grpc-web | mail-only | dns-only | redirect-only | unknown | unclassified",
           "required": false,
-          "description": "Only scans of this target type. unclassified is the scans stored before target types existed. Any other value is a 400 that lists these."
+          "description": "Only scans of this target type. unclassified is the scans the scanner could not or did not classify: older scans, scans behind a login, raw IP and non-HTTP targets, and ones it could not tell apart. Repository scans are never in it. Any other value is a 400 that lists these."
         }
       ],
       "notes": [

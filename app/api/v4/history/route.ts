@@ -83,11 +83,18 @@ function parseTypeFilter(
 /**
  * The filter narrowed to one target type, so the page, `matched` and
  * `truncated` all count the same rows. Bound like every other filter value;
- * served by the (user_id, target_type) index.
+ * a known type is served by the (user_id, target_type) index.
+ *
+ * Unclassified is every row the list shows without a type
+ * (components/scanner/target-type.ts's rowTypeKey): no type stored, or the
+ * classifier's own 'unknown', and never a repository scan, which shows as a
+ * repo. It was `target_type IS NULL` alone, so a row showing a dash for
+ * 'unknown' could not be found by filtering for it.
  */
 function narrowByType(filter: HistoryFilter, type: string): HistoryFilter {
   const params = [...filter.params];
-  let condition = "sh.target_type IS NULL";
+  let condition =
+    "(sh.target_type IS NULL OR sh.target_type = 'unknown') AND sh.scan_type <> 'github'";
   if (type !== UNCLASSIFIED) {
     params.push(type);
     condition = `sh.target_type = $${params.length}`;

@@ -117,7 +117,7 @@ export interface V4Scan {
   diffAgainst?: V4ScanDiff;
   authReport?: ScanAuthReport;
   crawl?: V4Crawl;
-  /** Absent on a scan stored before target types existed. */
+  /** Absent on a scan the scanner did not classify (an older scan, one behind a login, a raw IP or non-HTTP target). */
   target?: {
     type: TargetType;
     confidence: number;
@@ -183,7 +183,7 @@ export interface V4HistoryRow {
   errorMessage: string | null;
   incomplete: boolean;
   tags: V4ScanTag[];
-  /** Null for a scan stored before target types existed. */
+  /** Null for a scan the scanner did not classify, and for a repository scan. */
   targetType: TargetType | null;
 }
 

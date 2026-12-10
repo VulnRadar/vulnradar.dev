@@ -99,12 +99,19 @@ describe("GET /api/v4/history - target type", () => {
     expect(json.total).toBe(9);
   });
 
-  it("finds the scans stored before types existed with ?type=unclassified", async () => {
+  // The list shows a dash for a row with no type and for the classifier's
+  // own 'unknown', and a repository scan as a repo. The filter has to find
+  // exactly the rows that show the dash, or one can never be found by it.
+  it("finds every row the list shows unclassified with ?type=unclassified, and no repository scan", async () => {
     answers();
     await list("?type=unclassified");
 
-    expect(listCall()[0]).toContain("sh.target_type IS NULL");
-    expect(listCall()[1]).not.toContain("unclassified");
+    const [sql, params] = listCall();
+    expect(sql).toContain(
+      "(sh.target_type IS NULL OR sh.target_type = 'unknown') AND sh.scan_type <> 'github'",
+    );
+    expect(countCall()[0]).toContain("sh.target_type = 'unknown'");
+    expect(params).not.toContain("unclassified");
   });
 
   it("combines with the URL search rather than replacing it", async () => {

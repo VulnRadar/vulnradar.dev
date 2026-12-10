@@ -2540,7 +2540,7 @@ The caller's own past scans, most recent first, a page at a time. Compare offset
   - `offset` (integer) default 0: Rows to skip.
   - `q` (string): Only scans whose URL contains this text.
   - `tag` (string): Only scans carrying this tag.
-  - `type` (website | spa | static-site | rest-api | graphql | openapi-api | grpc-web | mail-only | dns-only | redirect-only | unknown | unclassified): Only scans of this target type. unclassified is the scans stored before target types existed. Any other value is a 400 that lists these.
+  - `type` (website | spa | static-site | rest-api | graphql | openapi-api | grpc-web | mail-only | dns-only | redirect-only | unknown | unclassified): Only scans of this target type. unclassified is the scans the scanner could not or did not classify: older scans, scans behind a login, raw IP and non-HTTP targets, and ones it could not tell apart. Repository scans are never in it. Any other value is a 400 that lists these.
 
 - **Notes:**
   - Every key is camelCase. tags is a list of { tag, source }, where the source is auto or user. limit is clamped to maxLimit, the deployment's largest page, and truncated says there is more.

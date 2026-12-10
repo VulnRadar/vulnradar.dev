@@ -262,7 +262,7 @@ function paths(): Record<string, Json> {
               enum: [...TARGET_TYPES, "unclassified"],
             },
             description:
-              "Only scans of this target type. `unclassified` is the scans stored before target types existed. Any other value is a 400 that lists these.",
+              "Only scans of this target type. `unclassified` is the scans the scanner could not or did not classify: older scans, scans behind a login, raw IP and non-HTTP targets, and ones it could not tell apart. Repository scans are never in it. Any other value is a 400 that lists these.",
           },
         ],
         success: ok("A page of past scans", schemaRef("HistoryPage")),
@@ -1304,7 +1304,7 @@ const HISTORY_ROW_TARGET = {
     type: ["string", "null"],
     enum: [...TARGET_TYPES, null],
     description:
-      "The scan's target type, null for a scan stored before target types existed.",
+      "The scan's target type, or null for a scan the scanner could not or did not classify (an older scan, one behind a login, a raw IP or non-HTTP target), and for a repository scan. `unknown` is a scan it read but could not tell apart.",
   },
 };
 
