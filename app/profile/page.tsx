@@ -56,7 +56,10 @@ import { InlineAlert } from "@/components/shared/inline-alert";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { pluralize } from "@/lib/ui/plural";
 import { scrollBehavior } from "@/lib/ui/scroll-behavior";
-import { useScrollActiveIntoView } from "@/lib/hooks/use-scroll-active-into-view";
+import {
+  SCROLL_FADE,
+  useScrollActiveIntoView,
+} from "@/lib/hooks/use-scroll-active-into-view";
 
 // Types imported from @/components/profile/types
 
@@ -1036,7 +1039,10 @@ function ProfileContent() {
                 that is showing. */}
           <div
             ref={mobileTabStripRef}
-            className="lg:hidden scroll-x-only scrollbar-hide -mx-4 px-4 border-b border-border/80 data-[fade-end=true]:[mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)]"
+            className={cn(
+              "lg:hidden scroll-x-only scrollbar-hide -mx-4 px-4 border-b border-border/80",
+              SCROLL_FADE,
+            )}
           >
             <div className="flex gap-0.5 min-w-max">
               {TABS.map((tab) => (

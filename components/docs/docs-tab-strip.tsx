@@ -7,7 +7,10 @@ import {
   type KeyboardEvent,
 } from "react";
 import { cn } from "@/lib/ui/utils";
-import { useScrollActiveIntoView } from "@/lib/hooks/use-scroll-active-into-view";
+import {
+  SCROLL_FADE,
+  useScrollActiveIntoView,
+} from "@/lib/hooks/use-scroll-active-into-view";
 
 export interface DocsTabDef {
   id: string;
@@ -135,7 +138,8 @@ export function DocsTabStrip({
       // Scrolls rather than overflows: every tab is shrink-0 whitespace-nowrap
       // and four labels are wider than a 343px phone.
       className={cn(
-        "flex gap-1 scroll-x-only scrollbar-hide border-b border-border/50 data-[fade-end=true]:[mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)]",
+        "flex gap-1 scroll-x-only scrollbar-hide border-b border-border/50",
+        SCROLL_FADE,
         className,
       )}
     >
