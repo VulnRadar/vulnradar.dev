@@ -774,3 +774,17 @@ describe("the upgrade notes for removed Google sign-in", () => {
     expect(changelog).toContain("When email is configured, each one with a");
   });
 });
+
+describe("how a former Google user gets back in", () => {
+  it("points at Forgot password, which plain /login offers, not at a field it lacks", () => {
+    const docs = read("app/docs/account-security/page.tsx").replace(
+      /\s+/g,
+      " ",
+    );
+    expect(docs).toContain("Choose Forgot password on the sign-in page");
+    expect(docs).not.toContain("On the sign-in page, enter the email");
+    expect(read("lib/changelog/data.ts")).toContain(
+      "Forgot password on the sign-in page sends the same link",
+    );
+  });
+});

@@ -349,9 +349,9 @@ export default function AccountSecurityDocsPage() {
         <DocsCallout variant="info" title="Used to sign in with Google?">
           <p>
             Google sign-in was removed in {APP_NAME} 4.0. Your account and its
-            scans are unchanged. On the sign-in page, enter the email you used
-            with Google and we email you a link to set a password. After that
-            you can link GitHub or Discord from{" "}
+            scans are unchanged. Choose Forgot password on the sign-in page,
+            enter the email you used with Google, and we email you a link to set
+            a password. After that you can link GitHub or Discord from{" "}
             <DocsUiPath to="profile.social" /> if you would rather use a button.
           </p>
         </DocsCallout>
