@@ -15,10 +15,9 @@ interface HistoryTagsCardProps {
 }
 
 /**
- * Tags as a section of the result's right rail (the Notes tab on a phone),
- * under a plain heading, instead of the cramped pill row that used to sit
- * directly under the URL on every result-detail view. It draws no card of its
- * own: the rail is the panel. Shared by app/history/page.tsx, components/scanner/dashboard-results.tsx,
+ * Tags as a section of the result's Notes tab, under a plain heading, instead
+ * of the cramped pill row that used to sit directly under the URL on every
+ * result-detail view. It draws no card of its own: the Notes panel is the card. Shared by app/history/page.tsx, components/scanner/dashboard-results.tsx,
  * and app/shared/[token]/page.tsx.
  */
 export function HistoryTagsCard({

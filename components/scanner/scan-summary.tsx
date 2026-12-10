@@ -12,7 +12,7 @@ import {
   type LucideIcon as LucideIconType,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { Fragment, type ReactNode } from "react";
+import { Fragment } from "react";
 import type { ScanResult } from "@/lib/scanner/types";
 import { SITE_GRADE_SUMMARY, type SiteGrade } from "@/lib/scanner/site-grade";
 import { setQueryParam, useQueryParam } from "@/lib/ui/url-state";
@@ -40,6 +40,7 @@ import {
 import { describeIncompleteAreas } from "@/lib/scanner/incomplete-labels";
 import { getSafetyRating } from "@/lib/scanner/safety-rating";
 import { StatIcon, type StatTone } from "@/components/shared/stat-icon";
+import { StatCards, type StatCardItem } from "@/components/shared/stat-cards";
 import { useAuth } from "@/components/providers/auth-provider";
 import { askAiChatAbout } from "@/lib/ai/chat-bridge";
 
@@ -224,34 +225,23 @@ function letterGradeValueClass(grade: string): string {
 }
 
 /**
- * One fact in the line under the verdict: a label, its value and, for a score
- * or a grade, the (i) that explains it. These are instrument readings, so
- * colour is spent only where it is the reading (the SSL tier, the risk tier).
+ * A grade or a score on a stat card: the number in the foreground colour with
+ * its tier as a dot beside it. The tier colours are the ones above, but a
+ * card's number is 24px, and a row of big coloured numbers is what
+ * tests/repo/no-coloured-stat-rows.test.ts keeps out, so the colour is spent
+ * on the dot (bg-current takes the tier's text colour) and not the number.
  */
-function Fact({
-  label,
-  value,
-  valueClass,
-  hint,
-}: {
-  label: string;
-  value: string;
-  /** Set only when the value's colour is information, not decoration. */
-  valueClass?: string;
-  hint?: ReactNode;
-}) {
+function TierValue({ value, tierClass }: { value: string; tierClass: string }) {
   return (
-    <span className="inline-flex items-center gap-1.5">
-      <span>{label}</span>
-      <b
+    <span className="inline-flex items-center gap-2">
+      <span
+        aria-hidden
         className={cn(
-          "font-semibold tabular-nums",
-          valueClass ?? "text-foreground",
+          "h-2.5 w-2.5 shrink-0 rounded-full bg-current",
+          tierClass,
         )}
-      >
-        {value}
-      </b>
-      {hint}
+      />
+      {value}
     </span>
   );
 }
@@ -310,12 +300,7 @@ function SslGradeHint() {
   const t = useTranslations("result");
   return (
     <>
-      <InfoHint
-        label={t("sslGradeHelp")}
-        size="lg"
-        align="start"
-        className="ml-0.5"
-      >
+      <InfoHint label={t("sslGradeHelp")} size="lg" align="end">
         <span className="block font-semibold text-foreground">
           {t("sslGradeTitle")}
         </span>
@@ -462,6 +447,64 @@ export function ScanSummary({
     info: result.summary.info || 0,
   };
 
+  const cards: StatCardItem[] = [
+    { label: t("findingsLabel"), value: fmt.number(total) ?? String(total) },
+  ];
+  if (result.dangerScore !== undefined) {
+    cards.push({
+      label: t("riskScore"),
+      value: (
+        <TierValue
+          value={`${result.dangerScore}/10`}
+          tierClass={riskScoreClass(result.dangerScore)}
+        />
+      ),
+      hint: <ScoreHint hint="dangerScore" align="end" />,
+    });
+  }
+  if (result.sslGrade) {
+    cards.push({
+      label: t("sslGrade"),
+      value: (
+        <TierValue
+          value={result.sslGrade}
+          tierClass={letterGradeValueClass(result.sslGrade)}
+        />
+      ),
+      hint: <SslGradeHint />,
+    });
+  }
+  if (result.engineConfidence !== undefined) {
+    cards.push({
+      label: t("confidence"),
+      value: fmt.percent(result.engineConfidence / 100) ?? "",
+      hint: <ScoreHint hint="engineConfidence" align="end" />,
+    });
+  }
+  const facts: StatCardItem[] = [];
+  // A clean scan already says how many checks ran, in the verdict's body.
+  if (total > 0 && result.checksRun !== undefined && result.checksRun > 0) {
+    facts.push({
+      label: t("checksRun"),
+      value: fmt.number(result.checksRun) ?? "",
+    });
+  }
+  if (!hideDuration) {
+    facts.push({
+      label: t("duration"),
+      value:
+        fmt.number(result.duration / 1000, {
+          style: "unit",
+          unit: "second",
+          unitDisplay: "narrow",
+          minimumFractionDigits: 1,
+          maximumFractionDigits: 1,
+        }) ?? "",
+    });
+  }
+  if (scannedAgo) facts.push({ label: t("scanned"), value: scannedAgo });
+  const details = facts.length > 0 ? [{ rows: facts }] : undefined;
+
   return (
     <div className="flex flex-col gap-4">
       {!hideHeader && (
@@ -569,72 +612,18 @@ export function ScanSummary({
           />
         </div>
 
-        {/* The readings. One wrapping line, so a phone gets two short rows
-            rather than a strip of cells, and nothing in it is a card. */}
+        {/* The readings, as cards: the four a reader compares between scans,
+            each with its (i) in the corner like the grade tile's, and the
+            run's own facts in the aligned list under them. */}
         <div
           {...tourAnchor("scanReadouts")}
-          className="flex flex-wrap items-center gap-x-5 gap-y-1.5 border-t border-border px-4 py-3 text-[13px] text-muted-foreground sm:px-[22px]"
+          className="border-t border-border p-4 sm:px-[22px]"
         >
-          <span>
-            {t.rich("findingCount", {
-              count: total,
-              n: (chunks) => (
-                <b className="font-semibold tabular-nums text-foreground">
-                  {chunks}
-                </b>
-              ),
-            })}
-          </span>
-          {result.dangerScore !== undefined && (
-            <Fact
-              label={t("riskScore")}
-              value={`${result.dangerScore}/10`}
-              valueClass={riskScoreClass(result.dangerScore)}
-              hint={<ScoreHint hint="dangerScore" align="start" />}
-            />
-          )}
-          {result.sslGrade && (
-            <Fact
-              label={t("sslGrade")}
-              value={result.sslGrade}
-              valueClass={letterGradeValueClass(result.sslGrade)}
-              hint={<SslGradeHint />}
-            />
-          )}
-          {result.engineConfidence !== undefined && (
-            <Fact
-              label={t("confidence")}
-              value={fmt.percent(result.engineConfidence / 100) ?? ""}
-              hint={<ScoreHint hint="engineConfidence" align="start" />}
-            />
-          )}
-          {total > 0 &&
-            result.checksRun !== undefined &&
-            result.checksRun > 0 && (
-              <Fact
-                label={t("checksRun")}
-                value={fmt.number(result.checksRun) ?? ""}
-              />
-            )}
-          {!hideDuration && (
-            <Fact
-              label={t("duration")}
-              value={
-                fmt.number(result.duration / 1000, {
-                  style: "unit",
-                  unit: "second",
-                  unitDisplay: "narrow",
-                  minimumFractionDigits: 1,
-                  maximumFractionDigits: 1,
-                }) ?? ""
-              }
-            />
-          )}
-          <Fact label={t("scanned")} value={scannedAgo} />
+          <StatCards nested items={cards} details={details} />
           {diff && (
-            <span className="sm:ml-auto">
+            <div className="mt-3">
               <ScanDiffLine diff={diff} compareScanId={compareScanId} />
-            </span>
+            </div>
           )}
         </div>
       </section>

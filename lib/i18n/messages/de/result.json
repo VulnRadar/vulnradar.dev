@@ -42,7 +42,6 @@
   "partlyChecked": "Teilweise geprüft",
   "partialHint": "Ein Teil dieses Hosts wurde nie geprüft, nichts gefunden heißt also nicht, dass nichts da ist. Öffne den Scan, um die Bereiche zu sehen.",
   "incompleteWarning": "Nicht abgeschlossen: {areas}. Diese Liste kann daher Funde auslassen. Führe den Scan erneut aus, um ein vollständiges Ergebnis zu erhalten.",
-  "findingCount": "{count, plural, one {<n>#</n> Fund} other {<n>#</n> Funde}}",
   "checksRanCount": "{count, plural, one {<n>#</n> Prüfung durchgeführt} other {<n>#</n> Prüfungen durchgeführt}}",
   "siteGradeSummaryAPlus": "Keine Probleme gefunden.",
   "siteGradeSummaryA": "Nur Hinweise.",
@@ -58,5 +57,14 @@
   "sincePreviousScan": "dem vorherigen Scan",
   "goodGradeLine": "Note {grade} kann sich sehen lassen.",
   "goodGradeBadge": "Badge holen",
-  "goodGradeShare": "Ergebnis teilen"
+  "goodGradeShare": "Ergebnis teilen",
+  "findingsLabel": "Funde",
+  "hostTab": "Host",
+  "notesTab": "Notizen",
+  "resultSections": "Ergebnisbereiche",
+  "thisScan": "Dieser Scan",
+  "hostGroupConnection": "Verbindung und Header",
+  "hostGroupDns": "DNS",
+  "hostGroupPorts": "Ports und Software",
+  "hostGroupOutside": "Externe Dienste"
 }

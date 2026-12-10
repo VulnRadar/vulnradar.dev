@@ -42,7 +42,6 @@
   "partlyChecked": "一部のみ確認",
   "partialHint": "このホストの一部は確認されていないため、検出なしは問題がないことを意味しません。スキャンを開いて対象の領域を確認してください。",
   "incompleteWarning": "未完了: {areas}。そのため、この一覧には検出が不足している可能性があります。もう一度スキャンすると完全な結果が得られます。",
-  "findingCount": "{count, plural, other {<n>#</n> 件の検出}}",
   "checksRanCount": "{count, plural, other {<n>#</n> 件のチェックを実行}}",
   "siteGradeSummaryAPlus": "問題は見つかりませんでした。",
   "siteGradeSummaryA": "参考情報のみです。",
@@ -58,5 +57,14 @@
   "sincePreviousScan": "前回のスキャン",
   "goodGradeLine": "評価 {grade} は見せる価値があります。",
   "goodGradeBadge": "バッジを取得",
-  "goodGradeShare": "結果を共有"
+  "goodGradeShare": "結果を共有",
+  "findingsLabel": "検出",
+  "hostTab": "ホスト",
+  "notesTab": "メモ",
+  "resultSections": "結果のセクション",
+  "thisScan": "このスキャン",
+  "hostGroupConnection": "接続とヘッダー",
+  "hostGroupDns": "DNS",
+  "hostGroupPorts": "ポートとソフトウェア",
+  "hostGroupOutside": "外部サービス"
 }

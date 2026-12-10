@@ -42,7 +42,6 @@
   "partlyChecked": "Partly checked",
   "partialHint": "Part of this host was never checked, so nothing found does not mean nothing is there. Open the scan to see which areas.",
   "incompleteWarning": "{areas} did not finish, so this list may be missing findings. Run the scan again for a complete result.",
-  "findingCount": "{count, plural, one {<n>#</n> finding} other {<n>#</n> findings}}",
   "checksRanCount": "{count, plural, one {<n>#</n> check ran} other {<n>#</n> checks ran}}",
   "siteGradeSummaryAPlus": "No issues found.",
   "siteGradeSummaryA": "Informational findings only.",
@@ -58,5 +57,14 @@
   "sincePreviousScan": "the previous scan",
   "goodGradeLine": "A grade of {grade} is worth showing.",
   "goodGradeBadge": "Get the badge",
-  "goodGradeShare": "Share this result"
+  "goodGradeShare": "Share this result",
+  "findingsLabel": "Findings",
+  "hostTab": "Host",
+  "notesTab": "Notes",
+  "resultSections": "Result sections",
+  "thisScan": "This scan",
+  "hostGroupConnection": "Connection and headers",
+  "hostGroupDns": "DNS",
+  "hostGroupPorts": "Ports and software",
+  "hostGroupOutside": "Outside services"
 }

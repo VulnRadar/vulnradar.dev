@@ -1,9 +1,10 @@
 /**
- * The host context is one rail of compact rows, not a stack of cards: each
- * panel draws a row (label, status, action) and no card of its own, the rail
- * supplies the border and the rules between rows, and a row decides what to
- * show from the width of the rail (a container query), so the same row fits a
- * 320px column on a desktop and the full-width Host tab on a phone.
+ * The host context is compact rows inside headed panels on the Host tab, not a
+ * stack of cards: each panel draws a row (label, status, action) and no card
+ * of its own, the group panel supplies the border and the rules between rows,
+ * and a row decides what to show from the width of its panel (a container
+ * query), so the same row fits a half-width panel on a desktop and the full
+ * width on a phone.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -59,14 +60,14 @@ describe("host rows", () => {
     expect(src).not.toMatch(/(?<![@\w])lg:grid-cols-2/);
   });
 
-  it("puts the rows in an @container divided by rules inside the rail", () => {
+  it("puts the rows in an @container divided by rules inside each host panel", () => {
     const src = read("components/scanner/scan-result-detail.tsx");
     expect(src).toContain("@container");
     expect(src).toContain("divide-y divide-border/50");
   });
 });
 
-describe("tags and notes in the rail", () => {
+describe("tags and notes in the Notes tab", () => {
   it("are plain sections under an h2, with no card, no icon and no h3", () => {
     for (const file of [
       "components/history/history-tags-card.tsx",

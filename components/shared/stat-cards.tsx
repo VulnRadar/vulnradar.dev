@@ -20,11 +20,11 @@ import { SkeletonBlock } from "@/components/shared/skeleton";
  *
  * An item with `onClick` is a real button with `aria-pressed`, used to filter
  * the table below it. An item with `href` is a link to where its rows are
- * listed. Numbers are locale-formatted; strings print verbatim.
+ * listed. Numbers are locale-formatted; anything else prints as given.
  */
 export interface StatCardItem {
   label: string;
-  value: string | number;
+  value: ReactNode;
   /** One muted line under the label, such as "96% of signups". */
   sub?: string;
   onClick?: () => void;
@@ -32,6 +32,9 @@ export interface StatCardItem {
   active?: boolean;
   /** Makes the card a link to where its rows are listed. */
   href?: string;
+  /** An InfoHint explaining the number, pinned to the card's top-right
+   *  corner like the grade tile's. Cards only, not detail rows. */
+  hint?: ReactNode;
 }
 
 export interface StatDetailGroup {
@@ -56,7 +59,7 @@ function cardTone(nested: boolean): string {
     : "rounded-lg border border-border bg-card";
 }
 
-function format(value: string | number): string {
+function format(value: ReactNode): ReactNode {
   return typeof value === "number" ? value.toLocaleString() : value;
 }
 
@@ -76,22 +79,23 @@ function Card({ item, nested }: { item: StatCardItem; nested: boolean }) {
       )}
     </>
   );
-  const base = cn("min-w-0 p-4 text-left", cardTone(nested));
-  if (item.href) {
-    return (
-      <Link
-        href={item.href}
-        className={cn(
-          base,
-          "block transition-colors hover:bg-muted/40",
-          focus.ring,
-        )}
-      >
-        {body}
-      </Link>
-    );
-  }
-  return item.onClick ? (
+  const base = cn(
+    "h-full min-w-0 p-4 text-left",
+    item.hint && "pr-10",
+    cardTone(nested),
+  );
+  const card = item.href ? (
+    <Link
+      href={item.href}
+      className={cn(
+        base,
+        "block transition-colors hover:bg-muted/40",
+        focus.ring,
+      )}
+    >
+      {body}
+    </Link>
+  ) : item.onClick ? (
     <button
       type="button"
       onClick={item.onClick}
@@ -107,6 +111,17 @@ function Card({ item, nested }: { item: StatCardItem; nested: boolean }) {
     </button>
   ) : (
     <div className={base}>{body}</div>
+  );
+  if (!item.hint) return card;
+  // A sibling of the card, never inside it, so a button card does not end up
+  // holding a second button.
+  return (
+    <div className="relative min-w-0">
+      {card}
+      <span className="absolute right-2 top-2 flex flex-col items-end">
+        {item.hint}
+      </span>
+    </div>
   );
 }
 

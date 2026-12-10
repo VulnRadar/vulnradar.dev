@@ -10,6 +10,9 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { pluralize } from "@/lib/ui/plural";
 import { cn } from "@/lib/ui/utils";
 import { useFormatters } from "@/lib/i18n/hooks";
+import { useTranslations } from "next-intl";
+import { focus } from "@/lib/ui/animations";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScanSummary } from "./scan-summary";
 import { readScanDiff } from "./scan-diff";
 import { ResultsList } from "./results-list";
@@ -22,7 +25,7 @@ import { LeadingIcon } from "@/components/shared/leading-icon";
 import { hasUnreadPages } from "@/components/scanner/crawl-pages-utils";
 
 /**
- * Every host row in the rail collapses to one line at px-4 py-3 around a 20px
+ * Every host row collapses to one line at px-4 py-3 around a 20px
  * line, so 46px.
  *
  * None of these code-split panels passed a `loading` fallback, and a dynamic()
@@ -153,56 +156,47 @@ export interface ScanResultDetailProps {
 type ResultTab = "findings" | "host" | "notes";
 
 /**
- * The phone's way between the three parts of a result. From lg up all three
- * are on screen (findings left, host and notes in the rail), so this renders
- * nothing there. A group of toggle buttons rather than a tablist: a tablist
- * promises one tabpanel per tab and arrow-key movement, and the rail is one
- * element holding two of the three.
+ * A titled panel of host rows: the panel draws the border and the rules, each
+ * row draws itself. Hidden when none of its rows rendered (every row panel
+ * returns null when it has nothing, and that check lives in the panel), unless
+ * the heading carries an action of its own. The @container lets a row decide
+ * what to show from the width of the panel rather than of the screen.
  */
-function ResultTabs({
-  tab,
-  onChange,
-  findingCount,
-  hasNotes,
+function HostGroup({
+  title,
+  action,
+  children,
 }: {
-  tab: ResultTab;
-  onChange: (tab: ResultTab) => void;
-  findingCount: number;
-  hasNotes: boolean;
+  title: string;
+  action?: ReactNode;
+  children: ReactNode;
 }) {
-  const items: { id: ResultTab; label: string }[] = [
-    { id: "findings", label: `Findings ${findingCount}` },
-    { id: "host", label: "Host" },
-    ...(hasNotes ? [{ id: "notes" as const, label: "Notes" }] : []),
-  ];
   return (
-    <div
-      role="group"
-      aria-label="Result sections"
-      className="flex gap-1 rounded-xl border border-border bg-card p-1 lg:hidden"
+    <section
+      data-host-group
+      className={cn(
+        "min-w-0 overflow-clip rounded-xl border border-border bg-card",
+        !action && "[&:not(:has([data-host-rows]>*))]:hidden",
+      )}
     >
-      {items.map((item) => (
-        <button
-          key={item.id}
-          type="button"
-          aria-pressed={tab === item.id}
-          onClick={() => onChange(item.id)}
-          className={cn(
-            "min-h-11 flex-1 rounded-md px-3 text-sm font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
-            tab === item.id
-              ? "bg-muted text-foreground shadow-[inset_0_0_0_1px_hsl(var(--border))]"
-              : "text-muted-foreground hover:text-foreground",
-          )}
-        >
-          {item.label}
-        </button>
-      ))}
-    </div>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 pb-3 pt-4">
+        <h2 className="text-base font-semibold tracking-tight text-foreground">
+          {title}
+        </h2>
+        {action}
+      </div>
+      <div
+        data-host-rows
+        className="@container divide-y divide-border/50 border-t border-border/50"
+      >
+        {children}
+      </div>
+    </section>
   );
 }
 
 /**
- * Key and value pairs of the rail: a fixed label column, values right-aligned,
+ * Key and value pairs of the This scan panel: a fixed label column, values right-aligned,
  * a rule between rows. The values wrap anywhere, because a host or a path in
  * one is a single unbreakable token.
  */
@@ -268,23 +262,22 @@ function ThisScanFacts({
 }
 
 /**
- * The body every scan-result surface shares: the verdict strip, the findings
- * list straight after it, and the host context beside it. Rendered as a
- * fragment so each page's own flex container controls the spacing (and keeps
- * its own header/CTA chrome as siblings). Extracted from four hand-assembled
- * copies (components/scanner/dashboard-results.tsx, app/history/page.tsx,
+ * The body every scan-result surface shares: the verdict strip, then the
+ * result's parts behind one tablist. Rendered as a fragment so each page's own
+ * flex container controls the spacing (and keeps its own header/CTA chrome as
+ * siblings). Extracted from four hand-assembled copies
+ * (components/scanner/dashboard-results.tsx, app/history/page.tsx,
  * app/shared/[token]/page.tsx, app/host/[hostname]/page.tsx) that had drifted --
  * SSL grade, threat intel, and software inventory were showing on some and not
  * others. One assembly means a field added to ScanResult can't quietly go
  * missing on one surface again.
  *
- * Findings first. The owner's earlier rule was context above the findings; the
- * approved mockup puts the host context (screenshot, headers, DNS, ports,
- * subdomains, inventory, lookups, intel, tags, notes) in a 320px rail beside
- * the list from lg up and behind a Host and a Notes tab below it, and the
- * owner checks that in the UI sweep. To put it back above the list, move the
- * <aside> in front of the findings <section> and drop the grid: nothing else
- * depends on the order.
+ * Findings, Host and Notes are tabs at every width, Findings first. The host
+ * context used to sit in a 320px rail beside the findings from lg up, which
+ * made a scan with one finding as tall as its rail, and squeezed both. The
+ * owner asked for the phone's tabs on the desktop too. Every panel stays
+ * mounted (forceMount) and the inactive ones are hidden, so switching tabs
+ * keeps an open finding, a selection or a refreshed DNS panel as it was.
  */
 export function ScanResultDetail({
   result,
@@ -304,6 +297,8 @@ export function ScanResultDetail({
   canRemediate,
   compareScanId,
 }: ScanResultDetailProps) {
+  const t = useTranslations("result");
+  const fmt = useFormatters();
   const [tab, setTab] = useState<ResultTab>("findings");
   const hasResponseHeaders =
     !!result.responseHeaders && Object.keys(result.responseHeaders).length > 0;
@@ -316,6 +311,10 @@ export function ScanResultDetail({
   // rather than being dropped, so a new branch still surfaces.
   const incompleteAreas = describeIncompleteAreas(result.incomplete);
   const diff = readScanDiff(result);
+
+  const tabClass = "min-h-11 flex-1 gap-2 sm:min-h-9 sm:flex-none sm:px-4";
+  // Inactive panels stay in the DOM so their state survives a switch.
+  const panelClass = "mt-0 data-[state=inactive]:hidden";
 
   return (
     <>
@@ -357,32 +356,46 @@ export function ScanResultDetail({
       />
 
       {/* The watch card, the badge line and the grade-change lines stay with
-          the verdict, never in the rail. The host report's trend chart too. */}
+          the verdict, above the tabs. The host report's trend chart too. */}
       {afterSummary}
 
-      <ResultTabs
-        tab={shownTab}
-        onChange={setTab}
-        findingCount={result.findings.length}
-        hasNotes={hasNotes}
-      />
+      <Tabs
+        value={shownTab}
+        onValueChange={(v) => setTab(v as ResultTab)}
+        className="flex flex-col gap-4"
+      >
+        <TabsList
+          aria-label={t("resultSections")}
+          className="flex h-auto w-full sm:w-fit"
+        >
+          <TabsTrigger value="findings" className={tabClass}>
+            {t("findingsLabel")}
+            <span className="tabular-nums text-muted-foreground">
+              {fmt.number(result.findings.length) ?? result.findings.length}
+            </span>
+          </TabsTrigger>
+          <TabsTrigger value="host" className={tabClass}>
+            {t("hostTab")}
+          </TabsTrigger>
+          {hasNotes && (
+            <TabsTrigger value="notes" className={tabClass}>
+              {t("notesTab")}
+            </TabsTrigger>
+          )}
+        </TabsList>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-6">
-        <div
+        <TabsContent
+          value="findings"
+          forceMount
           data-skeleton-section="findings"
           data-result-part="findings"
-          className={cn(
-            "flex min-w-0 flex-col gap-4",
-            shownTab !== "findings" && "max-lg:hidden",
-          )}
+          className={cn("flex min-w-0 flex-col gap-4", panelClass)}
         >
-          <h2 className="sr-only">Findings</h2>
-
-          {/* Stays directly above the findings list: it selects whose findings you
-              are reading, so it is not a host row. Also when only the root page
-              was read: the crawl stopped saving rows for pages it could not
-              fetch, so a crawl whose other pages all failed has one page and a
-              "not read" list worth showing. */}
+          {/* Stays directly above the findings list: it selects whose findings
+              you are reading, so it is not a host row. Also when only the
+              root page was read: the crawl stopped saving rows for pages it
+              could not fetch, so a crawl whose other pages all failed has one
+              page and a "not read" list worth showing. */}
           {crawlInfo &&
             (crawlInfo.pages.length > 1 || hasUnreadPages(crawlInfo)) && (
               <CrawlPagesInfo
@@ -437,130 +450,124 @@ export function ScanResultDetail({
               />
             )))
           )}
-        </div>
+        </TabsContent>
 
-        <aside
-          aria-label="About this host"
-          data-skeleton-section="rail"
-          data-result-part="rail"
+        {/* The host context in headed panels, two columns where there is room.
+            Each row inside still collapses to one line behind its own
+            disclosure, so a long list (headers, records, ports) stays one
+            line until it is opened. */}
+        <TabsContent
+          value="host"
+          forceMount
+          data-result-part="host"
           className={cn(
-            "min-w-0 overflow-clip rounded-xl border border-border bg-card",
-            shownTab === "findings" && "max-lg:hidden",
+            "grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start",
+            panelClass,
           )}
         >
-          <div
-            data-rail-group="host"
-            className={shownTab === "notes" ? "max-lg:hidden" : undefined}
-          >
-            <section className="px-4 py-4">
-              <h2 className="mb-1.5 text-base font-semibold tracking-tight text-foreground">
-                This scan
-              </h2>
-              <ThisScanFacts
-                result={result}
-                crawlInfo={crawlInfo}
-                hideDuration={hideDuration}
+          <section className="min-w-0 rounded-xl border border-border bg-card px-4 py-4">
+            <h2 className="mb-1.5 text-base font-semibold tracking-tight text-foreground">
+              {t("thisScan")}
+            </h2>
+            <ThisScanFacts
+              result={result}
+              crawlInfo={crawlInfo}
+              hideDuration={hideDuration}
+            />
+          </section>
+
+          <HostGroup title={t("hostGroupConnection")}>
+            {hasResponseHeaders && (
+              <ResponseHeaders headers={result.responseHeaders!} />
+            )}
+
+            {/* Two ways in: there is an image to show, or the viewer owns the
+                scan and may capture one. The second is why this is not gated
+                on 'result.screenshot' any more: a scan run without ticking the
+                screenshot option rendered no panel at all, so the only route
+                to a screenshot was re-running the whole scan. /shared and
+                /host pass no refresh id, so they still show the panel only
+                when an image exists. */}
+            {(screenshotSrc || screenshotRefreshScanId) && (
+              <ScreenshotPanel
+                src={screenshotSrc}
+                url={result.url}
+                width={result.screenshot?.width}
+                height={result.screenshot?.height}
+                capturedAt={result.screenshot?.capturedAt}
+                scanId={screenshotRefreshScanId}
+                onRefreshed={onScreenshotRefreshed}
               />
-            </section>
+            )}
+          </HostGroup>
 
-            <section className="border-t border-border">
-              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 pb-1 pt-4">
-                <h2 className="text-base font-semibold tracking-tight text-foreground">
-                  Host
-                </h2>
-                {/* Social/OG preview lives off our engine: a link-out to a
-                    third-party inspector rather than something we fetch. */}
-                {OG_INSPECT_URL_TEMPLATE && result.url && (
-                  <a
-                    href={OG_INSPECT_URL_TEMPLATE.replace(
-                      "{url}",
-                      encodeURIComponent(result.url),
-                    )}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="-my-1 inline-flex min-h-6 w-fit items-center gap-1.5 rounded-sm py-1 text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    Preview social cards
-                    <ExternalLink aria-hidden className="h-3 w-3 opacity-70" />
-                  </a>
-                )}
-              </div>
+          <HostGroup title={t("hostGroupDns")}>
+            <DnsRecordsPanel
+              records={result.dnsRecords}
+              scanId={refreshScanId}
+              onRefreshed={onDnsRefreshed}
+            />
+            {subdomain}
+          </HostGroup>
 
-              {/* Compact rows, one rule between each. @container lets a row
-                  decide what to show from the width of the rail rather than of
-                  the screen: the same rows sit in a 320px rail on a desktop and
-                  in the full-width Host tab on a phone. */}
-              <div
-                data-host-rows
-                className="@container mt-1 divide-y divide-border/50 border-t border-border/50"
-              >
-                {hasResponseHeaders && (
-                  <ResponseHeaders headers={result.responseHeaders!} />
-                )}
+          <HostGroup title={t("hostGroupPorts")}>
+            <PortScanPanel
+              portScan={result.portScan}
+              scanId={refreshScanId}
+              onRefreshed={onPortRefreshed}
+            />
+            <SoftwareInventoryPanel
+              softwareInventory={result.softwareInventory}
+            />
+          </HostGroup>
 
-                {/* Two ways in: there is an image to show, or the viewer owns
-                    the scan and may capture one. The second is why this is not
-                    gated on 'result.screenshot' any more: a scan run without
-                    ticking the screenshot option rendered no panel at all, so
-                    the only route to a screenshot was re-running the whole
-                    scan. /shared and /host pass no refresh id, so they still
-                    show the panel only when an image exists. */}
-                {(screenshotSrc || screenshotRefreshScanId) && (
-                  <ScreenshotPanel
-                    src={screenshotSrc}
-                    url={result.url}
-                    width={result.screenshot?.width}
-                    height={result.screenshot?.height}
-                    capturedAt={result.screenshot?.capturedAt}
-                    scanId={screenshotRefreshScanId}
-                    onRefreshed={onScreenshotRefreshed}
-                  />
-                )}
+          <HostGroup
+            title={t("hostGroupOutside")}
+            action={
+              /* Social/OG preview lives off our engine: a link-out to a
+                 third-party inspector rather than something we fetch. */
+              OG_INSPECT_URL_TEMPLATE && result.url ? (
+                <a
+                  href={OG_INSPECT_URL_TEMPLATE.replace(
+                    "{url}",
+                    encodeURIComponent(result.url),
+                  )}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={cn(
+                    "-my-1 inline-flex min-h-6 w-fit items-center gap-1.5 rounded-sm py-1 text-xs text-muted-foreground transition-colors hover:text-foreground",
+                    focus.ring,
+                  )}
+                >
+                  Preview social cards
+                  <ExternalLink aria-hidden className="h-3 w-3 opacity-70" />
+                </a>
+              ) : undefined
+            }
+          >
+            {/* The one row that answers a question this scan did not:
+                everything else is what we found, and this is where to go
+                next. Every entry is a link the reader's own browser follows,
+                so nothing here costs a request or stores a verdict. */}
+            <ThirdPartyLookupsPanel url={result.url} />
+            <ThreatIntelPanel threatIntel={result.threatIntel} />
+          </HostGroup>
+        </TabsContent>
 
-                <DnsRecordsPanel
-                  records={result.dnsRecords}
-                  scanId={refreshScanId}
-                  onRefreshed={onDnsRefreshed}
-                />
-
-                <PortScanPanel
-                  portScan={result.portScan}
-                  scanId={refreshScanId}
-                  onRefreshed={onPortRefreshed}
-                />
-
-                {subdomain}
-
-                <SoftwareInventoryPanel
-                  softwareInventory={result.softwareInventory}
-                />
-
-                {/* The one row that answers a question this scan did not:
-                    everything else is what we found, and this is where to go
-                    next. Every entry is a link the reader's own browser
-                    follows, so nothing here costs a request or stores a
-                    verdict. */}
-                <ThirdPartyLookupsPanel url={result.url} />
-
-                <ThreatIntelPanel threatIntel={result.threatIntel} />
-              </div>
-            </section>
-          </div>
-
-          {panelFooter && (
-            <div
-              data-rail-group="notes"
-              className={cn(
-                "divide-y divide-border border-t border-border",
-                shownTab === "notes" && "max-lg:border-t-0",
-                shownTab === "host" && "max-lg:hidden",
-              )}
-            >
-              {panelFooter}
-            </div>
-          )}
-        </aside>
-      </div>
+        {hasNotes && (
+          <TabsContent
+            value="notes"
+            forceMount
+            data-result-part="notes"
+            className={cn(
+              "min-w-0 max-w-3xl divide-y divide-border overflow-clip rounded-xl border border-border bg-card",
+              panelClass,
+            )}
+          >
+            {panelFooter}
+          </TabsContent>
+        )}
+      </Tabs>
     </>
   );
 }

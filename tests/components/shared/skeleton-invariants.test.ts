@@ -87,8 +87,8 @@ describe("the scan-result body has one skeleton, not two", () => {
   });
 
   it("neither keeps its own copy of the verdict panel", () => {
-    // The findings-and-rail grid is the body's signature.
-    const GRID = "lg:grid-cols-[minmax(0,1fr)_20rem]";
+    // The tab strip placeholder is the body's signature.
+    const GRID = "data-skeleton-tabs";
     expect(code(SHARED)).toContain(GRID);
     expect(code("components/scanner/shared-scan-skeleton.tsx")).not.toContain(
       GRID,
@@ -104,7 +104,7 @@ describe("the scan-result body has one skeleton, not two", () => {
     const sections = [
       ...code(SHARED).matchAll(/data-skeleton-section="([a-z-]+)"/g),
     ].map((m) => m[1]);
-    expect(sections).toEqual(["verdict", "findings", "rail"]);
+    expect(sections).toEqual(["verdict", "findings"]);
     expect(code("components/scanner/scan-result-detail.tsx")).toContain(
       "ScanDetailSkeleton as ScanResultSkeleton",
     );

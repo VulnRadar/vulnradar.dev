@@ -3,9 +3,9 @@
  * line under the verdict and the findings list. Both are replaced by stand-ins
  * that print what they were given, since each has its own suite.
  *
- * It also owns the order of a result: the verdict, then the findings, with the
- * host context in a rail beside them (a Host and a Notes tab on a phone), and
- * nothing of the host context between the verdict and the list.
+ * It also owns the order of a result: the verdict, then one tablist at every
+ * width (Findings, Host, Notes), Findings selected, and nothing of the host
+ * context between the verdict and the list.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -99,6 +99,12 @@ const render = (
     </NextIntlClientProvider>,
   );
 
+/** The Findings tab's own markup, from its opening tag to its close. */
+function findingsTab(out: string): string {
+  const start = out.lastIndexOf("<button", out.indexOf(">Findings<"));
+  return out.slice(start, out.indexOf("</button>", start));
+}
+
 describe("ScanResultDetail", () => {
   it("passes the diff's new ids to the findings list and the scan id to the summary", () => {
     const out = render(
@@ -115,11 +121,11 @@ describe("ScanResultDetail", () => {
     expect(render(result([finding("a")]))).toContain('data-new="none"');
   });
 
-  it("puts the finding count on the phone tab and says it nowhere else", () => {
+  it("puts the finding count on the Findings tab and says it nowhere else", () => {
     const one = render(result([finding("a")]));
     const two = render(result([finding("a"), finding("b")]));
-    expect(one).toContain("Findings 1<");
-    expect(two).toContain("Findings 2<");
+    expect(findingsTab(one)).toMatch(/Findings<span[^>]*>1<\/span>/);
+    expect(findingsTab(two)).toMatch(/Findings<span[^>]*>2<\/span>/);
     // The verdict card owns the count (ScanSummary), so the list section
     // carries no second copy of it.
     expect(one).not.toMatch(/\b1 finding</);
@@ -132,15 +138,19 @@ describe("the order of a result", () => {
     subdomain: <i data-subdomain="yes" />,
   });
 
-  it("is verdict, then findings, then the host rail", () => {
+  it("is verdict, then the tabs, then the findings, then the host and notes panels", () => {
     const verdict = out.indexOf("data-summary");
+    const tabs = out.indexOf('role="tablist"');
     const findings = out.indexOf('data-result-part="findings"');
     const list = out.indexOf("data-sev-filter");
-    const rail = out.indexOf('data-result-part="rail"');
+    const host = out.indexOf('data-result-part="host"');
+    const notes = out.indexOf('data-result-part="notes"');
     expect(verdict).toBeGreaterThan(-1);
-    expect(verdict).toBeLessThan(findings);
+    expect(verdict).toBeLessThan(tabs);
+    expect(tabs).toBeLessThan(findings);
     expect(findings).toBeLessThan(list);
-    expect(list).toBeLessThan(rail);
+    expect(list).toBeLessThan(host);
+    expect(host).toBeLessThan(notes);
   });
 
   it("leaves the severity filter to the verdict: the list draws no tiles of its own", () => {
@@ -153,22 +163,40 @@ describe("the order of a result", () => {
       out.indexOf("data-sev-filter"),
     );
     expect(between).not.toContain("This scan");
-    expect(between).not.toContain("About this host");
+    expect(between).not.toContain("data-host-group");
   });
 
-  it("offers Findings, Host and Notes on a phone, and hides what is not selected", () => {
-    expect(out).toContain('aria-label="Result sections"');
-    expect(out).toContain(">Host<");
-    expect(out).toContain(">Notes<");
-    // Findings is the tab a result opens on, so the rail starts hidden below lg.
-    expect(out).toMatch(/<aside[^>]*max-lg:hidden/);
-    expect(out).not.toMatch(/data-result-part="findings"[^>]*max-lg:hidden/);
+  it("is one tablist at every width: no breakpoint hides it or a panel", () => {
+    expect(out.match(/role="tablist"/g)).toHaveLength(1);
+    expect(out).toMatch(/role="tablist"[^>]*aria-label="Result sections"/);
+    expect(out).not.toMatch(/(?:max-)?lg:hidden/);
+    expect(out).not.toContain("<aside");
+    for (const name of ["Findings", "Host", "Notes"]) {
+      expect(out).toMatch(new RegExp(`role="tab"[^>]*>${name}<`));
+    }
   });
 
-  it("has no Notes tab when the surface passes no notes (shared and host views)", () => {
+  it("opens on Findings, with the other panels mounted and hidden", () => {
+    const panel = (part: string) =>
+      new RegExp(`<div[^>]*data-result-part="${part}"[^>]*>`).exec(out)?.[0] ??
+      "";
+    expect(out).toMatch(
+      /role="tab" aria-selected="true"[^>]*data-state="active"[^>]*>Findings</,
+    );
+    expect(panel("findings")).toContain('data-state="active"');
+    expect(panel("findings")).toContain('role="tabpanel"');
+    expect(panel("host")).toContain('data-state="inactive"');
+    expect(panel("notes")).toContain('data-state="inactive"');
+    // Hidden by state, so a switch back keeps an open finding as it was.
+    expect(panel("host")).toContain("data-[state=inactive]:hidden");
+    expect(out).toContain('data-footer="yes"');
+  });
+
+  it("has no Notes tab or panel when the surface passes no notes (shared and host views)", () => {
     const bare = render(result([finding("a")]));
-    expect(bare).not.toContain(">Notes<");
-    expect(bare).not.toContain('data-rail-group="notes"');
+    expect(bare).not.toMatch(/role="tab"[^>]*>Notes</);
+    expect(bare).not.toContain('data-result-part="notes"');
+    expect(bare.match(/role="tab"/g)).toHaveLength(2);
   });
 
   it("lists This scan with a fixed label column and right-aligned values", () => {
@@ -187,41 +215,67 @@ describe("the order of a result", () => {
     expect(host).not.toContain(">Took<");
   });
 
-  it("renders the notes group and the subdomain row from the caller's nodes", () => {
-    expect(out).toContain('data-rail-group="notes"');
+  it("groups the host context under headed panels, two columns from lg", () => {
+    const headings = [
+      ...out.matchAll(/<h2 class="[^"]*text-base[^"]*">([^<]+)<\/h2>/g),
+    ].map((m) => m[1]);
+    expect(headings).toEqual([
+      "This scan",
+      "Connection and headers",
+      "DNS",
+      "Ports and software",
+      "Outside services",
+    ]);
+    expect(out).toMatch(/<div[^>]*data-result-part="host"[^>]*>/);
+    expect(/<div[^>]*data-result-part="host"[^>]*>/.exec(out)?.[0]).toContain(
+      "lg:grid-cols-2",
+    );
+    expect(out).toContain("[&amp;:not(:has([data-host-rows]&gt;*))]:hidden");
+  });
+
+  it("renders the notes panel and the subdomain row from the caller's nodes", () => {
     expect(out).toContain('data-footer="yes"');
     expect(out).toContain('data-subdomain="yes"');
   });
 });
 
-describe("every host panel is still reachable from the rail", () => {
+describe("every host panel is still reachable from the Host tab", () => {
   const src = fs.readFileSync(
     path.join(process.cwd(), "components/scanner/scan-result-detail.tsx"),
     "utf8",
   );
-  const railStart = src.indexOf(`aria-label="About this host"`);
-  const rail = src.slice(railStart, src.indexOf("</aside>", railStart));
+  const hostStart = src.indexOf('value="host"\n          forceMount');
+  const notesStart = src.indexOf('value="notes"', hostStart);
+  const host = src.slice(hostStart, notesStart);
+  const group = (title: string) => {
+    const at = host.indexOf(`title={t("${title}")}`);
+    return host.slice(at, host.indexOf("</HostGroup>", at));
+  };
 
   it.each([
-    "<ResponseHeaders",
-    "<ScreenshotPanel",
-    "<DnsRecordsPanel",
-    "<PortScanPanel",
-    "{subdomain}",
-    "<SoftwareInventoryPanel",
-    "<ThirdPartyLookupsPanel",
-    "<ThreatIntelPanel",
-    "{panelFooter}",
-    "Preview social cards",
-  ])("renders %s inside the aside", (needle) => {
-    expect(rail).toContain(needle);
+    ["hostGroupConnection", "<ResponseHeaders"],
+    ["hostGroupConnection", "<ScreenshotPanel"],
+    ["hostGroupDns", "<DnsRecordsPanel"],
+    ["hostGroupDns", "{subdomain}"],
+    ["hostGroupPorts", "<PortScanPanel"],
+    ["hostGroupPorts", "<SoftwareInventoryPanel"],
+    ["hostGroupOutside", "<ThirdPartyLookupsPanel"],
+    ["hostGroupOutside", "<ThreatIntelPanel"],
+    ["hostGroupOutside", "Preview social cards"],
+  ])("puts %s around %s", (title, needle) => {
+    expect(hostStart).toBeGreaterThan(-1);
+    expect(group(title)).toContain(needle);
   });
 
-  it("keeps the crawl pages list with the findings it selects, not in the rail", () => {
-    expect(rail).not.toContain("<CrawlPagesInfo");
+  it("keeps the notes in their own tab", () => {
+    expect(src.slice(notesStart)).toContain("{panelFooter}");
+  });
+
+  it("keeps the crawl pages list with the findings it selects, not in the Host tab", () => {
+    expect(host).not.toContain("<CrawlPagesInfo");
     const findings = src.slice(
-      src.indexOf('data-result-part="findings"'),
-      railStart,
+      src.indexOf('value="findings"\n          forceMount'),
+      hostStart,
     );
     expect(findings).toContain("<CrawlPagesInfo");
   });
@@ -239,12 +293,15 @@ describe("the loading picture", () => {
     const names = [...out.matchAll(/data-skeleton-section="([a-z]+)"/g)].map(
       (m) => m[1],
     );
-    expect(names).toEqual(["verdict", "findings", "rail"]);
+    expect(names).toEqual(["verdict", "findings"]);
     const loaded = render(result([finding("a")]), undefined, {
       panelFooter: <i />,
     });
     expect(loaded).toContain('data-skeleton-section="findings"');
-    expect(loaded).toContain('data-skeleton-section="rail"');
+    expect(loaded).not.toContain('data-skeleton-section="rail"');
+    // The tab strip is drawn at every width, as the loaded one is.
+    expect(out).toContain("data-skeleton-tabs");
+    expect(out).not.toContain("lg:hidden");
   });
 });
 
@@ -265,6 +322,6 @@ describe("ScanResultDetail on a closed v4 Scan", () => {
     const out = render(scanResultFromV4(scan), "0123456789abcdef");
     expect(out).toContain('data-new="b"');
     expect(out).toContain('data-summary="0123456789abcdef"');
-    expect(out).toContain("Findings 2<");
+    expect(findingsTab(out)).toMatch(/Findings<span[^>]*>2<\/span>/);
   });
 });

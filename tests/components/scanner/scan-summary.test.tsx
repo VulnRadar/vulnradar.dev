@@ -263,14 +263,82 @@ describe("the verdict strip", () => {
 
   it("keeps the readings: findings, risk score, SSL grade, confidence, checks, duration, scanned", async () => {
     const out = await html("en", { result: full() });
-    expect(out).toContain("</b> findings");
-    expect(out).toContain(">5</b>");
+    expect(out).toContain(">Findings<");
+    expect(out).toContain(">5<");
     expect(out).toContain("9/10");
-    expect(out).toContain(">D<");
+    expect(out).toMatch(/<\/span>D<\/span>/);
     expect(out).toMatch(/91\s?%/);
     expect(out).toContain("310");
     expect(out).toContain("2.3");
     expect(out).toContain("Scanned");
+  });
+
+  describe("as stat cards", () => {
+    const cardLabels = (out: string) =>
+      [
+        ...out.matchAll(
+          /<span class="mt-1 block text-xs text-muted-foreground">([^<]+)<\/span>/g,
+        ),
+      ].map((m) => m[1]);
+    const detailLabels = (out: string) =>
+      [...out.matchAll(/<dt[^>]*>([^<]+)<\/dt>/g)].map((m) => m[1]);
+
+    it("makes Findings, Risk score, SSL grade and Confidence the four cards", async () => {
+      const out = await html("en", { result: full() });
+      expect(cardLabels(out)).toEqual([
+        "Findings",
+        "Risk score",
+        "SSL grade",
+        "Confidence",
+      ]);
+      expect(out).toContain("grid-cols-2 sm:grid-cols-4");
+    });
+
+    it("puts checks run, duration and when it ran in the details list, not in a wrapping line", async () => {
+      const out = await html("en", { result: full() });
+      expect(detailLabels(out)).toEqual(["Checks run", "Duration", "Scanned"]);
+      expect(out).not.toContain("flex-wrap items-center gap-x-5");
+    });
+
+    it("drops a card the scan has no number for, and the duration on the host report", async () => {
+      const out = await html("en", {
+        result: result({ checksRun: 120 }),
+        hideDuration: true,
+      });
+      expect(cardLabels(out)).toEqual(["Findings"]);
+      // A clean scan says how many checks ran in the verdict's body already.
+      expect(detailLabels(out)).toEqual(["Scanned"]);
+    });
+
+    it("pins each card's (i) to its top-right corner, beside the card", async () => {
+      const out = await html("en", { result: full() });
+      const corners = out.split(
+        'class="absolute right-2 top-2 flex flex-col items-end"',
+      );
+      expect(corners).toHaveLength(4);
+      expect(corners[1]).toMatch(
+        /^[^]*?aria-label="What does the risk score mean\?"/,
+      );
+      expect(corners[2]).toMatch(
+        /^[^]*?aria-label="What does the SSL grade mean\?"/,
+      );
+      expect(corners[3]).toMatch(
+        /^[^]*?aria-label="What does engine confidence mean\?"/,
+      );
+      expect(out).toContain("relative min-w-0");
+    });
+
+    it("keeps the tier colour on a dot and the number in the foreground colour", async () => {
+      const out = await html("en", { result: full() });
+      // Risk 9 is unsafe and SSL D is weak.
+      expect(out).toContain(
+        "rounded-full bg-current text-[hsl(var(--severity-critical))]",
+      );
+      expect(out).toContain("rounded-full bg-current text-destructive");
+      expect(out).toContain(
+        "text-2xl font-semibold tabular-nums text-foreground",
+      );
+    });
   });
 
   it("makes the counts filter buttons only where the list sits below", async () => {

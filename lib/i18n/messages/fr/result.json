@@ -42,7 +42,6 @@
   "partlyChecked": "Vérifié en partie",
   "partialHint": "Une partie de cet hôte n'a jamais été vérifiée : ne rien trouver ne veut pas dire qu'il n'y a rien. Ouvrez l'analyse pour voir quelles zones.",
   "incompleteWarning": "Non terminé : {areas}. Cette liste peut donc manquer des constats. Relancez l'analyse pour obtenir un résultat complet.",
-  "findingCount": "{count, plural, one {<n>#</n> constat} other {<n>#</n> constats}}",
   "checksRanCount": "{count, plural, one {<n>#</n> vérification effectuée} other {<n>#</n> vérifications effectuées}}",
   "siteGradeSummaryAPlus": "Aucun problème trouvé.",
   "siteGradeSummaryA": "Constats informatifs uniquement.",
@@ -58,5 +57,14 @@
   "sincePreviousScan": "le scan précédent",
   "goodGradeLine": "Une note {grade} mérite d'être montrée.",
   "goodGradeBadge": "Obtenir le badge",
-  "goodGradeShare": "Partager le résultat"
+  "goodGradeShare": "Partager le résultat",
+  "findingsLabel": "Constats",
+  "hostTab": "Hôte",
+  "notesTab": "Notes",
+  "resultSections": "Sections du résultat",
+  "thisScan": "Cette analyse",
+  "hostGroupConnection": "Connexion et en-têtes",
+  "hostGroupDns": "DNS",
+  "hostGroupPorts": "Ports et logiciels",
+  "hostGroupOutside": "Services externes"
 }
