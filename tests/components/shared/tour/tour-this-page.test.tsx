@@ -67,7 +67,7 @@ describe("Tour this page", () => {
     place("/history", ["history-tabs"]);
     plainRender(
       <NextIntlClientProvider locale="fr" messages={{ nav: nav_fr }}>
-        <TourThisPage variant="row" />
+        <TourThisPage />
       </NextIntlClientProvider>,
     );
     expect(screen.getByText(nav_fr.tourThisPage)).toBeTruthy();
@@ -75,7 +75,7 @@ describe("Tour this page", () => {
 
   it("is enabled on a route that declares a tour", () => {
     place("/history", ["history-tabs"]);
-    render(<TourThisPage variant="row" />);
+    render(<TourThisPage />);
     expect(
       (
         screen.getByRole("button", {
@@ -87,7 +87,7 @@ describe("Tour this page", () => {
 
   it("is disabled on a route with no tour", () => {
     place("/shares", []);
-    render(<TourThisPage variant="row" />);
+    render(<TourThisPage />);
     expect(
       (
         screen.getByRole("button", {
@@ -99,7 +99,7 @@ describe("Tour this page", () => {
 
   it("is disabled on the admin route for someone who is not staff", () => {
     place("/admin", ["admin-nav"]);
-    render(<TourThisPage variant="row" />);
+    render(<TourThisPage />);
     expect(
       (
         screen.getByRole("button", {
@@ -112,7 +112,7 @@ describe("Tour this page", () => {
   it("asks for the tour on this page, and closes the menu it was in", async () => {
     place("/history", ["history-tabs"]);
     const onStarted = vi.fn();
-    render(<TourThisPage variant="row" onStarted={onStarted} />);
+    render(<TourThisPage onStarted={onStarted} />);
     fireEvent.click(screen.getByRole("button", { name: /tour this page/i }));
     await vi.waitFor(() => expect(onStarted).toHaveBeenCalled());
     expect(tourSession.read()).toMatchObject({
@@ -125,7 +125,7 @@ describe("Tour this page", () => {
   it("asks for nothing when the page has nothing on screen to point at", async () => {
     place("/history", []);
     const onStarted = vi.fn();
-    render(<TourThisPage variant="row" onStarted={onStarted} />);
+    render(<TourThisPage onStarted={onStarted} />);
     fireEvent.click(screen.getByRole("button", { name: /tour this page/i }));
     await vi.waitFor(() => expect(onStarted).toHaveBeenCalled());
     expect(tourSession.read()).toBeNull();

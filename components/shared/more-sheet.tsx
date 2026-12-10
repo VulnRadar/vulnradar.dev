@@ -206,7 +206,7 @@ function AccountBody({
           layout === "grid" ? "px-1" : "mt-1",
         )}
       >
-        <TourThisPage variant="row" onStarted={onNavigate} />
+        <TourThisPage onStarted={onNavigate} />
         <div className="px-2.5 py-1.5">
           <p className="mb-1.5 text-xs font-medium text-muted-foreground">
             {tLanguage("label")}

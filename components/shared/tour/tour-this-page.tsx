@@ -5,14 +5,13 @@ import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { CircleHelp } from "lucide-react";
 import { useAuth } from "@/components/providers/auth-provider";
-import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/ui/utils";
 import { LOCATION_CHANGE_EVENT } from "@/lib/ui/url-state";
 import { tourSession } from "@/lib/tour/tour-session";
 import { toursForLocation } from "@/lib/tour/tour-routes";
 
 /**
- * The header's "Tour this page" control.
+ * The account menu's "Tour this page" row.
  *
  * Enabled only on a route that declares a tour, and quiet: it starts nothing
  * itself, it asks for the tour the way Replay in Profile does (a session
@@ -20,18 +19,10 @@ import { toursForLocation } from "@/lib/tour/tour-routes";
  * anything to point at. The step copy is imported only when it is pressed,
  * because the header is on every signed-in page and the copy is not.
  *
- * Two shapes for the two headers: an icon button on a wide desktop, where the
- * row has no room to spare below that width (tests/components/scanner/
- * header-layout.test.ts measures it), and a menu row in the phone and tablet
- * sheet.
+ * One row in the account body, which is both the avatar menu and the phone's
+ * More sheet, so it is reachable at every width.
  */
-export function TourThisPage({
-  variant,
-  onStarted,
-}: {
-  variant: "icon" | "row";
-  onStarted?: () => void;
-}) {
+export function TourThisPage({ onStarted }: { onStarted?: () => void }) {
   const t = useTranslations("nav");
   const pathname = usePathname();
   const { isStaff } = useAuth();
@@ -57,22 +48,6 @@ export function TourThisPage({
     );
     if (def) tourSession.request(def.id);
     onStarted?.();
-  }
-
-  if (variant === "icon") {
-    return (
-      <Button
-        variant="ghost"
-        size="icon"
-        disabled={!enabled}
-        onClick={start}
-        aria-label={t("tourThisPage")}
-        title={enabled ? t("tourThisPage") : t("noTourHere")}
-        className="hidden h-10 w-10 text-muted-foreground hover:text-foreground 2xl:inline-flex"
-      >
-        <CircleHelp className="h-4 w-4" aria-hidden="true" />
-      </Button>
-    );
   }
 
   return (

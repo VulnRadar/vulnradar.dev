@@ -174,7 +174,7 @@ describe("More reaches every keep-list destination", () => {
     const sheet = code("components/shared/more-sheet.tsx");
     expect(sheet).toContain("<LanguageSelect");
     expect(sheet).toContain("<ThemeToggle");
-    expect(sheet).toContain('<TourThisPage variant="row"');
+    expect(sheet).toContain("<TourThisPage onStarted");
     expect(sheet).toContain('t("askAssistant", { bot: AI_BOT_NAME })');
     // No launcher below sm: this item is the only way into the chat there.
     expect(sheet).toContain("openAiChat();");

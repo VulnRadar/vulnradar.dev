@@ -130,7 +130,7 @@ describe("what the top bar carries", () => {
     expect(header).not.toMatch(/\b2xl:/);
     // The tour row is in the body both the popover and the More sheet render.
     expect(code("components/shared/more-sheet.tsx")).toMatch(
-      /<TourThisPage variant="row"/,
+      /<TourThisPage onStarted/,
     );
   });
 });
