@@ -1,9 +1,9 @@
 /**
  * Route-level tests for GET /api/v3/admin/teams/[id] (team detail + member
  * list). Same VIEW_ALL_TEAMS gate (an admin-only grant, ENFORCE_STAFF_2FA
- * applies) as the collection route. This route is GET-only: editing/deleting a team
- * is only reachable via teamId in the body on the collection route, not a
- * mutation aimed at this per-id endpoint.
+ * applies) as the collection route. Renaming and deleting a team go through
+ * teamId in the body on the collection route; the one mutation aimed at this
+ * per-id endpoint is the staff ownership transfer (POST, transfer.test.ts).
  */
 import { describe, it, expect, beforeEach, vi } from "vitest";
 
@@ -96,10 +96,9 @@ describe("GET /api/v3/admin/teams/[id]", () => {
 });
 
 describe("module shape", () => {
-  it("does not export PATCH, DELETE, or POST — a mutation cannot be aimed at this per-id route", () => {
+  it("does not export PATCH or DELETE: rename and delete stay on the collection route", () => {
     const mod = routeModule as unknown as Record<string, unknown>;
     expect(mod.PATCH).toBeUndefined();
     expect(mod.DELETE).toBeUndefined();
-    expect(mod.POST).toBeUndefined();
   });
 });

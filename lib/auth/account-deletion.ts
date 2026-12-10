@@ -1,4 +1,8 @@
 import type { PoolClient } from "pg";
+import {
+  findBlockingTeams,
+  TeamOwnershipBlockedError,
+} from "@/lib/auth/team-ownership-guard";
 
 /**
  * The single, exhaustive list of DELETEs that make up "permanently erase
@@ -13,6 +17,10 @@ import type { PoolClient } from "pg";
  * user's account went through. This function is now the only place either
  * path defines "what gets deleted," so admin-delete and self-delete are
  * identical by construction, not by two lists staying in sync by hand.
+ *
+ * Throws TeamOwnershipBlockedError, before it deletes anything, while the
+ * account owns a team with other members (lib/auth/team-ownership-guard.ts).
+ * The caller rolls back and answers with teamOwnershipResponse.
  *
  * Caller owns the transaction (BEGIN/COMMIT/ROLLBACK) and any
  * caller-specific steps before/after: cancelling the Stripe subscription
@@ -57,6 +65,14 @@ export async function deleteUserAccountData(
   client: PoolClient,
   userId: number,
 ): Promise<void> {
+  // First, before any DELETE: a team this account owns that other people are
+  // in would go with it (DELETE FROM teams below, and the owner_id cascade),
+  // taking their membership and shared scans. Here rather than in each route,
+  // so every path that deletes an account inherits it. The guard's row lock
+  // holds a join to one of these teams until the caller's transaction ends.
+  const blocking = await findBlockingTeams(client, userId);
+  if (blocking.length > 0) throw new TeamOwnershipBlockedError(blocking);
+
   // Sessions & auth
   await client.query("DELETE FROM sessions WHERE user_id = $1", [userId]);
   await client.query("DELETE FROM password_reset_tokens WHERE user_id = $1", [
@@ -114,6 +130,8 @@ export async function deleteUserAccountData(
   await client.query("DELETE FROM team_invites WHERE invited_by = $1", [
     userId,
   ]);
+  // Only teams nobody else is in reach this line: the guard above refused the
+  // rest.
   await client.query("DELETE FROM teams WHERE owner_id = $1", [userId]);
 
   // Notifications / prefs

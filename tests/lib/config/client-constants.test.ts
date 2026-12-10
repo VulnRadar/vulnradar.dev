@@ -498,6 +498,7 @@ describe("API helpers keep the value inside its own path segment", () => {
     ["DOMAIN", (v) => API.DOMAIN(v)],
     ["DOMAIN_VERIFY", (v) => API.DOMAIN_VERIFY(v)],
     ["ADMIN_TEAM", (v) => API.ADMIN_TEAM(v)],
+    ["ADMIN_TEAM_TRANSFER", (v) => API.ADMIN_TEAM_TRANSFER(v)],
     ["ADMIN_NOTIFICATION", (v) => API.ADMIN_NOTIFICATION(v)],
     ["ADMIN_SCAN", (v) => API.ADMIN_SCAN(v)],
     ["ACCOUNT_OAUTH_DISCONNECT", (v) => API.ACCOUNT_OAUTH_DISCONNECT(v)],

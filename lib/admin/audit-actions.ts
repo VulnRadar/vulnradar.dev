@@ -693,6 +693,16 @@ export const AUDIT_ACTIONS = {
     verb: "deleted a team owned by",
     icon: "trash-2",
   },
+  // Staff handing someone else's team on, usually so the old owner's account
+  // can be deleted. The new owner is the target; the team and both user ids
+  // are in the details.
+  admin_transfer_team_ownership: {
+    category: "data",
+    tone: "warning",
+    label: "Team Owner Changed by Staff",
+    verb: "handed team ownership to",
+    icon: "crown",
+  },
   // A user action: the inviter is admin_id, the invitee (when they already
   // have an account) is the target.
   "team_invite.sent": {

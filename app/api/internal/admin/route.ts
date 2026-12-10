@@ -38,6 +38,11 @@ import {
   syncPreStaffPlanForManualPlanChange,
 } from "@/lib/billing/staff-plan";
 import { deleteUserAccountData } from "@/lib/auth/account-deletion";
+import {
+  findBlockingTeams,
+  TeamOwnershipBlockedError,
+  teamOwnershipResponse,
+} from "@/lib/auth/team-ownership-guard";
 import { cancelSubscriptionsBeforeDeletion } from "@/lib/billing/cancel-before-deletion";
 import { sendEmailVerification } from "@/lib/auth/email-verification";
 import { resolveCurrentWindow } from "@/lib/billing/ai-usage";
@@ -325,6 +330,15 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
       usage,
       credits: bundle.credits,
       billing: bundle.billing,
+      // The teams that would refuse this account's deletion. Team names are
+      // the cross-tenant read the Teams tab gates on VIEW_ALL_TEAMS, so null
+      // for a role without it.
+      blockingTeams: hasStaffPermission(
+        session.role,
+        STAFF_PERMISSIONS.VIEW_ALL_TEAMS,
+      )
+        ? await findBlockingTeams(pool, detailUserId)
+        : null,
     });
   }
 
@@ -2580,6 +2594,12 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
       const userEmail = targetUser.email;
       const userName = targetUser.name || userEmail;
 
+      // A team this account owns with other people in it would go with it.
+      // Checked here before the subscription and connections go, and again
+      // under the row lock inside deleteUserAccountData.
+      const blockingTeams = await findBlockingTeams(pool, userId);
+      if (blockingTeams.length > 0) return teamOwnershipResponse(blockingTeams);
+
       if (!(await cancelSubscriptionsBeforeDeletion(userId))) {
         return NextResponse.json(
           {
@@ -2612,6 +2632,9 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
         await client.query("COMMIT");
       } catch (txError) {
         await client.query("ROLLBACK");
+        if (txError instanceof TeamOwnershipBlockedError) {
+          return teamOwnershipResponse(txError.teams);
+        }
         throw txError;
       } finally {
         client.release();

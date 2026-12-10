@@ -98,7 +98,16 @@ vi.mock("next/headers", () => ({
   cookies: vi.fn(async () => cookieStore),
 }));
 
-const { POST } = await import("@/app/api/internal/account/delete/route");
+// The team guard has its own suite and its race is proved against Postgres
+// (tests/integration/account-deletion-team-owner.test.ts). Mocked so it does
+// not take a turn at the queued pool and client results below.
+const mockFindBlockingTeams = vi.fn();
+vi.mock("@/lib/auth/team-ownership-guard", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/auth/team-ownership-guard")>()),
+  findBlockingTeams: (...args: unknown[]) => mockFindBlockingTeams(...args),
+}));
+
+const { GET, POST } = await import("@/app/api/internal/account/delete/route");
 const { STEP_UP_COOKIE, signStepUpToken } = await import("@/lib/auth/reauth");
 const { hashSessionId } = await import("@/lib/auth/auth");
 const { AUTH_SESSION_COOKIE_NAME } = await import("@/lib/config/constants");
@@ -113,6 +122,8 @@ beforeAll(async () => {
 }, 20000);
 
 beforeEach(() => {
+  mockFindBlockingTeams.mockReset();
+  mockFindBlockingTeams.mockResolvedValue([]);
   mockQuery.mockReset();
   mockConnect.mockClear();
   mockClientQuery.mockReset();
@@ -324,6 +335,66 @@ describe("POST /api/v3/account/delete", () => {
     expect(mockDestroySession).toHaveBeenCalledTimes(1);
     expect(mockDeleteAvatarFilesIfLocal).toHaveBeenCalledWith(11);
   }, 20000);
+
+  // Deleting an account that owned a team deleted the team, and its shared
+  // scans, for everyone else in it.
+  describe("an account that owns a team with other members", () => {
+    const teams = [{ id: 4, name: "Kettle Labs", memberCount: 4 }];
+
+    it("answers 409 with the teams before Stripe or the purge is touched", async () => {
+      const cancel = vi.fn();
+      mockGetStripe.mockReturnValue({
+        subscriptions: { list: vi.fn(), retrieve: vi.fn(), cancel },
+      });
+      mockFindBlockingTeams.mockResolvedValue(teams);
+      mockQuery.mockResolvedValueOnce({ rows: [{ password_hash: realHash }] });
+
+      const res = await POST(deleteRequest({ currentPassword: REAL_PASSWORD }));
+
+      expect(res.status).toBe(409);
+      expect(await res.json()).toEqual({ error: "team_ownership", teams });
+      expect(mockFindBlockingTeams).toHaveBeenCalledWith(expect.anything(), 11);
+      expect(cancel).not.toHaveBeenCalled();
+      expect(mockConnect).not.toHaveBeenCalled();
+      expect(mockDestroySession).not.toHaveBeenCalled();
+    }, 20000);
+
+    it("rolls back and answers 409 when a member joins after the first check", async () => {
+      mockFindBlockingTeams.mockResolvedValueOnce([]).mockResolvedValue(teams);
+      mockQuery.mockResolvedValueOnce({ rows: [{ password_hash: realHash }] });
+
+      const res = await POST(deleteRequest({ currentPassword: REAL_PASSWORD }));
+
+      expect(res.status).toBe(409);
+      expect(await res.json()).toEqual({ error: "team_ownership", teams });
+      const sqls = mockClientQuery.mock.calls.map(([sql]) => sql);
+      expect(sqls).toContain("ROLLBACK");
+      expect(sqls).not.toContain("COMMIT");
+      expect(sqls.some((sql) => String(sql).startsWith("DELETE"))).toBe(false);
+      expect(mockClientRelease).toHaveBeenCalledTimes(1);
+      expect(mockDestroySession).not.toHaveBeenCalled();
+      expect(mockDeleteAvatarFilesIfLocal).not.toHaveBeenCalled();
+    }, 20000);
+  });
+
+  describe("GET", () => {
+    const teamsFixture = [{ id: 2, name: "Acme", memberCount: 2 }];
+
+    it("lists the teams that hold the deletion back", async () => {
+      mockFindBlockingTeams.mockResolvedValue(teamsFixture);
+      const res = await GET();
+      expect(res.status).toBe(200);
+      expect(await res.json()).toEqual({ teams: teamsFixture });
+      expect(mockFindBlockingTeams).toHaveBeenCalledWith(expect.anything(), 11);
+    });
+
+    it("requires a session", async () => {
+      mockGetSession.mockResolvedValue(null);
+      const res = await GET();
+      expect(res.status).toBe(401);
+      expect(mockFindBlockingTeams).not.toHaveBeenCalled();
+    });
+  });
 
   it("nulls the non-cascading security_alerts.resolved_by and system_settings.updated_by references before deleting the user (GDPR audit: these two columns have no ON DELETE clause, so a staff account that resolved an alert or changed a setting would otherwise fail to self-delete)", async () => {
     mockQuery.mockResolvedValueOnce({ rows: [{ password_hash: realHash }] });

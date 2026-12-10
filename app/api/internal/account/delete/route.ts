@@ -15,6 +15,25 @@ import { TOO_MANY_ATTEMPTS } from "@/lib/api/retry-in";
 import { revokeStoredGithubToken } from "@/lib/github/github-connections";
 import { revokeStoredDiscordTokens } from "@/lib/discord/revoke";
 import { recordAuditEvent } from "@/lib/audit/record";
+import {
+  findBlockingTeams,
+  TeamOwnershipBlockedError,
+  teamOwnershipResponse,
+} from "@/lib/auth/team-ownership-guard";
+
+/**
+ * The teams that hold this account's deletion back, for the Data tab to show
+ * before anyone types a password. The same list a refused POST answers with.
+ */
+export const GET = withErrorHandling(async () => {
+  const session = await getSession();
+  if (!session) {
+    return ApiResponse.unauthorized(ERROR_MESSAGES.UNAUTHORIZED);
+  }
+  return ApiResponse.success({
+    teams: await findBlockingTeams(pool, session.userId),
+  });
+});
 
 export const POST = withErrorHandling(async (request: Request) => {
   const session = await getSession();
@@ -115,6 +134,12 @@ export const POST = withErrorHandling(async (request: Request) => {
   const deletedEmail = pwRow.rows[0].email;
   const deletedName = pwRow.rows[0].name;
 
+  // Before the subscription is cancelled and the connections revoked, neither
+  // of which a refusal can give back. deleteUserAccountData checks again under
+  // the row lock, which is the check that holds against a member joining now.
+  const blocking = await findBlockingTeams(pool, session.userId);
+  if (blocking.length > 0) return teamOwnershipResponse(blocking);
+
   // Last of the refusals on purpose: an attempt that fails the password check
   // must not be able to end anybody's subscription.
   if (!(await cancelSubscriptionsBeforeDeletion(session.userId))) {
@@ -160,6 +185,11 @@ export const POST = withErrorHandling(async (request: Request) => {
     await client.query("COMMIT");
   } catch (err) {
     await client.query("ROLLBACK").catch(() => {});
+    // A member joined one of the teams after the check above. Nothing was
+    // deleted and no mail goes out.
+    if (err instanceof TeamOwnershipBlockedError) {
+      return teamOwnershipResponse(err.teams);
+    }
     throw err;
   } finally {
     client.release();

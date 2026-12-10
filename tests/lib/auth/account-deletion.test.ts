@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { PoolClient } from "pg";
 import { deleteUserAccountData } from "@/lib/auth/account-deletion";
+import { TeamOwnershipBlockedError } from "@/lib/auth/team-ownership-guard";
 
 /**
  * Direct tests for the shared deletion sequence app/api/v3/admin/route.ts's
@@ -30,6 +31,30 @@ describe("deleteUserAccountData", () => {
             ],
           }
         : { rows: [] },
+    );
+  });
+
+  // The DELETE FROM teams below took every member's team with the owner.
+  it("refuses before any DELETE while the account owns a team with other members", async () => {
+    mockQuery.mockImplementation(async (sql: string) =>
+      sql.startsWith("SELECT id FROM teams")
+        ? { rows: [{ id: 3 }] }
+        : sql.includes("JOIN team_members m")
+          ? { rows: [{ id: 3, name: "Kettle Labs", memberCount: 2 }] }
+          : { rows: [] },
+    );
+    const err = await deleteUserAccountData(fakeClient, 11).catch((e) => e);
+    expect(err).toBeInstanceOf(TeamOwnershipBlockedError);
+    expect(err.teams).toEqual([{ id: 3, name: "Kettle Labs", memberCount: 2 }]);
+    const sqls = mockQuery.mock.calls.map(([sql]) => sql as string);
+    expect(sqls).toHaveLength(2);
+    expect(sqls.some((sql) => /^(DELETE|UPDATE)/.test(sql))).toBe(false);
+  });
+
+  it("checks the teams first, under the lock", async () => {
+    await deleteUserAccountData(fakeClient, 11);
+    expect(mockQuery.mock.calls[0][0]).toMatch(
+      /^SELECT id FROM teams WHERE owner_id = \$1 .*FOR UPDATE$/,
     );
   });
 

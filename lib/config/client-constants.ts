@@ -447,6 +447,9 @@ export const API = {
     int(`/admin/backup/targets/${segment(id)}/objects/download`),
   /** One team as staff see it (GET). */
   ADMIN_TEAM: (id: number | string) => int(`/admin/teams/${segment(id)}`),
+  /** Hand a team to one of its members (POST { newOwnerId }). */
+  ADMIN_TEAM_TRANSFER: (id: number | string) =>
+    int(`/admin/teams/${segment(id)}`),
   /** One site notification: edit (PUT or PATCH) or delete (DELETE). */
   ADMIN_NOTIFICATION: (id: number | string) =>
     int(`/admin/notifications/${segment(id)}`),
@@ -524,6 +527,8 @@ export const API = {
    *  messageIndex, rating: 1 | -1, comment? }). */
   AI_FEEDBACK: int("/ai/feedback"),
   ACCOUNT: int("/account/delete"),
+  /** The owned teams with other members that hold a deletion back (GET). */
+  ACCOUNT_DELETE_BLOCKERS: int("/account/delete"),
   COMPARE: int("/compare"),
   BILLING: int("/billing"),
   /** Mail the one-time code that unlocks the billing details (POST). */

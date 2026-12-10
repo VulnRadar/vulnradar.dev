@@ -263,6 +263,15 @@ vi.mock("@/lib/rate-limiting/refund-attempt", () => ({
     mockRefundRateLimitAttempt(...args),
 }));
 
+// The team guard has its own suite and its race is proved against Postgres
+// (tests/integration/account-deletion-team-owner.test.ts). Mocked so it does
+// not take a turn at the queued pool and client results below.
+const mockFindBlockingTeams = vi.fn();
+vi.mock("@/lib/auth/team-ownership-guard", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/auth/team-ownership-guard")>()),
+  findBlockingTeams: (...args: unknown[]) => mockFindBlockingTeams(...args),
+}));
+
 const routeModule = await import("@/app/api/internal/admin/route");
 const { _resetAuditStatsCacheForTests } = await import("@/lib/audit/query");
 const { GET, PATCH } = routeModule;
@@ -360,6 +369,8 @@ function session(userId = 2) {
 
 beforeEach(() => {
   cookieState.clear();
+  mockFindBlockingTeams.mockReset();
+  mockFindBlockingTeams.mockResolvedValue([]);
   // The audit tiles are cached per process; each test queues its own.
   _resetAuditStatsCacheForTests();
   mockGetUserUsage.mockReset();
@@ -639,6 +650,22 @@ describe("GET /api/v3/admin", () => {
     expect(json).toHaveProperty("apiKeys");
     expect(json).toHaveProperty("badges");
     expect(json).toHaveProperty("notes");
+    // Support cannot read other tenants' teams, so it gets no team names.
+    expect(json.blockingTeams).toBeNull();
+    expect(mockFindBlockingTeams).not.toHaveBeenCalled();
+  });
+
+  it("section=user-detail lists the teams that would refuse the deletion, for a role that can see teams", async () => {
+    queueRole("admin");
+    queueBundle();
+    const teams = [{ id: 4, name: "Kettle Labs", memberCount: 4 }];
+    mockFindBlockingTeams.mockResolvedValue(teams);
+    const res = await GET(
+      getRequest("http://localhost/api/v3/admin?section=user-detail&userId=9"),
+    );
+    expect(res.status).toBe(200);
+    expect((await res.json()).blockingTeams).toEqual(teams);
+    expect(mockFindBlockingTeams).toHaveBeenCalledWith(expect.anything(), 9);
   });
 
   it("section=audit requires moderator+ (support is read-only up to a point, but not audit)", async () => {
@@ -1860,6 +1887,50 @@ describe("PATCH /api/v3/admin — delete_account transaction", () => {
     expect(res.status).not.toBe(200);
     expect(cancel).not.toHaveBeenCalled();
     expect(mockClientQuery).not.toHaveBeenCalled();
+  }, 20000);
+
+  // Deleting the owner deleted the team for everyone in it.
+  it("answers 409 with the blocking teams and touches nothing while the target owns a team with other members", async () => {
+    const cancel = vi.fn().mockResolvedValue({});
+    stripeForDelete(cancel);
+    mockRevokeGithub.mockClear();
+    queueDeleteWithSubscription();
+    const teams = [{ id: 4, name: "Kettle Labs", memberCount: 4 }];
+    mockFindBlockingTeams.mockResolvedValue(teams);
+
+    const res = await deleteTarget();
+
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({ error: "team_ownership", teams });
+    expect(cancel).not.toHaveBeenCalled();
+    expect(mockRevokeGithub).not.toHaveBeenCalled();
+    expect(mockClientQuery).not.toHaveBeenCalled();
+    expect(mockLogAction).not.toHaveBeenCalled();
+    expect(mockDeleteAvatarFilesIfLocal).not.toHaveBeenCalled();
+  }, 20000);
+
+  it("rolls back and answers 409 when a member joins between the check and the delete", async () => {
+    queueRole("admin");
+    queueTarget({
+      email: "gone@example.com",
+      role: "user",
+      name: "Gone",
+      unsubscribe_token: null,
+    });
+    queueAdminPassword(adminHash);
+    const teams = [{ id: 4, name: "Kettle Labs", memberCount: 2 }];
+    // The pre-check finds nothing; the check under the lock finds the joiner.
+    mockFindBlockingTeams.mockResolvedValueOnce([]).mockResolvedValue(teams);
+
+    const res = await deleteTarget();
+
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({ error: "team_ownership", teams });
+    const sqls = mockClientQuery.mock.calls.map((c) => c[0] as string);
+    expect(sqls).toEqual(["BEGIN", "ROLLBACK"]);
+    expect(mockClientRelease).toHaveBeenCalledTimes(1);
+    expect(mockLogAction).not.toHaveBeenCalled();
+    expect(mockDeleteAvatarFilesIfLocal).not.toHaveBeenCalled();
   }, 20000);
 
   it("runs the delete inside BEGIN/COMMIT and audit-logs it", async () => {
