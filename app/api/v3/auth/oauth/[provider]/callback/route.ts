@@ -326,6 +326,12 @@ export async function GET(
     // The account's own provider, not the one just tried: that is the button
     // the sentence tells them to use. A password account has none to name.
     if (row.auth_provider !== provider) {
+      // A former Google-only account has no provider to name and no password
+      // yet: the set-a-password notice is the way in, not "use the provider
+      // you signed up with".
+      if (row.auth_provider === "google_removed") {
+        return NextResponse.redirect(`${baseUrl}/login?notice=google_removed`);
+      }
       const providerParam = isOAuthProviderId(row.auth_provider)
         ? `&provider=${row.auth_provider}`
         : "";

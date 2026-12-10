@@ -931,6 +931,26 @@ describe("GET /api/v3/auth/oauth/[provider]/callback", () => {
       expect(location.searchParams.has("message")).toBe(false);
     });
 
+    it("sends a former Google-only account to the set-a-password notice instead of oauth_email_in_use", async () => {
+      userByEmailRow = {
+        id: 42,
+        auth_provider: "google_removed",
+        disabled_at: null,
+      };
+      const state = signLoginState("discord");
+
+      const res = await GET(
+        callbackRequest("discord", { code: "somecode", state }),
+        ctx("discord"),
+      );
+
+      const location = locationOf(res);
+      expect(location.pathname).toBe("/login");
+      expect(location.searchParams.get("notice")).toBe("google_removed");
+      expect(location.searchParams.has("error")).toBe(false);
+      expect(sessionInsertCalls).toHaveLength(0);
+    });
+
     it("rejects with oauth_email_in_use for a legacy row with no auth_provider (treated as password)", async () => {
       userByEmailRow = { id: 42, auth_provider: null, disabled_at: null };
       const state = signLoginState("discord");
