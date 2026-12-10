@@ -14,6 +14,7 @@ import {
   TAB_BAR_CLEARANCE,
   isNavActive,
 } from "@/components/shared/app-nav";
+import { TAB_BAR_HEIGHT } from "@/lib/ui/overlay-offsets";
 import { ROUTES } from "@/lib/config/client-constants";
 import { chatHiddenOn } from "@/components/ai-chat/chat-visibility";
 
@@ -158,6 +159,15 @@ describe("More reaches every keep-list destination", () => {
         dest.label,
       ).toBe(true);
     }
+  });
+
+  it("publishes its height from the shared overlay number", () => {
+    const bar = code("components/shared/mobile-tab-bar.tsx");
+    expect(TAB_BAR_HEIGHT).toBe(64);
+    // h-16 and the 4rem clearance are the same 64px as Tailwind literals.
+    expect(bar).toContain("h-16");
+    expect(TAB_BAR_CLEARANCE).toContain("4rem");
+    expect(bar).toContain('"--vr-tab-bar-h", `${TAB_BAR_HEIGHT}px`');
   });
 
   it("carries the settings: language, theme, tour, assistant, log out", () => {

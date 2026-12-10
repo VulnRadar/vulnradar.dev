@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -9,6 +9,7 @@ import { cn } from "@/lib/ui/utils";
 import { focus } from "@/lib/ui/animations";
 import { useClientConfig } from "@/lib/hooks/use-client-config";
 import { visibleSurfaces } from "@/lib/config/feature-surfaces";
+import { TAB_BAR_HEIGHT } from "@/lib/ui/overlay-offsets";
 import {
   ADMIN_DESTINATION,
   MORE_DESTINATIONS,
@@ -45,6 +46,15 @@ export function MobileTabBar({
   const pathname = usePathname() ?? "";
   const flags = useClientConfig();
   const tabs = useMemo(() => visibleSurfaces(TAB_BAR, flags), [flags]);
+
+  // Fixed bottom bars (the floating save bar) stack above this one by reading
+  // --vr-tab-bar-h, so it is set only while the bar is mounted; public pages
+  // have no tab bar and resolve it to 0.
+  useEffect(() => {
+    const root = document.documentElement;
+    root.style.setProperty("--vr-tab-bar-h", `${TAB_BAR_HEIGHT}px`);
+    return () => root.style.removeProperty("--vr-tab-bar-h");
+  }, []);
 
   const onTab = tabs.some((tab) => isNavActive(pathname, tab.href));
   const moreActive =
