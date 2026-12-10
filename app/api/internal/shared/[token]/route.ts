@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createHash } from "node:crypto";
 import pool from "@/lib/database/db";
 import { withErrorHandling } from "@/lib/api/api-utils";
+import { publicNotApplicable, publicTarget } from "@/lib/api/v4/adapters/scan";
 import { publicRole } from "@/lib/auth/permissions-client";
 import { getCachedSubdomainSnapshot } from "@/lib/scanner/subdomain-cache";
 import { countSeverities } from "@/lib/scanner/host-reputation";
@@ -193,6 +194,14 @@ export const GET = withErrorHandling(
     }
     const crawl = publicCrawl(meta.crawl);
     if (crawl) publicMeta.crawl = crawl;
+    // The target type chip and the not-applicable list, so a report of an API
+    // says why its CSP and framing findings do not count instead of silently
+    // missing them. Projected as v4 sends them, never the stored objects.
+    if (meta.target !== undefined)
+      publicMeta.target = publicTarget(meta.target);
+    if (meta.notApplicable !== undefined) {
+      publicMeta.notApplicable = publicNotApplicable(meta.notApplicable);
+    }
 
     // A scan's stored summary and danger score are its owner's own view: a
     // false-positive mark rewrites both on their row. That is right on their

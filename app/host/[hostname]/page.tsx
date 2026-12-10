@@ -152,6 +152,12 @@ export default function HostReportPage() {
           dnsRecords: data.dnsRecords,
           portScan: data.portScan,
           subdomains: data.subdomains,
+          // In their public shape, which the result view reads defensively
+          // (components/scanner/target-type.ts), as on the v4 scan.
+          ...({
+            target: data.target,
+            notApplicable: data.notApplicable,
+          } as Record<string, unknown>),
         }
       : null;
 

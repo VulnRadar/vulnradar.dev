@@ -123,6 +123,7 @@
   "targetTypeConfidenceMedium": "media",
   "targetTypeConfidenceLow": "baja",
   "targetTypeYouSet": "Lo elegiste tú",
+  "targetTypeChosenByScanner": "Lo eligió quien hizo este análisis",
   "targetTypeHintLabel": "Sobre el tipo de destino",
   "targetTypeHintBody": "El tipo decide qué comprobaciones se aplican. Como API, las comprobaciones que solo importan en un navegador se listan como no aplicables en lugar de fallar.",
   "targetTypeEvidenceHeading": "En qué se basó",

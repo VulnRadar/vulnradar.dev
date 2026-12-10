@@ -800,6 +800,76 @@ describe("GET /api/v3/shared/[token]", () => {
     expect(json).not.toHaveProperty("partialFindings");
   });
 
+  // A shared report of an API used to show the better grade with its CSP and
+  // framing findings gone and nothing saying why.
+  it("publishes the target type and the set-aside list, projected as v4 sends them", async () => {
+    const token = "a2".padEnd(64, "0");
+    const csp = {
+      id: "csp-missing--abc",
+      title: "Missing Content-Security-Policy",
+      severity: "medium",
+      description: "long text",
+      evidence: "no header",
+    };
+    mockQuery
+      .mockResolvedValueOnce({
+        rows: [
+          {
+            id: 121,
+            url: "https://api.example.com/",
+            scanned_at: "2026-04-01T00:00:00.000Z",
+            duration: 400,
+            summary: {},
+            findings: [],
+            findings_count: 0,
+            response_headers: null,
+            notes: null,
+            user_id: 8,
+            authenticated: false,
+            result_meta: {
+              target: {
+                type: "rest-api",
+                confidence: 95,
+                evidenceClass: "observed",
+                label: "high",
+                source: "detected",
+                evidence: [{ signal: "JSON", detail: "application/json" }],
+                runnerUp: { type: "website", confidence: 40 },
+                note: "engine context",
+              },
+              notApplicable: [
+                { finding: csp, reason: "This response is JSON" },
+              ],
+            },
+            scanned_by: "Alice",
+            scanned_by_avatar: null,
+            scanned_by_role: "user",
+          },
+        ],
+      })
+      .mockResolvedValueOnce({ rows: [] }) // badges
+      .mockResolvedValueOnce({ rows: [] }) // getSetting()'s system_settings read
+      .mockResolvedValueOnce({ rows: [] }) // tags
+      .mockResolvedValueOnce({ rows: [] }); // subdomain_cache
+
+    const json = await (await callGet(token)).json();
+
+    expect(json.target).toEqual({
+      type: "rest-api",
+      confidence: 95,
+      label: "high",
+      source: "detected",
+      evidence: [{ signal: "JSON", detail: "application/json" }],
+    });
+    expect(json.notApplicable).toEqual([
+      {
+        id: "csp-missing--abc",
+        title: "Missing Content-Security-Policy",
+        reason: "This response is JSON",
+      },
+    ]);
+  });
+
   it("strips the internal per-page scan ids out of a shared crawl result", async () => {
     // crawl.pages[].scanHistoryId is the primary key of the owner's other
     // scan_history rows. components/scanner/crawl-pages-info.tsx never reads

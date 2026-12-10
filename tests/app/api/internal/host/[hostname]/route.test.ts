@@ -569,6 +569,63 @@ describe("GET /api/v3/host/[hostname]", () => {
     expect(liveSql).toContain("? 'scanners'");
   });
 
+  it("publishes the target type and the set-aside list, projected as v4 sends them", async () => {
+    mockQuery.mockResolvedValueOnce({
+      rows: [
+        {
+          danger_score: 2,
+          severity_counts: { critical: 0, high: 1, medium: 0, low: 0, info: 0 },
+          response_headers: null,
+          last_scanned_at: "2026-01-01T00:00:00.000Z",
+          result_meta: {
+            target: {
+              type: "rest-api",
+              confidence: 95,
+              evidenceClass: "observed",
+              label: "high",
+              source: "detected",
+              evidence: [{ signal: "JSON", detail: "application/json" }],
+              runnerUp: { type: "website", confidence: 40 },
+            },
+            notApplicable: [
+              {
+                finding: {
+                  id: "csp-missing--abc",
+                  title: "Missing Content-Security-Policy",
+                  description: "long text",
+                },
+                reason: "This response is JSON",
+              },
+            ],
+          },
+          authenticated: false,
+          auto_tags: [],
+          source_scan_id: null,
+        },
+      ],
+      rowCount: 1,
+    });
+
+    const body = await (
+      await GET(getRequest("api.example.com"), params("api.example.com"))
+    ).json();
+
+    expect(body.target).toEqual({
+      type: "rest-api",
+      confidence: 95,
+      label: "high",
+      source: "detected",
+      evidence: [{ signal: "JSON", detail: "application/json" }],
+    });
+    expect(body.notApplicable).toEqual([
+      {
+        id: "csp-missing--abc",
+        title: "Missing Content-Security-Policy",
+        reason: "This response is JSON",
+      },
+    ]);
+  });
+
   it("500s and does not leak the raw error when the query throws", async () => {
     mockQuery.mockRejectedValue(new Error("db exploded"));
     const res = await GET(getRequest("example.com"), params("example.com"));

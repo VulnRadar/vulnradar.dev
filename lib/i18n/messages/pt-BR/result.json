@@ -123,6 +123,7 @@
   "targetTypeConfidenceMedium": "média",
   "targetTypeConfidenceLow": "baixa",
   "targetTypeYouSet": "Definido por você",
+  "targetTypeChosenByScanner": "Definido por quem fez este escaneamento",
   "targetTypeHintLabel": "Sobre o tipo de alvo",
   "targetTypeHintBody": "O tipo decide quais verificações valem. Como API, as verificações que só importam em um navegador aparecem como não aplicáveis em vez de falhar.",
   "targetTypeEvidenceHeading": "Em que se baseou",

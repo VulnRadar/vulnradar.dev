@@ -123,6 +123,7 @@
   "targetTypeConfidenceMedium": "medium",
   "targetTypeConfidenceLow": "low",
   "targetTypeYouSet": "You set this",
+  "targetTypeChosenByScanner": "Chosen by whoever ran the scan",
   "targetTypeHintLabel": "About the target type",
   "targetTypeHintBody": "The type decides which checks apply. As an API, checks that only matter in a browser are listed as not applicable instead of failing.",
   "targetTypeEvidenceHeading": "What it was based on",

@@ -123,6 +123,7 @@
   "targetTypeConfidenceMedium": "中",
   "targetTypeConfidenceLow": "低",
   "targetTypeYouSet": "あなたが設定",
+  "targetTypeChosenByScanner": "スキャンを実行した人が設定",
   "targetTypeHintLabel": "ターゲットの種類について",
   "targetTypeHintBody": "種類によって、適用するチェックが決まります。API の場合、ブラウザでしか意味を持たないチェックは失敗にせず、対象外として一覧に出します。",
   "targetTypeEvidenceHeading": "判定の根拠",

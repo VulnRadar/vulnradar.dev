@@ -123,6 +123,7 @@
   "targetTypeConfidenceMedium": "moyenne",
   "targetTypeConfidenceLow": "faible",
   "targetTypeYouSet": "Choisi par vous",
+  "targetTypeChosenByScanner": "Choisi par la personne qui a lancé l'analyse",
   "targetTypeHintLabel": "À propos du type de cible",
   "targetTypeHintBody": "Le type décide quelles vérifications s'appliquent. Pour une API, les vérifications qui ne comptent que dans un navigateur sont listées comme non applicables au lieu d'échouer.",
   "targetTypeEvidenceHeading": "Sur quoi il repose",

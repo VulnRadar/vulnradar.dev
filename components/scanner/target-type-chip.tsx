@@ -66,7 +66,10 @@ export function TargetTypeChip({
       </span>
       {target.setByUser && (
         <span className="text-xs text-muted-foreground">
-          {t("targetTypeYouSet")}
+          {/* A shared or public view is somebody else reading it. */}
+          {scanId !== undefined
+            ? t("targetTypeYouSet")
+            : t("targetTypeChosenByScanner")}
         </span>
       )}
       <InfoHint label={t("targetTypeHintLabel")} size="lg">

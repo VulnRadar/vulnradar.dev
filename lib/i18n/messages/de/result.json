@@ -123,6 +123,7 @@
   "targetTypeConfidenceMedium": "mittel",
   "targetTypeConfidenceLow": "gering",
   "targetTypeYouSet": "Von dir gesetzt",
+  "targetTypeChosenByScanner": "Gewählt von der Person, die den Scan gestartet hat",
   "targetTypeHintLabel": "Zum Zieltyp",
   "targetTypeHintBody": "Der Typ bestimmt, welche Prüfungen gelten. Bei einer API werden Prüfungen, die nur im Browser zählen, als nicht anwendbar aufgeführt, statt zu scheitern.",
   "targetTypeEvidenceHeading": "Woran es erkannt wurde",

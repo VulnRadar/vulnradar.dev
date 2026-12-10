@@ -9,6 +9,8 @@ import { resultMetaIsIncomplete } from "@/lib/scanner/score-findings";
 import { getSiteGrade, isSiteGrade } from "@/lib/scanner/site-grade";
 import { APP_NAME } from "@/lib/config/constants";
 import { coveringDomainCandidates } from "@/lib/domains/covering";
+import { publicNotApplicable, publicTarget } from "@/lib/api/v4/adapters/scan";
+import type { V4Scan } from "@/lib/api/v4/public-types";
 import { wholeScanSql } from "@/lib/shared/publishable-scan-sql";
 import { checkRateLimit, RATE_LIMITS } from "@/lib/rate-limiting/rate-limit";
 import { getClientIp, rateLimitIpKey } from "@/lib/api/request-utils";
@@ -67,6 +69,14 @@ export interface HostReportData {
   dnsRecords?: ScanResult["dnsRecords"];
   portScan?: ScanResult["portScan"];
   subdomains?: ScanResult["subdomains"];
+  /**
+   * The target type and what it set aside, projected as v4 sends them
+   * (lib/api/v4/adapters/scan.ts), so the report says why an API's CSP and
+   * framing findings do not count. Only ever a detected type: a scan whose
+   * type a person chose never becomes the host's row (wholeScanSql).
+   */
+  target?: V4Scan["target"];
+  notApplicable?: V4Scan["notApplicable"];
   /**
    * The same rule-computed tags (lib/tags/auto-tags.ts) a scan owner sees
    * on their own scan, computed from this same findings snapshot at
@@ -275,6 +285,12 @@ export async function GET(
     // account to scan a host could put words on its public page. Only a
     // summary from an owner who proved the domain is shown here.
     if (!ownerVerified) delete publicMeta.aiSummary;
+    if (meta.target !== undefined) {
+      publicMeta.target = publicTarget(meta.target);
+    }
+    if (meta.notApplicable !== undefined) {
+      publicMeta.notApplicable = publicNotApplicable(meta.notApplicable);
+    }
 
     const body: HostReportData = {
       known: true,

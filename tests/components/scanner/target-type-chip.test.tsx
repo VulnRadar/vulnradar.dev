@@ -60,9 +60,19 @@ describe("TargetTypeChip", () => {
   });
 
   it("says 'You set this' for a chosen type and drops the doubt", () => {
-    mount(target({ setByUser: true, confidence: "low", type: "graphql" }));
+    mount(
+      target({ setByUser: true, confidence: "low", type: "graphql" }),
+      "scan-1",
+    );
     expect(screen.getByText("GraphQL endpoint")).toBeTruthy();
     expect(screen.getByText("You set this")).toBeTruthy();
+  });
+
+  // A shared or host report is read by someone who did not run the scan.
+  it("does not tell a reader of a shared report that they chose the type", () => {
+    const { container } = mount(target({ setByUser: true, type: "graphql" }));
+    expect(container.textContent).not.toContain("You set this");
+    expect(screen.getByText("Chosen by whoever ran the scan")).toBeTruthy();
   });
 
   it("names a scan the classifier could not place", () => {

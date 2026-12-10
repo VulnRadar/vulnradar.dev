@@ -56,34 +56,46 @@ export function scanOutcome(scan: JsonObject): ScanOutcomeFields {
   };
 }
 
+/**
+ * result_meta.target as anyone outside the engine reads it: v4, the shared
+ * report and the host report. The runner-up, the evidence class and the
+ * profile note are engine context.
+ */
+export function publicTarget(value: unknown): unknown {
+  return isRecord(value)
+    ? pick(value, [
+        "type",
+        "confidence",
+        "label",
+        "source",
+        "evidence",
+        "detected",
+      ])
+    : value;
+}
+
+/**
+ * result_meta.notApplicable the same way. The engine keeps the whole finding
+ * so a type change can bring it back; the public list names it.
+ */
+export function publicNotApplicable(value: unknown): unknown {
+  return Array.isArray(value)
+    ? value.map((entry: unknown) =>
+        isRecord(entry) && isRecord(entry.finding)
+          ? {
+              id: entry.finding.id,
+              title: entry.finding.title,
+              reason: entry.reason,
+            }
+          : entry,
+      )
+    : value;
+}
+
 /** One level of reshaping for the kept keys whose v3 value carries a numeric id or a snake_case key. */
 const RESHAPE: Partial<Record<ScanKey, (value: unknown) => unknown>> = {
-  // The runner-up, the evidence class and the profile note are engine context.
-  target: (value) =>
-    isRecord(value)
-      ? pick(value, [
-          "type",
-          "confidence",
-          "label",
-          "source",
-          "evidence",
-          "detected",
-        ])
-      : value,
-  // The engine keeps the whole finding so a type change can bring it back;
-  // the public list names it.
-  notApplicable: (value) =>
-    Array.isArray(value)
-      ? value.map((entry: unknown) =>
-          isRecord(entry) && isRecord(entry.finding)
-            ? {
-                id: entry.finding.id,
-                title: entry.finding.title,
-                reason: entry.reason,
-              }
-            : entry,
-        )
-      : value,
+  target: publicTarget,
+  notApplicable: publicNotApplicable,
   // The reference object only, never anything a future writer adds to it.
   screenshot: (value) =>
     isRecord(value) ? pick(value, ["width", "height", "capturedAt"]) : value,
