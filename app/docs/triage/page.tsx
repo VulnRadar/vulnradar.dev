@@ -91,10 +91,9 @@ export default function TriageDocsPage() {
           <DocsStep title="Open a finding on your own scan">
             <p>
               Any finding on a scan you ran has a{" "}
-              <strong className="text-foreground">
-                Your remediation tracking
-              </strong>{" "}
-              control. A shared or public view does not show it.
+              <strong className="text-foreground">Remediation tracking</strong>{" "}
+              control beside its evidence. A shared or public view does not show
+              it.
             </p>
           </DocsStep>
           <DocsStep title="Pick a status">
