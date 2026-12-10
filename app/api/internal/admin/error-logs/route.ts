@@ -39,8 +39,11 @@ interface ErrorLogRow {
  *
  * Query params: page, limit, search (matches message or detail text,
  * case-insensitive), requestId (exact match on the x-request-id a user can
- * read from devtools or an error page) and scanId (exact match: every error
- * that scan produced). The three combine with AND.
+ * read from devtools or an error page), scanId (exact match: every error
+ * that scan produced) and errorId (exact match on the Error ID the 500 page
+ * shows). They combine with AND. A search that could be an Error ID or a
+ * request id also matches those columns exactly, so staff can paste either
+ * into the one box (see lib/admin/error-log-filter.ts).
  *
  * request_id and scan_id used to be written on every row and returned
  * nowhere, so the correlation they exist for was only reachable from SQL.

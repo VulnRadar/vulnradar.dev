@@ -52,9 +52,11 @@ interface ErrorLogEntry {
 interface LogFilters {
   requestId: string | null;
   scanId: number | null;
+  /** The Error ID a visitor read off the 500 page. */
+  errorId: string | null;
 }
 
-const NO_FILTERS: LogFilters = { requestId: null, scanId: null };
+const NO_FILTERS: LogFilters = { requestId: null, scanId: null, errorId: null };
 
 const DEFAULT_PAGE_SIZE = 20;
 
@@ -64,7 +66,10 @@ const REQUEST_ID_CHIP_LENGTH = 8;
 const CHIP_CLASSES =
   "inline-flex h-6 items-center gap-1 rounded-md border px-2 font-mono text-[11px] leading-none transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring";
 
-/** A deep link such as /admin?tab=error-logs&scanId=4812 seeds the filters. */
+/**
+ * A deep link such as /admin?tab=error-logs&scanId=4812 or &errorId=1234567
+ * seeds the filters.
+ */
 function filtersFromLocation(): LogFilters {
   if (typeof window === "undefined") return NO_FILTERS;
   const params = new URLSearchParams(window.location.search);
@@ -72,6 +77,7 @@ function filtersFromLocation(): LogFilters {
   return {
     requestId: params.get("requestId")?.trim() || null,
     scanId: Number.isSafeInteger(scan) && scan > 0 ? scan : null,
+    errorId: params.get("errorId")?.trim() || null,
   };
 }
 
@@ -134,6 +140,7 @@ export function ErrorLogsManager() {
         if (s.trim()) params.set("search", s.trim());
         if (f.requestId) params.set("requestId", f.requestId);
         if (f.scanId !== null) params.set("scanId", String(f.scanId));
+        if (f.errorId) params.set("errorId", f.errorId);
         const res = await fetch(`${API.ADMIN}/error-logs?${params}`);
         if (res.ok) {
           const data = await res.json();
@@ -229,7 +236,10 @@ export function ErrorLogsManager() {
     error: loadError,
     count: logs.length,
   });
-  const filtered = filters.requestId !== null || filters.scanId !== null;
+  const filtered =
+    filters.requestId !== null ||
+    filters.scanId !== null ||
+    filters.errorId !== null;
 
   return (
     <div className="space-y-6">
@@ -290,7 +300,7 @@ export function ErrorLogsManager() {
           <ListSearchInput
             value={search}
             onChange={setSearch}
-            placeholder="Search error message or detail"
+            placeholder="Search messages, or paste an Error ID or request ID"
             label="Search error logs"
           />
         </AdminPanelHeader>
@@ -324,6 +334,20 @@ export function ErrorLogsManager() {
                   aria-label={`Remove the scan filter ${filters.scanId}`}
                 >
                   scan #{filters.scanId}
+                  <X className="h-3 w-3" aria-hidden="true" />
+                </button>
+              )}
+              {filters.errorId && (
+                <button
+                  type="button"
+                  onClick={() => applyFilters({ ...filters, errorId: null })}
+                  className={cn(
+                    CHIP_CLASSES,
+                    "border-primary/40 bg-primary/10 text-primary hover:bg-primary/15",
+                  )}
+                  aria-label={`Remove the Error ID filter ${filters.errorId}`}
+                >
+                  Error ID {filters.errorId}
                   <X className="h-3 w-3" aria-hidden="true" />
                 </button>
               )}

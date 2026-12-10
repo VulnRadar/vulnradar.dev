@@ -119,7 +119,7 @@ describe("GET /api/v3/admin/error-logs", () => {
     mockQuery.mockResolvedValueOnce({ rows: [{ count: "1" }] });
     mockQuery.mockResolvedValueOnce({ rows: [] });
 
-    await GET(getRequest("?search=timeout"));
+    await GET(getRequest("?search=fetch%20timeout"));
 
     const countCall = mockQuery.mock.calls[1] as [string, unknown[]];
     // ESCAPE '\' is required, not cosmetic: without it a literal "_" in the
@@ -128,10 +128,10 @@ describe("GET /api/v3/admin/error-logs", () => {
     expect(countCall[0]).toContain(
       "WHERE (message ILIKE $1 ESCAPE '\\' OR detail ILIKE $1 ESCAPE '\\')",
     );
-    expect(countCall[1]).toEqual(["%timeout%"]);
+    expect(countCall[1]).toEqual(["%fetch timeout%"]);
 
     const selectCall = mockQuery.mock.calls[2] as [string, unknown[]];
-    expect(selectCall[1]).toEqual(["%timeout%", 20, 0]);
+    expect(selectCall[1]).toEqual(["%fetch timeout%", 20, 0]);
   });
 
   it("returns the request and scan each row belongs to", async () => {
@@ -205,7 +205,7 @@ describe("GET /api/v3/admin/error-logs", () => {
 
     await GET(
       getRequest(
-        "?search=timeout&requestId=3f9a1c2e-1111-4222-8333-444455556666&scanId=7",
+        "?search=fetch%20timeout&requestId=3f9a1c2e-1111-4222-8333-444455556666&scanId=7",
       ),
     );
 
@@ -215,13 +215,51 @@ describe("GET /api/v3/admin/error-logs", () => {
     );
     expect(selectCall[0]).toContain("LIMIT $4 OFFSET $5");
     expect(selectCall[1]).toEqual([
-      "%timeout%",
+      "%fetch timeout%",
       "3f9a1c2e-1111-4222-8333-444455556666",
       7,
       20,
       0,
     ]);
   });
+
+  it("filters on an exact Error ID", async () => {
+    withAdmin();
+    mockQuery.mockResolvedValueOnce({ rows: [{ count: "1" }] });
+    mockQuery.mockResolvedValueOnce({ rows: [] });
+
+    const res = await GET(getRequest("?errorId=%201234567%20"));
+
+    expect(res.status).toBe(200);
+    const countCall = mockQuery.mock.calls[1] as [string, unknown[]];
+    expect(countCall[0]).toContain("WHERE error_digest = $1");
+    expect(countCall[1]).toEqual(["1234567"]);
+  });
+
+  it("matches an Error ID pasted into the search box exactly", async () => {
+    withAdmin();
+    mockQuery.mockResolvedValueOnce({ rows: [{ count: "1" }] });
+    mockQuery.mockResolvedValueOnce({ rows: [] });
+
+    await GET(getRequest("?search=1234567"));
+
+    const countCall = mockQuery.mock.calls[1] as [string, unknown[]];
+    expect(countCall[0]).toContain("OR error_digest = $2)");
+    expect(countCall[1]).toEqual(["%1234567%", "1234567"]);
+  });
+
+  it.each(["has space", "x%27%3B--", "a".repeat(65)])(
+    "refuses %s as an Error ID",
+    async (bad) => {
+      withAdmin();
+
+      const res = await GET(getRequest(`?errorId=${bad}`));
+
+      expect(res.status).toBe(400);
+      expect((await res.json()).error).toBe("That is not an Error ID.");
+      expect(mockQuery).toHaveBeenCalledTimes(1);
+    },
+  );
 
   it("refuses a malformed request id instead of returning an empty list", async () => {
     withAdmin();

@@ -1525,6 +1525,13 @@ export const upgrade = {
     },
     // The scan an error row came from. No foreign key: see 01-core.mjs.
     { table: "system_error_logs", column: "scan_id", definition: "INTEGER" },
+    // The 500 page's Error ID. See 01-core.mjs.
+    {
+      table: "system_error_logs",
+      column: "error_digest",
+      definition:
+        "TEXT CHECK (error_digest IS NULL OR length(error_digest) <= 64)",
+    },
     // What the SMTP relay answered, so a rejection can be traced to a
     // template and a stage.
     { table: "email_logs", column: "template", definition: "VARCHAR(64)" },
@@ -2227,6 +2234,12 @@ export const upgrade = {
       table: "system_error_logs",
       columns: "scan_id",
       where: "scan_id IS NOT NULL",
+    },
+    {
+      name: "idx_system_error_logs_error_digest",
+      table: "system_error_logs",
+      columns: "error_digest",
+      where: "error_digest IS NOT NULL",
     },
     {
       name: "idx_support_tickets_assigned",

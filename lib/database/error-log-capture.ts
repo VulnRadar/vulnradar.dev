@@ -29,6 +29,7 @@ import {
   currentScanId,
 } from "@/lib/database/request-context";
 import { CAPTURE_NOTICE_PREFIX } from "@/lib/logging/capture-notice";
+import { currentErrorDigest } from "@/lib/logging/error-digest";
 
 const MAX_MESSAGE_LENGTH = 2000;
 const MAX_DETAIL_LENGTH = 8000;
@@ -225,14 +226,15 @@ function insertRow(
   detail: string | null,
   requestId: string | null,
   scanId: number | null,
+  errorDigest: string | null,
 ): void {
   // Fire-and-forget: never awaited inline, and any rejection is swallowed
   // here so it can never propagate to the console.error caller (which may
   // itself be inside an error handler).
   void pool
     .query(
-      "INSERT INTO system_error_logs (message, detail, request_id, scan_id) VALUES ($1, $2, $3, $4)",
-      [message, detail, requestId, scanId],
+      "INSERT INTO system_error_logs (message, detail, request_id, scan_id, error_digest) VALUES ($1, $2, $3, $4, $5)",
+      [message, detail, requestId, scanId, errorDigest],
     )
     .catch(() => {
       // Best-effort only. Do not call console.error here -- that
@@ -244,10 +246,10 @@ function writeSuppressionSummary(s: Suppression | null): void {
   if (!s) return;
   try {
     const { message, detail } = describeSuppression(s);
-    // Both ids are NULL on purpose. The row is written by whichever call
+    // Every id is NULL on purpose. The row is written by whichever call
     // follows the window, so the ambient request or scan belongs to some
     // unrelated work, and stamping it would tie the notice to that.
-    insertRow(message, detail, null, null);
+    insertRow(message, detail, null, null, null);
   } catch {
     // Reporting a drop must never become a second failure.
   }
@@ -352,7 +354,16 @@ export function installErrorLogCapture(): void {
       // request writes together; the scan id ties a background scan's rows
       // to the scan even though it outlived the request that started it.
       // Both are null for anything outside them (boot, cron tick, worker).
-      insertRow(message, detail, currentRequestId(), currentScanId());
+      // The Error ID is set only around the one line onRequestError writes
+      // (lib/logging/request-error.ts), so support can find the row from
+      // the ID a visitor read off the 500 page.
+      insertRow(
+        message,
+        detail,
+        currentRequestId(),
+        currentScanId(),
+        currentErrorDigest(),
+      );
     } catch {
       // Formatting itself must never throw back into the caller.
     }

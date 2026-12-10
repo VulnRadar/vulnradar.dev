@@ -30,10 +30,22 @@ describe("app/error", () => {
     expect(html).toContain('role="status"');
   });
 
+  it("calls the digest an Error ID and says support can look it up", () => {
+    const error = Object.assign(new Error("boom"), { digest: "abc123" });
+    const html = renderToStaticMarkup(
+      <ErrorPage error={error} reset={() => {}} />,
+    );
+    expect(html).toContain("Error ID");
+    expect(html).toContain("Support can look this ID up");
+    expect(html).not.toContain("error.digest");
+  });
+
   it("offers no copy button without a digest", () => {
     const html = renderToStaticMarkup(
       <ErrorPage error={new Error("boom")} reset={() => {}} />,
     );
     expect(html).not.toContain("Copy error ID");
+    expect(html).not.toContain("Error ID");
+    expect(html).not.toContain("Support can look this ID up");
   });
 });

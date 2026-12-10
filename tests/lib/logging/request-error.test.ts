@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { reportRequestError } from "@/lib/logging/request-error";
 import { currentRequestId } from "@/lib/database/request-context";
+import { currentErrorDigest } from "@/lib/logging/error-digest";
 
 /**
  * reportRequestError is what instrumentation.ts's onRequestError records for
@@ -159,6 +160,28 @@ describe("reportRequestError", () => {
     reportRequestError(err, request(), context);
 
     expect(spy.mock.calls[0][1]).toMatchObject({ digest: "1234567" });
+  });
+
+  it("hands the digest to the capture on the same line, inside the request", () => {
+    // The capture writes it to error_digest, which is what the Error Logs
+    // lookup matches the ID on the 500 page against. One log line, not two.
+    const seen: Array<[string | null, string | null]> = [];
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {
+      seen.push([currentRequestId(), currentErrorDigest()]);
+    });
+    const err = Object.assign(new Error("render failed"), {
+      digest: "1234567",
+    });
+
+    reportRequestError(err, request(), context);
+    reportRequestError(new Error("no digest"), request(), context);
+
+    expect(spy).toHaveBeenCalledTimes(2);
+    expect(seen).toEqual([
+      [RID, "1234567"],
+      [RID, null],
+    ]);
+    expect(currentErrorDigest()).toBeNull();
   });
 
   it("copes with a thrown value that is not an Error", () => {
