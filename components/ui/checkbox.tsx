@@ -35,7 +35,7 @@ const Checkbox = React.forwardRef<
   <CheckboxPrimitive.Root
     ref={ref}
     className={cn(
-      "peer h-4 w-4 shrink-0 rounded-md border border-input focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:border-[hsl(var(--primary-text))] data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground",
+      "peer relative size-[18px] shrink-0 rounded-md border border-input after:absolute after:-inset-[3px] after:content-[''] aria-invalid:border-destructive/60 focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:border-[hsl(var(--primary-text))] data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground",
       toggles.control,
       className,
     )}
@@ -47,7 +47,7 @@ const Checkbox = React.forwardRef<
         toggles.markIn,
       )}
     >
-      <Check className="h-4 w-4" />
+      <Check className="h-3.5 w-3.5" />
     </CheckboxPrimitive.Indicator>
   </CheckboxPrimitive.Root>
 ));

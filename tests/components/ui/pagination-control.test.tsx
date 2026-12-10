@@ -87,3 +87,32 @@ describe("PageArrowButton", () => {
     expect(click(false)).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("PaginationControl on a phone", () => {
+  const button = (html: string, label: string) =>
+    new RegExp(`<button[^>]*aria-label="${label}"[^>]*>`).exec(html)?.[0] ?? "";
+
+  it("collapses the numbers to the current page and says how many there are", () => {
+    const html = render({ currentPage: 3, totalPages: 9, totalItems: 214 });
+    expect(button(html, "Page 3")).not.toContain("max-sm:hidden");
+    for (const page of [1, 2, 4, 9]) {
+      expect(button(html, `Page ${page}`)).toContain("max-sm:hidden");
+    }
+    expect(html).toMatch(/sm:hidden[^>]*>of 9</);
+  });
+
+  it("hides first and last page and the ellipsis, and keeps previous and next", () => {
+    const html = render({ currentPage: 5, totalPages: 12, totalItems: 300 });
+    expect(button(html, "First page")).toContain("max-sm:hidden");
+    expect(button(html, "Last page")).toContain("max-sm:hidden");
+    expect(button(html, "Previous page")).not.toContain("max-sm:hidden");
+    expect(button(html, "Next page")).not.toContain("max-sm:hidden");
+    expect(html).toMatch(/<span[^>]*max-sm:hidden[^>]*>\.\.\.<\/span>/);
+  });
+
+  it("keeps every phone control at 44px", () => {
+    const html = render({ currentPage: 3, totalPages: 9, totalItems: 214 });
+    expect(button(html, "Next page")).toContain("h-11 w-11");
+    expect(button(html, "Page 3")).toContain("h-11 min-w-11");
+  });
+});

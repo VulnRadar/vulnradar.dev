@@ -22,11 +22,14 @@ export function PageArrowButton({
   disabled,
   onActivate,
   label,
+  className,
   children,
 }: {
   disabled: boolean;
   onActivate: () => void;
   label: string;
+  /** Only for what an arrow hides on a phone (first and last page). */
+  className?: string;
   children: ReactNode;
 }) {
   return (
@@ -34,6 +37,7 @@ export function PageArrowButton({
       type="button"
       className={cn(
         "h-11 w-11 sm:h-8 sm:w-8 rounded-md flex items-center justify-center border border-border/40 transition-colors duration-100 ease-out",
+        className,
         disabled
           ? "text-muted-foreground/30 cursor-not-allowed bg-muted/10"
           : "text-muted-foreground hover:text-foreground hover:bg-muted/50 hover:border-border/60",
@@ -191,6 +195,7 @@ export function PaginationControl({
             disabled={currentPage <= 1}
             onActivate={() => onPageChange(1)}
             label="First page"
+            className="max-sm:hidden"
           >
             <ChevronsLeft className="h-4 w-4" />
           </PageArrowButton>
@@ -208,7 +213,7 @@ export function PaginationControl({
               p === "ellipsis" ? (
                 <span
                   key={`ellipsis-${i}`}
-                  className="w-11 sm:w-8 text-center text-xs text-muted-foreground/50 select-none"
+                  className="max-sm:hidden w-11 sm:w-8 text-center text-xs text-muted-foreground/50 select-none"
                 >
                   ...
                 </span>
@@ -221,7 +226,7 @@ export function PaginationControl({
                     toggles.control,
                     p === currentPage
                       ? "bg-primary text-primary-foreground shadow-xs"
-                      : "text-muted-foreground hover:text-foreground hover:bg-muted/50",
+                      : "max-sm:hidden text-muted-foreground hover:text-foreground hover:bg-muted/50",
                   )}
                   onClick={() => onPageChange(p)}
                   aria-label={`Page ${p}`}
@@ -232,6 +237,10 @@ export function PaginationControl({
               ),
             )}
           </div>
+          {/* The numbers collapse to the current page on a phone, so the page count has to be said. */}
+          <span className="mr-1 text-xs text-muted-foreground sm:hidden">
+            of {totalPages}
+          </span>
 
           <PageArrowButton
             disabled={currentPage >= totalPages}
@@ -244,6 +253,7 @@ export function PaginationControl({
             disabled={currentPage >= totalPages}
             onActivate={() => onPageChange(totalPages)}
             label="Last page"
+            className="max-sm:hidden"
           >
             <ChevronsRight className="h-4 w-4" />
           </PageArrowButton>
