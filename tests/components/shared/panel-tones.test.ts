@@ -82,8 +82,6 @@ const FILL_BASELINE: Record<string, number> = {
   "components/docs/docs-search.tsx": 1,
   "components/history/history-detail-header.tsx": 1,
   "components/landing/landing-api-example.tsx": 1,
-  "components/profile/tabs/developer/api-keys-section.tsx": 2,
-  "components/profile/tabs/profile-developer-tab.tsx": 1,
   "components/profile/tabs/profile-social-tab.tsx": 2,
   "components/scanner/issue-detail.tsx": 1,
   "components/shared/command-palette.tsx": 1,
