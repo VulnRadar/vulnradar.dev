@@ -697,7 +697,7 @@
           "403",
           "No",
           "Scan creation",
-          "The target may not be scanned. details.reason says why. The target is not allowed. details.reason says why. Do not retry the same target."
+          "The target may not be scanned. details.reason says why. The target is not allowed. details.reason says why, and details.reasonCode names the kind of rule: BLOCKED_BY_OWNER, BLOCKED_BY_ADMIN, NOT_ON_ALLOWLIST or RULES_UNAVAILABLE. Do not retry the same target, except after RULES_UNAVAILABLE, which clears on its own."
         ],
         [
           "DOMAIN_NOT_VERIFIED",
@@ -1211,6 +1211,11 @@
           "/docs/administration"
         ],
         [
+          "lib/badge/",
+          "The embeddable badge: its saved options, the SVG renderer and the lookup behind the badge image.",
+          "/docs/sharing"
+        ],
+        [
           "lib/billing/",
           "Stripe, the plan catalog, credits and usage.",
           "/docs/architecture#billing"
@@ -1448,7 +1453,7 @@
         ],
         [
           "components/contact/",
-          "The contact form and the support ticket dialog.",
+          "The contact form, and the Support Ticket category that opens the new-ticket dialog.",
           "/docs/troubleshooting"
         ],
         [
@@ -1497,6 +1502,11 @@
           "/docs/architecture"
         ],
         [
+          "components/notifications/",
+          "The /notifications page and the bell's shared feed.",
+          "/docs/account-security#notifications"
+        ],
+        [
           "components/pricing/",
           "The /pricing page.",
           "/docs/billing"
@@ -1543,8 +1553,8 @@
         ],
         [
           "components/support/",
-          "Translated messages in support conversations.",
-          "/docs/administration"
+          "The /support page: your tickets, each thread, the new-ticket and share dialogs, and message translation.",
+          "/docs/support"
         ],
         [
           "components/teams/",
@@ -3263,7 +3273,7 @@
         ],
         [
           "Badge image cache",
-          "1 hour",
+          "5 minutes",
           "A fresh scan can take that long to show through a CDN."
         ]
       ]

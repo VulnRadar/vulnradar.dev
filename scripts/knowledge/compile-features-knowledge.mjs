@@ -218,7 +218,9 @@ function isCleanProse(text) {
 }
 
 /**
- * Every `<h1>...</h1>` immediately followed by a `<p>...</p>`, flattened.
+ * Every `<h1>...</h1>` immediately followed by a `<p>...</p>`, flattened. An
+ * (i) InfoHint beside the heading, and the row that holds the two, may sit
+ * between them: that is the house pattern for a heading with an explainer.
  *
  * Pages carry more than one such pair (a loaded state and an empty state, for
  * instance) and the first is not always the quotable one, so this returns all
@@ -229,7 +231,7 @@ function extractHeadingPairs(source) {
   const locals = readLocalConstants(source);
   const pairs = [];
   const re =
-    /<h1\b[^>]*>([\s\S]*?)<\/h1>\s*(?:\{\s*\/\*[\s\S]*?\*\/\s*\}\s*)*(?:<p\b[^>]*>([\s\S]*?)<\/p>)?/g;
+    /<h1\b[^>]*>([\s\S]*?)<\/h1>\s*(?:\{\s*\/\*[\s\S]*?\*\/\s*\}\s*)*(?:<InfoHint\b[\s\S]*?<\/InfoHint>\s*(?:<\/div>\s*)?)?(?:<p\b[^>]*>([\s\S]*?)<\/p>)?/g;
   let m;
   while ((m = re.exec(source)) !== null) {
     pairs.push({
