@@ -83,7 +83,6 @@ import {
   type AffectedUser,
 } from "@/components/shared/save-confirmation-modal";
 import type { UserDetail, BadgeDef } from "@/components/admin/types";
-import type { BlockingTeam } from "@/lib/auth/team-ownership-guard";
 import { focus } from "@/lib/ui/animations";
 import { formatRelativeTime } from "@/components/admin/utils";
 import { scanStatusPill } from "@/components/admin/scans/scan-status";
@@ -244,9 +243,7 @@ export function UserDetailPanel({
   const u = detail.user;
   // The owned teams with other members that the delete route would refuse
   // over. Null for a role that cannot read other tenants' teams.
-  const blockingTeams =
-    (detail as UserDetail & { blockingTeams?: BlockingTeam[] | null })
-      .blockingTeams ?? [];
+  const blockingTeams = detail.blockingTeams ?? [];
   const perms = useAdminPermissions(callerRole);
   const caller = { id: callerId, role: callerRole };
   const acting: ActingContext = {

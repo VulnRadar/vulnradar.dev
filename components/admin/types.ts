@@ -210,6 +210,9 @@ export interface UserDetail {
   } | null;
   /** The billing card. Null when the caller's role lacks VIEW_BILLING_OVERVIEW. */
   billing: UserBilling | null;
+  /** Owned teams with other members, which refuse the account's deletion.
+   *  Null for a role without VIEW_ALL_TEAMS: team names are other tenants'. */
+  blockingTeams?: { id: number; name: string; memberCount: number }[] | null;
 }
 
 /** One account's money facts, from users and the billing ledger. */
