@@ -1,3 +1,4 @@
+import { escapeCsv } from "@/lib/ui/download";
 import type { ScanRecord } from "./history-types";
 
 /**
@@ -5,16 +6,9 @@ import type { ScanRecord } from "./history-types";
  * the list already holds: nothing is requested, so what is exported is exactly
  * what is on screen.
  *
- * A cell that starts with = + - or @ is read as a formula by spreadsheets, and
- * a scanned URL is attacker-chosen text, so those get a leading apostrophe.
+ * A scanned URL is attacker-chosen text, so every cell goes through escapeCsv,
+ * which quotes it and neutralises a spreadsheet formula.
  */
-const FORMULA_START = /^[=+\-@\t\r]/;
-
-function cell(value: string | number): string {
-  const text = String(value);
-  const safe = FORMULA_START.test(text) ? `'${text}` : text;
-  return /[",\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
-}
 
 export function scansToCsv(scans: ScanRecord[]): string {
   const rows = [
@@ -43,5 +37,7 @@ export function scansToCsv(scans: ScanRecord[]): string {
       (s.tags ?? []).map((t) => t.tag).join(" "),
     ]),
   ];
-  return rows.map((row) => row.map(cell).join(",")).join("\r\n");
+  return rows
+    .map((row) => row.map((v) => escapeCsv(String(v))).join(","))
+    .join("\r\n");
 }

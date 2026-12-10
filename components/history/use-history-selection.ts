@@ -3,6 +3,7 @@
 import { useCallback, useMemo, useState, type Dispatch } from "react";
 import { useToast } from "@/components/ui/use-toast";
 import { API } from "@/lib/config/client-constants";
+import { downloadBlob } from "@/lib/ui/download";
 import { pluralize } from "@/lib/ui/plural";
 import { scansToCsv } from "./history-export";
 import type { ScanRecord, TagMutationResult } from "./history-types";
@@ -70,15 +71,10 @@ export function useHistorySelection({
   const clear = useCallback(() => setIds(new Set()), []);
 
   const exportSelected = useCallback(() => {
-    const blob = new Blob([scansToCsv(selected)], {
-      type: "text/csv;charset=utf-8",
-    });
-    const href = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = href;
-    link.download = "vulnradar-history.csv";
-    link.click();
-    URL.revokeObjectURL(href);
+    downloadBlob(
+      new Blob([scansToCsv(selected)], { type: "text/csv;charset=utf-8" }),
+      "vulnradar-history.csv",
+    );
     toast({
       variant: "success",
       title: `Exported ${pluralize(selected.length, "scan")}`,
