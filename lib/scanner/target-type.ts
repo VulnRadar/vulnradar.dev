@@ -393,7 +393,11 @@ export function classifyTarget(
 
   const statusEv = ev("Status", `HTTP ${status}, ${shownType}.`);
 
-  if (ct.startsWith("application/grpc-web") || headers.has("grpc-status")) {
+  // A gateway can stamp grpc-status on every answer, pages included.
+  if (
+    ct.startsWith("application/grpc-web") ||
+    (headers.has("grpc-status") && !ct.includes("html"))
+  ) {
     return verdict("grpc-web", "observed", [
       statusEv,
       ev(

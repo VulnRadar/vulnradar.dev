@@ -1,0 +1,5 @@
+{
+  "kind": "look-alike",
+  "type": "website",
+  "note": "A gateway stamps grpc-status on every answer, but this one is an HTML page."
+}

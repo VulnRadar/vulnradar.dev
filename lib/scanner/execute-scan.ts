@@ -307,6 +307,7 @@ async function diffAgainstPreviousScan(
   scanId: number,
   findings: Vulnerability[],
   checkOverrides: CheckOverrideSnapshot,
+  profile: ScanProfile,
 ): Promise<{
   diff: {
     previousScanId: number;
@@ -330,7 +331,10 @@ async function diffAgainstPreviousScan(
       checkOverrides,
       previous.checkOverrides,
     );
-    const changed = (f: Vulnerability) => !overridden.has(extractCheckId(f.id));
+    // A finding this scan's target type set aside was not fixed either.
+    const changed = (f: Vulnerability) =>
+      !overridden.has(extractCheckId(f.id)) &&
+      !profile.notApplicableIds.has(extractCheckId(f.id));
     return {
       diff: {
         previousScanId: previous.id,
@@ -1094,6 +1098,7 @@ async function runScan(params: ExecuteScanParams): Promise<void> {
       scanId,
       findings,
       checkOverrides,
+      detected?.profile ?? FULL_PROFILE,
     );
 
     // Only a full scan compares grades: a few chosen categories, or a scan

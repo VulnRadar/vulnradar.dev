@@ -1,0 +1,9 @@
+{
+  "url": "https://shop.example.test/",
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "grpc-status": "0"
+  },
+  "body": "<!doctype html><html><head><title>Shop</title></head><body><h1>Spring sale</h1><p>Everything in the store, 20% off this week.</p></body></html>"
+}

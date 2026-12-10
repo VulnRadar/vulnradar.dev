@@ -256,6 +256,16 @@ describe("a JSON API", () => {
     expect(meta.previousGrade).toBe(meta.siteGrade);
     expect(meta.previousGrade).not.toBe(asWebsite);
   });
+
+  it("does not call a finding it set aside fixed since the previous scan", async () => {
+    install({
+      findings: [vuln("csp-missing"), vuln("hsts-missing")],
+      total: 1,
+    });
+    await run();
+    const diff = storedMeta().diffAgainst as { fixedIds: string[] };
+    expect(diff.fixedIds).toEqual([]);
+  });
 });
 
 describe("a medium-confidence API", () => {
