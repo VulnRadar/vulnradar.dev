@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ROUTES } from "@/lib/config/client-constants";
 import { focus } from "@/lib/ui/animations";
 import { cn } from "@/lib/ui/utils";
+import { pluralize } from "@/lib/ui/plural";
 
 /** What a repo scan looks at, in the words of the mock. */
 export const SCAN_LOOKS_AT = [
@@ -77,9 +78,7 @@ export function ReposRail({
           </span>
         </div>
         <ul className="m-0 mt-3 list-none p-0">
-          <Row
-            label={`${selectedCount} ${selectedCount === 1 ? "repo" : "repos"} selected`}
-          >
+          <Row label={`${pluralize(selectedCount, "repo")} selected`}>
             <button
               type="button"
               onClick={onChangeSelection}

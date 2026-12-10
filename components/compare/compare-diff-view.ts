@@ -2,6 +2,7 @@
  * What the diff view says, as plain functions so the words are testable
  * without a DOM: the verdict card's sentence and the severity table's rows.
  */
+import { plural } from "@/lib/ui/plural";
 import type { DiffResult } from "./compare-types";
 
 export const SEVERITY_ROWS = [
@@ -68,12 +69,11 @@ export interface ChangeSentence {
 export function describeChange(result: DiffResult): ChangeSentence {
   const delta = result.scanB.findings_count - result.scanA.findings_count;
   const { added, removed, changed } = result.diff;
+  const moved = Math.abs(delta);
   const headline =
     delta === 0
       ? "The same number of findings."
-      : `${Math.abs(delta)} ${delta < 0 ? "fewer" : "more"} ${
-          Math.abs(delta) === 1 ? "finding" : "findings"
-        }.`;
+      : `${moved} ${delta < 0 ? "fewer" : "more"} ${plural(moved, "finding")}.`;
   const sentences: string[] = [];
   if (removed.length > 0) {
     sentences.push(`${removed.length} closed (${countBySeverity(removed)}).`);

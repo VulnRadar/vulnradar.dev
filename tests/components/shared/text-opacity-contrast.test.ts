@@ -74,7 +74,6 @@ const BASELINE: Record<string, number> = {
   "components/admin/features/settings-field.tsx": 1,
   "components/admin/features/system-settings-manager.tsx": 1,
   "components/ai-chat/chat-widget.tsx": 4,
-  "components/compare/compare-host-picker.tsx": 2,
   "components/history/history-notes.tsx": 1,
   "components/scanner/crawl-url-selector.tsx": 1,
   "components/scanner/third-party-lookups-panel.tsx": 1,
