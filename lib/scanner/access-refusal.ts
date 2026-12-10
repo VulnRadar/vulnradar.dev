@@ -8,7 +8,11 @@ import {
 
 export { ACCESS_REFUSAL_TEXT, type AccessRefusalCode };
 
-/** The description blockDomain gives the rule a verified owner creates. */
+/**
+ * The description blockDomain gives the rule a verified owner creates. The
+ * only mark of an owner's block, so the admin access-rules route refuses to
+ * write it on a staff rule or to rewrite it on an owner's.
+ */
 export const OWNER_BLOCK_DESCRIPTION_PREFIX =
   "Blocked by the verified owner of ";
 

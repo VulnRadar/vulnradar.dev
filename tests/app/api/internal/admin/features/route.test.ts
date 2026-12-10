@@ -300,6 +300,70 @@ describe("POST /api/v3/admin/features — access_rules", () => {
     ).toBe(false);
   });
 
+  const OWNER_DESCRIPTION = "Blocked by the verified owner of example.com.";
+
+  it("refuses a staff rule the description an owner's block carries", async () => {
+    // A refusal would name that rule BLOCKED_BY_OWNER to every scanner.
+    queueRole("admin");
+    const res = await POST(
+      postRequest({
+        section: "access_rules",
+        action: "create",
+        rule_type: "blacklist",
+        value_type: "url",
+        ip_address: "example.com",
+        description: OWNER_DESCRIPTION,
+      }),
+    );
+    expect(res.status).toBe(400);
+    expect(
+      mockQuery.mock.calls.some(([sql]) =>
+        String(sql).includes("INSERT INTO access_rules"),
+      ),
+    ).toBe(false);
+  });
+
+  it.each([
+    [
+      "writing an owner's description onto a staff rule",
+      "Added by staff",
+      OWNER_DESCRIPTION,
+    ],
+    ["rewriting an owner's description", OWNER_DESCRIPTION, "Added by staff"],
+  ])("refuses %s", async (_label, current, next) => {
+    queueRole("admin");
+    mockQuery.mockResolvedValueOnce({ rows: [{ description: current }] });
+    const res = await POST(
+      postRequest({
+        section: "access_rules",
+        action: "update",
+        id: 3,
+        description: next,
+      }),
+    );
+    expect(res.status).toBe(400);
+    expect(
+      mockQuery.mock.calls.some(([sql]) =>
+        String(sql).includes("UPDATE access_rules"),
+      ),
+    ).toBe(false);
+  });
+
+  it("still lets staff change their own rule's description", async () => {
+    queueRole("admin");
+    mockQuery.mockResolvedValueOnce({ rows: [{ description: "Old" }] });
+    mockQuery.mockResolvedValueOnce({ rows: [] }); // UPDATE
+    const res = await POST(
+      postRequest({
+        section: "access_rules",
+        action: "update",
+        id: 3,
+        description: "New",
+      }),
+    );
+    expect(res.status).toBe(200);
+  });
+
   it("updates an allowed column and audit-logs it", async () => {
     queueRole("admin");
     mockQuery.mockResolvedValueOnce({ rows: [] }); // UPDATE

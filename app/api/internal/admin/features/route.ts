@@ -33,6 +33,7 @@ import {
   specificAddressOf,
 } from "@/lib/admin/broadcast-audience";
 import { isValidIpRuleValue } from "@/lib/scanner/access-rules";
+import { OWNER_BLOCK_DESCRIPTION_PREFIX } from "@/lib/scanner/access-refusal";
 import { BROADCAST_FALLBACK_COLUMN } from "@/lib/notifications/columns";
 import { checkRateLimit, RATE_LIMITS } from "@/lib/rate-limiting/rate-limit";
 import {
@@ -52,6 +53,22 @@ import { sealSetting } from "@/lib/config/secret-settings";
 
 const INVALID_IP_RULE_MESSAGE =
   "That is not an IP address or a CIDR range, for example 203.0.113.7 or 203.0.113.0/24.";
+
+/**
+ * A refusal names a rule BLOCKED_BY_OWNER by this description alone
+ * (lib/scanner/access-rules.ts): access_rules has no column saying which path
+ * wrote a row. So staff may not write it, which would pass their block off as
+ * the owner's, nor rewrite an owner's, which would pass theirs off as staff's.
+ */
+function isOwnerBlockDescription(value: unknown): boolean {
+  return (
+    typeof value === "string" &&
+    value.startsWith(OWNER_BLOCK_DESCRIPTION_PREFIX)
+  );
+}
+
+const OWNER_DESCRIPTION_MESSAGE =
+  "That description marks a block a verified domain owner made. Staff rules cannot use it, and an owner's block keeps it.";
 
 // Broadcast delivery. The send and resend actions used to carry two byte
 // identical copies of this loop, each of which (a) selected the entire
@@ -381,6 +398,13 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
           );
         }
 
+        if (isOwnerBlockDescription(description)) {
+          return NextResponse.json(
+            { error: OWNER_DESCRIPTION_MESSAGE },
+            { status: 400 },
+          );
+        }
+
         const result = await pool.query(
           `INSERT INTO access_rules (rule_type, value_type, value, description, reason, created_by, expires_at) 
            VALUES ($1, $2, $3, $4, $5, $6, $7) 
@@ -483,6 +507,21 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
             { error: "No updatable fields provided" },
             { status: 400 },
           );
+        }
+        if ("description" in mappedUpdates) {
+          const current = await pool.query<{ description: string | null }>(
+            `SELECT description FROM access_rules WHERE id = $1`,
+            [id],
+          );
+          if (
+            isOwnerBlockDescription(mappedUpdates.description) ||
+            isOwnerBlockDescription(current.rows[0]?.description)
+          ) {
+            return NextResponse.json(
+              { error: OWNER_DESCRIPTION_MESSAGE },
+              { status: 400 },
+            );
+          }
         }
         if ("value" in mappedUpdates) {
           const current = await pool.query<{ value_type: string }>(
