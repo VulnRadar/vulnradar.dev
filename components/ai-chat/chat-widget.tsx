@@ -66,6 +66,7 @@ import {
 } from "@/components/ai-chat/chat-launcher";
 import { useFooterStop } from "@/components/ai-chat/footer-stop";
 import { trapTabKey } from "@/components/ai-chat/focus-trap";
+import { useInertBackground } from "@/lib/hooks/use-modal-a11y";
 import {
   CopiedAnnouncement,
   useCopyFeedback,
@@ -1101,6 +1102,13 @@ export function ChatWidget({
       document.removeEventListener("keydown", onKey);
     };
   }, [isOpen, isMobile]);
+
+  // aria-modal on the sheet promises the page behind it is inert. The trap
+  // above only closes the keyboard half: a swipe or a virtual cursor still
+  // reached the page. The sheet is its own body child, so the shared helper
+  // hides every other one for as long as it is up. Not for the desktop
+  // panel, which is a companion beside the page.
+  useInertBackground(isOpen && isMobile, panelRef);
 
   // Opens the panel and, once signed in, sends a pre-seeded prompt on
   // behalf of another component (see lib/ai/chat-bridge.ts) -- the "Ask

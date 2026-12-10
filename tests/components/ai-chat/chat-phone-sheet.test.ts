@@ -177,6 +177,12 @@ describe("closing", () => {
     );
   });
 
+  it("makes the page behind the sheet inert, not just the keyboard trap", () => {
+    expect(widget).toContain(
+      "useInertBackground(isOpen && isMobile, panelRef)",
+    );
+  });
+
   it("gives focus back to the control that opened it", () => {
     expect(widget).toContain("openerRef.current = ");
     expect(widget).toContain(
