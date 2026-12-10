@@ -619,13 +619,13 @@ describeIntegration("list read paths", () => {
     it("resolve: the owner gets the public id for an old numeric id, and is told they own it", async () => {
       const { status, body } = await resolve(owner, numeric.private);
       expect(status).toBe(200);
-      expect(body).toEqual({ id: pub.private, owned: true });
+      expect(body).toEqual({ id: pub.private, owned: true, canWrite: true });
     });
 
     it("resolve: a team reader gets it for a scan shared with their team, as not owned", async () => {
       const { status, body } = await resolve(teammate, numeric.team);
       expect(status).toBe(200);
-      expect(body).toEqual({ id: pub.team, owned: false });
+      expect(body).toEqual({ id: pub.team, owned: false, canWrite: true });
     });
 
     it("resolve: a stranger and a missing id get the same 404, even for a scan that is public", async () => {
