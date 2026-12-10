@@ -43,7 +43,7 @@ export const toc: TocItem[] = [
   { id: "smtp", label: "Email (SMTP)", level: 2 },
   { id: "stripe", label: "Stripe (billing)", level: 2 },
   { id: "oauth", label: "Discord OAuth", level: 2 },
-  { id: "google-github", label: "Google & GitHub sign-in", level: 2 },
+  { id: "google-github", label: "GitHub sign-in", level: 2 },
   { id: "oauth-redirect-uris", label: "OAuth redirect URIs", level: 2 },
   { id: "ipv4-capture", label: "IPv4 session capture", level: 2 },
   { id: "database-pool", label: "Database pool tuning", level: 2 },
