@@ -70,7 +70,6 @@ const BASELINE: Record<string, number> = {
   "app/browser/[id]/page.tsx": 5,
   "app/unsubscribe/page.tsx": 1,
   "components/admin/features/contact-submissions-view.tsx": 1,
-  "components/admin/features/email-logs-manager.tsx": 1,
   "components/admin/features/settings-field.tsx": 1,
   "components/admin/features/system-settings-manager.tsx": 1,
   "components/ai-chat/chat-widget.tsx": 4,

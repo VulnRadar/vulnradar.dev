@@ -129,7 +129,7 @@ function MetaField({
 }) {
   return (
     <div className="min-w-0">
-      <dt className="text-[11px] uppercase tracking-wide text-muted-foreground/70">
+      <dt className="text-[11px] uppercase tracking-wide text-muted-foreground">
         {label}
       </dt>
       <dd className="mt-0.5 text-sm text-foreground wrap-break-word">
@@ -167,7 +167,7 @@ function FailureReasons({
   if (reasons.length === 0) return null;
   return (
     <div className="mt-3 rounded-lg border border-border/50 bg-muted/20 px-4 py-3">
-      <p className="text-[11px] uppercase tracking-wide text-muted-foreground/70">
+      <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
         Top failure reasons ({hours}h)
       </p>
       <ul className="mt-2 divide-y divide-border/40">
@@ -893,7 +893,7 @@ export function EmailLogsManager() {
                         title={`Rendered copy of "${viewLog.subject}"`}
                       />
                       <div className="flex items-center gap-1.5">
-                        <p className="text-[11px] text-muted-foreground/80">
+                        <p className="text-[11px] text-muted-foreground">
                           {remoteContentPresent
                             ? loadRemote
                               ? "Remote content: on"

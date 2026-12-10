@@ -762,7 +762,7 @@ function TicketInbox() {
                       It was fetched and thrown away, so triaging the queue
                       meant opening every thread to find out what it said. */}
                       {t.last_message && (
-                        <span className="line-clamp-2 text-xs leading-relaxed text-muted-foreground/80">
+                        <span className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">
                           {t.last_message}
                         </span>
                       )}
