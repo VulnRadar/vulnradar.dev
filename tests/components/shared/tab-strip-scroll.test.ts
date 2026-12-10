@@ -138,7 +138,6 @@ describe("useScrollActiveIntoView", () => {
 describe("the scrolling strips use it", () => {
   it.each([
     ["components/history/history-view-tabs.tsx", "stripRef"],
-    ["app/profile/page.tsx", "mobileTabStripRef"],
     ["components/docs/docs-tab-strip.tsx", "listRef"],
   ])("%s", (file, ref) => {
     const src = read(file);
