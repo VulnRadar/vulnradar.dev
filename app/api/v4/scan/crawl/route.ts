@@ -33,6 +33,8 @@ import {
 import { isUrlOwnedByUser } from "@/lib/domains/scope";
 import { requestsActiveProbing } from "@/lib/scanner/active-probe-catalog";
 import { parseScannerSelection } from "@/lib/scanner/scanner-selection";
+import { parseTargetTypeChoice } from "@/lib/scanner/target-type-choice";
+import { apiVersionOf } from "@/lib/api/versions";
 import {
   checkConcurrentScanLimit,
   reserveConcurrentScanSlot,
@@ -183,6 +185,15 @@ const createCrawlScan = withErrorHandling(async (request: NextRequest) => {
     );
   }
   const scanners = scannerSelection.scanners;
+  // v4 only: v3 is frozen, so an old client that happens to send the field is
+  // never refused for it.
+  const targetChoice = parseTargetTypeChoice(
+    apiVersionOf(request) === "v4" ? body.targetType : undefined,
+  );
+  if (!targetChoice.ok) {
+    return NextResponse.json({ error: targetChoice.error }, { status: 400 });
+  }
+  const chosenTargetType = targetChoice.targetType;
   // Opt-in main-URL screenshot (see ExecuteCrawlScanParams.captureScreenshot).
   // Never implied -- a screenshot spins up a real, metered BrowserBase
   // session, so it only runs when explicitly requested.
@@ -503,8 +514,8 @@ const createCrawlScan = withErrorHandling(async (request: NextRequest) => {
       async (client) => {
         const insertResult = await client.query(
           `INSERT INTO scan_history
-             (user_id, url, source, notes, status, started_at, categories_total, is_public, team_id)
-           VALUES ($1, $2, $3, $4, 'pending', NOW(), 0, $5, $6)
+             (user_id, url, source, notes, status, started_at, categories_total, is_public, team_id, target_type, target_type_source)
+           VALUES ($1, $2, $3, $4, 'pending', NOW(), 0, $5, $6, $7, $8)
            RETURNING id`,
           [
             authedUserId,
@@ -513,6 +524,8 @@ const createCrawlScan = withErrorHandling(async (request: NextRequest) => {
             DEFAULT_SCAN_NOTE,
             requestedIsPublic,
             teamAssignment.primaryTeamId,
+            chosenTargetType,
+            chosenTargetType === null ? null : "user",
           ],
         );
         const insertedId = insertResult.rows[0]?.id;
@@ -569,6 +582,7 @@ const createCrawlScan = withErrorHandling(async (request: NextRequest) => {
     // scan_history.is_public defaults to true and a private/authenticated
     // crawl would publish every page it touched.
     isPublic: requestedIsPublic,
+    ...(chosenTargetType === null ? {} : { targetType: chosenTargetType }),
     // In-memory session only when the crawl authenticated -- never persisted.
     ...(session ? { session, authenticated: true } : {}),
   }).catch(async (err) => {

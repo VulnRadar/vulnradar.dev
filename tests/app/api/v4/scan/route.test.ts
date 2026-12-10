@@ -1763,6 +1763,108 @@ describe("POST /api/v3/scan - scans from the browser extension", () => {
   });
 });
 
+describe("POST /api/v4/scan - targetType", () => {
+  function created() {
+    mockReserveConcurrentScanSlot.mockImplementationOnce(
+      async (_userId, insertRow) => {
+        const scanId = await insertRow({
+          query: (...a: unknown[]) => mockQuery(...a),
+        });
+        return { ok: true as const, scanId, publicId: SCAN_ID };
+      },
+    );
+    mockQuery.mockResolvedValueOnce({
+      rows: [{ scans_private_by_default: false }],
+    });
+    mockQuery.mockResolvedValueOnce({ rows: [{ id: 401 }] });
+  }
+  const insertCall = () =>
+    mockQuery.mock.calls.find(([sql]) =>
+      String(sql).includes("INSERT INTO scan_history"),
+    );
+  const insertedType = () => (insertCall()![1] as unknown[]).slice(-2);
+
+  it("refuses a type that is not one, naming the ones that are, before any row", async () => {
+    const res = await POST(
+      await inSpace(
+        postRequest({ url: "https://example.com", targetType: "api" }),
+        "v4",
+      ),
+    );
+
+    expect(res.status).toBe(400);
+    const { code, error: message } = await expectSchema(res, "Error");
+    expect(code).toBe("INVALID_REQUEST");
+    expect(message).toContain("auto");
+    expect(message).toContain("rest-api");
+    expect(message).toContain("redirect-only");
+    expect(insertCall()).toBeUndefined();
+    expect(mockExecuteScan).not.toHaveBeenCalled();
+  });
+
+  it.each([["unknown"], [7], [["rest-api"]]])(
+    "refuses %j, which no one can choose",
+    async (targetType) => {
+      const res = await POST(
+        await inSpace(
+          postRequest({ url: "https://example.com", targetType }),
+          "v4",
+        ),
+      );
+      expect(res.status).toBe(400);
+      expect(mockExecuteScan).not.toHaveBeenCalled();
+    },
+  );
+
+  it("hands a chosen type to the scan and stores it as the person's choice", async () => {
+    created();
+    const res = await POST(
+      await inSpace(
+        postRequest({ url: "https://example.com", targetType: "rest-api" }),
+        "v4",
+      ),
+    );
+
+    expect(res.status).toBe(202);
+    expect(mockExecuteScan).toHaveBeenCalledWith(
+      expect.objectContaining({ targetType: "rest-api" }),
+    );
+    expect(insertCall()![0]).toContain("target_type, target_type_source");
+    expect(insertedType()).toEqual(["rest-api", "user"]);
+  });
+
+  it.each([[undefined], ["auto"], [null]])(
+    "leaves %j to the classifier",
+    async (targetType) => {
+      created();
+      const res = await POST(
+        await inSpace(
+          postRequest({ url: "https://example.com", targetType }),
+          "v4",
+        ),
+      );
+
+      expect(res.status).toBe(202);
+      expect(mockExecuteScan.mock.calls[0][0]).not.toHaveProperty("targetType");
+      expect(insertedType()).toEqual([null, null]);
+    },
+  );
+
+  it("is not part of v3: the alias ignores the field, valid or not", async () => {
+    created();
+    const res = await POST(
+      await inSpace(
+        postRequest({ url: "https://example.com", targetType: "nonsense" }),
+        "v3 alias",
+      ),
+    );
+
+    expect(res.status).toBe(200);
+    expect(mockExecuteScan.mock.calls[0][0]).not.toHaveProperty("targetType");
+    expect(insertedType()).toEqual([null, null]);
+  });
+});
+
 describe("POST /api/v4/scan - the v4 contract", () => {
   function created() {
     mockReserveConcurrentScanSlot.mockImplementationOnce(

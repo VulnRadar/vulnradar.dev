@@ -44,6 +44,8 @@ import { finalizeScanFailureQuietly } from "@/lib/scanner/scan-jobs";
 import { isUrlOwnedByUser } from "@/lib/domains/scope";
 import { requestsActiveProbing } from "@/lib/scanner/active-probe-catalog";
 import { parseScannerSelection } from "@/lib/scanner/scanner-selection";
+import { parseTargetTypeChoice } from "@/lib/scanner/target-type-choice";
+import { apiVersionOf } from "@/lib/api/versions";
 import { reserveConcurrentScanSlot } from "@/lib/rate-limiting/concurrent-scans";
 import {
   checkTargetScanLimit,
@@ -236,6 +238,15 @@ const createScan = withErrorHandling(async (request: NextRequest) => {
       );
     }
     const selectedScanners = scannerSelection.scanners;
+    // v4 only: v3 is frozen, so an old client that happens to send the field
+    // is never refused for it.
+    const targetChoice = parseTargetTypeChoice(
+      apiVersionOf(request) === "v4" ? body.targetType : undefined,
+    );
+    if (!targetChoice.ok) {
+      return NextResponse.json({ error: targetChoice.error }, { status: 400 });
+    }
+    const chosenTargetType = targetChoice.targetType;
 
     if (!url || typeof url !== "string") {
       return NextResponse.json({ error: "URL is required" }, { status: 400 });
@@ -459,8 +470,8 @@ const createScan = withErrorHandling(async (request: NextRequest) => {
         async (client) => {
           const insertResult = await client.query(
             `INSERT INTO scan_history
-               (user_id, url, source, notes, status, started_at, categories_total, is_public, team_id)
-             VALUES ($1, $2, $3, $4, 'pending', NOW(), $5, $6, $7)
+               (user_id, url, source, notes, status, started_at, categories_total, is_public, team_id, target_type, target_type_source)
+             VALUES ($1, $2, $3, $4, 'pending', NOW(), $5, $6, $7, $8, $9)
              RETURNING id`,
             [
               authedUserId,
@@ -470,6 +481,8 @@ const createScan = withErrorHandling(async (request: NextRequest) => {
               categoriesTotal,
               requestedIsPublic,
               teamAssignment.primaryTeamId,
+              chosenTargetType,
+              chosenTargetType === null ? null : "user",
             ],
           );
           const insertedId = insertResult.rows[0]?.id;
@@ -559,6 +572,7 @@ const createScan = withErrorHandling(async (request: NextRequest) => {
       captureScreenshot,
       portScan,
       source: isApiKeyAuth ? "api" : "web",
+      ...(chosenTargetType === null ? {} : { targetType: chosenTargetType }),
     }).catch(async (err) => {
       const message =
         err instanceof Error ? err.message : "Scan failed to start.";

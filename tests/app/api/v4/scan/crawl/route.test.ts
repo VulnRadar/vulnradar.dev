@@ -1305,6 +1305,77 @@ describe("POST /api/v3/scan/crawl - a failure after the slot was reserved", () =
   });
 });
 
+describe("POST /api/v4/scan/crawl - targetType", () => {
+  function created() {
+    mockReserveConcurrentScanSlot.mockImplementationOnce(
+      async (_userId, insertRow) => {
+        const scanId = await insertRow({
+          query: (...a: unknown[]) => mockQuery(...a),
+        });
+        return { ok: true as const, scanId, publicId: SCAN_ID };
+      },
+    );
+    mockQuery.mockResolvedValueOnce({
+      rows: [{ scans_private_by_default: false }],
+    });
+    mockQuery.mockResolvedValueOnce({ rows: [{ id: 402 }] });
+  }
+  const insertCall = () =>
+    mockQuery.mock.calls.find(([sql]) =>
+      String(sql).includes("INSERT INTO scan_history"),
+    );
+
+  it("refuses a type that is not one with a 400 that lists them, before any row", async () => {
+    const res = await POST(
+      await inSpace(
+        postRequest({ url: "https://example.com", targetType: "unknown" }),
+        "v4",
+      ),
+    );
+
+    expect(res.status).toBe(400);
+    const { error } = await expectSchema(res, "Error");
+    expect(error).toContain("graphql");
+    expect(insertCall()).toBeUndefined();
+    expect(mockExecuteCrawlScan).not.toHaveBeenCalled();
+  });
+
+  it("hands a chosen type to the crawl and stores it as the person's choice", async () => {
+    created();
+    const res = await POST(
+      await inSpace(
+        postRequest({ url: "https://example.com", targetType: "graphql" }),
+        "v4",
+      ),
+    );
+
+    expect(res.status).toBe(202);
+    expect(mockExecuteCrawlScan).toHaveBeenCalledWith(
+      expect.objectContaining({ targetType: "graphql" }),
+    );
+    expect((insertCall()![1] as unknown[]).slice(-2)).toEqual([
+      "graphql",
+      "user",
+    ]);
+  });
+
+  it("is not part of v3: the alias ignores the field", async () => {
+    created();
+    const res = await POST(
+      await inSpace(
+        postRequest({ url: "https://example.com", targetType: "nonsense" }),
+        "v3 alias",
+      ),
+    );
+
+    expect(res.status).toBe(200);
+    expect(mockExecuteCrawlScan.mock.calls[0][0]).not.toHaveProperty(
+      "targetType",
+    );
+    expect((insertCall()![1] as unknown[]).slice(-2)).toEqual([null, null]);
+  });
+});
+
 describe("POST /api/v4/scan/crawl - the v4 contract", () => {
   function created() {
     mockReserveConcurrentScanSlot.mockImplementationOnce(
