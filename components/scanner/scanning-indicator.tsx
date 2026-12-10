@@ -666,8 +666,7 @@ export function ScanningIndicator({
                         "flex items-center gap-2.5 px-4 py-1.5 text-sm",
                         state === "running" &&
                           "bg-primary/5 font-semibold text-foreground",
-                        state === "done" && "text-muted-foreground",
-                        state === "queued" && "text-muted-foreground/80",
+                        state !== "running" && "text-muted-foreground",
                       )}
                     >
                       <span
