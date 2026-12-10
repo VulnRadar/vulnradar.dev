@@ -32,7 +32,6 @@ const BASELINE: Record<string, number> = {
   "components/admin/shared/admin-mobile-toc.tsx": 1,
   "components/admin/shared/filter-chips.tsx": 1,
   "components/brand/lockup-downloads.tsx": 1,
-  "components/changelog/changelog-release.tsx": 2,
 };
 
 const FILLED = /(?:^|\s)bg-primary(?=\s|$)/;

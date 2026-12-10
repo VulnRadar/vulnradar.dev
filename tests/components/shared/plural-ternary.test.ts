@@ -34,7 +34,6 @@ const BASELINE: Record<string, number> = {
   "components/admin/features/support-inbox.tsx": 1,
   "components/assets/asset-row.tsx": 1,
   "components/changelog/changelog-feed.ts": 1,
-  "components/changelog/changelog-release.tsx": 1,
   "components/demo/demo-results-header.tsx": 1,
   "components/repos/github-scan-result-modal.tsx": 2,
   "components/scanner/ai-choice-modal.tsx": 4,

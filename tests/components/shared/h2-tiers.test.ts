@@ -78,7 +78,6 @@ const BASELINE_UPPERCASE: Record<string, number> = {
   "app/alternatives/[competitor]/page.tsx": 1,
   "app/dev/modals/workbench.tsx": 3,
   "components/admin/shared/admin-mobile-toc.tsx": 1,
-  "components/docs/docs-mobile-nav.tsx": 1,
   "components/docs/docs-toc.tsx": 1,
 };
 

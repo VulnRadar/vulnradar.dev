@@ -54,7 +54,9 @@ const SECTIONS = {
   "components/pricing/pricing-features.tsx": "tile-alt",
   "components/pricing/pricing-cta.tsx": "tile-contrast",
   "components/demo/demo-info.tsx": "tile-alt",
-  "components/demo/demo-cta.tsx": "tile-contrast",
+  // The demo's closing panel is a panel under the report, not a band: the
+  // result page ends on a bordered card in the mockup (demo-result.html), so
+  // it has no tile and no pills, unlike /pricing's closing band.
 } as const;
 
 describe("pricing and demo sections change surface instead of drawing a rule", () => {
@@ -69,7 +71,7 @@ describe("pricing and demo sections change surface instead of drawing a rule", (
   it("never sets a section on the surface of the one above it", () => {
     // The step is the divider, so two neighbours on the same step have none.
     // /pricing: hero and rail (one unit, the page surface), table, FAQ, CTA.
-    // /demo: hero, why-we-let-you-scan-us, CTA.
+    // /demo: hero, why-we-let-you-scan-us.
     const chains = [
       [
         "components/pricing/pricing-hero.tsx",
@@ -77,11 +79,7 @@ describe("pricing and demo sections change surface instead of drawing a rule", (
         "components/pricing/pricing-faq.tsx",
         "components/pricing/pricing-cta.tsx",
       ],
-      [
-        "components/demo/demo-hero.tsx",
-        "components/demo/demo-info.tsx",
-        "components/demo/demo-cta.tsx",
-      ],
+      ["components/demo/demo-hero.tsx", "components/demo/demo-info.tsx"],
     ];
     for (const chain of chains) {
       const tiles = chain.map(tileOf);
@@ -97,8 +95,6 @@ describe("pricing and demo sections change surface instead of drawing a rule", (
 describe("closing calls to action are pills", () => {
   it.each([
     "components/pricing/pricing-cta.tsx",
-    "components/demo/demo-cta.tsx",
-    "components/demo/demo-results-header.tsx",
     "components/landing/landing-cta.tsx",
     "components/landing/landing-hero.tsx",
   ])("%s", (rel) => {
@@ -121,7 +117,6 @@ describe("the closing call to action's buttons take their width from the row", (
   // 768px tablet, measured, where the natural widths are 167px and 139px.
   it.each([
     "components/pricing/pricing-cta.tsx",
-    "components/demo/demo-cta.tsx",
     "components/landing/landing-cta.tsx",
   ])("%s", (rel) => {
     const buttons = code(rel).match(/<Button\b[^>]*>/g) ?? [];
