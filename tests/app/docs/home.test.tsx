@@ -38,7 +38,7 @@ describe("the docs home is a router", () => {
   it("has one h1 and the two visible h2s plus the hidden one", () => {
     expect(html.match(/<h1[ >]/g)).toHaveLength(1);
     expect(html).toContain("VulnRadar documentation");
-    expect(html).toContain(">Documentation</p>");
+    expect(html).toContain(">Documentation</span></p>");
     expect(html).toContain('<h2 class="sr-only">Choose a path</h2>');
     expect(html).toContain("Reference for everyone</h2>");
     expect(html).toContain("Find a page by where you are in the app</h2>");
