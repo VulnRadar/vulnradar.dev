@@ -17,7 +17,7 @@
 import pool from "@/lib/database/db";
 import { getSetting } from "@/lib/config/runtime-config";
 import { ROUTES } from "@/lib/config/constants";
-import { serverAppUrl } from "@/lib/config/server-app-url";
+import { secretLinkAppUrl } from "@/lib/config/server-app-url";
 import {
   googleRemovedNoticeEmail,
   isEmailConfigured,
@@ -86,7 +86,7 @@ export async function runGoogleRemovedNotice(): Promise<GoogleRemovedNoticeStats
   stats.candidates = rows.length;
   if (rows.length === 0) return stats;
 
-  const appUrl = await serverAppUrl();
+  const appUrl = secretLinkAppUrl();
   for (const row of rows) {
     let owned = false;
     try {

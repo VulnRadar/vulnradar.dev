@@ -26,7 +26,7 @@ vi.mock("@/lib/config/runtime-config", () => ({
   getSetting: vi.fn(async (key: keyof typeof settings) => settings[key]),
 }));
 vi.mock("@/lib/config/server-app-url", () => ({
-  serverAppUrl: vi.fn(async () => "https://vr.example"),
+  serverAppUrl: vi.fn(async () => "https://saved.example"),
   secretLinkAppUrl: () => "https://vr.example",
 }));
 
@@ -99,6 +99,9 @@ describe("runGoogleRemovedNotice", () => {
     const first = mail.send.mock.calls[0][0] as Record<string, unknown>;
     expect(first.to).toBe("sam@example.com");
     expect(first.template).toBe("googleRemovedNotice");
+    // The link carries the reader to a password form: the environment origin, never the saved setting.
+    expect(JSON.stringify(first)).toContain("https://vr.example/login");
+    expect(JSON.stringify(first)).not.toContain("saved.example");
     // Transactional: no unsubscribe token, so no footer and no preference.
     expect(first).not.toHaveProperty("unsubscribeToken");
   });
