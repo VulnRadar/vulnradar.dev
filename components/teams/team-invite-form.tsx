@@ -35,6 +35,18 @@ export function defaultInviteRole(
   return roles[0] ?? "viewer";
 }
 
+/** The line under the role picker (team-invite.html): every role on offer,
+ *  most privileged first, and for the owner where ownership goes instead. */
+export function inviteRolesNote(
+  currentRole: string,
+  roles: readonly InvitableRole[],
+): string {
+  const list = `Roles you can give: ${[...roles].reverse().join(", ")}.`;
+  return currentRole === "owner"
+    ? `${list} Owner is not invitable; use Transfer ownership.`
+    : list;
+}
+
 /** The body POST /api/v3/teams/members takes for an invite. */
 export function inviteRequestBody(
   teamId: number,
@@ -109,6 +121,9 @@ export function TeamInviteDialog({
             {ROLE_ABILITIES[role]}
           </p>
         </div>
+        <p className="text-sm text-muted-foreground">
+          {inviteRolesNote(currentRole, roles)}
+        </p>
       </div>
     </EditDialog>
   );

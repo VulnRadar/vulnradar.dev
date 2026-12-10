@@ -90,8 +90,6 @@ const FILL_BASELINE: Record<string, number> = {
   "components/profile/tabs/profile-social-tab.tsx": 2,
   "components/scanner/issue-detail.tsx": 1,
   "components/shared/command-palette.tsx": 1,
-  "components/teams/team-detail-header.tsx": 1,
-  "components/teams/team-member-scans.tsx": 1,
   "components/ui/pagination-control.tsx": 1,
 };
 const CARD_BASELINE: Record<string, number> = {

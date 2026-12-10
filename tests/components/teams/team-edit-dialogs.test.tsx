@@ -86,9 +86,11 @@ const {
   ChangeRoleDialog,
   TeamMembersList,
   canSaveRoleChange,
+  memberActions,
   roleChangeDescription,
 } = await import("@/components/teams/team-members-list");
 const { ROLE_ABILITIES } = await import("@/components/teams/teams-types");
+const { canAssignTeamRole } = await import("@/lib/config/client-constants");
 
 import type { Member, Team } from "@/components/teams/teams-types";
 
@@ -112,6 +114,14 @@ const sam = {
   joined_at: "2026-02-01T00:00:00Z",
   name: "Sam Rivera",
   email: "sam@example.com",
+} as Member;
+
+const owner = {
+  user_id: 1,
+  role: "owner",
+  joined_at: "2026-01-01T00:00:00Z",
+  name: "Owner",
+  email: "owner@example.com",
 } as Member;
 
 /** React escapes an apostrophe in text, so the copy is compared as markup. */
@@ -152,7 +162,7 @@ describe("rename team", () => {
     return { html, onRename, onClose };
   }
 
-  it("opens on the saved name, with a real label, Cancel and the Rename team button", () => {
+  it("opens on the saved name, with a real label, Cancel and Save", () => {
     const { html } = renderRename();
     const fieldId = html.match(/<label[^>]*for="([^"]+)"/)?.[1];
     expect(fieldId).toBeDefined();
@@ -162,7 +172,7 @@ describe("rename team", () => {
     expect(html).not.toContain("maxLength");
     const props = lastDialog();
     expect(props.title).toBe("Rename team");
-    expect(props.saveLabel).toBe("Rename team");
+    expect(props.saveLabel).toBe("Save");
     // Nothing changed yet, so there is nothing to save or to discard.
     expect(props.canSave).toBe(false);
     expect(props.dirty).toBe(false);
@@ -284,10 +294,10 @@ describe("the header's Rename team trigger", () => {
   });
 
   it("offers Invite to a manager, who holds manage_members", () => {
-    expect(renderHeader("manager")).toContain('aria-label="Invite people"');
-    expect(renderHeader("operator")).not.toContain(
-      'aria-label="Invite people"',
+    expect(renderHeader("manager")).toMatch(
+      /lucide-plus[^]*?<\/svg>Invite<\/button>/,
     );
+    expect(renderHeader("operator")).not.toMatch(/<\/svg>Invite<\/button>/);
   });
 });
 
@@ -559,7 +569,8 @@ describe("the member row's Actions trigger", () => {
   function renderList(currentRole: string) {
     return renderToStaticMarkup(
       <TeamMembersList
-        members={[sam]}
+        // Two people: a team of one is the "just you" state, not a list.
+        members={[owner, sam]}
         invites={[]}
         loading={false}
         currentRole={currentRole}
@@ -586,34 +597,69 @@ describe("the member row's Actions trigger", () => {
   });
 });
 
-describe("the Change role... menu item", () => {
-  // The menu renders in a portal and opens on a pointer event, neither of
-  // which a node render reaches, so the conditions are read from the source.
+describe("the member row's menu", () => {
   const src = fs.readFileSync(
     path.resolve(__dirname, "../../../components/teams/team-members-list.tsx"),
     "utf8",
   );
+  const assignable = (role: string) =>
+    ["viewer", "member", "operator", "manager", "admin"].filter((r) =>
+      canAssignTeamRole(role, r),
+    );
+  const viewer = { ...sam, user_id: 43, role: "viewer" } as Member;
+  const admin = { ...sam, user_id: 44, role: "admin" } as Member;
 
-  it("is one item under the same visibility conditions the submenu had", () => {
-    const item = src.slice(src.indexOf("canManage &&"));
-    for (const condition of [
-      "canManage &&",
-      "m.role !== TEAM_ROLES.OWNER &&",
-      "onChangeRole &&",
-      "m.user_id !== currentUserId &&",
-      "canAssignTeamRole(currentRole, m.role) &&",
-      "assignableRoles.length > 0 &&",
-    ]) {
-      expect(item).toContain(condition);
-    }
+  it("is the shared ActionMenu, not a hand-built dropdown", () => {
+    expect(src).toContain('from "@/components/shared/action-menu"');
+    expect(src).toContain("<ActionMenu");
+    expect(src).not.toContain("DropdownMenu");
     expect(src).toContain("Change role...");
-    expect(src).not.toContain("DropdownMenuSub");
-    expect(src).not.toContain("DropdownMenuRadio");
   });
 
-  it("opens the dialog on the next frame, after the menu returned focus", () => {
+  it("gives an owner Change role and Remove on anyone but the owner", () => {
+    expect(
+      memberActions(viewer, "owner", 1, assignable("owner"), true),
+    ).toEqual({ changeRole: true, remove: true });
+    expect(
+      memberActions(owner, "owner", 99, assignable("owner"), true),
+    ).toEqual({ changeRole: false, remove: false });
+  });
+
+  it("never offers a role change on your own row", () => {
+    expect(
+      memberActions(sam, "owner", 42, assignable("owner"), true).changeRole,
+    ).toBe(false);
+  });
+
+  it("keeps a manager under the ceiling: no role change on an admin, Remove still offered as before", () => {
+    expect(
+      memberActions(admin, "manager", 1, assignable("manager"), true),
+    ).toEqual({ changeRole: false, remove: true });
+    expect(
+      memberActions(viewer, "manager", 1, assignable("manager"), true)
+        .changeRole,
+    ).toBe(true);
+  });
+
+  it.each(["operator", "member", "viewer"])(
+    "gives a %s only View scans",
+    (role) => {
+      expect(memberActions(viewer, role, 1, assignable(role), true)).toEqual({
+        changeRole: false,
+        remove: false,
+      });
+    },
+  );
+
+  it("offers no role change without a handler", () => {
+    expect(
+      memberActions(viewer, "owner", 1, assignable("owner"), false).changeRole,
+    ).toBe(false);
+  });
+
+  it("opens the role dialog on the next frame, after the menu returned focus", () => {
     expect(src).toMatch(
-      /onSelect=\{\(\) =>\s*requestAnimationFrame\(\(\) => setRoleTarget\(m\)\)/,
+      /onSelect: \(\) =>\s*requestAnimationFrame\(\(\) => setRoleTarget\(m\)\)/,
     );
   });
 });

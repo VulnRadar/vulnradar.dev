@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Plus, X, Loader2, UserPlus } from "lucide-react";
+import { Plus, X, Loader2, Users } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -97,8 +97,7 @@ export function TeamCreateDialog({
         <DialogHeader>
           <DialogTitle>Create a team</DialogTitle>
           <DialogDescription>
-            Name your team, then invite people to it. You can always invite more
-            later.
+            You become the owner. Invites go out by email.
           </DialogDescription>
         </DialogHeader>
 
@@ -112,7 +111,14 @@ export function TeamCreateDialog({
               onChange={(e) => setName(e.target.value)}
               autoFocus
               maxLength={50}
+              aria-describedby="new-team-name-help"
             />
+            <p
+              id="new-team-name-help"
+              className="text-xs text-muted-foreground"
+            >
+              Everyone in the team sees this name.
+            </p>
           </div>
 
           {maxInvites > 0 && (
@@ -120,7 +126,7 @@ export function TeamCreateDialog({
               <div className="flex items-baseline justify-between gap-2">
                 <Label>Invite people (optional)</Label>
                 <span className="text-xs text-muted-foreground tabular-nums">
-                  up to {maxInvites}
+                  {invites.length} of {maxInvites}
                 </span>
               </div>
 
@@ -192,6 +198,7 @@ export function TeamCreateDialog({
             variant="outline"
             onClick={() => onOpenChange(false)}
             disabled={creating}
+            data-primary-action
           >
             Cancel
           </Button>
@@ -199,11 +206,12 @@ export function TeamCreateDialog({
             onClick={handleSubmit}
             disabled={!nameValid || creating}
             className="gap-2"
+            data-primary-action
           >
             {creating ? (
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
             ) : (
-              <UserPlus className="h-4 w-4" aria-hidden="true" />
+              <Users className="h-4 w-4" aria-hidden="true" />
             )}
             Create team
           </Button>

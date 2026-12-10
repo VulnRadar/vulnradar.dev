@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   EditDialog,
   type EditSaveOutcome,
 } from "@/components/shared/edit-dialog";
 import { TEAM_ROLES } from "@/lib/config/client-constants";
-import { cn } from "@/lib/ui/utils";
 import { type Member } from "./teams-types";
 
 /**
@@ -18,28 +19,39 @@ export function transferCandidates(members: readonly Member[]): Member[] {
   return members.filter((m) => m.role !== TEAM_ROLES.OWNER);
 }
 
-/** What happens, named for the person picked. */
-export function transferDescription(memberLabel: string | null): string {
-  return `You become an admin. Only ${memberLabel ?? "the new owner"} can transfer it back or delete the team.`;
+/** What happens, the same whoever is picked. */
+export const TRANSFER_DESCRIPTION =
+  "The new owner can delete the team and change every role. You become an admin.";
+
+/** The typed confirmation matches the owner's own address, any case. */
+export function transferConfirmed(
+  typed: string,
+  ownEmail: string | undefined,
+): boolean {
+  if (!ownEmail) return true;
+  return typed.trim().toLowerCase() === ownEmail.trim().toLowerCase();
 }
 
 /**
- * Hand the team to another member, from the owner's menu on its page.
+ * Hand the team to another member, from the owner's menu on its page
+ * (team-transfer.html).
  *
  * Picking the new owner is an edit of the team, so it is a form in the shared
  * edit dialog (CLAUDE.md "Edit in a modal") rather than a menu pick followed
- * by a confirmation: the person and the consequence are on screen together and
- * Save is the explicit step. Save is red because the owner cannot take it back
- * on their own; only the new owner can.
+ * by a confirmation. The owner cannot take it back on their own, so Save also
+ * waits for them to type their own address, the one step that cannot be made
+ * by a stray click.
  */
 export function TransferOwnershipDialog({
-  team,
   members,
+  ownEmail,
   onTransfer,
   onClose,
 }: {
-  team: { name: string };
   members: readonly Member[];
+  /** The owner's own address, typed back to confirm. Without it (the account
+   *  has not loaded) the pick alone is enough, and the server still decides. */
+  ownEmail?: string;
   /** The chosen member's id. A refusal is { ok: false, error } or a throw. */
   onTransfer: (
     newOwnerId: number,
@@ -48,6 +60,9 @@ export function TransferOwnershipDialog({
 }) {
   // Mounted only while open, so every opening starts with nobody picked.
   const [selected, setSelected] = useState<number | null>(null);
+  const [typed, setTyped] = useState("");
+  const pickId = useId();
+  const emailId = useId();
   const candidates = transferCandidates(members);
   const picked = candidates.find((m) => m.user_id === selected) ?? null;
 
@@ -57,15 +72,12 @@ export function TransferOwnershipDialog({
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
-      title={`Transfer ownership of ${team.name}?`}
-      description={transferDescription(
-        picked ? picked.name || picked.email : null,
-      )}
+      title="Transfer ownership"
+      description={TRANSFER_DESCRIPTION}
       size="sm"
-      destructive
       saveLabel="Transfer ownership"
-      dirty={selected !== null}
-      canSave={picked !== null}
+      dirty={selected !== null || typed !== ""}
+      canSave={picked !== null && transferConfirmed(typed, ownEmail)}
       onSave={() => (picked ? onTransfer(picked.user_id) : undefined)}
     >
       {candidates.length === 0 ? (
@@ -74,44 +86,42 @@ export function TransferOwnershipDialog({
           only go to a member.
         </p>
       ) : (
-        <fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0">
-          <legend className="mb-1 text-sm font-medium text-foreground">
-            New owner
-          </legend>
-          {candidates.map((m, i) => {
-            const checked = selected === m.user_id;
-            return (
-              <label
-                key={m.user_id}
-                className={cn(
-                  "flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition-colors",
-                  checked
-                    ? "border-primary bg-primary/5"
-                    : "border-border hover:border-muted-foreground/50",
-                )}
-              >
-                <input
-                  type="radio"
-                  name="new-owner"
-                  value={m.user_id}
-                  checked={checked}
-                  onChange={() => setSelected(m.user_id)}
-                  autoFocus={i === 0}
-                  className="mt-1"
-                />
-                <span className="min-w-0">
-                  <span className="block truncate text-sm font-medium text-foreground">
-                    {m.name || m.email}
-                  </span>
-                  <span className="mt-0.5 block truncate text-xs text-muted-foreground">
-                    {m.name ? `${m.email}, ` : ""}
-                    <span className="capitalize">{m.role}</span>
-                  </span>
-                </span>
-              </label>
-            );
-          })}
-        </fieldset>
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor={pickId}>New owner</Label>
+            <select
+              id={pickId}
+              value={selected ?? ""}
+              onChange={(e) =>
+                setSelected(e.target.value ? Number(e.target.value) : null)
+              }
+              autoFocus
+              className="h-10 rounded-md border border-input bg-background px-3 text-base sm:text-sm focus-visible:outline-hidden focus-visible:border-foreground/35"
+            >
+              <option value="" disabled>
+                Choose a member
+              </option>
+              {candidates.map((m) => (
+                <option key={m.user_id} value={m.user_id}>
+                  {`${m.name || m.email}, ${m.role}`}
+                </option>
+              ))}
+            </select>
+          </div>
+          {ownEmail && (
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor={emailId}>Type your email to confirm</Label>
+              <Input
+                id={emailId}
+                type="email"
+                autoComplete="off"
+                placeholder={ownEmail}
+                value={typed}
+                onChange={(e) => setTyped(e.target.value)}
+              />
+            </div>
+          )}
+        </div>
       )}
     </EditDialog>
   );

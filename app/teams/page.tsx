@@ -2,14 +2,22 @@
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { PowerOff } from "lucide-react";
+import { ArrowLeft, PowerOff, Users } from "lucide-react";
 
 import { tourAnchor } from "@/lib/tour/anchors";
 import { AppPageShell } from "@/components/shared/app-page-shell";
 import { EmptyState } from "@/components/shared/empty-state";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { useToast } from "@/components/ui/use-toast";
 import { useClientConfig } from "@/lib/hooks/use-client-config";
 import { usePagination } from "@/components/ui/pagination-control";
-import { API, hasTeamPermission } from "@/lib/config/client-constants";
+import {
+  API,
+  TEAM_ROLE_INVITE_LABELS,
+  hasTeamPermission,
+} from "@/lib/config/client-constants";
 import {
   type Team,
   type Member,
@@ -26,8 +34,10 @@ import {
   TeamInviteLinkCard,
   TeamMembersList,
   TeamMemberScans,
-  TeamsDataSkeleton,
 } from "@/components/teams";
+import { TeamSideRail } from "@/components/teams/team-side-rail";
+import { TeamDetailSkeleton } from "@/components/teams/teams-skeleton";
+import { ownedTeamCount } from "@/components/teams/teams-list";
 import { useCopyFeedback } from "@/components/shared/copy-feedback";
 import { useQueryParam } from "@/lib/ui/url-state";
 import { InlineAlert } from "@/components/shared/inline-alert";
@@ -45,51 +55,63 @@ import { useAuth } from "@/components/providers/auth-provider";
 
 /** A destructive action awaiting confirmation, carrying what it will act on. */
 type Confirmation =
-  | { kind: "deleteTeam"; teamId: number; teamName: string }
+  | {
+      kind: "deleteTeam";
+      teamId: number;
+      teamName: string;
+      memberCount: number;
+      /** What has been typed into the confirm field so far. */
+      typed?: string;
+    }
   | { kind: "removeMember"; userId: number; label: string }
   | { kind: "leaveTeam"; teamName: string }
-  | { kind: "cancelInvite"; inviteId: number; label: string };
+  | { kind: "cancelInvite"; inviteId: number; label: string }
+  | {
+      kind: "declineInvite";
+      inviteId: number;
+      teamName: string;
+      invitedBy: string | null;
+    };
 
-const CONFIRM_COPY: Record<
-  Confirmation["kind"],
-  { title: string; confirmLabel: string; cancelLabel?: string }
-> = {
-  deleteTeam: { title: "Delete this team?", confirmLabel: "Delete team" },
-  removeMember: { title: "Remove this person?", confirmLabel: "Remove" },
-  leaveTeam: { title: "Leave this team?", confirmLabel: "Leave" },
-  // The action is "withdraw", so the dismiss button can't also be "Cancel"
-  // next to a button that says "Cancel invite": two Cancels in one dialog is
-  // how the wrong one gets pressed.
-  cancelInvite: {
-    title: "Withdraw this invite?",
-    confirmLabel: "Withdraw invite",
-    cancelLabel: "Keep invite",
-  },
-};
+/** Titles name the thing they act on (team-delete-confirm.html and its
+ *  siblings). The confirm verbs never say "Cancel", so the default dismiss
+ *  button beside them is never a second Cancel. */
+function confirmCopy(c: Confirmation): {
+  title: string;
+  confirmLabel: string;
+} {
+  switch (c.kind) {
+    case "deleteTeam":
+      return { title: `Delete ${c.teamName}?`, confirmLabel: "Delete team" };
+    case "removeMember":
+      return { title: "Remove this person?", confirmLabel: "Remove" };
+    case "leaveTeam":
+      return { title: `Leave ${c.teamName}?`, confirmLabel: "Leave team" };
+    case "cancelInvite":
+      return {
+        title: `Withdraw the invite to ${c.label}?`,
+        confirmLabel: "Withdraw invite",
+      };
+    case "declineInvite":
+      return {
+        title: `Decline the ${c.teamName} invitation?`,
+        confirmLabel: "Decline invitation",
+      };
+  }
+}
 
 function confirmDescription(confirmation: Confirmation): React.ReactNode {
   switch (confirmation.kind) {
     case "deleteTeam":
-      return (
-        <>
-          <span className="font-medium text-foreground">
-            {confirmation.teamName}
-          </span>{" "}
-          and its member list are deleted. Everyone loses access to the
-          team&apos;s shared reports. This cannot be undone.
-        </>
-      );
+      // Schedules and webhooks shared with the team are kept by whoever made
+      // them (team_id is set to null), so "lose access" is the whole effect.
+      return confirmation.memberCount > 1
+        ? `Its ${confirmation.memberCount} members lose access to every shared report, schedule and webhook now. Scans stay with whoever ran them. This cannot be undone.`
+        : "Its shared reports, schedules and webhooks stop being shared now. Scans stay with whoever ran them. This cannot be undone.";
     case "cancelInvite":
-      return (
-        <>
-          The invite to{" "}
-          <span className="font-medium text-foreground">
-            {confirmation.label}
-          </span>{" "}
-          stops working. If they had the link already, it will no longer let
-          them in, and you would have to invite them again.
-        </>
-      );
+      return "The link stops working. You can invite them again.";
+    case "declineInvite":
+      return `${confirmation.invitedBy ?? "Whoever invited you"} can invite you again. The invite link stops working.`;
     case "removeMember":
       return (
         <>
@@ -101,21 +123,14 @@ function confirmDescription(confirmation: Confirmation): React.ReactNode {
         </>
       );
     case "leaveTeam":
-      return (
-        <>
-          You lose access to reports shared in{" "}
-          <span className="font-medium text-foreground">
-            {confirmation.teamName}
-          </span>
-          . An owner or admin has to invite you back.
-        </>
-      );
+      return "You lose access to every report run under it right away. Scans you ran stay in your own History.";
   }
 }
 
 export default function TeamsPage() {
   const router = useRouter();
   const { me } = useAuth();
+  const { toast } = useToast();
   const { featureTeams, loaded } = useClientConfig();
 
   // List view state
@@ -345,6 +360,7 @@ export default function TeamsPage() {
   }
 
   async function handleAcceptInvite(inviteId: number) {
+    const accepted = invitations.find((inv) => inv.id === inviteId);
     setInviteBusyId(inviteId);
     setActionError(null);
     try {
@@ -359,6 +375,12 @@ export default function TeamsPage() {
         return;
       }
       await Promise.all([fetchTeams(), fetchInvitations()]);
+      if (accepted) {
+        toast({
+          variant: "success",
+          title: `You joined ${accepted.team_name} as ${accepted.role}.`,
+        });
+      }
     } catch {
       setActionError(
         "We could not reach the server. Check your connection and try again.",
@@ -368,28 +390,17 @@ export default function TeamsPage() {
     }
   }
 
+  // The decline dialog's action: a refusal throws, so the dialog stays open
+  // with the reason (teams-decline-confirm.html).
   async function handleDeclineInvite(inviteId: number) {
-    setInviteBusyId(inviteId);
     setActionError(null);
-    try {
-      const res = await fetch(API.TEAMS_INVITATIONS, {
-        method: "DELETE",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ inviteId }),
-      });
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        setActionError(data.error || "We could not decline that invite.");
-        return;
-      }
-      await fetchInvitations();
-    } catch {
-      setActionError(
-        "We could not reach the server. Check your connection and try again.",
-      );
-    } finally {
-      setInviteBusyId(null);
-    }
+    await sendTeamsRequest(
+      API.TEAMS_INVITATIONS,
+      "DELETE",
+      { inviteId },
+      "We could not decline that invite.",
+    );
+    await fetchInvitations();
   }
 
   async function handleDelete(teamId: number) {
@@ -461,6 +472,13 @@ export default function TeamsPage() {
     setViewingMember(null);
   }
 
+  // From the header's Invite and from the "just you" state. A new invite
+  // replaces the last link card rather than sitting under it.
+  function openInvite() {
+    setInviteToken(null);
+    setShowInvite(true);
+  }
+
   // The invite dialog's save. It throws on a refusal so the dialog stays open
   // with the server's reason and the address as typed, the way the confirmed
   // actions do; it never posts to actionError, which sits behind the scrim.
@@ -498,6 +516,10 @@ export default function TeamsPage() {
       // Refresh the lists but leave the one-time token alone: refreshMembers,
       // not openTeam, which would reset it.
       await refreshMembers(team);
+      toast({
+        variant: "success",
+        title: `Invite sent to ${email}.`,
+      });
     });
   }
 
@@ -538,6 +560,13 @@ export default function TeamsPage() {
     );
     // refreshMembers, not openTeam, for the same reason as a removal.
     await Promise.all([refreshMembers(selectedTeam), fetchTeams()]);
+    const changed = members.find((m) => m.user_id === userId);
+    if (changed) {
+      toast({
+        variant: "success",
+        title: `${changed.name || changed.email} is now ${TEAM_ROLE_INVITE_LABELS[role] ?? role}.`,
+      });
+    }
   }
 
   async function handleCancelInvite(inviteId: number) {
@@ -587,16 +616,39 @@ export default function TeamsPage() {
         return handleCancelInvite(c.inviteId);
       case "leaveTeam":
         return handleLeave();
+      case "declineInvite":
+        return handleDeclineInvite(c.inviteId);
     }
   }
 
   function askConfirmation(c: Confirmation) {
+    const copy = confirmCopy(c);
     confirm({
-      title: CONFIRM_COPY[c.kind].title,
+      title: copy.title,
       description: confirmDescription(c),
-      confirmLabel: CONFIRM_COPY[c.kind].confirmLabel,
-      cancelLabel: CONFIRM_COPY[c.kind].cancelLabel,
+      confirmLabel: copy.confirmLabel,
       danger: true,
+      // Deleting a team is the one action here nobody can undo for anyone, so
+      // it waits for the name to be typed (team-delete-confirm.html). Each
+      // keystroke re-asks with the new text: the request is a snapshot, and
+      // re-asking is how its field and its guard stay in step.
+      ...(c.kind === "deleteTeam" && {
+        children: (
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="delete-team-confirm">
+              Type {c.teamName} to confirm
+            </Label>
+            <Input
+              id="delete-team-confirm"
+              autoComplete="off"
+              autoFocus
+              value={c.typed ?? ""}
+              onChange={(e) => askConfirmation({ ...c, typed: e.target.value })}
+            />
+          </div>
+        ),
+        confirmDisabled: (c.typed ?? "").trim() !== c.teamName.trim(),
+      }),
       onConfirm: () => runConfirmation(c),
     });
   }
@@ -720,27 +772,236 @@ export default function TeamsPage() {
     );
   }
 
+  // A ?team= that names no team in the list: deleted, or you were removed
+  // (team-removed.html). Only once the list really loaded, so a failed load is
+  // not reported as losing the team.
+  const missingTeam =
+    !loading &&
+    !loadError &&
+    !!teamParam &&
+    !selectedTeam &&
+    !teams.some((t) => String(t.id) === teamParam);
+
+  // The seat cap that applies to a team is its owner's plan, so only the
+  // owner's own limits are the right numbers to warn with (team-seat-limit).
+  const seatsFull =
+    currentRole === "owner" &&
+    !!limits &&
+    limits.teamMembers >= 0 &&
+    members.length + invites.length >= limits.teamMembers;
+
+  let body: React.ReactNode;
+  // A deep link waits on the team's own shape, also for the one render between
+  // the list arriving and the ?team= resolver opening the match, which used to
+  // flash the whole list.
+  const resolvingTeam =
+    !!teamParam && !selectedTeam && (loading || (!missingTeam && !loadError));
+  if (resolvingTeam) {
+    body = (
+      <div className="flex flex-col gap-4">
+        <BackToTeams onClick={closeTeam} />
+        <TeamDetailSkeleton />
+      </div>
+    );
+  } else if (missingTeam) {
+    body = (
+      <div className="flex flex-col gap-4">
+        <BackToTeams onClick={closeTeam} />
+        <EmptyState
+          icon={Users}
+          title="You are no longer in this team"
+          description="It was deleted, or you were removed from it. Reports run under it are not visible to you now. Scans you ran stay in your History."
+          action={
+            <Button
+              size="sm"
+              className="h-11 sm:h-8"
+              onClick={closeTeam}
+              data-primary-action
+            >
+              Back to teams
+            </Button>
+          }
+        />
+      </div>
+    );
+  } else if (selectedTeam) {
+    body = (
+      <div className="flex flex-col gap-4">
+        <TeamDetailHeader
+          team={selectedTeam}
+          currentRole={currentRole}
+          memberCount={members.length}
+          onBack={closeTeam}
+          onRename={handleRename}
+          onInvite={openInvite}
+          onDelete={() =>
+            askConfirmation({
+              kind: "deleteTeam",
+              teamId: selectedTeam.id,
+              teamName: selectedTeam.name,
+              memberCount: members.length,
+            })
+          }
+          onLeave={() =>
+            askConfirmation({
+              kind: "leaveTeam",
+              teamName: selectedTeam.name,
+            })
+          }
+          onAvatarChange={handleAvatarChange}
+          onAvatarError={setActionError}
+          ownUserId={me?.userId}
+          ownEmail={me?.email}
+          members={members}
+          onTransferOwnership={handleTransferOwnership}
+        />
+
+        {seatsFull && limits && (
+          <InlineAlert tone="warning">
+            <strong className="font-semibold">
+              {limits.teamMembers} of {limits.teamMembers} seats used on your
+              plan.
+            </strong>{" "}
+            A pending invite holds a seat too. Remove someone or withdraw an
+            invite to invite more.
+          </InlineAlert>
+        )}
+
+        {showInvite && canInvite && (
+          <TeamInviteDialog
+            currentRole={currentRole}
+            onInvite={handleInvite}
+            onClose={() => setShowInvite(false)}
+          />
+        )}
+
+        {inviteToken && !showInvite && (
+          <TeamInviteLinkCard
+            token={inviteToken}
+            email={invitedEmail}
+            copied={linkCopied !== null}
+            onCopy={copyInviteLink}
+            onClose={() => setInviteToken(null)}
+          />
+        )}
+
+        {/* team.html: the people on the left, the roles and the plan in a
+            rail on the right; one column below md (6k21). */}
+        <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-[minmax(0,1fr)_320px]">
+          <div className="flex min-w-0 flex-col gap-4">
+            <div
+              {...tourAnchor("teamsMembers")}
+              className="flex flex-col gap-4"
+            >
+              <TeamMembersList
+                members={members}
+                invites={invites}
+                loading={membersLoading}
+                loadError={membersError}
+                currentRole={currentRole}
+                currentUserId={me?.userId}
+                onViewScans={handleViewMemberScans}
+                onChangeRole={handleChangeRole}
+                onInvite={canInvite ? openInvite : undefined}
+                onRemoveMember={(userId) => {
+                  const m = members.find((x) => x.user_id === userId);
+                  askConfirmation({
+                    kind: "removeMember",
+                    userId,
+                    label: m?.name || m?.email || "this member",
+                  });
+                }}
+                onCancelInvite={(inviteId) => {
+                  const invite = invites.find((x) => x.id === inviteId);
+                  askConfirmation({
+                    kind: "cancelInvite",
+                    inviteId,
+                    label: invite?.email || "this address",
+                  });
+                }}
+              />
+            </div>
+
+            {viewingMember && (
+              <TeamMemberScans
+                member={viewingMember}
+                scans={memberScans}
+                loading={scansLoading}
+                loadError={scansError}
+                page={scanPage}
+                pageSize={scansPageSize}
+                totalPages={scanTotalPages}
+                paginatedScans={paginatedScans as MemberScan[]}
+                onClose={() => setViewingMember(null)}
+                onPageChange={setScanPage}
+                onPageSizeChange={setScansPageSize}
+              />
+            )}
+          </div>
+
+          <TeamSideRail
+            currentRole={currentRole}
+            limits={limits}
+            ownedTeams={ownedTeamCount(teams)}
+            memberCount={members.length}
+            inviteCount={invites.length}
+          />
+        </div>
+      </div>
+    );
+  } else {
+    body = (
+      // TeamsList takes a fixed prop list and lives outside this page, so the
+      // tour anchor goes on a wrapper.
+      <div {...tourAnchor("teamsList")}>
+        <TeamsList
+          teams={teams}
+          loading={loading}
+          loadError={loadError}
+          onRetry={() => {
+            setLoadError(null);
+            fetchTeams();
+          }}
+          searchQuery={searchQuery}
+          teamLimit={limits?.teams ?? null}
+          // Rendered inside the list rather than above it so the page's h1
+          // comes first in the document.
+          invitations={
+            <TeamInvitations
+              invitations={invitations}
+              busyId={inviteBusyId}
+              onAccept={handleAcceptInvite}
+              onDecline={(inv) =>
+                askConfirmation({
+                  kind: "declineInvite",
+                  inviteId: inv.id,
+                  teamName: inv.team_name,
+                  invitedBy: inv.invited_by_name,
+                })
+              }
+            />
+          }
+          invitationTeams={invitations.map((inv) => inv.team_name)}
+          ownEmail={me?.email}
+          onSearchChange={setSearchQuery}
+          onOpenTeam={openTeam}
+          onShowCreate={() => {
+            setCreateError(null);
+            setShowCreate(true);
+          }}
+        />
+      </div>
+    );
+  }
+
   return (
     <AppPageShell className="flex flex-col gap-5">
-      {/* A load failure is a dead end without a way out of it: this alert
-          has no dismiss (the failure is a standing fact, not an event) and
-          the list behind it stays empty, so it carries the retry. The team
-          picker and the Shared page both already do this. */}
-      {loadError && (
-        <InlineAlert tone="error">
-          <span className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-            <span>{loadError}</span>
-            <button
-              type="button"
-              onClick={() => {
-                setLoadError(null);
-                fetchTeams();
-              }}
-              className="shrink-0 font-medium underline underline-offset-2 rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              Try again
-            </button>
-          </span>
+      {/* A load failure with teams already on screen (a retry that failed)
+          keeps the list and says so here; with nothing on screen the list
+          itself becomes the error panel with Try again. */}
+      {loadError && teams.length > 0 && (
+        <InlineAlert tone="error" onDismiss={() => setLoadError(null)}>
+          {loadError}
         </InlineAlert>
       )}
       {actionError && (
@@ -748,136 +1009,7 @@ export default function TeamsPage() {
           {actionError}
         </InlineAlert>
       )}
-      {/* Unlike /history and /shares, nothing here can render early: the page
-          title and the New team button belong to TeamsList, and TeamsList with
-          an empty array is not a placeholder, it is the "No teams yet" empty
-          state making a claim about the account. So the whole body waits, and
-          only the shell around it stays mounted. */}
-      {loading ? (
-        <TeamsDataSkeleton />
-      ) : selectedTeam ? (
-        <div className="flex flex-col gap-6">
-          <TeamDetailHeader
-            team={selectedTeam}
-            currentRole={currentRole}
-            memberCount={members.length}
-            onBack={closeTeam}
-            onRename={handleRename}
-            onInvite={() => {
-              setInviteToken(null);
-              setShowInvite(true);
-            }}
-            onDelete={() =>
-              askConfirmation({
-                kind: "deleteTeam",
-                teamId: selectedTeam.id,
-                teamName: selectedTeam.name,
-              })
-            }
-            onLeave={() =>
-              askConfirmation({
-                kind: "leaveTeam",
-                teamName: selectedTeam.name,
-              })
-            }
-            onAvatarChange={handleAvatarChange}
-            onAvatarError={setActionError}
-            members={members}
-            onTransferOwnership={handleTransferOwnership}
-          />
-
-          {showInvite && canInvite && (
-            <TeamInviteDialog
-              currentRole={currentRole}
-              onInvite={handleInvite}
-              onClose={() => setShowInvite(false)}
-            />
-          )}
-
-          {inviteToken && !showInvite && (
-            <TeamInviteLinkCard
-              token={inviteToken}
-              email={invitedEmail}
-              copied={linkCopied !== null}
-              onCopy={copyInviteLink}
-              onClose={() => setInviteToken(null)}
-            />
-          )}
-
-          <div {...tourAnchor("teamsMembers")}>
-            <TeamMembersList
-              members={members}
-              invites={invites}
-              loading={membersLoading}
-              loadError={membersError}
-              currentRole={currentRole}
-              currentUserId={me?.userId}
-              onViewScans={handleViewMemberScans}
-              onChangeRole={handleChangeRole}
-              onRemoveMember={(userId) => {
-                const m = members.find((x) => x.user_id === userId);
-                askConfirmation({
-                  kind: "removeMember",
-                  userId,
-                  label: m?.name || m?.email || "this member",
-                });
-              }}
-              onCancelInvite={(inviteId) => {
-                const invite = invites.find((x) => x.id === inviteId);
-                askConfirmation({
-                  kind: "cancelInvite",
-                  inviteId,
-                  label: invite?.email || "this address",
-                });
-              }}
-            />
-          </div>
-
-          {viewingMember && (
-            <TeamMemberScans
-              member={viewingMember}
-              scans={memberScans}
-              loading={scansLoading}
-              loadError={scansError}
-              page={scanPage}
-              pageSize={scansPageSize}
-              totalPages={scanTotalPages}
-              paginatedScans={paginatedScans as MemberScan[]}
-              onClose={() => setViewingMember(null)}
-              onPageChange={setScanPage}
-              onPageSizeChange={setScansPageSize}
-            />
-          )}
-        </div>
-      ) : (
-        // TeamsList takes a fixed prop list and lives outside this page, so
-        // the tour anchor goes on a wrapper. A plain block div in a flex
-        // column takes the list's place exactly, gap included.
-        <div {...tourAnchor("teamsList")}>
-          <TeamsList
-            teams={teams}
-            searchQuery={searchQuery}
-            teamLimit={limits?.teams ?? null}
-            // Rendered inside the list rather than above it so the page's h1
-            // comes first in the document and stays at the top of the screen
-            // when an invitation is waiting.
-            invitations={
-              <TeamInvitations
-                invitations={invitations}
-                busyId={inviteBusyId}
-                onAccept={handleAcceptInvite}
-                onDecline={handleDeclineInvite}
-              />
-            }
-            onSearchChange={setSearchQuery}
-            onOpenTeam={openTeam}
-            onShowCreate={() => {
-              setCreateError(null);
-              setShowCreate(true);
-            }}
-          />
-        </div>
-      )}
+      {body}
 
       <TeamCreateDialog
         open={showCreate}
@@ -888,10 +1020,23 @@ export default function TeamsPage() {
         onCreate={handleCreateTeam}
       />
 
-      {/* Destructive actions confirm against the thing they will destroy. One
-          copy table per action rather than three ternaries inside the dialog,
-          the shape profile-developer-tab.tsx's getConfirmCopy already uses. */}
+      {/* Destructive actions confirm against the thing they will destroy. */}
       {confirmDialog}
     </AppPageShell>
+  );
+}
+
+/** The way back from a team to the list, the same control the team header
+ *  draws, for the states that have no header (loading, a team you left). */
+function BackToTeams({ onClick }: { onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="inline-flex h-11 w-fit items-center gap-1.5 rounded-md border border-border/50 bg-muted/30 px-2.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring sm:h-8"
+    >
+      <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+      Back to teams
+    </button>
   );
 }

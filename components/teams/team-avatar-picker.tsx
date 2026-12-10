@@ -1,10 +1,20 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Camera, Loader2 } from "lucide-react";
+import { Loader2, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { ImageCropDialog } from "@/components/modals/image-crop-dialog";
 import { API, MAX_AVATAR_UPLOAD_BYTES } from "@/lib/config/client-constants";
+import { focus } from "@/lib/ui/animations";
+import { cn } from "@/lib/ui/utils";
 import { TeamAvatar } from "./team-avatar";
 import { type Team } from "./teams-types";
 import { useConfirm } from "@/components/shared/use-confirm";
@@ -12,14 +22,15 @@ import { useConfirm } from "@/components/shared/use-confirm";
 const MAX_MB = Math.floor(MAX_AVATAR_UPLOAD_BYTES / (1024 * 1024));
 
 /**
- * Set or clear a team's picture.
+ * Set or clear a team's picture: the "Change picture" link under the team's
+ * name, and the Team picture dialog it opens (team-picture.html).
  *
- * Deliberately the same three steps the profile picture already uses: pick a
- * file, crop it in ImageCropDialog (which hands back a 256x256 PNG data URL),
- * and PATCH that URL, where lib/uploads/avatar.ts validates it and the bytes go
- * into Postgres. Nothing new was invented for teams; only the endpoint differs.
+ * The steps underneath are the profile picture's: pick a file, crop it in
+ * ImageCropDialog (which hands back a 256x256 PNG data URL), and PATCH that
+ * URL, where lib/uploads/avatar.ts validates it and the bytes go into Postgres.
+ * The crop is the save, so the dialog's footer only closes it.
  *
- * Rendered only for a member who holds "manage_team" -- the caller decides that
+ * Rendered only for a member who holds "manage_team": the caller decides that
  * and the API enforces it, so a hand-built request gains nothing.
  */
 export function TeamAvatarPicker({
@@ -33,6 +44,7 @@ export function TeamAvatarPicker({
   onError: (message: string) => void;
 }) {
   const fileRef = useRef<HTMLInputElement>(null);
+  const [open, setOpen] = useState(false);
   const [cropSrc, setCropSrc] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const { confirm, confirmDialog } = useConfirm();
@@ -52,7 +64,11 @@ export function TeamAvatarPicker({
       return;
     }
     const reader = new FileReader();
-    reader.onload = () => setCropSrc(reader.result as string);
+    // The crop dialog takes over from here; one dialog on screen at a time.
+    reader.onload = () => {
+      setOpen(false);
+      setCropSrc(reader.result as string);
+    };
     reader.onerror = () => onError("That image could not be read.");
     reader.readAsDataURL(file);
   }
@@ -83,69 +99,93 @@ export function TeamAvatarPicker({
 
   return (
     <>
-      <div className="flex items-center gap-3">
-        {/* The whole 48px avatar is the button, with a camera pip that is
-            always visible rather than appearing on hover. The profile picture
-            control uses a hover-only overlay and pairs it with a separate
-            "Upload" button, which is what makes it reachable on a touch screen;
-            there is no room for a second button in this header, and a control
-            that only exists on hover is no control at all on a phone. 48px also
-            clears the 44px touch target the rest of this page uses. */}
-        <button
-          type="button"
-          onClick={() => fileRef.current?.click()}
-          disabled={saving}
-          aria-label={
-            team.avatar_url ? "Change team picture" : "Add a team picture"
-          }
-          className="relative shrink-0 rounded-full focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
-        >
-          <TeamAvatar
-            name={team.name}
-            avatarUrl={team.avatar_url}
-            size={48}
-            className="border border-border"
-          />
-          <span
-            aria-hidden="true"
-            className="absolute -bottom-0.5 -right-0.5 flex h-5 w-5 items-center justify-center rounded-full border-2 border-card bg-primary text-primary-foreground"
-          >
-            {saving ? (
-              <Loader2 className="h-2.5 w-2.5 animate-spin" />
-            ) : (
-              <Camera className="h-2.5 w-2.5" />
-            )}
-          </span>
-        </button>
-        {team.avatar_url && (
-          <Button
-            variant="ghost"
-            size="sm"
-            // 44px on touch, the target size the rest of this page uses.
-            className="h-11 px-2 text-xs text-destructive hover:text-destructive sm:h-8"
-            onClick={() =>
-              confirm({
-                title: "Remove the team picture?",
-                description:
-                  "The team goes back to its default initials for everyone in it. We do not keep a copy of the image.",
-                confirmLabel: "Remove picture",
-                danger: true,
-                onConfirm: () => save(""),
-              })
-            }
-            disabled={saving}
-          >
-            Remove
-          </Button>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        data-qa="team-picture"
+        disabled={saving}
+        className={cn(
+          // 24px tall: an inline text control under the name, at the SC 2.5.8
+          // floor rather than a 44px button that would push the header apart.
+          "-my-0.5 inline-flex min-h-6 w-fit items-center gap-1.5 rounded-sm text-xs font-medium text-primary hover:underline disabled:opacity-60",
+          focus.ring,
         )}
-        <input
-          ref={fileRef}
-          type="file"
-          accept="image/*"
-          onChange={handleFileSelect}
-          className="hidden"
-        />
-      </div>
+      >
+        {saving && (
+          <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+        )}
+        {team.avatar_url ? "Change picture" : "Add a picture"}
+      </button>
+
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent size="sm">
+          <DialogHeader>
+            <DialogTitle>Team picture</DialogTitle>
+            <DialogDescription>
+              Shows next to the team name for everyone in it. Any image up to{" "}
+              {MAX_MB}MB, cropped to a square.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex items-center gap-3.5">
+            <TeamAvatar
+              name={team.name}
+              avatarUrl={team.avatar_url}
+              size={56}
+              className="border border-border"
+            />
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-11 gap-1.5 sm:h-8"
+                onClick={() => fileRef.current?.click()}
+                disabled={saving}
+              >
+                <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                Upload
+              </Button>
+              {team.avatar_url && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-11 text-destructive hover:text-destructive sm:h-8"
+                  onClick={() => {
+                    setOpen(false);
+                    confirm({
+                      title: "Remove the team picture?",
+                      description:
+                        "The team goes back to its default initials for everyone in it. We do not keep a copy of the image.",
+                      confirmLabel: "Remove picture",
+                      danger: true,
+                      onConfirm: () => save(""),
+                    });
+                  }}
+                  disabled={saving}
+                >
+                  Remove
+                </Button>
+              )}
+            </div>
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              data-primary-action
+              onClick={() => setOpen(false)}
+            >
+              Close
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <input
+        ref={fileRef}
+        type="file"
+        accept="image/*"
+        onChange={handleFileSelect}
+        className="hidden"
+      />
 
       <ImageCropDialog
         open={cropSrc !== null}

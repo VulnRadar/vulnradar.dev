@@ -90,7 +90,7 @@ describe("the Teams list", () => {
 });
 
 describe("RenameTeamDialog", () => {
-  it("opens on the saved name with Cancel and Rename team", () => {
+  it("opens on the saved name with Cancel and Save", () => {
     const html = renderToStaticMarkup(
       <RenameTeamDialog
         team={team}
@@ -99,13 +99,11 @@ describe("RenameTeamDialog", () => {
       />,
     );
     expect(html).toContain("Rename team");
-    expect(html).toContain(">Team name</label>");
+    expect(html).toContain(">Name</label>");
     expect(html).toMatch(/<input[^>]*value="Acme"/);
-    expect(html).toContain(
-      "Everyone in Acme sees the new name straight away. They are not told it changed.",
-    );
+    expect(html).toContain("sees the new name straight away");
     expect(html).toContain(">Cancel</button>");
-    expect(html).toContain(">Rename team</button>");
+    expect(html).toContain(">Save</button>");
   });
 
   it("saves only a real, changed name", () => {

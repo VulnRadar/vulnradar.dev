@@ -2,14 +2,15 @@
 
 import { Loader2, Check, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { LeadingIcon } from "@/components/shared/leading-icon";
 import { type TeamInvitation } from "./teams-types";
-import { RolePill } from "./role-pill";
 
 interface TeamInvitationsProps {
   invitations: TeamInvitation[];
   busyId: number | null;
   onAccept: (id: number) => void;
-  onDecline: (id: number) => void;
+  /** Asks before declining: the invite link stops working once it is gone. */
+  onDecline: (invitation: TeamInvitation) => void;
 }
 
 /**
@@ -26,34 +27,36 @@ export function TeamInvitations({
   if (invitations.length === 0) return null;
 
   return (
-    <div className="flex flex-col gap-2.5">
-      <div className="flex items-center gap-2">
-        <Mail className="h-4 w-4 text-primary" aria-hidden="true" />
+    <div className="flex flex-col gap-2">
+      {/* LeadingIcon on the heading's own line box, so the mail icon sits on
+          the centre of "Invitations" rather than high against it (6k7). */}
+      <div className="flex items-start gap-2">
+        <LeadingIcon icon={Mail} line="base" className="text-primary" />
         <h2 className="text-base font-semibold tracking-tight text-foreground">
           Invitations
-          <span className="ml-1.5 text-muted-foreground tabular-nums">
+          <span className="ml-1.5 font-normal text-muted-foreground tabular-nums">
             {invitations.length}
           </span>
         </h2>
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-primary/20 bg-primary/[0.03] divide-y divide-border/60">
+      <ul className="overflow-hidden rounded-xl border border-primary/20 bg-primary/[0.03] divide-y divide-border/60">
         {invitations.map((inv) => {
           const busy = busyId === inv.id;
           return (
-            <div
+            <li
               key={inv.id}
-              className="flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between"
+              className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
             >
               <div className="min-w-0">
-                <p className="truncate text-sm font-medium text-foreground">
+                <p className="truncate text-sm font-semibold text-foreground">
                   {inv.team_name}
                 </p>
                 <p className="mt-0.5 text-xs text-muted-foreground">
                   {inv.invited_by_name
                     ? `${inv.invited_by_name} invited you`
                     : "You were invited"}{" "}
-                  to join as <RolePill role={inv.role} size="sm" />
+                  as {inv.role}
                 </p>
               </div>
               <div className="flex shrink-0 gap-2">
@@ -61,7 +64,8 @@ export function TeamInvitations({
                   size="sm"
                   onClick={() => onAccept(inv.id)}
                   disabled={busy}
-                  className="h-8 gap-1.5"
+                  data-primary-action
+                  className="h-11 flex-1 gap-1.5 sm:h-8 sm:flex-none"
                 >
                   {busy ? (
                     <Loader2
@@ -76,17 +80,19 @@ export function TeamInvitations({
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={() => onDecline(inv.id)}
+                  onClick={() => onDecline(inv)}
+                  data-qa="invitation-decline"
                   disabled={busy}
-                  className="h-8"
+                  data-primary-action
+                  className="h-11 flex-1 sm:h-8 sm:flex-none"
                 >
                   Decline
                 </Button>
               </div>
-            </div>
+            </li>
           );
         })}
-      </div>
+      </ul>
     </div>
   );
 }

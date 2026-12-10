@@ -1,0 +1,184 @@
+{
+  "cluster": "ui-refresh-teams",
+  "note": "':teamId' is the id of the seeded team. An 'open' that is a list is clicked in order (a row menu, then its item). Menu items are positional: the team menu is Transfer ownership, Delete team for the owner and Leave team for anyone else; a member row menu is View scans, Change role..., Remove.",
+  "routes": [
+    {
+      "path": "/teams",
+      "auth": "user",
+      "seed": "The signed-in user owns Kettle Labs (owner, admin, member and viewer members, two pending invites), is an operator of a second team and a viewer of a third, and has two invitations of their own waiting (one as manager, one as viewer). Plan with a team cap above 3.",
+      "states": [
+        { "name": "list", "open": null, "mockup": "teams.html" },
+        {
+          "name": "create",
+          "open": "[data-qa=\"teams-create\"]",
+          "mockup": "teams-create.html"
+        },
+        {
+          "name": "decline-invitation",
+          "open": "[data-qa=\"invitation-decline\"]",
+          "mockup": "teams-decline-confirm.html"
+        }
+      ]
+    },
+    {
+      "path": "/teams",
+      "auth": "user",
+      "seed": "A user in no team with no invitations.",
+      "states": [
+        { "name": "empty", "open": null, "mockup": "teams-empty.html" }
+      ]
+    },
+    {
+      "path": "/teams",
+      "auth": "user",
+      "seed": "A user in no team with one invitation waiting.",
+      "states": [
+        {
+          "name": "invites-only",
+          "open": null,
+          "mockup": "teams-invites-only.html"
+        }
+      ]
+    },
+    {
+      "path": "/teams",
+      "auth": "user",
+      "seed": "A user who owns as many teams as their plan allows.",
+      "states": [
+        { "name": "limit", "open": null, "mockup": "teams-limit.html" }
+      ]
+    },
+    {
+      "path": "/teams",
+      "auth": "user",
+      "seed": "A user on a plan with a team cap of 0 and no teams.",
+      "states": [
+        { "name": "free-plan", "open": null, "mockup": "teams-free-plan.html" }
+      ]
+    },
+    {
+      "path": "/teams?team=:teamId",
+      "auth": "user",
+      "seed": "Kettle Labs as above, viewed by its owner: owner, admin, member and viewer members, two pending invites.",
+      "states": [
+        { "name": "team", "open": null, "mockup": "team.html" },
+        {
+          "name": "team-menu",
+          "open": "button[aria-label=\"Team actions\"]",
+          "mockup": "team-menu.html"
+        },
+        {
+          "name": "invite",
+          "open": "[data-qa=\"team-invite\"]",
+          "mockup": "team-invite.html"
+        },
+        {
+          "name": "rename",
+          "open": "button[aria-label=\"Rename team\"]",
+          "mockup": "team-rename.html"
+        },
+        {
+          "name": "picture",
+          "open": "[data-qa=\"team-picture\"]",
+          "mockup": "team-picture.html"
+        },
+        {
+          "name": "transfer",
+          "open": [
+            "button[aria-label=\"Team actions\"]",
+            "[role=\"menuitem\"]:nth-of-type(1), [role=\"dialog\"] button[data-primary-action]:nth-of-type(1)"
+          ],
+          "mockup": "team-transfer.html"
+        },
+        {
+          "name": "delete-confirm",
+          "open": [
+            "button[aria-label=\"Team actions\"]",
+            "[role=\"menu\"] [role=\"menuitem\"]:last-child, [role=\"dialog\"] button[data-primary-action]:nth-of-type(2)"
+          ],
+          "mockup": "team-delete-confirm.html"
+        },
+        {
+          "name": "member-menu",
+          "open": "li:nth-child(2) button[aria-label^=\"Actions for\"]",
+          "mockup": "team.html"
+        },
+        {
+          "name": "change-role",
+          "open": [
+            "li:nth-child(2) button[aria-label^=\"Actions for\"]",
+            "[role=\"menuitem\"]:nth-of-type(2), [role=\"dialog\"] button[data-primary-action]:nth-of-type(2)"
+          ],
+          "mockup": "team-role.html"
+        },
+        {
+          "name": "remove-member",
+          "open": [
+            "li:nth-child(2) button[aria-label^=\"Actions for\"]",
+            "[role=\"menu\"] [role=\"menuitem\"]:last-child, [role=\"dialog\"] button[data-primary-action]:nth-of-type(3)"
+          ],
+          "mockup": "team-remove.html"
+        },
+        {
+          "name": "withdraw-invite",
+          "open": "button[aria-label^=\"Withdraw the invite to\"]",
+          "mockup": "team-withdraw-invite.html"
+        },
+        {
+          "name": "member-scans",
+          "open": [
+            "li:nth-child(2) button[aria-label^=\"Actions for\"]",
+            "[role=\"menuitem\"]:nth-of-type(1), [role=\"dialog\"] button[data-primary-action]:nth-of-type(1)"
+          ],
+          "mockup": "team.html"
+        }
+      ]
+    },
+    {
+      "path": "/teams?team=:teamId",
+      "auth": "user",
+      "seed": "The same team viewed by its viewer member.",
+      "states": [
+        { "name": "viewer", "open": null, "mockup": "team-role-viewer.html" },
+        {
+          "name": "leave-confirm",
+          "open": [
+            "button[aria-label=\"Team actions\"]",
+            "[role=\"menuitem\"]:nth-of-type(1), [role=\"dialog\"] button[data-primary-action]:nth-of-type(1)"
+          ],
+          "mockup": "team-leave-confirm.html"
+        }
+      ]
+    },
+    {
+      "path": "/teams?team=:teamId",
+      "auth": "user",
+      "seed": "A team whose only member is its owner, no pending invites, viewed by the owner.",
+      "states": [
+        { "name": "just-you", "open": null, "mockup": "team-just-you.html" }
+      ]
+    },
+    {
+      "path": "/teams?team=:teamId",
+      "auth": "user",
+      "seed": "A team whose members plus pending invites fill every seat of its owner's plan, viewed by the owner.",
+      "states": [
+        { "name": "seat-limit", "open": null, "mockup": "team-seat-limit.html" }
+      ]
+    },
+    {
+      "path": "/teams?team=999999",
+      "auth": "user",
+      "seed": "Any signed-in user; the id names no team they are in.",
+      "states": [
+        { "name": "removed", "open": null, "mockup": "team-removed.html" }
+      ]
+    },
+    {
+      "path": "/teams/join?token=invalid",
+      "auth": "anonymous",
+      "seed": "None: an unknown token shows the invalid-invite card.",
+      "states": [{ "name": "join-invalid", "open": null, "mockup": null }]
+    }
+  ]
+}
