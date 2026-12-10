@@ -61,6 +61,8 @@ import {
 import { useTeammates, type Teammate } from "./use-teammates";
 import { noteFindingClosed } from "./finding-focus";
 import { FindingRecheckButton } from "./finding-recheck-button";
+import { ScoreHint } from "./score-hint";
+import { InfoHint } from "@/components/shared/info-hint";
 import {
   getQueryParam,
   removeQueryParam,
@@ -273,13 +275,14 @@ export function FindingFeedback({
   if (!loaded) return null;
 
   return (
-    <div
+    <section
       {...tourAnchor("findingTriage")}
-      className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card px-4 py-3"
+      aria-label="Mark this result"
+      className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4"
     >
-      <span className="text-xs font-medium text-muted-foreground">
-        Mark this result:
-      </span>
+      <h2 className="text-base font-semibold tracking-tight text-foreground">
+        Mark this result
+      </h2>
       <div className="flex flex-wrap gap-1.5">
         {FEEDBACK_OPTIONS.map(({ verdict: v, label, icon: Icon }) => (
           <button
@@ -292,7 +295,7 @@ export function FindingFeedback({
             // thing we do not know.
             aria-pressed={loadFailed ? undefined : verdict === v}
             className={cn(
-              "inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors disabled:opacity-60",
+              "inline-flex min-h-11 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition-colors disabled:opacity-60 sm:min-h-8",
               verdict === v
                 ? "border-primary/30 bg-primary/10 text-primary"
                 : "border-border/60 text-muted-foreground hover:border-border hover:text-foreground",
@@ -304,6 +307,10 @@ export function FindingFeedback({
           </button>
         ))}
       </div>
+      <p className="text-xs leading-relaxed text-muted-foreground">
+        False positive takes it out of this scan&apos;s count and tells the
+        engine the check misfired.
+      </p>
       {aiSuggestion && (
         <p className="w-full text-xs text-muted-foreground">
           {AI_SUGGESTION_LINE[aiSuggestion]}
@@ -314,7 +321,7 @@ export function FindingFeedback({
           Couldn&apos;t save that, try again.
         </span>
       )}
-    </div>
+    </section>
   );
 }
 
@@ -576,49 +583,51 @@ export function RemediationControl({
   // the rest of this page now follows: the severity-tinted header is the only
   // toned surface, and everything under it is a neutral card.
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-border bg-card px-4 py-3">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <span className="text-xs font-semibold text-foreground">
-          Your remediation tracking
-        </span>
-        <div
-          role="group"
-          aria-label="Remediation status"
-          className="flex flex-wrap gap-1.5"
-        >
-          {REMEDIATION_STATUSES.map((s) => (
-            <button
-              key={s}
-              type="button"
-              onClick={() => selectStatus(s)}
-              disabled={saving}
-              aria-pressed={status === s}
-              className={cn(
-                "inline-flex items-center rounded-md border px-2.5 py-1 text-xs font-medium transition-colors disabled:opacity-60",
-                status === s
-                  ? "border-primary/30 bg-primary/10 text-primary"
-                  : "border-border/60 bg-background text-muted-foreground hover:border-border hover:text-foreground",
-                FOCUS_RING,
-              )}
-            >
-              {REMEDIATION_LABELS[s]}
-            </button>
-          ))}
-        </div>
+    <section
+      aria-label="Remediation tracking"
+      className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4"
+    >
+      <div className="flex flex-wrap items-center gap-x-1 gap-y-2">
+        <h2 className="text-base font-semibold tracking-tight text-foreground">
+          Remediation tracking
+        </h2>
+        <InfoHint label="About remediation tracking" size="md" align="start">
+          Kept separate from the accuracy feedback above, and remembered the
+          next time you scan this target.
+        </InfoHint>
         {isOverdue(dueAt, status, new Date(now)) && (
-          <span className="inline-flex items-center rounded-md border border-[hsl(var(--severity-high))]/30 bg-[hsl(var(--severity-high))]/10 px-2 py-0.5 text-[11px] font-medium text-[hsl(var(--severity-high))]">
+          <span className="ml-2 inline-flex items-center rounded-md border border-[hsl(var(--severity-high))]/30 bg-[hsl(var(--severity-high))]/10 px-2 py-0.5 text-[11px] font-medium text-[hsl(var(--severity-high))]">
             Overdue
           </span>
         )}
       </div>
-
-      <p className="text-[11px] leading-relaxed text-muted-foreground">
-        Kept separate from the accuracy feedback above, and remembered the next
-        time you scan this target.
-      </p>
+      <div
+        role="group"
+        aria-label="Remediation status"
+        className="flex flex-wrap gap-1.5"
+      >
+        {REMEDIATION_STATUSES.map((s) => (
+          <button
+            key={s}
+            type="button"
+            onClick={() => selectStatus(s)}
+            disabled={saving}
+            aria-pressed={status === s}
+            className={cn(
+              "inline-flex min-h-11 items-center rounded-md border px-2.5 text-xs font-medium transition-colors disabled:opacity-60 sm:min-h-8",
+              status === s
+                ? "border-primary/30 bg-primary/10 text-primary"
+                : "border-border/60 bg-background text-muted-foreground hover:border-border hover:text-foreground",
+              FOCUS_RING,
+            )}
+          >
+            {REMEDIATION_LABELS[s]}
+          </button>
+        ))}
+      </div>
 
       {status !== "open" && (
-        <div className="flex flex-col gap-2 border-t border-primary/15 pt-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+        <div className="flex flex-col gap-2 border-t border-border pt-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4 lg:flex-col">
           {hasDetails ? (
             <dl className="grid min-w-0 grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
               {note && (
@@ -680,7 +689,7 @@ export function RemediationControl({
         />
       )}
       {confirmDialog}
-    </div>
+    </section>
   );
 }
 
@@ -1160,6 +1169,7 @@ export function IssueDetail({
                 <span className="text-xs tabular-nums text-muted-foreground">
                   {issue.confidence}% detection confidence
                 </span>
+                <ScoreHint hint="findingConfidence" />
               </>
             )}
             {issue.inKev && (
@@ -1304,33 +1314,9 @@ export function IssueDetail({
         </div>
       </header>
 
-      {verdict && (
-        <div
-          className={cn(
-            "flex items-start gap-3 rounded-lg border px-4 py-3",
-            verdict.tone,
-          )}
-        >
-          <LeadingIcon line="sm" icon={BotMessageSquare} />
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-medium">
-              {verdict.headline}
-              {issue.aiConfidence != null && (
-                <span className="ml-1.5 text-xs font-normal tabular-nums opacity-80">
-                  ({issue.aiConfidence}% confidence)
-                </span>
-              )}
-            </p>
-            {issue.aiReason && (
-              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                {issue.aiReason}
-              </p>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* Keyed on the finding, like RemediationControl below: without it the
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_21rem] lg:items-start lg:gap-x-6 lg:[grid-template-areas:'ev_side'_'rest_side']">
+        <div className="min-w-0 lg:[grid-area:ev]">
+          {/* Keyed on the finding, like RemediationControl below: without it the
           panel's expand state (which lines are shown, which excerpt values
           are open) survives a move to the next finding and applies itself to
           content it was never about.
@@ -1347,193 +1333,225 @@ export function IssueDetail({
           deletion. The result was a new "What the scanner saw" panel stacked
           under the last one on every triage click, with no warning, since
           React only reports duplicate keys in development. */}
-      <Evidence
-        key={`evidence:${issue.id}`}
-        evidence={issue.evidence}
-        excerpts={issue.evidenceExcerpts}
-      />
-
-      {/* Triage sits here, directly under the evidence, rather than at the
-          very bottom of the page where it used to live. Both cards are
-          actions about the finding, not a footnote to it: by this point the
-          reader has the severity, the description and the raw evidence, which
-          is everything needed to say "that is real" or "I am on it", and none
-          of it requires first reading the fix guide. Below the evidence rather
-          than above it because judging accuracy before being shown what the
-          scanner saw is guesswork. Feedback (is this finding correct?) comes
-          before remediation tracking (what am I doing about it?), which is the
-          order the two cards' own copy assumes. */}
-      {findingUrl && (
-        <FindingFeedback
-          findingId={issue.id}
-          findingUrl={findingUrl}
-          scanHistoryId={scanHistoryId}
-          onVerdictChanged={onVerdictChanged}
-        />
-      )}
-
-      {(findingUrl ?? recheckUrl) &&
-        scanHistoryId != null &&
-        scanHistoryId !== "" && (
-          <FindingRecheckButton
-            key={`recheck:${issue.id}`}
-            findingId={issue.id}
-            findingUrl={(findingUrl ?? recheckUrl) as string}
-            scanId={scanHistoryId}
-            alreadyFixed={issue.remediation?.status === "fixed"}
-            onFixed={() => {
-              setRecheckedFixedId(issue.id);
-              onRemediationChanged?.(issue.id, { status: "fixed" });
-            }}
+          <Evidence
+            key={`evidence:${issue.id}`}
+            evidence={issue.evidence}
+            excerpts={issue.evidenceExcerpts}
           />
-        )}
-
-      {findingUrl && (
-        <RemediationControl
-          key={`remediation:${issue.id}:${recheckedFixed ? "fixed" : "saved"}`}
-          findingId={issue.id}
-          findingUrl={findingUrl}
-          initial={issue.remediation}
-          onChanged={onRemediationChanged}
-        />
-      )}
-
-      {/* Why it matters: prose with the risk pulled out, not another icon card. */}
-      <section className="grid grid-cols-1 gap-6 rounded-xl border border-border bg-card p-4 sm:p-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <div className="flex flex-col gap-2">
-          <h2 className="text-base font-semibold tracking-tight text-foreground">
-            What this means
-          </h2>
-          <p className="text-sm leading-relaxed text-foreground">
-            {issue.explanation}
-          </p>
         </div>
-        <div
-          className={cn(
-            "flex flex-col gap-2 rounded-md border-l-2 bg-muted/40 py-3 pl-4 pr-3",
-            tone.border,
+
+        <div className="flex min-w-0 flex-col gap-4 lg:[grid-area:side]">
+          {/* Triage sits beside the evidence on a wide screen and directly under it
+          on a phone, never at the bottom of the page. Both cards are actions
+          about the finding, not a footnote to it: by this point the reader has
+          the severity, the description and the raw evidence, which is
+          everything needed to say "that is real" or "I am on it", and none of
+          it requires first reading the fix guide. Feedback (is this finding
+          correct?) comes before remediation tracking (what am I doing about
+          it?), which is the order the two cards' own copy assumes. */}
+          {findingUrl && (
+            <FindingFeedback
+              findingId={issue.id}
+              findingUrl={findingUrl}
+              scanHistoryId={scanHistoryId}
+              onVerdictChanged={onVerdictChanged}
+            />
           )}
-        >
-          <h2 className="text-base font-semibold tracking-tight text-foreground">
-            If left unfixed
-          </h2>
-          <p className="text-sm leading-relaxed text-foreground">
-            {issue.riskImpact}
-          </p>
-        </div>
-      </section>
 
-      {/* Fix: the reason anyone opened this page. Numbered prose, no badges. */}
-      <section className="rounded-xl border border-border bg-card p-4 sm:p-5">
-        <h2 className="mb-3 text-sm font-semibold text-foreground">
-          How to fix it
-        </h2>
-        <ol className="flex flex-col gap-3">
-          {issue.fixSteps.map((step, i) => (
-            <li key={i} className="flex gap-3 text-sm">
-              <span className="shrink-0 pt-px font-mono text-xs tabular-nums text-muted-foreground">
-                {String(i + 1).padStart(2, "0")}
-              </span>
-              <span className="leading-relaxed text-foreground">{step}</span>
-            </li>
-          ))}
-        </ol>
-        <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1">
-          {guideHref && (
-            <Link
-              href={guideHref}
+          {(findingUrl ?? recheckUrl) &&
+            scanHistoryId != null &&
+            scanHistoryId !== "" && (
+              <FindingRecheckButton
+                key={`recheck:${issue.id}`}
+                findingId={issue.id}
+                findingUrl={(findingUrl ?? recheckUrl) as string}
+                scanId={scanHistoryId}
+                alreadyFixed={issue.remediation?.status === "fixed"}
+                onFixed={() => {
+                  setRecheckedFixedId(issue.id);
+                  onRemediationChanged?.(issue.id, { status: "fixed" });
+                }}
+              />
+            )}
+
+          {findingUrl && (
+            <RemediationControl
+              key={`remediation:${issue.id}:${recheckedFixed ? "fixed" : "saved"}`}
+              findingId={issue.id}
+              findingUrl={findingUrl}
+              initial={issue.remediation}
+              onChanged={onRemediationChanged}
+            />
+          )}
+
+          {verdict && (
+            <div
               className={cn(
-                "inline-flex min-h-6 items-center gap-1 text-xs text-primary hover:underline",
-                FOCUS_RING,
+                "flex items-start gap-3 rounded-lg border px-4 py-3",
+                verdict.tone,
               )}
             >
-              Read the full fix guide for this check
-              <ArrowRight aria-hidden className="h-3 w-3" />
-            </Link>
+              <LeadingIcon line="sm" icon={BotMessageSquare} />
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-medium">
+                  {verdict.headline}
+                  {issue.aiConfidence != null && (
+                    <span className="ml-1.5 text-xs font-normal tabular-nums opacity-80">
+                      ({issue.aiConfidence}% confidence)
+                    </span>
+                  )}
+                </p>
+                {issue.aiReason && (
+                  <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                    {issue.aiReason}
+                  </p>
+                )}
+              </div>
+            </div>
           )}
-          <Link
-            href={ROUTES.CHECKS}
-            className={cn(
-              "inline-flex min-h-6 items-center gap-1 text-xs text-primary hover:underline",
-              FOCUS_RING,
-            )}
-          >
-            Browse all {APP_NAME} fix guides
-            <ArrowRight aria-hidden className="h-3 w-3" />
-          </Link>
         </div>
-      </section>
 
-      {issue.codeExamples.length > 0 && (
-        <section className="flex flex-col gap-2">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-sm font-semibold text-foreground">
-              Working example
+        <div className="flex min-w-0 flex-col gap-4 lg:[grid-area:rest]">
+          {/* Why it matters: prose with the risk pulled out, not another icon card. */}
+          <section className="grid grid-cols-1 gap-6 rounded-xl border border-border bg-card p-4 sm:p-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+            <div className="flex flex-col gap-2">
+              <h2 className="text-base font-semibold tracking-tight text-foreground">
+                What this means
+              </h2>
+              <p className="text-sm leading-relaxed text-foreground">
+                {issue.explanation}
+              </p>
+            </div>
+            <div
+              className={cn(
+                "flex flex-col gap-2 rounded-md border-l-2 bg-muted/40 py-3 pl-4 pr-3",
+                tone.border,
+              )}
+            >
+              <h2 className="text-base font-semibold tracking-tight text-foreground">
+                If left unfixed
+              </h2>
+              <p className="text-sm leading-relaxed text-foreground">
+                {issue.riskImpact}
+              </p>
+            </div>
+          </section>
+
+          {/* Fix: the reason anyone opened this page. Numbered prose, no badges. */}
+          <section className="rounded-xl border border-border bg-card p-4 sm:p-5">
+            <h2 className="mb-3 text-sm font-semibold text-foreground">
+              How to fix it
             </h2>
-            {/* A group of toggle buttons, not a tablist: role="tab" promises
+            <ol className="flex flex-col gap-3">
+              {issue.fixSteps.map((step, i) => (
+                <li key={i} className="flex gap-3 text-sm">
+                  <span className="shrink-0 pt-px font-mono text-xs tabular-nums text-muted-foreground">
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
+                  <span className="leading-relaxed text-foreground">
+                    {step}
+                  </span>
+                </li>
+              ))}
+            </ol>
+            <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1">
+              {guideHref && (
+                <Link
+                  href={guideHref}
+                  className={cn(
+                    "inline-flex min-h-6 items-center gap-1 text-xs text-primary hover:underline",
+                    FOCUS_RING,
+                  )}
+                >
+                  Read the full fix guide for this check
+                  <ArrowRight aria-hidden className="h-3 w-3" />
+                </Link>
+              )}
+              <Link
+                href={ROUTES.CHECKS}
+                className={cn(
+                  "inline-flex min-h-6 items-center gap-1 text-xs text-primary hover:underline",
+                  FOCUS_RING,
+                )}
+              >
+                Browse all {APP_NAME} fix guides
+                <ArrowRight aria-hidden className="h-3 w-3" />
+              </Link>
+            </div>
+          </section>
+
+          {issue.codeExamples.length > 0 && (
+            <section className="flex flex-col gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-sm font-semibold text-foreground">
+                  Working example
+                </h2>
+                {/* A group of toggle buttons, not a tablist: role="tab" promises
                 a matching role="tabpanel" with aria-controls and arrow-key
                 navigation, none of which this control has, so the promise
                 only misled a screen reader ("tab, 1 of 3" governing nothing).
                 aria-pressed says what these buttons really do. */}
-            {issue.codeExamples.length > 1 && (
-              <div
-                role="group"
-                aria-label="Code examples"
-                className="flex gap-1 scroll-x-only rounded-md bg-muted p-1"
-              >
-                {issue.codeExamples.map((example, i) => (
-                  <button
-                    key={i}
-                    type="button"
-                    aria-pressed={exampleTab === i}
-                    onClick={() => setActiveTab(i)}
-                    className={cn(
-                      // Geometry matched to components/ui/tabs.tsx, the
-                      // segmented-control primitive, at its dense size: same
-                      // rounded-sm pill raised on bg-background, so the two
-                      // segmented controls in the product read as one idiom
-                      // even though this one is a toggle group rather than a
-                      // tablist (see the comment above).
-                      "shrink-0 whitespace-nowrap rounded-sm px-2.5 py-1 text-xs font-medium transition-colors",
-                      exampleTab === i
-                        ? "bg-background text-foreground shadow-xs"
-                        : "text-muted-foreground hover:text-foreground",
-                      FOCUS_RING,
-                    )}
+                {issue.codeExamples.length > 1 && (
+                  <div
+                    role="group"
+                    aria-label="Code examples"
+                    className="flex gap-1 scroll-x-only rounded-md bg-muted p-1"
                   >
-                    {example.label}
-                  </button>
-                ))}
+                    {issue.codeExamples.map((example, i) => (
+                      <button
+                        key={i}
+                        type="button"
+                        aria-pressed={exampleTab === i}
+                        onClick={() => setActiveTab(i)}
+                        className={cn(
+                          // Geometry matched to components/ui/tabs.tsx, the
+                          // segmented-control primitive, at its dense size: same
+                          // rounded-sm pill raised on bg-background, so the two
+                          // segmented controls in the product read as one idiom
+                          // even though this one is a toggle group rather than a
+                          // tablist (see the comment above).
+                          "shrink-0 whitespace-nowrap rounded-sm px-2.5 py-1 text-xs font-medium transition-colors",
+                          exampleTab === i
+                            ? "bg-background text-foreground shadow-xs"
+                            : "text-muted-foreground hover:text-foreground",
+                          FOCUS_RING,
+                        )}
+                      >
+                        {example.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
-            )}
-          </div>
-          <CodeBlock
-            code={issue.codeExamples[exampleTab].code}
-            language={issue.codeExamples[exampleTab].language}
-          />
-        </section>
-      )}
+              <CodeBlock
+                code={issue.codeExamples[exampleTab].code}
+                language={issue.codeExamples[exampleTab].language}
+              />
+            </section>
+          )}
 
-      {issue.references && issue.references.length > 0 && (
-        <footer className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border/50 pt-4">
-          <span className="text-xs text-muted-foreground">Read more:</span>
-          {issue.references.map((ref, i) => (
-            <a
-              key={i}
-              href={ref}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={cn(
-                "inline-flex items-center gap-1.5 rounded-sm text-sm text-primary hover:underline",
-                FOCUS_RING,
-              )}
-            >
-              {safeHostname(ref)}
-              <ExternalLink aria-hidden className="h-3 w-3" />
-            </a>
-          ))}
-        </footer>
-      )}
+          {issue.references && issue.references.length > 0 && (
+            <footer className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border/50 pt-4">
+              <span className="text-xs text-muted-foreground">Read more:</span>
+              {issue.references.map((ref, i) => (
+                <a
+                  key={i}
+                  href={ref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={cn(
+                    "inline-flex items-center gap-1.5 rounded-sm text-sm text-primary hover:underline",
+                    FOCUS_RING,
+                  )}
+                >
+                  {safeHostname(ref)}
+                  <ExternalLink aria-hidden className="h-3 w-3" />
+                </a>
+              ))}
+            </footer>
+          )}
+        </div>
+      </div>
     </article>
   );
 }
