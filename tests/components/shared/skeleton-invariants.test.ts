@@ -199,6 +199,18 @@ describe("every admin section reserves the shape it arrives in", () => {
       ].pop();
       if (spec) add(m[1], spec[1]);
     }
+    // A prop-taking panel with its own loading picture names that picture
+    // instead of the tab (`<NotificationsSkeleton />` for notifications).
+    for (const m of PAGE.matchAll(/loading: \(\) => <(\w+)Skeleton \/>/g)) {
+      const tab = m[1].toLowerCase();
+      if (!(VALID_TABS as readonly string[]).includes(tab)) continue;
+      const spec = [
+        ...PAGE.slice(0, m.index).matchAll(
+          /import\("(@\/components\/admin[^"]+)"\)/g,
+        ),
+      ].pop();
+      if (spec) add(tab, spec[1]);
+    }
     return out;
   }
 
