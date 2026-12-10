@@ -92,7 +92,7 @@ export function OwnedTeamsNotice({ check }: { check: OwnedTeamsCheck }) {
                 <a
                   href={href}
                   className={TEAM_LINK}
-                  aria-label={`Delete ${team.name}`}
+                  aria-label={`Delete team ${team.name}`}
                 >
                   Delete team
                 </a>

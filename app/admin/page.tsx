@@ -1200,10 +1200,16 @@ function AdminContent() {
         }
         result = { ok: true, change: data.change };
       } else {
-        showToast(data.error || "Action failed.", "error");
+        // The delete's 409 is a code for the Data tab, not a sentence. Here it
+        // means a member joined one of the user's teams after this record loaded.
+        const error =
+          data.error === "team_ownership"
+            ? "This account now owns a team with other members. Transfer or delete that team first."
+            : data.error;
+        showToast(error || "Action failed.", "error");
         result = {
           ok: false,
-          error: data.error,
+          error,
           ...(data.secondFactor !== undefined
             ? { secondFactor: data.secondFactor }
             : {}),

@@ -91,7 +91,7 @@ describe("deleting an account that owns a team with other members", () => {
     expect(
       screen.getByRole("link", { name: "Transfer ownership of Acme" }),
     ).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Delete Acme" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Delete team Acme" })).toBeTruthy();
     expect(confirmField().matches(":disabled")).toBe(true);
     expect(passwordField().matches(":disabled")).toBe(true);
     expect(deleteButton().disabled).toBe(true);
