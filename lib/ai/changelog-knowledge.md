@@ -2185,25 +2185,19 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Database] **[SELFHOST]** **Off-Site Backups Work With the Fallback Key**
   Off-site copies to S3, SFTP and the other targets are now uploaded when backups are encrypted with API_KEY_ENCRYPTION_KEY because no separate BACKUP_ENCRYPTION_KEY is set. An unencrypted backup is still never uploaded. The admin panel recommends a separate key while the fallback is in use, since that key also protects the saved target passwords. Restores still open older backups made with the fallback after a separate key is set.
 - [Radar] **[ENGINE]** **Scans Recognise What They Are Pointed At**
-  A scan now works out from its first response whether the target is a website, a single-page app, a static site, a REST, GraphQL, OpenAPI or gRPC-web API, a mail-only or DNS-only domain, or a redirect to another site, and shows how sure it is and why.
+  A scan now works out from its first response whether the target is a website, a single-page app, a static site, a REST, GraphQL, OpenAPI or gRPC-web API, a mail-only or DNS-only domain, or a redirect to another site. The result shows the type, how sure the scanner was when it was unsure, and the evidence behind it, on your own results and on shared and host reports. A single-page scan behind a login, a raw IP and a non-HTTP target are not classified.
 - [ShieldCheck] **[FIXED]** **APIs Are No Longer Graded on Browser-Only Headers**
-  When a scan is confident the target is a JSON API, it skips the checks that read pages and scripts. It sets findings like a missing Content-Security-Policy or framing header aside as not applicable, with the reason, instead of counting them against the grade. This changes the findings, counts and grade v3 returns for such a target.
-- [Pencil] **[ADDED]** **Change What a Scan Was Graded As**
-  A finished scan can be regraded as another kind of target without scanning again. Findings that were set aside come back, or newly irrelevant ones are set aside, and the grade is recalculated.
+  When a scan is confident the target is a JSON API, it skips the checks that read pages and scripts. It sets findings like a missing Content-Security-Policy or framing header aside as not applicable, listed under the findings with the reason, instead of counting them against the grade, the totals or the alerts. This changes the findings, counts and grade v3 returns for such a target.
+- [ScanSearch] **[ADDED]** **Choose the Target Type When You Scan**
+  The scan form has a Target type choice, Auto-detect by default, and a scan or crawl through API v4 can send targetType (leave it out, or send auto, to let the scanner decide). The chosen type decides which checks apply, and the scanner's own answer is kept beside it. In a crawl it covers the start page; the other pages keep their own. It is not offered for bulk scans, which classify each URL on their own, or for a single-page scan with a login, which does not take one. v4 only: the v3 endpoints are unchanged.
+- [RefreshCw] **[ADDED]** **Change a Scan's Target Type Without Scanning Again**
+  If the scanner got the type wrong, Change type on the result regrades the scan from the findings it already has: findings that do not apply to the new type are set aside, findings that apply again come back, and the grade is worked out again. Categories the first type skipped never ran, so the result names them and offers to scan again as the new type.
+- [Columns3] **[CHANGED]** **Target Type in History**
+  The history list shows each scan's type in place of the Web or API source label, with a dash for scans the scanner did not classify. The source is still in the tooltip on the row icon. A type filter joins the others, keeps its place in the address bar, and searches every scan in your history rather than only the ones already loaded. In API v4 each history row carries its targetType, and ?type= filters to one type or to the unclassified scans.
 - [BarChart3] **[IMPROVED]** **Benchmarks Compare Like With Like**
-  The "lower risk than N% of sites" comparison now only ranks a scan against scans of the same kind of target, so an API is never ranked against websites.
-- [Code] **[API]** **Choose the Target Type When You Scan**
-  A scan or crawl through API v4 can say what the target is (a website, a REST or GraphQL API, a single-page app, a mail-only domain and so on) instead of leaving it to the scanner. The chosen type decides which checks apply, and the scanner's own answer is still kept beside it. In a crawl the type covers the start page; the other pages keep their own. Leave it out, or send auto, to let the scanner decide. v4 only: the v3 endpoints are unchanged.
-- [RefreshCw] **[ADDED]** **Fix a Scan's Target Type Without Scanning Again**
-  A finished scan's target type can now be changed after the fact. The scan is regraded from the findings it already has: findings that do not apply to the new type are set aside, findings that apply again come back, and the answer says which checks only a new scan could run.
-- [Filter] **[API]** **Target Type in History**
-  Each scan in history now carries its target type (empty for scans made before target types existed), and the history list can be filtered to one type or to the unclassified scans. API v4 only.
-- [Target] **[ADDED]** **Target Type on Every Result**
-  A result now shows what kind of target it scanned (a REST API, a single-page app, a static site and so on), how sure the scanner was when it was unsure, and the evidence behind it. If the call is wrong, Change type fixes it and the grade is worked out again from the findings you already have. Checks that cannot apply to that type are listed as not applicable instead of failing, and they never count toward the grade.
-- [Columns3] **[CHANGED]** **Type Column and Filter in History**
-  The history list shows each scan's type in place of the Web or API source label, with a dash for scans that were never classified. The source is still in the tooltip on the row icon. A type filter joins the others, keeps its place in the address bar, and searches every scan in your history rather than only the ones already loaded.
-- [ScanSearch] **[ADDED]** **Choose a Target Type Before You Scan**
-  The scan form has a Target type choice, Auto-detect by default. Pick a type when you know what you deployed and the scan uses it. It is not offered for bulk scans, which classify each URL on their own, and a single-page scan with a login does not use it.
+  The "lower risk than N% of sites" comparison now ranks a scan only against scans graded the same way: an API the scanner was sure of against other APIs, and websites, single-page apps, static sites and anything it was unsure of together as sites.
+- [Lock] **[SECURITY]** **A Narrowed Scan No Longer Sets a Site's Public Verdict**
+  A scan of chosen categories, or one whose target type a person chose, no longer updates the public host report, its score history, the browser extension's verdict or a badge that follows anyone's scans. Anyone could scan any site that way and make it look cleaner than it is; those now keep the last scan that graded the whole site. A deep scan of chosen categories also says so in its scope now, as a single scan does.
 
 ---
 
@@ -4512,6 +4506,6 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 ## Quick reference
 
 - **Total releases:** 73
-- **Total changes documented:** 1948
+- **Total changes documented:** 1945
 - **Latest:** v4.0.0 (Unreleased) - The Things That Were Written Down Twice
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release
