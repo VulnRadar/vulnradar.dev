@@ -743,8 +743,9 @@ async function createAuthenticatedScan(
     // public /host/[hostname] page. Authenticated scans write scan_history
     // directly instead of going through lib/scanner/scan-jobs.ts's
     // finalizeScanSuccess, so it upserts here too -- skipped for a scan the
-    // caller asked to keep private (scan_history.is_public).
-    if (requestedIsPublic) {
+    // caller asked to keep private (scan_history.is_public), and for one of
+    // hand-picked categories, by the same rule finalizeScanSuccess applies.
+    if (requestedIsPublic && !scanners?.length) {
       void upsertHostReputation({
         url: finalScanUrl,
         findings,

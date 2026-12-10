@@ -254,6 +254,38 @@ describeIntegration("global badge tags", () => {
     );
   });
 
+  // A global badge follows anyone's scan, and anyone can scan the badge's URL
+  // as 'dns-only' or with one category picked. That narrowed scan is its
+  // own account's view, not the site's.
+  it.each([
+    ["a target type they chose", "target_type_source = 'user'"],
+    ["categories they picked", `result_meta = '{"scanners":["dns"]}'::jsonb`],
+  ])(
+    "skips a stranger's newer scan narrowed by %s",
+    async (_label, narrowing) => {
+      const badgeOwner = await createUser();
+      const stranger = await createUser();
+      const url = `https://${unique("narrow")}.example.test/`;
+      const whole = await insertScan({
+        userId: stranger.id,
+        url,
+        scannedAt: OLD,
+      });
+      const narrowed = await insertScan({
+        userId: stranger.id,
+        url,
+        scannedAt: NEW,
+      });
+      await pool.query(`UPDATE scan_history SET ${narrowing} WHERE id = $1`, [
+        narrowed,
+      ]);
+      const token = await insertBadge(badgeOwner.id, url, "global");
+
+      const res = await getShared(req(`shared/${token}`), ctx(token));
+      expect((await res.json()).publicId).toBe(await publicIdOf(whole));
+    },
+  );
+
   it("keeps every tag on the owner's own share link", async () => {
     const owner = await createUser();
     const url = `https://${unique("own")}.example.test/`;

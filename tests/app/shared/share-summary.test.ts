@@ -123,7 +123,9 @@ describe("getShareSummary lookups", () => {
     expect(sql).toContain(
       "sh.is_public = true AND sh.authenticated IS NOT TRUE",
     );
-    expect(sql).toContain("(sh.user_id = hb.user_id OR hb.scope = 'global')");
+    expect(sql).toContain(
+      "(sh.user_id = hb.user_id OR (hb.scope = 'global' AND sh.target_type_source IS DISTINCT FROM 'user'",
+    );
   });
 
   it("only resolves a share link to a completed scan", async () => {

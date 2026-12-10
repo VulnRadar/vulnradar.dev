@@ -194,7 +194,7 @@ describe("GET /api/v3/shared/[token]", () => {
     expect(hostBadgeSql).toContain("badge_token_hash = $1");
     expect(hostBadgeSql).toContain("sh.status = 'completed'");
     expect(hostBadgeSql).toContain(
-      "(sh.user_id = hb.user_id OR hb.scope = 'global')",
+      "(sh.user_id = hb.user_id OR (hb.scope = 'global' AND sh.target_type_source IS DISTINCT FROM 'user'",
     );
     const expectedHash = createHash("sha256").update(token).digest("hex");
     expect(hostBadgeParams).toEqual([expectedHash]);

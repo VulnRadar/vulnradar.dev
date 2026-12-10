@@ -24,6 +24,7 @@
 import { isIP } from "net";
 import pool from "@/lib/database/db";
 import { URL_ORIGIN_PATH_SQL } from "@/lib/database/sql-fragments";
+import { wholeScanSql } from "@/lib/shared/publishable-scan-sql";
 import { RATING_FINDINGS_SQL } from "./rating-findings-sql";
 import {
   getDangerScore,
@@ -318,6 +319,10 @@ export interface ExactUrlReputationResult {
  * owner explicitly kept private must never be exposed through it, exact-URL
  * match or not.
  *
+ * A scan narrowed by its owner (wholeScanSql) is skipped, so the page falls
+ * back to an earlier whole scan or to the host row: the popup is the first
+ * place a 'dns-only' scan of somebody else's site would show a clean verdict.
+ *
  * Only the four fields the rating reads leave the database
  * (RATING_FINDINGS_SQL): this runs for every page an extension user opens,
  * and the stored findings carry tens of KB of descriptions and fixes.
@@ -341,6 +346,7 @@ export async function getExactUrlReputation(
        FROM scan_history
        WHERE ${URL_ORIGIN_PATH_SQL} = ANY($1::text[])
          AND is_public = true AND status = 'completed'
+         AND ${wholeScanSql()}
        ORDER BY scanned_at DESC
        LIMIT 1`,
       [variants],

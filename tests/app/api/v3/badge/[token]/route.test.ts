@@ -242,7 +242,9 @@ describe("GET /api/v3/badge/[token]", () => {
     expect(sql).toContain("hb.revoked_at IS NULL");
     expect(sql).toContain("sh.status = 'completed'");
     expect(sql).toContain("ORDER BY sh.scanned_at DESC");
-    expect(sql).toContain("(sh.user_id = hb.user_id OR hb.scope = 'global')");
+    expect(sql).toContain(
+      "(sh.user_id = hb.user_id OR (hb.scope = 'global' AND sh.target_type_source IS DISTINCT FROM 'user'",
+    );
     const expectedHash = createHash("sha256").update(token).digest("hex");
     expect(params).toEqual([expectedHash]);
 

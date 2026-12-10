@@ -1367,6 +1367,9 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
         ...(crawlNotApplicable.length > 0
           ? { notApplicable: crawlNotApplicable }
           : {}),
+        // As on a single scan: a chosen subset grades less than the site, so
+        // the result says so and the host's public verdict leaves it out.
+        ...(scanners?.length ? { scanners } : {}),
         ...(sslGrade ? { sslGrade } : {}),
         // What the certificate expiry warnings read; a deep schedule runs
         // through here, so without it those sites never get one.

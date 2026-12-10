@@ -842,6 +842,17 @@ describe("executeCrawlScan (authenticated)", () => {
     expect(resultMeta.incomplete ?? []).not.toContain("authenticated-session");
   });
 
+  // finalizeScanSuccess keeps a scan of picked categories out of the host's
+  // public verdict by this key, and the result's Scope line reads it. A crawl
+  // never wrote it, so a crawl of one category read as the whole site.
+  it("records the categories a person picked, and nothing on a full crawl", async () => {
+    await executeCrawlScan(baseParams({ scanId: 26, scanners: ["headers"] }));
+    expect(completedMeta(26).scanners).toEqual(["headers"]);
+
+    await executeCrawlScan(baseParams({ scanId: 27 }));
+    expect(completedMeta(27)).not.toHaveProperty("scanners");
+  });
+
   it("writes no authenticated flag or authReport for an ordinary crawl", async () => {
     await executeCrawlScan(baseParams({ scanId: 22 }));
 

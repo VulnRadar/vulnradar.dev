@@ -665,6 +665,59 @@ describe("finalizeScanSuccess", () => {
     expect(mockQuery).not.toHaveBeenCalled();
   });
 
+  // Anyone can scan any host as 'dns-only' or with one category picked, and
+  // scans are public by default: the host's public verdict would be whatever
+  // the last account to narrow it wanted.
+  it.each([
+    [
+      "a target type the person chose",
+      {
+        target: { type: "dns-only", source: "user", label: "high" },
+      },
+    ],
+    ["categories the person picked", { scanners: ["dns"] }],
+  ])(
+    "does not touch host_reputation for a scan narrowed by %s",
+    async (_label, resultMeta) => {
+      mockUpdateResult({
+        rows: [{ id: 5, url: "https://example.com", is_public: true }],
+        rowCount: 1,
+      });
+
+      await finalizeScanSuccess(5, {
+        summary: { critical: 0, high: 0, medium: 0, low: 0, info: 0 },
+        findings: [],
+        duration: 1234,
+        scannedAt: "2026-01-01T00:00:00.000Z",
+        responseHeaders: {},
+        resultMeta,
+      });
+
+      expect(mockQuery).not.toHaveBeenCalled();
+    },
+  );
+
+  it("still writes host_reputation for a type the classifier detected with high confidence", async () => {
+    mockUpdateResult({
+      rows: [{ id: 5, url: "https://api.example.com", is_public: true }],
+      rowCount: 1,
+    });
+
+    await finalizeScanSuccess(5, {
+      summary: { critical: 0, high: 1, medium: 0, low: 0, info: 0 },
+      findings: [{ id: "hsts-missing", severity: "high", title: "No HSTS" }],
+      duration: 1234,
+      scannedAt: "2026-01-01T00:00:00.000Z",
+      responseHeaders: {},
+      resultMeta: {
+        target: { type: "rest-api", source: "detected", label: "high" },
+      },
+    });
+
+    expect(mockQuery).toHaveBeenCalledTimes(1);
+    expect(mockQuery.mock.calls[0][0]).toContain("INSERT INTO host_reputation");
+  });
+
   it("rolls back and releases the client, then rethrows, when the UPDATE itself fails", async () => {
     mockClientQuery.mockResolvedValueOnce({}); // BEGIN
     mockClientQuery.mockRejectedValueOnce(new Error("db down")); // UPDATE

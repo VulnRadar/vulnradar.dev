@@ -109,7 +109,7 @@ describe("GET /api/v3/shared/[token]/screenshot, the token", () => {
       "sh.is_public = true AND sh.authenticated IS NOT TRUE",
     );
     expect(String(sql)).toContain(
-      "(sh.user_id = hb.user_id OR hb.scope = 'global')",
+      "(sh.user_id = hb.user_id OR (hb.scope = 'global' AND sh.target_type_source IS DISTINCT FROM 'user'",
     );
   });
 

@@ -5,6 +5,7 @@ import { normalizeHostForReputation } from "@/lib/scanner/host-reputation";
 import { getDangerScore } from "@/lib/scanner/safety-rating";
 import { RATING_FINDINGS_SQL } from "@/lib/scanner/rating-findings-sql";
 import { PUBLIC_HOST_SQL } from "@/lib/database/sql-fragments";
+import { wholeScanSql } from "@/lib/shared/publishable-scan-sql";
 import { APP_NAME } from "@/lib/config/constants";
 import { checkRateLimit, RATE_LIMITS } from "@/lib/rate-limiting/rate-limit";
 import { getClientIp, rateLimitIpKey } from "@/lib/api/request-utils";
@@ -42,6 +43,10 @@ import type { Vulnerability } from "@/lib/scanner/types";
  * put 30 points at one timestamp and push every earlier scan out of the
  * limit; the tracker row is the one point the crawl contributes. Ties on
  * scanned_at fall back to id so the chart's order is stable.
+ *
+ * The public series also leaves out a scan its owner narrowed (hand-picked
+ * categories or a chosen target type, wholeScanSql): it graded less than the
+ * site, and anyone can run one against any host.
  *
  * `?scope=mine` is the signed-in owner's own view of the same host: every
  * completed scan THEY ran of it, private and authenticated ones included
@@ -130,7 +135,7 @@ export async function GET(
       // already use (AUDIT-012#perf-16).
       `SELECT id, scanned_at, ${RATING_FINDINGS_SQL} AS findings
        FROM scan_history
-       WHERE ${ownerId === null ? "is_public = true" : "user_id = $3"}
+       WHERE ${ownerId === null ? `is_public = true AND ${wholeScanSql()}` : "user_id = $3"}
          AND status = 'completed' AND ${PUBLIC_HOST_SQL} = $1
          AND crawl_parent_id IS NULL
        ORDER BY scanned_at DESC, id DESC

@@ -9,6 +9,7 @@ import { resultMetaIsIncomplete } from "@/lib/scanner/score-findings";
 import { getSiteGrade, isSiteGrade } from "@/lib/scanner/site-grade";
 import { APP_NAME } from "@/lib/config/constants";
 import { coveringDomainCandidates } from "@/lib/domains/covering";
+import { wholeScanSql } from "@/lib/shared/publishable-scan-sql";
 import { checkRateLimit, RATE_LIMITS } from "@/lib/rate-limiting/rate-limit";
 import { getClientIp, rateLimitIpKey } from "@/lib/api/request-utils";
 import type { ScanResult, Vulnerability } from "@/lib/scanner/types";
@@ -160,7 +161,9 @@ export async function GET(
     // the report showing only the base stats). Resolve the live source scan
     // (public only -- the row is deleted when its scan is made private) and let
     // its findings and result_meta win, falling back to the frozen snapshot when
-    // the source scan is missing, private, or predates source_scan_id.
+    // the source scan is missing, private, or predates source_scan_id. Or when
+    // its owner has since narrowed it (wholeScanSql): Change type rewrites the
+    // row's findings, and that is one account's call, not the host's.
     let liveFindings: Vulnerability[] | null = null;
     let liveMeta: Record<string, unknown> | null = null;
     let ownerVerified = false;
@@ -179,7 +182,8 @@ export async function GET(
                            WHERE d.status = 'verified'
                              AND d.user_id = scan_history.user_id
                              AND d.domain = ANY($2::text[])) AS owner_verified
-             FROM scan_history WHERE id = $1 AND is_public = true`,
+             FROM scan_history
+            WHERE id = $1 AND is_public = true AND ${wholeScanSql()}`,
           [row.source_scan_id, coveringDomainCandidates(host)],
         );
         const scan = live.rows[0];

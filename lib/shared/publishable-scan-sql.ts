@@ -20,6 +20,21 @@
 export const PUBLISHABLE_SCAN_SQL = `sh.is_public = true AND sh.authenticated IS NOT TRUE`;
 
 /**
+ * A scan that graded the whole target, not a slice a person asked for: no
+ * hand-picked categories (result_meta.scanners) and no target type a person
+ * chose, at scan time or afterwards (target_type_source 'user'). Either one
+ * sets findings aside, so such a scan answers for its own account and never
+ * for the host in public: anyone can scan any host as 'dns-only' and would
+ * otherwise print a near-clean grade on its public report, the extension's
+ * lookup and a global badge. The same rule as finalizeScanSuccess's
+ * host_reputation write (lib/scanner/scan-jobs.ts).
+ */
+export function wholeScanSql(alias?: string): string {
+  const col = alias ? `${alias}.` : "";
+  return `${col}target_type_source IS DISTINCT FROM 'user' AND NOT (COALESCE(${col}result_meta, '{}'::jsonb) ? 'scanners')`;
+}
+
+/**
  * A per-scan share link that is live: not revoked (the hash only exists while
  * share_token does), not expired, and pointing at a scan that finished. A
  * failed or unfinished scan has no findings, and a report or badge counting
@@ -33,12 +48,13 @@ export const LIVE_SHARE_LINK_SQL = `sh.share_token_hash = $1
 /**
  * The host_badges join and filter, newest completed publishable scan of the
  * badge's URL first. A 'user' scope badge follows its owner's scans; a
- * 'global' one follows anyone's. The caller selects its columns, may join
- * more tables after this, and adds `ORDER BY sh.scanned_at DESC LIMIT 1`.
+ * 'global' one follows anyone's, but only another account's whole scans
+ * (wholeScanSql). The caller selects its columns, may join more tables after
+ * this, and adds `ORDER BY sh.scanned_at DESC LIMIT 1`.
  */
 export const BADGE_SCAN_JOIN_SQL = `host_badges hb
        JOIN scan_history sh ON sh.url = hb.url
-         AND (sh.user_id = hb.user_id OR hb.scope = 'global')
+         AND (sh.user_id = hb.user_id OR (hb.scope = 'global' AND ${wholeScanSql("sh")}))
          AND ${PUBLISHABLE_SCAN_SQL}
          AND sh.status = 'completed'`;
 
