@@ -61,11 +61,20 @@ function deferred(signal?: AbortSignal) {
 const fetchMock = vi.fn();
 const onUnauthorized = vi.fn();
 
-function mount(search = "", tag: string | null = null, paused = false) {
+function mount(
+  search = "",
+  tag: string | null = null,
+  paused = false,
+  type: string | null = null,
+) {
   return renderHook(
-    (props: { search: string; tag: string | null; paused: boolean }) =>
-      useHistoryList({ ...props, onUnauthorized }),
-    { initialProps: { search, tag, paused } },
+    (props: {
+      search: string;
+      tag: string | null;
+      paused: boolean;
+      type: string | null;
+    }) => useHistoryList({ ...props, onUnauthorized }),
+    { initialProps: { search, tag, paused, type } },
   );
 }
 
@@ -78,6 +87,17 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
+});
+
+describe("the type filter", () => {
+  it("asks the server for one target type", async () => {
+    fetchMock.mockResolvedValue(body([scan("s1")]));
+    const { result } = mount("", null, false, "rest-api");
+    await act(async () => {
+      await result.current.fetchHistory();
+    });
+    expect(String(fetchMock.mock.calls[0][0])).toMatch(/[?&]type=rest-api/);
+  });
 });
 
 describe("polling for scans that are still running", () => {
@@ -223,7 +243,7 @@ describe("only the newest request writes the list", () => {
     act(() => {
       first = result.current.fetchHistory();
     });
-    rerender({ search: "ab", tag: null, paused: false });
+    rerender({ search: "ab", tag: null, paused: false, type: null });
     let second!: Promise<void>;
     act(() => {
       second = result.current.fetchHistory();
@@ -273,7 +293,7 @@ describe("only the newest request writes the list", () => {
     });
     expect(fetchMock.mock.calls.at(-1)?.[0]).toContain("offset=1");
 
-    rerender({ search: "b", tag: null, paused: false });
+    rerender({ search: "b", tag: null, paused: false, type: null });
     fetchMock.mockResolvedValueOnce(body([scan("b1")], { total: 1 }));
     await act(async () => {
       await result.current.fetchHistory();

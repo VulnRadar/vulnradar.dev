@@ -16,7 +16,12 @@ import {
 /** How often a list holding a pending or running scan asks for it again. */
 export const HISTORY_POLL_MS = 4000;
 
-function listUrl(search: string, tag: string | null, offset?: number) {
+function listUrl(
+  search: string,
+  tag: string | null,
+  type: string | null,
+  offset?: number,
+) {
   // Search and tag run in SQL over the whole retention window. They used to
   // run in the browser over the capped page this endpoint returns, so a scan
   // still inside retention could not be found once it had scrolled past that
@@ -24,6 +29,7 @@ function listUrl(search: string, tag: string | null, offset?: number) {
   const params = new URLSearchParams();
   if (search) params.set("q", search);
   if (tag) params.set("tag", tag);
+  if (type) params.set("type", type);
   if (offset !== undefined) params.set("offset", String(offset));
   const qs = params.toString();
   return qs ? `${API.HISTORY}?${qs}` : API.HISTORY;
@@ -33,6 +39,8 @@ interface UseHistoryListOptions {
   /** The trimmed search sent to the server. */
   search: string;
   tag: string | null;
+  /** A target type or "unclassified", or null for every type. */
+  type: string | null;
   /** True while a scan is open instead of the list: nothing to keep fresh. */
   paused: boolean;
   onUnauthorized: () => void;
@@ -55,6 +63,7 @@ interface UseHistoryListOptions {
 export function useHistoryList({
   search,
   tag,
+  type,
   paused,
   onUnauthorized,
 }: UseHistoryListOptions) {
@@ -80,7 +89,7 @@ export function useHistoryList({
     async (appendFrom?: number) => {
       const ticket = gate.begin();
       try {
-        const res = await fetch(listUrl(search, tag, appendFrom), {
+        const res = await fetch(listUrl(search, tag, type, appendFrom), {
           signal: ticket.signal,
         });
         if (!ticket.isCurrent()) return;
@@ -112,7 +121,7 @@ export function useHistoryList({
         setListError("Couldn't reach the server to load your history.");
       }
     },
-    [gate, search, tag, onUnauthorized],
+    [gate, search, tag, type, onUnauthorized],
   );
 
   const loadOlder = useCallback(async () => {
@@ -131,7 +140,7 @@ export function useHistoryList({
     refreshPending.current = true;
     const startedAt = gate.generation();
     try {
-      const res = await fetch(listUrl(search, tag));
+      const res = await fetch(listUrl(search, tag, type));
       if (res.status === 401 || res.status === 403) {
         onUnauthorized();
         return;
@@ -147,7 +156,7 @@ export function useHistoryList({
     } finally {
       refreshPending.current = false;
     }
-  }, [gate, search, tag, onUnauthorized]);
+  }, [gate, search, tag, type, onUnauthorized]);
 
   // The hook also fires once when the tab becomes visible again, so a scan that
   // finished while the user was elsewhere is on screen when they are back.

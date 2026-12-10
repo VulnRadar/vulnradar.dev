@@ -407,7 +407,9 @@ export default function HistoryPage() {
   // server's answer (which sees scans this page never loaded) replaces it.
   const serverSearch = query.search.trim();
   const serverTag = query.tag;
-  const serverFiltering = serverSearch !== "" || serverTag !== null;
+  const serverType = query.type === "any" ? null : query.type;
+  const serverFiltering =
+    serverSearch !== "" || serverTag !== null || serverType !== null;
 
   // `query` renders as the default once and takes the URL's value in a layout
   // effect (useQuerySeededState). Fetching on that first render asked for the
@@ -434,6 +436,7 @@ export default function HistoryPage() {
   } = useHistoryList({
     search: serverSearch,
     tag: serverTag,
+    type: serverType,
     paused: selectedScanId !== null,
     onUnauthorized,
   });
