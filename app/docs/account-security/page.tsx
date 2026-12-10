@@ -122,14 +122,15 @@ export default function AccountSecurityDocsPage() {
             >
               Profile
             </Link>
-            , split across five tabs: <DocsUiPath to="profile.general" /> (name
-            and email), <DocsUiPath to="profile.security" /> (password, two-step
+            , including <DocsUiPath to="profile.general" /> (name and email),{" "}
+            <DocsUiPath to="profile.security" /> (password, two-step
             verification, sessions), <DocsUiPath to="profile.social" /> (linked
             sign-in providers), <DocsUiPath to="profile.notifications" /> (which
-            emails you get), and <DocsUiPath to="profile.privacy" /> (data
-            export, scan visibility, account deletion). Changing anything
-            sensitive asks for your current password again, so a hijacked
-            session alone cannot quietly rewire your security.
+            emails you get), <DocsUiPath to="profile.privacy" /> (scan
+            visibility) and <DocsUiPath to="profile.data" /> (data export and
+            account deletion). Changing anything sensitive asks for your current
+            password again, so a hijacked session alone cannot quietly rewire
+            your security.
           </p>
         </div>
       </DocsSection>
@@ -454,7 +455,8 @@ export default function AccountSecurityDocsPage() {
         <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
           {APP_NAME} encrypts your data at rest and in transit and handles it
           under GDPR and other applicable data-protection law. The controls for
-          seeing, restricting, and removing that data are in{" "}
+          seeing and removing that data are in <DocsUiPath to="profile.data" />,
+          and who can see your scans is set in{" "}
           <DocsUiPath to="profile.privacy" />. For the full policy, see the{" "}
           <Link
             href="/legal/privacy"

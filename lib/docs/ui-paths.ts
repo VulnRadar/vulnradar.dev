@@ -36,6 +36,10 @@ export const UI_PATHS = {
     segments: ["Profile", "Privacy"],
     href: profileTab("privacy"),
   },
+  "profile.data": {
+    segments: ["Profile", "Data"],
+    href: profileTab("data"),
+  },
   "profile.developer.apiKeys": {
     segments: ["Profile", "Developer", "API keys"],
     href: profileTab("developer"),

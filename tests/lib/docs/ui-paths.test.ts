@@ -39,6 +39,7 @@ const PROFILE_TABS: [UiPathKey, string, string][] = [
   ["profile.social", "social", "Social"],
   ["profile.notifications", "notifications", "Notifications"],
   ["profile.privacy", "privacy", "Privacy"],
+  ["profile.data", "data", "Data"],
   ["profile.ai", "ai", "AI"],
   ["profile.billing", "billing", "Billing"],
 ];
@@ -133,6 +134,7 @@ describe("the table", () => {
         "profile.social",
         "profile.notifications",
         "profile.privacy",
+        "profile.data",
         "profile.developer.apiKeys",
         "profile.developer.webhooks",
         "profile.developer.schedules",
