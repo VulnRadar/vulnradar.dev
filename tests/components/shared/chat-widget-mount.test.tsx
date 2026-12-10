@@ -162,6 +162,47 @@ describe("ChatWidgetMount", () => {
     expect(seen).toEqual([{ prompt: "explain" }, { prompt: "explain" }]);
   });
 
+  it("the static launcher is the 44px desktop-only button with the Ask AI tooltip", async () => {
+    const { screen } = await mount();
+    const launcher = screen.getByRole("button", { name: /^open /i });
+    expect(launcher.className).toContain("hidden sm:flex");
+    expect(launcher.className).toContain("h-11 w-11");
+    expect(launcher.className).not.toContain("h-14");
+    expect(launcher.textContent).toBe("Ask AI");
+    // The tooltip is decoration: the button's own label is its name.
+    expect(launcher.querySelector("span[aria-hidden]")?.textContent).toBe(
+      "Ask AI",
+    );
+    expect(launcher.style.bottom).toContain("--vr-cookie-h");
+  });
+
+  it("openAiChat loads the widget for a visitor with no button on screen and replays the request", async () => {
+    const { act, screen } = await mount();
+    const { openAiChat } = await import("@/components/ai-chat/open-chat");
+    const seen: unknown[] = [];
+    window.addEventListener("vr:ai-chat-ask", (e) =>
+      seen.push((e as CustomEvent).detail),
+    );
+    await act(async () => {
+      openAiChat();
+    });
+    await settle(act);
+    expect(h.loaded).toBe(1);
+    expect(screen.getByTestId("widget")).toBeTruthy();
+    expect(seen).toEqual([{ prompt: "" }, { prompt: "" }]);
+  });
+
+  it("openAiChat does nothing on /docs, where the chat is not offered", async () => {
+    h.pathname = "/docs";
+    const { act } = await mount();
+    const { openAiChat } = await import("@/components/ai-chat/open-chat");
+    await act(async () => {
+      openAiChat();
+    });
+    await settle(act);
+    expect(h.loaded).toBe(0);
+  });
+
   it("keeps a loaded widget mounted across a trip through /docs", async () => {
     h.auth = { me: { userId: 7 }, isLoading: false };
     const { act, screen, rerender } = await mount();

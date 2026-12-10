@@ -68,7 +68,7 @@ export const messageMarkdownComponents: Components = {
   // light theme these were the two least readable elements in the widget.
   pre: ({ node: _node, ...props }) => (
     <pre
-      className="bg-muted/60 text-foreground border border-border/60 rounded-md p-2.5 my-2 text-xs sm:text-[11px] font-mono overflow-x-auto whitespace-pre"
+      className="max-w-full bg-muted/60 text-foreground border border-border/60 rounded-md p-2.5 my-2 text-xs sm:text-[11px] font-mono overflow-x-auto whitespace-pre"
       {...props}
     />
   ),
@@ -144,7 +144,7 @@ export const messageMarkdownComponents: Components = {
   // bubble: it pushed the panel sideways instead. The scroller is the same
   // shape components/ui/table.tsx and DocsTable already use.
   table: ({ node: _node, ...props }) => (
-    <div className="my-2 overflow-x-auto">
+    <div className="my-2 max-w-full overflow-x-auto">
       <table
         className="text-xs sm:text-[11px] border-collapse w-full"
         {...props}

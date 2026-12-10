@@ -2,13 +2,17 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ComponentType } from "react";
-import { MessageCircle } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/components/providers/auth-provider";
 import { chatHiddenOn } from "@/components/ai-chat/chat-visibility";
+import {
+  LAUNCHER_CLASS,
+  LauncherFace,
+  launcherStyle,
+} from "@/components/ai-chat/chat-launcher";
+import { useFooterStop } from "@/components/ai-chat/footer-stop";
 import { AI_BOT_NAME } from "@/lib/config/client-constants";
 import { AI_CHAT_ASK_EVENT, type AiChatAskDetail } from "@/lib/ai/chat-bridge";
-import { cn } from "@/lib/ui/utils";
 
 type WidgetProps = { defaultOpen?: boolean };
 
@@ -114,27 +118,38 @@ export function ChatWidgetMount() {
   if (Widget) return <Widget defaultOpen={openOnLoad} />;
   if (hidden || !anonymous) return null;
 
+  return <StaticLauncher onOpen={() => load(true)} onWarm={warm} />;
+}
+
+/**
+ * Its own component so the footer observer only runs while this launcher is
+ * the one on screen: once the widget loads it brings its own.
+ */
+function StaticLauncher({
+  onOpen,
+  onWarm,
+}: {
+  onOpen: () => void;
+  onWarm: () => void;
+}) {
+  const footerLift = useFooterStop();
   return (
     <button
       type="button"
-      onClick={() => load(true)}
-      onPointerEnter={warm}
-      onFocus={warm}
-      // Same box and offset as the real launcher in chat-widget.tsx. It does
-      // not measure and lift clear of a fixed bottom bar the way that one does
-      // (the save bars belong to signed-in surfaces, which never get this
-      // button); the site notice stack and offline banner can still sit under
-      // it until the visitor opens the real one. Upgrade if that gets reported.
-      style={{ bottom: "calc(1.25rem + var(--vr-cookie-h, 0px))" }}
-      className={cn(
-        "vr-chat-launcher fixed right-5 z-50",
-        "h-14 w-14 rounded-full flex items-center justify-center",
-        "bg-primary text-primary-foreground hover:bg-primary/90",
-        "shadow-lg transition-colors touch-manipulation focus:outline-hidden",
-      )}
+      onClick={onOpen}
+      onPointerEnter={onWarm}
+      onFocus={onWarm}
+      // Same box, offset and footer stop as the real launcher in
+      // chat-widget.tsx (both come from chat-launcher.tsx). It does not measure
+      // and lift clear of a fixed bottom bar the way that one does (the save
+      // bars belong to signed-in surfaces, which never get this button); the
+      // site notice stack and offline banner can still sit under it until the
+      // visitor opens the real one. Upgrade if that gets reported.
+      style={launcherStyle(0, footerLift)}
+      className={LAUNCHER_CLASS}
       aria-label={`Open ${AI_BOT_NAME}`}
     >
-      <MessageCircle className="h-6 w-6" />
+      <LauncherFace />
     </button>
   );
 }

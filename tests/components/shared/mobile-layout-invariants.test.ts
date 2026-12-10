@@ -49,7 +49,7 @@ const BOTTOM_PINNED = [
   "components/shared/site-notifications.tsx",
   "components/scanner/results-list.tsx",
   "components/docs/docs-mobile-nav.tsx",
-  "components/ai-chat/chat-widget.tsx",
+  "components/ai-chat/chat-launcher.tsx",
   "components/ui/toast.tsx",
 ];
 

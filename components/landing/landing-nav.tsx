@@ -11,6 +11,8 @@ import {
   BILLING_ENABLED,
   ROUTES,
 } from "@/lib/config/client-constants";
+import { chatHiddenOn } from "@/components/ai-chat/chat-visibility";
+import { openAiChat } from "@/components/ai-chat/open-chat";
 import { ThemedLogo } from "@/components/shared/themed-logo";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { LanguageMenu } from "@/components/shared/language-menu";
@@ -64,6 +66,11 @@ export function LandingNav({ badge }: LandingNavProps) {
   // Read without `loaded`: the pre-fetch value is the build-time FEATURES
   // default, so a deployment configured at build time never sees the row move.
   const links = navLinks(featureDemoMode);
+  // nav.askAssistant is added to every locale by the shell cluster; until it
+  // lands the English text stands in rather than printing a missing-key path.
+  const askLabel = t.has("askAssistant")
+    ? t("askAssistant")
+    : "Ask the assistant";
 
   function isActive(href: string) {
     return pathname === href || pathname.startsWith(`${href}/`);
@@ -262,6 +269,27 @@ export function LandingNav({ badge }: LandingNavProps) {
                   {t(link.label)}
                 </Link>
               ))}
+              {/* The way into the chat on a phone. There is no floating
+                  launcher below sm (components/ai-chat/chat-launcher.tsx), and
+                  a public page has no tab bar or More sheet to hold it, so it
+                  lives here, wherever the chat is available at all. The menu
+                  closes first so the sheet does not open over it. */}
+              {!chatHiddenOn(pathname) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOpen(false);
+                    openAiChat();
+                  }}
+                  className={cn(
+                    "sm:hidden py-2.5 text-left text-sm rounded-sm text-muted-foreground hover:text-foreground",
+                    transitions.colors,
+                    focus.ring,
+                  )}
+                >
+                  {askLabel}
+                </button>
+              )}
               <div className="flex items-center justify-between gap-3 pt-3 mt-1 border-t border-border/50">
                 <div className="flex items-center">
                   {/* The bar carries the language menu from sm up, and the

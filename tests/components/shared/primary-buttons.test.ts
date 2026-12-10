@@ -31,11 +31,9 @@ const BASELINE: Record<string, number> = {
   "app/docs/api/page.tsx": 1,
   "components/admin/shared/admin-mobile-toc.tsx": 1,
   "components/admin/shared/filter-chips.tsx": 1,
-  "components/ai-chat/chat-widget.tsx": 1,
   "components/brand/lockup-downloads.tsx": 1,
   "components/changelog/changelog-release.tsx": 2,
   "components/landing/landing-api-example.tsx": 1,
-  "components/shared/chat-widget-mount.tsx": 1,
 };
 
 const FILLED = /(?:^|\s)bg-primary(?=\s|$)/;
