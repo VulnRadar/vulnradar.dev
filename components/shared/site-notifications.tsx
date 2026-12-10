@@ -13,6 +13,10 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn, safeHref } from "@/lib/ui/utils";
+import {
+  LAUNCHER_BOTTOM_VAR,
+  toastViewportMetrics as metrics,
+} from "@/lib/ui/overlay-offsets";
 import { STAFF_ROLES } from "@/lib/config/client-constants";
 import { useAuth } from "@/components/providers/auth-provider";
 import { matchesPathPattern } from "@/lib/notifications/match-path";
@@ -173,6 +177,7 @@ const variantConfig = {
     iconBg: "bg-primary/15",
     iconColor: "text-primary",
     progressBar: "bg-primary",
+    rail: "before:bg-primary",
     icon: Info,
   },
   success: {
@@ -181,6 +186,7 @@ const variantConfig = {
     iconBg: "bg-[hsl(var(--success))]/15",
     iconColor: "text-[hsl(var(--success))]",
     progressBar: "bg-[hsl(var(--success))]",
+    rail: "before:bg-[hsl(var(--success))]",
     icon: CheckCircle2,
   },
   warning: {
@@ -189,6 +195,7 @@ const variantConfig = {
     iconBg: "bg-[hsl(var(--warning))]/15",
     iconColor: "text-[hsl(var(--warning))]",
     progressBar: "bg-[hsl(var(--warning))]",
+    rail: "before:bg-[hsl(var(--warning))]",
     icon: AlertTriangle,
   },
   error: {
@@ -197,6 +204,7 @@ const variantConfig = {
     iconBg: "bg-destructive/15",
     iconColor: "text-destructive",
     progressBar: "bg-destructive",
+    rail: "before:bg-destructive",
     icon: AlertCircle,
   },
 };
@@ -277,61 +285,19 @@ export function SiteBanner({ notification }: { notification: Notification }) {
           </div>
 
           {(notification.action_url || notification.action_url_2) && (
-            <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
-              {notification.action_url && (
-                <Button
-                  size="sm"
-                  asChild
-                  className={cn(
-                    "h-8 px-3 text-xs font-semibold",
-                    config.iconColor,
-                    config.bg,
-                    "border",
-                    config.border,
-                    "hover:opacity-90",
-                  )}
-                >
-                  <a
-                    href={safeHref(notification.action_url)}
-                    target={notification.action_external ? "_blank" : "_self"}
-                    rel={
-                      notification.action_external
-                        ? "noopener noreferrer"
-                        : undefined
-                    }
-                    className="flex items-center gap-1.5"
-                  >
-                    {notification.action_label || "Learn more"}
-                    {notification.action_external && (
-                      <ExternalLink className="h-3 w-3" />
-                    )}
-                  </a>
-                </Button>
-              )}
-              {notification.action_url_2 && (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  asChild
-                  className="h-8 px-3 text-xs font-semibold"
-                >
-                  <a
-                    href={safeHref(notification.action_url_2)}
-                    target={notification.action_external_2 ? "_blank" : "_self"}
-                    rel={
-                      notification.action_external_2
-                        ? "noopener noreferrer"
-                        : undefined
-                    }
-                    className="flex items-center gap-1.5"
-                  >
-                    {notification.action_label_2 || "Learn more"}
-                    {notification.action_external_2 && (
-                      <ExternalLink className="h-3 w-3" />
-                    )}
-                  </a>
-                </Button>
-              )}
+            <div className="flex flex-wrap items-center gap-x-4 sm:shrink-0">
+              <SiteNoticeLink
+                url={notification.action_url}
+                label={notification.action_label}
+                external={notification.action_external}
+                className={cn("-my-1.5 py-1.5 font-semibold", config.iconColor)}
+              />
+              <SiteNoticeLink
+                url={notification.action_url_2}
+                label={notification.action_label_2}
+                external={notification.action_external_2}
+                className="-my-1.5 py-1.5"
+              />
             </div>
           )}
         </div>
@@ -512,7 +478,12 @@ export function SiteToast({
   return (
     <div
       className={cn(
-        "toast-card pointer-events-auto w-full max-w-[calc(100vw-2rem)] sm:max-w-sm rounded-lg border border-border bg-card shadow-lg overflow-hidden transition-all duration-150",
+        // The same card the in-app toasts use: a rail in the variant's colour,
+        // the icon, the words, a close control and a hairline that shows the
+        // time left (components/ui/toast.tsx). It is one card, not a second
+        // look for "the other toast".
+        "toast-card pointer-events-auto relative grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-3 overflow-hidden rounded-lg border border-border bg-card py-3 pl-4 pr-3 shadow-lg transition-all duration-150 before:absolute before:bottom-2.5 before:left-0 before:top-2.5 before:w-[3px] before:rounded-r-sm",
+        config.rail,
         exiting
           ? "opacity-0 translate-x-4 scale-95"
           : "opacity-100 translate-x-0 scale-100",
@@ -526,10 +497,61 @@ export function SiteToast({
         }
       }}
     >
-      {/* Countdown bar: drawn by CSS and paused by the same hover and focus
-          that pause the timer (.toast-countdown in app/globals.css). */}
+      <Icon
+        aria-hidden="true"
+        className={cn("mt-px size-5", config.iconColor)}
+      />
+      <div className="min-w-0">
+        {notification.title && (
+          <p className="text-sm font-semibold leading-snug text-foreground">
+            {notification.title}
+          </p>
+        )}
+        <p
+          className={cn(
+            "text-sm leading-snug text-muted-foreground whitespace-pre-wrap wrap-break-word",
+            notification.title && "mt-0.5",
+          )}
+        >
+          {notification.message}
+        </p>
+        {(notification.action_url || notification.action_url_2) && (
+          <div className="mt-2 flex flex-wrap items-center gap-x-4">
+            <SiteNoticeLink
+              url={notification.action_url}
+              label={notification.action_label}
+              external={notification.action_external}
+              className="-my-1 py-1"
+            />
+            <SiteNoticeLink
+              url={notification.action_url_2}
+              label={notification.action_label_2}
+              external={notification.action_external_2}
+              className="-my-1 py-1"
+            />
+          </div>
+        )}
+      </div>
+      {/* Always rendered, for the same reason: a reader must be able to clear
+          something covering the corner of the page they are on. */}
+      <button
+        type="button"
+        onClick={closers.close}
+        // a11y (SC 2.5.8): 28px on desktop, 36px on a phone, over the 24px
+        // floor, with the icon kept at 16px.
+        className="-mr-1 -mt-1 inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground max-sm:size-9"
+        aria-label="Dismiss toast"
+      >
+        <X aria-hidden="true" className="size-4" />
+      </button>
+      {/* Time left: drawn by CSS and paused by the same hover and focus that
+          pause the timer (.toast-countdown in app/globals.css). Only a toast
+          that closes itself has one. */}
       {is_dismissible && (
-        <div className="h-0.5 bg-muted" aria-hidden="true">
+        <div
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5"
+          aria-hidden="true"
+        >
           <div
             className={cn("h-full toast-countdown", config.progressBar)}
             style={
@@ -540,84 +562,39 @@ export function SiteToast({
           />
         </div>
       )}
-
-      <div className="p-3">
-        <div className="flex items-start gap-2.5">
-          <div
-            className={cn("shrink-0 p-1.5 rounded-md mt-0.5", config.iconBg)}
-          >
-            <Icon className={cn("h-4 w-4", config.iconColor)} />
-          </div>
-          <div className="flex-1 min-w-0">
-            {notification.title && (
-              <p className="text-sm font-medium text-foreground">
-                {notification.title}
-              </p>
-            )}
-            <p
-              className={cn(
-                "text-sm text-muted-foreground leading-snug whitespace-pre-wrap wrap-break-word",
-                notification.title && "mt-0.5",
-              )}
-            >
-              {notification.message}
-            </p>
-            {(notification.action_url || notification.action_url_2) && (
-              <div className="flex items-center gap-3 mt-1.5">
-                {notification.action_url && (
-                  <a
-                    href={safeHref(notification.action_url)}
-                    target={notification.action_external ? "_blank" : "_self"}
-                    rel={
-                      notification.action_external
-                        ? "noopener noreferrer"
-                        : undefined
-                    }
-                    className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline underline-offset-2"
-                  >
-                    {notification.action_label || "Learn more"}
-                    {notification.action_external && (
-                      <ExternalLink className="h-3 w-3" />
-                    )}
-                  </a>
-                )}
-                {notification.action_url_2 && (
-                  <a
-                    href={safeHref(notification.action_url_2)}
-                    target={notification.action_external_2 ? "_blank" : "_self"}
-                    rel={
-                      notification.action_external_2
-                        ? "noopener noreferrer"
-                        : undefined
-                    }
-                    className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline underline-offset-2"
-                  >
-                    {notification.action_label_2 || "Learn more"}
-                    {notification.action_external_2 && (
-                      <ExternalLink className="h-3 w-3" />
-                    )}
-                  </a>
-                )}
-              </div>
-            )}
-          </div>
-          {/* Always rendered, for the same reason: a reader must be able to
-              clear something covering the corner of the page they are on. */}
-          {
-            <button
-              onClick={closers.close}
-              // a11y (SC 2.5.8): p-1 around a 14px icon is a 22x22 target.
-              // The modal's close button above uses a 16px icon and lands
-              // exactly on 24; this one did not, so it gets an explicit box.
-              className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-              aria-label="Dismiss toast"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          }
-        </div>
-      </div>
     </div>
+  );
+}
+
+/**
+ * One of a notice's two action links, as a text link. The staff text and the
+ * link target are the admin's; `safeHref` is what keeps a javascript: URL out.
+ */
+function SiteNoticeLink({
+  url,
+  label,
+  external,
+  className,
+}: {
+  url?: string | null;
+  label?: string | null;
+  external?: boolean;
+  className?: string;
+}) {
+  if (!url) return null;
+  return (
+    <a
+      href={safeHref(url)}
+      target={external ? "_blank" : "_self"}
+      rel={external ? "noopener noreferrer" : undefined}
+      className={cn(
+        "inline-flex items-center gap-1 rounded-sm text-sm font-medium text-primary underline-offset-2 hover:underline",
+        className,
+      )}
+    >
+      {label || "Learn more"}
+      {external && <ExternalLink aria-hidden="true" className="size-3" />}
+    </a>
   );
 }
 
@@ -765,7 +742,19 @@ export function SiteNotifications({
       <div
         aria-live="polite"
         aria-relevant="additions"
-        className="fixed bottom-[calc(1rem+var(--vr-cookie-h,0px))] max-sm:bottom-[calc(1rem+var(--vr-tab-bar-h,0px)+env(safe-area-inset-bottom)+var(--vr-cookie-h,0px))] right-4 left-4 sm:left-auto z-50 flex flex-col gap-2 pointer-events-none transition-[bottom] duration-300"
+        // Placed from lib/ui/overlay-offsets.ts, the same numbers the in-app
+        // toasts use: above the tab bar on a phone, above the Ask AI
+        // launcher wherever it is now on desktop, and above the cookie bar in
+        // both (--vr-cookie-h).
+        style={
+          {
+            "--vr-toast-bottom-desktop": `calc(var(${LAUNCHER_BOTTOM_VAR}, calc(${metrics.launcherInset}px + var(--vr-cookie-h, 0px))) + ${metrics.launcherClearance}px)`,
+            "--vr-toast-right": `${metrics.right}px`,
+            "--vr-toast-side": `${metrics.side}px`,
+            "--vr-toast-width": `${metrics.width}px`,
+          } as React.CSSProperties
+        }
+        className="pointer-events-none fixed z-50 flex max-h-[60dvh] flex-col gap-2 inset-x-(--vr-toast-side) max-sm:bottom-[calc(var(--vr-tab-bar-h,0px)+0.75rem+env(safe-area-inset-bottom,0px)+var(--vr-cookie-h,0px))] sm:inset-x-auto sm:right-(--vr-toast-right) sm:bottom-(--vr-toast-bottom-desktop) sm:w-(--vr-toast-width) transition-[bottom] duration-300"
       >
         {toastQueue.slice(0, 3).map((notification) => (
           <SiteToast
