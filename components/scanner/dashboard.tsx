@@ -1,18 +1,7 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
-import {
-  AlertTriangle,
-  ArrowUpRight,
-  BarChart3,
-  Clock,
-  Globe,
-  ListOrdered,
-  ShieldAlert,
-  Terminal,
-  TrendingDown,
-  TrendingUp,
-} from "lucide-react";
+import { useState, useEffect, useCallback, type ReactNode } from "react";
+import { AlertTriangle, TrendingDown, TrendingUp } from "lucide-react";
 import { cn } from "@/lib/ui/utils";
 import { useLocale, useTranslations } from "next-intl";
 import { useFormatters, useSeverityLabel } from "@/lib/i18n/hooks";
@@ -22,17 +11,18 @@ import {
   type ScanRowState,
 } from "@/components/history/history-types";
 import { parseUrl } from "@/lib/ui/parse-url";
-import { API, ROUTES } from "@/lib/config/client-constants";
+import { API, FEATURES, ROUTES } from "@/lib/config/client-constants";
 import {
   SEVERITY_ORDER,
   SEVERITY_TONE,
   severityTone,
 } from "@/components/scanner/severity-badge";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { GettingStarted } from "@/components/dashboard/getting-started";
 import { WatchedSitesPanel } from "@/components/dashboard/watched-sites-panel";
 import { EmptyState } from "@/components/shared/empty-state";
-import { StatStrip, StatStripSkeleton } from "@/components/shared/stat-strip";
+import { SkeletonRegion } from "@/components/shared/skeleton-shapes";
 import {
   Tooltip,
   TooltipContent,
@@ -49,6 +39,22 @@ import type { Severity } from "@/lib/scanner/types";
  * the loaded list slices to it rather than to a separate literal 6.
  */
 const WIDGET_ROWS = CONFIG_DASHBOARD_WIDGET_LIMIT;
+
+/**
+ * English wording for the totals panel. These phrases are not in the message
+ * files yet (lib/i18n/messages belongs to the shell cluster in this wave), so
+ * they sit together here until the integrator moves them into the dashboard
+ * namespace in all six locales. Every older string still comes from t().
+ */
+const COPY = {
+  totals: "Totals",
+  activity: "Activity",
+  loading: "Loading your scans",
+  latestPerHost: "latest scan per host",
+  distinctAddresses: "distinct addresses",
+  inTheLast: (scans: string, days: string) => `${scans} in the last ${days}`,
+  apiShare: (api: number, total: number) => `${api} of ${total} scans`,
+};
 
 interface DashboardData {
   totalScans: number;
@@ -74,6 +80,8 @@ interface DashboardData {
     status?: string;
     error_message?: string | null;
     incomplete?: boolean;
+    /** Letter grade of the scan, when the route sends one (result_meta.siteGrade). */
+    site_grade?: string | null;
   }[];
   severityBreakdown: {
     critical: number;
@@ -125,6 +133,13 @@ function worstSeverity(
   return null;
 }
 
+function gradeTone(grade: string): string {
+  if (grade === "A+" || grade === "A") return "text-[hsl(var(--success))]";
+  if (grade === "B") return "text-primary";
+  if (grade === "C") return "text-[hsl(var(--severity-medium))]";
+  return "text-[hsl(var(--severity-high))]";
+}
+
 function TrendBadge({
   current,
   previous,
@@ -153,100 +168,185 @@ function TrendBadge({
   );
 }
 
+const PANEL = "overflow-hidden rounded-xl border border-border bg-card";
+const PANEL_HEAD =
+  "flex items-center justify-between gap-2 border-b border-border bg-muted/30 px-4 py-2.5";
+const PANEL_TITLE = "text-base font-semibold tracking-tight text-foreground";
+const LINK_FOCUS =
+  "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring";
+
+/**
+ * What the dashboard shows while it fetches: the same panels, in the same
+ * order, at the heights the loaded rows come out at, so nothing moves when the
+ * numbers arrive. Each block carries the data-skeleton-section name of the
+ * section it stands in for.
+ */
 export function DashboardSkeleton() {
   return (
-    <div className="flex w-full animate-pulse flex-col gap-4 pt-6">
-      {/* The loaded state puts the strip inside a card that also carries the
-          14-day activity row underneath it. The skeleton used to draw a bare
-          bordered strip and nothing else, so the whole page below it jumped
-          down by the height of that row the moment the fetch landed. */}
-      <div className="overflow-hidden rounded-xl border border-border bg-card">
-        <StatStripSkeleton bordered={false} />
-        <div className="flex items-center gap-3 border-t border-border bg-muted/30 px-4 py-2.5">
-          <div className="h-3 w-12 shrink-0 rounded bg-muted" />
-          <div className="h-8 flex-1 rounded bg-muted/60" />
-          <div className="h-3 w-14 shrink-0 rounded bg-muted" />
+    <SkeletonRegion label={COPY.loading} className="gap-4 pt-6">
+      <div aria-busy="true" className="flex flex-col gap-4">
+        <section data-skeleton-section="totals" className={PANEL}>
+          <div className={PANEL_HEAD}>
+            <Skeleton className="h-6 w-20" />
+            <Skeleton className="h-4 w-16" />
+          </div>
+          <div className="grid grid-cols-2 gap-px bg-border sm:grid-cols-4">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div key={i} className="flex flex-col gap-1 bg-card px-4 py-3">
+                <Skeleton className="h-4 w-20" />
+                <Skeleton className="h-7 w-12" />
+                <Skeleton className="h-4 w-28" />
+              </div>
+            ))}
+          </div>
+        </section>
+        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+          <div className="flex flex-col gap-4">
+            <section data-skeleton-section="recent-scans" className={PANEL}>
+              <div className={PANEL_HEAD}>
+                <Skeleton className="h-6 w-32" />
+                <Skeleton className="h-4 w-16" />
+              </div>
+              <div className="flex flex-col divide-y divide-border">
+                {Array.from({ length: WIDGET_ROWS }).map((_, i) => (
+                  <div key={i} className="flex items-center gap-3 px-4 py-2.5">
+                    <Skeleton className="h-8 w-8 shrink-0" />
+                    <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                      <Skeleton className="h-4 w-2/5" />
+                      <Skeleton className="h-3 w-1/4" />
+                    </div>
+                    <Skeleton className="h-4 w-16 shrink-0" />
+                  </div>
+                ))}
+              </div>
+            </section>
+            <section data-skeleton-section="activity" className={PANEL}>
+              <div className={PANEL_HEAD}>
+                <Skeleton className="h-6 w-24" />
+                <Skeleton className="h-4 w-20" />
+              </div>
+              <div className="px-4 py-3">
+                <Skeleton className="h-14 w-full" />
+                <div className="mt-1.5 flex justify-between">
+                  <Skeleton className="h-3 w-10" />
+                  <Skeleton className="h-3 w-10" />
+                </div>
+              </div>
+            </section>
+          </div>
+          <div className="flex flex-col gap-4">
+            <section data-skeleton-section="severity" className={PANEL}>
+              <div className={PANEL_HEAD}>
+                <Skeleton className="h-6 w-44" />
+                <Skeleton className="h-4 w-14" />
+              </div>
+              <div className="flex flex-col px-4 py-2">
+                {SEVERITY_ORDER.map((sev) => (
+                  <div key={sev} className="flex items-center gap-3 py-1.5">
+                    <Skeleton className="h-4 w-14 shrink-0" />
+                    <Skeleton className="h-1.5 flex-1 rounded-full" />
+                    <Skeleton className="h-4 w-10 shrink-0" />
+                  </div>
+                ))}
+              </div>
+            </section>
+            <section data-skeleton-section="common-findings" className={PANEL}>
+              <div className={PANEL_HEAD}>
+                <Skeleton className="h-6 w-44" />
+              </div>
+              <div className="flex flex-col px-4 py-2">
+                {Array.from({ length: WIDGET_ROWS }).map((_, i) => (
+                  <div key={i} className="flex items-center gap-3 py-1.5">
+                    <Skeleton className="h-5 flex-1" />
+                    <Skeleton className="h-4 w-8 shrink-0" />
+                  </div>
+                ))}
+              </div>
+            </section>
+          </div>
         </div>
       </div>
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-        {/* The three panels used to be blank h-72/h-32/h-36 rectangles, and
-            none of the three guesses was close: the real severity panel is
-            nearer 190px and the findings panel nearer 210px, so the grid grew
-            by well over a hundred pixels the moment data landed. Mirroring the
-            actual header bar and row counts means the height falls out of the
-            same structure instead of being guessed at. */}
-        <SkeletonPanel rows={WIDGET_ROWS} rowClassName="h-[38px]" withAction />
-        <div className="flex flex-col gap-4">
-          <SkeletonPanel rows={SEVERITY_ORDER.length} withAction />
-          <SkeletonPanel rows={WIDGET_ROWS} />
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/** One dashboard widget: the muted header bar plus its rows. */
-function SkeletonPanel({
-  rows,
-  rowClassName = "h-4",
-  withAction = false,
-}: {
-  rows: number;
-  rowClassName?: string;
-  /** Panels whose header carries a trailing link or total on the right. */
-  withAction?: boolean;
-}) {
-  return (
-    <section className="flex flex-col overflow-hidden rounded-xl border border-border bg-card">
-      <div className="flex items-center justify-between gap-2 border-b border-border bg-muted/30 px-4 py-2.5">
-        {/* h-6: the real heading is the panel-heading tier (text-base, a 24px
-            line box), not the 16px eyebrow it replaced. */}
-        <div className="h-6 w-32 rounded bg-muted" />
-        {withAction && <div className="h-4 w-16 rounded bg-muted" />}
-      </div>
-      <div className="flex flex-1 flex-col justify-center gap-3 px-4 py-3">
-        {Array.from({ length: rows }).map((_, i) => (
-          <div
-            key={i}
-            className={cn("w-full rounded bg-muted", rowClassName)}
-          />
-        ))}
-      </div>
-    </section>
+    </SkeletonRegion>
   );
 }
 
 function FirstRunPanel() {
   const t = useTranslations("dashboard");
   return (
-    <div className="mt-6 rounded-xl border border-dashed border-border bg-card/50 p-5 sm:p-6">
-      <h2 className="text-base font-semibold tracking-tight text-foreground">
-        {t("firstRunTitle")}
-      </h2>
-      <p className="mt-1.5 max-w-xl text-sm leading-relaxed text-muted-foreground">
-        {t("firstRunBody")}
-      </p>
-      <ol className="mt-4 flex flex-col gap-2 text-sm text-muted-foreground">
-        <li className="flex gap-3">
-          <span className="shrink-0 font-mono text-xs text-muted-foreground">
-            01
-          </span>
-          {t("firstRunStep1")}
-        </li>
-        <li className="flex gap-3">
-          <span className="shrink-0 font-mono text-xs text-muted-foreground">
-            02
-          </span>
-          {t("firstRunStep2")}
-        </li>
-        <li className="flex gap-3">
-          <span className="shrink-0 font-mono text-xs text-muted-foreground">
-            03
-          </span>
-          {t("firstRunStep3")}
-        </li>
-      </ol>
+    <div className="mt-6 flex flex-col gap-4">
+      <GettingStarted />
+      <div className="rounded-xl border border-dashed border-border bg-card/50 p-5 sm:p-6">
+        <h2 className="text-base font-semibold tracking-tight text-foreground">
+          {t("firstRunTitle")}
+        </h2>
+        <p className="mt-1.5 max-w-xl text-sm leading-relaxed text-muted-foreground">
+          {t("firstRunBody")}
+        </p>
+        <ol className="mt-4 flex flex-col gap-2 text-sm text-muted-foreground">
+          <li className="flex gap-3">
+            <span className="shrink-0 font-mono text-xs text-muted-foreground">
+              01
+            </span>
+            {t("firstRunStep1")}
+          </li>
+          <li className="flex gap-3">
+            <span className="shrink-0 font-mono text-xs text-muted-foreground">
+              02
+            </span>
+            {t("firstRunStep2")}
+          </li>
+          <li className="flex gap-3">
+            <span className="shrink-0 font-mono text-xs text-muted-foreground">
+              03
+            </span>
+            {t("firstRunStep3")}
+          </li>
+        </ol>
+      </div>
     </div>
+  );
+}
+
+/**
+ * One of the four totals. A calm stat: a muted label over a plain foreground
+ * number, and a line saying what the number counts, because "critical and
+ * high" on its own reads as every finding ever made and is not.
+ */
+function TotalCell({
+  label,
+  value,
+  note,
+  href,
+}: {
+  label: string;
+  value: number;
+  note: string;
+  href?: string;
+}) {
+  const inner: ReactNode = (
+    <>
+      <span className="text-xs text-muted-foreground">{label}</span>
+      <span className="text-lg font-semibold leading-tight tabular-nums text-foreground">
+        {value.toLocaleString()}
+      </span>
+      <span className="text-xs text-muted-foreground">{note}</span>
+    </>
+  );
+  const base = "flex min-w-0 flex-col gap-0.5 bg-card px-4 py-3";
+  return href ? (
+    <a
+      href={href}
+      className={cn(
+        base,
+        "transition-colors hover:bg-muted/40",
+        LINK_FOCUS,
+        "focus-visible:ring-inset",
+      )}
+    >
+      {inner}
+    </a>
+  ) : (
+    <div className={base}>{inner}</div>
   );
 }
 
@@ -350,246 +450,295 @@ export function Dashboard() {
   const priorHalf = activity
     .slice(0, midpoint)
     .reduce((s, d) => s + d.scans, 0);
+  const windowScans = recentHalf + priorHalf;
   const maxScans = Math.max(...activity.map((d) => d.scans), 1);
-  const topCount = Math.max(...topVulnerabilities.map((v) => v.count), 1);
 
   return (
-    <div className="flex w-full flex-col gap-4 pt-6">
-      {/* Inline stat bar. One strip, not four cards. Bordered by the card
-          around it, which also carries the activity sparkline below. */}
-      <div className="overflow-hidden rounded-xl border border-border bg-card">
-        <StatStrip
-          bordered={false}
-          items={[
-            {
-              value: data.totalScans,
-              label: t("scansRun"),
-              icon: BarChart3,
-              iconTone: "primary",
-            },
-            {
-              value: data.uniqueSites,
-              label: t("hostsCovered"),
-              icon: Globe,
-              iconTone: "primary",
-            },
-            {
-              value: highPlusCritical,
-              label: t("criticalAndHigh"),
-              icon: ShieldAlert,
-              iconTone: "severity-high",
-            },
-            {
-              value: apiCount,
-              label: t("startedFromApi"),
-              icon: Terminal,
-              iconTone: "purple",
-            },
-          ]}
-        />
-
-        {/* 14-day activity, as a slim strip rather than its own card. */}
-        {activity.length > 0 && (
-          <div className="flex items-center gap-3 border-t border-border bg-muted/30 px-4 py-2.5">
-            <span className="shrink-0 text-[11px] text-muted-foreground">
-              {t("daysCount", { count: activity.length })}
-            </span>
-            <TooltipProvider delayDuration={100}>
-              {/* The bars are only a picture of the table beside them: a
-                  hover tooltip on a span nobody can focus told a keyboard or
-                  screen-reader user nothing, so the numbers are in a table
-                  that is read out and the bars are hidden from them. */}
-              <div
-                aria-hidden="true"
-                className="flex h-8 flex-1 items-end gap-px"
-              >
-                {activity.map((d, i) => (
-                  <Tooltip key={i}>
-                    <TooltipTrigger asChild>
-                      <span
-                        className={cn(
-                          "min-w-0 flex-1 rounded-sm transition-colors",
-                          d.scans > 0
-                            ? "bg-primary/60 hover:bg-primary/80"
-                            : "bg-muted hover:bg-muted-foreground/20",
-                        )}
-                        style={{
-                          height:
-                            d.scans > 0
-                              ? `${Math.max((d.scans / maxScans) * 100, 8)}%`
-                              : "8%",
-                        }}
-                      />
-                    </TooltipTrigger>
-                    <TooltipContent side="top" className="text-xs">
-                      <p className="font-medium">{fmtDay(d.day, locale)}</p>
-                      <p className="text-muted-foreground">
-                        {t("scansCount", { count: d.scans })}
-                        {d.scans > 0 &&
-                          `, ${t("issuesCount", { count: d.issues })}`}
-                      </p>
-                    </TooltipContent>
-                  </Tooltip>
-                ))}
-              </div>
-            </TooltipProvider>
-            {/* A caption escapes a clipped table box and paints on screen, so the
-                wrapper is what gets hidden, as danger-score-trend does. */}
-            <div className="sr-only">
-              <table>
-                <caption>
-                  {`${t("activityAlt", {
-                    from: fmtDay(activity[0].day, locale),
-                    to: fmtDay(activity[activity.length - 1].day, locale),
-                  })}, ${t("scansTotal", { count: recentHalf + priorHalf })}`}
-                </caption>
-                <thead>
-                  <tr>
-                    <th scope="col">{t("colDate")}</th>
-                    <th scope="col">{t("colScans")}</th>
-                    <th scope="col">{t("colIssues")}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {activity.map((d) => (
-                    <tr key={d.day}>
-                      <th scope="row">{fmtDay(d.day, locale)}</th>
-                      <td>{d.scans}</td>
-                      <td>{d.issues}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <span className="inline-flex shrink-0 items-center gap-1.5 text-[11px] tabular-nums text-muted-foreground">
-              {t("scansCount", { count: recentHalf + priorHalf })}
-              <TrendBadge current={recentHalf} previous={priorHalf} />
-            </span>
-          </div>
-        )}
-      </div>
+    <div className="flex w-full flex-col gap-4 pt-4">
+      {/* The four totals as one panel of linked cells. Scans run, hosts and
+          the API count are all-time and say so by what they count; the
+          critical and high number is the latest scan per host, which the cell
+          states in words so it is not read as a lifetime tally. */}
+      <section data-skeleton-section="totals" className={PANEL}>
+        <div className={PANEL_HEAD}>
+          <h2 className={PANEL_TITLE}>{COPY.totals}</h2>
+          <a
+            href={ROUTES.HISTORY}
+            className={cn(
+              "inline-flex min-h-6 items-center rounded-sm text-xs font-medium text-primary transition-colors hover:text-primary/80",
+              LINK_FOCUS,
+            )}
+          >
+            {t("allHistory")}
+          </a>
+        </div>
+        <div className="grid grid-cols-2 gap-px bg-border sm:grid-cols-4">
+          <TotalCell
+            label={t("scansRun")}
+            value={data.totalScans}
+            note={
+              activity.length > 0
+                ? COPY.inTheLast(
+                    t("scansCount", { count: windowScans }),
+                    t("daysCount", { count: activity.length }),
+                  )
+                : ""
+            }
+            href={ROUTES.HISTORY}
+          />
+          <TotalCell
+            label={t("hostsCovered")}
+            value={data.uniqueSites}
+            note={COPY.distinctAddresses}
+            href={ROUTES.ASSETS}
+          />
+          <TotalCell
+            label={t("criticalAndHigh")}
+            value={highPlusCritical}
+            note={COPY.latestPerHost}
+            href={`${ROUTES.HISTORY}?severity=high`}
+          />
+          <TotalCell
+            label={t("startedFromApi")}
+            value={apiCount}
+            note={COPY.apiShare(apiCount, data.totalScans)}
+            href={
+              FEATURES.API_KEYS ? `${ROUTES.PROFILE}?tab=developer` : undefined
+            }
+          />
+        </div>
+      </section>
 
       <GettingStarted />
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-        {/* Recent scans: the list people actually click. */}
-        <section className="flex flex-col overflow-hidden rounded-xl border border-border bg-card">
-          <div className="flex items-center justify-between gap-2 border-b border-border bg-muted/30 px-4 py-2.5">
-            <h2 className="flex items-center gap-2 text-base font-semibold tracking-tight text-foreground">
-              <Clock
-                aria-hidden
-                className="h-4 w-4 shrink-0 text-muted-foreground"
-              />
-              {t("recentScans")}
-            </h2>
-            {recentScans.length > 0 && (
-              <a
-                href={ROUTES.HISTORY}
-                className="inline-flex min-h-6 items-center gap-1 rounded-sm text-xs font-medium text-primary transition-colors hover:text-primary/80 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                {t("allHistory")}
-                <ArrowUpRight aria-hidden className="h-3 w-3" />
-              </a>
-            )}
-          </div>
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+        <div className="flex flex-col gap-4">
+          {/* Recent scans: compact rows. Nothing here stretches to the height
+              of the column beside it, so four scans stay four short rows. */}
+          <section data-skeleton-section="recent-scans" className={PANEL}>
+            <div className={PANEL_HEAD}>
+              <h2 className={PANEL_TITLE}>{t("recentScans")}</h2>
+              {recentScans.length > 0 && (
+                <a
+                  href={ROUTES.HISTORY}
+                  className={cn(
+                    "inline-flex min-h-6 items-center rounded-sm text-xs font-medium text-primary transition-colors hover:text-primary/80",
+                    LINK_FOCUS,
+                  )}
+                >
+                  {t("allHistory")}
+                </a>
+              )}
+            </div>
 
-          {recentScans.length === 0 ? (
-            <p className="px-4 py-10 text-center text-sm text-muted-foreground">
-              {t("recentEmpty")}
-            </p>
-          ) : (
-            <ul className="flex flex-1 flex-col divide-y divide-border">
-              {recentScans.slice(0, WIDGET_ROWS).map((scan) => {
-                const worst = worstSeverity(scan.summary);
-                const tone = worst ? SEVERITY_TONE[worst] : null;
-                // Not findings_count alone: a cancelled or still-running scan
-                // has none either, and used to read "Clean" here.
-                const rowState = rowStateOf(scan);
-                return (
-                  <li key={scan.public_id} className="flex-1">
-                    <a
-                      href={`${ROUTES.HISTORY}?scan=${scan.public_id}`}
-                      className="group relative flex h-full items-center gap-3 py-2 pl-4 pr-4 transition-colors hover:bg-muted/40 focus-visible:bg-muted/40 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-                    >
-                      <span
-                        aria-hidden
+            {recentScans.length === 0 ? (
+              <p className="px-4 py-10 text-center text-sm text-muted-foreground">
+                {t("recentEmpty")}
+              </p>
+            ) : (
+              <ul className="flex flex-col divide-y divide-border">
+                {recentScans.slice(0, WIDGET_ROWS).map((scan) => {
+                  const worst = worstSeverity(scan.summary);
+                  const tone = worst ? SEVERITY_TONE[worst] : null;
+                  // Not findings_count alone: a cancelled or still-running scan
+                  // has none either, and used to read "Clean" here.
+                  const rowState = rowStateOf(scan);
+                  const grade = scan.site_grade?.trim();
+                  return (
+                    <li key={scan.public_id}>
+                      <a
+                        href={`${ROUTES.HISTORY}?scan=${scan.public_id}`}
                         className={cn(
-                          "absolute inset-y-0 left-0 w-[3px]",
-                          // Green is for a scan that came back clean. A
-                          // running, failed or partly checked one has no
-                          // findings either, and used to wear the same rail.
-                          tone
-                            ? tone.solid
-                            : rowState === "clean"
-                              ? "bg-[hsl(var(--success))]"
-                              : "bg-[hsl(var(--warning))]",
+                          "group flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-muted/40 focus-visible:bg-muted/40 focus-visible:ring-inset",
+                          LINK_FOCUS,
                         )}
-                      />
-                      <span className="min-w-0 flex-1 leading-tight">
-                        <span className="block truncate font-mono text-sm text-foreground group-hover:text-primary">
-                          {parseUrl(scan.url).full}
+                      >
+                        {grade && (
+                          <span
+                            title={grade}
+                            className={cn(
+                              "grid h-8 w-8 shrink-0 place-items-center rounded-md border border-border bg-muted/30 text-sm font-semibold tabular-nums",
+                              gradeTone(grade),
+                            )}
+                          >
+                            {grade}
+                          </span>
+                        )}
+                        <span className="min-w-0 flex-1 leading-tight">
+                          <span className="block truncate font-mono text-sm text-foreground group-hover:text-primary">
+                            {parseUrl(scan.url).full}
+                          </span>
+                          <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
+                            {fmt.relativeTime(scan.scanned_at, now)}
+                            {scan.source === "api" && (
+                              <span className="rounded-md border border-border px-1.5 text-[11px]">
+                                {t("viaApi")}
+                              </span>
+                            )}
+                            {rowState === "partial" && (
+                              <span
+                                title={t("partialHint")}
+                                className="rounded-md border border-border px-1.5 text-[11px]"
+                              >
+                                {t("partlyChecked")}
+                              </span>
+                            )}
+                          </span>
                         </span>
-                        <span className="mt-0.5 block text-xs text-muted-foreground">
-                          {fmt.relativeTime(scan.scanned_at, now)}
-                          {scan.source === "api" && ` ${t("viaApi")}`}
-                        </span>
-                      </span>
-                      {rowState !== "findings" ? (
-                        <span
-                          title={
-                            rowState === "partial"
-                              ? t("partialHint")
-                              : undefined
-                          }
-                          className={cn(
-                            "shrink-0 text-xs font-medium",
-                            rowState === "clean"
-                              ? "text-[hsl(var(--success))]"
-                              : "text-[hsl(var(--warning))]",
-                          )}
-                        >
-                          {rowState === "clean"
-                            ? tResult("clean")
-                            : rowState === "running"
-                              ? tResult("running")
-                              : rowState === "cancelled"
-                                ? tResult("cancelled")
-                                : rowState === "unfinished"
-                                  ? tResult("didNotFinish")
-                                  : t("partlyChecked")}
-                        </span>
-                      ) : (
-                        <span
-                          className={cn(
-                            "shrink-0 text-xs font-semibold tabular-nums",
-                            tone?.text || "text-muted-foreground",
-                          )}
-                        >
-                          {tResult("findings", { count: scan.findings_count })}
-                        </span>
-                      )}
-                    </a>
-                  </li>
-                );
-              })}
-            </ul>
+                        {rowState === "findings" ? (
+                          <span
+                            className={cn(
+                              "flex shrink-0 items-center gap-1.5 text-xs font-semibold tabular-nums",
+                              tone?.text || "text-muted-foreground",
+                            )}
+                          >
+                            <span
+                              aria-hidden
+                              className={cn(
+                                "h-2 w-2 rounded-full",
+                                tone?.solid ?? "bg-muted-foreground",
+                              )}
+                            />
+                            {tResult("findings", {
+                              count: scan.findings_count,
+                            })}
+                          </span>
+                        ) : rowState === "partial" ? null : (
+                          <span
+                            className={cn(
+                              "shrink-0 text-xs font-medium",
+                              rowState === "clean"
+                                ? "text-[hsl(var(--success))]"
+                                : "text-[hsl(var(--warning))]",
+                            )}
+                          >
+                            {rowState === "clean"
+                              ? tResult("clean")
+                              : rowState === "running"
+                                ? tResult("running")
+                                : rowState === "cancelled"
+                                  ? tResult("cancelled")
+                                  : tResult("didNotFinish")}
+                          </span>
+                        )}
+                      </a>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+
+          {/* 14-day activity with its trend. The bars are only a picture of
+              the table beside them, so they are hidden from assistive tech and
+              the numbers are in a table that is read out. */}
+          {activity.length > 0 && (
+            <section data-skeleton-section="activity" className={PANEL}>
+              <div className={PANEL_HEAD}>
+                <h2 className="flex items-baseline gap-2 text-base font-semibold tracking-tight text-foreground">
+                  {COPY.activity}
+                  <span className="text-xs font-medium text-muted-foreground">
+                    {t("daysCount", { count: activity.length })}
+                  </span>
+                </h2>
+                <span className="inline-flex shrink-0 items-center gap-1.5 text-xs tabular-nums text-muted-foreground">
+                  {t("scansCount", { count: windowScans })}
+                  <TrendBadge current={recentHalf} previous={priorHalf} />
+                </span>
+              </div>
+              <div className="px-4 py-3">
+                <TooltipProvider delayDuration={100}>
+                  <div
+                    aria-hidden="true"
+                    className="flex h-14 items-end gap-1.5"
+                  >
+                    {activity.map((d, i) => (
+                      <Tooltip key={i}>
+                        <TooltipTrigger asChild>
+                          <span
+                            className={cn(
+                              "min-w-0 flex-1 rounded-sm transition-colors",
+                              d.scans > 0
+                                ? "bg-primary/60 hover:bg-primary/80"
+                                : "bg-muted hover:bg-muted-foreground/20",
+                            )}
+                            style={{
+                              height:
+                                d.scans > 0
+                                  ? `${Math.max((d.scans / maxScans) * 100, 8)}%`
+                                  : "8%",
+                            }}
+                          />
+                        </TooltipTrigger>
+                        <TooltipContent side="top" className="text-xs">
+                          <p className="font-medium">{fmtDay(d.day, locale)}</p>
+                          <p className="text-muted-foreground">
+                            {t("scansCount", { count: d.scans })}
+                            {d.scans > 0 &&
+                              `, ${t("issuesCount", { count: d.issues })}`}
+                          </p>
+                        </TooltipContent>
+                      </Tooltip>
+                    ))}
+                  </div>
+                </TooltipProvider>
+                <div
+                  aria-hidden="true"
+                  className="mt-1.5 flex justify-between text-[11px] text-muted-foreground"
+                >
+                  <span>{fmtDay(activity[0].day, locale)}</span>
+                  <span>
+                    {fmtDay(activity[activity.length - 1].day, locale)}
+                  </span>
+                </div>
+                {/* A caption escapes a clipped table box and paints on screen,
+                    so the wrapper is what gets hidden, as danger-score-trend
+                    does. */}
+                <div className="sr-only">
+                  <table>
+                    <caption>
+                      {`${t("activityAlt", {
+                        from: fmtDay(activity[0].day, locale),
+                        to: fmtDay(activity[activity.length - 1].day, locale),
+                      })}, ${t("scansTotal", { count: windowScans })}`}
+                    </caption>
+                    <thead>
+                      <tr>
+                        <th scope="col">{t("colDate")}</th>
+                        <th scope="col">{t("colScans")}</th>
+                        <th scope="col">{t("colIssues")}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {activity.map((d) => (
+                        <tr key={d.day}>
+                          <th scope="row">{fmtDay(d.day, locale)}</th>
+                          <td>{d.scans}</td>
+                          <td>{d.issues}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </section>
           )}
-        </section>
+        </div>
 
         <div className="flex flex-col gap-4">
           <WatchedSitesPanel latestUrl={recentScans[0]?.url ?? null} />
 
-          {/* Severity totals across every scan */}
-          <section className="rounded-xl border border-border bg-card">
-            <div className="flex items-center justify-between gap-2 border-b border-border bg-muted/30 px-4 py-2.5">
-              <h2 className="flex items-center gap-2 text-base font-semibold tracking-tight text-foreground">
-                <AlertTriangle
-                  aria-hidden
-                  className="h-4 w-4 shrink-0 text-muted-foreground"
-                />
+          {/* Severity totals: the parts of one whole, so a proportional bar
+              per level. The count is the latest scan per host. */}
+          <section data-skeleton-section="severity" className={PANEL}>
+            <div className={PANEL_HEAD}>
+              <h2 className="flex items-baseline gap-2 text-base font-semibold tracking-tight text-foreground">
                 {t("findingsBySeverity")}
+                <span className="text-xs font-medium text-muted-foreground">
+                  {COPY.latestPerHost}
+                </span>
               </h2>
-              <span className="text-xs tabular-nums text-muted-foreground">
+              <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
                 {t("totalCount", { count: totalIssues })}
               </span>
             </div>
@@ -619,15 +768,9 @@ export function Dashboard() {
           </section>
 
           {/* Most common findings, ranked */}
-          <section className="flex flex-col rounded-xl border border-border bg-card">
-            <div className="border-b border-border bg-muted/30 px-4 py-2.5">
-              <h2 className="flex items-center gap-2 text-base font-semibold tracking-tight text-foreground">
-                <ListOrdered
-                  aria-hidden
-                  className="h-4 w-4 shrink-0 text-muted-foreground"
-                />
-                {t("mostCommonFindings")}
-              </h2>
+          <section data-skeleton-section="common-findings" className={PANEL}>
+            <div className={PANEL_HEAD}>
+              <h2 className={PANEL_TITLE}>{t("mostCommonFindings")}</h2>
             </div>
             {topVulnerabilities.length === 0 ? (
               <p className="px-4 py-8 text-center text-xs text-muted-foreground">
@@ -642,27 +785,22 @@ export function Dashboard() {
                       key={`${v.title}-${i}`}
                       className="flex items-center gap-3 py-1.5"
                     >
-                      <span className="shrink-0 font-mono text-[11px] tabular-nums text-muted-foreground">
-                        {String(i + 1).padStart(2, "0")}
-                      </span>
+                      <span
+                        aria-hidden
+                        className={cn(
+                          "h-2 w-2 shrink-0 rounded-full",
+                          tone.solid,
+                        )}
+                      />
                       {/* A check title comes out of our own catalogue, so the
                           row can be sized to hold it. On a 320px phone the
-                          index, the count column and the gaps leave about
-                          185px, and "Missing Content-Security-Policy header"
+                          dot, the count column and the gaps leave about
+                          200px, and "Missing Content-Security-Policy header"
                           measures roughly 260px, so `truncate` here cut the
                           finding's name in half on the one screen that is
                           meant to tell you what keeps going wrong. */}
                       <span className="min-w-0 flex-1 text-sm leading-snug text-foreground">
                         {v.title}
-                      </span>
-                      <span className="hidden h-1.5 w-16 shrink-0 overflow-hidden rounded-full bg-muted sm:block">
-                        <span
-                          className={cn(
-                            "block h-full rounded-full",
-                            tone.solid,
-                          )}
-                          style={{ width: `${(v.count / topCount) * 100}%` }}
-                        />
                       </span>
                       <span className="w-8 shrink-0 text-right font-mono text-xs tabular-nums text-muted-foreground">
                         {v.count}

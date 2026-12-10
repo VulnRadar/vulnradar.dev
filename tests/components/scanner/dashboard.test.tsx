@@ -9,6 +9,8 @@
  * spans nobody can focus.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import React, { type ComponentProps } from "react";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
@@ -197,5 +199,174 @@ describe("the 14-day activity bars", () => {
     expect(document.querySelector('[aria-hidden="true"].items-end')).not.toBe(
       null,
     );
+  });
+});
+
+describe("the totals panel", () => {
+  it("keeps all four stats as linked cells and says what the severity count counts", async () => {
+    stubDashboard();
+    await renderDashboard("en");
+    await screen.findByText("alpha.example.test");
+
+    const panel = document.querySelector(
+      '[data-skeleton-section="totals"]',
+    ) as HTMLElement;
+    for (const label of [
+      "Scans run",
+      "Hosts covered",
+      "Critical and high",
+      "Started from the API",
+    ]) {
+      expect(within(panel).getByText(label)).toBeTruthy();
+    }
+    // 1 critical + 2 high, counted on the latest scan per host.
+    const cell = within(panel).getByText("Critical and high").closest("a");
+    expect(cell?.textContent).toContain("3");
+    expect(cell?.textContent).toContain("latest scan per host");
+    expect(cell?.getAttribute("href")).toContain("severity=high");
+
+    const cellHrefs = within(panel)
+      .getAllByRole("link")
+      .map((a) => a.getAttribute("href"));
+    expect(cellHrefs).toContain("/history");
+    expect(cellHrefs).toContain("/assets");
+  });
+
+  it("colours none of the numbers", async () => {
+    stubDashboard();
+    await renderDashboard("en");
+    await screen.findByText("alpha.example.test");
+    const panel = document.querySelector(
+      '[data-skeleton-section="totals"]',
+    ) as HTMLElement;
+    const numbers = panel.querySelectorAll("span.text-lg");
+    expect(numbers.length).toBe(4);
+    for (const number of numbers) {
+      expect(number.className).toContain("text-foreground");
+      expect(number.className).not.toMatch(/severity|success|warning|primary/);
+    }
+  });
+});
+
+describe("the compact recent scans", () => {
+  it("is a list of short rows that never take the height of the column beside them", async () => {
+    stubDashboard();
+    await renderDashboard("en");
+    await screen.findByText("alpha.example.test");
+
+    const section = document.querySelector(
+      '[data-skeleton-section="recent-scans"]',
+    ) as HTMLElement;
+    const rows = section.querySelectorAll("li");
+    expect(rows.length).toBe(3);
+    for (const el of [
+      section,
+      section.querySelector("ul") as HTMLElement,
+      ...rows,
+      ...section.querySelectorAll("li > a"),
+    ]) {
+      expect(el.className).not.toMatch(/(^|\s)(flex-1|h-full|grow)(\s|$)/);
+    }
+    // The grid that holds the two columns lets each keep its own height.
+    expect(section.parentElement?.parentElement?.className).toContain(
+      "items-start",
+    );
+  });
+
+  it("shows the host in mono, when it ran, and the worst severity with its count", async () => {
+    stubDashboard();
+    await renderDashboard("en");
+    const host = await screen.findByText("alpha.example.test");
+    expect(host.className).toContain("font-mono");
+    const row = host.closest("a") as HTMLElement;
+    expect(row.textContent).toContain("3 findings");
+    expect(row.querySelector(".rounded-full")).not.toBeNull();
+  });
+
+  it("draws the grade chip for a scan that carries one", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          ...DATA,
+          recentScans: DATA.recentScans.map((s, i) => ({
+            ...s,
+            site_grade: i === 0 ? "C" : null,
+          })),
+        }),
+      })),
+    );
+    await renderDashboard("en");
+    const host = await screen.findByText("alpha.example.test");
+    const rows = (host.closest("ul") as HTMLElement).querySelectorAll("li");
+    expect(rows[0].querySelector("[title='C']")?.textContent).toBe("C");
+    expect(rows[1].querySelector("[title]")).toBeNull();
+  });
+});
+
+describe("the activity panel", () => {
+  it("keeps its screen-reader caption out of sight and the trend in view", async () => {
+    stubDashboard();
+    await renderDashboard("en");
+    await screen.findByText("alpha.example.test");
+
+    const caption = document.querySelector("caption") as HTMLElement;
+    expect(caption.closest(".sr-only")).not.toBeNull();
+    const panel = document.querySelector(
+      '[data-skeleton-section="activity"]',
+    ) as HTMLElement;
+    expect(within(panel).getByText("Activity")).toBeTruthy();
+    expect(within(panel).getByText("14 days")).toBeTruthy();
+    expect(panel.textContent).toMatch(/\d+ scans?/);
+  });
+});
+
+describe("the findings widgets", () => {
+  it("says the severity totals are the latest scan per host and keeps the ranked list", async () => {
+    stubDashboard();
+    await renderDashboard("en");
+    await screen.findByText("alpha.example.test");
+
+    const severity = document.querySelector(
+      '[data-skeleton-section="severity"]',
+    ) as HTMLElement;
+    expect(severity.textContent).toContain("Findings by severity");
+    expect(severity.textContent).toContain("latest scan per host");
+    expect(severity.textContent).toContain("4 total");
+
+    const common = document.querySelector(
+      '[data-skeleton-section="common-findings"]',
+    ) as HTMLElement;
+    expect(common.textContent).toContain("Missing CSP");
+  });
+});
+
+describe("the loading state", () => {
+  it("is a labelled busy region of the same sections, in the same order, as the loaded page", async () => {
+    stubDashboard();
+    const { container } = await renderDashboard("en");
+    const skeleton = container.querySelector('[role="status"]') as HTMLElement;
+    expect(skeleton.getAttribute("aria-label")).toBe("Loading your scans");
+    expect(skeleton.querySelector('[aria-busy="true"]')).not.toBeNull();
+    const loading = [
+      ...skeleton.querySelectorAll("[data-skeleton-section]"),
+    ].map((el) => el.getAttribute("data-skeleton-section"));
+
+    await screen.findByText("alpha.example.test");
+    const loaded = [
+      ...container.querySelectorAll("[data-skeleton-section]"),
+    ].map((el) => el.getAttribute("data-skeleton-section"));
+    expect(loaded).toEqual(loading);
+  });
+
+  it("never pulses under reduced motion", () => {
+    const source = readFileSync(
+      join(process.cwd(), "components/scanner/dashboard.tsx"),
+      "utf8",
+    );
+    // Every placeholder block is a Skeleton, which stops its pulse itself.
+    expect(source).not.toMatch(/(^|[^-])animate-pulse/);
   });
 });

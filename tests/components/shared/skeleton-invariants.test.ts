@@ -67,7 +67,6 @@ const STAT_STRIP_SKELETONS = [
   // onto one vocabulary. It is listed here from the start so its placeholder
   // can never become the sixth hand-rolled copy.
   "components/repos/repos-skeleton.tsx",
-  "components/scanner/dashboard.tsx",
   "components/admin/shared/skeleton.tsx",
 ];
 

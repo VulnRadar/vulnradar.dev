@@ -42,7 +42,6 @@ const BASELINE: Record<string, number> = {
   "components/landing/landing-api-example.tsx": 1,
   "components/profile/tabs/developer/api-keys-section.tsx": 1,
   "components/profile/tabs/developer/developer-tab-skeleton.tsx": 1,
-  "components/scanner/dashboard.tsx": 6,
   "components/shared/command-palette.tsx": 4,
   "components/shared/cookie-notice.tsx": 1,
 };
