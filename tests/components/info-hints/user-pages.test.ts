@@ -103,14 +103,14 @@ const ROWS: Row[] = [
     file: COMPARE,
     label: "About comparing scans",
     moved: ["Because finding IDs do not change"],
-    kept: ["Diff two scans of the same host."],
+    kept: ["Two scans of one host: what appeared, what you closed"],
   },
   {
     id: "UP-09",
     file: REPOS,
     label: "About repo scanning",
     moved: ["Looks for hardcoded secrets"],
-    kept: ["Source review for"],
+    kept: ["Run a security review on your repo source"],
   },
   {
     id: "UP-10",

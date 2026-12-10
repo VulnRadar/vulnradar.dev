@@ -6,13 +6,7 @@ import { AppPageShell } from "@/components/shared/app-page-shell";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/shared/empty-state";
 import { worthFiltering } from "@/components/shared/list-filter-bar";
-import {
-  AlertTriangle,
-  Check,
-  Pencil,
-  Search,
-  ShieldAlert,
-} from "lucide-react";
+import { AlertTriangle, Check, Search, ShieldAlert } from "lucide-react";
 import { API, ROUTES } from "@/lib/config/client-constants";
 import { cn } from "@/lib/ui/utils";
 import { useQueryParam } from "@/lib/ui/url-state";
@@ -23,6 +17,8 @@ import { RepoDetail } from "@/components/repos/repo-detail";
 import { ReposDataSkeleton } from "@/components/repos/repos-skeleton";
 import { ReposList } from "@/components/repos/repos-list";
 import { ReposStats } from "@/components/repos/repos-stats";
+import { ReposRail } from "@/components/repos/repos-rail";
+import { ScanRepoPanel } from "@/components/repos/scan-repo-panel";
 import {
   applyRepoQuery,
   ReposFilters,
@@ -319,9 +315,9 @@ export default function ReposPage() {
               </InfoHint>
             </div>
             <p className="text-sm text-muted-foreground mt-1 max-w-prose">
-              Source review for{" "}
-              {status?.githubUsername ? `${status.githubUsername}'s` : "your"}{" "}
-              repos.
+              Run a security review on your repo source: bots, games, CLIs,
+              libraries, not only web apps. Code-level issues, not URL or HTTP
+              problems.
             </p>
           </div>
           {repos && repos.length > 0 && (
@@ -331,8 +327,8 @@ export default function ReposPage() {
               className="gap-1.5 shrink-0"
               onClick={() => setPickerOpen(true)}
             >
-              <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-              Edit selection
+              <GithubIcon className="h-3.5 w-3.5" />
+              Select repositories
             </Button>
           )}
         </div>
@@ -551,56 +547,68 @@ export default function ReposPage() {
               </Button>
             </div>
           ) : (
-            <div className="flex flex-col gap-5">
-              {/* Three of the four cells read off the scan history, so with
+            <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+              <div className="flex min-w-0 flex-col gap-5">
+                <ScanRepoPanel
+                  repos={repos}
+                  scanning={scanningRepo !== null}
+                  onScan={handleScan}
+                />
+                {/* Three of the four cells read off the scan history, so with
                   that fetch failed they would all print a confident zero.
                   The banner above already says the "last scanned" line is
                   missing rather than empty; the strip stays off rather than
                   contradicting it. */}
-              {!summariesFailed && (
-                <ReposStats repos={repos} summaries={summaries} />
-              )}
+                {!summariesFailed && (
+                  <ReposStats repos={repos} summaries={summaries} />
+                )}
 
-              {/* Always rendered, because the search box is. Gating the whole
+                {/* Always rendered, because the search box is. Gating the whole
                   bar on worthFiltering() removed search from an account with
                   exactly three repositories, and /repos had a search field
                   before any of this. Only the narrowing dropdowns are
                   conditional now. */}
-              <ReposFilters
-                query={repoQuery}
-                onChange={(patch) =>
-                  setRepoQuery((prev) => ({ ...prev, ...patch }))
-                }
-                showDropdowns={showFilters}
-              />
-
-              {filteredRepos.length === 0 ? (
-                <EmptyState
-                  icon={Search}
-                  size="sm"
-                  title="No repos match those filters"
-                  description="Search matches on the repository name and its description."
-                  action={
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setRepoQuery(REPO_QUERY_DEFAULTS)}
-                      className="bg-transparent"
-                    >
-                      Clear filters
-                    </Button>
+                <ReposFilters
+                  query={repoQuery}
+                  onChange={(patch) =>
+                    setRepoQuery((prev) => ({ ...prev, ...patch }))
                   }
+                  showDropdowns={showFilters}
                 />
-              ) : (
-                <ReposList
-                  repos={filteredRepos}
-                  summaries={summaries}
-                  summariesFailed={summariesFailed}
-                  scanningRepo={scanningRepo}
-                  onOpen={setActiveRepoName}
-                  onScan={handleScan}
-                />
-              )}
+
+                {filteredRepos.length === 0 ? (
+                  <EmptyState
+                    icon={Search}
+                    size="sm"
+                    title="No repos match those filters"
+                    description="Search matches on the repository name and its description."
+                    action={
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setRepoQuery(REPO_QUERY_DEFAULTS)}
+                        className="bg-transparent"
+                      >
+                        Clear filters
+                      </Button>
+                    }
+                  />
+                ) : (
+                  <ReposList
+                    repos={filteredRepos}
+                    summaries={summaries}
+                    summariesFailed={summariesFailed}
+                    scanningRepo={scanningRepo}
+                    onOpen={setActiveRepoName}
+                    onScan={handleScan}
+                  />
+                )}
+              </div>
+              <ReposRail
+                username={status.githubUsername}
+                selectedCount={repos.length}
+                onChangeSelection={() => setPickerOpen(true)}
+              />
             </div>
           )}
         </>

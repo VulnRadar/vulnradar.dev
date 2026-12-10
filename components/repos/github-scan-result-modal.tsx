@@ -1,5 +1,6 @@
 "use client";
 
+import { PHONE_SHEET_PANEL } from "./phone-sheet";
 import {
   AlertTriangle,
   FileCode2,
@@ -107,7 +108,7 @@ export function GithubScanResultModal({
           the rounded corners) and the body below scrolls, which is what keeps
           the AI review notice, the wrapped stat row and the footnote reachable
           on a short viewport. */}
-      <DialogContent variant="shell" size="md">
+      <DialogContent variant="shell" size="md" className={PHONE_SHEET_PANEL}>
         {/* The dialog stays open from "Scanning" to the result, which can
             take a minute, and swaps its whole body; this says when it ends. */}
         <span role="status" aria-live="polite" className="sr-only">

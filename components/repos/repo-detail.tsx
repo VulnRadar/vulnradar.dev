@@ -5,16 +5,16 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
+import { SkeletonRegion, SkeletonRow } from "@/components/shared/skeleton";
 import { EmptyState } from "@/components/shared/empty-state";
 import { InlineAlert } from "@/components/shared/inline-alert";
 import {
   AlertTriangle,
-  ArrowLeft,
+  ChevronLeft,
   ChevronRight,
   Loader2,
   Lock,
   RefreshCw,
-  ShieldAlert,
 } from "lucide-react";
 import { API } from "@/lib/config/client-constants";
 import { ScanSummary } from "@/components/scanner/scan-summary";
@@ -25,6 +25,11 @@ import type { V4Scan } from "@/lib/api/v4/public-types";
 import { parseHistoryDetail } from "@/lib/history/detail";
 import { isLegacyScanId, resolveScanAccess } from "@/lib/history/scan-access";
 import { formatDateTime } from "@/lib/ui/format-date";
+import { focus } from "@/lib/ui/animations";
+import { pluralize } from "@/lib/ui/plural";
+import { cn } from "@/lib/ui/utils";
+import { severityTone } from "@/components/scanner/severity-badge";
+import { SEVERITY_ORDER } from "@/lib/config/client-constants";
 import type { GithubRepo, GithubScanOutcome } from "./types";
 import { GithubIcon } from "./github-icon";
 import { createLatestRequest } from "./latest-request";
@@ -79,6 +84,16 @@ interface RepoScanRow {
   aiReview?: Record<string, unknown>;
   /** Parsed from aiReview, or set from the response of a scan run here. */
   notice?: AiReviewNotice | null;
+}
+
+/**
+ * The dot colour of a timeline row: the worst severity the scan found, green
+ * when it came back clean. The shield this row used to carry said nothing the
+ * count beside it did not.
+ */
+function worstDot(summary: ScanResult["summary"]): string {
+  const worst = SEVERITY_ORDER.find((s) => (summary[s] ?? 0) > 0);
+  return worst ? severityTone(worst).solid : "bg-[hsl(var(--success))]";
 }
 
 /**
@@ -287,73 +302,70 @@ export function RepoDetail({
       ? selectedIssue
       : null;
 
+  const titleClass =
+    "font-mono text-xl sm:text-2xl font-semibold tracking-tight text-foreground truncate min-w-0";
+  const scanCount = scans?.length;
+
   return (
     <div className="flex flex-col gap-4">
-      {/* flex-wrap: the back button, the visibility glyph, the repo name and
-          the Run scan button together needed more than a 320px screen has, so
-          the H1 was down to about 180px and a normal org/repo pair clipped in
-          the page's own title. The scan button drops to its own line first. */}
-      <div className="flex flex-wrap items-center gap-3">
-        <Button
-          size="icon"
-          variant="ghost"
-          className="h-11 w-11 shrink-0 sm:h-9 sm:w-9"
-          onClick={selectedScanId !== null ? backToTimeline : onBack}
-          aria-label={
-            selectedScanId !== null ? "Back to timeline" : "Back to repos"
-          }
-        >
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-        </Button>
-        {repo.private ? (
-          <Lock
-            className="h-4 w-4 text-muted-foreground shrink-0"
-            aria-hidden="true"
-          />
-        ) : (
-          <GithubIcon className="h-4 w-4 text-muted-foreground shrink-0" />
+      <button
+        type="button"
+        onClick={selectedScanId !== null ? backToTimeline : onBack}
+        className={cn(
+          "-my-1.5 inline-flex min-h-11 items-center gap-1 self-start rounded-sm text-[13.5px] font-medium text-primary hover:underline sm:min-h-0 sm:py-1.5",
+          focus.ring,
         )}
-        {/* Tier B, the same size the repo list's own H1 uses. At text-lg the
-            title shrank the moment you drilled into a repo. */}
-        {/* No text-balance: it is a no-op next to truncate's nowrap.
+      >
+        <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+        {selectedScanId !== null ? "Back to timeline" : "Back to repos"}
+      </button>
 
-            The repo name is the page's h1 until a finding opens. A finding's
+      <div className="min-w-0">
+        {/* The repo name is the page's h1 until a finding opens. A finding's
             title is an h1 of its own (IssueDetail), and the other result
             pages drop their header when one is open; this header has to stay,
-            because it carries the back button and the rescan action, so the
+            because it carries the back link and the rescan action, so the
             name is demoted to a paragraph of the same look rather than left
-            as a second h1. */}
-        {openIssue ? (
-          <p
-            title={repo.fullName}
-            className="text-xl sm:text-2xl font-semibold tracking-tight text-foreground truncate flex-1 min-w-0"
-          >
-            {repo.fullName}
-          </p>
-        ) : (
-          <h1
-            title={repo.fullName}
-            className="text-xl sm:text-2xl font-semibold tracking-tight text-foreground truncate flex-1 min-w-0"
-          >
-            {repo.fullName}
-          </h1>
-        )}
-        {/* A form, so Enter in the ref field starts the scan; its own line on a
-            phone, so the repo name keeps the first. Empty means the
-            default branch (owner decision D26). */}
-        <form
-          className="flex w-full items-center gap-2 sm:w-auto sm:shrink-0"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!scanning) handleScanClick();
-          }}
-        >
-          <Label
-            htmlFor="repo-scan-ref"
-            className="text-xs font-normal text-muted-foreground"
-          >
-            Ref
-          </Label>
+            as a second h1. No text-balance: it is a no-op next to truncate's
+            nowrap. */}
+        <div className="flex items-center gap-2">
+          {repo.private && (
+            <Lock
+              className="h-4 w-4 shrink-0 text-muted-foreground"
+              aria-label="Private repository"
+            />
+          )}
+          {openIssue ? (
+            <p title={repo.fullName} className={titleClass}>
+              {repo.fullName}
+            </p>
+          ) : (
+            <h1 title={repo.fullName} className={titleClass}>
+              {repo.fullName}
+            </h1>
+          )}
+        </div>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {repo.description ?? "No description"}
+          {scanCount !== undefined &&
+            `. ${pluralize(scanCount, "scan")} on record.`}
+        </p>
+      </div>
+
+      {/* A form, so Enter in the ref field starts the scan. Empty means the
+          default branch (owner decision D26). */}
+      <form
+        className="flex w-full flex-wrap items-center gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!scanning) handleScanClick();
+        }}
+      >
+        <Label htmlFor="repo-scan-ref" className="sr-only">
+          Ref
+        </Label>
+        <div className="relative min-w-0 flex-1 sm:max-w-xs sm:flex-none sm:basis-80">
+          <GithubIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             id="repo-scan-ref"
             value={scanRef}
@@ -362,33 +374,29 @@ export function RepoDetail({
             maxLength={255}
             autoComplete="off"
             spellCheck={false}
-            className="h-9 min-w-0 flex-1 sm:w-44 sm:flex-none"
+            className="pl-9"
           />
-          <Button
-            type="submit"
-            size="sm"
-            variant="outline"
-            disabled={scanning}
-            className="gap-1.5 shrink-0"
-          >
-            {scanning ? (
-              <Loader2
-                className="h-3.5 w-3.5 animate-spin"
-                aria-hidden="true"
-              />
-            ) : (
-              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-            )}
-            {/* This sits outside the loadingScans branch below, so `scans` is
+        </div>
+        <Button
+          type="submit"
+          disabled={scanning}
+          data-primary-action
+          className="h-11 shrink-0 gap-1.5 sm:h-10"
+        >
+          {scanning ? (
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+          ) : (
+            <RefreshCw className="h-4 w-4" aria-hidden="true" />
+          )}
+          {/* This sits outside the loadingScans branch below, so `scans` is
               still null while the timeline skeleton is up. The old
               `scans && scans.length > 0 ? "Rescan" : "Scan"` collapsed that
               null into "Scan", labelling a repo with a year of history as
               never scanned until the fetch landed. "Run scan" is the label
               for a history we have not read yet, and claims neither. */}
-            {scans === null ? "Run scan" : scans.length > 0 ? "Rescan" : "Scan"}
-          </Button>
-        </form>
-      </div>
+          {scans === null ? "Run scan" : scans.length > 0 ? "Rescan" : "Scan"}
+        </Button>
+      </form>
 
       {selectedScanId !== null ? (
         <div className="flex flex-col gap-3">
@@ -460,11 +468,24 @@ export function RepoDetail({
           )}
         </div>
       ) : loadingScans ? (
-        <div className="space-y-2">
-          <Skeleton className="h-14 w-full rounded-lg" />
-          <Skeleton className="h-14 w-full rounded-lg" />
-          <Skeleton className="h-14 w-full rounded-lg" />
-        </div>
+        <SkeletonRegion label="Loading this repo's scans">
+          <div
+            data-skeleton-section="timeline"
+            className="divide-y divide-border/60 overflow-hidden rounded-xl border border-border bg-card"
+          >
+            {[0, 1, 2].map((i) => (
+              <SkeletonRow
+                key={i}
+                lineHeight={16}
+                lines={["8rem", "10rem"]}
+                lineGap={6}
+                lead={8}
+                trailing={[28, 16]}
+                className="px-4 py-3"
+              />
+            ))}
+          </div>
+        </SkeletonRegion>
       ) : loadError ? (
         <LoadFailure message={loadError} onRetry={loadScans} />
       ) : !scans || scans.length === 0 ? (
@@ -493,7 +514,10 @@ export function RepoDetail({
           }
         />
       ) : (
-        <div className="rounded-lg border border-border divide-y divide-border/60 overflow-hidden">
+        <div
+          data-skeleton-section="timeline"
+          className="divide-y divide-border/60 overflow-hidden rounded-xl border border-border bg-card"
+        >
           {scans.map((scan) => (
             <button
               key={scan.id}
@@ -501,9 +525,12 @@ export function RepoDetail({
               onClick={() => loadScanDetail(scanKey(scan))}
               className="flex items-center gap-3 w-full px-4 py-3 text-left hover:bg-muted/30 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
             >
-              <ShieldAlert
-                className="h-4 w-4 text-muted-foreground shrink-0"
-                aria-hidden="true"
+              <span
+                aria-hidden
+                className={cn(
+                  "size-2 shrink-0 rounded-full",
+                  worstDot(scan.summary),
+                )}
               />
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-medium text-foreground">
