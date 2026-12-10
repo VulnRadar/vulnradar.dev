@@ -92,11 +92,24 @@ async function recordBoot(
         ),
       },
     });
-    if (previous && previous !== APP_VERSION) {
+    // 3.x never wrote a boot.started row, so an install upgraded to 4.0.0 has
+    // no previous version on its first boot here. Existing users or scans tell
+    // that apart from a database this boot has just created, which changed
+    // nothing and records nothing.
+    const upgradedFromUnrecorded =
+      !previous &&
+      (await pool
+        .query<{ existing: boolean }>(
+          `SELECT EXISTS (SELECT 1 FROM users)
+               OR EXISTS (SELECT 1 FROM scan_history) AS existing`,
+        )
+        .then((r) => r.rows[0]?.existing === true)
+        .catch(() => false));
+    if (upgradedFromUnrecorded || (previous && previous !== APP_VERSION)) {
       emitAuditEvent({
         event: "boot.version_changed",
         actorLabel: "boot",
-        metadata: { from: previous, to: APP_VERSION },
+        metadata: { from: previous ?? "3.x (unrecorded)", to: APP_VERSION },
       });
     }
     if (report.changed.length > 0) {

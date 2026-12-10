@@ -5968,7 +5968,7 @@ const CHANGELOG: Release[] = [
       {
         icon: Activity,
         label: "Boots, Backups and Updates in the Audit Log",
-        desc: "The audit log now records every app start with its version and a version change since the previous recorded start (the first start after upgrading from 3.x has no earlier row, so it records none), guarded schema migrations, schema steps that failed, repaired id sequences and boot backfills that changed rows. It also records each backup's outcome, whether a staff member or the schedule started it, each update's outcome, an update installed without a signature check, and a newly available release. These outcomes used to exist only in memory until the next restart.",
+        desc: "The audit log now records every app start with its version and a version change since the previous recorded start (the first start after upgrading from 3.x has no earlier row, so it is recorded as a change from 3.x (unrecorded) when the database already has users or scans), guarded schema migrations, schema steps that failed, repaired id sequences and boot backfills that changed rows. It also records each backup's outcome, whether a staff member or the schedule started it, each update's outcome, an update installed without a signature check, and a newly available release. These outcomes used to exist only in memory until the next restart.",
         category: "admin",
       },
       {

@@ -19,6 +19,7 @@ import {
 import { buildErrorLogWhere } from "@/lib/admin/error-log-filter";
 import { createFailureEscalator } from "@/lib/admin/failure-escalation";
 import { APP_VERSION, ENGINE_VERSION } from "@/lib/config/constants";
+import { runBootSafetyNets } from "@/lib/database/boot/safety-nets";
 import {
   describeIntegration,
   createUser,
@@ -388,5 +389,22 @@ describeIntegration("the boot's audit rows", () => {
       "SELECT 1 FROM admin_audit_log WHERE action = 'boot.version_changed'",
     );
     expect(rows).toEqual([]);
+  });
+
+  it("records one change from an unrecorded 3.x when a boot finds users but no earlier boot row", async () => {
+    await createUser();
+    await pool.query(
+      "DELETE FROM admin_audit_log WHERE action IN ('boot.started', 'boot.version_changed')",
+    );
+
+    await runBootSafetyNets(pool, "App");
+
+    const { rows } = await pool.query(
+      `SELECT metadata ->> 'from' AS from_version, metadata ->> 'to' AS to_version
+         FROM admin_audit_log WHERE action = 'boot.version_changed'`,
+    );
+    expect(rows).toEqual([
+      { from_version: "3.x (unrecorded)", to_version: APP_VERSION },
+    ]);
   });
 });

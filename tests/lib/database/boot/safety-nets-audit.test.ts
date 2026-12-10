@@ -39,6 +39,7 @@ const { runBootSafetyNets } = await import("@/lib/database/boot/safety-nets");
 interface Answers {
   schemaVersion?: string;
   previousVersion?: string | null;
+  existingInstall?: boolean;
   sequences?: { table: string; repaired: boolean }[];
 }
 
@@ -58,6 +59,9 @@ function bootPool(answers: Answers = {}) {
             ? []
             : [{ version: answers.previousVersion }],
       };
+    }
+    if (text.includes("EXISTS (SELECT 1 FROM users)")) {
+      return { rows: [{ existing: answers.existingInstall === true }] };
     }
     if (text.includes("FROM pg_class s")) {
       return {
@@ -134,6 +138,16 @@ describe("runBootSafetyNets: the boot's audit rows", () => {
     expect(events()).toEqual(["boot.started", "boot.version_changed"]);
     expect(eventNamed("boot.version_changed")?.metadata).toEqual({
       from: "3.9.0",
+      to: APP_VERSION,
+    });
+  });
+
+  it("records a change from an unrecorded 3.x on the first boot of an existing install", async () => {
+    await runBootSafetyNets(bootPool({ existingInstall: true }), "App");
+
+    expect(events()).toEqual(["boot.started", "boot.version_changed"]);
+    expect(eventNamed("boot.version_changed")?.metadata).toEqual({
+      from: "3.x (unrecorded)",
       to: APP_VERSION,
     });
   });
