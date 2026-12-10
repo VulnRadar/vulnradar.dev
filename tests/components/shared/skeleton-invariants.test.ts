@@ -114,8 +114,8 @@ describe("the scan-result body has one skeleton, not two", () => {
   });
 
   it("neither keeps its own copy of the verdict panel", () => {
-    // The grid template is the panel's signature and was the duplicated block.
-    const GRID = "lg:grid-cols-[minmax(0,1fr)_minmax(0,19rem)]";
+    // The findings-and-rail grid is the body's signature.
+    const GRID = "lg:grid-cols-[minmax(0,1fr)_20rem]";
     expect(code(SHARED)).toContain(GRID);
     expect(code("components/scanner/shared-scan-skeleton.tsx")).not.toContain(
       GRID,
@@ -125,14 +125,16 @@ describe("the scan-result body has one skeleton, not two", () => {
     ).not.toContain(GRID);
   });
 
-  it("the readout strip reserves every cell ScanSummary can render", () => {
-    // Risk score, SSL grade, confidence, checks run, duration, scanned. It
-    // reserved three, which on a phone is one wrapped row against two.
-    expect(code(SHARED)).toContain("READOUT_COUNT = 6");
-  });
-
-  it("the right column carries the divider the loaded panel has", () => {
-    expect(code(SHARED)).toContain("lg:border-l");
+  it("names its sections as the loaded renderer does, in its order", () => {
+    // The renderer re-exports this as ScanResultSkeleton, so the result page
+    // and the surfaces that wrap it draw one placeholder.
+    const sections = [
+      ...code(SHARED).matchAll(/data-skeleton-section="([a-z-]+)"/g),
+    ].map((m) => m[1]);
+    expect(sections).toEqual(["verdict", "findings", "rail"]);
+    expect(code("components/scanner/scan-result-detail.tsx")).toContain(
+      "ScanDetailSkeleton as ScanResultSkeleton",
+    );
   });
 });
 
