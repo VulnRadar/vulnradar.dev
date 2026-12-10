@@ -45,6 +45,10 @@ vulnradar_scan:
     # "true" counts findings you marked a false positive. Off, they are left
     # out, matching the dashboard and the reports.
     VR_INCLUDE_SUPPRESSED: "false"
+    # Count only findings the scanner is at least this sure of, 0 to 99. It
+    # reads the confidence the grade uses, which the AI verdict never moves.
+    # "0" counts every finding.
+    VR_MIN_CONFIDENCE: "0"
     # What to do when part of the target was not checked.
     #   blocking  exit 3 when the site showed the scanner a bot challenge or
     #             the page could not be fetched: a scan that never saw the
@@ -98,6 +102,11 @@ vulnradar_scan:
       if [ -z "${VR_MAX_MEDIUM:-}" ]; then VR_MAX_MEDIUM=-1; fi
       case "${VR_MAX_MEDIUM#-}" in
         ''|*[!0-9]*) echo "VR_MAX_MEDIUM must be a number (a negative one disables the check), got '$VR_MAX_MEDIUM'."; exit 2 ;;
+      esac
+      # At most two digits, so it is never past 99 and [ -gt ] can always
+      # compare it: an errored test inside `if` is just false.
+      case "${VR_MIN_CONFIDENCE:-}" in
+        ''|*[!0-9]*|???*) printf '%s\n' "VR_MIN_CONFIDENCE must be a whole number from 0 to 99, got '$(log_safe "${VR_MIN_CONFIDENCE:-}")'."; exit 2 ;;
       esac
       case "$VR_INCLUDE_SUPPRESSED" in
         true|false) ;;
@@ -259,7 +268,24 @@ vulnradar_scan:
                 suppressed: (($all | length) - ($kept | length)) }
           end
       '
-      counts=$(jq -c --argjson inc "$VR_INCLUDE_SUPPRESSED" "$gate_counts_jq" status.json)
+      # With a min-confidence the findings come from the report, which drops
+      # those under it, the same as the Action, which says why.
+      gate_source=status.json
+      excluded_low=0
+      if [ "$VR_MIN_CONFIDENCE" -gt 0 ]; then
+        code=$(printf 'Authorization: Bearer %s\n' "$VULNRADAR_TOKEN" |
+          curl -sS --connect-timeout 10 --max-time 120 -o report.json -w '%{http_code}' \
+          -H @- \
+          -H "X-VulnRadar-Client: gitlab-template" \
+          "$VR_API_BASE/history/$scan_id/report?format=json&includeSuppressed=true&minConfidence=$VR_MIN_CONFIDENCE" || echo 000)
+        if [ "$code" != "200" ] || ! jq -e '(.findings | type) == "array" and (.excludedLowConfidence | type) == "number"' report.json > /dev/null; then
+          echo "Could not read scan $scan_id at VR_MIN_CONFIDENCE $VR_MIN_CONFIDENCE (HTTP $code), so the thresholds cannot be judged."; exit 2
+        fi
+        jq -c '{result: .}' report.json > gate.json
+        gate_source=gate.json
+        excluded_low=$(jq '.excludedLowConfidence' report.json)
+      fi
+      counts=$(jq -c --argjson inc "$VR_INCLUDE_SUPPRESSED" "$gate_counts_jq" "$gate_source")
       # Read without -r, so a count sent as a string comes out quoted and is
       # refused below rather than passing for the number inside it. Through
       # printf, not echo: where sh is dash (Debian, Ubuntu), echo turns the \n
@@ -278,7 +304,7 @@ vulnradar_scan:
       # too: no scan finds a billion issues, and past nineteen the shell
       # cannot compare it either. The value is not echoed, since it may hold
       # a newline.
-      for pair in "critical:$critical" "high:$high" "medium:$medium" "low:$low" "total:$total" "suppressed:$suppressed"; do
+      for pair in "critical:$critical" "high:$high" "medium:$medium" "low:$low" "total:$total" "suppressed:$suppressed" "excluded:$excluded_low"; do
         case "${pair#*:}" in
           ''|*[!0-9]*|??????????*) echo "Scan $scan_id reported a ${pair%%:*} count that is not a whole number, so the thresholds cannot be judged."; exit 2 ;;
         esac
@@ -286,6 +312,9 @@ vulnradar_scan:
       echo "Scan complete: critical=$critical high=$high medium=$medium low=$low total=$total"
       if [ "$suppressed" -gt 0 ]; then
         echo "$suppressed suppressed by false-positive verdicts, not counted (VR_INCLUDE_SUPPRESSED=true counts them)."
+      fi
+      if [ "$excluded_low" -gt 0 ]; then
+        echo "$excluded_low under VR_MIN_CONFIDENCE $VR_MIN_CONFIDENCE, not counted."
       fi
 
       # What the scan did not look at. bot-challenge and page-unreachable mean

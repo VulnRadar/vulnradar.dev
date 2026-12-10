@@ -276,6 +276,7 @@ const GATE_DEFAULTS = {
   VR_MAX_HIGH: "0",
   VR_MAX_MEDIUM: "-1",
   VR_INCLUDE_SUPPRESSED: "false",
+  VR_MIN_CONFIDENCE: "0",
   VR_FAIL_ON_INCOMPLETE: "never",
   VR_TIMEOUT: "",
   VR_POLL_INTERVAL: "5",
@@ -2682,6 +2683,174 @@ describe.skipIf(!shellAvailable || !jqAvailable).each([
       });
       expect(run.status, run.out).toBe(EXIT.ERROR);
       expect(run.out).toContain(line);
+    },
+    FULL_RUN_MS,
+  );
+});
+
+describe.skipIf(!shellAvailable).each([
+  ["action.yml", ACTION_SH, "bash" as const],
+  ["the GitLab template", GITLAB_SH, "sh" as const],
+])("%s and the minimum confidence", (_name, script, shell) => {
+  const reportRequests = (argv: string[]) =>
+    argv.filter((line) => line.includes("/report?format=json"));
+
+  // The same rule and exit code as the numeric thresholds: a value the gate
+  // cannot compare would make the test inside `if` error, and that is a pass.
+  it.each([["abc"], ["100"], ["-1"], ["1.5"], [""], ["060"]])(
+    "refuses %j before the scan starts",
+    (value) => {
+      const run = runGateInputs(script, shell, {
+        ...GATE_DEFAULTS,
+        VR_MIN_CONFIDENCE: value,
+      });
+      expect(run.status, run.out).toBe(EXIT.ERROR);
+      expect(run.startedScan, run.out).toBe(false);
+      expect(run.out).toContain("from 0 to 99");
+    },
+  );
+
+  it.each([["0"], ["7"], ["99"]])("accepts %j", (value) => {
+    const run = runGateInputs(script, shell, {
+      ...GATE_DEFAULTS,
+      VR_MIN_CONFIDENCE: value,
+    });
+    expect(run.startedScan, run.out).toBe(true);
+  });
+
+  it(
+    "at 0 counts the status answer and never asks for the report",
+    () => {
+      const run = runWholeGate(script, shell, true, {});
+      expect(run.status, run.out).toBe(EXIT.OK);
+      expect(reportRequests(run.argv)).toEqual([]);
+    },
+    FULL_RUN_MS,
+  );
+
+  it(
+    "above 0 counts the report filtered on the server, every false positive included for the counting rule",
+    () => {
+      const run = runWholeGate(script, shell, true, {
+        VR_MIN_CONFIDENCE: "60",
+        FAKE_COUNT_high: "1",
+        FAKE_COUNT_excludedLowConfidence: "3",
+      });
+      expect(run.status, run.out).toBe(EXIT.GATE_FAILED);
+      expect(reportRequests(run.argv)).toEqual([
+        `${GATE_DEFAULTS.VR_API_BASE}/history/abc123/report?format=json&includeSuppressed=true&minConfidence=60`,
+      ]);
+      expect(run.out).toMatch(/3 under (min-confidence|VR_MIN_CONFIDENCE) 60/);
+    },
+    FULL_RUN_MS,
+  );
+
+  it(
+    "refuses a count of left-out findings that is not a whole number",
+    () => {
+      const run = runWholeGate(script, shell, true, {
+        VR_MIN_CONFIDENCE: "60",
+        FAKE_COUNT_excludedLowConfidence: '"3"',
+      });
+      expect(run.status, run.out).toBe(EXIT.ERROR);
+      expect(run.out).toContain("excluded count that is not a whole number");
+    },
+    FULL_RUN_MS,
+  );
+});
+
+describe.skipIf(!shellAvailable)(
+  "the SARIF download under a minimum confidence",
+  () => {
+    it(
+      "asks for the same findings the gate judged",
+      () => {
+        const run = runWholeGate(ACTION_SH, "bash", true, {
+          VR_MIN_CONFIDENCE: "75",
+        });
+        expect(run.status, run.out).toBe(EXIT.OK);
+        expect(
+          run.argv.filter((line) => line.includes("/report?format=sarif")),
+        ).toEqual([
+          `${GATE_DEFAULTS.VR_API_BASE}/history/abc123/report?format=sarif&minConfidence=75`,
+        ]);
+      },
+      FULL_RUN_MS,
+    );
+  },
+);
+
+// Read by the real jq. The stand-in curl answers every GET with one body, so
+// this one is both: the status poll reads `status` and `result`, the report
+// reads the top-level `findings` and `excludedLowConfidence`, as the API
+// sends them on the two requests.
+describe.skipIf(!shellAvailable || !jqAvailable).each([
+  ["action.yml", ACTION_SH, "bash" as const],
+  ["the GitLab template", GITLAB_SH, "sh" as const],
+])("%s judging a filtered report, read by jq", (_name, script, shell) => {
+  const SUMMARY_TWO = {
+    critical: 1,
+    high: 1,
+    medium: 0,
+    low: 0,
+    info: 0,
+    total: 2,
+  };
+  const BOTH = JSON.stringify({
+    status: "completed",
+    result: {
+      summary: SUMMARY_TWO,
+      findings: [
+        { id: "proven--1", severity: "critical" },
+        { id: "guess--1", severity: "high" },
+      ],
+    },
+    summary: { ...SUMMARY_TWO, high: 0, total: 1 },
+    findings: [{ id: "proven--1", severity: "critical" }],
+    excludedLowConfidence: 1,
+  });
+  const LIMITS = { VR_MAX_CRITICAL: "1", VR_MAX_HIGH: "0" };
+
+  it(
+    "fails on the guess when every finding counts",
+    () => {
+      const run = runWholeGate(script, shell, false, {
+        ...LIMITS,
+        FAKE_STATUS_BODY: BOTH,
+      });
+      expect(run.status, run.out).toBe(EXIT.GATE_FAILED);
+    },
+    FULL_RUN_MS,
+  );
+
+  it(
+    "passes once the guess is under the minimum, and says it left one out",
+    () => {
+      const run = runWholeGate(script, shell, false, {
+        ...LIMITS,
+        VR_MIN_CONFIDENCE: "60",
+        FAKE_STATUS_BODY: BOTH,
+      });
+      expect(run.status, run.out).toBe(EXIT.OK);
+      expect(run.out).toMatch(/1 under (min-confidence|VR_MIN_CONFIDENCE) 60/);
+    },
+    FULL_RUN_MS,
+  );
+
+  it(
+    "fails closed against a server that does not filter",
+    () => {
+      const run = runWholeGate(script, shell, false, {
+        ...LIMITS,
+        VR_MIN_CONFIDENCE: "60",
+        FAKE_STATUS_BODY: JSON.stringify({
+          status: "completed",
+          result: { summary: SUMMARY_TWO, findings: [] },
+          findings: [],
+        }),
+      });
+      expect(run.status, run.out).toBe(EXIT.ERROR);
+      expect(run.out).toContain("the thresholds cannot be judged");
     },
     FULL_RUN_MS,
   );

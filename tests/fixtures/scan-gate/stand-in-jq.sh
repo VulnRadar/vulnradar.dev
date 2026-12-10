@@ -50,7 +50,7 @@ jq() {
     *)
       for arg in "$@"; do
         case "$arg" in
-          .critical | .high | .medium | .low | .total | .suppressed)
+          .critical | .high | .medium | .low | .total | .suppressed | .excludedLowConfidence)
             value=$(printenv "FAKE_COUNT_${arg#.}" || echo 0)
             case "$raw:$value" in
               'true:"'*)
