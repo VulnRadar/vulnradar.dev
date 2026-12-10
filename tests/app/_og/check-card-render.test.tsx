@@ -6,11 +6,10 @@
  * of the chips. The PNG is still 1200x630 and the response still a 200, so
  * neither says anything. Only the pixels do.
  */
-import { describe, it, expect, vi } from "vitest";
-import { isValidElement } from "react";
+import { describe, it, expect } from "vitest";
 import { ImageResponse } from "next/og";
 import sharp from "sharp";
-import { OgCard, OG_SIZE } from "@/app/_og/card";
+import { OgCheckCard, OG_SIZE } from "@/app/_og/card";
 import { clampText } from "@/lib/seo/metadata";
 import { getAllChecks, type SeoCheck } from "@/lib/seo/checks-content";
 
@@ -87,68 +86,61 @@ describe("check social cards at the longest real lengths", () => {
   );
 });
 
-// Any one of the three defences hides the absence of the others from the
-// pixels above, so each is pinned on its own.
+// The card clamps what it is handed, so a caller that forgets to cannot push
+// the tags through the bottom of the frame. Each defence is pinned on its own.
 describe("what keeps a card inside its frame", () => {
-  it("the lineClamp holds a subline nobody clamped", async () => {
+  const card = (headline: string, subline: string) => (
+    <OgCheckCard
+      category="Headers"
+      headline={headline}
+      subline={subline}
+      severity="high"
+      hasFixSteps
+    />
+  );
+
+  it("clamps a description nobody clamped", async () => {
     await expectFits(
       new ImageResponse(
-        <OgCard
-          eyebrow="How to fix"
-          headline="A headline of ordinary length"
-          subline={"several words of body text ".repeat(40)}
-          chips={[{ label: "HIGH" }, { label: "Headers" }]}
-        />,
+        card(
+          "A headline of ordinary length",
+          "several words of body text ".repeat(40),
+        ),
         OG_SIZE,
       ),
     );
   }, 60_000);
 
-  it("the check route clamps the description it hands the card", async () => {
-    const check = longest((c) => c.description.length)[0]!;
-    expect(check.description.length).toBeGreaterThan(143);
-    vi.resetModules();
-    vi.doMock("next/og", () => ({
-      ImageResponse: class {
-        constructor(public element: { props: { subline?: string } }) {}
-      },
-    }));
-    try {
-      const { default: card } =
-        await import("@/app/checks/[id]/opengraph-image");
-      const res = (await card({
-        params: Promise.resolve({ id: check.id }),
-      })) as unknown as { element: { props: { subline?: string } } };
-      expect(res.element.props.subline).toBe(clampText(check.description, 140));
-    } finally {
-      vi.doUnmock("next/og");
-      vi.resetModules();
-    }
-  });
+  it("clamps a title far longer than any real check", async () => {
+    await expectFits(
+      new ImageResponse(
+        card("an unbroken title ".repeat(40), "A short description."),
+        OG_SIZE,
+      ),
+    );
+  }, 60_000);
 
-  it.each([
-    [56, 62],
-    [57, 52],
-  ])("a %i character headline is set at %ipx", (length, fontSize) => {
-    const headline = "x".repeat(length);
-    const found: number[] = [];
-    const walk = (node: unknown): void => {
-      if (Array.isArray(node)) return node.forEach(walk);
-      if (!isValidElement(node)) return;
-      const { children, style } = node.props as {
-        children?: unknown;
-        style?: { fontSize?: number };
-      };
-      const first: unknown = Array.isArray(children) ? children[0] : children;
-      if (
-        isValidElement(first) &&
-        (first.props as { children?: unknown }).children === headline
-      ) {
-        found.push(style?.fontSize ?? 0);
-      }
-      walk(children);
+  it("draws a title as text, whatever it contains", async () => {
+    await expectFits(
+      new ImageResponse(
+        card("<img src=x onerror=alert(1)> & friends", "<b>bold</b>"),
+        OG_SIZE,
+      ),
+    );
+  }, 60_000);
+
+  it("leaves the fix-steps tag off a check that has none", () => {
+    const props = {
+      category: "Headers",
+      headline: "t",
+      subline: "d",
+      severity: "high",
     };
-    walk(OgCard({ eyebrow: "e", headline }));
-    expect(found).toEqual([fontSize]);
+    expect(
+      JSON.stringify(OgCheckCard({ ...props, hasFixSteps: true })),
+    ).toContain("Fix steps included");
+    expect(
+      JSON.stringify(OgCheckCard({ ...props, hasFixSteps: false })),
+    ).not.toContain("Fix steps included");
   });
 });

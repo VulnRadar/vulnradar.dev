@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import pool from "@/lib/database/db";
 import { countSeverities } from "@/lib/scanner/host-reputation";
+import { isSiteGrade, type SiteGrade } from "@/lib/scanner/site-grade";
 import type { Vulnerability } from "@/lib/scanner/types";
 import {
   BADGE_SCAN_JOIN_SQL,
@@ -35,6 +36,8 @@ export interface ShareSummary {
   info: number;
   total: number;
   scannedAt: Date | null;
+  /** result_meta.siteGrade, which is what the shared page prints. Null when absent. */
+  grade: SiteGrade | null;
 }
 
 function countOf(summary: unknown, key: string): number {
@@ -63,7 +66,7 @@ export async function getShareSummary(
 
   try {
     let result = await pool.query(
-      `SELECT sh.url, sh.summary, sh.scanned_at
+      `SELECT sh.url, sh.summary, sh.scanned_at, sh.result_meta->>'siteGrade' AS site_grade
          FROM scan_history sh
         WHERE ${LIVE_SHARE_LINK_SQL}`,
       [tokenHash],
@@ -74,6 +77,7 @@ export async function getShareSummary(
     if (result.rows.length === 0) {
       result = await pool.query(
         `SELECT sh.url, sh.summary, sh.findings, sh.scanned_at, sh.user_id,
+                sh.result_meta->>'siteGrade' AS site_grade,
                 hb.user_id AS badge_owner_id
            FROM ${BADGE_SCAN_JOIN_SQL}
           WHERE ${LIVE_BADGE_SQL}
@@ -112,6 +116,7 @@ export async function getShareSummary(
       info: countOf(summary, "info"),
       total: countOf(summary, "total"),
       scannedAt: row.scanned_at ? new Date(row.scanned_at) : null,
+      grade: isSiteGrade(row.site_grade) ? row.site_grade : null,
     };
   } catch {
     // A database problem must not turn a share link into a 500. Both callers

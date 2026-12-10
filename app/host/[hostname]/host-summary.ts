@@ -1,5 +1,11 @@
 import pool from "@/lib/database/db";
 import { normalizeHostForReputation } from "@/lib/scanner/host-reputation";
+import {
+  getSiteGrade,
+  isSiteGrade,
+  type SiteGrade,
+} from "@/lib/scanner/site-grade";
+import type { Vulnerability } from "@/lib/scanner/types";
 
 /**
  * The head-and-social-card slice of a host report: the hostname, its current
@@ -21,12 +27,27 @@ export interface HostSummary {
   low: number;
   info: number;
   lastScannedAt: Date | null;
+  /** The grade the host page shows, or null when the row carries none. */
+  grade: SiteGrade | null;
 }
 
 function countOf(counts: unknown, key: string): number {
   if (!counts || typeof counts !== "object") return 0;
   const value = (counts as Record<string, unknown>)[key];
   return typeof value === "number" && Number.isFinite(value) ? value : 0;
+}
+
+/**
+ * The grade /api/internal/host/[hostname] serves for this row: the one stored
+ * with the snapshot, or for a snapshot from before the grade was stored one
+ * worked out from its findings. A row with neither gets none, and the card
+ * leaves the tile out rather than grading an empty list an A+.
+ */
+function gradeOf(stored: unknown, findings: unknown): SiteGrade | null {
+  if (isSiteGrade(stored)) return stored;
+  return Array.isArray(findings) && findings.length > 0
+    ? getSiteGrade(findings as Vulnerability[])
+    : null;
 }
 
 export function decodeHostParam(rawHostname: string): string {
@@ -45,7 +66,10 @@ export async function getHostSummary(
 
   try {
     const result = await pool.query(
-      `SELECT danger_score, severity_counts, last_scanned_at
+      `SELECT danger_score, severity_counts, last_scanned_at,
+              result_meta->>'siteGrade' AS site_grade,
+              CASE WHEN result_meta->>'siteGrade' IN ('A+', 'A', 'B', 'C', 'D', 'F')
+                   THEN NULL ELSE findings END AS findings
          FROM host_reputation
         WHERE host = $1`,
       [host],
@@ -63,6 +87,7 @@ export async function getHostSummary(
       low: countOf(row.severity_counts, "low"),
       info: countOf(row.severity_counts, "info"),
       lastScannedAt: row.last_scanned_at ? new Date(row.last_scanned_at) : null,
+      grade: gradeOf(row.site_grade, row.findings),
     };
   } catch {
     // A database problem must not turn the host page into a 500; both callers

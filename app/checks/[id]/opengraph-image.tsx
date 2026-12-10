@@ -1,8 +1,12 @@
 import { ImageResponse } from "next/og";
 import { APP_NAME } from "@/lib/config/constants";
-import { BRAND } from "@/lib/config/brand";
-import { OgCard, OG_SIZE, OG_CONTENT_TYPE } from "@/app/_og/card";
-import { clampText } from "@/lib/seo/metadata";
+import {
+  OgCheckCard,
+  OgMessageCard,
+  OG_APP_HOST,
+  OG_SIZE,
+  OG_CONTENT_TYPE,
+} from "@/app/_og/card";
 import { getCheckById, getCategoryLabel } from "@/lib/seo/checks-content";
 
 export const alt = `Security check reference on ${APP_NAME}`;
@@ -22,30 +26,23 @@ export default async function OpengraphImage({
 
   if (!check) {
     return new ImageResponse(
-      <OgCard
-        eyebrow="Security check"
+      <OgMessageCard
+        where={`${OG_APP_HOST}/checks`}
         headline="That check"
-        accentTail="does not exist"
+        accent="does not exist"
+        subline="It may have been renamed or retired."
       />,
       size,
     );
   }
 
-  const severityColor =
-    BRAND.severity[check.severity as keyof typeof BRAND.severity] ??
-    BRAND.severity.info;
-
   return new ImageResponse(
-    <OgCard
-      eyebrow="How to fix"
+    <OgCheckCard
+      category={getCategoryLabel(check.category)}
       headline={check.title}
-      // Descriptions run to nearly 600 characters. Unclamped, the longest of
-      // them pushed the chips and the footer through the bottom of the card.
-      subline={clampText(check.description, 140)}
-      chips={[
-        { label: check.severity.toUpperCase(), color: severityColor },
-        { label: getCategoryLabel(check.category) },
-      ]}
+      subline={check.description}
+      severity={check.severity}
+      hasFixSteps={check.fixSteps.length > 0}
     />,
     size,
   );

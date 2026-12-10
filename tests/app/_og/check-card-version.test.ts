@@ -26,6 +26,7 @@ describe("checkOgImagePath", () => {
     ["description", { description: `${base.description} changed` }],
     ["severity", { severity: base.severity === "low" ? "high" : "low" }],
     ["category", { category: "api" }],
+    ["fix steps", { fixSteps: base.fixSteps.length > 0 ? [] : ["fix it"] }],
   ] as const)("changes when the %s changes", (_name, change) => {
     expect(checkOgImagePath({ ...base, ...change })).not.toBe(
       checkOgImagePath(base),
