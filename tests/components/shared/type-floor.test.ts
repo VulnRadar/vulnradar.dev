@@ -32,7 +32,7 @@ const BASELINE: Record<string, number> = {
   "components/profile/tabs/developer/api-keys-section.tsx": 2,
   "components/profile/tabs/developer/domains-section.tsx": 2,
   "components/profile/tabs/developer/schedules-section.tsx": 5,
-  "components/profile/tabs/developer/webhooks-section.tsx": 4,
+  "components/profile/tabs/developer/webhooks-section.tsx": 2,
   "components/profile/tabs/profile-billing-tab.tsx": 1,
   "components/repos/repos-list.tsx": 1,
   "components/scanner/crawl-url-selector.tsx": 1,

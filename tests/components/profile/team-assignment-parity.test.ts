@@ -18,7 +18,10 @@ import path from "node:path";
 const ROOT = path.resolve(__dirname, "../../..");
 const read = (rel: string) => fs.readFileSync(path.join(ROOT, rel), "utf8");
 
-const SHELL = read("components/profile/tabs/profile-developer-tab.tsx");
+// The handlers live in the hooks behind the Alerts and Schedules pages.
+const SHELL =
+  read("components/profile/tabs/developer/use-webhooks-manager.ts") +
+  read("components/profile/tabs/developer/use-schedules-manager.ts");
 const WEBHOOKS = read("components/profile/tabs/developer/webhooks-section.tsx");
 const SCHEDULES = read(
   "components/profile/tabs/developer/schedules-section.tsx",

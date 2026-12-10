@@ -54,6 +54,7 @@ import type { ConfirmAction } from "./types";
 import { TeamAssignSelect } from "@/components/shared/team-assign-select";
 import type { AssignableTeamsResult } from "@/lib/hooks/use-assignable-teams";
 import { tourAnchor } from "@/lib/tour/anchors";
+import { focus } from "@/lib/ui/animations";
 
 const DAY_LABELS = [
   "Sunday",
@@ -65,7 +66,7 @@ const DAY_LABELS = [
   "Saturday",
 ];
 
-interface SchedulesSectionProps {
+export interface SchedulesSectionProps {
   schedules: ScheduleRow[];
   scheduleUrl: string;
   onScheduleUrlChange: (value: string) => void;
@@ -255,6 +256,84 @@ function TimeFields({
   );
 }
 
+/** Categories shown before the rest sit behind "Show N more". */
+export const SCANNER_PREVIEW_COUNT = 4;
+
+/**
+ * The scanner checkboxes: the first few in a row, the rest behind a control
+ * that says how many it is hiding. The count is the length of the list that is
+ * not shown, never a number typed beside it (it used to say "and 12 more"
+ * over thirteen, ledger 6k5). The control sits on the checkboxes' own line,
+ * centred on it, so it reads as the next item of the row rather than as a
+ * caption under it.
+ */
+export function ScannerCategories({
+  idPrefix,
+  chosen,
+  all,
+  onToggle,
+}: {
+  idPrefix: string;
+  chosen: readonly string[];
+  /** Every category is on (the API's null), which the summary says in words. */
+  all: boolean;
+  onToggle: (category: string, on: boolean) => void;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const shown = expanded
+    ? ALL_CATEGORIES
+    : ALL_CATEGORIES.slice(0, SCANNER_PREVIEW_COUNT);
+  const hidden = ALL_CATEGORIES.length - shown.length;
+  const picked = ALL_CATEGORIES.filter((c) => chosen.includes(c)).length;
+  return (
+    <fieldset className="flex min-w-0 flex-col gap-2">
+      <legend className="mb-1 text-xs font-medium text-foreground">
+        Scanner categories
+      </legend>
+      <p className="text-xs text-muted-foreground">
+        {all
+          ? `All ${ALL_CATEGORIES.length} selected. Untick to narrow it (at least one stays on).`
+          : `${picked} of ${ALL_CATEGORIES.length} selected. At least one stays on.`}
+      </p>
+      <div
+        className={cn(
+          "flex flex-wrap items-center gap-x-5 gap-y-2",
+          expanded && "sm:grid sm:grid-cols-2",
+        )}
+      >
+        {shown.map((category) => (
+          <label
+            key={category}
+            htmlFor={`${idPrefix}-scanner-${category}`}
+            className="flex min-h-6 items-center gap-2 text-sm text-foreground"
+          >
+            <Checkbox
+              id={`${idPrefix}-scanner-${category}`}
+              checked={chosen.includes(category)}
+              onCheckedChange={(on) => onToggle(category, on === true)}
+            />
+            {CATEGORY_META[category]?.label ?? category}
+          </label>
+        ))}
+        {(hidden > 0 || expanded) && (
+          <button
+            type="button"
+            aria-expanded={expanded}
+            onClick={() => setExpanded((open) => !open)}
+            className={cn(
+              "-my-1 inline-flex min-h-6 items-center self-center rounded-sm py-1 text-sm font-medium text-primary hover:underline underline-offset-4",
+              focus.ring,
+              expanded && "sm:col-span-2 sm:justify-self-start",
+            )}
+          >
+            {expanded ? "Show fewer" : `Show ${hidden} more`}
+          </button>
+        )}
+      </div>
+    </fieldset>
+  );
+}
+
 /**
  * What a schedule scans and who sees the result: visibility, quick or deep,
  * screenshot, ports and the scanner list. Shared by the add row and the edit
@@ -364,28 +443,12 @@ function ScanOptionsFields({
           Port scans only run against a domain you have verified.
         </p>
       )}
-      <details className="group rounded-md border border-border bg-card/50 px-3 py-2">
-        <summary className="cursor-pointer text-sm text-foreground">
-          Scanners:{" "}
-          {value.scanners === null
-            ? "all"
-            : `${value.scanners.length} of ${ALL_CATEGORIES.length}`}
-        </summary>
-        <div className="mt-2 grid grid-cols-1 gap-x-4 gap-y-1.5 sm:grid-cols-2">
-          {ALL_CATEGORIES.map((category) => (
-            <label
-              key={category}
-              className="flex min-h-6 items-center gap-2 text-sm text-foreground"
-            >
-              <Checkbox
-                checked={chosen.includes(category)}
-                onCheckedChange={(on) => toggleScanner(category, on === true)}
-              />
-              {CATEGORY_META[category]?.label ?? category}
-            </label>
-          ))}
-        </div>
-      </details>
+      <ScannerCategories
+        idPrefix={idPrefix}
+        chosen={chosen}
+        all={value.scanners === null}
+        onToggle={toggleScanner}
+      />
     </div>
   );
 }
@@ -515,9 +578,8 @@ export function ScheduleEditDialog({
 }
 
 /**
- * Scheduled Scans sub-section of the Developer tab. Purely presentational:
- * the shell owns the form state, the API calls, and the shared destructive
- * confirmation dialog. Frequency + time-of-day pickers are UTC-agnostic
+ * The Schedules page's panel. Purely presentational: useSchedulesManager owns
+ * the form state, the API calls, and the confirmation. Frequency + time-of-day pickers are UTC-agnostic
  * from the caller's perspective -- everything here is local-time, the
  * shell converts to UTC once at submit (see schedule-time-utils.ts).
  */
@@ -573,7 +635,7 @@ export function SchedulesSection({
     : null;
 
   return (
-    <section className="flex flex-col gap-4">
+    <section data-skeleton-section="schedules" className="flex flex-col gap-4">
       <div className="min-w-0">
         <div className="flex items-center gap-2">
           <h2 className="text-base font-semibold tracking-tight text-foreground">

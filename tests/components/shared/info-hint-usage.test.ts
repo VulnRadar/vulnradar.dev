@@ -238,9 +238,7 @@ const HAND_ROLLED: string[] = [];
  * moves the line does not break the list. Forty characters is where a title
  * stops being a label and becomes an explanation.
  */
-const HOVER_ONLY_TITLE: string[] = [
-  "components/profile/tabs/developer/webhooks-section.tsx::The full address is visible to",
-];
+const HOVER_ONLY_TITLE: string[] = [];
 
 describe("hand-rolled hint buttons (ratchet)", () => {
   it("recognises a button with an aria-label that holds a help icon", () => {

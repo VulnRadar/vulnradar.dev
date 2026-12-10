@@ -12,7 +12,7 @@ import { describe, expect, it } from "vitest";
 const SHELL = fs.readFileSync(
   path.resolve(
     __dirname,
-    "../../../../components/profile/tabs/profile-developer-tab.tsx",
+    "../../../../components/profile/tabs/developer/use-schedules-manager.ts",
   ),
   "utf8",
 );
@@ -33,7 +33,7 @@ describe("handleAddSchedule", () => {
     expect(add).toContain(
       "You already have an active schedule for this site. Its settings were not changed.",
     );
-    expect(add).toContain('"Schedule created successfully."');
+    expect(add).toContain('title: "Schedule created"');
   });
 
   it("still clears the form for an existing answer", () => {

@@ -117,9 +117,10 @@ describe("a read-only teammate's row", () => {
 });
 
 describe("a co-member with write access", () => {
-  it("sees the address and the edit control", () => {
+  it("sees the host and the edit control, never the path that is the credential", () => {
     const html = sectionHtml(SHARED, [{ id: 4, name: "Ops" }]);
-    expect(html).toContain("full-token");
+    expect(html).toContain("https://discord.com/…");
+    expect(html).not.toContain("full-token");
     expect(html).toContain("Edit webhook Team alerts");
   });
 

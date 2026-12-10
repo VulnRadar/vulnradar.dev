@@ -79,7 +79,6 @@ const BASELINE_BOXES: Record<string, number> = {
   "components/modals/discord-profile-modal.tsx": 1,
   "components/modals/github-profile-modal.tsx": 1,
   "components/profile/tabs/developer/domains-section.tsx": 2,
-  "components/profile/tabs/developer/webhooks-section.tsx": 2,
   "components/profile/tabs/profile-billing-tab.tsx": 10,
   "components/profile/tabs/profile-privacy-tab.tsx": 1,
   "components/profile/tabs/profile-security-tab.tsx": 1,

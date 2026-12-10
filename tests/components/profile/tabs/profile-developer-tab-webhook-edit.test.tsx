@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
 const SHELL = fs.readFileSync(
   path.resolve(
     __dirname,
-    "../../../../components/profile/tabs/profile-developer-tab.tsx",
+    "../../../../components/profile/tabs/developer/use-webhooks-manager.ts",
   ),
   "utf8",
 );

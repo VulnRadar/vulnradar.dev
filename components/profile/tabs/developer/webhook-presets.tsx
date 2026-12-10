@@ -22,7 +22,7 @@ import { SCAN_REGRESSED_EVENT } from "@/lib/webhooks/events";
  * preset says where, takes only that service's URLs, and proves the result
  * with a test message before calling it done.
  *
- * ?preset=slack|discord|teams on /profile?tab=developer&dtab=webhooks opens
+ * ?preset=slack|discord|teams on /alerts opens
  * that dialog on load, so other pages can link straight to it.
  */
 

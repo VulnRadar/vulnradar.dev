@@ -7,7 +7,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/ui/utils";
-import { formatDateTime } from "@/lib/ui/format-date";
 import {
   Plus,
   Send,
@@ -22,6 +21,7 @@ import {
   RefreshCw,
   Users,
   MessagesSquare,
+  MoreHorizontal,
 } from "lucide-react";
 import { useState } from "react";
 import type { WebhookItem } from "@/components/profile/types";
@@ -36,7 +36,14 @@ import {
 import { InfoHint } from "@/components/shared/info-hint";
 import { InlineAlert } from "@/components/shared/inline-alert";
 import { EditDialog } from "@/components/shared/edit-dialog";
+import {
+  ActionMenu,
+  type ActionMenuEntry,
+} from "@/components/shared/action-menu";
+import { useMediaQuery } from "@/components/shared/use-media-query";
 import { WebhookPresets } from "./webhook-presets";
+import { WebhookDeliveriesSheet } from "./webhook-deliveries-sheet";
+import { maskWebhookDestination } from "./webhook-display";
 import { Checkbox } from "@/components/ui/checkbox";
 import { deliveryFormat } from "@/lib/webhooks/detect-type";
 import {
@@ -125,7 +132,7 @@ function WebhookEventChoices({
   );
 }
 
-interface WebhooksSectionProps {
+export interface WebhooksSectionProps {
   webhooks: WebhookListItem[];
   /** The events ticked in the add form, or null while they have not been
    *  touched and the default for the pasted address applies. */
@@ -180,41 +187,11 @@ interface WebhooksSectionProps {
 }
 
 /**
- * Webhooks sub-section of the Developer tab. Purely presentational: the
- * shell owns the form state and API calls so add/test/edit/pause/delete all
+ * The Alerts page's webhooks panel. Purely presentational: useWebhooksManager
+ * owns the form state and API calls so add/test/edit/pause/delete all
  * update the same webhooks list without this section needing its own copy
  * of it.
  */
-/**
- * How a delivery attempt reads at a glance. A null status is not a failure
- * code, it is the absence of a response: DNS did not resolve, the connection
- * was refused, or the request timed out. Rendering that as "0" or lumping it
- * in with 500 hides the difference between "your endpoint is wrong" and
- * "your endpoint was not there".
- */
-function deliveryTone(status: number | null): {
-  label: string;
-  className: string;
-} {
-  if (status === null) {
-    return {
-      label: "No response",
-      className:
-        "bg-[hsl(var(--warning))]/10 text-[hsl(var(--warning))] border-[hsl(var(--warning))]/20",
-    };
-  }
-  if (status >= 200 && status < 300) {
-    return {
-      label: String(status),
-      className: "bg-primary/10 text-primary border-primary/20",
-    };
-  }
-  return {
-    label: String(status),
-    className: "bg-destructive/10 text-destructive border-destructive/20",
-  };
-}
-
 export function WebhooksSection({
   webhooks,
   webhookEvents,
@@ -247,6 +224,8 @@ export function WebhooksSection({
   assigningTeamWebhookId,
   onAssignWebhookTeam,
 }: WebhooksSectionProps) {
+  // From sm up the everyday actions are buttons; the More menu keeps the rest.
+  const wide = useMediaQuery("(min-width: 640px)");
   const { copied: copiedSecret, copy: copySecretText } = useCopyFeedback();
   const [copySecretError, setCopySecretError] = useState<string | null>(null);
   const newEvents = eventsForNewWebhook(webhookEvents ?? null, webhookUrl);
@@ -276,7 +255,7 @@ export function WebhooksSection({
   }
 
   return (
-    <section className="flex flex-col gap-4">
+    <section data-skeleton-section="webhooks" className="flex flex-col gap-4">
       <div className="min-w-0">
         <div className="flex items-center gap-2">
           <h2 className="text-base font-semibold tracking-tight text-foreground">
@@ -327,7 +306,10 @@ export function WebhooksSection({
           </code>
 
           <div className="flex flex-wrap items-center gap-2">
-            <Button onClick={handleCopySecret} className="gap-2">
+            <Button
+              onClick={handleCopySecret}
+              className="w-full gap-2 sm:w-auto"
+            >
               {copiedSecret ? (
                 <Check className="h-4 w-4" aria-hidden="true" />
               ) : (
@@ -434,9 +416,9 @@ export function WebhooksSection({
               does not post every hour; tick the other box for every scan.
             </p>
           ) : (
-            <div
+            <ul
               {...tourAnchor("webhooksList")}
-              className="rounded-lg border border-border divide-y divide-border/60 overflow-hidden"
+              className="divide-y divide-border/60 overflow-hidden rounded-lg border border-border"
             >
               {webhooks.map((wh) => {
                 const isToggling = togglingWebhookId === wh.id;
@@ -469,112 +451,144 @@ export function WebhooksSection({
                     (wh.team_id != null &&
                       teams.assignable.some((t) => t.id === wh.team_id)));
 
-                const showingDeliveries = openDeliveriesId === wh.id;
                 // What this URL is sent, not the stored type: a row saved as
                 // discord on Discord's /slack or /github endpoint keeps that
                 // type but receives Slack blocks or plain JSON.
                 const format = deliveryFormat(wh.type, wh.url ?? "");
+                const pausedByFailures = wh.paused_by_system && !wh.active;
+                const testing = testingWebhookId === wh.id;
+
+                // One More menu per card. From sm up the three everyday
+                // actions are buttons beside it, so the menu keeps only what
+                // is rare or destructive; below sm they all live in it, which
+                // is what keeps a 320px card to one row of controls.
+                const menuItems: ActionMenuEntry[] = [
+                  {
+                    key: "edit",
+                    label: "Edit",
+                    icon: Pencil,
+                    onSelect: () => setEditingWebhook(wh),
+                    hidden: !isWritable || wide,
+                  },
+                  {
+                    key: "test",
+                    label: testing ? "Sending test" : "Send test",
+                    icon: Send,
+                    onSelect: () => onTestWebhook(wh.id),
+                    disabled: testing,
+                    hidden: !isWritable || wide,
+                  },
+                  {
+                    key: "deliveries",
+                    label: "Deliveries",
+                    icon: History,
+                    onSelect: () => onToggleDeliveries(wh.id),
+                    hidden: wide,
+                  },
+                  {
+                    key: "rotate",
+                    label: "Rotate signing secret",
+                    icon: RefreshCw,
+                    onSelect: () => onRotateWebhookSecret(wh),
+                    disabled: rotatingWebhookId === wh.id,
+                    hidden: !isOwner,
+                  },
+                  { separator: true },
+                  {
+                    key: "delete",
+                    label: "Delete",
+                    icon: Trash2,
+                    danger: true,
+                    onSelect: () =>
+                      onRequestConfirm({
+                        kind: "delete-webhook",
+                        id: wh.id,
+                        label: wh.name,
+                      }),
+                    hidden: !isWritable,
+                  },
+                ];
 
                 return (
-                  <div key={wh.id}>
+                  <li
+                    key={wh.id}
+                    data-webhook-card={wh.id}
+                    className="flex flex-col gap-3 px-4 py-4 transition-colors hover:bg-muted/30 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between sm:gap-4"
+                  >
                     <div
                       className={cn(
-                        // The controls take their own line below sm. That
-                        // cluster is shrink-0 and runs to about 160px (a switch
-                        // plus three buttons), which left roughly 88px on a
-                        // 320px screen for the webhook's name and its whole
-                        // endpoint URL. w-full on the cluster rather than
-                        // flex-col on the row, so the type glyph stays on the
-                        // name's line instead of sitting alone above it.
-                        "flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 transition-colors hover:bg-muted/30",
-                        !wh.active && "opacity-60",
+                        "flex min-w-0 flex-col gap-1.5",
+                        !wh.active && "opacity-70",
                       )}
                     >
-                      {format === "discord" ? (
-                        <SiDiscord
-                          aria-hidden="true"
-                          className="h-4 w-4 text-[#5865F2] shrink-0"
-                        />
-                      ) : format === "slack" ? (
-                        <svg
-                          width="1em"
-                          height="1em"
-                          aria-hidden="true"
-                          className="h-4 w-4 text-[#E01E5A] shrink-0"
-                          viewBox="0 0 24 24"
-                          fill="currentColor"
-                        >
-                          <path d="M5.042 15.165a2.528 2.528 0 01-2.52 2.523A2.528 2.528 0 010 15.165a2.527 2.527 0 012.522-2.52h2.52v2.52zm1.271 0a2.527 2.527 0 012.521-2.52 2.527 2.527 0 012.521 2.52v6.313A2.528 2.528 0 018.834 24a2.528 2.528 0 01-2.521-2.522v-6.313zM8.834 5.042a2.528 2.528 0 01-2.521-2.52A2.528 2.528 0 018.834 0a2.528 2.528 0 012.521 2.522v2.52H8.834zm0 1.271a2.528 2.528 0 012.521 2.521 2.528 2.528 0 01-2.521 2.521H2.522A2.528 2.528 0 010 8.834a2.528 2.528 0 012.522-2.521h6.312zm10.122 2.521a2.528 2.528 0 012.522-2.521A2.528 2.528 0 0124 8.834a2.528 2.528 0 01-2.522 2.521h-2.522V8.834zm-1.268 0a2.528 2.528 0 01-2.523 2.521 2.527 2.527 0 01-2.52-2.521V2.522A2.527 2.527 0 0115.165 0a2.528 2.528 0 012.523 2.522v6.312zm-2.523 10.122a2.528 2.528 0 012.523 2.522A2.528 2.528 0 0115.165 24a2.527 2.527 0 01-2.52-2.522v-2.522h2.52zm0-1.268a2.527 2.527 0 01-2.52-2.523 2.526 2.526 0 012.52-2.52h6.313A2.527 2.527 0 0124 15.165a2.528 2.528 0 01-2.522 2.523h-6.313z" />
-                        </svg>
-                      ) : format === "teams" ? (
-                        <MessagesSquare
-                          aria-hidden="true"
-                          className={cn("h-4 w-4 shrink-0", TEAMS_TEXT)}
-                        />
-                      ) : (
-                        <Globe className="h-4 w-4 text-primary shrink-0" />
-                      )}
-                      <div className="flex-1 min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <p className="min-w-0 text-sm font-medium text-foreground truncate">
-                            {wh.name}
-                          </p>
-                          <span
-                            className={cn(
-                              "inline-flex items-center rounded-md px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider border shrink-0",
-                              format === "discord"
-                                ? "bg-[#5865F2]/10 text-[#5865F2] border-[#5865F2]/20"
-                                : format === "slack"
-                                  ? "bg-[#E01E5A]/10 text-[#E01E5A] border-[#E01E5A]/20"
-                                  : format === "teams"
-                                    ? cn(
-                                        "bg-[#5B5FC7]/10 border-[#5B5FC7]/20",
-                                        TEAMS_TEXT,
-                                      )
-                                    : "bg-muted text-muted-foreground border-border",
-                            )}
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        {format === "discord" ? (
+                          <SiDiscord
+                            aria-hidden="true"
+                            className="h-4 w-4 shrink-0 text-[#5865F2]"
+                          />
+                        ) : format === "slack" ? (
+                          <svg
+                            width="1em"
+                            height="1em"
+                            aria-hidden="true"
+                            className="h-4 w-4 shrink-0 text-[#E01E5A]"
+                            viewBox="0 0 24 24"
+                            fill="currentColor"
                           >
-                            {format}
-                          </span>
-                          {!wh.active && (
-                            <span className="inline-flex items-center rounded-md px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider border border-border bg-muted text-muted-foreground shrink-0">
-                              {wh.paused_by_system
-                                ? "Paused: failing"
-                                : "Paused"}
-                            </span>
+                            <path d="M5.042 15.165a2.528 2.528 0 01-2.52 2.523A2.528 2.528 0 010 15.165a2.527 2.527 0 012.522-2.52h2.52v2.52zm1.271 0a2.527 2.527 0 012.521-2.52 2.527 2.527 0 012.521 2.52v6.313A2.528 2.528 0 018.834 24a2.528 2.528 0 01-2.521-2.522v-6.313zM8.834 5.042a2.528 2.528 0 01-2.521-2.52A2.528 2.528 0 018.834 0a2.528 2.528 0 012.521 2.522v2.52H8.834zm0 1.271a2.528 2.528 0 012.521 2.521 2.528 2.528 0 01-2.521 2.521H2.522A2.528 2.528 0 010 8.834a2.528 2.528 0 012.522-2.521h6.312zm10.122 2.521a2.528 2.528 0 012.522-2.521A2.528 2.528 0 0124 8.834a2.528 2.528 0 01-2.522 2.521h-2.522V8.834zm-1.268 0a2.528 2.528 0 01-2.523 2.521 2.527 2.527 0 01-2.52-2.521V2.522A2.527 2.527 0 0115.165 0a2.528 2.528 0 012.523 2.522v6.312zm-2.523 10.122a2.528 2.528 0 012.523 2.522A2.528 2.528 0 0115.165 24a2.527 2.527 0 01-2.52-2.522v-2.522h2.52zm0-1.268a2.527 2.527 0 01-2.52-2.523 2.526 2.526 0 012.52-2.52h6.313A2.527 2.527 0 0124 15.165a2.528 2.528 0 01-2.522 2.523h-6.313z" />
+                          </svg>
+                        ) : format === "teams" ? (
+                          <MessagesSquare
+                            aria-hidden="true"
+                            className={cn("h-4 w-4 shrink-0", TEAMS_TEXT)}
+                          />
+                        ) : (
+                          <Globe
+                            aria-hidden="true"
+                            className="h-4 w-4 shrink-0 text-primary"
+                          />
+                        )}
+                        <p className="min-w-0 truncate text-sm font-medium text-foreground">
+                          {wh.name}
+                        </p>
+                        <span
+                          className={cn(
+                            "inline-flex shrink-0 items-center rounded-md border px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider",
+                            format === "discord"
+                              ? "border-[#5865F2]/20 bg-[#5865F2]/10 text-[#5865F2]"
+                              : format === "slack"
+                                ? "border-[#E01E5A]/20 bg-[#E01E5A]/10 text-[#E01E5A]"
+                                : format === "teams"
+                                  ? cn(
+                                      "border-[#5B5FC7]/20 bg-[#5B5FC7]/10",
+                                      TEAMS_TEXT,
+                                    )
+                                  : "border-border bg-muted text-muted-foreground",
                           )}
-                          {/* Whose it is, not just that it is shared: the same
-                              list holds webhooks a teammate created, and those
-                              carry no controls beyond pause/test. */}
-                          {wh.team_id != null && (
-                            <span className="inline-flex shrink-0 items-center gap-1 rounded-md border border-primary/20 bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-primary">
-                              <Users
-                                className="h-2.5 w-2.5"
-                                aria-hidden="true"
-                              />
-                              {teamLabel(wh.team_id)}
-                            </span>
-                          )}
-                        </div>
-                        <p
-                          title={
-                            wh.url ??
-                            "The full address is visible to teammates who can manage this webhook."
-                          }
-                          className="text-xs text-muted-foreground truncate font-mono"
                         >
-                          {wh.url ?? wh.url_host}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          {eventsSummary(wh.events)}
-                        </p>
-                        {wh.paused_by_system && !wh.active ? (
-                          <p className="text-xs text-[hsl(var(--warning))]">
-                            Paused automatically after the endpoint failed{" "}
-                            {FAILURE_PAUSE_THRESHOLD} deliveries in a row.
-                            Resume it once the endpoint works again.
-                          </p>
-                        ) : (wh.consecutive_failures ?? 0) > 0 ? (
+                          {format}
+                        </span>
+                        {/* Whose it is, not just that it is shared: the same
+                            list holds webhooks a teammate created, and those
+                            carry no controls beyond pause and test. */}
+                        {wh.team_id != null && (
+                          <span className="inline-flex shrink-0 items-center gap-1 rounded-md border border-primary/20 bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-primary">
+                            <Users className="h-2.5 w-2.5" aria-hidden="true" />
+                            {teamLabel(wh.team_id)}
+                          </span>
+                        )}
+                      </div>
+                      {/* Scheme and host only. The path of a Discord or Slack
+                          address is the credential, so it is not on the card. */}
+                      <p className="truncate font-mono text-xs text-muted-foreground">
+                        {maskWebhookDestination(wh.url, wh.url_host)}
+                      </p>
+                      <p className="text-sm text-foreground">
+                        {eventsSummary(wh.events)}
+                      </p>
+                      {!pausedByFailures &&
+                        (wh.consecutive_failures ?? 0) > 0 && (
                           <p className="text-xs text-[hsl(var(--warning))]">
                             {wh.consecutive_failures === 1
                               ? "The last delivery failed."
@@ -582,226 +596,160 @@ export function WebhooksSection({
                             It pauses itself after {FAILURE_PAUSE_THRESHOLD} in
                             a row.
                           </p>
-                        ) : null}
-                      </div>
-                      <div className="flex w-full flex-wrap items-center gap-1 sm:w-auto sm:shrink-0">
-                        {/* Only the creator: PATCH /webhooks/[id] answers 403
-                            to a teammate who sends teamId, even one whose role
-                            lets them edit and pause the same webhook. */}
-                        {teams.loaded &&
-                          currentUserId !== null &&
-                          wh.user_id === currentUserId && (
-                            <TeamAssignSelect
-                              className="mr-1"
-                              teams={teams.assignable}
-                              value={wh.team_id ?? null}
-                              currentTeamName={
-                                wh.team_id != null
-                                  ? teamLabel(wh.team_id)
-                                  : null
-                              }
-                              busy={assigningTeamWebhookId === wh.id}
-                              label={`Team for ${wh.name}`}
-                              description="Teammates' scans post to it too, and teammates whose role manages scans can pause, edit and test it."
-                              onChange={(teamId) =>
-                                onAssignWebhookTeam(wh.id, teamId)
-                              }
-                            />
-                          )}
-                        {isWritable && (
+                        )}
+                    </div>
+
+                    <div className="flex w-full flex-wrap items-center gap-x-2 gap-y-2 sm:w-auto sm:shrink-0 sm:justify-end">
+                      {/* Only the creator: PATCH /webhooks/[id] answers 403 to a
+                          teammate who sends teamId, even one whose role lets
+                          them edit and pause the same webhook. */}
+                      {teams.loaded &&
+                        currentUserId !== null &&
+                        wh.user_id === currentUserId && (
+                          <TeamAssignSelect
+                            className="mr-1"
+                            teams={teams.assignable}
+                            value={wh.team_id ?? null}
+                            currentTeamName={
+                              wh.team_id != null ? teamLabel(wh.team_id) : null
+                            }
+                            busy={assigningTeamWebhookId === wh.id}
+                            label={`Team for ${wh.name}`}
+                            description="Teammates' scans post to it too, and teammates whose role manages scans can pause, edit and test it."
+                            onChange={(teamId) =>
+                              onAssignWebhookTeam(wh.id, teamId)
+                            }
+                          />
+                        )}
+                      {/* A labelled switch: On or Off is written next to it, so
+                          the state never rests on a thumb position alone. It
+                          applies at once and flips straight back, so it asks
+                          nothing. */}
+                      {isWritable ? (
+                        <label className="flex min-h-11 items-center gap-2 text-sm font-medium text-foreground sm:min-h-8">
                           <Switch
                             checked={wh.active}
                             disabled={isToggling}
                             onCheckedChange={(checked) =>
                               onToggleWebhookActive(wh.id, checked)
                             }
-                            aria-label={
-                              wh.active
-                                ? `Pause ${wh.name}`
-                                : `Resume ${wh.name}`
-                            }
-                            title={
-                              wh.active ? "Pause webhook" : "Resume webhook"
-                            }
-                            className="mr-1"
+                            aria-label={`${wh.name}: ${wh.active ? "On" : "Off"}`}
                           />
-                        )}
-                        {isWritable && (
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-11 w-11 sm:h-7 sm:w-7 text-muted-foreground hover:text-foreground"
-                            onClick={() => setEditingWebhook(wh)}
-                            title="Edit webhook"
-                            aria-label={`Edit webhook ${wh.name}`}
-                          >
-                            <Pencil className="h-3.5 w-3.5" />
-                          </Button>
-                        )}
-                        {isWritable && (
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-11 w-11 sm:h-7 sm:w-7 text-primary hover:text-primary hover:bg-primary/10"
-                            disabled={testingWebhookId === wh.id}
-                            onClick={() => onTestWebhook(wh.id)}
-                            title="Send test webhook"
-                            aria-label={`Send test webhook to ${wh.name}`}
-                          >
-                            {testingWebhookId === wh.id ? (
-                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                            ) : (
-                              <Send
-                                className="h-3.5 w-3.5"
-                                aria-hidden="true"
-                              />
-                            )}
-                          </Button>
-                        )}
+                          <span aria-hidden className="w-6">
+                            {wh.active ? "On" : "Off"}
+                          </span>
+                        </label>
+                      ) : (
+                        <span className="text-sm font-medium text-muted-foreground">
+                          {wh.active ? "On" : "Off"}
+                        </span>
+                      )}
+                      {isWritable && (
                         <Button
-                          variant="ghost"
-                          size="icon"
-                          className={cn(
-                            "h-11 w-11 sm:h-7 sm:w-7 text-muted-foreground hover:text-foreground",
-                            showingDeliveries && "bg-muted text-foreground",
-                          )}
-                          onClick={() => onToggleDeliveries(wh.id)}
-                          title="Recent deliveries"
-                          aria-expanded={showingDeliveries}
-                          aria-label={`${showingDeliveries ? "Hide" : "Show"} recent deliveries for ${wh.name}`}
+                          variant="outline"
+                          size="sm"
+                          className="hidden sm:inline-flex"
+                          disabled={testing}
+                          onClick={() => onTestWebhook(wh.id)}
+                          aria-label={`Send test webhook to ${wh.name}`}
                         >
-                          <History className="h-3.5 w-3.5" />
+                          {testing ? (
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                          ) : (
+                            <Send className="h-4 w-4" aria-hidden="true" />
+                          )}
+                          Send test
                         </Button>
-                        {isOwner && (
+                      )}
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="hidden sm:inline-flex"
+                        onClick={() => onToggleDeliveries(wh.id)}
+                        title="Recent deliveries"
+                        aria-label={`Show recent deliveries for ${wh.name}`}
+                      >
+                        <History className="h-4 w-4" aria-hidden="true" />
+                        Deliveries
+                      </Button>
+                      {isWritable && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="hidden sm:inline-flex"
+                          onClick={() => setEditingWebhook(wh)}
+                          aria-label={`Edit webhook ${wh.name}`}
+                        >
+                          <Pencil className="h-4 w-4" aria-hidden="true" />
+                          Edit
+                        </Button>
+                      )}
+                      <ActionMenu
+                        label={wh.name}
+                        items={menuItems}
+                        trigger={
                           <Button
                             variant="ghost"
                             size="icon"
-                            className="h-11 w-11 sm:h-7 sm:w-7 text-muted-foreground hover:text-foreground"
-                            disabled={rotatingWebhookId === wh.id}
-                            onClick={() => onRotateWebhookSecret(wh)}
-                            title="Rotate signing secret"
-                            aria-label={`Rotate the signing secret for ${wh.name}`}
+                            className="ml-auto h-11 w-11 text-muted-foreground hover:text-foreground sm:ml-0 sm:h-8 sm:w-8"
+                            aria-label={`More actions for ${wh.name}`}
                           >
-                            {rotatingWebhookId === wh.id ? (
-                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                            ) : (
-                              <RefreshCw className="h-3.5 w-3.5" />
-                            )}
+                            <MoreHorizontal
+                              className="h-4 w-4"
+                              aria-hidden="true"
+                            />
                           </Button>
-                        )}
-                        {isWritable && (
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-11 w-11 sm:h-7 sm:w-7 text-destructive hover:text-destructive hover:bg-destructive/10"
-                            onClick={() =>
-                              onRequestConfirm({
-                                kind: "delete-webhook",
-                                id: wh.id,
-                                label: wh.name,
-                              })
-                            }
-                            title="Delete webhook"
-                            aria-label={`Delete webhook ${wh.name}`}
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </Button>
-                        )}
-                      </div>
+                        }
+                      />
                     </div>
 
-                    {/* Mounted for every row, empty until opened: a live region
-                        that appears together with its content is often not
-                        announced, so the container is there first and the
-                        loading, error and result states change inside it. The
-                        button that opens it never leaves the row. */}
-                    <div
-                      aria-live="polite"
-                      aria-busy={showingDeliveries && loadingDeliveries}
-                    >
-                      {showingDeliveries && (
-                        <div className="border-t border-border/60 bg-muted/20 px-4 py-3">
-                          {loadingDeliveries ? (
-                            <p className="flex items-center gap-2 text-sm text-muted-foreground">
-                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                              Loading recent deliveries
-                            </p>
-                          ) : deliveriesError ? (
-                            <p
-                              role="alert"
-                              className="text-sm text-destructive"
-                            >
-                              {deliveriesError}
-                            </p>
-                          ) : deliveries.length === 0 ? (
-                            <p className="text-sm text-muted-foreground max-w-prose leading-relaxed">
-                              Nothing has been delivered here yet. Finished
-                              scans post automatically, or use the paper-plane
-                              button to send a test.
-                            </p>
-                          ) : (
-                            <>
-                              <p className="text-xs text-muted-foreground mb-2">
-                                Most recent first. We keep the last{" "}
-                                {deliveries.length}{" "}
-                                {deliveries.length === 1
-                                  ? "attempt"
-                                  : "attempts"}
-                                .
-                              </p>
-                              {/* Its own scroller: a long log must not make the
-                              page scroll sideways on a phone. */}
-                              <div className="overflow-x-auto">
-                                <ul className="min-w-[22rem] divide-y divide-border/50">
-                                  {deliveries.map((d) => {
-                                    const tone = deliveryTone(d.http_status);
-                                    return (
-                                      <li
-                                        key={d.id}
-                                        className="flex flex-wrap items-baseline gap-x-3 gap-y-1 py-1.5"
-                                      >
-                                        <span
-                                          className={cn(
-                                            "inline-flex shrink-0 items-center rounded-md border px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider",
-                                            tone.className,
-                                          )}
-                                        >
-                                          {tone.label}
-                                        </span>
-                                        <span className="text-sm text-foreground">
-                                          {d.event_type}
-                                        </span>
-                                        <time
-                                          dateTime={d.attempted_at}
-                                          className="text-xs text-muted-foreground"
-                                        >
-                                          {formatDateTime(d.attempted_at)}
-                                        </time>
-                                        {d.response_snippet && (
-                                          <span
-                                            title={d.response_snippet}
-                                            className="w-full truncate font-mono text-xs text-muted-foreground"
-                                          >
-                                            {d.response_snippet}
-                                          </span>
-                                        )}
-                                      </li>
-                                    );
-                                  })}
-                                </ul>
-                              </div>
-                            </>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  </div>
+                    {pausedByFailures && (
+                      <InlineAlert
+                        tone="warning"
+                        title={`Paused after ${FAILURE_PAUSE_THRESHOLD} failed deliveries`}
+                        className="sm:w-full"
+                      >
+                        <span className="block">
+                          The endpoint failed {FAILURE_PAUSE_THRESHOLD}{" "}
+                          deliveries in a row, so we stopped sending. Fix it,
+                          then resume.
+                        </span>
+                        {isWritable && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="mt-2 h-11 w-full bg-transparent sm:h-8 sm:w-auto"
+                            disabled={isToggling}
+                            onClick={() => onToggleWebhookActive(wh.id, true)}
+                          >
+                            Resume
+                          </Button>
+                        )}
+                      </InlineAlert>
+                    )}
+                  </li>
                 );
               })}
-            </div>
+            </ul>
           )}
         </CardContent>
       </Card>
+
+      {/* One sheet for whichever webhook's log is open. */}
+      <WebhookDeliveriesSheet
+        open={openDeliveriesId !== null}
+        onOpenChange={(open) => {
+          if (!open && openDeliveriesId !== null) {
+            onToggleDeliveries(openDeliveriesId);
+          }
+        }}
+        webhookName={
+          webhooks.find((w) => w.id === openDeliveriesId)?.name ?? "Webhook"
+        }
+        deliveries={deliveries}
+        loading={loadingDeliveries}
+        error={deliveriesError}
+      />
 
       {editTarget && (
         <WebhookEditDialog

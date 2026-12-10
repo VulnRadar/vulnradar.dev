@@ -53,7 +53,7 @@ describe("shared primitives sit on the radius ladder", () => {
   it("every webhook chip is rounded-md", () => {
     const src = read("components/profile/tabs/developer/webhooks-section.tsx");
     const chips = src.match(/text-\[10px\] font-semibold uppercase/g) ?? [];
-    expect(chips.length).toBeGreaterThanOrEqual(4);
+    expect(chips.length).toBeGreaterThanOrEqual(2);
     for (const chip of src.matchAll(
       /"?[^"\n]*text-\[10px\] font-semibold uppercase[^"\n]*"?/g,
     )) {

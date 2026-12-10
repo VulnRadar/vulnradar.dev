@@ -2,7 +2,8 @@
  * What the webhook section shows about events, failures and its own loading:
  * the two scan-event checkboxes in the add form and the edit dialog, the state
  * of a webhook that keeps failing or was paused for it, a failed load that
- * must not read as an empty list, and the delivery log's live region.
+ * must not read as an empty list. The delivery log lives in a bottom sheet now
+ * and is covered by webhooks-phone.test.tsx.
  */
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -160,14 +161,15 @@ describe("a row's events and failures", () => {
         },
       ],
     });
-    expect(out).toContain("Paused: failing");
-    expect(out).toContain("Paused automatically after the endpoint failed");
+    expect(out).toContain("Paused after 5 failed deliveries");
+    expect(out).toContain("failed 5 deliveries in a row");
+    expect(out).toContain(">Off<");
   });
 
   it("keeps the owner's own pause as a plain pause", () => {
     const out = html({ webhooks: [{ ...ROW, active: false }] });
-    expect(out).toContain(">Paused<");
-    expect(out).not.toContain("Paused: failing");
+    expect(out).toContain(">Off<");
+    expect(out).not.toContain("Paused after");
   });
 });
 
@@ -196,29 +198,6 @@ describe("a webhooks request that failed", () => {
 
   it("is an ordinary empty list when nothing failed", () => {
     expect(html({ webhooks: [] })).toContain("Nothing is listening yet");
-  });
-});
-
-describe("the delivery log region", () => {
-  it("is mounted for a row whose log is closed, so opening it is announced", () => {
-    const out = html();
-    expect(out).toContain('aria-live="polite"');
-    expect(out).not.toContain("Loading recent deliveries");
-  });
-
-  it("keeps the button that opened it while it loads", () => {
-    const out = html({ openDeliveriesId: 12, loadingDeliveries: true });
-    expect(out).toContain("Loading recent deliveries");
-    expect(out).toContain('aria-busy="true"');
-    expect(out).toContain('aria-expanded="true"');
-  });
-
-  it("announces an error as an alert", () => {
-    const out = html({
-      openDeliveriesId: 12,
-      deliveriesError: "Could not load recent deliveries.",
-    });
-    expect(out).toMatch(/<p role="alert"[^>]*>Could not load recent/);
   });
 });
 
