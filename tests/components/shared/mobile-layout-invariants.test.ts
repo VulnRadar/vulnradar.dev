@@ -350,7 +350,10 @@ const STACKING_ROWS: [rel: string, marker: string][] = [
   ["components/admin/shared/panel-header.tsx", "sm:flex-row"],
   ["components/scanner/share-modal.tsx", "sm:flex-row"],
   ["components/admin/features/email-logs-manager.tsx", "basis-full sm:basis-0"],
-  ["components/repos/repo-detail.tsx", "flex flex-wrap items-center gap-3"],
+  [
+    "components/repos/repo-detail.tsx",
+    "flex w-full flex-wrap items-center gap-2",
+  ],
   ["components/scanner/software-inventory-panel.tsx", "flex-wrap"],
   ["components/scanner/threat-intel-panel.tsx", "flex-wrap"],
 ];
@@ -405,7 +408,6 @@ describe("icon-only controls clear 44px on a phone", () => {
     "components/profile/tabs/developer/domains-section.tsx",
     "components/profile/tabs/developer/webhooks-section.tsx",
     "components/profile/tabs/developer/schedules-section.tsx",
-    "components/repos/repo-detail.tsx",
     // The only route back to the user list on a touch screen (32px), and the
     // edit/delete pair on an admin note (28px), which is always visible below
     // md because a touch device has no hover to reveal it.

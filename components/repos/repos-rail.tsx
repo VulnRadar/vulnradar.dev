@@ -72,7 +72,7 @@ export function ReposRail({
               Repo access granted
             </p>
           </div>
-          <span className="shrink-0 rounded-md border border-[hsl(var(--success))]/30 bg-[hsl(var(--success))]/10 px-1.5 py-0.5 text-[11px] text-[hsl(var(--success))]">
+          <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-[11px] font-medium text-[hsl(var(--success))]">
             Connected
           </span>
         </div>

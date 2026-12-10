@@ -80,8 +80,8 @@ export function CompareHostScanPicker({
           {/* break-all: a hostname is one unbroken token, so a long one (a deep
               subdomain on a long registrable domain) set this block's min width
               and pushed the page sideways on a phone. */}
-          <h2 className="break-all font-mono text-base font-semibold tracking-tight text-foreground">
-            {host}
+          <h2 className="text-base font-semibold tracking-tight text-foreground">
+            <span className="break-all font-mono">{host}</span>
           </h2>
           <p className="mt-0.5 text-xs text-muted-foreground">
             {selectableCount === 2

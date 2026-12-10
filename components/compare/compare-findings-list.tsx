@@ -92,7 +92,7 @@ function Group({
   return (
     <>
       <div className="flex items-baseline gap-2.5 border-t border-border px-4 pb-1.5 pt-2.5 first:border-t-0 sm:px-5">
-        <h2 className={cn("text-sm font-semibold", tone)}>{heading}</h2>
+        <h3 className={cn("text-sm font-semibold", tone)}>{heading}</h3>
         <span className="text-[13px] tabular-nums text-muted-foreground">
           {count}
         </span>
@@ -129,6 +129,7 @@ export function CompareFindingsList({ diff }: CompareFindingsListProps) {
       data-skeleton-section="findings"
       className="overflow-hidden rounded-xl border border-border bg-card"
     >
+      <h2 className="sr-only">Findings</h2>
       {!moved && (
         <div className="px-4 py-4 sm:px-5">
           <p className="text-sm font-semibold text-foreground">Nothing moved</p>
@@ -177,7 +178,7 @@ export function CompareFindingsList({ diff }: CompareFindingsListProps) {
               moved && "border-t border-border",
             )}
           >
-            <h2 className="text-sm font-semibold text-foreground">Unchanged</h2>
+            <h3 className="text-sm font-semibold text-foreground">Unchanged</h3>
             <span className="text-[13px] text-muted-foreground">
               {diff.unchanged.length}
               {showUnchanged ? "" : ", shown collapsed"}
