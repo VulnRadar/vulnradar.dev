@@ -886,6 +886,11 @@ export default function HistoryPage() {
                             )
                           }
                           refreshScanId={isOwner ? selectedScanId : undefined}
+                          targetTypeScanId={
+                            currentUserId != null && scanCanWrite
+                              ? selectedScanId
+                              : undefined
+                          }
                           onDnsRefreshed={(dnsRecords) =>
                             setScanDetail((prev) =>
                               prev ? { ...prev, dnsRecords } : prev,

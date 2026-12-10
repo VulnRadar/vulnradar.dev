@@ -144,6 +144,10 @@ export interface ScanResultDetailProps {
    *  nothing at all when this is absent, which is what the public /host and
    *  /shared views want. */
   refreshScanId?: string | number;
+  /** Who may change the target type is the route's write rule (owner or a
+   *  team editor), wider than the owner-only refresh controls. Falls back to
+   *  refreshScanId so a surface that is always the owner passes one id. */
+  targetTypeScanId?: string | number;
   onDnsRefreshed?: (records: ScanResult["dnsRecords"]) => void;
   onPortRefreshed?: (portScan: ScanResult["portScan"]) => void;
   /** The <SubdomainDiscovery> element, whose owner/read-only mode differs per surface. */
@@ -300,6 +304,7 @@ export function ScanResultDetail({
   screenshotRefreshScanId,
   onScreenshotRefreshed,
   refreshScanId,
+  targetTypeScanId = refreshScanId,
   onDnsRefreshed,
   onPortRefreshed,
   subdomain,
@@ -381,7 +386,7 @@ export function ScanResultDetail({
           target={
             savedType ? { ...target, type: savedType, setByUser: true } : target
           }
-          scanId={refreshScanId}
+          scanId={targetTypeScanId}
           url={result.url}
           onChanged={(change) => {
             setSavedType(change.type);

@@ -324,4 +324,18 @@ describe("ScanResultDetail on a closed v4 Scan", () => {
     expect(out).toContain('data-summary="0123456789abcdef"');
     expect(findingsTab(out)).toMatch(/Findings<span[^>]*>2<\/span>/);
   });
+
+  it("shows Change type from targetTypeScanId alone, so a team editor sees what the route allows", () => {
+    const withTarget = result([finding("a")], {
+      target: { type: "website", confidence: "high" },
+    });
+    expect(render(withTarget)).not.toContain("Change type");
+    expect(
+      render(withTarget, undefined, { targetTypeScanId: "abc" }),
+    ).toContain("Change type");
+    // refreshScanId alone (the dashboard) still shows it, and does not need the other prop.
+    expect(render(withTarget, undefined, { refreshScanId: "abc" })).toContain(
+      "Change type",
+    );
+  });
 });
