@@ -187,7 +187,7 @@ export function SeverityDistribution({
               key={s}
               className={cn(
                 "inline-flex items-center gap-1.5 text-xs",
-                count > 0 ? "text-foreground" : "text-muted-foreground/50",
+                count > 0 ? "text-foreground" : "text-muted-foreground",
               )}
             >
               <span

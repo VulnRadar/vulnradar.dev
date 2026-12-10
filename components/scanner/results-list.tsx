@@ -787,23 +787,12 @@ export function ResultsList({
                 <span
                   className={cn(
                     "block text-lg font-semibold tabular-nums leading-none",
-                    count === 0
-                      ? "text-muted-foreground/40"
-                      : active
-                        ? tone.text
-                        : "text-muted-foreground/60",
+                    count > 0 && active ? tone.text : "text-muted-foreground",
                   )}
                 >
                   {count}
                 </span>
-                <span
-                  className={cn(
-                    "mt-1 block text-[11px]",
-                    active
-                      ? "text-muted-foreground"
-                      : "text-muted-foreground/50",
-                  )}
-                >
+                <span className="mt-1 block text-[11px] text-muted-foreground">
                   {tone.label}
                 </span>
               </button>

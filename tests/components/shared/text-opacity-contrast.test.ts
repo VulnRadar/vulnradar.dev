@@ -23,13 +23,47 @@ import { THEMES, contrast, over, rgbToken, ROOT } from "./_contrast";
 const SIZE = /(^|\s)text-(xs|sm|base|lg|xl|2xl|\[\d+(?:\.\d+)?px\])(\s|$)/;
 const FADED = /(^|\s)text-muted-foreground\/\d+(\s|$)/;
 
-/** How many class strings in `source` set a text size beside a faded muted-foreground. */
-export function fadedTextCount(source: string): number {
-  let n = 0;
-  for (const m of source.matchAll(/["'`]([^"'`]*)["'`]/g)) {
-    if (FADED.test(m[1]) && SIZE.test(m[1])) n++;
+/** Index just past the `)` that closes the call whose `(` is at `open`. */
+function callEnd(source: string, open: number): number {
+  let depth = 0;
+  for (let i = open; i < source.length; i++) {
+    const c = source[i];
+    if (c === '"' || c === "'" || c === "`") {
+      // A string can hold parens (calc(...), var(...)): skip it whole.
+      const close = source.indexOf(c, i + 1);
+      if (close === -1) return source.length;
+      i = close;
+    } else if (c === "(") depth++;
+    else if (c === ")" && --depth === 0) return i + 1;
   }
-  return n;
+  return source.length;
+}
+
+/**
+ * How many class strings in `source` set a faded muted-foreground on text:
+ * either a string that also sets a text size, or a faded string inside a cn()
+ * call whose other strings set one (the fade and the size are in separate
+ * strings when a ternary picks the colour: zero ? "text-muted-foreground/60" :
+ * "text-foreground", beside "text-xs").
+ */
+export function fadedTextCount(source: string): number {
+  const counted = new Set<number>();
+  for (const m of source.matchAll(/["'`]([^"'`]*)["'`]/g)) {
+    if (FADED.test(m[1]) && SIZE.test(m[1])) counted.add(m.index);
+  }
+  for (const call of source.matchAll(/\bcn\(/g)) {
+    const open = call.index + call[0].length - 1;
+    const strings = [
+      ...source
+        .slice(open, callEnd(source, open))
+        .matchAll(/["'`]([^"'`]*)["'`]/g),
+    ];
+    if (!strings.some((m) => SIZE.test(m[1]))) continue;
+    for (const m of strings) {
+      if (FADED.test(m[1])) counted.add(open + m.index);
+    }
+  }
+  return counted.size;
 }
 
 const BASELINE: Record<string, number> = {
@@ -77,6 +111,31 @@ describe("fadedTextCount", () => {
       fadedTextCount('"text-sm placeholder:text-muted-foreground/60"'),
     ).toBe(0);
     expect(fadedTextCount('"text-xs text-muted-foreground"')).toBe(0);
+  });
+
+  it("counts a fade whose size sits in a sibling string of the same cn()", () => {
+    expect(
+      fadedTextCount(
+        'cn("text-xs", zero ? "text-muted-foreground/60" : "text-foreground")',
+      ),
+    ).toBe(1);
+    // The same string seen twice is still one.
+    expect(
+      fadedTextCount(
+        'cn("text-xs", zero ? "text-xs text-muted-foreground/60" : "x")',
+      ),
+    ).toBe(1);
+  });
+
+  it("does not count a fade in a cn() that sets no text size", () => {
+    expect(
+      fadedTextCount('cn("h-4 w-4", on ? "text-muted-foreground/50" : "")'),
+    ).toBe(0);
+    expect(
+      fadedTextCount(
+        'cn("h-[calc(1rem+var(--x))] w-4", "text-muted-foreground/50")',
+      ),
+    ).toBe(0);
   });
 });
 

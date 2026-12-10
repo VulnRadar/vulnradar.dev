@@ -404,7 +404,7 @@ export function TosModal({
                   {/* Content */}
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-1">
-                      <span className="font-mono text-[10px] text-muted-foreground/40">
+                      <span className="font-mono text-[10px] text-muted-foreground">
                         {String(i + 1).padStart(2, "0")}
                       </span>
                       <p
@@ -414,7 +414,7 @@ export function TosModal({
                             ? "text-[hsl(var(--warning))]"
                             : checked[key]
                               ? "text-primary"
-                              : "text-muted-foreground/60",
+                              : "text-muted-foreground",
                         )}
                       >
                         {title}
