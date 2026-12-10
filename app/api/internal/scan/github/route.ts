@@ -33,10 +33,8 @@ import {
   attachNewScanTeams,
 } from "@/lib/teams/scan-teams";
 import { attachCvssScores } from "@/lib/scanner/cvss";
-import {
-  applyCheckOverrides,
-  snapshotCheckOverrides,
-} from "@/lib/scanner/check-overrides";
+import { snapshotCheckOverrides } from "@/lib/scanner/check-overrides";
+import { applyAdaptiveConfidence } from "@/lib/scanner/adaptive-confidence";
 import {
   checkGithubReviewQuota,
   releaseFreeGithubReviewTrial,
@@ -343,7 +341,7 @@ export async function POST(request: Request) {
 
     const checkOverrides = await snapshotCheckOverrides();
     const findings: Vulnerability[] = attachCvssScores(
-      await applyCheckOverrides([...secretFindings, ...aiResult.findings]),
+      await applyAdaptiveConfidence([...secretFindings, ...aiResult.findings]),
     );
 
     const summary = {

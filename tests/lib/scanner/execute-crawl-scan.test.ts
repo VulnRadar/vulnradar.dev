@@ -619,6 +619,20 @@ describe("executeCrawlScan: admin check overrides", () => {
     }
   });
 
+  it("gives each page's own row the confidence with its reasons", async () => {
+    await crawlWithOverride("info");
+
+    for (const tuple of childInsertTuples()) {
+      const findings = JSON.parse(tuple[FINDINGS] as string) as {
+        confidenceFactors?: { source: string }[];
+      }[];
+      expect(findings.length).toBeGreaterThan(0);
+      for (const f of findings) {
+        expect(f.confidenceFactors?.[0]?.source).toBe("evidence");
+      }
+    }
+  });
+
   it("records the overrides the crawl ran under on the tracker row", async () => {
     await crawlWithOverride("suppress");
 

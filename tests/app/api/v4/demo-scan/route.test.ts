@@ -328,6 +328,23 @@ describe("POST /api/v3/demo-scan - success shape", () => {
     }
   }, 20000);
 
+  it("gives every finding its confidence with the reasons behind it", async () => {
+    // The page renders the same breakdown as a stored scan; without factors it
+    // says "No breakdown for scans before 4.0" about a scan taken seconds ago.
+    const res = await POST(postRequest({ url: DEAD_HOST }));
+    const { findings } = (await res.json()) as {
+      findings: {
+        confidence?: number;
+        confidenceFactors?: { source: string }[];
+      }[];
+    };
+    expect(findings.length).toBeGreaterThan(0);
+    for (const f of findings) {
+      expect(typeof f.confidence).toBe("number");
+      expect(f.confidenceFactors?.[0]?.source).toBe("evidence");
+    }
+  }, 20000);
+
   it("names the branches that did not finish rather than reporting them clean", async () => {
     // The bug: the race resolved [] on timeout and the catch swallowed a
     // thrown branch the same way, so DNS, TLS, reputation and the exposed

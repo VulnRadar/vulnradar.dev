@@ -476,6 +476,34 @@ describe("POST /api/v3/scan/github", () => {
     }
   });
 
+  it("saves each finding with its confidence and the reasons behind it", async () => {
+    mockRunPatternSecretsScan.mockReturnValue([
+      {
+        id: "secret-x--1",
+        title: "Hardcoded secret",
+        severity: "critical",
+        category: "secrets-extended",
+        description: "d",
+        evidence: "e",
+        riskImpact: "r",
+        explanation: "x",
+        fixSteps: [],
+        codeExamples: [],
+        location: { file: "src/index.ts" },
+      },
+    ]);
+    mockQuery.mockImplementation(async () => ({ rows: [{ id: 99 }] }));
+    const res = await POST(postReq({ repoFullName: "octocat/hello-world" }));
+    const json = await res.json();
+    expect(json.findings[0].confidenceFactors[0].source).toBe("evidence");
+    const insert = mockQuery.mock.calls.find(([sql]) =>
+      String(sql).includes("INSERT INTO scan_history"),
+    )!;
+    expect(
+      JSON.parse(String(insert[1][3]))[0].confidenceFactors[0].source,
+    ).toBe("evidence");
+  });
+
   it("uses the caller-supplied ref instead of the repo's default branch", async () => {
     await POST(
       postReq({ repoFullName: "octocat/hello-world", ref: "feature-branch" }),

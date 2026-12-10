@@ -26,7 +26,7 @@ import {
 } from "@/lib/scanner/subdomain-auto";
 import { scanningPausedResponse } from "@/lib/admin/service-state";
 import { safeReadBody } from "@/lib/scanner/read-bounded-body";
-import { applyCheckOverrides } from "@/lib/scanner/check-overrides";
+import { applyAdaptiveConfidence } from "@/lib/scanner/adaptive-confidence";
 import { readJsonObject } from "@/lib/api/api-utils";
 import { burstLimitedResponse } from "@/lib/api/rate-limit-response";
 import { versioned } from "@/lib/api/v4/wrap";
@@ -286,8 +286,9 @@ async function createDemoScan(request: NextRequest): Promise<NextResponse> {
     if (syncResult.checksErrored > 0) incomplete.push(PAGE_CHECKS_INCOMPLETE);
     if (pageBlocked) incomplete.push(BOT_CHALLENGE_INCOMPLETE);
 
-    // An admin's check overrides apply here as in every stored scan.
-    const findings = await applyCheckOverrides(
+    // Check overrides and each finding's confidence with its reasons, as in
+    // every stored scan: the page renders the same breakdown for this result.
+    const findings = await applyAdaptiveConfidence(
       dedupeScanFindings([...syncFindings, ...asyncFindings]),
     );
     findings.sort(

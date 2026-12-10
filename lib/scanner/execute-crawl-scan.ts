@@ -72,7 +72,7 @@ import type { ScanSessionBinding, ScanAuthReport } from "./auth/types";
 import { redactSensitiveResponseHeaders } from "./response-headers";
 import { enrichFindingsWithExploitIntel } from "./cve-enrichment";
 import { applyAdaptiveConfidence } from "./adaptive-confidence";
-import { applyCheckOverrides, snapshotCheckOverrides } from "./check-overrides";
+import { snapshotCheckOverrides } from "./check-overrides";
 import { attachCvssScores } from "./cvss";
 import { getDangerScore, getEngineConfidence } from "./safety-rating";
 import { getSiteGrade } from "./site-grade";
@@ -1038,17 +1038,17 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
     allFindings = await applyAdaptiveConfidence(allFindings);
     const checkOverrides = await snapshotCheckOverrides();
 
-    // The admin's check overrides reach each page's own row too. Those rows
-    // and result_meta.crawl.pages are built from the page results, which never
-    // went through the merged pass above, so a hidden check would still sit in
-    // History at full severity with the page's summary, score and grade
-    // counting it.
+    // The admin's check overrides and the confidence with its reasons reach
+    // each page's own row too. Those rows and result_meta.crawl.pages are built
+    // from the page results, which never went through the merged pass above, so
+    // a hidden check would still sit in History at full severity with the
+    // page's summary, score and grade counting it, and a page's finding would
+    // show no breakdown and grade on the check's raw number. The pass always
+    // returns a new array, so the summary is always rebuilt.
     const savedPages = await Promise.all(
       readPages.map(async (pr) => {
-        const findings = await applyCheckOverrides(pr.findings);
-        return findings === pr.findings
-          ? pr
-          : { ...pr, findings, summary: summarizeFindings(findings) };
+        const findings = await applyAdaptiveConfidence(pr.findings);
+        return { ...pr, findings, summary: summarizeFindings(findings) };
       }),
     );
 
