@@ -154,46 +154,89 @@ describe("benchmarkForScan", () => {
   });
 });
 
-describe("benchmarkForScan by target type", () => {
-  // 100 websites that all scored 9 and 100 APIs that all scored 1.
+describe("benchmarkForScan by the profile a scan was graded under", () => {
+  const sample = (score: number, type: string | null, label = "high") => ({
+    score,
+    target_type: type,
+    target_label: type ? label : null,
+    target_source: type ? "detected" : null,
+  });
+  // 100 websites that all scored 9 and 100 sure APIs that all scored 1.
   const rows = [
-    ...Array.from({ length: 100 }, () => ({
-      score: 9,
-      target_type: "website",
-    })),
-    ...Array.from({ length: 100 }, () => ({
-      score: 1,
-      target_type: "rest-api",
-    })),
+    ...Array.from({ length: 100 }, () => sample(9, "website")),
+    ...Array.from({ length: 100 }, () => sample(1, "rest-api")),
   ];
-
-  it("ranks an API only against APIs", async () => {
-    mockQuery.mockResolvedValue({ rows });
-    expect(
-      await benchmarkForScan({ ...complete(5), target_type: "rest-api" }),
-    ).toEqual({ available: true, betterThan: 0, sample: 100 });
+  const scan = (type: string, label: string, source = "detected") => ({
+    ...complete(5),
+    target_type: type,
+    result_meta: {
+      ...complete(5).result_meta,
+      target: { type, label, source },
+    },
   });
 
-  it("ranks a website only against websites, reading the type from result_meta when the column is not there", async () => {
+  it("ranks a sure API only against APIs", async () => {
+    mockQuery.mockResolvedValue({ rows });
+    expect(await benchmarkForScan(scan("rest-api", "high"))).toEqual({
+      available: true,
+      betterThan: 0,
+      sample: 100,
+    });
+  });
+
+  it("ranks an API a person chose with the APIs", async () => {
+    mockQuery.mockResolvedValue({ rows });
+    expect(
+      await benchmarkForScan(scan("rest-api", "high", "user")),
+    ).toMatchObject({ betterThan: 0, sample: 100 });
+  });
+
+  // A medium API ran the full website profile, so its score is a website's.
+  it("ranks a medium-confidence API, graded as a site, against sites", async () => {
+    mockQuery.mockResolvedValue({ rows });
+    expect(await benchmarkForScan(scan("rest-api", "medium"))).toEqual({
+      available: true,
+      betterThan: 100,
+      sample: 100,
+    });
+  });
+
+  it("ranks a website, reading the type from result_meta when the column is not there", async () => {
     mockQuery.mockResolvedValue({ rows });
     expect(
       await benchmarkForScan({
         status: "completed",
         result_meta: {
           ...complete(5).result_meta,
-          target: { type: "website" },
+          target: { type: "website", label: "high", source: "detected" },
         },
       }),
     ).toEqual({ available: true, betterThan: 100, sample: 100 });
   });
 
-  it("compares a scan from before classification only with others like it", async () => {
-    mockQuery.mockResolvedValue({ rows });
-    expect(await benchmarkForScan(complete(5))).toEqual({ available: false });
+  // All of these are graded with the full profile, so they are one group
+  // and do not each wait for their own hundred hosts.
+  it("pools every kind graded as a website: single-page apps, static sites, unknown, medium APIs and unclassified rows", async () => {
+    mockQuery.mockResolvedValue({
+      rows: [
+        ...Array.from({ length: 20 }, () => sample(9, "spa")),
+        ...Array.from({ length: 20 }, () => sample(9, "static-site")),
+        ...Array.from({ length: 20 }, () => sample(9, "unknown")),
+        ...Array.from({ length: 20 }, () => sample(9, "rest-api", "medium")),
+        ...Array.from({ length: 20 }, () => sample(9, null)),
+      ],
+    });
+    expect(await benchmarkForScan(complete(5))).toEqual({
+      available: true,
+      betterThan: 100,
+      sample: 100,
+    });
   });
 
-  it("selects the type with each sample", () => {
-    expect(BENCHMARK_DISTRIBUTION_SQL).toMatch(/host, score, target_type FROM/);
+  it("selects the type, its label and its source with each sample", () => {
+    expect(BENCHMARK_DISTRIBUTION_SQL).toMatch(
+      /host, score, target_type, target_label, target_source FROM/,
+    );
   });
 });
 

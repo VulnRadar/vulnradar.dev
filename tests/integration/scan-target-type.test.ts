@@ -179,7 +179,7 @@ describeIntegration("scan target type", () => {
     expect(rows[0].target_type).toBe("website");
   });
 
-  it("the benchmark samples carry their type, so an API is only ranked against APIs", async () => {
+  it("the benchmark samples carry their type, its label and its source, so an API is only ranked against APIs", async () => {
     const suffix = `.${unique("bench-type")}.test`;
     const u = await createUser();
     await addScan(u.id, `https://site${suffix}/`, {
@@ -188,16 +188,35 @@ describeIntegration("scan target type", () => {
     });
     await addScan(u.id, `https://api${suffix}/`, {
       targetType: "rest-api",
-      meta: { dangerScore: 2 },
+      meta: {
+        dangerScore: 2,
+        target: { type: "rest-api", label: "high", source: "detected" },
+      },
     });
-    const { rows } = await pool.query<{ host: string; target_type: string }>(
-      `SELECT host, target_type FROM (${BENCHMARK_DISTRIBUTION_SQL}) d
+    const { rows } = await pool.query<{
+      host: string;
+      target_type: string;
+      target_label: string | null;
+      target_source: string | null;
+    }>(
+      `SELECT host, target_type, target_label, target_source
+         FROM (${BENCHMARK_DISTRIBUTION_SQL}) d
         WHERE host LIKE '%' || $1 ORDER BY host`,
       [suffix],
     );
     expect(rows).toEqual([
-      { host: `api${suffix}`, target_type: "rest-api" },
-      { host: `site${suffix}`, target_type: "website" },
+      {
+        host: `api${suffix}`,
+        target_type: "rest-api",
+        target_label: "high",
+        target_source: "detected",
+      },
+      {
+        host: `site${suffix}`,
+        target_type: "website",
+        target_label: null,
+        target_source: null,
+      },
     ]);
   });
 });

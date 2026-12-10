@@ -16,6 +16,8 @@ import pool from "@/lib/database/db";
 import { PUBLIC_HOST_SQL } from "@/lib/database/sql-fragments";
 import { globalSingleton } from "@/lib/runtime/global-singleton";
 import { resultMetaIsIncomplete, SCORE_VERSION } from "./score-findings";
+import { FULL_PROFILE, profileFor } from "./scan-profile";
+import type { TargetType } from "./types";
 
 export const BENCHMARK_MIN_HOSTS = 100;
 export const BENCHMARK_SAMPLE_STEP = 50;
@@ -47,15 +49,18 @@ const PARTIAL_META_KEYS = [
  * site results, and a score from an older grade curve (SCORE_VERSION) is not
  * on the same scale; the WHERE mirrors benchmarkScore below. The host column
  * is only there to pick one row per host: nothing outside this module ever
- * reads it. target_type splits the samples afterwards, so an API is only ever
- * ranked against APIs and a site against sites; a row from before the column
- * (NULL) is only compared with others like it.
+ * reads it. The samples are split afterwards by the profile each was graded
+ * under (benchmarkGroup), so an API is only ever ranked against APIs and a
+ * site against sites.
  */
 export const BENCHMARK_DISTRIBUTION_SQL = `
-  SELECT DISTINCT ON (host) host, score, target_type FROM (
+  SELECT DISTINCT ON (host) host, score, target_type, target_label, target_source FROM (
     SELECT ${PUBLIC_HOST_SQL} AS host,
            (result_meta->>'dangerScore')::float8 AS score,
-           target_type, scanned_at, id
+           target_type,
+           result_meta->'target'->>'label' AS target_label,
+           result_meta->'target'->>'source' AS target_source,
+           scanned_at, id
       FROM scan_history
      WHERE status = 'completed'
        AND scanned_at > NOW() - INTERVAL '90 days'
@@ -113,7 +118,28 @@ export function placeOnDistribution(
   };
 }
 
-/** Samples by target type; "" holds the rows from before classification. */
+/**
+ * The group a score is compared within: the profile it was graded under, not
+ * the raw type. A type changes the grade only when the classifier was sure or
+ * a person chose it, and only when its profile is not the full one, so a
+ * medium-confidence API, a single-page app, a static site, an unknown target
+ * and a scan from before classification were all graded as a website and
+ * are ranked as one. Splitting them by type ranked a medium API, graded like
+ * a site, against APIs whose browser-only findings were set aside, and made
+ * each of those website kinds wait for its own BENCHMARK_MIN_HOSTS.
+ */
+export function benchmarkGroup(
+  type: string | null | undefined,
+  label: unknown,
+  source: unknown,
+): string {
+  if (!type || (label !== "high" && source !== "user")) return "website";
+  return profileFor(type as TargetType, "high") === FULL_PROFILE
+    ? "website"
+    : type;
+}
+
+/** Samples by benchmarkGroup. */
 type Distributions = Map<string, number[]>;
 
 interface DistributionCache {
@@ -133,13 +159,20 @@ async function distributions(): Promise<Distributions> {
   }
   // Concurrent callers share one query rather than each starting their own.
   cache.pending ??= pool
-    .query<{ score: number; target_type?: string | null }>(
-      BENCHMARK_DISTRIBUTION_SQL,
-    )
+    .query<{
+      score: number;
+      target_type?: string | null;
+      target_label?: string | null;
+      target_source?: string | null;
+    }>(BENCHMARK_DISTRIBUTION_SQL)
     .then(({ rows }) => {
       const byType: Distributions = new Map();
       for (const r of rows) {
-        const key = r.target_type ?? "";
+        const key = benchmarkGroup(
+          r.target_type,
+          r.target_label,
+          r.target_source,
+        );
         const list = byType.get(key) ?? [];
         list.push(Number(r.score));
         byType.set(key, list);
@@ -156,23 +189,23 @@ async function distributions(): Promise<Distributions> {
 }
 
 /**
- * The scores of every sample of one target type, ascending, recomputed once
- * the cached copy is stale. No type means the scans from before
- * classification.
+ * The scores of every sample in one benchmarkGroup, ascending, recomputed
+ * once the cached copy is stale.
  */
 export async function scoreDistribution(
-  targetType?: string | null,
+  group: string = "website",
 ): Promise<number[]> {
-  return (await distributions()).get(targetType ?? "") ?? [];
+  return (await distributions()).get(group) ?? [];
 }
 
-/** The type a scan was graded as: the column, or result_meta for a row read without it. */
-function targetTypeOf(scan: BenchmarkSubject): string | null {
-  if (scan.target_type) return scan.target_type;
-  const target = scan.result_meta?.target;
-  return target && typeof target === "object" && "type" in target
-    ? String(target.type)
-    : null;
+/** The group a scan was graded in: the type from the column, or result_meta for a row read without it. */
+function groupOf(scan: BenchmarkSubject): string {
+  const raw = scan.result_meta?.target;
+  const target =
+    raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
+  const type =
+    scan.target_type ?? (typeof target.type === "string" ? target.type : null);
+  return benchmarkGroup(type, target.label, target.source);
 }
 
 export async function benchmarkForScan(
@@ -180,10 +213,7 @@ export async function benchmarkForScan(
 ): Promise<Benchmark> {
   const score = benchmarkScore(scan);
   if (score === null) return { available: false };
-  return placeOnDistribution(
-    score,
-    await scoreDistribution(targetTypeOf(scan)),
-  );
+  return placeOnDistribution(score, await scoreDistribution(groupOf(scan)));
 }
 
 export function __resetBenchmarkCacheForTests(): void {
