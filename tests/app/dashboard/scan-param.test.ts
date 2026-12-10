@@ -171,3 +171,29 @@ describe("scanAgainPayload", () => {
     expect(unspecified.payload).not.toHaveProperty("isPublic");
   });
 });
+
+describe("buildScanRequest targetType", () => {
+  it("sends a picked type to the scan and crawl endpoints only", () => {
+    expect(
+      buildScanRequest({ url: "https://a.test/", targetType: "rest-api" })
+        .payload,
+    ).toMatchObject({ targetType: "rest-api" });
+    expect(
+      buildScanRequest({
+        url: "https://a.test/",
+        crawlUrls: ["https://a.test/"],
+        targetType: "spa",
+      }).payload,
+    ).toMatchObject({ targetType: "spa" });
+    expect(
+      buildScanRequest({
+        url: "https://a.test/",
+        targetType: "rest-api",
+        auth: {} as never,
+      }).payload,
+    ).not.toHaveProperty("targetType");
+    expect(
+      buildScanRequest({ url: "https://a.test/" }).payload,
+    ).not.toHaveProperty("targetType");
+  });
+});

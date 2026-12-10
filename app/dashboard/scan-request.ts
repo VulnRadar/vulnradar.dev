@@ -33,6 +33,8 @@ export interface ScanRequestInput {
   isPublic?: boolean;
   captureScreenshot?: boolean;
   portScan?: boolean;
+  /** A type the person picked; omitted means the scanner decides. */
+  targetType?: string;
 }
 
 export interface ScanRequest {
@@ -56,6 +58,7 @@ export function buildScanRequest(input: ScanRequestInput): ScanRequest {
     isPublic,
     captureScreenshot,
     portScan,
+    targetType,
   } = input;
   const isCrawl = !!crawlUrls;
   const isInlineAuthScan = !!auth && !isCrawl;
@@ -86,6 +89,8 @@ export function buildScanRequest(input: ScanRequestInput): ScanRequest {
         // endpoint, whose schema does not take them.
         ...(captureScreenshot ? { captureScreenshot: true } : {}),
         ...(portScan ? { portScan: true } : {}),
+        // The authenticated endpoint takes no targetType either.
+        ...(targetType ? { targetType } : {}),
       };
 
   return { endpoint, payload, isInlineAuthScan };

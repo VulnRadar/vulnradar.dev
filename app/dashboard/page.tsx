@@ -134,6 +134,7 @@ function DashboardContent() {
         isPublic?: boolean,
         captureScreenshot?: boolean,
         portScan?: boolean,
+        targetType?: ScanFormPayload["targetType"],
       ) => Promise<void>)
     | null
   >(null);
@@ -222,6 +223,8 @@ function DashboardContent() {
   // to scan (handleCrawlConfirm runs runScan after the selector closes).
   const [pendingScreenshot, setPendingScreenshot] = useState(false);
   const [pendingPortScan, setPendingPortScan] = useState(false);
+  const [pendingTargetType, setPendingTargetType] =
+    useState<ScanFormPayload["targetType"]>(undefined);
   // Same carry-across, for the check families and active probes the user
   // picked. This was missing entirely, so handleCrawlConfirm passed undefined
   // as the categoryFilter and every deep scan silently ran the full set:
@@ -460,11 +463,20 @@ function DashboardContent() {
     // rather than dumping the user back on an empty form to retype the URL
     // and re-pick every option (see handleRetryScan below).
     lastScanPayloadRef.current = payload;
-    const { url, mode, scanners, auth, isPublic, captureScreenshot, portScan } =
-      payload;
+    const {
+      url,
+      mode,
+      scanners,
+      auth,
+      isPublic,
+      captureScreenshot,
+      portScan,
+      targetType,
+    } = payload;
     setPendingIsPublic(isPublic);
     setPendingScreenshot(!!captureScreenshot);
     setPendingPortScan(!!portScan);
+    setPendingTargetType(targetType);
     setScanningMode(mode);
     // "Deep" always crawls, with or without a login. This used to read
     // `mode === "deep" && !auth`, which sent every auth-carrying request to
@@ -514,6 +526,7 @@ function DashboardContent() {
       isPublic,
       captureScreenshot,
       portScan,
+      targetType,
     );
   }, []);
 
@@ -716,6 +729,7 @@ function DashboardContent() {
       isPublic?: boolean,
       captureScreenshot?: boolean,
       portScan?: boolean,
+      targetType?: ScanFormPayload["targetType"],
     ) => {
       setStatus("scanning");
       setResult(null);
@@ -759,6 +773,7 @@ function DashboardContent() {
         isPublic,
         captureScreenshot,
         portScan,
+        targetType,
       });
 
       try {
@@ -853,6 +868,7 @@ function DashboardContent() {
       pendingIsPublic,
       pendingScreenshot,
       pendingPortScan,
+      pendingTargetType,
     );
     // runScan already has the value by argument, so the state copy is dropped
     // immediately: login material never outlives the request it was typed for.
