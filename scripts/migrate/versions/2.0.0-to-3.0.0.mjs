@@ -1319,6 +1319,15 @@ export const upgrade = {
       definition:
         "TEXT NOT NULL DEFAULT 'user' CHECK (scope IN ('user', 'global'))",
     },
+    {
+      table: "host_badges",
+      column: "options",
+      // Null for every pre-existing row, which renders the badge exactly as
+      // it did before options existed. The downgrade drops host_badges
+      // whole, so this column needs no dropColumns entry of its own.
+      definition:
+        "JSONB CHECK (options IS NULL OR jsonb_typeof(options) = 'object')",
+    },
     // Auto tags (lib/tags/auto-tags.ts) -- see this file's header comment.
     // Defaults to 'user' so every scan_tags row that predates this column
     // (every row on any real database, v3.0.0 never having shipped) keeps

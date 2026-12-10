@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="236.4" height="20" role="img" aria-label="Secured by VulnRadar: B - Nov 29, 2026">
+  <title>Secured by VulnRadar: B - Nov 29, 2026</title>
+  <style>@media (prefers-color-scheme: dark){.vl{fill:#1a1a2e}.vt{fill:#fff}}</style>
+  <linearGradient id="s" x2="0" y2="100%">
+    <stop offset="0" stop-color="#fff" stop-opacity="0.1"/>
+    <stop offset="1" stop-opacity=".15"/>
+  </linearGradient>
+  <clipPath id="r">
+    <rect width="236.4" height="20" rx="4" fill="#fff"/>
+  </clipPath>
+  <g clip-path="url(#r)">
+    <rect width="132.2" height="20" fill="#e5e7eb" class="vl"/>
+    <rect x="132.2" width="104.2" height="20" fill="#8a5406"/>
+    <rect width="236.4" height="20" fill="url(#s)"/>
+  </g>
+  <g text-anchor="middle" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" text-rendering="geometricPrecision" font-size="10">
+    <text x="66.1" y="13.6" fill="#111827" class="vt">Secured by VulnRadar</text>
+    <text x="184.3" y="13.6" fill="#fff" font-weight="bold">B - Nov 29, 2026</text>
+  </g>
+</svg>

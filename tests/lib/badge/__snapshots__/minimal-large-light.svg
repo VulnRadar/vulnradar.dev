@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="345.4" height="32" role="img" aria-label="Secured by VulnRadar: B - Nov 29, 2026">
+  <title>Secured by VulnRadar: B - Nov 29, 2026</title>
+  <rect width="345.4" height="32" rx="4" fill="#8a5406"/>
+  <rect x="192.5" y="8" width="1" height="16" fill="#fff" fill-opacity=".45"/>
+  <g font-family="Verdana,Geneva,DejaVu Sans,sans-serif" text-rendering="geometricPrecision" font-size="14.5">
+    <text x="13.2" y="21.3" fill="#fff">Secured by VulnRadar</text>
+    <text x="201.4" y="21.3" fill="#fff" font-weight="bold">B - Nov 29, 2026</text>
+  </g>
+</svg>

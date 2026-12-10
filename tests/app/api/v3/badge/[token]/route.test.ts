@@ -9,6 +9,11 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { parseBadgeOptions } from "@/lib/badge/options";
+import { renderBadgeSvg } from "@/lib/badge/svg";
+import { getDangerScore } from "@/lib/scanner/safety-rating";
 
 const mockQuery = vi.fn();
 vi.mock("@/lib/database/db", () => ({
@@ -30,12 +35,15 @@ vi.mock("@/lib/api/request-utils", () => ({
 const { GET } = await import("@/app/api/v3/badge/[token]/route");
 const { BRAND } = await import("@/lib/config/brand");
 
-function makeRequest() {
-  return new NextRequest("http://localhost/api/v3/badge/token");
-}
-
-function callGet(token: string) {
-  return GET(makeRequest(), { params: Promise.resolve({ token }) });
+function callGet(
+  token: string,
+  path = "token",
+  headers?: Record<string, string>,
+) {
+  return GET(
+    new NextRequest(`http://localhost/api/v3/badge/${path}`, { headers }),
+    { params: Promise.resolve({ token }) },
+  );
 }
 
 beforeEach(() => {
@@ -410,8 +418,10 @@ describe("GET /api/v3/badge/[token]", () => {
     const body = await res.text();
     expect(body).toContain("F -");
     expect(body).toContain(BRAND.severity.critical);
+    // The setting's default is 3600; the route caps it at 300 so an edit in
+    // the builder reaches embeds within five minutes (decision B7).
     expect(res.headers.get("Cache-Control")).toBe(
-      "public, max-age=3600, s-maxage=3600",
+      "public, max-age=300, s-maxage=300",
     );
   });
 
@@ -425,5 +435,260 @@ describe("GET /api/v3/badge/[token]", () => {
 
     const body = await (await callGet("1".repeat(64))).text();
     expect(body).toContain("F -");
+  });
+});
+
+const GOLDEN_DIR = resolve(process.cwd(), "tests/lib/badge/legacy-golden");
+const golden = (name: string) =>
+  readFileSync(resolve(GOLDEN_DIR, `${name}.svg`), "utf8");
+
+const NOV_29 = "2026-11-29T12:00:00.000Z";
+
+/** A host_badges row with its saved options, reached through the fallback. */
+function resolveBadgeTo(row: Record<string, unknown>, findings?: unknown) {
+  mockQuery.mockResolvedValueOnce({ rows: [] }); // share_token_hash miss
+  mockQuery.mockResolvedValueOnce({ rows: [row] });
+  if (findings !== undefined) {
+    mockQuery.mockResolvedValueOnce({ rows: [{ findings }] });
+  }
+}
+
+function savedRow(
+  options: unknown,
+  extra: Record<string, unknown> = {},
+): Record<string, unknown> {
+  return {
+    id: 31,
+    url: "https://shop.example.com/",
+    scanned_at: NOV_29,
+    safety_rating: "caution",
+    site_grade: "B",
+    danger_score: 5,
+    checks_run: 312,
+    score_version: 2,
+    options,
+    foreign_scan: false,
+    ...extra,
+  };
+}
+
+const CUSTOM = {
+  v: 1,
+  label: "host",
+  parts: ["status", "grade", "risk", "checks"],
+  date: "iso",
+  style: "flat",
+  size: "default",
+  theme: "light",
+};
+
+describe("legacy badges render the bytes they rendered before options", () => {
+  beforeEach(() => {
+    mockQuery.mockResolvedValue({ rows: [] });
+  });
+
+  it.each([
+    ["safe", "A"],
+    ["caution", "C"],
+    ["unsafe", "F"],
+  ])(
+    "draws the %s golden for a row with no saved options",
+    async (state, grade) => {
+      resolveShareTo({
+        ...scanRow({ safety_rating: state, site_grade: grade }),
+        scanned_at: NOV_29,
+      });
+
+      expect(await (await callGet("a".repeat(64))).text()).toBe(golden(state));
+    },
+  );
+
+  it("draws the same golden for a host_badges row whose options are null", async () => {
+    resolveBadgeTo({
+      ...savedRow(null),
+      safety_rating: "safe",
+      site_grade: "A",
+    });
+
+    expect(await (await callGet("a".repeat(64))).text()).toBe(golden("safe"));
+  });
+
+  it("keeps the Invalid Link, Busy and Link Expired bytes", async () => {
+    expect(await (await callGet("short")).text()).toBe(golden("invalid"));
+    expect(await (await callGet("b".repeat(64))).text()).toBe(
+      golden("expired"),
+    );
+    mockCheckRateLimit.mockResolvedValue({
+      allowed: false,
+      remaining: 0,
+      retryAfterSeconds: 5,
+    });
+    expect(await (await callGet("c".repeat(64))).text()).toBe(golden("busy"));
+  });
+});
+
+describe("saved badge options", () => {
+  beforeEach(() => {
+    mockQuery.mockResolvedValue({ rows: [] });
+  });
+
+  it("draws a saved option set with the shared renderer", async () => {
+    resolveBadgeTo(savedRow(CUSTOM));
+
+    const res = await callGet("a".repeat(64));
+    const body = await res.text();
+
+    const parsed = parseBadgeOptions(CUSTOM);
+    if (!parsed.ok) throw new Error(parsed.error);
+    expect(body).toBe(
+      renderBadgeSvg(parsed.options, {
+        status: "caution",
+        grade: "B",
+        scannedAt: NOV_29,
+        dangerScore: 5,
+        checksRun: 312,
+        host: "shop.example.com",
+      }),
+    );
+    expect(body).toContain("Caution - B - Risk 5/10 - 312 checks");
+    expect(res.headers.get("X-Content-Type-Options")).toBe("nosniff");
+    expect(res.headers.get("Content-Type")).toBe("image/svg+xml");
+  });
+
+  it("selects the options from the badge row and none for a share link", async () => {
+    await callGet("a".repeat(64));
+
+    expect(String(mockQuery.mock.calls[0][0])).toContain(
+      "NULL::jsonb AS options",
+    );
+    expect(String(mockQuery.mock.calls[1][0])).toContain("hb.options");
+  });
+
+  it("answers the same bytes and ETag whatever the URL asks for", async () => {
+    const token = "a".repeat(64);
+    resolveBadgeTo(savedRow(CUSTOM));
+    const plain = await callGet(token, token);
+    resolveBadgeTo(savedRow(CUSTOM));
+    const query = await callGet(
+      token,
+      `${token}?style=minimal&parts=risk&label=brand&theme=dark&size=large&date=short`,
+    );
+    resolveBadgeTo(savedRow(CUSTOM));
+    const suffix = await callGet(token, `${token}/style/minimal.svg`);
+
+    const bytes = await plain.text();
+    expect(await query.text()).toBe(bytes);
+    expect(await suffix.text()).toBe(bytes);
+    expect(plain.headers.get("ETag")).toBeTruthy();
+    expect(query.headers.get("ETag")).toBe(plain.headers.get("ETag"));
+    expect(suffix.headers.get("ETag")).toBe(plain.headers.get("ETag"));
+  });
+
+  it("gives every 200 a strong ETag of the bytes and answers a match with 304", async () => {
+    const token = "a".repeat(64);
+    resolveBadgeTo(savedRow(CUSTOM));
+    const first = await callGet(token);
+    const body = await first.text();
+    const etag = first.headers.get("ETag")!;
+    expect(etag).toBe(`"${createHash("sha256").update(body).digest("hex")}"`);
+
+    resolveBadgeTo(savedRow(CUSTOM));
+    const again = await callGet(token, "token", { "If-None-Match": etag });
+
+    expect(again.status).toBe(304);
+    expect(await again.text()).toBe("");
+    expect(again.headers.get("ETag")).toBe(etag);
+    expect(again.headers.get("Cache-Control")).toBe(
+      first.headers.get("Cache-Control"),
+    );
+
+    resolveBadgeTo(savedRow(CUSTOM));
+    const stale = await callGet(token, "token", { "If-None-Match": '"old"' });
+    expect(stale.status).toBe(200);
+  });
+
+  it("caches for at most five minutes, at the CDN too", async () => {
+    resolveBadgeTo(savedRow(CUSTOM));
+
+    const cache = (await callGet("a".repeat(64))).headers.get("Cache-Control")!;
+
+    const [, maxAge] = cache.match(/(?:^|[ ,])max-age=(\d+)/)!;
+    const [, sMaxAge] = cache.match(/s-maxage=(\d+)/)!;
+    expect(cache.startsWith("public")).toBe(true);
+    expect(Number(maxAge)).toBeLessThanOrEqual(300);
+    expect(Number(sMaxAge)).toBeLessThanOrEqual(300);
+  });
+
+  it("changes the ETag when the options change and when a newer scan resolves", async () => {
+    const token = "a".repeat(64);
+    resolveBadgeTo(savedRow(CUSTOM));
+    const before = (await callGet(token)).headers.get("ETag");
+    resolveBadgeTo(savedRow({ ...CUSTOM, style: "classic" }));
+    const restyled = (await callGet(token)).headers.get("ETag");
+    resolveBadgeTo(
+      savedRow(CUSTOM, {
+        id: 32,
+        scanned_at: "2026-12-01T09:00:00Z",
+        site_grade: "A",
+        danger_score: 2,
+      }),
+    );
+    const newer = (await callGet(token)).headers.get("ETag");
+
+    expect(restyled).not.toBe(before);
+    expect(newer).not.toBe(before);
+  });
+
+  it("grades and scores a stranger's scan from its findings, not their stored values", async () => {
+    resolveBadgeTo(
+      savedRow(
+        { ...CUSTOM, parts: ["grade", "risk"] },
+        {
+          foreign_scan: true,
+          safety_rating: "safe",
+          site_grade: "A",
+          danger_score: 0,
+        },
+      ),
+      CRITICAL,
+    );
+
+    const body = await (await callGet("a".repeat(64))).text();
+
+    const risk = getDangerScore(CRITICAL as never);
+    expect(risk).toBeGreaterThan(0);
+    expect(body).toContain(`F - Risk ${risk}/10`);
+    expect(body).not.toContain("A - ");
+    expect(String(mockQuery.mock.calls[2][0])).toContain(
+      "SELECT findings FROM scan_history",
+    );
+  });
+
+  // Decision B5: the legacy badge took the stranger's stored grade while its
+  // colour was already recounted.
+  it("grades a stranger's scan from its findings on a legacy badge too", async () => {
+    resolveBadgeTo(
+      savedRow(null, {
+        foreign_scan: true,
+        safety_rating: "safe",
+        site_grade: "A",
+      }),
+      CRITICAL,
+    );
+
+    const body = await (await callGet("a".repeat(64))).text();
+
+    expect(body).toContain("F - Nov 29, 2026");
+    expect(body).toContain(BRAND.severity.critical);
+  });
+
+  it("draws the legacy badge when the stored options do not parse", async () => {
+    resolveBadgeTo({
+      ...savedRow({ v: 9 }),
+      safety_rating: "safe",
+      site_grade: "A",
+    });
+
+    expect(await (await callGet("a".repeat(64))).text()).toBe(golden("safe"));
   });
 });
