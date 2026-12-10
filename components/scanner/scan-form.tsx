@@ -492,7 +492,7 @@ export function ScanForm({
       isPublic: privacy.isPublic,
       captureScreenshot,
       portScan,
-      ...(targetType ? { targetType } : {}),
+      ...(targetType && !authScanDropsExtras ? { targetType } : {}),
     });
     // The one request this login material was for has just been built and
     // handed off above. Wipe it immediately: nothing here survives a
@@ -827,7 +827,10 @@ export function ScanForm({
           </div>
         )}
 
-        {mode !== "bulk" && (
+        {/* Not offered where it is not sent: the single-page scan that signs
+            in first goes to an endpoint that takes no target type, the same
+            gap authScanDropsExtras covers for the screenshot and ports. */}
+        {mode !== "bulk" && !authScanDropsExtras && (
           <div data-target-type-choice className="mt-3">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
               <label

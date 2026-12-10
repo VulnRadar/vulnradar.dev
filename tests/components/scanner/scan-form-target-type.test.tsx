@@ -24,6 +24,25 @@ vi.mock("@/lib/hooks/use-client-config", () => ({
 vi.mock("@/lib/hooks/use-verified-domains", () => ({
   useVerifiedDomains: () => ({ covers: () => false, loaded: true }),
 }));
+// A stand-in for the login panel: one button that attaches a login.
+vi.mock("@/components/scanner/inline-auth-form", async () => {
+  const React = await import("react");
+  const InlineAuthForm = React.forwardRef<
+    { reset: () => void },
+    { onChange: (value: unknown) => void }
+  >(function FakeAuthForm({ onChange }, ref) {
+    React.useImperativeHandle(ref, () => ({ reset: () => onChange(null) }));
+    return (
+      <button
+        type="button"
+        onClick={() => onChange({ type: "cookie", cookies: "sid=1" })}
+      >
+        Attach login
+      </button>
+    );
+  });
+  return { InlineAuthForm };
+});
 
 import { ScanForm } from "@/components/scanner/scan-form";
 
@@ -116,5 +135,23 @@ describe("the Target type choice", () => {
   it("is not shown for a bulk run", () => {
     mount("?mode=bulk");
     expect(document.querySelector("[data-target-type-choice]")).toBeNull();
+  });
+
+  // The single-page scan behind a login goes to an endpoint that takes no
+  // target type, so a choice shown there was dropped without a word.
+  it("is not offered, nor sent, for a quick scan that signs in first", () => {
+    const onScan = mount("?type=graphql");
+    fireEvent.click(screen.getByText("Attach login"));
+    expect(document.querySelector("[data-target-type-choice]")).toBeNull();
+    scan();
+    expect(onScan.mock.calls[0][0]).not.toHaveProperty("targetType");
+  });
+
+  it("stays on a deep scan that signs in first, which does take it", () => {
+    const onScan = mount("?mode=deep&type=graphql");
+    fireEvent.click(screen.getByText("Attach login"));
+    expect(choice().value).toBe("graphql");
+    scan();
+    expect(onScan.mock.calls[0][0]).toMatchObject({ targetType: "graphql" });
   });
 });
