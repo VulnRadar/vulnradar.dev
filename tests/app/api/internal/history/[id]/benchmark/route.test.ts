@@ -86,7 +86,9 @@ describe("GET /api/internal/history/[id]/benchmark", () => {
   });
 
   it("gives the owner a percentile and a rounded sample, nothing else", async () => {
-    mockResolveScanRow.mockResolvedValue(scan({ dangerScore: 4 }));
+    mockResolveScanRow.mockResolvedValue(
+      scan({ dangerScore: 4, scoreVersion: 2 }),
+    );
     mockQuery.mockResolvedValue(distribution(137));
 
     const res = await call();

@@ -15,7 +15,7 @@
 import pool from "@/lib/database/db";
 import { PUBLIC_HOST_SQL } from "@/lib/database/sql-fragments";
 import { globalSingleton } from "@/lib/runtime/global-singleton";
-import { resultMetaIsIncomplete } from "./score-findings";
+import { resultMetaIsIncomplete, SCORE_VERSION } from "./score-findings";
 
 export const BENCHMARK_MIN_HOSTS = 100;
 export const BENCHMARK_SAMPLE_STEP = 50;
@@ -44,8 +44,10 @@ const PARTIAL_META_KEYS = [
  * so the http and https spelling of a site, and www and the bare name, are one
  * sample. Crawl page rows, GitHub repo scans and signed-in scans (they grade
  * the surface behind a login, not the public site this describes) are not
- * site results; the WHERE mirrors benchmarkScore below. The host column is only there to pick one row per host: nothing
- * outside this module ever reads it.
+ * site results, and a score from an older grade curve (SCORE_VERSION) is not
+ * on the same scale; the WHERE mirrors benchmarkScore below. The host column
+ * is only there to pick one row per host: nothing outside this module ever
+ * reads it.
  */
 export const BENCHMARK_DISTRIBUTION_SQL = `
   SELECT DISTINCT ON (host) host, score FROM (
@@ -59,6 +61,7 @@ export const BENCHMARK_DISTRIBUTION_SQL = `
        AND authenticated IS NOT TRUE
        AND scan_type IS DISTINCT FROM 'github'
        AND jsonb_typeof(result_meta->'dangerScore') = 'number'
+       AND result_meta->'scoreVersion' = '${SCORE_VERSION}'::jsonb
        AND COALESCE(result_meta->'incomplete', '[]'::jsonb) = '[]'::jsonb
        AND NOT (result_meta ?| ARRAY['${PARTIAL_META_KEYS.join("', '")}'])
   ) candidates
@@ -81,6 +84,7 @@ export function benchmarkScore(scan: BenchmarkSubject): number | null {
   if (scan.authenticated) return null;
   if (resultMetaIsIncomplete(meta)) return null;
   if (PARTIAL_META_KEYS.some((key) => key in meta)) return null;
+  if (meta.scoreVersion !== SCORE_VERSION) return null;
   const score = meta.dangerScore;
   return typeof score === "number" && Number.isFinite(score) ? score : null;
 }

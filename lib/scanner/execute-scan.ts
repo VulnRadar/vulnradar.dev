@@ -284,7 +284,9 @@ function rowWasClaimed(result: boolean | void): boolean {
  * without diffing on every render. The same previous scan the regression
  * alert diffs against (lib/scanner/previous-scan.ts), by finding id, with the
  * previous scan's ids read in today's form. Null for a first scan, and on any
- * failure: a missing line is fine, a failed scan is not.
+ * failure: a missing line is fine, a failed scan is not. The previous scan's
+ * findings come back beside the diff (they are not stored with it) for the
+ * grade comparison below.
  */
 async function diffAgainstPreviousScan(
   userId: number,
@@ -293,10 +295,13 @@ async function diffAgainstPreviousScan(
   findings: Vulnerability[],
   checkOverrides: CheckOverrideSnapshot,
 ): Promise<{
-  previousScanId: number;
-  previousScannedAt?: string;
-  newIds: string[];
-  fixedIds: string[];
+  diff: {
+    previousScanId: number;
+    previousScannedAt?: string;
+    newIds: string[];
+    fixedIds: string[];
+  };
+  previousFindings: Vulnerability[];
 } | null> {
   try {
     const previous = await getPreviousCompletedScan(userId, url, scanId);
@@ -314,10 +319,15 @@ async function diffAgainstPreviousScan(
     );
     const changed = (f: Vulnerability) => !overridden.has(extractCheckId(f.id));
     return {
-      previousScanId: previous.id,
-      ...(previous.scannedAt ? { previousScannedAt: previous.scannedAt } : {}),
-      newIds: added.filter(changed).map((f) => f.id),
-      fixedIds: removed.filter(changed).map((f) => f.id),
+      diff: {
+        previousScanId: previous.id,
+        ...(previous.scannedAt
+          ? { previousScannedAt: previous.scannedAt }
+          : {}),
+        newIds: added.filter(changed).map((f) => f.id),
+        fixedIds: removed.filter(changed).map((f) => f.id),
+      },
+      previousFindings: previous.findings,
     };
   } catch (err) {
     logError("scan", "could not diff against the previous scan", err, {
@@ -334,9 +344,16 @@ async function diffAgainstPreviousScan(
  * as not checked), not a crawl, and the same number of planned categories,
  * which is how a scan of a few chosen categories shows on its row. Absent
  * otherwise, and on any failure.
+ *
+ * Graded again from its findings with the current curve and today's
+ * false-positive marks rather than read from its stored siteGrade, which an
+ * older curve may have written: the line describes a change in the site,
+ * never a change in how sites are graded.
  */
 async function previousCompleteGrade(
   previousScanId: number,
+  previousFindings: Vulnerability[],
+  suppressedIds: ReadonlySet<string>,
   categoriesTotal: number,
 ): Promise<SiteGrade | undefined> {
   try {
@@ -351,12 +368,11 @@ async function previousCompleteGrade(
       !meta ||
       rows[0].categories_total !== categoriesTotal ||
       meta.crawl ||
-      resultMetaIsIncomplete(meta) ||
-      typeof meta.siteGrade !== "string"
+      resultMetaIsIncomplete(meta)
     ) {
       return undefined;
     }
-    return meta.siteGrade as SiteGrade;
+    return scoreFindings(previousFindings, suppressedIds).siteGrade;
   } catch (err) {
     logError("scan", "could not read the previous scan's grade", err, {
       previousScanId,
@@ -982,7 +998,7 @@ async function runScan(params: ExecuteScanParams): Promise<void> {
       incomplete: asyncResult.timedOut || incomplete.length > 0,
     });
     const summary = score.summary;
-    const diffAgainst = await diffAgainstPreviousScan(
+    const previous = await diffAgainstPreviousScan(
       authedUserId,
       normalizedUrl,
       scanId,
@@ -992,13 +1008,16 @@ async function runScan(params: ExecuteScanParams): Promise<void> {
 
     // Only a full scan compares grades: a few chosen categories, or a scan
     // that did not finish, grades less than the whole site.
+    const diffAgainst = previous?.diff;
     const previousGrade =
-      diffAgainst &&
+      previous &&
       !selectedScanners?.length &&
       incomplete.length === 0 &&
       !asyncResult.timedOut
         ? await previousCompleteGrade(
-            diffAgainst.previousScanId,
+            previous.diff.previousScanId,
+            previous.previousFindings,
+            suppressedIds,
             categoriesTotal,
           )
         : undefined;

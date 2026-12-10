@@ -1,6 +1,7 @@
 import { it, expect } from "vitest";
 import pool from "@/lib/database/db";
 import { BENCHMARK_DISTRIBUTION_SQL } from "@/lib/scanner/benchmark";
+import { SCORE_VERSION } from "@/lib/scanner/score-findings";
 import { createUser, describeIntegration, unique } from "./_db";
 
 /**
@@ -11,7 +12,8 @@ import { createUser, describeIntegration, unique } from "./_db";
  * crawl's per-page row and a scan of a chosen subset of scanners all stay out.
  * DISTINCT ON, the JSONB tests and the host expression are Postgres's to
  * answer, so a faked pool proves none of it. The table is shared with every
- * other suite, so the assertions look only at this run's own hosts.
+ * other suite, so the assertions look only at this run's own hosts. Every row
+ * is scored by the current curve unless a test says otherwise.
  */
 
 async function addScan(
@@ -34,7 +36,7 @@ async function addScan(
       userId,
       url,
       opts.status ?? "completed",
-      JSON.stringify(opts.meta),
+      JSON.stringify({ scoreVersion: SCORE_VERSION, ...opts.meta }),
       opts.daysAgo ?? 0,
       opts.crawlParentId ?? null,
       opts.authenticated ?? false,
@@ -80,7 +82,7 @@ describeIntegration("benchmark distribution", () => {
     ]);
   });
 
-  it("skips incomplete, partial, pending, old and crawl-page rows", async () => {
+  it("skips incomplete, partial, pending, old, old-curve and crawl-page rows", async () => {
     const suffix = `.${unique("bench-skip")}.test`;
     const u = await createUser();
     const tracker = await addScan(u.id, `https://crawl${suffix}/`, {
@@ -114,6 +116,13 @@ describeIntegration("benchmark distribution", () => {
     });
     await addScan(u.id, `https://unscored${suffix}/`, {
       meta: { checksRun: 10 },
+    });
+    // Scored by an older grade curve: not on the same scale.
+    await addScan(u.id, `https://oldcurve${suffix}/`, {
+      meta: { dangerScore: 1, scoreVersion: undefined },
+    });
+    await addScan(u.id, `https://othercurve${suffix}/`, {
+      meta: { dangerScore: 1, scoreVersion: SCORE_VERSION - 1 },
     });
     await addScan(u.id, `https://kept${suffix}/`, {
       meta: { dangerScore: 4, incomplete: [] },

@@ -27,7 +27,7 @@ const range = (n: number) => Array.from({ length: n }, (_, i) => i / 10);
 
 const complete = (dangerScore: number) => ({
   status: "completed",
-  result_meta: { dangerScore, checksRun: 300 },
+  result_meta: { dangerScore, checksRun: 300, scoreVersion: 2 },
 });
 
 beforeEach(() => {
@@ -98,6 +98,14 @@ describe("benchmarkScore", () => {
       },
     ],
     ["unscored", { status: "completed", result_meta: { checksRun: 3 } }],
+    [
+      "graded by the curve before score versions",
+      { status: "completed", result_meta: { dangerScore: 1 } },
+    ],
+    [
+      "graded by another curve",
+      { status: "completed", result_meta: { dangerScore: 1, scoreVersion: 1 } },
+    ],
     ["a crawl page", { ...complete(1), crawl_parent_id: 4 }],
     ["a repo scan", { ...complete(1), scan_type: "github" }],
     ["a signed-in scan", { ...complete(1), authenticated: true }],
@@ -113,6 +121,12 @@ describe("BENCHMARK_DISTRIBUTION_SQL", () => {
 
   it("leaves out signed-in scans, which grade the surface behind a login", () => {
     expect(BENCHMARK_DISTRIBUTION_SQL).toContain("authenticated IS NOT TRUE");
+  });
+
+  it("samples only scores from the current grade curve, so a percentile never mixes curves", () => {
+    expect(BENCHMARK_DISTRIBUTION_SQL).toContain(
+      "result_meta->'scoreVersion' = '2'::jsonb",
+    );
   });
 });
 

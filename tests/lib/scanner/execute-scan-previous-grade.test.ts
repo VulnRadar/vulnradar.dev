@@ -1,9 +1,12 @@
 /**
  * result_meta.previousGrade (lib/scanner/execute-scan.ts): every full scan
  * stores the grade of the previous complete scan of the same site, so the
- * result can say "Grade C to B since 12 Nov" without a second request. The
- * network, the engines and the notification tail are faked the way
- * execute-scan.test.ts fakes them; only what decides the grade is real.
+ * result can say "Grade C to B since 12 Nov" without a second request. It is
+ * graded again from that scan's findings with the current curve and today's
+ * false-positive marks, never read from the letter an older curve stored, so
+ * the line describes the site and not a change of curve. The network, the
+ * engines and the notification tail are faked the way execute-scan.test.ts
+ * fakes them; only what decides the grade is real.
  */
 import { describe, it, expect, beforeEach, vi } from "vitest";
 
@@ -74,9 +77,24 @@ const GRADE_LOOKUP = "SELECT result_meta, categories_total FROM scan_history";
 interface PreviousRow {
   result_meta: Record<string, unknown>;
   categories_total: number;
+  findings?: unknown[];
 }
 
-function install(previous: PreviousRow | null) {
+const finding = (checkId: string, severity: string, confidence = 95) => ({
+  id: `${checkId}--prev${severity}${confidence}`,
+  title: checkId,
+  severity,
+  confidence,
+});
+
+// Three exploitable mediums: the old curve stored D (caution always scored
+// 7), the current one grades C.
+const THREE_MEDIUMS = [1, 2, 3].map((i) => ({
+  ...finding("confirmed-open-redirect", "medium"),
+  id: `confirmed-open-redirect--prev${i}`,
+}));
+
+function install(previous: PreviousRow | null, falsePositives: string[] = []) {
   mockQuery.mockImplementation(async (sql: string, params?: unknown[]) => {
     if (sql.includes(PREVIOUS_LOOKUP)) {
       return previous
@@ -85,7 +103,7 @@ function install(previous: PreviousRow | null) {
               {
                 id: 77,
                 url: "https://example.com/",
-                findings: [],
+                findings: previous.findings ?? [],
                 scanned_at: "2026-11-12T10:00:00.000Z",
                 result_meta: previous.result_meta,
               },
@@ -98,6 +116,9 @@ function install(previous: PreviousRow | null) {
       return { rows: previous ? [previous] : [] };
     }
     if (sql.includes("FROM check_overrides")) return { rows: [] };
+    if (sql.includes("SELECT finding_id FROM scan_finding_feedback")) {
+      return { rows: falsePositives.map((finding_id) => ({ finding_id })) };
+    }
     if (sql.includes("FROM scan_finding_feedback")) return { rows: [] };
     const last = Array.isArray(params) ? params[params.length - 1] : 1;
     return { rows: [{ id: last }], rowCount: 1 };
@@ -144,8 +165,9 @@ beforeEach(() => {
 describe("result_meta.previousGrade", () => {
   it("is the grade of the previous complete scan of the site", async () => {
     install({
-      result_meta: { siteGrade: "C" },
+      result_meta: { siteGrade: "C", scoreVersion: 2 },
       categories_total: 12,
+      findings: THREE_MEDIUMS,
     });
     await run();
     const meta = storedMeta();
@@ -154,6 +176,54 @@ describe("result_meta.previousGrade", () => {
       previousScanId: 77,
       previousScannedAt: "2026-11-12T10:00:00.000Z",
     });
+  });
+
+  it("grades the previous scan again with the current curve, not the letter an older one stored", async () => {
+    install({
+      result_meta: { siteGrade: "D" },
+      categories_total: 12,
+      findings: THREE_MEDIUMS,
+    });
+    await run();
+    expect(storedMeta().previousGrade).toBe("C");
+  });
+
+  it("does not carry an F an older curve gave an inferred critical", async () => {
+    // A critical the scanner is only fairly sure of: unsafe under the old
+    // curve, a B under this one.
+    install({
+      result_meta: { siteGrade: "F" },
+      categories_total: 12,
+      findings: [finding("sql-injection-patterns", "critical", 70)],
+    });
+    await run();
+    expect(storedMeta().previousGrade).toBe("B");
+  });
+
+  it("leaves out a finding the owner has since marked a false positive", async () => {
+    const critical = finding("sql-injection-error-based", "critical");
+    install(
+      {
+        result_meta: { siteGrade: "F", scoreVersion: 2 },
+        categories_total: 12,
+        findings: [critical],
+      },
+      [critical.id],
+    );
+    await run();
+    expect(storedMeta().previousGrade).toBe("A+");
+  });
+
+  it("is A+ for a previous scan that stored no grade and found nothing", async () => {
+    install({ result_meta: {}, categories_total: 12 });
+    await run();
+    expect(storedMeta().previousGrade).toBe("A+");
+  });
+
+  it("stamps the scan with the grade curve that scored it", async () => {
+    install(null);
+    await run();
+    expect(storedMeta().scoreVersion).toBe(2);
   });
 
   it("is absent on the first scan of a site", async () => {
