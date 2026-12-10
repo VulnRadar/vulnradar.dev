@@ -15,7 +15,7 @@ import { SECOND_FACTOR_MESSAGES } from "@/lib/auth/staff-second-factor-kind";
  * "Confirm it is you" for an account with no password.
  *
  * Every security change asks for the current password (lib/auth/reauth.ts).
- * An account created through Google, GitHub or Discord has none, and its
+ * An account created through GitHub or Discord has none, and its
  * session alone used to be accepted instead, so a stolen session cookie could
  * change the email, set a password and switch two-step off. Such an account
  * now proves it is at the keyboard with a code mailed to its address: this

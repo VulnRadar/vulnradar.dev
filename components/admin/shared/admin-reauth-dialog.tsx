@@ -65,7 +65,7 @@ export interface AdminReauthDialogProps {
 /**
  * The re-authentication gate for admin actions, for both kinds of account.
  *
- * An admin created through Google, GitHub or Discord has no password, and
+ * An admin created through GitHub or Discord has no password, and
  * the server now refuses such an account's staff invite or update until it
  * has entered a code from its email (lib/auth/reauth.ts). The password dialog
  * offered it a field it had nothing to type into, so every one of those

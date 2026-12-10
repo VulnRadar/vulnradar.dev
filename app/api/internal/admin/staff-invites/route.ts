@@ -102,7 +102,7 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
   //
   // verifyReauthPassword rather than a fourth hand-rolled password_hash read:
   // the inline version this replaces treated a NULL hash as a wrong password,
-  // so an admin created through Google/GitHub/Discord could never send an
+  // so an admin created through GitHub/Discord could never send an
   // invite and was told their password was incorrect. Same helper, same rule,
   // as the admin PATCH route.
   const reauth = await verifyReauthPassword(

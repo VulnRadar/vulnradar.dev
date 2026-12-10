@@ -4,7 +4,7 @@
  * customers, so a self-hosting org can't put admin access behind their own
  * IdP"). Protocol-generic on purpose -- points at any OIDC-compliant
  * issuer via its own /.well-known/openid-configuration discovery document,
- * rather than hardcoding one vendor's SDK the way the Google/GitHub/Discord
+ * rather than hardcoding one vendor's SDK the way the GitHub/Discord
  * sign-up providers do (lib/auth/oauth-providers.ts).
  *
  * Deliberately NOT unified into that OAUTH_PROVIDERS registry: those three

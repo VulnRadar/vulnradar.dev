@@ -67,7 +67,7 @@ export const POST = withErrorHandling(async (request: Request) => {
   // separately.
   //
   // A password account re-enters its password. An OAuth-only account
-  // (Google/GitHub/Discord sign-up that never set a password, see
+  // (GitHub/Discord sign-up that never set a password, see
   // users.password_hash) used to skip the check and be deleted on the
   // session alone, which is the one hole the step-up left open after it
   // closed the same one on every other re-auth: it now confirms with the

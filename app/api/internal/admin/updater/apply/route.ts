@@ -101,7 +101,7 @@ export async function POST(request: NextRequest) {
 
   // The shared helper, not a third hand-rolled password_hash read. The
   // inline version this replaces treated a NULL hash as a wrong password, so
-  // a super_admin created through Google/GitHub/Discord could never apply an
+  // a super_admin created through GitHub/Discord could never apply an
   // update and was told their password was incorrect. Both password failures
   // stay 403, which is what this route has always returned, and a missing
   // step-up is a 403 with `stepUp: true`.

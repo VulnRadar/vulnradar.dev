@@ -211,7 +211,7 @@ export const POST = withErrorHandling(async (request: Request) => {
   // cannot depend on the password. No user, or an OAuth-only account with
   // no password to check against (see lib/auth/auth.ts's createOAuthUser),
   // runs the dummy too and gets the same generic 401 as a wrong password:
-  // revealing "this email exists but signs in with Google" would let an
+  // revealing "this email exists but signs in with GitHub" would let an
   // attacker enumerate which provider owns a given address.
   const passwordHash = user?.password_hash ?? null;
   let valid = false;

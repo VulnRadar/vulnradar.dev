@@ -134,7 +134,7 @@ async function sessionIsFresh(
  * "Prove it is you" for a sensitive account action.
  *
  * A password account re-enters its password, as before. An account created
- * through Google, GitHub or Discord has `users.password_hash = NULL`, and this
+ * through GitHub or Discord has `users.password_hash = NULL`, and this
  * used to let it through on the session alone, so a stolen session cookie
  * could change the email, set a password and switch 2FA off: a full and
  * persistent takeover. It now needs a step-up instead: a code mailed to the
