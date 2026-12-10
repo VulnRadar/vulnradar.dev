@@ -81,20 +81,23 @@ describe("ScoreHint", () => {
 
   it("states the severity weights and the band floors getDangerScore uses", () => {
     const body = SCORE_HINT_COPY.dangerScore.body.join(" ");
-    expect(body).toContain("critical 4, high 2, medium 1, low 0.3, info 0.05");
+    expect(body).toContain("critical 4, high 2, medium 1, low 0.3.");
     expect(body).toContain("1.5 for an exploitable");
-    expect(body).toContain("0.15 for a hardening gap");
+    expect(body).toContain("0.6 for a hardening gap");
+    expect(body).toContain(
+      "in full at high confidence, half at medium and a quarter at low",
+    );
     expect(body).toContain(
       "0 to 4 is safe, 5 to 7 is caution and 8 to 10 is unsafe",
     );
   });
 
-  it("says AI verdicts never change the grade", () => {
+  it("says AI verdicts never change the grade and confidence weighs it", () => {
     expect(SCORE_HINT_COPY.siteGrade.body.join(" ")).toContain(
-      "AI second opinion do not change it",
+      "AI second opinion does not change it",
     );
     expect(SCORE_HINT_COPY.findingConfidence.body.join(" ")).toContain(
-      "never changes the grade",
+      "counts for less in the grade",
     );
   });
 });

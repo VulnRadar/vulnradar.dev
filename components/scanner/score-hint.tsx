@@ -41,8 +41,8 @@ export const SCORE_HINT_COPY: Record<ScoreHintKey, ScoreHintCopy> = {
     label: "What does the site grade mean?",
     title: "Site grade",
     body: [
-      "One letter for the whole site, A+ to F, worked out from the risk score so the two never disagree. A+ is no findings at all. 1 to 2 is an A, 3 to 4 a B, 5 to 6 a C, 7 to 8 a D and 9 to 10 an F.",
-      "Exploitable findings move it most. Missing headers and other hardening gaps move it a little. A check's own confidence and the AI second opinion do not change it. Your own False positive mark does, because it takes the finding out of the count.",
+      "One letter for the whole site, A+ to F, worked out from the risk score so the two never disagree. A+ is nothing above informational. 1 to 2 is an A, 3 to 4 a B, 5 to 6 a C, 7 to 8 a D and 9 to 10 an F.",
+      "Exploitable findings move it most, and an F needs a critical one the scanner is sure of. Missing headers and other hardening gaps move it less. A finding the scanner is less sure of counts for less. The AI second opinion does not change it. Your own False positive mark does, because it takes the finding out of the count.",
     ],
     anchor: "grade",
   },
@@ -50,8 +50,8 @@ export const SCORE_HINT_COPY: Record<ScoreHintKey, ScoreHintCopy> = {
     label: "What does the risk score mean?",
     title: "Risk score, 0 to 10",
     body: [
-      "How much trouble the findings add up to. 0 to 4 is safe, 5 to 7 is caution and 8 to 10 is unsafe, and the band is decided first: any critical exploitable finding is unsafe, one high exploitable finding is caution.",
-      "Inside the band each finding adds its weight: critical 4, high 2, medium 1, low 0.3, info 0.05. That weight is multiplied by 1.5 for an exploitable finding, 0.15 for a hardening gap and 0.05 for the rest. Fix the exploitable ones to move it.",
+      "How much trouble the findings add up to. 0 to 4 is safe, 5 to 7 is caution and 8 to 10 is unsafe, and the band is decided first: any critical exploitable finding is unsafe, one high exploitable finding is caution. Only an exploitable finding the scanner is sure of decides the band.",
+      "Inside the band each finding adds its weight: critical 4, high 2, medium 1, low 0.3. That weight is multiplied by 1.5 for an exploitable finding, 0.6 for a hardening gap and 0.05 for the rest, then counted in full at high confidence, half at medium and a quarter at low. Info findings add nothing. Fix the exploitable ones to move it.",
     ],
     anchor: "danger-score",
   },
@@ -69,7 +69,7 @@ export const SCORE_HINT_COPY: Record<ScoreHintKey, ScoreHintCopy> = {
     title: "Detection confidence, 0 to 100",
     body: [
       "How sure the check is that this finding is real. A header that is missing is read straight off the response and scores high. A pattern found in page text is less certain and scores lower.",
-      "A check that people often mark as a false positive is discounted by its false positive rate. It never changes the grade or the risk score: it tells you how much to double-check before you act.",
+      "A check that people often mark as a false positive is discounted by its false positive rate. A finding below high confidence counts for less in the grade and the risk score, and a low one never decides the verdict. It also tells you how much to double-check before you act.",
     ],
     anchor: "confidence",
   },

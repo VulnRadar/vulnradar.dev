@@ -94,6 +94,10 @@ export const SCAN_KEYS = {
     why: "No first-party client reads it from a scan; the reputation lookup carries the same verdict",
   },
   engineConfidence: { v4: "kept", readBy: "scan-summary, /host, extension" },
+  scoreVersion: {
+    v4: "dropped",
+    why: "Which grade curve scored the scan, so the benchmark and the grade-change line only compare scores from the same curve. Read from the database; no client reads it from a scan body",
+  },
   sslGrade: { v4: "kept", readBy: "scan-summary, /host" },
   tlsNotAfter: {
     v4: "dropped",
