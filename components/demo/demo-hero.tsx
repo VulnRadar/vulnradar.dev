@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -17,14 +17,31 @@ interface DemoHeroProps {
   /** Scans the given URL, or this deployment when called with no argument. */
   onScan: (url?: string) => void;
   isLoading?: boolean;
+  /**
+   * What stands in for the "Run scan" button while the scan is running or
+   * after it failed: the progress panel or the error. The page, its title and
+   * the Target, Checks and Account panel beside it stay the same in every
+   * state, so the layout does not move between them.
+   */
+  panel?: ReactNode;
+  /** Hides "or scan your own" while a scan is running. */
+  hideForm?: boolean;
 }
 
 const FALLBACK_ORIGIN = APP_URL.replace(/\/$/, "");
 
-export function DemoHero({ scansRemaining, onScan, isLoading }: DemoHeroProps) {
+export function DemoHero({
+  scansRemaining,
+  onScan,
+  isLoading,
+  panel,
+  hideForm,
+}: DemoHeroProps) {
   // Resolved after mount so the server and the first client render agree.
   const [target, setTarget] = useState(FALLBACK_ORIGIN);
   const [ownUrl, setOwnUrl] = useState("");
+  // Spent on this connection: a scan the limiter will refuse is not offered.
+  const spent = scansRemaining === 0;
 
   useEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect -- reads window.location.origin (unavailable during SSR) to resolve the real value after hydration, per the comment above
@@ -32,99 +49,99 @@ export function DemoHero({ scansRemaining, onScan, isLoading }: DemoHeroProps) {
   }, []);
 
   return (
-    <section className="pt-14 pb-12 sm:pt-20 sm:pb-16">
+    <section className="pt-8 pb-12 sm:pt-20 sm:pb-16">
       <div className="max-w-6xl mx-auto px-4 sm:px-6">
-        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] gap-10 lg:gap-16 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] gap-8 lg:gap-14 items-start">
           <div>
-            {/* Tier A exactly (STYLE.md typography): the lg:text-5xl this
-                carried was a fifth H1 size, and it made the hero title a
-                different size from the one the same page shows while scanning,
-                on an error, and over the report. */}
-            <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight mb-5 text-balance">
+            {/* Tier A exactly (CLAUDE.md typography): one H1 size for the page
+                whether it is waiting, scanning, showing an error or showing
+                the report. */}
+            <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight mb-4 text-balance">
               Point it at us first.
             </h1>
-            <p className="text-base sm:text-lg text-muted-foreground leading-relaxed text-pretty mb-8 max-w-xl">
+            <p className="text-base sm:text-lg text-muted-foreground leading-relaxed text-pretty mb-6 max-w-xl">
               This runs the real scanner against {APP_NAME}&apos;s own
               deployment and shows you the whole report, including whatever we
               fail. Nothing is pre-rendered and nothing is filtered out to make
               us look better.
             </p>
 
-            <Button
-              size="lg"
-              className="h-11 px-6 gap-2"
-              onClick={() => onScan()}
-              disabled={isLoading}
-            >
-              <Play className="h-4 w-4" aria-hidden="true" />
-              {isLoading ? "Starting" : "Run scan"}
-            </Button>
+            {panel ?? (
+              <Button
+                size="lg"
+                className="h-11 w-full gap-2 px-6 sm:w-auto"
+                data-primary-action
+                onClick={() => onScan()}
+                disabled={isLoading || spent}
+              >
+                <Play className="h-4 w-4" aria-hidden="true" />
+                {isLoading ? "Starting" : "Run scan"}
+              </Button>
+            )}
 
             {/* Until now the demo could only ever scan our own deployment:
                 the handler hardcoded window.location.origin even though the
-                endpoint accepts any URL. Meanwhile ~780 SEO pages send their
-                only call to action here, /tools/api-scanner promises "just
-                paste the URL", and this page's own follow-up copy says "That
-                was our site. Try yours." with nothing to type into. A visitor
-                could not scan their own site without creating an account,
-                which is the single biggest conversion gap for a tool of this
-                shape. The endpoint already enforces a scheme allowlist, the
-                admin blocklist, per-IP rate limiting and the full SSRF guard,
-                so it needed no new protection to accept a typed URL. */}
-            <form
-              className="mt-6 flex flex-col gap-2 sm:flex-row sm:items-center"
-              onSubmit={(e) => {
-                e.preventDefault();
-                const trimmed = ownUrl.trim();
-                if (trimmed) onScan(trimmed);
-              }}
-            >
-              <label htmlFor="demo-own-url" className="sr-only">
-                Your website address
-              </label>
-              <input
-                id="demo-own-url"
-                type="text"
-                inputMode="url"
-                autoComplete="url"
-                value={ownUrl}
-                onChange={(e) => setOwnUrl(e.target.value)}
-                placeholder="or scan your own: example.com"
-                disabled={isLoading}
-                /* focus-visible:outline-hidden removed the browser's own focus
-                   ring without putting anything back, so keyboard users had no
-                   indication at all that the demo's only text input was
-                   focused. */
-                className="h-11 w-full rounded-md border border-border bg-card px-3 text-base sm:text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:border-foreground/35 sm:max-w-sm"
-              />
-              <Button
-                type="submit"
-                size="lg"
-                variant="outline"
-                className="h-11 px-5"
-                disabled={isLoading || !ownUrl.trim()}
+                endpoint accepts any URL. A visitor could not scan their own
+                site without creating an account, which is the single biggest
+                conversion gap for a tool of this shape. The endpoint already
+                enforces a scheme allowlist, the admin blocklist, per-IP rate
+                limiting and the full SSRF guard, so it needed no new
+                protection to accept a typed URL. */}
+            {!hideForm && (
+              <form
+                className="mt-5 flex max-w-[470px] flex-col gap-2 sm:flex-row sm:items-center"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const trimmed = ownUrl.trim();
+                  if (trimmed) onScan(trimmed);
+                }}
               >
-                Scan it
-              </Button>
-            </form>
+                <label htmlFor="demo-own-url" className="sr-only">
+                  Your website address
+                </label>
+                <input
+                  id="demo-own-url"
+                  type="text"
+                  inputMode="url"
+                  autoComplete="url"
+                  value={ownUrl}
+                  onChange={(e) => setOwnUrl(e.target.value)}
+                  placeholder="or scan your own: example.com"
+                  disabled={isLoading}
+                  /* The field shows focus with its own brighter border, never a
+                     ring (CLAUDE.md, Focus). */
+                  className="h-11 w-full min-w-0 rounded-md border border-border bg-card px-3 text-base sm:text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:border-foreground/35 sm:flex-1"
+                />
+                <Button
+                  type="submit"
+                  size="lg"
+                  variant="outline"
+                  className="h-11 w-full px-5 sm:w-auto"
+                  data-primary-action
+                  disabled={isLoading || spent || !ownUrl.trim()}
+                >
+                  Scan it
+                </Button>
+              </form>
+            )}
 
             {scansRemaining !== null && (
-              <p className="text-sm text-muted-foreground mt-4 tabular-nums">
+              <p className="text-[13.5px] text-muted-foreground mt-4 tabular-nums">
                 {scansRemaining} of {DEMO_SCAN_LIMIT} demo scans left on this
                 connection.
               </p>
             )}
           </div>
 
-          <dl className="rounded-xl border border-border bg-card divide-y divide-border/50 text-sm">
+          <dl className="overflow-hidden rounded-xl border border-border bg-card divide-y divide-border/70 text-sm">
             <div className="px-5 py-4">
-              <dt className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground mb-1.5">
+              <dt className="text-[12.5px] text-muted-foreground mb-1.5">
                 Target
               </dt>
               <dd className="font-mono text-foreground break-all">{target}</dd>
             </div>
             <div className="px-5 py-4">
-              <dt className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground mb-1.5">
+              <dt className="text-[12.5px] text-muted-foreground mb-1.5">
                 Checks
               </dt>
               <dd className="text-muted-foreground leading-relaxed">
@@ -132,7 +149,7 @@ export function DemoHero({ scansRemaining, onScan, isLoading }: DemoHeroProps) {
               </dd>
             </div>
             <div className="px-5 py-4">
-              <dt className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground mb-1.5">
+              <dt className="text-[12.5px] text-muted-foreground mb-1.5">
                 Account
               </dt>
               <dd className="text-muted-foreground leading-relaxed">

@@ -16,6 +16,7 @@ import {
   DemoResultsHeader,
   DemoCTA,
   DemoInfo,
+  DemoKeepReport,
 } from "@/components/demo";
 import { ScanResultDetail } from "@/components/scanner/scan-result-detail";
 import { SubdomainDiscovery } from "@/components/scanner/subdomain-discovery";
@@ -78,6 +79,8 @@ function DemoPageContent() {
   const [errorCode, setErrorCode] = useState<string | undefined>();
   const [errorRemaining, setErrorRemaining] = useState<number | null>(null);
   const lastTarget = useRef<string | undefined>(undefined);
+  const abortRef = useRef<AbortController | null>(null);
+  const [scanTarget, setScanTarget] = useState("");
   const [scansRemaining, setScansRemaining] = useState<number | null>(null);
 
   async function handleSelfScan(requestedUrl?: string) {
@@ -90,6 +93,8 @@ function DemoPageContent() {
     setErrorRemaining(null);
     setSelectedIssue(null);
     lastTarget.current = requestedUrl;
+    const controller = new AbortController();
+    abortRef.current = controller;
 
     try {
       // No argument keeps the original behaviour: scan this deployment, which
@@ -102,7 +107,9 @@ function DemoPageContent() {
           ? trimmed
           : `https://${trimmed}`
         : window.location.origin;
+      setScanTarget(siteUrl.replace(/^https?:\/\//, "").replace(/\/$/, ""));
       const res = await fetch(API.DEMO_SCAN, {
+        signal: controller.signal,
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ url: siteUrl }),
@@ -130,6 +137,9 @@ function DemoPageContent() {
       if (typeof data.remaining === "number") setScansRemaining(data.remaining);
       setStatus("done");
     } catch {
+      // Cancel aborts the request on purpose and has already put the page
+      // back on the form: that is not an error to report.
+      if (controller.signal.aborted) return;
       setError("Check your connection and try again.");
       setStatus("error");
     }
@@ -146,34 +156,42 @@ function DemoPageContent() {
 
   return (
     <>
-      {/* Hero / Initial State */}
-      {status === "idle" && (
+      {/* Idle, scanning and failed share one hero: the title, the Target,
+          Checks and Account panel and the "why we let you scan us" band stay
+          put, and only what sits under the lede changes. */}
+      {(status === "idle" || status === "scanning" || status === "error") && (
         <>
-          <DemoHero scansRemaining={scansRemaining} onScan={handleSelfScan} />
-          <DemoInfo />
-          <DemoCTA />
-        </>
-      )}
-
-      {/* Scanning State */}
-      {status === "scanning" && <DemoScanning />}
-
-      {/* Error State */}
-      {status === "error" && (
-        <>
-          <DemoError
-            error={error || "An error occurred"}
-            details={errorDetails || undefined}
-            statusCode={errorStatus}
-            code={errorCode}
-            remaining={errorRemaining}
-            onRetry={() =>
-              retriesScan(errorStatus)
-                ? handleSelfScan(lastTarget.current)
-                : setStatus("idle")
+          <DemoHero
+            scansRemaining={scansRemaining}
+            onScan={handleSelfScan}
+            isLoading={status === "scanning"}
+            hideForm={status === "scanning"}
+            panel={
+              status === "scanning" ? (
+                <DemoScanning
+                  target={scanTarget}
+                  onCancel={() => {
+                    abortRef.current?.abort();
+                    setStatus("idle");
+                  }}
+                />
+              ) : status === "error" ? (
+                <DemoError
+                  error={error || "An error occurred"}
+                  details={errorDetails || undefined}
+                  statusCode={errorStatus}
+                  code={errorCode}
+                  remaining={errorRemaining}
+                  onRetry={() =>
+                    retriesScan(errorStatus)
+                      ? handleSelfScan(lastTarget.current)
+                      : setStatus("idle")
+                  }
+                />
+              ) : undefined
             }
           />
-          <DemoCTA />
+          <DemoInfo />
         </>
       )}
 
@@ -221,7 +239,20 @@ function DemoPageContent() {
                 />
               </div>
 
-              <DemoCTA scanned={result.url} />
+              <div className="mx-auto max-w-6xl px-4 pb-6 sm:px-6">
+                <DemoKeepReport
+                  scanned={result.url}
+                  scansRemaining={scansRemaining}
+                />
+              </div>
+
+              <DemoCTA
+                scanned={result.url}
+                onScanAgain={() => {
+                  setStatus("idle");
+                  setResult(null);
+                }}
+              />
             </>
           )}
         </>
