@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  AI_CONFIDENCE_MAX,
   AI_CONFIRMED_MAX,
   AI_FP_MAX,
   CONFIDENCE_FLOOR,
@@ -142,7 +143,17 @@ describe("aiFactor", () => {
     );
   });
 
-  it("subtracts (aiConfidence - 50) / 2 for a possible false positive, at most 25", () => {
+  it("caps the most an AI verdict takes off at what the verifier's own cap can reach", () => {
+    // The docs print AI_FP_MAX as "up to", so it has to be a number a verdict
+    // can actually produce, not one only a hand-written 120 reaches.
+    expect(
+      aiFactor({ aiVerdict: "possible_fp", aiConfidence: AI_CONFIDENCE_MAX })
+        ?.effect,
+    ).toBe(-AI_FP_MAX);
+    expect(AI_FP_MAX).toBe(23);
+  });
+
+  it("subtracts (aiConfidence - 50) / 2 for a possible false positive, at most the verifier can reach", () => {
     expect(
       aiFactor({ aiVerdict: "possible_fp", aiConfidence: 97 })?.effect,
     ).toBe(-23);

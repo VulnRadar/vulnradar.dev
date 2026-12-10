@@ -1,7 +1,7 @@
 import pool from "@/lib/database/db";
 import { decryptApiKey } from "@/lib/auth/crypto";
 import type { Vulnerability } from "@/lib/scanner/types";
-import { combineConfidence } from "@/lib/scanner/confidence";
+import { AI_CONFIDENCE_MAX, combineConfidence } from "@/lib/scanner/confidence";
 import { evidenceOf } from "@/lib/scanner/adaptive-confidence";
 import type {
   EvidenceClass,
@@ -407,7 +407,10 @@ export function parseVerifyResponseText(
     const checks = parseChecks(parsed!.checked, given);
     let confidence =
       typeof parsed!.confidence === "number"
-        ? Math.min(97, Math.max(60, Math.round(parsed!.confidence as number)))
+        ? Math.min(
+            AI_CONFIDENCE_MAX,
+            Math.max(60, Math.round(parsed!.confidence as number)),
+          )
         : 70;
     // The rubric in VERIFY_SYSTEM_PROMPT, enforced rather than trusted: a
     // model's 95 is only worth something if a 95 cannot come with nothing
@@ -493,7 +496,7 @@ severity: ${finding.severity}
 
 ${untrustedBlock(data)}
 
-Return only JSON: {"verdict":"confirmed|possible_fp|uncertain","confidence":60-97,"reason":"one sentence citing specific live evidence, aim for roughly 300-500 characters but go longer if the evidence genuinely needs it","checked":[{"text":"what you looked at and what you saw, at most 160 characters","kind":"probe|header|body|scanner_saw","ref":"the field, header, line or exact text you read"}]}`;
+Return only JSON: {"verdict":"confirmed|possible_fp|uncertain","confidence":60-${AI_CONFIDENCE_MAX},"reason":"one sentence citing specific live evidence, aim for roughly 300-500 characters but go longer if the evidence genuinely needs it","checked":[{"text":"what you looked at and what you saw, at most 160 characters","kind":"probe|header|body|scanner_saw","ref":"the field, header, line or exact text you read"}]}`;
 }
 
 /**

@@ -12,6 +12,7 @@ import {
   docsHrefFor,
   type ScoreHintKey,
 } from "@/components/scanner/score-hint";
+import { CONFIDENCE_MAX, CONFIDENCE_MIN } from "@/lib/scanner/confidence";
 import { GRADE_THRESHOLDS } from "@/lib/scanner/site-grade";
 import { fixFirstLine, fixFirstTitles } from "@/components/scanner/fix-first";
 import { toc } from "@/components/docs/toc/results";
@@ -98,6 +99,15 @@ describe("ScoreHint", () => {
     );
     expect(SCORE_HINT_COPY.findingConfidence.body.join(" ")).toContain(
       "counts for less in the grade",
+    );
+  });
+
+  it("names the confidence scale the engine uses and says the AI and a re-check move it", () => {
+    const { title, label, body } = SCORE_HINT_COPY.findingConfidence;
+    expect(title).toBe(`Confidence, ${CONFIDENCE_MIN} to ${CONFIDENCE_MAX}`);
+    expect(label).not.toMatch(/detection/i);
+    expect(body.join(" ")).toContain(
+      "An AI second opinion or a re-check can move the number shown on a finding, but never what the grade counts",
     );
   });
 });

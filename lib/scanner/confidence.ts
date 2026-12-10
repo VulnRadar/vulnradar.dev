@@ -86,10 +86,18 @@ export const RECHECK_EFFECT = 3;
 export const AI_CONFIRMED_FROM = 60;
 export const AI_CONFIRMED_DIVISOR = 4;
 export const AI_CONFIRMED_MAX = 8;
-/** AI possible false positive: subtracts (aiConfidence - 50) / 2, at most 25. */
+/** The most sure the verifier is allowed to say it is (lib/ai/verify-findings.ts). */
+export const AI_CONFIDENCE_MAX = 97;
+/**
+ * AI possible false positive: subtracts (aiConfidence - 50) / 2. The verifier
+ * caps its own confidence at AI_CONFIDENCE_MAX, so 23 is the most it can take
+ * off, and the clamp in aiFactor is that same number.
+ */
 export const AI_FP_FROM = 50;
 export const AI_FP_DIVISOR = 2;
-export const AI_FP_MAX = 25;
+export const AI_FP_MAX = Math.floor(
+  (AI_CONFIDENCE_MAX - AI_FP_FROM) / AI_FP_DIVISOR,
+);
 
 /** The confidence a stored finding with neither factors nor a number counts at. */
 export const LEGACY_CONFIDENCE = 85;

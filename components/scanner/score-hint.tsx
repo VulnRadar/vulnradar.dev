@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { InfoHint } from "@/components/shared/info-hint";
 import { ROUTES } from "@/lib/config/client-constants";
+import { CONFIDENCE_MAX, CONFIDENCE_MIN } from "@/lib/scanner/confidence";
 
 /**
  * The (i) beside every score and grade on a result: what it measures, the
@@ -12,10 +13,10 @@ import { ROUTES } from "@/lib/config/client-constants";
  * code (lib/scanner/safety-rating.ts, site-grade.ts, adaptive-confidence.ts),
  * so a number in here is a number the engine uses.
  *
- * Not in the copy on purpose: AI verdicts. The verifier reads text the scanned
- * site wrote, so its verdict is a suggestion and never reaches the grade or the
- * score (see the T2 note in safety-rating.ts). A person's own "False positive"
- * mark does.
+ * The AI verdict and a re-check move the confidence a finding shows and never
+ * the grade: the verifier reads text the scanned site wrote, and the site
+ * answers the re-check (see the T2 note in safety-rating.ts). A person's own
+ * "False positive" mark does reach the grade.
  */
 
 export type ScoreHintKey =
@@ -65,11 +66,11 @@ export const SCORE_HINT_COPY: Record<ScoreHintKey, ScoreHintCopy> = {
     anchor: "grade",
   },
   findingConfidence: {
-    label: "What does detection confidence mean?",
-    title: "Detection confidence, 0 to 100",
+    label: "What does confidence mean?",
+    title: `Confidence, ${CONFIDENCE_MIN} to ${CONFIDENCE_MAX}`,
     body: [
       "How sure the check is that this finding is real. A header that is missing is read straight off the response and scores high. A pattern found in page text is less certain and scores lower.",
-      "A check that people often mark as a false positive is discounted by its false positive rate. A finding below high confidence counts for less in the grade and the risk score, and a low one never decides the verdict. It also tells you how much to double-check before you act.",
+      "A check that people often mark as a false positive is discounted by its false positive rate. A finding below high confidence counts for less in the grade and the risk score, and a low one never decides the verdict. An AI second opinion or a re-check can move the number shown on a finding, but never what the grade counts. It also tells you how much to double-check before you act.",
     ],
     anchor: "confidence",
   },
