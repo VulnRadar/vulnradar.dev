@@ -436,10 +436,14 @@ export default function SharingDocsPage() {
           </Link>{" "}
           (<InlineCode>A+</InlineCode> through <InlineCode>F</InlineCode>) and
           scan date, linking through to the full read-only report. The verdict
-          is the colour of the right-hand half: green, yellow, red. A badge is
-          tied to a <em>URL</em>, not to one frozen scan: every time you scan
-          that URL again, the same embedded image updates on its own. Paste the
-          snippet once and leave it.
+          is the colour of the right-hand half: green, amber or red. A badge
+          made from 4.0.0 on uses darker shades of those so all of its text
+          meets WCAG AA contrast; a badge embedded before that keeps its
+          original look. What a badge shows is saved with it on the server, so
+          editing the image link cannot restyle it. A badge is tied to a{" "}
+          <em>URL</em>, not to one frozen scan: every time you scan that URL
+          again, the same embedded image updates on its own. Paste the snippet
+          once and leave it.
         </p>
 
         <DocsSteps>
@@ -472,8 +476,8 @@ export default function SharingDocsPage() {
               <InlineCode>{FROZEN.BADGE}/&lt;token&gt;</InlineCode> and the
               click-through goes to{" "}
               <InlineCode>/shared/&lt;token&gt;</InlineCode>. The image is
-              cached for an hour, so a fresh scan may take up to that long to
-              show through a CDN.
+              cached for at most five minutes, so a fresh scan may take up to
+              that long to show through a CDN.
             </p>
           </DocsStep>
         </DocsSteps>
@@ -556,7 +560,7 @@ export default function SharingDocsPage() {
             },
             {
               limit: "Badge image cache",
-              value: "1 hour",
+              value: "5 minutes",
               happens: "A fresh scan can take that long to show through a CDN.",
             },
           ]}
