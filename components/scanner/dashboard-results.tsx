@@ -72,6 +72,7 @@ interface DashboardResultsProps {
   onSaveNotes: (notes: string) => Promise<string | null>;
   onFindingsUpdated?: (findings: Vulnerability[]) => void;
   onVerdictChanged?: () => void;
+  onTargetTypeChanged?: () => void;
 }
 
 export function DashboardResults({
@@ -91,6 +92,7 @@ export function DashboardResults({
   onSaveNotes,
   onFindingsUpdated,
   onVerdictChanged,
+  onTargetTypeChanged,
 }: DashboardResultsProps) {
   // Seeded from the visibility the scan was actually requested with, not from
   // a flat `true`. The comment here used to say this view has no "start
@@ -278,6 +280,7 @@ export function DashboardResults({
         screenshotRefreshScanId={scanId ?? undefined}
         onScreenshotRefreshed={setScreenshotOverride}
         refreshScanId={scanId ?? undefined}
+        onTargetTypeChanged={onTargetTypeChanged}
         onDnsRefreshed={setDnsOverride}
         onPortRefreshed={setPortScanOverride}
         subdomain={

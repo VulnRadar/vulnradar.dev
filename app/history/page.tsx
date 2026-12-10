@@ -674,6 +674,24 @@ export default function HistoryPage() {
     }
   }, [selectedScanId]);
 
+  // A target type change regrades the scan and moves findings in and out of
+  // the not-applicable list server-side, so the whole result is read again.
+  const handleTargetTypeChanged = useCallback(async () => {
+    if (!selectedScanId) return;
+    try {
+      const res = await fetch(historyItemPath(selectedScanId));
+      if (!res.ok) return;
+      const mapped = parseHistoryDetail((await res.json()) as V4Scan).result;
+      setScanDetail((prev) =>
+        prev
+          ? { ...prev, ...mapped, notApplicable: mapped.notApplicable }
+          : prev,
+      );
+    } catch {
+      // Best-effort, like handleVerdictChanged: reopening the scan shows it.
+    }
+  }, [selectedScanId]);
+
   const handleSummaryGenerated = useCallback((aiSummary: string) => {
     setScanDetail((prev) => (prev ? { ...prev, aiSummary } : prev));
   }, []);
@@ -850,6 +868,7 @@ export default function HistoryPage() {
                         <ScanResultDetail
                           result={scanDetail}
                           onSelectIssue={setSelectedIssue}
+                          onTargetTypeChanged={handleTargetTypeChanged}
                           canRemediate={isOwner}
                           crawlInfo={crawlInfo}
                           compareScanId={selectedScanId}

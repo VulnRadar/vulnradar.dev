@@ -86,7 +86,8 @@ describe("the dashboard page on v4", () => {
     expect(DASH_PAGE).not.toMatch(/scanHistoryId|scanPublicId/);
   });
 
-  it("opens and patches the scan through the history item entry", () => {
-    expect(DASH_PAGE.match(/API\.HISTORY_ITEM\(scanId\)/g)?.length).toBe(2);
+  it("opens, patches and rereads the scan through the history item entry", () => {
+    // The verdict refresh, the notes save and the target type reload.
+    expect(DASH_PAGE.match(/API\.HISTORY_ITEM\(scanId\)/g)?.length).toBe(3);
   });
 });

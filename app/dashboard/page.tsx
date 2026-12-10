@@ -385,6 +385,24 @@ function DashboardContent() {
     }
   }, [scanId]);
 
+  // A target type change regrades the scan and moves findings in and out of
+  // the not-applicable list server-side, so the whole result is read again.
+  const handleTargetTypeChanged = useCallback(async () => {
+    if (!scanId) return;
+    try {
+      const res = await fetch(API.HISTORY_ITEM(scanId));
+      if (!res.ok) return;
+      const mapped = scanResultFromV4((await res.json()) as V4Scan);
+      setResult((prev) =>
+        prev
+          ? { ...prev, ...mapped, notApplicable: mapped.notApplicable }
+          : prev,
+      );
+    } catch {
+      // Best-effort, like handleVerdictChanged: reopening the scan shows it.
+    }
+  }, [scanId]);
+
   // Returns null on success, the message to show on failure. The catch used
   // to swallow the failure outright, so the notes editor closed and the text
   // was gone with nothing said about it.
@@ -1296,6 +1314,7 @@ function DashboardContent() {
           onSaveNotes={handleSaveNotes}
           onFindingsUpdated={handleFindingsUpdated}
           onVerdictChanged={handleVerdictChanged}
+          onTargetTypeChanged={handleTargetTypeChanged}
         />
       )}
 
