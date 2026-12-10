@@ -609,7 +609,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Mail] **[SECURITY]** **Verification Links Only Work for the Address They Were Sent To**
   An email verification link now verifies only the address it was mailed to. If the account has moved to another address since, or the link is from before this change, it is treated as expired and asks for a new one. Changing your email also cancels every link sent to the old address at the same moment, so an old link can never verify the new address.
 - [KeyRound] **[SECURITY]** **Email Changes Re-Check Your Password More Strictly**
-  Changing your email or password now uses the same current-password check as the rest of the account settings, and refuses the change if your account cannot be looked up instead of letting it through. If the new verification email cannot be sent, the change still signs out your other sessions, and saving the change again sends a new link.
+  Changing your email or password now uses the same current-password check as the rest of the account settings, and refuses the change if your account cannot be looked up instead of letting it through. If the new verification email cannot be sent, the change still signs out your other sessions, and saving the change again sends a new link, at most one a day for each address.
 - [ShieldCheck] **[SECURITY]** **Staff SSO Needs a Verified Address**
   Staff single sign-on now opens a staff account only when that account has verified the email address the identity provider matched. Otherwise it gives the usual generic refusal and files a security alert for admins, which the alerts panel labels as a refused staff SSO sign-in.
 - [Lock] **[SECURITY]** **Sign-In Callbacks Refuse Unexpected States**
