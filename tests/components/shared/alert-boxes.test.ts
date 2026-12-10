@@ -70,7 +70,6 @@ const BASELINE_BOXES: Record<string, number> = {
   "components/admin/users/users-tab.tsx": 5,
   "components/ai-chat/chat-widget.tsx": 1,
   "components/auth/auth-shell.tsx": 1,
-  "components/badge/badge-preview.tsx": 1,
   "components/browser/session-countdown.tsx": 2,
   "components/contact/contact-form.tsx": 1,
   "components/contact/support-tickets.tsx": 4,

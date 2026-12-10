@@ -1,0 +1,119 @@
+{
+  "cluster": "ui-refresh-tools",
+  "routes": [
+    {
+      "path": "/compare",
+      "auth": "user",
+      "seed": "Two hosts with two or more completed scans each, one of them shop.example.test with four scans, one failed and one incomplete.",
+      "states": [
+        {
+          "name": "host picker",
+          "open": null,
+          "mockup": "compare-host-picker.html"
+        },
+        {
+          "name": "scan picker",
+          "open": "[data-tour='compareHostRow']",
+          "mockup": "compare-pick-start.html"
+        }
+      ]
+    },
+    {
+      "path": "/compare?a=SEED_SCAN_A&b=SEED_SCAN_B",
+      "auth": "user",
+      "seed": "Two scans of one host with new, fixed, severity-changed and unchanged findings, so every group of the diff is present.",
+      "states": [
+        {
+          "name": "diff",
+          "open": null,
+          "mockup": "compare.html"
+        },
+        {
+          "name": "export and link menu",
+          "open": "button[aria-haspopup='menu']",
+          "mockup": "compare-menu-export.html"
+        },
+        {
+          "name": "unchanged shown",
+          "open": "[data-skeleton-section='findings'] button[aria-expanded='false']",
+          "mockup": "compare-unchanged-expanded.html"
+        }
+      ]
+    },
+    {
+      "path": "/repos",
+      "auth": "user",
+      "seed": "A connected GitHub account with six selected repos, four of them scanned (one clean) and two never scanned.",
+      "states": [
+        {
+          "name": "list",
+          "open": null,
+          "mockup": "repos.html"
+        },
+        {
+          "name": "status filter",
+          "open": "button[aria-label='Filter repositories by scan status']",
+          "mockup": "repos-filter-status.html"
+        },
+        {
+          "name": "sort menu",
+          "open": "button[aria-label='Sort repositories']",
+          "mockup": "repos-sort-menu.html"
+        },
+        {
+          "name": "select repositories dialog",
+          "open": "[data-skeleton-section='rail'] button:first-of-type",
+          "mockup": "repos-select-dialog.html"
+        },
+        {
+          "name": "scan running",
+          "open": "[data-skeleton-section='scan-panel'] [data-primary-action]",
+          "mockup": "repos-scanning.html"
+        }
+      ]
+    },
+    {
+      "path": "/repos?repo=kettle-labs%2Fcheckout-service",
+      "auth": "user",
+      "seed": "The checkout-service repo with three scans on record, the latest with one critical and six findings in total.",
+      "states": [
+        {
+          "name": "timeline",
+          "open": null,
+          "mockup": "repos-detail.html"
+        },
+        {
+          "name": "scan open",
+          "open": "[data-skeleton-section='timeline'] button:first-of-type",
+          "mockup": "repos-detail-clean.html"
+        }
+      ]
+    },
+    {
+      "path": "/badge",
+      "auth": "user",
+      "seed": "Five scans of five hosts with ratings clean, caution and unsafe, one of them with a badge already issued. The state marked after: scan selected needs that state reached first, because the page has no URL for a selection.",
+      "states": [
+        {
+          "name": "nothing selected",
+          "open": null,
+          "mockup": "badge-empty.html"
+        },
+        {
+          "name": "scan selected",
+          "open": "[data-skeleton-section='scan-list'] button[aria-pressed]",
+          "mockup": "badge.html"
+        },
+        {
+          "name": "turn this badge off",
+          "open": "[data-skeleton-section='settings'] [data-primary-action]",
+          "mockup": "badge-turn-off-confirm.html",
+          "after": "scan selected"
+        }
+      ]
+    }
+  ],
+  "pendingBuilder": [
+    "Badge builder states (each preset, each style, Large, each theme, the save bar dirty, the saved confirmation, a scan graded on the old scale, no publishable scan) wait for badge-options-core: lib/badge/options.ts, lib/badge/svg.ts and GET and PATCH on the badge site route are not in the base this cluster was built on."
+  ]
+}

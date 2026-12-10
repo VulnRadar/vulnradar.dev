@@ -127,11 +127,11 @@ export default function BadgePage() {
   }
 
   return (
-    <AppPageShell maxWidth="max-w-5xl" padding="py-8 sm:py-10">
+    <AppPageShell padding="py-8 sm:py-10">
       {/* Static, so it prints on the first frame rather than as grey bars:
           the fetch below decides what goes under this header, not whether
           the page has one. */}
-      <header className="mb-8 max-w-xl">
+      <header className="mb-6 max-w-2xl">
         <div className="flex items-center gap-2">
           <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-balance text-foreground">
             Badge
@@ -143,7 +143,8 @@ export default function BadgePage() {
           </InfoHint>
         </div>
         <p className="text-muted-foreground mt-2 leading-relaxed">
-          Pick a scan and get an image that links back to the full report.
+          Pick a scan and get an image that links back to the full report. Paste
+          the embed code once, it keeps itself current.
         </p>
       </header>
 
@@ -171,21 +172,27 @@ export default function BadgePage() {
               you already placed for older URLs keep working.
             </InlineAlert>
           )}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8 items-start">
-            <BadgeScanList
-              scans={scans}
-              selected={selected}
-              searchQuery={searchQuery}
-              onSearchChange={setSearchQuery}
-              onSelect={handleSelect}
-            />
-            <BadgePreview
-              selected={selected}
-              token={selected?.site_badge_token ?? null}
-              generating={generating}
-              onScopeChange={handleScopeChange}
-              onRevoked={handleRevoked}
-            />
+          {/* The scan list is the page's first step, so on a phone it comes
+              first; from lg it is the right rail, as mocked. */}
+          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+            <div className="min-w-0 lg:order-first max-lg:order-last">
+              <BadgePreview
+                selected={selected}
+                token={selected?.site_badge_token ?? null}
+                generating={generating}
+                onScopeChange={handleScopeChange}
+                onRevoked={handleRevoked}
+              />
+            </div>
+            <div className="lg:order-last max-lg:order-first">
+              <BadgeScanList
+                scans={scans}
+                selected={selected}
+                searchQuery={searchQuery}
+                onSearchChange={setSearchQuery}
+                onSelect={handleSelect}
+              />
+            </div>
           </div>
         </div>
       )}

@@ -9,7 +9,6 @@ import {
   Code2,
   Copy,
   Check,
-  Globe2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -19,11 +18,11 @@ import {
   CopiedAnnouncement,
   useCopyFeedback,
 } from "@/components/shared/copy-feedback";
+import { EmptyState } from "@/components/shared/empty-state";
 import { InfoHint } from "@/components/shared/info-hint";
 import { InlineAlert } from "@/components/shared/inline-alert";
 import { UrlDisplay } from "@/components/shared/url-display";
 import type { ScanEntry } from "./badge-types";
-import { LeadingIcon } from "@/components/shared/leading-icon";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 
 interface BadgePreviewProps {
@@ -78,16 +77,31 @@ function RevokeBadge({
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => {
-          setError(null);
-          setConfirming(true);
-        }}
-        className="self-start text-xs text-muted-foreground hover:text-destructive rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        Turn this badge off
-      </button>
+      <div className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+        <div className="min-w-0">
+          <p className="m-0 text-sm font-semibold text-foreground">
+            Turn this badge off
+          </p>
+          <p className="m-0 mt-1 text-[13px] leading-relaxed text-muted-foreground">
+            The image stops loading anywhere you embedded it and its link stops
+            resolving. You can generate a new badge for this site later, with a
+            new token.
+          </p>
+        </div>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          data-primary-action
+          onClick={() => {
+            setError(null);
+            setConfirming(true);
+          }}
+          className="h-11 shrink-0 border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive sm:h-8"
+        >
+          Turn it off
+        </Button>
+      </div>
       <ConfirmDialog
         open={confirming}
         title="Turn this badge off?"
@@ -142,14 +156,13 @@ function ScopeToggle({
   }
 
   return (
-    <div className="flex items-start gap-3 rounded-lg border border-border bg-muted/30 p-3">
-      <LeadingIcon icon={Globe2} className="text-muted-foreground" />
-      <div className="flex-1 min-w-0">
+    <div className="px-4 py-4 sm:px-5">
+      <div className="min-w-0">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-1.5">
             <label
               htmlFor="badge-scope-toggle"
-              className="text-sm font-medium text-foreground"
+              className="text-sm font-semibold text-foreground"
             >
               Update from anyone&apos;s scan
             </label>
@@ -166,7 +179,7 @@ function ScopeToggle({
             onCheckedChange={toggle}
           />
         </div>
-        <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
+        <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
           {isGlobal
             ? "On: the badge shows the newest scan of this URL by anyone, not just you."
             : "Off: the badge only updates when you scan this URL yourself."}
@@ -182,46 +195,39 @@ function ScopeToggle({
 }
 
 /**
- * One frame for every state of this column. The empty, generating, failed and
- * loaded states each used to carry their own copy of the "Badge preview"
- * heading and the box classes, four copies that had already drifted: the
- * failure looked exactly like the spinner apart from the glyph. The tone here
- * is what tells them apart.
+ * One frame for every state of the main column. The empty, generating, failed
+ * and loaded states each used to carry their own copy of the heading and the
+ * box classes, four copies that had already drifted: the failure looked
+ * exactly like the spinner apart from the glyph. The tone here is what tells
+ * them apart.
  */
 function PreviewFrame({
   title,
-  headerRight,
   tone = "default",
   bodyClassName,
   bodyRole,
   children,
 }: {
   title: string;
-  headerRight?: React.ReactNode;
-  tone?: "default" | "empty" | "error";
+  tone?: "default" | "empty";
   bodyClassName?: string;
   bodyRole?: string;
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="text-sm font-medium text-foreground">{title}</h2>
-        {headerRight}
-      </div>
-      <div
-        role={bodyRole}
-        className={cn(
-          "rounded-xl border",
-          tone === "empty" && "border-dashed border-border bg-card/50",
-          tone === "error" && "border-destructive/40 bg-destructive/5",
-          tone === "default" && "border-border bg-card",
-          bodyClassName,
-        )}
-      >
+    <section
+      aria-label={title}
+      data-skeleton-section="preview"
+      className={cn(
+        "overflow-hidden rounded-xl border",
+        tone === "empty" && "border-dashed border-border bg-card/50",
+        tone === "default" && "border-border bg-card",
+      )}
+    >
+      <div role={bodyRole} className={bodyClassName}>
         {children}
       </div>
-    </div>
+    </section>
   );
 }
 
@@ -244,7 +250,7 @@ function SnippetRow({
   onCopy: () => void;
 }) {
   return (
-    <div className="flex items-start gap-3 px-3 py-2.5">
+    <div className="flex items-start gap-3 px-4 py-3 sm:px-5">
       <span className="flex w-[86px] shrink-0 items-center gap-1.5 pt-1 text-xs font-medium text-muted-foreground">
         <Icon className="h-3 w-3 shrink-0" aria-hidden="true" />
         {label}
@@ -259,7 +265,7 @@ function SnippetRow({
         size="sm"
         onClick={onCopy}
         aria-label={`Copy the ${label} snippet`}
-        className="h-8 shrink-0 px-2 gap-1 text-xs"
+        className="h-11 shrink-0 gap-1 px-2 text-xs sm:h-8"
       >
         {copied ? (
           <>
@@ -312,7 +318,7 @@ export function BadgePreview({
           aria-hidden="true"
         />
         <p className="text-sm text-muted-foreground text-center">
-          Pick a scan on the left to preview its badge
+          Pick a scan to preview its badge
         </p>
       </PreviewFrame>
     );
@@ -336,64 +342,84 @@ export function BadgePreview({
 
   if (!token) {
     return (
-      <PreviewFrame
-        title="Badge preview"
+      <EmptyState
         tone="error"
-        bodyClassName={PLACEHOLDER_BODY}
-      >
-        <AlertTriangle
-          className="h-7 w-7 text-destructive"
-          aria-hidden="true"
-        />
-        <div className="text-center">
-          <p className="text-sm font-medium text-foreground">
-            The badge did not generate
-          </p>
-          <p className="text-sm text-muted-foreground mt-1">
-            Pick the scan again on the left to retry.
-          </p>
-        </div>
-      </PreviewFrame>
+        icon={AlertTriangle}
+        title="The badge did not generate"
+        description="Pick the scan again to retry."
+        className="min-h-[300px] justify-center"
+      />
     );
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <PreviewFrame
-        title="Badge preview"
-        bodyClassName="p-8 flex items-center justify-center"
-        headerRight={<UrlDisplay url={selected.url} className="max-w-[60%]" />}
-      >
-        <a
-          href={shareUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="rounded-sm transition-opacity hover:opacity-90"
-        >
-          {/* oxlint-disable-next-line @next/next/no-img-element */}
-          <img src={badgeUrl} alt={`Secured by ${APP_NAME}`} />
-        </a>
+    <div className="flex min-w-0 flex-col gap-4">
+      <PreviewFrame title="Badge preview">
+        <header className="flex items-center gap-3 border-b border-border px-4 py-3.5 sm:px-5">
+          <div className="min-w-0 flex-1">
+            <UrlDisplay url={selected.url} size="md" />
+            <p className="m-0 mt-0.5 text-xs text-muted-foreground">
+              Updates on every new scan of this URL.
+            </p>
+          </div>
+        </header>
+        {/* The stage: the badge shown at twice its size on a checker, so its
+            edges read on any page colour. The image is the endpoint's own, so
+            what is shown is what an embed loads. */}
+        <div className="flex items-center justify-center bg-[repeating-conic-gradient(hsl(var(--muted)/0.5)_0%_25%,transparent_0%_50%)] bg-[length:16px_16px] px-4 py-10">
+          <a
+            href={shareUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="rounded-sm transition-opacity hover:opacity-90"
+          >
+            {/* oxlint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={badgeUrl}
+              alt={`Secured by ${APP_NAME}`}
+              className="h-10 w-auto max-w-full sm:h-12"
+            />
+          </a>
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-border px-4 py-3 sm:px-5">
+          <a
+            href={shareUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="-my-1.5 inline-flex items-center gap-1.5 rounded-sm py-1.5 text-[13px] text-primary hover:underline underline-offset-4 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <ExternalLink className="h-3 w-3" aria-hidden="true" />
+            View full scan results
+          </a>
+          <span className="text-[13px] text-muted-foreground">
+            Preview, shown larger. Links to the shared report.
+          </span>
+        </div>
       </PreviewFrame>
 
       {/* The snippets are what people came here to copy, so they sit directly
-          under the preview. They used to render last, below the scan link and
-          the scope toggle, which put the page's whole point off the fold. */}
-      <div className="flex flex-col gap-4">
-        <h2 className="text-sm font-medium text-foreground">Embed code</h2>
-        <div className="rounded-xl border border-border bg-muted/30 divide-y divide-border">
-          <SnippetRow
-            label="HTML"
-            icon={Code2}
-            code={htmlSnippet}
-            copied={copiedField === "html"}
-            onCopy={() => copy(htmlSnippet, "html")}
-          />
+          under the preview. */}
+      <section
+        data-skeleton-section="embed"
+        className="overflow-hidden rounded-xl border border-border bg-card"
+      >
+        <h2 className="m-0 border-b border-border px-4 py-3 text-base font-semibold tracking-tight text-foreground sm:px-5">
+          Embed code
+        </h2>
+        <div className="divide-y divide-border/50">
           <SnippetRow
             label="Markdown"
             icon={Code2}
             code={markdownSnippet}
             copied={copiedField === "md"}
             onCopy={() => copy(markdownSnippet, "md")}
+          />
+          <SnippetRow
+            label="HTML"
+            icon={Code2}
+            code={htmlSnippet}
+            copied={copiedField === "html"}
+            onCopy={() => copy(htmlSnippet, "html")}
           />
           <SnippetRow
             label="Image URL"
@@ -403,25 +429,24 @@ export function BadgePreview({
             onCopy={() => copy(badgeUrl, "url")}
           />
         </div>
-      </div>
+      </section>
 
-      <a
-        href={shareUrl}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="flex items-center justify-center gap-2 text-xs text-primary hover:underline underline-offset-4 rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+      <section
+        data-skeleton-section="settings"
+        className="overflow-hidden rounded-xl border border-border bg-card"
       >
-        <ExternalLink className="h-3 w-3" aria-hidden="true" />
-        View full scan results
-      </a>
-
-      <ScopeToggle
-        url={selected.url}
-        scope={selected.site_badge_scope ?? "user"}
-        onScopeChange={onScopeChange}
-      />
-
-      <RevokeBadge scanId={selected.id} onRevoked={onRevoked} />
+        <h2 className="m-0 border-b border-border px-4 py-3 text-base font-semibold tracking-tight text-foreground sm:px-5">
+          Settings
+        </h2>
+        <div className="divide-y divide-border/50">
+          <ScopeToggle
+            url={selected.url}
+            scope={selected.site_badge_scope ?? "user"}
+            onScopeChange={onScopeChange}
+          />
+          <RevokeBadge scanId={selected.id} onRevoked={onRevoked} />
+        </div>
+      </section>
     </div>
   );
 }

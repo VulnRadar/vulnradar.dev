@@ -1,4 +1,3 @@
-import { ShieldCheck, AlertTriangle, ShieldAlert } from "lucide-react";
 import type { Vulnerability } from "@/lib/scanner/types";
 import { getSafetyRating } from "@/lib/scanner/safety-rating";
 import { SEVERITY_TONE } from "@/components/scanner/severity-badge";
@@ -45,19 +44,19 @@ const RATING_TONE = {
     text: SEVERITY_TONE.critical.text,
     surface: SEVERITY_TONE.critical.surface,
     label: SAFETY_RATING_LABEL.unsafe,
-    icon: ShieldAlert,
+    solid: SEVERITY_TONE.critical.solid,
   },
   caution: {
     text: SEVERITY_TONE.medium.text,
     surface: SEVERITY_TONE.medium.surface,
     label: SAFETY_RATING_LABEL.caution,
-    icon: AlertTriangle,
+    solid: SEVERITY_TONE.medium.solid,
   },
   safe: {
     text: "text-[hsl(var(--success))]",
     surface: "bg-[hsl(var(--success))]/10",
     label: SAFETY_RATING_LABEL.safe,
-    icon: ShieldCheck,
+    solid: "bg-[hsl(var(--success))]",
   },
 } as const;
 
@@ -78,17 +77,14 @@ export function getSeverityLabel(scan: ScanEntry) {
 }
 
 /**
- * The glyph for the rating, from the same RATING_TONE row as the colour and
- * the label. The scan list used to pick it separately, off
- * `findings_count === 0`, which is not the question the row is answering: a
- * scan can carry a dozen hardening findings and still rate "safe" (see
- * lib/scanner/safety-rating.ts, "unsafe only with evidence of something
- * exploitable"). Almost every row therefore drew an amber warning triangle
- * next to a green "Safe", and on a security product the louder of those two
- * is the one that gets believed.
+ * The dot for the rating, from the same RATING_TONE row as the colour and the
+ * label. The scan list used to draw a glyph per rating, a shield among them,
+ * picked separately from the word beside it (ledger 6k18: no shield as a
+ * decorative icon). A dot in the rating's own colour says the same thing and
+ * cannot contradict the label.
  */
-export function getSeverityIcon(scan: ScanEntry) {
-  return ratingTone(scan).icon;
+export function getSeverityDot(scan: ScanEntry) {
+  return ratingTone(scan).solid;
 }
 
 // Canonical relative-time formatter (see lib/ui/relative-time.ts).
