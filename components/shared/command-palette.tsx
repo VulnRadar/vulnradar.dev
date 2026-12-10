@@ -53,6 +53,8 @@ interface PaletteEntry {
   icon: LucideIcon;
   /** Extra words the fuzzy match should hit, for names people use but we don't. */
   keywords?: string;
+  /** Where it lives, shown at the right edge of the row ("Profile, Developer"). */
+  hint?: string;
 }
 
 interface PaletteGroup {
@@ -73,6 +75,7 @@ const DOCS_ENTRIES = buildDocsSearchRecords().map((record) => ({
     href: record.href,
     icon: BookOpen,
     keywords: `${record.section} ${record.summary ?? ""} ${record.href}`,
+    hint: "Docs",
   } satisfies PaletteEntry,
 }));
 
@@ -268,6 +271,7 @@ export function CommandPalette({
                 href: `${ROUTES.PROFILE}?tab=developer&dtab=api-keys`,
                 icon: Key,
                 keywords: "token secret integration",
+                hint: "Profile, Developer",
               },
             ]
           : []),
@@ -288,6 +292,7 @@ export function CommandPalette({
             href: ROUTES.PROFILE,
             icon: Users,
             keywords: "name email avatar general",
+            hint: "Profile",
           },
           {
             id: "security",
@@ -295,6 +300,7 @@ export function CommandPalette({
             href: `${ROUTES.PROFILE}?tab=security`,
             icon: Lock,
             keywords: "2fa totp password sessions backup codes",
+            hint: "Profile",
           },
           {
             id: "notifications",
@@ -302,6 +308,7 @@ export function CommandPalette({
             href: `${ROUTES.PROFILE}?tab=notifications`,
             icon: Activity,
             keywords: "email digest alerts",
+            hint: "Profile",
           },
           {
             id: "privacy",
@@ -309,6 +316,7 @@ export function CommandPalette({
             href: `${ROUTES.PROFILE}?tab=privacy`,
             icon: Shield,
             keywords: "export delete account gdpr",
+            hint: "Profile",
           },
           ...(BILLING_ENABLED
             ? [
@@ -318,6 +326,7 @@ export function CommandPalette({
                   href: `${ROUTES.PROFILE}?tab=billing`,
                   icon: CreditCard,
                   keywords: "subscription invoice upgrade card",
+                  hint: "Profile",
                 },
               ]
             : []),
@@ -457,33 +466,43 @@ export function CommandPalette({
                   {/* A nav name out of the palette registry, not user data, so
                       there is nothing to clip it for. */}
                   <span className="min-w-0">{entry.label}</span>
+                  {entry.hint && (
+                    <span
+                      aria-hidden="true"
+                      className="ml-auto shrink-0 pl-3 text-xs text-muted-foreground max-sm:hidden"
+                    >
+                      {entry.hint}
+                    </span>
+                  )}
                 </CommandItem>
               ))}
             </CommandGroup>
           ))}
         </CommandList>
       </Command>
-      <div className="flex items-center justify-between gap-3 border-t border-border/50 px-4 py-2.5 text-[11px] text-muted-foreground">
-        <span>
-          <kbd className="rounded border border-border/60 bg-muted px-1 py-0.5 font-mono">
-            up
-          </kbd>{" "}
-          <kbd className="rounded border border-border/60 bg-muted px-1 py-0.5 font-mono">
-            down
-          </kbd>{" "}
-          to move,{" "}
-          <kbd className="rounded border border-border/60 bg-muted px-1 py-0.5 font-mono">
-            enter
-          </kbd>{" "}
-          to open
+      {/* Keys only exist on a keyboard, so a phone gets the one line that is
+          still true: what the palette searches. */}
+      <div className="flex items-center gap-4 border-t border-border/50 px-4 py-2.5 text-xs text-muted-foreground">
+        <span className="hidden items-center gap-1 sm:inline-flex">
+          <Kbd>Up</Kbd>
+          <Kbd>Down</Kbd> move
         </span>
-        <span>
-          <kbd className="rounded border border-border/60 bg-muted px-1 py-0.5 font-mono">
-            esc
-          </kbd>{" "}
-          to close
+        <span className="hidden items-center gap-1 sm:inline-flex">
+          <Kbd>Enter</Kbd> open
         </span>
+        <span className="hidden items-center gap-1 sm:inline-flex">
+          <Kbd>Esc</Kbd> close
+        </span>
+        <span className="sm:ml-auto">Pages, settings and docs</span>
       </div>
     </CommandDialog>
+  );
+}
+
+function Kbd({ children }: { children: React.ReactNode }) {
+  return (
+    <kbd className="rounded border border-border/60 bg-muted px-1 py-0.5 font-mono text-[11px]">
+      {children}
+    </kbd>
   );
 }

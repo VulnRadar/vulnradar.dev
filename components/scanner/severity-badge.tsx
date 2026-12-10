@@ -111,28 +111,51 @@ interface SeverityBadgeProps {
   className?: string;
   /** "sm" for dense rows, "md" for detail headers. */
   size?: "sm" | "md";
+  /**
+   * `strong` is the tinted chip for a finding's header and a table cell.
+   * `quiet` is the dot and the word with no surface, for lists and filters
+   * where five chips in a row would shout. Both always carry the word: colour
+   * alone is never the severity.
+   */
+  variant?: "strong" | "quiet";
 }
 
 export function SeverityBadge({
   severity,
   className,
   size = "sm",
+  variant = "strong",
 }: SeverityBadgeProps) {
   const tone = SEVERITY_TONE[severity] ?? SEVERITY_TONE.info;
+  const strong = variant === "strong";
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-md border font-semibold uppercase tracking-wide tabular-nums",
-        size === "sm" ? "px-1.5 py-0.5 text-[11px]" : "px-2 py-1 text-xs",
-        tone.surface,
-        tone.border,
-        tone.text,
+        "inline-flex items-center gap-1.5 whitespace-nowrap tabular-nums",
+        strong
+          ? cn(
+              "rounded-md px-2 font-semibold",
+              size === "sm" ? "h-6 text-xs" : "h-7 text-[13px]",
+              tone.surface,
+              tone.text,
+            )
+          : cn(
+              // The dot carries the colour and the word stays foreground, so
+              // the quiet form can never fail contrast on a card in either
+              // theme.
+              "font-medium text-foreground",
+              size === "sm" ? "text-[13px]" : "text-sm",
+            ),
         className,
       )}
     >
       <span
         aria-hidden
-        className={cn("h-1.5 w-1.5 rounded-full shrink-0", tone.solid)}
+        className={cn(
+          "shrink-0 rounded-full",
+          strong ? "size-1.5" : "size-2",
+          tone.solid,
+        )}
       />
       {tone.label}
     </span>
