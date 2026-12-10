@@ -695,9 +695,11 @@ NEXT_PUBLIC_APP_URL=https://scanner.yourdomain.com
             <InlineCode>GOOGLE_CLIENT_SECRET</InlineCode> are no longer read:
             the app starts with them set and logs one warning, and you can
             delete them. Accounts that only ever signed in with Google keep
-            their scans and settings; each gets one email with a link to set a
-            password, and the sign-in page offers the same link. Once nothing
-            else uses it, the OAuth client in Google Cloud can be deleted too.
+            their scans and settings; when email is configured, each gets one
+            email with a link to set a password, and the sign-in page offers the
+            same link. Without SMTP nothing is sent, so see the upgrade notes
+            before you upgrade. Once nothing else uses it, the OAuth client in
+            Google Cloud can be deleted too.
           </p>
         </DocsCallout>
       </DocsSection>

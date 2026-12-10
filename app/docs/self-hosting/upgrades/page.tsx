@@ -491,13 +491,15 @@ docker compose up -d app`}
           title="Upgrading to 4.0.0 cannot be undone by putting 3.9.1 back"
         >
           <p>
-            Take the backup in step 1 and keep it: it is your way back. Three
+            Take the backup in step 1 and keep it: it is your way back. Four
             changes in 4.0.0 are one-way. API keys are stored as a digest, so a
             3.9.1 binary on the upgraded database accepts no API key. Webhook
             addresses and the secret admin settings are stored as ciphertext, so
             3.9.1 delivers no webhook and loses staff single sign-on and the
-            admin alert webhook. To go back, restore the backup taken just
-            before the upgrade, as in{" "}
+            admin alert webhook. The stored Google sign-in data is deleted, so
+            3.9.1 on the upgraded database cannot sign an account in with
+            Google. To go back, restore the backup taken just before the
+            upgrade, as in{" "}
             <a href="#rollback" className={LINK}>
               Roll back
             </a>
@@ -508,6 +510,21 @@ docker compose up -d app`}
             is now <InlineCode>__Host-vulnradar_session</InlineCode>. An install
             without HTTPS keeps the old name and signs nobody out. Tell your
             users before you start, and expect to sign in again yourself.
+          </p>
+        </DocsCallout>
+        <DocsCallout
+          variant="warning"
+          title="Before 4.0.0: give Google-only accounts a password"
+        >
+          <p>
+            Google sign-in is gone, and the way back into an account that only
+            ever used it is a password, set from an email link. With no SMTP
+            configured nothing is sent, and forgot-password cannot send either,
+            so an instance whose super admin only signs in with Google would be
+            locked out. Before you upgrade, have every such account, staff
+            first, set a password under Profile, Security. Without SMTP a fresh
+            sign-in is enough to do that. Or configure SMTP first, and each
+            account gets one email with the link.
           </p>
         </DocsCallout>
         <DocsTabs

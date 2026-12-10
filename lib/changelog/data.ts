@@ -6778,7 +6778,7 @@ const CHANGELOG: Release[] = [
       {
         icon: KeyRound,
         label: "Google Sign-In Removed",
-        desc: "Google is no longer offered as a way to sign in or to link an account; GitHub and Discord remain. Accounts that only ever signed in with Google keep their scans and settings. Each one with a verified address gets one email with a link to set a password, and the sign-in page offers the same link. The stored Google profile fields were deleted.",
+        desc: "Google is no longer offered as a way to sign in or to link an account; GitHub and Discord remain. Accounts that only ever signed in with Google keep their scans and settings. When email is configured, each one with a verified address gets one email with a link to set a password, and the sign-in page offers the same link. The stored Google profile fields were deleted.",
         category: "breaking",
       },
       {

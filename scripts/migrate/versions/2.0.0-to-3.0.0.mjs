@@ -969,7 +969,11 @@ export const upgrade = {
     "from billing_history. check_overrides: an admin's expiring per-check " +
     "override from the Engine Feedback panel. lifecycle_emails, the " +
     "send-once ledger for reminder and certificate mail, and " +
-    "backup_targets, the off-site backup destinations.",
+    "backup_targets, the off-site backup destinations. Also CLEARS the " +
+    "stored Google sign-in data (google_id, google_email, google_name, " +
+    "google_avatar_url) and marks every account whose only way in was " +
+    "Google as google_removed; the clear is one-way, so a 3.9.1 binary on " +
+    "the upgraded database cannot sign those accounts in with Google.",
 
   addTables: [
     { name: "ai_conversations", sql: V3_NEW_TABLES.ai_conversations },

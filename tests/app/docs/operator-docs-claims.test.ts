@@ -746,3 +746,31 @@ describe("the restore command the self-hosting rollback runs", () => {
     expect(/--yes --force/.test(selfHosting)).toBe(false);
   });
 });
+
+describe("the upgrade notes for removed Google sign-in", () => {
+  const upgrades = read("app/docs/self-hosting/upgrades/page.tsx").replace(
+    /\s+/g,
+    " ",
+  );
+  const selfHosting = read("app/docs/self-hosting/page.tsx").replace(
+    /\s+/g,
+    " ",
+  );
+  const changelog = read("lib/changelog/data.ts");
+
+  it("counts the Google clear among the one-way changes", () => {
+    expect(upgrades).toContain("Four changes in 4.0.0 are one-way");
+    expect(upgrades).toContain("cannot sign an account in with Google");
+  });
+
+  it("tells an operator to set passwords before upgrading, and what works without SMTP", () => {
+    expect(upgrades).toContain("give Google-only accounts a password");
+    expect(upgrades).toContain("Profile, Security");
+    expect(upgrades).toContain("Without SMTP");
+  });
+
+  it("promises the email only when email is configured", () => {
+    expect(selfHosting).toContain("when email is configured, each gets one");
+    expect(changelog).toContain("When email is configured, each one with a");
+  });
+});
