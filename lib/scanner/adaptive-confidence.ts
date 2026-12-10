@@ -99,6 +99,32 @@ export function evidenceOf(finding: Vulnerability): {
 }
 
 /**
+ * A finding stored before findings carried their reasons, with the evidence
+ * number a legacy registry check would be given today. The registry used to
+ * keep its own per-type table (body-pattern 70, url-check 82, combined 85) and
+ * now reads METHOD_CONFIDENCE, so grading an old scan on its stored numbers
+ * next to a new scan of the same page would grade the engine's change, not the
+ * site's. Findings that already carry an evidence factor, and checks that are
+ * not legacy registry checks, are returned as they are.
+ */
+export function withCurrentEvidence(finding: Vulnerability): Vulnerability {
+  if (finding.confidenceFactors?.some((f) => f.source === "evidence")) {
+    return finding;
+  }
+  const checkId = extractCheckId(finding.id);
+  if (pageCheckById.has(checkId)) return finding;
+  const def = getCheckDef(checkId);
+  if (!def) return finding;
+  const { confidence } = resolveEvidence(
+    def.id,
+    methodForLegacyType(def.type),
+    undefined,
+    { evidence: finding.evidence },
+  );
+  return { ...finding, confidence };
+}
+
+/**
  * Writes `confidence` and `confidenceFactors` on every finding. The admin's
  * explicit per-check overrides (check-overrides.ts: hide a check or show it as
  * info until a date) are applied first, in the same pass, and whether or not

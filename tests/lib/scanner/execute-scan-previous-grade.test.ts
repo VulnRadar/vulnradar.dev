@@ -67,6 +67,9 @@ vi.mock("@/lib/scanner/software-inventory", () => ({
 }));
 
 const { executeScan } = await import("@/lib/scanner/execute-scan");
+const { scoreFindings } = await import("@/lib/scanner/score-findings");
+const { buildVulnerabilityFromEvidence, getCheckDef } =
+  await import("@/lib/scanner/registry");
 const { invalidateCheckOverridesCache } =
   await import("@/lib/scanner/check-overrides");
 
@@ -189,15 +192,49 @@ describe("result_meta.previousGrade", () => {
   });
 
   it("does not carry an F an older curve gave an inferred critical", async () => {
-    // A critical the scanner is only fairly sure of: unsafe under the old
-    // curve, a B under this one.
+    // A critical the scanner is only fairly sure of, stored on the registry's
+    // old per-type number: unsafe under the old curve, a B under this one when
+    // the number is the one a 4.0 scan keeps in its evidence factor.
     install({
       result_meta: { siteGrade: "F" },
       categories_total: 12,
-      findings: [finding("sql-injection-patterns", "critical", 70)],
+      findings: [
+        {
+          ...finding("sql-injection-patterns", "critical", 70),
+          confidenceFactors: [
+            { source: "evidence", effect: 70, reason: "Matched a pattern." },
+          ],
+        },
+      ],
     });
     await run();
     expect(storedMeta().previousGrade).toBe("B");
+  });
+
+  it("reads a finding stored before reasons at today's evidence number, not the old per-type table's", async () => {
+    // The registry used to give a body-pattern match 70 (or whatever the
+    // check stored); the new scan of the same page reads today's number. If
+    // the previous scan kept its stored 99, the first scan after the upgrade
+    // would report a grade change the site never made.
+    install({
+      result_meta: { siteGrade: "F" },
+      categories_total: 12,
+      findings: [finding("sql-injection-patterns", "critical", 99)],
+    });
+    await run();
+    const stored = storedMeta().previousGrade;
+    const fresh = scoreFindings(
+      [
+        buildVulnerabilityFromEvidence(
+          getCheckDef("sql-injection-patterns")!,
+          "https://example.com/",
+          "x",
+        ),
+      ],
+      new Set(),
+    ).siteGrade;
+    expect(stored).toBe(fresh);
+    expect(stored).not.toBe("F");
   });
 
   it("leaves out a finding the owner has since marked a false positive", async () => {

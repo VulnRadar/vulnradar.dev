@@ -133,7 +133,12 @@ export async function recomputeScanScore(
     const score = scoreFindings(allFindings, suppressed, {
       incomplete: resultMetaIsIncomplete(result_meta),
     });
-    const meta = scoreMeta(score);
+    // A scan whose findings carry no reasons was scored on the registry's old
+    // per-type numbers; stamping it with the current curve would let it into
+    // the benchmark and the previous-grade line as if it were comparable.
+    const { scoreVersion, ...meta } = scoreMeta(score);
+    const current = allFindings.some((f) => f.confidenceFactors?.length);
+    const merged = current ? { ...meta, scoreVersion } : meta;
 
     await pool.query(
       `UPDATE scan_history
@@ -148,7 +153,7 @@ export async function recomputeScanScore(
       // shows "5 findings" over a breakdown summing to 4.
       [
         JSON.stringify(score.summary),
-        JSON.stringify(meta),
+        JSON.stringify(merged),
         scanHistoryId,
         score.findingsCount,
         callerUserId,
@@ -176,7 +181,7 @@ export async function recomputeScanScore(
         JSON.stringify(score.activeFindings),
         JSON.stringify(computeAutoTags(score.activeFindings)),
         scanHistoryId,
-        JSON.stringify(meta),
+        JSON.stringify(merged),
       ],
     );
   } catch (err) {

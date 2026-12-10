@@ -88,7 +88,10 @@ import { redactSensitiveResponseHeaders } from "./response-headers";
 import { checkSourceMapSourcesExposed } from "./checks/content";
 import { getCheckDef, buildVulnerabilityFromEvidence } from "./registry";
 import { enrichFindingsWithExploitIntel } from "./cve-enrichment";
-import { applyAdaptiveConfidence } from "./adaptive-confidence";
+import {
+  applyAdaptiveConfidence,
+  withCurrentEvidence,
+} from "./adaptive-confidence";
 import {
   overriddenCheckIds,
   snapshotCheckOverrides,
@@ -345,7 +348,8 @@ async function diffAgainstPreviousScan(
  * which is how a scan of a few chosen categories shows on its row. Absent
  * otherwise, and on any failure.
  *
- * Graded again from its findings with the current curve and today's
+ * Graded again from its findings with the current curve, today's evidence
+ * numbers for findings stored before they carried their reasons, and today's
  * false-positive marks rather than read from its stored siteGrade, which an
  * older curve may have written: the line describes a change in the site,
  * never a change in how sites are graded.
@@ -372,7 +376,10 @@ async function previousCompleteGrade(
     ) {
       return undefined;
     }
-    return scoreFindings(previousFindings, suppressedIds).siteGrade;
+    return scoreFindings(
+      previousFindings.map(withCurrentEvidence),
+      suppressedIds,
+    ).siteGrade;
   } catch (err) {
     logError("scan", "could not read the previous scan's grade", err, {
       previousScanId,

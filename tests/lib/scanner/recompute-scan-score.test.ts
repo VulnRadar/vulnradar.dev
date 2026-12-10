@@ -35,6 +35,9 @@ function finding(id: string, severity: string): TestFinding {
   return { id, severity, title: `Test finding ${id}` };
 }
 
+/** A finding scored by a 4.0 scan carries its reasons. */
+const REASONED = { source: "evidence", effect: 90, reason: "Matched." };
+
 const URL_OF_SCAN = "https://app.example.com/login";
 
 function scanRow(findings: unknown, url = URL_OF_SCAN) {
@@ -119,7 +122,10 @@ describe("recomputeScanScore", () => {
   // bug-scan-5: the grade on the card and the badge is result_meta.siteGrade,
   // and the recompute used to leave it at F while the score improved.
   it("rewrites the grade, the safety rating and the engine confidence with the score", async () => {
-    const findings = [finding("crit-1", "critical"), finding("low-1", "low")];
+    const findings = [
+      finding("crit-1", "critical"),
+      finding("low-1", "low"),
+    ].map((f) => ({ ...f, confidenceFactors: [REASONED] }));
     mockQuery.mockResolvedValueOnce({
       rows: [
         {
@@ -147,6 +153,29 @@ describe("recomputeScanScore", () => {
       scoreVersion: 2,
     });
     expect(expected.siteGrade).not.toBe("F");
+  });
+
+  it("keeps the stored curve version on a scan whose findings carry no reasons", async () => {
+    // Those findings were scored on the registry's old per-type numbers, so the
+    // scan is not comparable with a 4.0 scan and must stay out of the benchmark.
+    mockQuery.mockResolvedValueOnce({
+      rows: [
+        {
+          url: URL_OF_SCAN,
+          findings: [finding("crit-1", "critical"), finding("low-1", "low")],
+          result_meta: { siteGrade: "F" },
+        },
+      ],
+    });
+    mockQuery.mockResolvedValueOnce({ rows: [{ finding_id: "crit-1" }] });
+    mockQuery.mockResolvedValue({ rows: [] });
+
+    await recomputeScanScore(123, 42);
+
+    const [update] = callsMatching("UPDATE scan_history");
+    const meta = JSON.parse((update as [string, unknown[]])[1][1] as string);
+    expect(meta).toHaveProperty("siteGrade");
+    expect(meta).not.toHaveProperty("scoreVersion");
   });
 
   it("scopes the false-positive lookup to the caller", async () => {
