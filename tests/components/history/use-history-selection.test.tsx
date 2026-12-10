@@ -158,3 +158,29 @@ describe("select mode", () => {
     });
   });
 });
+
+describe("what a selection can reach", () => {
+  it("drops a ticked row once it leaves the screen, so Delete cannot take it unseen", async () => {
+    fetchMock.mockResolvedValue(new Response("{}", { status: 200 }));
+    const hook = renderHook(
+      ({ visible }: { visible: ScanRecord[] }) =>
+        useHistorySelection({
+          scans: visible,
+          setScans: vi.fn(),
+          setTotalScans: vi.fn(),
+          setMatchedScans: vi.fn(),
+          fetchHistory: vi.fn(async () => {}),
+          addTag: vi.fn(async () => null),
+        }),
+      { initialProps: { visible: ROWS } },
+    );
+    act(() => hook.result.current.toggleMode());
+    act(() => hook.result.current.selectAll(ROWS));
+    hook.rerender({ visible: [ROWS[0]] });
+    expect(hook.result.current.selected.map((s) => s.id)).toEqual(["a"]);
+    await act(() => hook.result.current.deleteSelected());
+    expect(fetchMock.mock.calls.map((c) => c[0])).toEqual([
+      API.HISTORY_DELETE("a"),
+    ]);
+  });
+});

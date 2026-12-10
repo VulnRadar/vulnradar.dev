@@ -639,14 +639,6 @@ export default function HistoryPage() {
     }
   };
 
-  const selection = useHistorySelection({
-    scans,
-    setScans,
-    setTotalScans,
-    setMatchedScans,
-    fetchHistory,
-    addTag: handleAddTag,
-  });
   const [bulkTagOpen, setBulkTagOpen] = useState(false);
 
   const handleFindingsUpdated = useCallback((findings: Vulnerability[]) => {
@@ -781,6 +773,18 @@ export default function HistoryPage() {
   // label, and active-page button all agree.
   const effectivePage = Math.min(currentPage, Math.max(1, totalPages));
   const paginatedScans = getPage(effectivePage);
+
+  // Selection only ever acts on rows that are on screen: a row ticked on
+  // another page or filtered out of view is not counted, so Delete cannot
+  // remove something the person cannot see.
+  const selection = useHistorySelection({
+    scans: paginatedScans,
+    setScans,
+    setTotalScans,
+    setMatchedScans,
+    fetchHistory,
+    addTag: handleAddTag,
+  });
 
   return (
     <AppPageShell className="flex flex-col gap-5">

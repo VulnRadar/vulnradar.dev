@@ -27,6 +27,8 @@ export function useHistorySelection({
   fetchHistory,
   addTag,
 }: {
+  /** The rows on screen: only these can be selected, so no action reaches a row
+   *  the person cannot see. */
   scans: ScanRecord[];
   setScans: Dispatch<React.SetStateAction<ScanRecord[]>>;
   setTotalScans: SetCount;
@@ -39,7 +41,7 @@ export function useHistorySelection({
   const [ids, setIds] = useState<ReadonlySet<string>>(new Set());
   const [busy, setBusy] = useState(false);
 
-  // Ids that left the list (a delete, a search) stop counting as selected.
+  // Ids that left the screen (a delete, a filter, another page) stop counting.
   const selected = useMemo(
     () => scans.filter((s) => ids.has(s.id)),
     [scans, ids],
