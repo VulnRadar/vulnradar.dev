@@ -289,7 +289,7 @@ export async function buildTemplateCorpus(
           criticalCount: 1,
           highCount: 2,
         },
-        "https://vulnradar.dev/profile?tab=developer&dtab=schedules&schedule=https%3A%2F%2Fshop.example.dev%2F",
+        "https://vulnradar.dev/schedules?schedule=https%3A%2F%2Fshop.example.dev%2F",
       ),
     },
     {

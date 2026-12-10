@@ -237,7 +237,7 @@ export async function runLifecycleMail(): Promise<LifecycleMailStats> {
     stats.candidates += rows.length;
     budget -= rows.length;
     for (const row of rows) {
-      const watchUrl = `${appUrl}${ROUTES.PROFILE}?tab=developer&dtab=schedules&schedule=${encodeURIComponent(row.url)}`;
+      const watchUrl = `${appUrl}${ROUTES.SCHEDULES}?schedule=${encodeURIComponent(row.url)}`;
       await claimAndSend(
         stats,
         row.user_id,

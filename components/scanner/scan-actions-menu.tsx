@@ -1236,7 +1236,7 @@ export function ScanActionsMenu({
                   // the visibility is not loaded yet.
                   onSelect: () =>
                     router.push(
-                      `${ROUTES.PROFILE}?tab=developer&dtab=schedules&schedule=${encodeURIComponent(result.url)}${isPublic === true ? "&schedulePublic=1" : ""}${result.portScan ? "&schedulePorts=1" : ""}${result.screenshot ? "&scheduleScreenshot=1" : ""}`,
+                      `${ROUTES.SCHEDULES}?schedule=${encodeURIComponent(result.url)}${isPublic === true ? "&schedulePublic=1" : ""}${result.portScan ? "&schedulePorts=1" : ""}${result.screenshot ? "&scheduleScreenshot=1" : ""}`,
                     ),
                 },
               ]

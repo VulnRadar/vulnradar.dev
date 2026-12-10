@@ -213,10 +213,10 @@ describe("watching", () => {
           name: "Also send alerts to Slack, Discord or Teams",
         })
         .getAttribute("href"),
-    ).toBe("/profile?tab=developer&dtab=webhooks");
+    ).toBe("/alerts");
     expect(
       screen.getByRole("link", { name: "Manage" }).getAttribute("href"),
-    ).toBe("/profile?tab=developer&dtab=schedules");
+    ).toBe("/schedules");
   });
 
   it("reads the next run from the existing schedule an idempotent repeat answers with", async () => {

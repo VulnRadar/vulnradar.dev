@@ -13,7 +13,7 @@
  */
 import { createHmac, randomUUID } from "node:crypto";
 import pool from "@/lib/database/db";
-import { APP_NAME, APP_URL } from "@/lib/config/constants";
+import { APP_NAME, APP_URL, ROUTES } from "@/lib/config/constants";
 import { getSetting } from "@/lib/config/runtime-config";
 import { validateScanTarget, safeFetch } from "@/lib/scanner/safe-fetch";
 import { safeReadBody } from "@/lib/scanner/read-bounded-body";
@@ -299,7 +299,7 @@ async function notifyDeliveryFailed(
         retried: retry !== null,
         pauseAfter: FAILURE_PAUSE_THRESHOLD,
         paused,
-        manageUrl: `${APP_URL}/profile?tab=developer&dtab=webhooks`,
+        manageUrl: `${APP_URL}${ROUTES.ALERTS}`,
         teammateScan: webhook.teammateScan === true,
       },
     );

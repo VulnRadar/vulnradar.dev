@@ -33,8 +33,8 @@ const DISMISSED_KEY = "vulnradar_watch_dismissed";
 export const MAX_DISMISSED_HOSTS = 50;
 
 export const WATCH_LINKS = {
-  alerts: `${ROUTES.PROFILE}?tab=developer&dtab=webhooks`,
-  manage: `${ROUTES.PROFILE}?tab=developer&dtab=schedules`,
+  alerts: ROUTES.ALERTS,
+  manage: ROUTES.SCHEDULES,
 } as const;
 
 /** The site a URL names, lowercased and without a leading www. */

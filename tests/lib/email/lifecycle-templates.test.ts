@@ -43,7 +43,7 @@ async function templates() {
           criticalCount: 1,
           highCount: 2,
         },
-        `${APP}/profile?tab=developer&dtab=schedules&schedule=https%3A%2F%2Fshop.example.dev%2F`,
+        `${APP}/schedules?schedule=https%3A%2F%2Fshop.example.dev%2F`,
       ),
       e.dormantNoteEmail(
         {
@@ -103,7 +103,7 @@ describe("lifecycle templates", () => {
     expect(reminder.subject).toBe("Watch shop.example.dev weekly");
     expect(reminder.html).toContain("Watch shop.example.dev weekly");
     expect(reminder.html).toContain(
-      "dtab=schedules&amp;schedule=https%3A%2F%2Fshop.example.dev%2F",
+      "/schedules?schedule=https%3A%2F%2Fshop.example.dev%2F",
     );
     expect(reminder.text).toContain("Last grade: C");
     expect(reminder.text).toContain("Open critical and high findings: 3");

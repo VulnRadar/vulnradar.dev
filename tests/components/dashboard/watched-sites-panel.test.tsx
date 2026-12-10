@@ -107,7 +107,7 @@ describe("the list", () => {
     expect(second?.textContent).toContain("Not scanned yet");
     expect(
       screen.getByRole("link", { name: "Manage" }).getAttribute("href"),
-    ).toBe("/profile?tab=developer&dtab=schedules");
+    ).toBe("/schedules");
   });
 
   it("shows a grade chip only when the row carries one", async () => {

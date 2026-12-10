@@ -40,7 +40,7 @@ export const CHECKLIST_ORDER: readonly GettingStartedItemId[] = [
 export const CHECKLIST_LINKS: Record<GettingStartedItemId, string> = {
   firstScan: "#scan-url-input",
   watching: "#watched-sites",
-  alertChannel: `${ROUTES.PROFILE}?tab=developer&dtab=webhooks`,
+  alertChannel: ROUTES.ALERTS,
   twoFactor: `${ROUTES.PROFILE}?tab=security`,
   verifiedDomain: ROUTES.ATTACK_SURFACE,
   apiOrCi: ROUTES.DOCS_CI,

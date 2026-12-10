@@ -110,7 +110,7 @@ describe("runLifecycleMail", () => {
     expect(sent.userId).toBe(7);
     expect(sent.emailContent.subject).toBe("Watch shop.example.dev weekly");
     expect(sent.emailContent.text).toContain(
-      "https://vr.example/profile?tab=developer&dtab=schedules&schedule=https%3A%2F%2Fshop.example.dev%2F",
+      "https://vr.example/schedules?schedule=https%3A%2F%2Fshop.example.dev%2F",
     );
     expect(stats).toMatchObject({ candidates: 1, sent: 1, held: 0 });
   });

@@ -243,7 +243,7 @@ export function CommandPalette({
               {
                 id: "schedules",
                 label: "Scheduled scans",
-                href: `${ROUTES.PROFILE}?tab=developer&dtab=schedules`,
+                href: ROUTES.SCHEDULES,
                 icon: CalendarClock,
                 keywords: "recurring cron monitoring daily weekly",
               },
@@ -254,7 +254,7 @@ export function CommandPalette({
               {
                 id: "webhooks",
                 label: "Webhooks",
-                href: `${ROUTES.PROFILE}?tab=developer&dtab=webhooks`,
+                href: ROUTES.ALERTS,
                 icon: Webhook,
                 keywords: "callback notify integration slack",
               },
