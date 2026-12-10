@@ -26,6 +26,7 @@
   "admin": "Administração",
   "logoAlt": "Logotipo do {app}",
   "tourThisPage": "Tour desta página",
+  "noTourHere": "Esta página não tem tour",
   "more": "Mais",
   "accountMenu": "Menu da conta",
   "schedules": "Agendamentos",

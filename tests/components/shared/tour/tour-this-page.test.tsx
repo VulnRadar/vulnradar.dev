@@ -97,6 +97,25 @@ describe("Tour this page", () => {
     ).toBe(true);
   });
 
+  it("says why it is disabled, in text a screen reader is pointed at", () => {
+    place("/shares", []);
+    render(<TourThisPage />);
+    const button = screen.getByRole("button", { name: /tour this page/i });
+    const note = screen.getByText("This page has no tour");
+    expect(button.getAttribute("aria-describedby")).toBe(note.id);
+  });
+
+  it("has no note on a page that has a tour", () => {
+    place("/history", ["history-tabs"]);
+    render(<TourThisPage />);
+    expect(screen.queryByText("This page has no tour")).toBeNull();
+    expect(
+      screen
+        .getByRole("button", { name: /tour this page/i })
+        .getAttribute("aria-describedby"),
+    ).toBeNull();
+  });
+
   it("is disabled on the admin route for someone who is not staff", () => {
     place("/admin", ["admin-nav"]);
     render(<TourThisPage />);
