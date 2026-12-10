@@ -55,6 +55,7 @@ import {
 } from "@/lib/api/api-key-lifetime";
 import { tourAnchor } from "@/lib/tour/anchors";
 import { focus } from "@/lib/ui/animations";
+import { plural } from "@/lib/ui/plural";
 
 /** The repo secret every snippet below reads, the name the CI docs use. */
 const CI_SECRET_NAME = "VULNRADAR_TOKEN";
@@ -487,7 +488,7 @@ export function ApiKeysSection({
     maxActiveKeys !== null &&
     maxActiveKeys !== -1 &&
     activeKeys.length >= maxActiveKeys;
-  const slots = activeKeys.length === 1 ? "slot" : "slots";
+  const slots = plural(activeKeys.length, "slot");
   // "1/1 active" in a red pill was the first thing a paying user saw while
   // their plan was still loading, since the unknown limit resolved to the
   // free plan's single slot. Without a known ceiling the count stands alone.
