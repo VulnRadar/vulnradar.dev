@@ -48,7 +48,16 @@ import { getSettings } from "@/lib/config/runtime-config";
 import { logError } from "@/lib/logging/log";
 import { runWithScanId } from "@/lib/database/request-context";
 import { mergeFindingsAcrossPages } from "./crawl-merge";
-import type { Vulnerability, Category, ScanProgressHook } from "./types";
+import type {
+  Vulnerability,
+  Category,
+  NotApplicableFinding,
+  ScanProgressHook,
+  ScanTarget,
+} from "./types";
+import { classifyTarget } from "./target-type";
+import { extractCheckId } from "./check-id";
+import { detectedTarget, splitNotApplicable } from "./scan-profile";
 import type { FailureKind } from "./failure-kinds";
 import { checkAccessRules } from "./access-rules";
 import { safeFetch } from "./safe-fetch";
@@ -259,6 +268,10 @@ async function scanSingleUrl(
    * could read.
    */
   softwareItems?: SoftwareItem[];
+  /** What this page's own response was (lib/scanner/target-type.ts). */
+  target?: ScanTarget;
+  /** This page's findings its type makes meaningless, out of `findings`. */
+  notApplicable?: NotApplicableFinding[];
 }> {
   const startTime = Date.now();
 
@@ -421,8 +434,19 @@ async function scanSingleUrl(
   // Worst first. SEVERITY_PRIORITY counts UP with severity, so this comparator
   // subtracts b from a, unlike the local table it replaced (which counted
   // critical down from 0). ref: AUDIT-013#dup-02
-  const findings = dedupeScanFindings([...syncFindings, ...asyncFindings]).sort(
-    (a, b) => SEVERITY_PRIORITY[b.severity] - SEVERITY_PRIORITY[a.severity],
+  // A crawl can mix HTML pages with JSON endpoints, so each page is split by
+  // its own response, not by the start page's type.
+  const { target, profile } = detectedTarget(
+    classifyTarget({
+      url,
+      response: { status: response.status, headers, body: bodyForChecks },
+    }),
+  );
+  const { findings, notApplicable } = splitNotApplicable(
+    dedupeScanFindings([...syncFindings, ...asyncFindings]).sort(
+      (a, b) => SEVERITY_PRIORITY[b.severity] - SEVERITY_PRIORITY[a.severity],
+    ),
+    profile,
   );
 
   const summary = summarizeFindings(findings);
@@ -441,6 +465,8 @@ async function scanSingleUrl(
     erroredChecks: syncResult.erroredChecks,
     page: pageInfo,
     softwareItems,
+    target,
+    ...(notApplicable.length > 0 ? { notApplicable } : {}),
   };
 }
 
@@ -964,6 +990,33 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
     );
     const seenIds = new Set(allFindings.map((f) => f.id));
 
+    // The crawl is the start page's kind of target. What each page's own
+    // type set aside is merged the same way as its findings, one entry per
+    // problem, with the reason its check was given.
+    const crawlTarget = (
+      readPages.find((pr) => pr.url === startPage) ?? readPages[0]
+    )?.target;
+    const naReasons = new Map(
+      readPages.flatMap((pr) =>
+        (pr.notApplicable ?? []).map(
+          (na) => [extractCheckId(na.finding.id), na.reason] as const,
+        ),
+      ),
+    );
+    const crawlNotApplicable: NotApplicableFinding[] =
+      naReasons.size === 0
+        ? []
+        : mergeFindingsAcrossPages(
+            readPages.map((pr) => ({
+              url: pr.url,
+              findings: (pr.notApplicable ?? []).map((na) => na.finding),
+            })),
+            normalizedMainUrl,
+          ).map((finding) => ({
+            finding,
+            reason: naReasons.get(extractCheckId(finding.id)) ?? "",
+          }));
+
     // Curated port sweep result, captured concurrently above (host-level, once
     // per crawl). scanPorts never rejects; null when not opted in, unsafe, or
     // cancelled. Its risky open ports merge (deduped by id) into the same array
@@ -1168,6 +1221,8 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
                 ? { erroredChecks: pr.erroredChecks }
                 : {}),
               ...(pr.page ? { page: pr.page } : {}),
+              ...(pr.target ? { target: pr.target } : {}),
+              ...(pr.notApplicable ? { notApplicable: pr.notApplicable } : {}),
               ...(hostSslGrade ? { sslGrade: hostSslGrade } : {}),
             },
           })),
@@ -1279,6 +1334,10 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
         ...(Object.keys(checkOverrides).length > 0 ? { checkOverrides } : {}),
         ...(incomplete.length > 0 ? { incomplete } : {}),
         ...(erroredChecks.length > 0 ? { erroredChecks } : {}),
+        ...(crawlTarget ? { target: crawlTarget } : {}),
+        ...(crawlNotApplicable.length > 0
+          ? { notApplicable: crawlNotApplicable }
+          : {}),
         ...(sslGrade ? { sslGrade } : {}),
         // What the certificate expiry warnings read; a deep schedule runs
         // through here, so without it those sites never get one.
@@ -1366,6 +1425,17 @@ async function runCrawlScan(params: ExecuteCrawlScanParams): Promise<void> {
           logError("scan", "could not store the active findings count", err, {
             scanId,
           }),
+        );
+    }
+    if (crawlTarget) {
+      await pool
+        .query(
+          `UPDATE scan_history SET target_type = $1, target_type_source = 'detected'
+            WHERE id = $2 AND status = 'completed'`,
+          [crawlTarget.type, scanId],
+        )
+        .catch((err: unknown) =>
+          logError("scan", "could not store the target type", err, { scanId }),
         );
     }
     void notifyScanComplete({

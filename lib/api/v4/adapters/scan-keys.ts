@@ -152,6 +152,14 @@ export const SCAN_KEYS = {
     v4: "dropped",
     why: "No reader. incomplete and outcome already say the site refused the scanner",
   },
+  target: {
+    v4: "dropped",
+    why: "What kind of target was scanned. No client reads it yet; the result views and the API report that use it decide its public shape",
+  },
+  notApplicable: {
+    v4: "dropped",
+    why: "Findings the target type set aside. No client reads it yet; it ships with the view that shows them",
+  },
   partialFindings: {
     v4: "dropped",
     why: "Progress of a running scan. ScanStatus carries it; a Scan is a result",

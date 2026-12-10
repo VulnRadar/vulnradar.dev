@@ -12,11 +12,21 @@
 import {
   PAGE_CHECKS_INCOMPLETE,
   dedupeScanFindings,
+  getPlannedSyncCategories,
   noPageChecks,
   runSyncChecksYielding,
 } from "./engine";
 import { startAsyncPhase } from "./async-phase";
+import { getPlannedAsyncBranches } from "./async-checks";
 import { classifyRedirect } from "./scan-target-classify";
+import { classifyTarget } from "./target-type";
+import {
+  FULL_PROFILE,
+  detectedTarget,
+  effectiveScanners,
+  splitNotApplicable,
+  type ScanProfile,
+} from "./scan-profile";
 import { HAS_SCHEME, canonicalScanUrl } from "./scan-identity";
 import { parsedFormOf } from "./canonical-url";
 import { BOT_CHALLENGE_INCOMPLETE, detectBotChallenge } from "./bot-challenge";
@@ -47,7 +57,7 @@ import {
   pageUnreachableFrom,
   type PageUnreachable,
 } from "./target-failure";
-import type { Category, Vulnerability } from "./types";
+import type { Category, NotApplicableFinding, Vulnerability } from "./types";
 import { SEVERITY_PRIORITY } from "@/lib/config/constants";
 import pool from "@/lib/database/db";
 import {
@@ -352,13 +362,16 @@ async function diffAgainstPreviousScan(
  * numbers for findings stored before they carried their reasons, and today's
  * false-positive marks rather than read from its stored siteGrade, which an
  * older curve may have written: the line describes a change in the site,
- * never a change in how sites are graded.
+ * never a change in how sites are graded. The previous findings go through
+ * this scan's profile first, so a header that is not applicable to an API
+ * today is not counted against the API's previous grade either.
  */
 async function previousCompleteGrade(
   previousScanId: number,
   previousFindings: Vulnerability[],
   suppressedIds: ReadonlySet<string>,
   categoriesTotal: number,
+  profile: ScanProfile,
 ): Promise<SiteGrade | undefined> {
   try {
     const { rows } = await pool.query<{
@@ -377,7 +390,9 @@ async function previousCompleteGrade(
       return undefined;
     }
     return scoreFindings(
-      previousFindings.map(withCurrentEvidence),
+      splitNotApplicable(previousFindings, profile).findings.map(
+        withCurrentEvidence,
+      ),
       suppressedIds,
     ).siteGrade;
   } catch (err) {
@@ -747,6 +762,40 @@ async function runScan(params: ExecuteScanParams): Promise<void> {
       isRawIpTarget || pageBlocked !== null || pageUnreachable !== null;
     const asyncScope = pageBlocked || pageUnreachable ? "network" : "all";
 
+    // What was scanned (lib/scanner/target-type.ts), read from the response
+    // already in hand, before anything is dispatched: a JSON API with a high
+    // confidence skips the categories that read HTML and scripts. Only an
+    // HTTP host is classified; a raw IP or another protocol has no page to
+    // read and keeps no type.
+    let detected =
+      protocolType === "http" && !isRawIpTarget
+        ? detectedTarget(
+            classifyTarget({
+              url: normalizedUrl,
+              response: response
+                ? { status: response.status, headers, body: responseBody }
+                : null,
+              redirect: finalScanUrl
+                ? classifyRedirect(normalizedUrl, finalScanUrl)
+                : null,
+              pageUnreachable,
+            }),
+          )
+        : null;
+    const scanners = effectiveScanners(
+      selectedScanners,
+      detected?.profile ?? FULL_PROFILE,
+    );
+    // The row's categories_total follows, so the next scan of the same API
+    // compares its grade with this one on the same footing.
+    let plannedTotal = categoriesTotal;
+    if (scanners !== selectedScanners) {
+      plannedTotal =
+        getPlannedSyncCategories(scanners as Category[]).length +
+        getPlannedAsyncBranches(normalizedUrl, scanners).length;
+      setTotal(plannedTotal);
+    }
+
     // Automatic subdomain discovery: kicked off here so it runs concurrently
     // with the rest of the scan. It resolves as soon as the per-domain cache
     // lookup settles and never waits for a fresh sweep (see
@@ -769,7 +818,7 @@ async function runScan(params: ExecuteScanParams): Promise<void> {
     // branch ceiling and the cleanup of whichever side lost.
     const asyncPhase = startAsyncPhase({
       url: normalizedUrl,
-      scanners: selectedScanners,
+      scanners,
       scope: asyncScope,
       onProgress,
       parentSignal: cancelSignal,
@@ -831,7 +880,7 @@ async function runScan(params: ExecuteScanParams): Promise<void> {
           normalizedUrl,
           headers,
           bodyForChecks,
-          selectedScanners as Category[] | null,
+          scanners as Category[] | null,
           onProgress,
           finalScanUrl,
           pageInfo,
@@ -984,6 +1033,40 @@ async function runScan(params: ExecuteScanParams): Promise<void> {
     // rather than being threaded through every Vulnerability literal).
     findings = attachCvssScores(findings);
 
+    // Full structured DNS record set, resolved in the DNS branch and left in
+    // the per-host side channel (lib/scanner/dns-records.ts). Absent for
+    // raw-IP or unreachable targets, so only stored when present -- exactly
+    // like sslGrade below.
+    let dnsRecords: ReturnType<typeof readDnsRecords>;
+    try {
+      dnsRecords = readDnsRecords(new URL(normalizedUrl).hostname);
+    } catch {
+      /* malformed URL: no records */
+    }
+
+    // A host that never answered HTTP is told apart (mail-only, DNS-only)
+    // from the records the DNS branch has just resolved, which the first
+    // classification could not wait for.
+    if (detected && !response) {
+      detected = detectedTarget(
+        classifyTarget({
+          url: normalizedUrl,
+          pageUnreachable,
+          dns: dnsRecords,
+        }),
+      );
+    }
+
+    // Findings the target type makes meaningless leave the score here, before
+    // anything counts them, and are kept beside it with the reason.
+    let notApplicable: NotApplicableFinding[] = [];
+    if (detected) {
+      ({ findings, notApplicable } = splitNotApplicable(
+        findings,
+        detected.profile,
+      ));
+    }
+
     const incomplete = [
       ...asyncResult.incomplete,
       ...(syncResult.checksErrored > 0 ? [PAGE_CHECKS_INCOMPLETE] : []),
@@ -1025,7 +1108,8 @@ async function runScan(params: ExecuteScanParams): Promise<void> {
             previous.diff.previousScanId,
             previous.previousFindings,
             suppressedIds,
-            categoriesTotal,
+            plannedTotal,
+            detected?.profile ?? FULL_PROFILE,
           )
         : undefined;
 
@@ -1043,17 +1127,6 @@ async function runScan(params: ExecuteScanParams): Promise<void> {
       tlsNotAfter = readTlsNotAfter(host);
     } catch {
       /* malformed URL: no grade */
-    }
-
-    // Full structured DNS record set, resolved in the DNS branch and left in
-    // the same per-host side channel (lib/scanner/dns-records.ts). Absent for
-    // raw-IP or unreachable targets, so only stored when present -- exactly
-    // like sslGrade above.
-    let dnsRecords: ReturnType<typeof readDnsRecords>;
-    try {
-      dnsRecords = readDnsRecords(new URL(normalizedUrl).hostname);
-    } catch {
-      /* malformed URL: no records */
     }
 
     // Multi-source threat-intel summary, aggregated during the reputation
@@ -1129,6 +1202,8 @@ async function runScan(params: ExecuteScanParams): Promise<void> {
           : {}),
         ...scoreMeta(score),
         ...(pageInfo ? { page: pageInfo } : {}),
+        ...(detected ? { target: detected.target } : {}),
+        ...(notApplicable.length > 0 ? { notApplicable } : {}),
         ...(diffAgainst ? { diffAgainst } : {}),
         ...(previousGrade ? { previousGrade } : {}),
         // A chosen subset grades less than the whole site, so the benchmark
@@ -1221,6 +1296,19 @@ async function runScan(params: ExecuteScanParams): Promise<void> {
           logError("scan", "could not store the active findings count", err, {
             scanId,
           }),
+        );
+    }
+
+    // The column the history filter reads; result_meta.target has the rest.
+    if (detected) {
+      await pool
+        .query(
+          `UPDATE scan_history SET target_type = $1, target_type_source = 'detected'
+            WHERE id = $2 AND status = 'completed'`,
+          [detected.target.type, scanId],
+        )
+        .catch((err: unknown) =>
+          logError("scan", "could not store the target type", err, { scanId }),
         );
     }
 

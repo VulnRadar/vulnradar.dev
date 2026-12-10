@@ -1693,6 +1693,19 @@ export const upgrade = {
       column: "crawl_parent_id",
       definition: "INTEGER REFERENCES scan_history(id) ON DELETE SET NULL",
     },
+    // What kind of target a scan looked at, and who said so. The inline
+    // CHECKs get the names VALUE_SET_CHECKS guards on.
+    {
+      table: "scan_history",
+      column: "target_type",
+      definition:
+        "TEXT CHECK (target_type IN ('website', 'spa', 'static-site', 'rest-api', 'graphql', 'openapi-api', 'grpc-web', 'mail-only', 'dns-only', 'redirect-only', 'unknown'))",
+    },
+    {
+      table: "scan_history",
+      column: "target_type_source",
+      definition: "TEXT CHECK (target_type_source IN ('detected', 'user'))",
+    },
     // Who wrote a feedback row, and what the AI verifier said and saw. The
     // AI rows are marked at the boot that follows every migration.
     {
@@ -2285,6 +2298,12 @@ export const upgrade = {
       columns: "crawl_parent_id",
       where: "crawl_parent_id IS NOT NULL",
     },
+    {
+      name: "idx_scan_history_user_target_type",
+      table: "scan_history",
+      columns: "user_id, target_type",
+      where: "target_type IS NOT NULL",
+    },
   ],
 
   // Redundant indexes that a v2.0.0 database already has (AUDIT-013
@@ -2837,6 +2856,8 @@ export const downgrade = {
     { table: "webhooks", column: "url_encrypted" },
     { table: "webhooks", column: "url_host" },
     { table: "scan_history", column: "crawl_parent_id" },
+    { table: "scan_history", column: "target_type" },
+    { table: "scan_history", column: "target_type_source" },
     { table: "api_keys", column: "expires_at" },
     { table: "api_keys", column: "expiry_warning_sent_at" },
     { table: "email_2fa_codes", column: "purpose" },

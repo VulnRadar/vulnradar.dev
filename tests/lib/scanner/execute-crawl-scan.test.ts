@@ -1887,3 +1887,74 @@ describe("executeCrawlScan: what a crawl writes and reads", () => {
     );
   });
 });
+
+describe("executeCrawlScan: target type", () => {
+  const finding = (checkId: string, url: string) => ({
+    id: generateId(checkId, url, "e"),
+    title: checkId,
+    severity: "medium",
+    category: "headers",
+    description: "",
+    evidence: "e",
+    riskImpact: "",
+    explanation: "",
+    fixSteps: [],
+    codeExamples: [],
+  });
+
+  it("is the start page's type, and sets browser-only findings aside per page by that page's own response", async () => {
+    // The start page is HTML; /api/status answers JSON. A missing CSP counts
+    // on the page and is set aside on the JSON endpoint.
+    mockSafeFetch.mockImplementation(async (url: string) =>
+      url.includes("/api/")
+        ? new Response('{"ok":true}', {
+            status: 200,
+            headers: { "content-type": "application/json" },
+          })
+        : new Response("<html><body><h1>Hi</h1></body></html>", {
+            status: 200,
+            headers: { "content-type": "text/html" },
+          }),
+    );
+    mockRunSyncChecks.mockImplementation(async (url: string) => ({
+      findings: [finding("csp-missing", url), finding("hsts-missing", url)],
+      checksRun: 2,
+      checksSkipped: 0,
+      deduped: 0,
+    }));
+
+    await executeCrawlScan(
+      baseParams({
+        scanId: 215,
+        selectedUrls: [
+          "https://example.com/",
+          "https://example.com/api/status",
+        ],
+      }),
+    );
+
+    const completed = mockQuery.mock.calls.find(([sql]) =>
+      (sql as string).includes("status = 'completed'"),
+    );
+    const meta = JSON.parse((completed![1] as unknown[])[6] as string);
+    expect(meta.target).toMatchObject({ type: "website", source: "detected" });
+    expect(
+      meta.notApplicable.map(
+        (n: { finding: { title: string } }) => n.finding.title,
+      ),
+    ).toEqual(["csp-missing"]);
+    expect(meta.notApplicable[0].reason).toMatch(/^This response is JSON/);
+
+    const apiRow = childInsertTuples().find((t) =>
+      String(t[CHILD_URL]).includes("/api/"),
+    )!;
+    const apiMeta = JSON.parse(apiRow[CHILD_RESULT_META] as string);
+    expect(apiMeta.target.type).toBe("rest-api");
+    expect(apiMeta.notApplicable).toHaveLength(1);
+
+    const typeWrite = mockQuery.mock.calls.find(([sql]) =>
+      (sql as string).includes("SET target_type = $1"),
+    );
+    expect(typeWrite?.[1]).toEqual(["website", 215]);
+  });
+});

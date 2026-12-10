@@ -47,13 +47,15 @@ const PARTIAL_META_KEYS = [
  * site results, and a score from an older grade curve (SCORE_VERSION) is not
  * on the same scale; the WHERE mirrors benchmarkScore below. The host column
  * is only there to pick one row per host: nothing outside this module ever
- * reads it.
+ * reads it. target_type splits the samples afterwards, so an API is only ever
+ * ranked against APIs and a site against sites; a row from before the column
+ * (NULL) is only compared with others like it.
  */
 export const BENCHMARK_DISTRIBUTION_SQL = `
-  SELECT DISTINCT ON (host) host, score FROM (
+  SELECT DISTINCT ON (host) host, score, target_type FROM (
     SELECT ${PUBLIC_HOST_SQL} AS host,
            (result_meta->>'dangerScore')::float8 AS score,
-           scanned_at, id
+           target_type, scanned_at, id
       FROM scan_history
      WHERE status = 'completed'
        AND scanned_at > NOW() - INTERVAL '90 days'
@@ -74,6 +76,7 @@ export interface BenchmarkSubject {
   crawl_parent_id?: number | null;
   scan_type?: string | null;
   authenticated?: boolean | null;
+  target_type?: string | null;
 }
 
 /** The danger score of a scan that may be placed on the distribution, or null. */
@@ -110,10 +113,13 @@ export function placeOnDistribution(
   };
 }
 
+/** Samples by target type; "" holds the rows from before classification. */
+type Distributions = Map<string, number[]>;
+
 interface DistributionCache {
-  scores: number[] | null;
+  scores: Distributions | null;
   at: number;
-  pending: Promise<number[]> | null;
+  pending: Promise<Distributions> | null;
 }
 
 const cache = globalSingleton<DistributionCache>(
@@ -121,19 +127,27 @@ const cache = globalSingleton<DistributionCache>(
   () => ({ scores: null, at: 0, pending: null }),
 );
 
-/** Every sample's score, ascending, recomputed once the cached copy is stale. */
-export async function scoreDistribution(): Promise<number[]> {
+async function distributions(): Promise<Distributions> {
   if (cache.scores && Date.now() - cache.at < BENCHMARK_REFRESH_MS) {
     return cache.scores;
   }
   // Concurrent callers share one query rather than each starting their own.
   cache.pending ??= pool
-    .query<{ score: number }>(BENCHMARK_DISTRIBUTION_SQL)
+    .query<{ score: number; target_type?: string | null }>(
+      BENCHMARK_DISTRIBUTION_SQL,
+    )
     .then(({ rows }) => {
-      const scores = rows.map((r) => Number(r.score)).sort((a, b) => a - b);
-      cache.scores = scores;
+      const byType: Distributions = new Map();
+      for (const r of rows) {
+        const key = r.target_type ?? "";
+        const list = byType.get(key) ?? [];
+        list.push(Number(r.score));
+        byType.set(key, list);
+      }
+      for (const list of byType.values()) list.sort((a, b) => a - b);
+      cache.scores = byType;
       cache.at = Date.now();
-      return scores;
+      return byType;
     })
     .finally(() => {
       cache.pending = null;
@@ -141,12 +155,35 @@ export async function scoreDistribution(): Promise<number[]> {
   return cache.pending;
 }
 
+/**
+ * The scores of every sample of one target type, ascending, recomputed once
+ * the cached copy is stale. No type means the scans from before
+ * classification.
+ */
+export async function scoreDistribution(
+  targetType?: string | null,
+): Promise<number[]> {
+  return (await distributions()).get(targetType ?? "") ?? [];
+}
+
+/** The type a scan was graded as: the column, or result_meta for a row read without it. */
+function targetTypeOf(scan: BenchmarkSubject): string | null {
+  if (scan.target_type) return scan.target_type;
+  const target = scan.result_meta?.target;
+  return target && typeof target === "object" && "type" in target
+    ? String(target.type)
+    : null;
+}
+
 export async function benchmarkForScan(
   scan: BenchmarkSubject,
 ): Promise<Benchmark> {
   const score = benchmarkScore(scan);
   if (score === null) return { available: false };
-  return placeOnDistribution(score, await scoreDistribution());
+  return placeOnDistribution(
+    score,
+    await scoreDistribution(targetTypeOf(scan)),
+  );
 }
 
 export function __resetBenchmarkCacheForTests(): void {

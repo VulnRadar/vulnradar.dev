@@ -154,6 +154,49 @@ describe("benchmarkForScan", () => {
   });
 });
 
+describe("benchmarkForScan by target type", () => {
+  // 100 websites that all scored 9 and 100 APIs that all scored 1.
+  const rows = [
+    ...Array.from({ length: 100 }, () => ({
+      score: 9,
+      target_type: "website",
+    })),
+    ...Array.from({ length: 100 }, () => ({
+      score: 1,
+      target_type: "rest-api",
+    })),
+  ];
+
+  it("ranks an API only against APIs", async () => {
+    mockQuery.mockResolvedValue({ rows });
+    expect(
+      await benchmarkForScan({ ...complete(5), target_type: "rest-api" }),
+    ).toEqual({ available: true, betterThan: 0, sample: 100 });
+  });
+
+  it("ranks a website only against websites, reading the type from result_meta when the column is not there", async () => {
+    mockQuery.mockResolvedValue({ rows });
+    expect(
+      await benchmarkForScan({
+        status: "completed",
+        result_meta: {
+          ...complete(5).result_meta,
+          target: { type: "website" },
+        },
+      }),
+    ).toEqual({ available: true, betterThan: 100, sample: 100 });
+  });
+
+  it("compares a scan from before classification only with others like it", async () => {
+    mockQuery.mockResolvedValue({ rows });
+    expect(await benchmarkForScan(complete(5))).toEqual({ available: false });
+  });
+
+  it("selects the type with each sample", () => {
+    expect(BENCHMARK_DISTRIBUTION_SQL).toMatch(/host, score, target_type FROM/);
+  });
+});
+
 describe("scoreDistribution", () => {
   it("queries at most once every six hours, and shares a query in flight", async () => {
     vi.useFakeTimers();

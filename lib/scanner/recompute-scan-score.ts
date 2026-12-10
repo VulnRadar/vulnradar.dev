@@ -42,7 +42,16 @@ import {
   scoreFindings,
   scoreMeta,
 } from "./score-findings";
-import type { Vulnerability } from "./types";
+import { confidenceLabel } from "./confidence";
+import { CLASS_BASE } from "./evidence-class";
+import { FULL_PROFILE, profileFor, splitNotApplicable } from "./scan-profile";
+import type {
+  Category,
+  NotApplicableFinding,
+  ScanTarget,
+  TargetType,
+  Vulnerability,
+} from "./types";
 
 function parseFindings(raw: unknown): Vulnerability[] {
   if (Array.isArray(raw)) return raw as Vulnerability[];
@@ -189,5 +198,138 @@ export async function recomputeScanScore(
       "[recompute-scan-score] Failed to recompute (non-fatal):",
       err instanceof Error ? err.message : err,
     );
+  }
+}
+
+export interface ApplyTargetTypeResult {
+  /**
+   * Categories the scan skipped under the type it ran as, which the new type
+   * would run. Only a new scan can run them, so the result can offer one.
+   */
+  notRun: Category[];
+}
+
+/**
+ * Grades a finished scan as another kind of target, for a person who knows
+ * better than the classifier (lib/scanner/target-type.ts). The findings and
+ * result_meta.notApplicable are split again with the new type's profile and
+ * the score recomputed with the current curve, so a framing header set aside
+ * on a scan read as an API counts again once the person calls it a website,
+ * without a new scan. The classifier's own answer is kept as `detected`.
+ *
+ * One transaction, with the row locked, so two changes cannot interleave and
+ * leave the findings and the set-aside list each holding half. Only the
+ * caller's own row changes: host_reputation keeps what the scan found until
+ * the next scan, as a public verdict is not one account's call.
+ *
+ * Null when the scan is not the caller's or not completed.
+ */
+export async function applyTargetType(
+  scanHistoryId: number,
+  type: TargetType,
+  callerUserId: number,
+): Promise<ApplyTargetTypeResult | null> {
+  const tx = await pool.connect();
+  try {
+    await tx.query("BEGIN");
+    const { rows } = await tx.query<{
+      findings: unknown;
+      result_meta: Record<string, unknown> | null;
+    }>(
+      `SELECT findings, result_meta FROM scan_history
+        WHERE id = $1 AND user_id = $2 AND status = 'completed'
+        FOR UPDATE`,
+      [scanHistoryId, callerUserId],
+    );
+    if (rows.length === 0) {
+      await tx.query("ROLLBACK");
+      return null;
+    }
+    const meta = rows[0].result_meta ?? {};
+    const previous = meta.target as ScanTarget | undefined;
+    const setAside = Array.isArray(meta.notApplicable)
+      ? (meta.notApplicable as NotApplicableFinding[])
+      : [];
+    const profile = profileFor(type, "high");
+    const { findings, notApplicable } = splitNotApplicable(
+      [...parseFindings(rows[0].findings), ...setAside.map((na) => na.finding)],
+      profile,
+    );
+
+    // What the scan ran as decides what it skipped; a hand-picked category
+    // list ran exactly what was picked.
+    const detected = previous
+      ? (previous.detected ?? {
+          type: previous.type,
+          confidence: previous.confidence,
+        })
+      : undefined;
+    const ranAs =
+      detected && !meta.scanners
+        ? profileFor(detected.type, confidenceLabel(detected.confidence))
+        : FULL_PROFILE;
+    const notRun = ranAs.skipCategories.filter(
+      (c) => !profile.skipCategories.includes(c),
+    );
+
+    const fpRes = await tx.query<{ finding_id: string }>(
+      `SELECT finding_id FROM scan_finding_feedback
+       WHERE user_id = $1 AND verdict = 'false_positive'
+         AND ${HUMAN_FEEDBACK_SQL}`,
+      [callerUserId],
+    );
+    const score = scoreFindings(
+      findings,
+      new Set(fpRes.rows.map((r) => r.finding_id)),
+      { incomplete: resultMetaIsIncomplete(meta) },
+    );
+    const { scoreVersion, ...scored } = scoreMeta(score);
+    const target: ScanTarget = {
+      type,
+      confidence: CLASS_BASE.observed,
+      evidenceClass: "observed",
+      label: "high",
+      evidence: [
+        { signal: "Chosen", detail: "Set by a person who knows the target." },
+      ],
+      source: "user",
+      ...(detected ? { detected } : {}),
+      ...(profile.note ? { note: profile.note } : {}),
+    };
+    const merged = {
+      ...scored,
+      ...(findings.some((f) => f.confidenceFactors?.length)
+        ? { scoreVersion }
+        : {}),
+      target,
+      ...(notApplicable.length > 0 ? { notApplicable } : {}),
+    };
+
+    await tx.query(
+      `UPDATE scan_history
+          SET findings = $1,
+              summary = $2,
+              findings_count = $3,
+              target_type = $4,
+              target_type_source = 'user',
+              result_meta = (COALESCE(result_meta, '{}'::jsonb) - 'notApplicable') || $5::jsonb
+        WHERE id = $6 AND user_id = $7`,
+      [
+        JSON.stringify(findings),
+        JSON.stringify(score.summary),
+        score.findingsCount,
+        type,
+        JSON.stringify(merged),
+        scanHistoryId,
+        callerUserId,
+      ],
+    );
+    await tx.query("COMMIT");
+    return { notRun };
+  } catch (err) {
+    await tx.query("ROLLBACK").catch(() => undefined);
+    throw err;
+  } finally {
+    tx.release();
   }
 }
