@@ -1,6 +1,12 @@
 import { describe, it, expect, vi } from "vitest";
 import { buildSystemPrompt, sanitizeUserName } from "@/lib/ai/system-prompt";
 import { AI_BOT_NAME, API_VERSION } from "@/lib/config/client-constants";
+import {
+  CONFIDENCE_GRADE_WEIGHT,
+  CONFIDENCE_MAX,
+  CONFIDENCE_MIN,
+  CONFIDENCE_THRESHOLDS,
+} from "@/lib/scanner/confidence";
 
 // TOOL_NAMES comes from the module that builds the tools, which reaches the
 // pool at import time.
@@ -125,9 +131,12 @@ describe("buildSystemPrompt: the small core", () => {
   );
   const without = buildSystemPrompt({ name: "Alice" });
 
+  // 10,500 until the confidence section joined it: get_scan returns a
+  // confidence, a label and reasons on every finding, and the model cannot
+  // read them right without knowing what they mean.
   it("stays within the core budget, however it is built", () => {
-    expect(withTools.length).toBeLessThanOrEqual(10_500);
-    expect(without.length).toBeLessThanOrEqual(10_500);
+    expect(withTools.length).toBeLessThanOrEqual(11_500);
+    expect(without.length).toBeLessThanOrEqual(11_500);
   });
 
   it("routes a question to a tool: every tool is named in the table", () => {
@@ -230,5 +239,56 @@ describe("buildSystemPrompt: the small core", () => {
   it("does not repeat a rule it already gave the tools", () => {
     expect(withTools).toContain("Do not narrate tool use");
     expect(without).not.toContain("Do not narrate tool use");
+  });
+});
+
+describe("buildSystemPrompt: how sure the scanner is", () => {
+  const prompt = buildSystemPrompt({ name: "Alice" }, { tools: true });
+  const section = prompt.slice(
+    prompt.indexOf("CONFIDENCE ━"),
+    prompt.indexOf("HOW YOU KNOW THINGS"),
+  );
+  const { high, medium } = CONFIDENCE_THRESHOLDS;
+  const share = (w: number) => `${w * 100}%`;
+
+  it("quotes the engine's range, thresholds and grade weights, not typed numbers", () => {
+    expect(section).toContain(`from ${CONFIDENCE_MIN} to ${CONFIDENCE_MAX}`);
+    expect(section).toContain(
+      `High is ${high} or more and counts ${share(CONFIDENCE_GRADE_WEIGHT.high)}`,
+    );
+    expect(section).toContain(
+      `Medium is ${medium} to ${high - 1} and counts ${share(CONFIDENCE_GRADE_WEIGHT.medium)}`,
+    );
+    expect(section).toContain(
+      `Low is under ${medium}, counts ${share(CONFIDENCE_GRADE_WEIGHT.low)}`,
+    );
+  });
+
+  it("names the five factor sources", () => {
+    for (const source of ["evidence", "history", "recheck", "ai", "you"])
+      expect(section).toContain(`${source} (`);
+  });
+
+  it("says an AI verdict moves the shown score and never the grade", () => {
+    expect(section).toContain("The grade reads evidence and history only.");
+    expect(section).toContain(
+      "An AI verdict or a re-check changes the shown confidence and never the grade",
+    );
+  });
+
+  it("leads a what-to-fix-first answer with the findings it is surest of", () => {
+    expect(section).toContain("lead with high-confidence findings");
+    expect(section).toContain(
+      "Never call a finding more certain than its confidence.",
+    );
+  });
+
+  it("no longer quotes the old fixed confidence figures", () => {
+    for (const stale of ["94 to 97", "60 to 70", "94-97", "60-70"])
+      expect(prompt).not.toContain(stale);
+  });
+
+  it("is there with tools off too", () => {
+    expect(buildSystemPrompt({ name: "Alice" })).toContain(section);
   });
 });

@@ -19,6 +19,7 @@ import { escapeLikePattern } from "@/lib/utils/escape";
 import { getCheckDef } from "@/lib/scanner/registry";
 import { getAsyncCheckDef } from "@/lib/scanner/async-check-catalog";
 import { extractCheckId } from "@/lib/scanner/check-id";
+import { confidenceLabel } from "@/lib/scanner/confidence";
 import { sanitizeUserName } from "@/lib/ai/system-prompt";
 import { accountToolOutput, untrusted } from "@/lib/ai/chat/untrusted";
 import type { ScanJobStatus, Vulnerability } from "@/lib/scanner/types";
@@ -50,6 +51,10 @@ const FIX_STEP_MAX_CHARS = 600;
 const MAX_FIX_STEPS = 12;
 const MAX_KEYS_LISTED = 25;
 const MAX_DOMAINS_LISTED = 50;
+// A factor reason is at most 160 characters, an AI check line 160 plus an
+// 80-character citation (lib/scanner/types.ts).
+const REASON_MAX_CHARS = 160;
+const AI_CHECK_MAX_CHARS = 260;
 
 const SCAN_STATUSES = [
   "pending",
@@ -126,6 +131,55 @@ function findingText(f: Vulnerability) {
               DESCRIPTION_MAX_CHARS,
             ),
           },
+  };
+}
+
+/** The shown confidence and its label, or nothing for a finding stored
+ *  before findings carried one: a guessed number would overstate it. */
+function confidenceOf(f: Vulnerability) {
+  return typeof f.confidence === "number"
+    ? {
+        confidence: f.confidence,
+        confidenceLabel: confidenceLabel(f.confidence),
+      }
+    : {};
+}
+
+/**
+ * Why a finding's confidence is what it is. Evidence, history, recheck and you
+ * reasons are our own sentences. The AI verifier read the target's page to
+ * reach its verdict, so its reason and the lines it says it checked are the
+ * target's influence and travel as untrusted text.
+ */
+function confidenceReasons(f: Vulnerability) {
+  const factors = Array.isArray(f.confidenceFactors) ? f.confidenceFactors : [];
+  const checks = Array.isArray(f.aiChecks) ? f.aiChecks : [];
+  return {
+    ...(factors.length > 0
+      ? {
+          confidenceReasons: factors.map(({ source, effect, reason }) =>
+            source === "ai"
+              ? {
+                  source,
+                  effect,
+                  untrustedReason: untrusted(reason, REASON_MAX_CHARS),
+                }
+              : { source, effect, reason },
+          ),
+        }
+      : {}),
+    ...(checks.length > 0
+      ? {
+          untrustedAiChecks: checks.map((c) =>
+            untrusted(
+              c.evidence
+                ? `${c.text} (${c.evidence.kind}: ${c.evidence.ref})`
+                : c.text,
+              AI_CHECK_MAX_CHARS,
+            ),
+          ),
+        }
+      : {}),
   };
 }
 
@@ -211,7 +265,12 @@ export async function getScan(
   const meta = (row.result_meta ?? {}) as Record<string, unknown>;
   const findings = (
     Array.isArray(row.findings) ? (row.findings as Vulnerability[]) : []
-  ).sort((a, b) => rankSeverity(a?.severity) - rankSeverity(b?.severity));
+  ).sort(
+    (a, b) =>
+      rankSeverity(a?.severity) - rankSeverity(b?.severity) ||
+      // Within a severity, the findings the scanner is surest of first.
+      (b?.confidence ?? 0) - (a?.confidence ?? 0),
+  );
 
   const base = {
     found: true as const,
@@ -257,6 +316,8 @@ export async function getScan(
         ...text.title,
         severity: f.severity,
         category: f.category,
+        ...confidenceOf(f),
+        ...confidenceReasons(f),
         ...text.description,
         risk: untrusted(f.riskImpact, RISK_MAX_CHARS),
         fixSteps: (Array.isArray(f.fixSteps) ? f.fixSteps : [])
@@ -283,6 +344,7 @@ export async function getScan(
         ...text.title,
         severity: f.severity,
         category: f.category,
+        ...confidenceOf(f),
       };
     }),
     ...(filtered.length > shown.length
@@ -576,7 +638,7 @@ export function buildAccountTools(
     }),
     get_scan: tool({
       description:
-        "One scan by id: findings worst first, risk score, SSL grade, status. finding_id (a finding or check id) gives one finding's detail and evidence; severity lists one severity.",
+        "One scan by id: findings worst first with how sure the scanner is of each, risk score, SSL grade, status. finding_id (a finding or check id) gives one finding's detail, evidence and why its confidence is what it is; severity lists one severity.",
       inputSchema: z.object({
         scan_id: z.string().trim().min(1).max(64),
         finding_id: z.string().trim().max(120).optional(),

@@ -4,6 +4,13 @@ import {
   APP_NAME,
   APP_URL,
 } from "@/lib/config/constants";
+import {
+  CONFIDENCE_GRADE_WEIGHT,
+  CONFIDENCE_MAX,
+  CONFIDENCE_MIN,
+  CONFIDENCE_THRESHOLDS,
+} from "@/lib/scanner/confidence";
+import type { ConfidenceFactor } from "@/lib/scanner/types";
 
 /**
  * Strip newlines, control characters, and anything that could be read as a
@@ -27,6 +34,37 @@ function sanitizeField(raw: string): string {
  */
 export function sanitizeUserName(raw: string): string {
   return sanitizeField(raw) || "Guest";
+}
+
+/** A Record, so a factor source added to the engine fails to compile here
+ *  until the prompt can explain it. */
+const FACTOR_SOURCES: Record<ConfidenceFactor["source"], string> = {
+  evidence: "what the check saw, which sets the base",
+  history: "how people judged this check across sites",
+  recheck: "a re-check saw it again",
+  ai: "the AI verifier's verdict",
+  you: "the reader marked it a false positive, which takes it out of the score",
+};
+
+const gradeShare = (label: keyof typeof CONFIDENCE_GRADE_WEIGHT) =>
+  `${CONFIDENCE_GRADE_WEIGHT[label] * 100}%`;
+
+/**
+ * How sure the scanner is about a finding, read from lib/scanner/confidence.ts
+ * when the prompt is built, so the numbers here are the engine's. get_scan
+ * returns these fields per finding and the model has to read them right.
+ */
+function confidenceSection(): string {
+  const { high, medium } = CONFIDENCE_THRESHOLDS;
+  const sources = Object.entries(FACTOR_SOURCES)
+    .map(([source, meaning]) => `${source} (${meaning})`)
+    .join(", ");
+  return `━━━ CONFIDENCE ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Every finding has a confidence from ${CONFIDENCE_MIN} to ${CONFIDENCE_MAX}: how sure the scanner is that it is real. High is ${high} or more and counts ${gradeShare("high")} toward the grade. Medium is ${medium} to ${high - 1} and counts ${gradeShare("medium")}. Low is under ${medium}, counts ${gradeShare("low")} and never decides the safety rating on its own.
+Its reasons come from ${Object.keys(FACTOR_SOURCES).length} sources: ${sources}.
+The grade reads evidence and history only. An AI verdict or a re-check changes the shown confidence and never the grade, because the scanned site can influence both.
+Asked what to fix first, lead with high-confidence findings, worst first, then name the less certain ones and why. Never call a finding more certain than its confidence.`;
 }
 
 export interface SystemPromptUserFacts {
@@ -207,6 +245,8 @@ High: Serious misconfiguration with a clear attack path.
 Medium: Real risk but requires specific conditions.
 Low: Defense-in-depth gaps, low direct impact.
 Info: No immediate risk, informational only.
+
+${confidenceSection()}
 
 ${knowledgeSection}
 
