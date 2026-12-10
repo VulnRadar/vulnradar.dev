@@ -348,8 +348,9 @@ describe("getScan: how sure the scanner is", () => {
   });
 
   it("adds the label the grade weighs a finding by only when the AI or a re-check moved it across one", async () => {
-    // Evidence 85 and history -20 put the grade at 65 (medium); the AI's -24
-    // takes the shown score to 41 (low). The assistant must not weigh it as low.
+    // The grade reads the evidence alone, 85 (high); history's -20 and the
+    // AI's -24 take the shown score to 41 (low). The assistant must not weigh
+    // it as low.
     mockResolveScanRow.mockResolvedValue(
       scan([
         sure,
@@ -366,13 +367,13 @@ describe("getScan: how sure the scanner is", () => {
       findingId: "hsts-missing",
     });
     expect(one).toHaveProperty("finding.confidenceLabel", "low");
-    expect(one).toHaveProperty("finding.gradeConfidenceLabel", "medium");
+    expect(one).toHaveProperty("finding.gradeConfidenceLabel", "high");
     const all = await account.getScan(42, "abc123");
     if (!("findings" in all)) throw new Error("no findings");
     const byId = Object.fromEntries(all.findings!.map((f) => [f.id, f]));
     expect(byId["hsts-missing--1a2b3c4d"]).toHaveProperty(
       "gradeConfidenceLabel",
-      "medium",
+      "high",
     );
     expect(byId["csp-missing--x"]).not.toHaveProperty("gradeConfidenceLabel");
   });
