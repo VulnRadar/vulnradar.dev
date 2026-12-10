@@ -130,4 +130,16 @@ export const VERSION_MARKER_USES: Readonly<
     handlers: ["POST"],
     why: "v4 refuses a malformed finding element with a 400 naming it (owner decision D17); v3 hands it back unverified (D21).",
   },
+  "scan.create": {
+    handlers: ["createScan"],
+    why: "v4 takes targetType; v3 is frozen and ignores the field, as 3.9.1 did, so an old client is never refused for it.",
+  },
+  "scan.createCrawl": {
+    handlers: ["createCrawlScan"],
+    why: "v4 takes targetType; v3 is frozen and ignores the field, as 3.9.1 did, so an old client is never refused for it.",
+  },
+  "history.list": {
+    handlers: ["GET"],
+    why: "v4 takes ?type=; v3 is frozen and ignores it, as 3.9.1 did, so an old client is never refused for it.",
+  },
 };
