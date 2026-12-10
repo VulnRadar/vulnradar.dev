@@ -1592,10 +1592,13 @@ export default function ConfigPage() {
               <InlineCode>BACKUP_ENCRYPTION_KEY</InlineCode>: 64-hex-char
               AES-256 key. Falls back to{" "}
               <InlineCode>API_KEY_ENCRYPTION_KEY</InlineCode> when unset, so
-              backups are encrypted by default; a separate key is recommended
-              for defense in depth, and it stops a key rotation from deciding
+              backups are encrypted by default and off-site copies are still
+              sent. A separate key is recommended: the fallback also locks the
+              saved off-site target passwords, so one leaked key would open
+              both, and a separate key stops a key rotation from deciding
               whether older backups can be restored. Restore uses the same
-              resolution.
+              resolution, and still tries the fallback after a separate key is
+              set, for the backups made before it.
             </li>
             <li>
               <InlineCode>BACKUP_OFFSITE_UPLOAD_URL</InlineCode>: presigned PUT

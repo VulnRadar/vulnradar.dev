@@ -142,6 +142,22 @@ describe("backupKeyCandidates", () => {
     expect(first).toEqual({ name: "BACKUP_ENCRYPTION_KEY", key: DEDICATED });
   });
 
+  it("still tries the API_KEY_ENCRYPTION_KEY fallback after a dedicated key is set", () => {
+    // Backups taken before BACKUP_ENCRYPTION_KEY existed, off-site copies
+    // included, were encrypted with the fallback.
+    expect(
+      backupKeyCandidates({
+        BACKUP_ENCRYPTION_KEY: DEDICATED,
+        API_KEY_ENCRYPTION_KEY: CURRENT,
+        PREVIOUS_API_KEY_ENCRYPTION_KEY: PREVIOUS,
+      }),
+    ).toEqual([
+      { name: "BACKUP_ENCRYPTION_KEY", key: DEDICATED },
+      { name: "API_KEY_ENCRYPTION_KEY", key: CURRENT },
+      { name: "PREVIOUS_API_KEY_ENCRYPTION_KEY", key: PREVIOUS },
+    ]);
+  });
+
   it("tries PREVIOUS_API_KEY_ENCRYPTION_KEY second", () => {
     expect(
       backupKeyCandidates({

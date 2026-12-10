@@ -142,7 +142,11 @@ export const RAW_TARGET = {
 };
 
 export function answer(
-  over: { targets?: unknown[]; encrypted?: boolean } = {},
+  over: {
+    targets?: unknown[];
+    encrypted?: boolean;
+    fallbackKey?: boolean;
+  } = {},
 ) {
   return {
     targets: [RAW_TARGET],
@@ -150,6 +154,7 @@ export function answer(
     s3Presets: RAW_S3_PRESETS,
     maxEnabled: 3,
     encrypted: true,
+    fallbackKey: false,
     ...over,
   };
 }

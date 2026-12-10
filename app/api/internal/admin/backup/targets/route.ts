@@ -8,6 +8,7 @@ import {
 } from "@/lib/backup/targets";
 import { S3_PRESETS } from "@/lib/backup/targets/presets";
 import {
+  backupKeySource,
   backupsEncrypted,
   createTarget,
   listTargets,
@@ -42,6 +43,7 @@ export async function GET() {
     s3Presets: S3_PRESETS,
     maxEnabled: MAX_ENABLED_TARGETS,
     encrypted: backupsEncrypted(),
+    fallbackKey: backupKeySource() === "fallback",
   });
 }
 

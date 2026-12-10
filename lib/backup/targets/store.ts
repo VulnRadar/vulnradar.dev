@@ -33,9 +33,21 @@ export const NOT_ENCRYPTED_MESSAGE =
 export const SECRET_UNREADABLE_MESSAGE =
   "The stored secret for this target cannot be opened with the current API_KEY_ENCRYPTION_KEY. Enter it again.";
 
-/** Only an encrypted backup leaves the server, and only under its own key. */
+/**
+ * The key scripts/backup-db.mjs encrypts with: BACKUP_ENCRYPTION_KEY, else
+ * the API_KEY_ENCRYPTION_KEY fallback (owner decision P17). A set but
+ * malformed BACKUP_ENCRYPTION_KEY is null, not the fallback, because the
+ * script uses it as is and fails, so nothing is made under the fallback.
+ */
+export function backupKeySource(): "backup" | "fallback" | null {
+  const own = process.env.BACKUP_ENCRYPTION_KEY;
+  if (own) return isKeyHex(own) ? "backup" : null;
+  return isKeyHex(process.env.API_KEY_ENCRYPTION_KEY) ? "fallback" : null;
+}
+
+/** Only an encrypted backup leaves the server. */
 export function backupsEncrypted(): boolean {
-  return isKeyHex(process.env.BACKUP_ENCRYPTION_KEY);
+  return backupKeySource() !== null;
 }
 
 export interface BackupTargetRow {

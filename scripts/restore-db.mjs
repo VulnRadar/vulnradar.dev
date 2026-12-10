@@ -257,7 +257,8 @@ export async function readBackupEncryption(filePath) {
  * The keys a backup may have been encrypted with, in the order they are tried.
  *
  * The first is the key backup-db.mjs would use today (BACKUP_ENCRYPTION_KEY,
- * else the API_KEY_ENCRYPTION_KEY fallback). The second is
+ * else the API_KEY_ENCRYPTION_KEY fallback). With a dedicated key set, the
+ * fallback comes next, for the backups made before it was set. Last is
  * PREVIOUS_API_KEY_ENCRYPTION_KEY, which exists for exactly one situation: the
  * operator rotated API_KEY_ENCRYPTION_KEY and kept the old value around so
  * data written under it still opens (lib/auth/crypto.ts). A backup taken
@@ -284,8 +285,14 @@ export function backupKeyCandidates(env = process.env) {
       key: primary,
     });
   }
+  // A backup taken before BACKUP_ENCRYPTION_KEY was set, off-site copies
+  // included, was encrypted with the API_KEY_ENCRYPTION_KEY fallback.
+  const fallback = env.API_KEY_ENCRYPTION_KEY;
+  if (primary && fallback && fallback !== primary) {
+    candidates.push({ name: "API_KEY_ENCRYPTION_KEY", key: fallback });
+  }
   const previous = env.PREVIOUS_API_KEY_ENCRYPTION_KEY;
-  if (primary && previous && previous !== primary) {
+  if (primary && previous && !candidates.some((c) => c.key === previous)) {
     candidates.push({ name: "PREVIOUS_API_KEY_ENCRYPTION_KEY", key: previous });
   }
   return candidates;

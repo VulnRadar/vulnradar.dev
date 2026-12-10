@@ -333,7 +333,8 @@ export function BackupTargetsPanel() {
     );
   }
 
-  const { targets, providers, encryptionConfigured, maxEnabled } = data;
+  const { targets, providers, encryptionConfigured, fallbackKey, maxEnabled } =
+    data;
   const enabledCount = targets.filter((t) => t.enabled).length;
 
   return (
@@ -369,12 +370,23 @@ export function BackupTargetsPanel() {
           targets.length,
         )}
         <CardContent className="p-0">
-          {(!encryptionConfigured || syncError || syncReport) && (
+          {(!encryptionConfigured ||
+            fallbackKey ||
+            syncError ||
+            syncReport) && (
             <div className="space-y-3 border-b border-border/50 p-4 sm:px-5">
               {!encryptionConfigured && (
                 <InlineAlert tone="warning" live="off">
-                  Only encrypted backups are sent, and BACKUP_ENCRYPTION_KEY is
-                  not set on this server, so the switches stay off.
+                  Only encrypted backups are sent, and neither
+                  BACKUP_ENCRYPTION_KEY nor API_KEY_ENCRYPTION_KEY is set on
+                  this server, so the switches stay off.
+                </InlineAlert>
+              )}
+              {fallbackKey && (
+                <InlineAlert tone="warning" live="off">
+                  Backups are encrypted with API_KEY_ENCRYPTION_KEY, which also
+                  locks the saved target passwords. Set a separate
+                  BACKUP_ENCRYPTION_KEY so one leaked key cannot open both.
                 </InlineAlert>
               )}
               {syncError && <InlineAlert tone="error">{syncError}</InlineAlert>}

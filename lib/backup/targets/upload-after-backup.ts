@@ -2,9 +2,11 @@
  * The off-site step of a backup run: send the newest local backup to every
  * enabled target, then apply that target's retention.
  *
- * Only an encrypted backup leaves the server. Without BACKUP_ENCRYPTION_KEY
- * nothing is sent and the run says why; a file that is not an encrypted
- * backup (wrong name, or no VRBKENC1 header) is never sent either.
+ * Only an encrypted backup leaves the server. It is encrypted with
+ * BACKUP_ENCRYPTION_KEY, or with the API_KEY_ENCRYPTION_KEY fallback when that
+ * is not set; with neither, nothing is sent and the run says why. A file that
+ * is not an encrypted backup (wrong name, or no VRBKENC1 header) is never
+ * sent either.
  *
  * Each target is tried on its own: one that fails records last_error on its
  * row, is console.error'd (system_error_logs keeps it), and the rest still
@@ -91,16 +93,25 @@ export async function hasEncryptionHeader(path: string): Promise<boolean> {
 }
 
 /**
- * Whether a backup opens with BACKUP_ENCRYPTION_KEY: its header is read and
- * the whole file is decrypted into nothing, because AES-GCM only proves the
- * key and the bytes at the very end. A fetched copy that fails this is not
- * kept, since it would only fail later, in the middle of a restore.
+ * The keys a backup may be encrypted with, in the order
+ * scripts/restore-db.mjs backupKeyCandidates tries them, so a fetched copy is
+ * kept exactly when the restore will open it. The fallback stays on the list
+ * after a separate key is set, for the copies made before it.
  */
-export async function backupOpensWithKey(path: string): Promise<boolean> {
-  const key = process.env.BACKUP_ENCRYPTION_KEY;
-  if (!isKeyHex(key)) return false;
-  const header = await readHeader(path);
-  if (!header) return false;
+function restoreKeys(): string[] {
+  const { BACKUP_ENCRYPTION_KEY, API_KEY_ENCRYPTION_KEY } = process.env;
+  const primary = BACKUP_ENCRYPTION_KEY || API_KEY_ENCRYPTION_KEY;
+  if (!primary) return [];
+  return [
+    ...new Set([
+      primary,
+      API_KEY_ENCRYPTION_KEY,
+      process.env.PREVIOUS_API_KEY_ENCRYPTION_KEY,
+    ]),
+  ].filter(isKeyHex);
+}
+
+async function opensWith(path: string, header: Buffer, key: string) {
   const decipher = createDecipheriv(
     "aes-256-gcm",
     Buffer.from(key, "hex"),
@@ -118,6 +129,23 @@ export async function backupOpensWithKey(path: string): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+/**
+ * Whether a backup opens with a key the restore will try: its header is read
+ * and the whole file is decrypted into nothing, because AES-GCM only proves
+ * the key and the bytes at the very end. A fetched copy that fails this is not
+ * kept, since it would only fail later, in the middle of a restore.
+ */
+export async function backupOpensWithKey(path: string): Promise<boolean> {
+  const keys = restoreKeys();
+  if (keys.length === 0) return false;
+  const header = await readHeader(path);
+  if (!header) return false;
+  for (const key of keys) {
+    if (await opensWith(path, header, key)) return true;
+  }
+  return false;
 }
 
 /** A client for a saved target, or a refusal naming what it is missing. */

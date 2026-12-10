@@ -137,6 +137,23 @@ describe("the target list", () => {
     expect((sync as HTMLButtonElement).disabled).toBe(true);
   });
 
+  it("recommends a separate key only while the fallback key is in use", async () => {
+    stub({ [LIST]: () => ({ body: answer({ fallbackKey: true }) }) });
+    await renderPanel();
+    expect(
+      screen.getByText(/also locks the saved target passwords/),
+    ).toBeTruthy();
+    const toggle = screen.getByRole("switch", { name: /Send backups to/ });
+    expect((toggle as HTMLButtonElement).disabled).toBe(false);
+    cleanup();
+
+    stub({});
+    await renderPanel();
+    expect(
+      screen.queryByText(/also locks the saved target passwords/),
+    ).toBeNull();
+  });
+
   it("shows the server's refusal when a fourth target is switched on", async () => {
     stub({
       [LIST]: () => ({

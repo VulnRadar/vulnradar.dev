@@ -202,9 +202,44 @@ describe("editing", () => {
   });
 });
 
+describe("backupKeySource", () => {
+  it("names the key backup-db.mjs encrypts with", () => {
+    expect(store.backupKeySource()).toBe("backup");
+    vi.stubEnv("BACKUP_ENCRYPTION_KEY", "");
+    expect(store.backupKeySource()).toBe("fallback");
+    expect(store.backupsEncrypted()).toBe(true);
+    vi.stubEnv("API_KEY_ENCRYPTION_KEY", "");
+    expect(store.backupKeySource()).toBeNull();
+    expect(store.backupsEncrypted()).toBe(false);
+  });
+
+  it("does not fall back past a BACKUP_ENCRYPTION_KEY the script would refuse", () => {
+    // backup-db.mjs uses a set BACKUP_ENCRYPTION_KEY as is and fails on a
+    // malformed one, so no backup is made under the fallback either.
+    vi.stubEnv("BACKUP_ENCRYPTION_KEY", "not-hex");
+    expect(store.backupKeySource()).toBeNull();
+  });
+});
+
 describe("enabling", () => {
+  it("allows a target under the API_KEY_ENCRYPTION_KEY fallback", async () => {
+    vi.stubEnv("BACKUP_ENCRYPTION_KEY", "");
+    const r = await store.createTarget(
+      s3,
+      {
+        name: "AWS",
+        config,
+        secrets: { secretAccessKey: S3_SECRET },
+        enabled: true,
+      },
+      1,
+    );
+    expect(r).toMatchObject({ ok: true });
+  });
+
   it("refuses while backups are not encrypted, with the sentence the run records", async () => {
     vi.stubEnv("BACKUP_ENCRYPTION_KEY", "");
+    vi.stubEnv("API_KEY_ENCRYPTION_KEY", "");
     const r = await store.createTarget(
       s3,
       {

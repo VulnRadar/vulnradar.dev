@@ -165,7 +165,18 @@ describe("GET /admin/backup/targets", () => {
     ]);
     expect(body.maxEnabled).toBe(3);
     expect(body.encrypted).toBe(true);
+    expect(body.fallbackKey).toBe(false);
     expect(body.s3Presets.length).toBeGreaterThan(10);
+  });
+
+  it("says when backups are encrypted with the API_KEY_ENCRYPTION_KEY fallback", async () => {
+    signedIn("admin");
+    vi.stubEnv("BACKUP_ENCRYPTION_KEY", "");
+    vi.stubEnv("API_KEY_ENCRYPTION_KEY", "b".repeat(64));
+    store.listTargets.mockResolvedValue([]);
+    const body = await (await collection.GET()).json();
+    expect(body.encrypted).toBe(true);
+    expect(body.fallbackKey).toBe(true);
   });
 });
 
@@ -437,6 +448,7 @@ describe("objects, fetch and download", () => {
   it("refuses to fetch while backups are not encrypted", async () => {
     signedIn("admin");
     vi.stubEnv("BACKUP_ENCRYPTION_KEY", "");
+    vi.stubEnv("API_KEY_ENCRYPTION_KEY", "");
     store.getTarget.mockResolvedValue(row);
     const res = await fetchRoute.POST(json({ key: "x" }), params("1"));
     expect(res.status).toBe(400);

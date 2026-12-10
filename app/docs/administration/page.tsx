@@ -730,7 +730,7 @@ export default function AdministrationPage() {
             {
               name: "BACKUP_ENCRYPTION_KEY",
               meaning:
-                "64 hex characters. Falls back to the API key encryption key so backups are never silently plaintext. Deliberately env-only: storing the key that decrypts the database's backups inside that database solves nothing.",
+                "64 hex characters. Falls back to the API key encryption key so backups are never silently plaintext. A separate key is recommended: the fallback also locks the saved off-site target passwords, so one leaked key would open both. Deliberately env-only: storing the key that decrypts the database's backups inside that database solves nothing.",
             },
             {
               name: "BACKUP_OFFSITE_UPLOAD_URL",

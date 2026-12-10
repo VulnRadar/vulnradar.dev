@@ -45,8 +45,9 @@ function restoreCommand(dir: string, name: string): string {
 
 /**
  * POST { key }: copy one remote backup into BACKUP_DIR. The copy is written
- * under a temporary name and kept only when it opens with
- * BACKUP_ENCRYPTION_KEY. Restoring stays a command run on the server (owner
+ * under a temporary name and kept only when it opens with a key the restore
+ * tries (BACKUP_ENCRYPTION_KEY or its API_KEY_ENCRYPTION_KEY fallback).
+ * Restoring stays a command run on the server (owner
  * decision B5): no button here replaces a live database, so the answer
  * carries the exact command to run.
  */
@@ -103,7 +104,7 @@ export async function POST(
     if (!(await backupOpensWithKey(tempPath))) {
       await unlink(tempPath).catch(() => {});
       return badRequest(
-        "The copy does not open with BACKUP_ENCRYPTION_KEY, so it was not kept. It was made with another key, or it is damaged.",
+        "The copy does not open with this server's backup key, so it was not kept. It was made with another key, or it is damaged.",
         422,
       );
     }

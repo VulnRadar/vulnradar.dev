@@ -576,10 +576,16 @@ docker compose up -d app`}
           title="Only encrypted backups leave"
         >
           <p>
-            Set <InlineCode>BACKUP_ENCRYPTION_KEY</InlineCode> first. Without it
-            nothing is uploaded, the run records that the off-site copy was
-            skipped because backups are not encrypted, and the switches in the
-            panel stay off. Objects are named{" "}
+            Backups are encrypted with{" "}
+            <InlineCode>BACKUP_ENCRYPTION_KEY</InlineCode>, or with{" "}
+            <InlineCode>API_KEY_ENCRYPTION_KEY</InlineCode> when it is not set,
+            and only an encrypted file is uploaded. With neither key nothing is
+            uploaded, the run records that the off-site copy was skipped because
+            backups are not encrypted, and the switches in the panel stay off. A
+            separate <InlineCode>BACKUP_ENCRYPTION_KEY</InlineCode> is
+            recommended, and the panel says so while the fallback is in use: the
+            fallback also locks the saved target passwords, so one leaked key
+            would open both. Objects are named{" "}
             <InlineCode>&lt;folder&gt;/&lt;the local file name&gt;</InlineCode>,
             and the file name carries its timestamp, so an upload never
             overwrites an earlier one. A target that fails is marked with its
@@ -663,9 +669,10 @@ docker compose up -d app`}
           <p>
             When the database itself is gone the app cannot start, so there is
             no panel. Download the object from your provider&apos;s console or
-            with its own tool, set the same{" "}
-            <InlineCode>BACKUP_ENCRYPTION_KEY</InlineCode> the backup was made
-            with, and run the same command against the file:
+            with its own tool, set the same key the backup was made with (
+            <InlineCode>BACKUP_ENCRYPTION_KEY</InlineCode>, or{" "}
+            <InlineCode>API_KEY_ENCRYPTION_KEY</InlineCode> if it was made
+            without one), and run the same command against the file:
           </p>
           <CodeBlock
             shell="host"

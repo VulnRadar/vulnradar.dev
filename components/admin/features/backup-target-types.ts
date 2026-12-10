@@ -67,8 +67,10 @@ export interface BackupTarget {
 export interface BackupTargetsAnswer {
   targets: BackupTarget[];
   providers: BackupProviderDef[];
-  /** BACKUP_ENCRYPTION_KEY is set. Without it nothing leaves the server. */
+  /** Backups are encrypted (BACKUP_ENCRYPTION_KEY or the fallback). Without it nothing leaves the server. */
   encryptionConfigured: boolean;
+  /** Encrypted with the API_KEY_ENCRYPTION_KEY fallback, which also seals the target secrets. */
+  fallbackKey: boolean;
   /** How many targets may be enabled at once. */
   maxEnabled: number;
 }
@@ -260,6 +262,7 @@ export function parseTargetsAnswer(raw: unknown): BackupTargetsAnswer {
     targets: list(body.targets).map(toTarget),
     providers: list(body.providers).map((p) => toProvider(p, s3Presets)),
     encryptionConfigured: body.encrypted === true,
+    fallbackKey: body.fallbackKey === true,
     maxEnabled: numOrNull(body.maxEnabled) ?? 3,
   };
 }
