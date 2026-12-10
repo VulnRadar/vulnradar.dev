@@ -501,6 +501,22 @@ with secrets and email addresses automatically redacted before
 storage. These logs are visible only to administrators and are
 kept for 30 days, then automatically deleted.
 
+Backups: deleting your
+account removes your data from the live database at once. Encrypted
+database backups keep a copy of it until they are pruned, which is up
+to 90 days at the latest: scheduled backups are kept 14 days by
+default (
+
+BACKUP_RETENTION_DAYS
+
+) and the backups taken before a database upgrade 90 days (
+
+MIGRATION_BACKUP_RETENTION_DAYS
+
+). A backup is only ever restored whole, after an outage, and never to
+bring back one account, so a deleted account stays deleted. If you run
+your own copy of VulnRadar, both values are yours to set.
+
 ### 7. Your Rights
 You have the right to:
 

@@ -52,19 +52,21 @@ This page exists at /assets. Its source states no description in a form that cou
 Route: /attack-surface
 Access: signed in (or a share token)
 Page title: Attack Surface
+Heading on the page: Attack surface
 In-app navigation label: Attack Surface
 Also known as: domains verified portfolio
 
-This page exists at /attack-surface. Its source states no description in a form that could be quoted here, so say what it is called and where it lives, and do not describe what it does beyond that.
+The domains you have proven you own.
 
 ### Status badge
 Route: /badge
 Access: signed in (or a share token)
 Page title: Security Badge
+Heading on the page: Badge
 In-app navigation label: Status badge
 Also known as: embed snippet readme svg
 
-This page exists at /badge. Its source states no description in a form that could be quoted here, so say what it is called and where it lives, and do not describe what it does beyond that.
+Pick a scan and get an image that links back to the full report. Paste the embed code once, it keeps itself current.
 
 ### Brand kit
 Route: /brand
@@ -112,10 +114,11 @@ The 845+ checks a scan runs, grouped into 18 categories. Not a marketing number:
 Route: /compare
 Access: signed in (or a share token)
 Page title: Compare Scans
+Heading on the page: Compare
 In-app navigation label: Compare scans
 Also known as: diff difference regression
 
-This page exists at /compare. Its source states no description in a form that could be quoted here, so say what it is called and where it lives, and do not describe what it does beyond that.
+Two scans of one host: what appeared, what you closed, what has been there the whole time.
 
 ### Contact and support tickets
 Route: /contact
@@ -184,6 +187,13 @@ Page title: VulnRadar: Open-Source Website Security Scanner
 
 Paste a URL and get 845+ security checks back, from headers, CSP, TLS and cookies to exposed .env files and leaked API keys, each with evidence and a fix.
 
+### Notifications
+Route: /notifications
+Access: signed in (or a share token)
+Page title: Notifications
+
+This page exists at /notifications. Its source states no description in a form that could be quoted here, so say what it is called and where it lives, and do not describe what it does beyond that.
+
 ### Pricing
 Route: /pricing
 Access: public, no account needed
@@ -197,20 +207,21 @@ Billing is switched off on this VulnRadar deployment. Every account gets the ful
 Route: /profile
 Access: signed in (or a share token)
 Page title: Profile
-Heading on the page: Account Settings
+Heading on the page: Account settings
 In-app navigation label: Profile and account settings
 Also known as: name email avatar general
 
-Manage your account settings and preferences
+Manage your account settings and preferences.
 
 ### Public Scans
 Route: /public-scans
 Access: public, no account needed
 Page title: Public Scans: Shared Reports Directory
+Heading on the page: Public Scans
 In-app navigation label: Public Scans
 Also known as: directory listed
 
-Browse security scans other people chose to share publicly: the URL, verdict, who ran it, and its findings, most recent first.
+Every scan someone chose to list here, most recent first.
 
 ### Repos
 Route: /repos
@@ -219,7 +230,7 @@ Page title: Repos
 In-app navigation label: Repos
 Also known as: github repositories code
 
-Run a security review on your repo source: any kind of repo, not just web apps. Bots, games, CLIs, libraries, whatever. Not URL/HTTP problems, actual code-level issues.
+Run a security review on your repo source: bots, games, CLIs, libraries, not only web apps. Code-level issues, not URL or HTTP problems.
 
 ### Scheduled scans
 Route: /schedules
@@ -254,7 +265,14 @@ Heading on the page: Shared reports
 In-app navigation label: Shared links
 Also known as: share report link
 
-Anyone with a link below can read that report without logging in. Revoke a link and it stops working immediately.
+Anyone with a link below can read that report without logging in. Revoke it and it stops working at once.
+
+### Support
+Route: /support
+Access: signed in (or a share token)
+Page title: Support
+
+This page exists at /support. Its source states no description in a form that could be quoted here, so say what it is called and where it lives, and do not describe what it does beyond that.
 
 ### Teams
 Route: /teams
@@ -349,7 +367,7 @@ Route: /credits
 Access: signed in (or a share token)
 Page title: Credits
 
-This page exists at /credits. Its source states no description in a form that could be quoted here, so say what it is called and where it lives, and do not describe what it does beyond that.
+Three separate balances, one for each metered feature.
 
 ### GitHub Review Credits
 Route: /github-credits

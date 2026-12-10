@@ -675,7 +675,7 @@ A completed scan does not have to stay in your history. Hand someone a read-only
 | Who can publish | The person who ran the scan | A teammate can revoke and edit notes, but cannot create, list or publish. |
 | Directory requests | 60 per 1 minute per IP | 429 with a Retry-After header. |
 | Hosts in the public browse | 500 | The list stops there. It is a browse, not an export. |
-| Badge image cache | 1 hour | A fresh scan can take that long to show through a CDN. |
+| Badge image cache | 5 minutes | A fresh scan can take that long to show through a CDN. |
 
 ### Notes
 - There is exactly one path where VulnRadar redacts. A live security badge set to update from anyone's scan can show a public scan someone else ran. That person never consented to being named because a stranger's badge picked up their scan, so for a foreign scan the viewer shows only the aggregate findings: the note is blanked, the identity becomes "Community scan" with no avatar and a plain user role, and profile badges are skipped. A share link you create for your own scan redacts nothing.
@@ -699,10 +699,11 @@ A completed scan does not have to stay in your history. Hand someone a read-only
 - Anyone can point VulnRadar at your site and leave the result public, so owning the domain comes with a say over those reports. Ownership is proved with DNS: add the domain on the Attack surface page, publish the TXT record it shows you (for example.com, at ), and verify. A verified apex covers every subdomain beneath it.
 - Open Manage on the verified domain. It lists every scan of that domain a stranger could already read, whoever ran it: scans marked public and scans with a share link. A private scan someone else ran is not listed, and the list does not say who ran anything except to flag your own.
 - If staff blocked the domain, Manage shows the block with no way to lift it, and trying to lift it anyway answers 409. Proving you own a domain is not an answer to why staff stopped it being scanned, so open a support ticket if you think it is a mistake.
-- A badge is an SVG image that reads "Secured by VulnRadar" alongside the site's latest grade (A+ through F) and scan date, linking through to the full read-only report. The verdict is the colour of the right-hand half: green, yellow, red. A badge is tied to a URL, not to one frozen scan: every time you scan that URL again, the same embedded image updates on its own. Paste the snippet once and leave it.
+- A badge is an SVG image that reads "Secured by VulnRadar" alongside the site's latest grade (A+ through F) and scan date, linking through to the full read-only report. The verdict is the colour of the right-hand half: green, amber or red. A badge made from 4.0.0 on uses darker shades of those so all of its text meets WCAG AA contrast; a badge embedded before that keeps its original look. What a badge shows is saved with it on the server, so editing the image link cannot restyle it.
+- A badge is tied to a URL, not to one frozen scan: every time you scan that URL again, the same embedded image updates on its own. Paste the snippet once and leave it.
 - Open Badge and choose a scan of the URL. It issues an auto-updating token for that URL. Asking twice returns the same one, so your embed code never has to change.
 - HTML, Markdown and Image URL each have a Copy button. Paste it into the README or page.
-- The image lives at /api/v3/badge/<token> and the click-through goes to /shared/<token>. The image is cached for an hour, so a fresh scan may take up to that long to show through a CDN.
+- The image lives at /api/v3/badge/<token> and the click-through goes to /shared/<token>. The image is cached for at most five minutes, so a fresh scan may take up to that long to show through a CDN.
 - The switch Update from anyone's scan decides which scan a badge reflects, and you can flip it any time without regenerating the token.
 - When the badge resolves to a scan you did not run, only the findings summary is shown. That scan's notes, the tags its owner typed and the identity of whoever ran it stay private; only the tags generated from its findings are shown. Because the scan has to be public and not signed-in, a private or logged-in scan can never be pulled in this way.
 - Turning a badge off stops its token from resolving without touching the scan itself, and an expired or revoked token renders a neutral "Link Expired" image instead of a verdict.
@@ -1132,7 +1133,7 @@ How you sign in to VulnRadar and how to keep that safe: verifying your email, ch
 - On the sign-in page choose Forgot password? , enter the email on the account and press Send reset link. The link in the email works for 1 and opens a page where you set a new password. The same message comes back whether or not the address has an account, so the form cannot be used to check who is registered.
 - Open Profile > General, press Edit under Personal Details and change Email address. Your current password is required, because this address is how the account recovers. A link goes to the new address; until you open it you keep signing in and getting mail at the old one. An account with no password confirms the change with a code sent by email instead.
 - Your password is the floor, not the ceiling. On its own it means a single leaked or reused credential is enough to sign in as you. Everything below sits on top of it: a second factor so a stolen password is not enough, a session list so you can see and cut off anything you do not recognise, and privacy controls over what a scan leaves behind and what VulnRadar stores.
-- Every control here is under Profile , split across five tabs: Profile > General (name and email), Profile > Security (password, two-step verification, sessions), Profile > Social (linked sign-in providers), Profile > Notifications (which emails you get), and Profile > Privacy (data export, scan visibility, account deletion). Changing anything sensitive asks for your current password again, so a hijacked session alone cannot quietly rewire your security.
+- Every control here is under Profile , including Profile > General (name and email), Profile > Security (password, two-step verification, sessions), Profile > Social (linked sign-in providers), Profile > Notifications (which emails you get), Profile > Privacy (scan visibility) and Profile > Data (data export and account deletion). Changing anything sensitive asks for your current password again, so a hijacked session alone cannot quietly rewire your security.
 - Two-step verification (2FA) asks for a second code after your password at sign-in. VulnRadar offers two methods and you run one at a time: a rotating code from an authenticator app, or a code emailed to you. Turning either one on, off, or switching between them asks for your current password first. To switch, turn the active method off, then turn the other on.
 - An authenticator app is the stronger of the two: the code is generated on your device and works with no signal, and it is not exposed if your email account is compromised. Email codes are only as safe as the inbox they land in. Use email codes when you cannot keep an authenticator app, not as the default.
 - Works with Google Authenticator, Authy, 1Password, or any other TOTP app. In Profile > Security, under Two-step verification, choose Set up authenticator app and follow the two steps:
@@ -1151,7 +1152,7 @@ How you sign in to VulnRadar and how to keep that safe: verifying your email, ch
 - VulnRadar talks to you in two places: the in-app bell (the notification centre, for things like team invites and announcements) and email. Which emails you get is entirely up to you, set in Profile > Notifications. The security-related categories are the ones worth leaving on. The sign-up verification email goes out in your account language; the emails below are in English for now.
 - Scan results by email are a separate set of categories. Where a scheduled scan sends its results is on Scheduled Scans , and sending them to a channel or an address of your choosing is on Alerts .
 - The posture digest is the one email that looks across your whole account instead of a single scan. Once a week it rolls up every site you have scanned into one message: new critical and high findings since last time, and whether your open-issue count is trending up or down. It is off by default and never turns itself on, flip the Posture Digest toggle under Notifications to start receiving it. Findings you have marked as false positives are left out, so the trend line reflects real work.
-- VulnRadar encrypts your data at rest and in transit and handles it under GDPR and other applicable data-protection law. The controls for seeing, restricting, and removing that data are in Profile > Privacy. For the full policy, see the Privacy Policy .
+- VulnRadar encrypts your data at rest and in transit and handles it under GDPR and other applicable data-protection law. The controls for seeing and removing that data are in Profile > Data, and who can see your scans is set in Profile > Privacy. For the full policy, see the Privacy Policy .
 - Export your data on the Privacy tab downloads a single JSON file with everything tied to your account: profile, sessions, trusted devices, API keys and their usage logs, scan history and findings, tags, webhooks, teams, billing history, notifications, and more. It is the fastest and most complete answer to "what do you actually hold about me".
 - The file is named vulnradar-data-export-YYYY-MM-DD.json.
 - Who can see a scan, what the two defaults on the Privacy tab do, and which scans never follow them are all on Sharing and public pages . Read it before your first scan: new scans are public by default.
@@ -3088,7 +3089,7 @@ Every error code the VulnRadar API can return, the status it travels with, wheth
 | SCOPE_MISSING | 403 | No | Routes that need a scope | The API key lacks the scope this operation needs. Create a key with the scope the operation names, or add the scope to the key. |
 | TERMS_ACCEPTANCE_REQUIRED | 403 | No | Any route that takes a key | The account has not accepted the current terms. Sign in to the web app and accept the current terms once. |
 | CSRF_REJECTED | 403 | No | Writes made with a session cookie, before the route runs | The request failed the Origin check that protects state-changing calls. Send the request from the page that owns the session, or use a key. A script calling with a key and no Origin header is not checked. |
-| BLOCKED | 403 | No | Scan creation | The target may not be scanned. details.reason says why. The target is not allowed. details.reason says why. Do not retry the same target. |
+| BLOCKED | 403 | No | Scan creation | The target may not be scanned. details.reason says why. The target is not allowed. details.reason says why, and details.reasonCode names the kind of rule: BLOCKED_BY_OWNER, BLOCKED_BY_ADMIN, NOT_ON_ALLOWLIST or RULES_UNAVAILABLE. Do not retry the same target, except after RULES_UNAVAILABLE, which clears on its own. |
 | DOMAIN_NOT_VERIFIED | 403 | No | Scans that ask for active probes or a port scan | The operation needs a domain the account has verified. Verify the domain on the Attack surface page, or drop the option that needs it. |
 | CRAWL_PAGE_LIMIT | 403 | No | Crawl scans | The crawl asks for more pages than the plan allows. Ask for fewer pages, or move to a plan that allows more. |
 | NOT_FOUND | 404 | No | Any unknown path or resource | No such path or resource. Check the path and the id. |
@@ -4482,7 +4483,7 @@ resolve(key) = database value  ??  environment override  ??  shipped default
 - `ENGINE_FEEDBACK_MIN_SAMPLE_SIZE` (runtime tier; int; default 5; min 1; max 10000): Engine feedback minimum sample size. Feedback submissions (per check) or rule firings (per auto-tag rule) required before the Admin Engine Feedback panel will flag it as noisy, so one user's feedback on one scan can't flag a check on its own. Also gates adaptive confidence discounting for checks (see below).
 - `ADAPTIVE_CONFIDENCE_ENABLED` (runtime tier; bool; default true): Adaptive confidence scoring. Automatically discounts a finding's confidence when its check is flagged by the two engine-feedback settings above (a real, statistically meaningful false-positive rate from user feedback). Off falls back to each check's static, hand-set confidence forever.
 - `PAGINATION_DEFAULT_PAGE_SIZE` (runtime tier; int; default 20; min 1; max 200): Default page size. Rows returned when a request does not ask for a page size.
-- `BADGE_CACHE_MAX_AGE_SECONDS` (runtime tier; int; default 3600; min 0; max 604800): Badge cache max age (seconds). How long a CDN or browser caches the embeddable SVG scan-status badge and its JSON stats before re-fetching. Shorten for fresher badges on a frequently-rescanned target, lengthen to cut load on a high-traffic README badge.
+- `BADGE_CACHE_MAX_AGE_SECONDS` (runtime tier; int; default 300; min 0; max 604800): Badge cache max age (seconds). How long a CDN or browser caches the embeddable SVG scan-status badge before re-fetching. The badge route caps it at 300 seconds, so a badge edit or a new scan shows within five minutes; set it lower for fresher badges on a frequently rescanned target.
 - `ADMIN_ALERT_WEBHOOK_URL` (runtime tier; string; default a secret, never shown; max 2048): Admin alert webhook URL. Receives a POST for critical system events (boot-time schema failures, scans orphaned by an unclean shutdown). A Slack webhook URL gets a plain text message, a Discord one gets a message that cannot mention anyone, and any other endpoint (PagerDuty, a SIEM, your own receiver) gets the event as JSON. Write-only, because a Slack or Discord webhook URL is itself the credential: once saved it is not shown again or written to the audit log. Reset it to disable alerts.
 - `ADMIN_ALERT_WEBHOOK_SECRET` (runtime tier; string; default a secret, never shown; max 256): Admin alert webhook secret. Optional. When set, each JSON alert is signed the same way customer-facing webhooks are (X-VulnRadar-Signature: sha256=<hmac>), so a receiver you built can verify it actually came from this app. Slack and Discord alerts are not signed: those two authenticate by the secret inside their URL.
 - `ENFORCE_STAFF_2FA` (runtime tier; bool; default true): Require 2FA for staff/admin panel access. On by default for new installs. While it is on, a staff or admin account without two-factor is refused by every /admin page and admin API, and can still reach Profile, Security to turn two-factor on and get back in. An upgrade from before 4.0.0 whose staff included an account without two-factor keeps it off, saved here as an explicit off, and the server log says how many; the Staff page lists them. Turn it on once they have enrolled.
@@ -4952,6 +4953,7 @@ A tour of the VulnRadar codebase: how the pieces fit together, where config live
 | lib/audit/ | The framework behind the audits folder and scripts/audit. | audits/README.md |
 | lib/auth/ | Sessions, two-step verification, password hashing, device trust, staff checks. | /docs/architecture#auth |
 | lib/backup/ | Database backup jobs and the scheduled worker. | /docs/administration |
+| lib/badge/ | The embeddable badge: its saved options, the SVG renderer and the lookup behind the badge image. | /docs/sharing |
 | lib/billing/ | Stripe, the plan catalog, credits and usage. | /docs/architecture#billing |
 | lib/brand/ | The brand kit data behind /brand. | /docs/architecture |
 | lib/browserbase/ | Browser sessions: the client, the concurrency queue, the log poller. | /docs/scanning |
@@ -5002,7 +5004,7 @@ A tour of the VulnRadar codebase: how the pieces fit together, where config live
 | components/browser/ | Pieces of the live browser session viewer. | /docs/scanning |
 | components/changelog/ | The /changelog page. | /docs/architecture |
 | components/compare/ | Comparing two scans. | /docs/sharing |
-| components/contact/ | The contact form and the support ticket dialog. | /docs/troubleshooting |
+| components/contact/ | The contact form, and the Support Ticket category that opens the new-ticket dialog. | /docs/troubleshooting |
 | components/dashboard/ | The dashboard's loading state. | /docs/scanning |
 | components/demo/ | The public demo scan. | /docs/scanning |
 | components/docs/ | This documentation site: shell, navigation, tables, code blocks. | /docs/architecture |
@@ -5012,6 +5014,7 @@ A tour of the VulnRadar codebase: how the pieces fit together, where config live
 | components/landing/ | The marketing landing page. | /docs/architecture |
 | components/legal/ | Shared layout for the legal pages. | /docs/architecture |
 | components/modals/ | Dialogs used across surfaces: profile cards, image crop, terms. | /docs/architecture |
+| components/notifications/ | The /notifications page and the bell's shared feed. | /docs/account-security#notifications |
 | components/pricing/ | The /pricing page. | /docs/billing |
 | components/profile/ | Profile tabs and their dialogs. | /docs/account-security |
 | components/providers/ | The auth and theme React providers. | /docs/architecture#auth |
@@ -5021,7 +5024,7 @@ A tour of the VulnRadar codebase: how the pieces fit together, where config live
 | components/seo/ | Structured data and the scan call-to-action on SEO pages. | /docs/architecture |
 | components/shared/ | Components more than one surface uses: dialogs, alerts, copy feedback, the tour. | /docs/architecture |
 | components/shares/ | The /shares list of shared scans. | /docs/sharing |
-| components/support/ | Translated messages in support conversations. | /docs/administration |
+| components/support/ | The /support page: your tickets, each thread, the new-ticket and share dialogs, and message translation. | /docs/support |
 | components/teams/ | Team management screens. | /docs/teams |
 | components/ui/ | shadcn/ui primitives. | /docs/architecture |
 

@@ -1395,7 +1395,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Database] **[SELFHOST]** **Database Commands Follow the TLS Requirement**
   The database commands, such as db:migrate, db:backup, db:restore and db:create, now apply the same database TLS rule as the app. In production they warn when they reach a remote PostgreSQL server without TLS, and they refuse to connect when DATABASE_SSL_REQUIRED=true, whatever NODE_ENV is, so an install run from source is covered too. A socket, localhost or a single-label name such as postgres still counts as local. A value other than true or false is refused.
 - [FileDown] **[FIXED]** **Re-Downloading Your Last Export Saves the File Again**
-  The Re-download button on the Privacy tab saved your last data export as one long quoted line of text instead of the export itself. It now saves the same file you downloaded the first time.
+  The Re-download button for your data export, now in the Data section of account settings, saved your last export as one long quoted line of text instead of the export itself. It now saves the same file you downloaded the first time.
 - [Shield] **[SECURITY]** **Badge Links No Longer Reveal Private Rescans**
   A site badge, and the report, screenshot and preview card behind it, now only follow the newest scan that is public and was not run behind a login. Before, a later private or logged-in rescan of the same site was shown to anyone holding the badge link.
 - [Share2] **[SECURITY]** **Only a Scan's Owner Can Publish It**
@@ -2208,6 +2208,84 @@ The largest release since 3.0, and a pass over the whole product rather than one
   GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are no longer read. A deployment that still sets them starts normally and logs one warning; they and the Google Cloud OAuth client can be deleted.
 - [ShieldQuestion] **[FIXED]** **A Refused Scan Says Which Rule Refused It**
   A scan refused by an access rule used to blame private address space every time, so on a server with an allowlist nothing could be scanned and nothing said why. It now says whether the site's owner blocked it, an admin blocked it, the server only scans an approved list, or the rules could not be checked, with a reasonCode in the API answer. Admins also see the rule and its reason, with a link to the access rules. The admin's reason no longer reaches anyone else: site discovery and the watched-site email used to show it. A watched site is no longer switched off when the rules could not be checked: that run fails and the next one goes ahead.
+- [CheckCircle] **[IMPROVED]** **Dialogs you can always leave**
+  Confirmation dialogs now keep Cancel working while the action runs, so a request that never answers can no longer trap you. If the action fails, the dialog stays open, says what went wrong above the buttons, and the confirm button becomes Try again. On phones the buttons stack full width with the main action on top.
+- [Wifi] **[IMPROVED]** **Clearer loading, offline and site notices**
+  Lists say so after eight seconds of loading instead of looking frozen, the offline banner has a Retry now button, and site announcements show as the same card as other toasts, placed clear of the tab bar and the assistant button.
+- [Smartphone] **[ACCESSIBILITY]** **Form fields and pagination on phones**
+  Text fields and selects are 44px tall with 16px text on phones, so iOS no longer zooms in when you tap one, and invalid fields get a red edge. Pagination shrinks to the current page and the page count on a phone instead of wrapping onto two rows.
+- [Settings] **[IMPROVED]** **Account settings on phones**
+  Account settings now has one section picker on phones and a grouped side menu on larger screens, instead of two rows of tabs. Old links to a settings tab still open the right place, and links to webhooks, schedules or domains go to their own pages.
+- [Pencil] **[CHANGED]** **Floating save bar in settings**
+  Unsaved notification and privacy changes now show in a save bar that follows you down the page, counts each change once, and asks before discarding.
+- [Download] **[CHANGED]** **New Data section**
+  Exporting your data and deleting your account moved from Privacy to their own Data section. If a team you own still has other members, the page says so before you start, and the delete dialog shows how to transfer or delete each team first.
+- [Key] **[IMPROVED]** **API keys page**
+  Developer settings are now just API keys, shown as compact cards with expiry and daily budget warnings. A new key is shown once in a dialog that fits any screen, and the page links to Alerts and Schedules with how many of each you have.
+- [Users] **[IMPROVED]** **Teams refresh**
+  The team page puts the people on the left and a rail on the right listing what each role allows, your plan's team and seat numbers, and who can see what. The team menu opens as a bottom sheet on phones, and non-owners see a note saying what their role can do and who can change it.
+- [ShieldCheck] **[CHANGED]** **Safer team actions**
+  Deleting a team now waits for you to type its name, handing a team to someone else asks for your own email, and declining a team invitation asks before it goes.
+- [Users] **[FIXED]** **Team plan count**
+  The teams page counted every team you were in against your plan's limit, even though only the teams you own count. It now counts owned teams and warns when you reach the limit.
+- [Link2] **[FIXED]** **Missing team link**
+  Opening a link to a team you were removed from, or one that was deleted, now says so with a way back, instead of quietly showing your team list.
+- [Share2] **[IMPROVED]** **Shared reports page, redesigned**
+  The shared reports page now opens with one summary of how many links are live and how they split between clean, warnings and exploitable, instead of four big coloured numbers. Each row shows the site grade, the verdict and when it expires, and Revoke link asks before it removes anything. The same summary now appears on the assets page.
+- [Menu] **[CHANGED]** **Scan actions menu and share dialog**
+  The scan actions menu is a bottom sheet on phones and opens with a gap under its button on desktop, with the report formats, next steps, helpers and delete in separate groups. The share dialog opens on the link and Copy button, then expiry and public listing, and has a Done button.
+- [FileText] **[IMPROVED]** **Public report pages**
+  Shared reports and public host reports have a new header with the site, who shared it, Visit site, a sign-up button and the export menu on one line, and the owner's note, tags and the domain takedown link sit together. Loading states match the finished layout.
+- [Palette] **[ADDED]** **Badges keep their look on the server**
+  What a badge shows is now saved with the badge on the server, so the embed code never changes and nobody can restyle a badge by editing its link. A new badge shows the grade and scan date in the classic style; the label, the parts it shows, four styles, two sizes and a light, dark or automatic theme are stored per badge, ready for the badge builder. Badges already embedded look exactly as before.
+- [Eye] **[ACCESSIBILITY]** **Readable badge colours**
+  A badge made from 4.0.0 on uses darker status colours, so all of its text meets WCAG AA contrast, the light sheen on the classic style included. Badges embedded before keep their original colours.
+- [ShieldAlert] **[FIXED]** **Badge grade for someone else's scan**
+  A badge set to update from anyone's scan now grades another person's scan from its findings, as it already did for the colour, so their false-positive marks no longer change the grade on your badge.
+- [Zap] **[PERFORMANCE]** **Faster badge updates**
+  Badge images are cached for at most five minutes instead of an hour, so a new scan shows in embeds quickly. A cache can now check a badge for changes without downloading the image again.
+- [Columns3] **[CHANGED]** **Compare shows what moved and what it means**
+  The compare page now opens with how the finding count changed and what moved underneath it, draws new, fixed, severity-changed and unchanged findings as one bar and legend, and adds a severity table, a rail with the two scans and their export actions, and unchanged findings behind a Show control.
+- [Code] **[IMPROVED]** **Scan a repo from the top of Repos**
+  The Repos page has a Scan a repo panel (repository, branch or ref, Run scan), a rail showing your GitHub account, your selection and what a scan looks at, a repo page with a back link and a primary Rescan, and the repo picker and scan result open as bottom sheets on phones.
+- [Layout] **[CHANGED]** **Badge page is laid out around the badge**
+  The Badge page keeps the preview, embed code and settings together in one column with the scan list beside it (first on phones). Scans are rated with a dot and a word instead of a shield, and the preview shows the badge larger.
+- [LifeBuoy] **[ADDED]** **Support page**
+  Your tickets now have a page of their own at /support, with Open, Resolved and closed and Shared with me tabs, a status word on every ticket, the limits and other ways to reach the team on the side, and each thread at its own address. Closing a ticket asks first, ticket emails and the bell link straight to the thread, and links in old ticket emails still land on the right one.
+- [Bell] **[ADDED]** **Notifications page**
+  Everything the bell holds is now a page at /notifications, with Unread and Earlier groups, Accept and Decline on team invites, Mark all read, a link to your notification preferences and Load more. The bell panel links to it and opens as a bottom sheet on a phone. Following a notification's link marks it read.
+- [Mail] **[CHANGED]** **Two-column contact page**
+  The contact page puts the question on the left and the form that answers it on the right, keeps every category it had, and opens the new-ticket dialog from Support Ticket when you are signed in.
+- [Newspaper] **[IMPROVED]** **Changelog reads like a release page**
+  Release cards now open with the version, a Latest or Highlights tag and the date, show their change types as chips, and preview the first group of a very large release with a Read all button. Releases have a side list on wide screens, a numbered pager, and a list of change types on each release's own page.
+- [FileText] **[CHANGED]** **Legal pages get tabs and a contents list**
+  The six legal documents are one row of tabs, and each page has an On this page list beside it on wide screens that marks the clause you are reading, and a picker on phones. The privacy policy now says that deleted data stays in encrypted backups until they are pruned, which is up to 90 days.
+- [ScanSearch] **[IMPROVED]** **Check catalogue is easier to browse and tap**
+  The checks index has a category list beside it (or a scrolling row on phones), every check is a full-width row with its severity, and a search that matches nothing now says so and offers a way out.
+- [BookOpen] **[IMPROVED]** **Demo and docs menu match the new design**
+  The demo keeps one page for the first view, the running scan and any error, and its report ends with a Keep this report panel. On phones the docs bar is a single picker that shows where you are, with search beside it, and it opens a sheet listing every docs page.
+- [X] **[CHANGED]** **No more tour popup**
+  The small card that offered a page tour under the header on page after page is gone. Tours start from the Tour this page row in your account menu, from Replay in your profile, or from a row in the getting-started list on the dashboard. The first sign-in still opens the dashboard tour by itself.
+- [CheckCheck] **[IMPROVED]** **Getting started as a checklist**
+  The getting-started list on the dashboard now shows every step as a row with a tick, a short line on what it gets you and one button, keeps finished steps visible, and counts them in the progress bar. It also has a row for the dashboard tour.
+- [RefreshCw] **[IMPROVED]** **Clearer re-check and watch cards**
+  Re-checking a finding now shows whether it is running, fixed, still there or could not be checked as a clear inline message, and the Watch this site card puts its question above its two buttons. Every button is a full 44px tall on phones.
+- [Mail] **[IMPROVED]** **Redesigned emails**
+  Emails now use the new layout: a label next to the logo, a footer that says which notification setting governs the message and who it was sent to, and one brand-blue button. Severity counts are a proportional bar with a number and a word for each severity, and findings are stacked rows. Scan, scheduled scan, bulk scan, critical findings and weekly digest reports all use it.
+- [MailOpen] **[FIXED]** **Critical findings email**
+  The critical findings alert no longer uses a salmon button with white text or a red warning box, and it no longer repeats the same warning three times.
+- [Trash2] **[CHANGED]** **Account deletion email**
+  The account deleted email no longer asks you to contact support about a deletion that cannot be undone. It now says that someone had your password and to change it anywhere else you used it.
+- [CalendarClock] **[FIXED]** **API v3 sunset date in email**
+  The retirement date in the API v3 notices is now the calendar day set for the sunset, with no time or timezone conversion.
+- [Image] **[CHANGED]** **New share cards**
+  Link previews for check pages, host reports and shared reports have a new look: the VulnRadar logo, the host or check name in large type, the site grade, and the same severity strip as the result page. Reports with no grade show no grade tile.
+- [Link2] **[IMPROVED]** **Clearer unavailable link card**
+  A shared report link that is private, expired or revoked now unfurls a plain card that says so and shows nothing about the report.
+- [Server] **[ADMIN]** **Admin panels no longer jump while loading**
+  The loading placeholders for Backups, Updater, Revenue, Site Notifications, Staff, support tickets, contact messages, email logs, engine feedback, account history and the user detail panel now match the real panels, so nothing moves when the data arrives. Screen readers hear one 'Loading ...' status, and the pulse stops for people who ask for less motion.
+- [Table2] **[ADMIN]** **Teams table Members column is right-aligned**
+  The Members count in the admin Teams table now lines up on the right like the other numeric columns.
 
 ---
 
@@ -4516,6 +4594,6 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 ## Quick reference
 
 - **Total releases:** 73
-- **Total changes documented:** 1950
+- **Total changes documented:** 1989
 - **Latest:** v4.0.0 (Unreleased) - The Things That Were Written Down Twice
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release
