@@ -301,6 +301,22 @@ describe("the verdict strip", () => {
       expect(out).not.toContain("flex-wrap items-center gap-x-5");
     });
 
+    it("adds the scope to the details only for a narrowed scan", async () => {
+      const narrowed = await html("en", {
+        result: { ...full(), scanners: ["ssl", "headers"] },
+      });
+      expect(detailLabels(narrowed)).toEqual([
+        "Checks run",
+        "Duration",
+        "Scope",
+        "Scanned",
+      ]);
+      expect(narrowed).toContain("2 categories");
+      expect(detailLabels(await html("en", { result: full() }))).not.toContain(
+        "Scope",
+      );
+    });
+
     it("drops a card the scan has no number for, and the duration on the host report", async () => {
       const out = await html("en", {
         result: result({ checksRun: 120 }),

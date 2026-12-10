@@ -73,7 +73,7 @@ describe("the result's tabs", () => {
       button: 0,
     });
     expect(panelOf(/Host/).getAttribute("data-state")).toBe("active");
-    expect(panelOf(/Host/).textContent).toContain("This scan");
+    expect(panelOf(/Host/).textContent).not.toContain("This scan");
     expect(panelOf(/Findings/).getAttribute("data-state")).toBe("inactive");
     // Still mounted, only hidden, so its state survives the switch.
     expect(screen.getByText("the findings list")).toBeTruthy();

@@ -522,7 +522,22 @@ export function ScanSummary({
         }) ?? "",
     });
   }
-  if (scannedAgo) facts.push({ label: t("scanned"), value: scannedAgo });
+  if (result.scanners) {
+    facts.push({
+      label: t("scope"),
+      value: t("scopeCount", { count: result.scanners.length }),
+    });
+  }
+  if (scannedAgo) {
+    facts.push({
+      label: t("scanned"),
+      value: (
+        <span title={fmt.dateTime(result.scannedAt) ?? undefined}>
+          {scannedAgo}
+        </span>
+      ),
+    });
+  }
   const details = facts.length > 0 ? [{ rows: facts }] : undefined;
 
   return (

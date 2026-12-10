@@ -199,20 +199,19 @@ describe("the order of a result", () => {
     expect(bare.match(/role="tab"/g)).toHaveLength(2);
   });
 
-  it("lists This scan with a fixed label column and right-aligned values", () => {
-    expect(out).toContain("This scan");
-    expect(out).toContain("data-rail-facts");
-    expect(out).toContain("grid-cols-[7rem_minmax(0,1fr)]");
-    expect(out).toContain("text-right");
-    expect(out).toContain(">Scanned<");
-    expect(out).toContain(">Took<");
-  });
-
-  it("hides the Took row on the host report, whose duration is synthetic", () => {
-    const host = render(result([finding("a")]), undefined, {
-      hideDuration: true,
-    });
-    expect(host).not.toContain(">Took<");
+  it("keeps scan facts out of the Host tab: the summary owns them", () => {
+    const host = /<div[^>]*data-result-part="host"[\s\S]*/.exec(out)?.[0] ?? "";
+    expect(host).not.toContain("This scan<");
+    expect(host).not.toContain("data-rail-facts");
+    for (const label of [
+      "Scanned",
+      "Took",
+      "Duration",
+      "Checks run",
+      "Scope",
+    ]) {
+      expect(host).not.toContain(`>${label}<`);
+    }
   });
 
   it("groups the host context under headed panels, two columns from lg", () => {
@@ -220,7 +219,6 @@ describe("the order of a result", () => {
       ...out.matchAll(/<h2 class="[^"]*text-base[^"]*">([^<]+)<\/h2>/g),
     ].map((m) => m[1]);
     expect(headings).toEqual([
-      "This scan",
       "Connection and headers",
       "DNS",
       "Ports and software",

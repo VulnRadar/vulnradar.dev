@@ -1,13 +1,12 @@
 "use client";
 
-import { Fragment, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import { AlertTriangle, ExternalLink, ShieldCheck } from "lucide-react";
 import { OG_INSPECT_URL_TEMPLATE } from "@/lib/config/client-constants";
 import type { ScanResult, Vulnerability } from "@/lib/scanner/types";
 import { describeIncompleteAreas } from "@/lib/scanner/incomplete-labels";
 import { EmptyState } from "@/components/shared/empty-state";
-import { pluralize } from "@/lib/ui/plural";
 import { cn } from "@/lib/ui/utils";
 import { useFormatters } from "@/lib/i18n/hooks";
 import { useTranslations } from "next-intl";
@@ -208,72 +207,6 @@ function HostGroup({
       </div>
     </section>
   );
-}
-
-/**
- * Key and value pairs of the This scan panel: a fixed label column, values right-aligned,
- * a rule between rows. The values wrap anywhere, because a host or a path in
- * one is a single unbreakable token.
- */
-export function RailFacts({ rows }: { rows: [string, string][] }) {
-  return (
-    <dl
-      data-rail-facts
-      className="grid grid-cols-[7rem_minmax(0,1fr)] text-[13.5px] [&>*:nth-child(n+3)]:border-t [&>*:nth-child(n+3)]:border-border/50"
-    >
-      {rows.map(([label, value]) => (
-        <Fragment key={label}>
-          <dt className="py-2 pr-4 text-muted-foreground">{label}</dt>
-          <dd className="py-2 text-right tabular-nums text-foreground [overflow-wrap:anywhere]">
-            {value}
-          </dd>
-        </Fragment>
-      ))}
-    </dl>
-  );
-}
-
-/** The "This scan" rows. Only what the stored result carries, so a row never
- *  says something the scan did not record. */
-function ThisScanFacts({
-  result,
-  crawlInfo,
-  hideDuration,
-}: {
-  result: ScanResult;
-  crawlInfo?: CrawlInfo | null;
-  hideDuration?: boolean;
-}) {
-  const fmt = useFormatters();
-  const rows: [string, string][] = [];
-  const scanned = fmt.dateTime(result.scannedAt);
-  if (scanned) rows.push(["Scanned", scanned]);
-  if (!hideDuration) {
-    const took = fmt.number(result.duration / 1000, {
-      style: "unit",
-      unit: "second",
-      unitDisplay: "narrow",
-      minimumFractionDigits: 1,
-      maximumFractionDigits: 1,
-    });
-    if (took) rows.push(["Took", took]);
-  }
-  if (result.checksRun !== undefined && result.checksRun > 0) {
-    rows.push(["Checks run", fmt.number(result.checksRun) ?? ""]);
-  }
-  rows.push([
-    "Scope",
-    result.scanners
-      ? pluralize(result.scanners.length, "category", "categories")
-      : "All categories",
-  ]);
-  if (crawlInfo && crawlInfo.pagesScanned > 0) {
-    rows.push([
-      "Pages",
-      `${crawlInfo.pagesScanned} of ${crawlInfo.pagesDiscovered}`,
-    ]);
-  }
-  return <RailFacts rows={rows} />;
 }
 
 /**
@@ -503,17 +436,6 @@ export function ScanResultDetail({
             panelClass,
           )}
         >
-          <section className="min-w-0 rounded-xl border border-border bg-card px-4 py-4">
-            <h2 className="mb-1.5 text-base font-semibold tracking-tight text-foreground">
-              {t("thisScan")}
-            </h2>
-            <ThisScanFacts
-              result={result}
-              crawlInfo={crawlInfo}
-              hideDuration={hideDuration}
-            />
-          </section>
-
           <HostGroup title={t("hostGroupConnection")}>
             {hasResponseHeaders && (
               <ResponseHeaders headers={result.responseHeaders!} />
