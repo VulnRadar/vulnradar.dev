@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/chart";
 import { API } from "@/lib/config/client-constants";
 import { cn } from "@/lib/ui/utils";
+import { ScoreHint } from "@/components/scanner/score-hint";
 import {
   computeTrendDelta,
   tierColorForScore,
@@ -153,9 +154,12 @@ export function DangerScoreTrend({
   return (
     <div className="flex flex-col gap-3 border-t border-border/50 pt-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-base font-semibold tracking-tight text-foreground">
-          Risk score over time
-        </h2>
+        <div className="flex items-center gap-1.5">
+          <h2 className="text-base font-semibold tracking-tight text-foreground">
+            Risk score over time
+          </h2>
+          <ScoreHint hint="dangerTrend" />
+        </div>
         <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
           {points.length} {noun} on record
           {delta && delta.direction !== "flat" && (
