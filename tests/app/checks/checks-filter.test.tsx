@@ -39,16 +39,21 @@ describe("ChecksFilter", () => {
 describe("/checks index", () => {
   const page = read("app/checks/page.tsx");
 
-  it("uses the panel tones, not border-border/60", () => {
+  it("uses the panel tone, not border-border/60", () => {
     expect(page).toContain("rounded-xl border border-border bg-card");
-    expect(page).toContain("rounded-xl border border-border/50 bg-card/50");
     expect(page).not.toMatch(/border-border\/60/);
   });
 
-  it("headlines its sections with the group-tier H2", () => {
+  it("headlines its sections with the three documented H2 tiers", () => {
+    // Panel heading (the category rail), group heading (Missing a check?) and
+    // the marketing section title (the FAQ band): one each, nothing between.
+    expect(
+      page.match(/text-base font-semibold tracking-tight text-foreground/g),
+    ).toHaveLength(1);
     expect(
       page.match(/text-lg font-semibold tracking-tight text-foreground/g),
-    ).toHaveLength(2);
+    ).toHaveLength(1);
+    expect(page).toContain("text-2xl sm:text-3xl font-semibold tracking-tight");
     expect(page).not.toContain("text-lg sm:text-xl");
   });
 });

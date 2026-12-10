@@ -64,7 +64,7 @@ export function ChecksFilter({ children }: { children: React.ReactNode }) {
       });
       groups.forEach((group) => {
         group.hidden = false;
-        group.open = false;
+        group.open = group.dataset.defaultOpen === "true";
         const badge = group.querySelector<HTMLElement>("[data-count]");
         if (badge) badge.textContent = badge.dataset.count ?? "";
       });
@@ -129,7 +129,7 @@ export function ChecksFilter({ children }: { children: React.ReactNode }) {
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Filter by name or check id"
-            className="h-9 bg-card pl-9 pr-8 text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+            className="h-10 bg-card pl-9 pr-8 text-foreground focus-visible:border-foreground/35"
           />
           {query && (
             <button
@@ -179,7 +179,7 @@ export function ChecksFilter({ children }: { children: React.ReactNode }) {
                     : undefined
                 }
                 className={cn(
-                  "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-xs capitalize transition-colors",
+                  "inline-flex items-center gap-1.5 rounded-full border px-3 h-8 text-xs capitalize transition-colors",
                   "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
                   !on &&
                     "border-border text-muted-foreground hover:text-foreground",
@@ -205,7 +205,7 @@ export function ChecksFilter({ children }: { children: React.ReactNode }) {
         {IDLE_STATUS}
       </p>
 
-      <div ref={rootRef} className="mt-5 space-y-2">
+      <div ref={rootRef} className="mt-4 space-y-2.5">
         {children}
       </div>
     </div>
