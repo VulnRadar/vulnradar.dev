@@ -16,7 +16,7 @@ export const toc: TocItem[] = [
   { id: "active-sessions", label: "Active sessions", level: 2 },
   { id: "trusted-devices", label: "Trusted devices", level: 2 },
   { id: "sign-out-everywhere", label: "Sign out everywhere", level: 2 },
-  { id: "oauth", label: "Sign in with Google, GitHub, Discord" },
+  { id: "oauth", label: "Sign in with GitHub or Discord" },
   { id: "notifications", label: "Notifications and posture digest" },
   { id: "data", label: "Your data and privacy" },
   { id: "export", label: "Export your data", level: 2 },

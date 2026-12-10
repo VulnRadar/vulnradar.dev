@@ -318,22 +318,20 @@ export default function AccountSecurityDocsPage() {
         </DocsSubSection>
       </DocsSection>
 
-      <DocsSection id="oauth" title="Sign in with Google, GitHub, Discord">
+      <DocsSection id="oauth" title="Sign in with GitHub or Discord">
         <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
-          You can sign in with Google, GitHub, or Discord instead of, or
-          alongside, a password. On a first sign-in through a provider,{" "}
-          {APP_NAME} creates an account for you automatically. Which buttons
-          appear depends on the deployment: a provider only shows up once the
-          operator has configured it, so a self-hosted instance may offer fewer
-          than the hosted one.
+          You can sign in with GitHub or Discord instead of, or alongside, a
+          password. On a first sign-in through a provider, {APP_NAME} creates an
+          account for you automatically. Which buttons appear depends on the
+          deployment: a provider only shows up once the operator has configured
+          it, so a self-hosted instance may offer fewer than the hosted one.
         </p>
         <ul className="list-disc pl-6 space-y-2 text-sm text-muted-foreground">
           <li>
             <strong className="text-foreground">Link a provider</strong> to an
             account you already have from <DocsUiPath to="profile.social" />.
-            Linking Google or GitHub lets you use that button next time in
-            addition to your password. Discord has its own connect flow on the
-            same tab.
+            Linking GitHub lets you use that button next time in addition to
+            your password. Discord has its own connect flow on the same tab.
           </li>
           <li>
             <strong className="text-foreground">Unlink</strong> a provider from
@@ -348,6 +346,15 @@ export default function AccountSecurityDocsPage() {
             provider outage never becomes a lockout.
           </li>
         </ul>
+        <DocsCallout variant="info" title="Used to sign in with Google?">
+          <p>
+            Google sign-in was removed in {APP_NAME} 4.0. Your account and its
+            scans are unchanged. On the sign-in page, enter the email you used
+            with Google and we email you a link to set a password. After that
+            you can link GitHub or Discord from{" "}
+            <DocsUiPath to="profile.social" /> if you would rather use a button.
+          </p>
+        </DocsCallout>
         <DocsCallout
           variant="info"
           title="Signing in is not the same as sharing scans"

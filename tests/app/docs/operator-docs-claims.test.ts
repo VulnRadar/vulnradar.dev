@@ -591,12 +591,11 @@ describe("the OAuth redirect URIs the config page lists are served", () => {
     ),
   ];
 
-  it("lists the five flows", () => {
+  it("lists the four flows", () => {
     expect(uris.sort()).toEqual([
       "/api/v3/auth/discord/callback",
       "/api/v3/auth/oauth/discord/callback",
       "/api/v3/auth/oauth/github/callback",
-      "/api/v3/auth/oauth/google/callback",
       "/api/v3/auth/staff-oidc/callback",
     ]);
   });

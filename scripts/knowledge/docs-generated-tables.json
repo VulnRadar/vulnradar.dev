@@ -2096,11 +2096,6 @@
       ],
       "rows": [
         [
-          "Google sign-in and sign-up",
-          "/api/v3/auth/oauth/google/callback",
-          "Needs GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET."
-        ],
-        [
           "GitHub: sign-in, sign-up, linking, repository connect",
           "/api/v3/auth/oauth/github/callback",
           "One URI for all four. A GitHub OAuth app accepts only one callback, so the repository scanner's connect flow returns through the sign-in callback and is told apart by its signed state."

@@ -267,8 +267,10 @@ describe("the code that emits a permalink emits the fixture string", () => {
     ] as const) {
       expect(env, key).toContain(sampleOf(key));
     }
-    expect(env).toContain(FROZEN.OAUTH_CALLBACK("google"));
     expect(env).toContain(FROZEN.OAUTH_CALLBACK("github"));
+    // Google sign-in was removed in 4.0; its callback stays a permalink that
+    // only redirects, so nobody is told to register it any more.
+    expect(env).not.toContain(FROZEN.OAUTH_CALLBACK("google"));
     expect(read("lib/config/registry.ts")).toContain(
       sampleOf("STAFF_OIDC_CALLBACK"),
     );

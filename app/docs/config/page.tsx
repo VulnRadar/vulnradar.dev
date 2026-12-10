@@ -704,11 +704,11 @@ export default function ConfigPage() {
               saved row live, then the <InlineCode>APP_URL</InlineCode> and{" "}
               <InlineCode>NEXT_PUBLIC_APP_URL</InlineCode> environment variables
               as the running container sees them. It builds the OAuth{" "}
-              <InlineCode>redirect_uri</InlineCode> for the GitHub, Google, and
-              Discord sign-in and connect routes and staff SSO, so an edit there
-              takes effect for those with no rebuild. Only the super admin can
-              save it, and only as an https origin with no path, query or
-              credentials (http is accepted for localhost and 127.0.0.1).
+              <InlineCode>redirect_uri</InlineCode> for the GitHub and Discord
+              sign-in and connect routes and staff SSO, so an edit there takes
+              effect for those with no rebuild. Only the super admin can save
+              it, and only as an https origin with no path, query or credentials
+              (http is accepted for localhost and 127.0.0.1).
             </p>
             <p>
               Links that carry a token never read the saved row: the links in
@@ -1126,13 +1126,8 @@ export default function ConfigPage() {
           </ul>
         </DocsSubSection>
 
-        <DocsSubSection id="google-github" title="Google & GitHub sign-in">
+        <DocsSubSection id="google-github" title="GitHub sign-in">
           <ul className="list-disc pl-6 space-y-1 text-sm text-muted-foreground">
-            <li>
-              <InlineCode>GOOGLE_CLIENT_ID</InlineCode>,{" "}
-              <InlineCode>GOOGLE_CLIENT_SECRET</InlineCode>: enable Google
-              sign-in. The Google button shows only when both are set.
-            </li>
             <li>
               <InlineCode>GITHUB_CLIENT_ID</InlineCode>,{" "}
               <InlineCode>GITHUB_CLIENT_SECRET</InlineCode>: enable GitHub
@@ -1141,7 +1136,7 @@ export default function ConfigPage() {
             </li>
           </ul>
           <p className="text-sm text-muted-foreground">
-            All three providers (Google, GitHub, Discord) sign in through{" "}
+            Both providers (GitHub, Discord) sign in through{" "}
             <InlineCode>{internalPath("/auth/oauth/[provider]")}</InlineCode>;
             each button appears only when its client id and secret are present.
           </p>
@@ -1149,12 +1144,11 @@ export default function ConfigPage() {
 
         <DocsSubSection id="oauth-redirect-uris" title="OAuth redirect URIs">
           <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
-            Google, GitHub and Discord compare the{" "}
-            <InlineCode>redirect_uri</InlineCode> this app sends with the list
-            you registered, as an exact string. A missing or different one fails
-            on the provider&rsquo;s page with a redirect mismatch, not with an
-            error from this app. Register these, each prefixed with your app
-            URL:
+            GitHub and Discord compare the <InlineCode>redirect_uri</InlineCode>{" "}
+            this app sends with the list you registered, as an exact string. A
+            missing or different one fails on the provider&rsquo;s page with a
+            redirect mismatch, not with an error from this app. Register these,
+            each prefixed with your app URL:
           </p>
           <DocsTable
             caption="The redirect URI each sign-in flow needs registered"
@@ -1168,11 +1162,6 @@ export default function ConfigPage() {
               { key: "note", header: "Notes", className: "w-1/3" },
             ]}
             data={[
-              {
-                flow: "Google sign-in and sign-up",
-                uri: FROZEN.OAUTH_CALLBACK("google"),
-                note: "Needs GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET.",
-              },
               {
                 flow: "GitHub: sign-in, sign-up, linking, repository connect",
                 uri: FROZEN.OAUTH_CALLBACK("github"),

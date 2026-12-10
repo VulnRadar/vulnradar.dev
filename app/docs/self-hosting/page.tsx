@@ -164,12 +164,6 @@ const EGRESS_KEY_GATED: KeyedEgressRow[] = [
     blocked:
       "GitHub sign-in, linking and the repository scanner fail. Password sign-in is unaffected.",
   },
-  {
-    host: "oauth2.googleapis.com and openidconnect.googleapis.com",
-    needs: "GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET",
-    sent: "The OAuth code exchange and the user lookup.",
-    blocked: "Google sign-in fails. Password sign-in is unaffected.",
-  },
 ];
 
 /** One troubleshooting row. The fix can hold a link to the section that fixes it. */
@@ -679,10 +673,10 @@ NEXT_PUBLIC_APP_URL=https://scanner.yourdomain.com
           <InlineCode>docker compose up</InlineCode>.
         </p>
         <p>
-          Google, GitHub and Discord sign-in only work once the provider has
-          this instance&rsquo;s callback URL registered, character for
-          character. The addresses to register, and how the app decides what its
-          own address is behind a proxy, are in{" "}
+          GitHub and Discord sign-in only work once the provider has this
+          instance&rsquo;s callback URL registered, character for character. The
+          addresses to register, and how the app decides what its own address is
+          behind a proxy, are in{" "}
           <Link
             href="/docs/config#oauth-redirect-uris"
             className="text-primary underline-offset-2 hover:underline"
@@ -691,6 +685,21 @@ NEXT_PUBLIC_APP_URL=https://scanner.yourdomain.com
           </Link>
           .
         </p>
+        <DocsCallout
+          variant="info"
+          title="Configured Google sign-in before 4.0?"
+        >
+          <p>
+            Google sign-in was removed in 4.0.{" "}
+            <InlineCode>GOOGLE_CLIENT_ID</InlineCode> and{" "}
+            <InlineCode>GOOGLE_CLIENT_SECRET</InlineCode> are no longer read:
+            the app starts with them set and logs one warning, and you can
+            delete them. Accounts that only ever signed in with Google keep
+            their scans and settings; each gets one email with a link to set a
+            password, and the sign-in page offers the same link. Once nothing
+            else uses it, the OAuth client in Google Cloud can be deleted too.
+          </p>
+        </DocsCallout>
       </DocsSection>
 
       <DocsSection id="docker" title="docker-compose">

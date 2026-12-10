@@ -351,7 +351,7 @@ export default function AdministrationPage() {
             {
               switch: "Pause new logins",
               refuses:
-                "Non-staff accounts starting a session: password sign-in, the second-factor step and the Google, GitHub and Discord callbacks. Sessions that already exist keep working.",
+                "Non-staff accounts starting a session: password sign-in, the second-factor step and the GitHub and Discord callbacks. Sessions that already exist keep working.",
               spares:
                 "Staff accounts, so you can always get back in. The check runs after credentials are verified, so the pause does not reveal which emails are staff.",
             },

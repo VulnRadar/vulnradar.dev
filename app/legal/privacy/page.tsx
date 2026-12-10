@@ -111,6 +111,13 @@ export default async function PrivacyPage() {
               same way as your password (one-way, so we cannot recover a lost
               backup code any more than we can recover a lost password).
             </>,
+            <>
+              <strong>Google sign-in profile</strong>: before version 4.0, an
+              account that signed in with Google stored that Google
+              account&apos;s ID, email address, name and photo address. Version
+              4.0 removed Google sign-in and deleted those fields from every
+              account.
+            </>,
           ]}
         />
 
@@ -350,11 +357,6 @@ export default async function PrivacyPage() {
               <strong>Email Service (SMTP Provider)</strong>: We use an email
               service for transactional emails. Only your email and name are
               shared.
-            </>,
-            <>
-              <strong>Google OAuth (Optional)</strong>: If you sign in with
-              Google, we receive your basic account information (email address
-              and profile) to create or match your account.
             </>,
             <>
               <strong>Discord OAuth (Optional)</strong>: If you sign in with
@@ -640,9 +642,9 @@ export default async function PrivacyPage() {
               <code className="text-xs bg-muted px-1.5 py-0.5 rounded-md">
                 __Host-vr_discord_nonce
               </code>
-              : short-lived, set while an OAuth sign-in (Google and GitHub, or
-              Discord) is in progress to protect the flow against CSRF. Like the
-              session cookie, they have no prefix without HTTPS.
+              : short-lived, set while an OAuth sign-in (GitHub or Discord) is
+              in progress to protect the flow against CSRF. Like the session
+              cookie, they have no prefix without HTTPS.
             </>,
             <>
               <code className="text-xs bg-muted px-1.5 py-0.5 rounded-md">
