@@ -10,7 +10,7 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { Button } from "@/components/ui/button";
 import { SkeletonRegion, SkeletonRow } from "@/components/shared/skeleton";
 import { tourAnchor } from "@/lib/tour/anchors";
-import { ROUTES } from "@/lib/config/constants";
+import { ROUTES } from "@/lib/config/client-constants";
 import { type HostGroup, getRelativeTime } from "./compare-types";
 
 const ROW_COUNT = 5;
