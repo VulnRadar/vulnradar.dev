@@ -98,6 +98,17 @@ export function EmptyState({
   );
 }
 
+/**
+ * Column priority. A table that is a table (md and up) still has a narrow band
+ * between md and lg where five columns fit badly, and a horizontal scrollbar
+ * there hides the Actions column. A column that is a count or a date the
+ * row's detail view repeats is marked low priority: it drops out below lg and
+ * is read from the detail dialog instead. Put the same string on the header
+ * cell and on every body cell of the column. Never on a sortable column,
+ * because the sort control would go with it.
+ */
+export const LOW_PRIORITY_COLUMN = "hidden lg:table-cell";
+
 export type SortDirection = "asc" | "desc" | null;
 
 interface SortableHeaderProps {

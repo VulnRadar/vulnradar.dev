@@ -41,7 +41,10 @@ export function AdminDataSkeleton({ tab }: { tab?: AdminTabKey }) {
             while, so the sidebar grew by three whole groups the moment the
             role resolved. Permissions can only ever remove items from this,
             so the full table is the right shape to reserve. */}
-        <div className="hidden lg:flex flex-col gap-5">
+        <div
+          data-skeleton-section="sidebar"
+          className="hidden lg:flex flex-col gap-5"
+        >
           {ADMIN_NAV_GROUPS.map((group) => (
             <div key={group.label}>
               <Skeleton className="h-2.5 w-16 mb-1.5 ml-2" />
@@ -58,7 +61,10 @@ export function AdminDataSkeleton({ tab }: { tab?: AdminTabKey }) {
         </div>
       </aside>
 
-      <div className="flex-1 min-w-0 flex flex-col gap-6">
+      <div
+        data-skeleton-section="content"
+        className="flex-1 min-w-0 flex flex-col gap-6"
+      >
         {/* The section the URL asked for, when the caller knows it. Without
             `tab` this was always the Overview health card, so every deep link
             (/admin?tab=users and the twenty others) drew a status list and

@@ -41,6 +41,7 @@ import {
 import {
   AdminPanelHeader,
   EmptyState,
+  LOW_PRIORITY_COLUMN,
   SortableHeader,
   TableScrollArea,
   StatBar,
@@ -424,7 +425,12 @@ export function UsersTab({
                           onClick={() => onToggleSort("name")}
                         />
                       </TableHead>
-                      <TableHead className="px-4 h-10 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                      <TableHead
+                        className={cn(
+                          "px-4 h-10 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground",
+                          LOW_PRIORITY_COLUMN,
+                        )}
+                      >
                         Activity
                       </TableHead>
                       <TableHead className="px-4 h-10 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
@@ -511,7 +517,9 @@ export function UsersTab({
                             </div>
                           </div>
                         </TableCell>
-                        <TableCell className="px-4 py-4">
+                        <TableCell
+                          className={cn("px-4 py-4", LOW_PRIORITY_COLUMN)}
+                        >
                           <div className="flex flex-col gap-0.5">
                             <span className="text-sm font-medium font-mono tabular-nums">
                               {Number(u.scan_count)}{" "}

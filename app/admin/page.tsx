@@ -38,6 +38,7 @@ import {
 import { SkeletonRegion } from "@/components/shared/skeleton-shapes";
 import { InlineAlert } from "@/components/shared/inline-alert";
 import { AdminDataSkeleton } from "@/components/admin/admin-skeleton";
+import { useAdminScroll } from "@/components/admin/hooks/use-admin-scroll";
 import { actionSuccessMessage } from "@/components/admin/config";
 import {
   hasStaffPermission,
@@ -1394,6 +1395,10 @@ function AdminContent() {
     dataLoading: loading && tabNeedsUserList(activeTab),
   });
 
+  // Above the early returns below, like every hook on this page.
+  const adminNavRef = useRef<HTMLElement | null>(null);
+  useAdminScroll(activeTab, adminNavRef, gate !== "loading");
+
   // Server fault, not an authorization one. Shown only to a viewer whose
   // cached role already says staff, so a non-staff visitor still gets the
   // deny screen below rather than a hint that the panel exists.
@@ -1662,9 +1667,18 @@ function AdminContent() {
                 components/scanner/header.tsx does, or the nav paints over the
                 top of this sidebar. --vr-imp-banner-h matters here more than
                 anywhere: impersonation is started from this very panel. */}
+              {/* Capped at the space under the header and scrolling on its
+                  own (owner, 2026-12-08). Sticky alone left a sidebar taller
+                  than the viewport with its bottom groups unreachable until
+                  the page was scrolled to the end, and then the page and the
+                  sidebar moved together. The 1rem past the 5rem header offset
+                  is the gap kept under the last item. */}
               <nav
+                ref={adminNavRef}
                 {...tourAnchor("adminNav")}
-                className="hidden lg:flex flex-col gap-5 sticky top-[calc(5rem+var(--vr-banner-h,0px)+var(--vr-imp-banner-h,0px))] self-start transition-[top] duration-300"
+                aria-label="Admin sections"
+                data-skeleton-section="sidebar"
+                className="hidden lg:flex flex-col gap-5 sticky top-[calc(5rem+var(--vr-banner-h,0px)+var(--vr-imp-banner-h,0px))] self-start max-h-[calc(100dvh-6rem-var(--vr-banner-h,0px)-var(--vr-imp-banner-h,0px))] overflow-y-auto overscroll-contain pr-1 [scrollbar-width:thin] transition-[top] duration-300"
               >
                 {NAV_GROUPS.map((group) => (
                   <div key={group.label}>
@@ -1754,6 +1768,7 @@ function AdminContent() {
             {/* Main content */}
             <div
               {...tourAnchor("adminContent")}
+              data-skeleton-section="content"
               className="flex-1 min-w-0 flex flex-col gap-6"
             >
               {/* Operations */}
