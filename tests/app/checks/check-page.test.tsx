@@ -139,7 +139,10 @@ describe("references", () => {
   it("shows the MITRE link once, with its label", async () => {
     const check = getChecksInCategory("headers").find(withMitreRef)!;
     const html = await renderCheck(check.id);
-    expect(html.split(`href="${mitreUrl(check)}"`).length - 1).toBe(1);
+    // The CWE chip in the header is the page's other way to MITRE; the
+    // references list must not repeat it.
+    const refs = html.slice(html.indexOf('aria-labelledby="refs"'));
+    expect(refs.split(`href="${mitreUrl(check)}"`).length - 1).toBe(1);
     expect(textOf(html)).toContain(`${check.cwe} at MITRE`);
   });
 
