@@ -34,6 +34,12 @@ export interface PreviousScan {
   scannedAt?: string;
   /** The admin check overrides it ran under (result_meta.checkOverrides). */
   checkOverrides: CheckOverrideSnapshot;
+  /**
+   * Ids (today's form) of the findings its target type set aside
+   * (result_meta.notApplicable). Not in `findings`, but not absent either: a
+   * later scan graded as a website that finds them again has not regressed.
+   */
+  notApplicableIds: Set<string>;
 }
 
 /**
@@ -110,14 +116,21 @@ export async function getPreviousCompletedScan(
       : typeof row.scanned_at === "string"
         ? row.scanned_at
         : undefined;
+  const meta =
+    typeof row.result_meta === "string"
+      ? safeParse(row.result_meta)
+      : row.result_meta;
+  const setAside = (meta as { notApplicable?: unknown } | null)?.notApplicable;
   return {
     id: row.id,
     url: storedUrl,
     ...(scannedAt ? { scannedAt } : {}),
-    checkOverrides: readCheckOverrides(
-      typeof row.result_meta === "string"
-        ? safeParse(row.result_meta)
-        : row.result_meta,
+    checkOverrides: readCheckOverrides(meta),
+    notApplicableIds: new Set(
+      (Array.isArray(setAside) ? setAside : [])
+        .map((entry) => (entry as { finding?: Vulnerability } | null)?.finding)
+        .filter((f): f is Vulnerability => !!f && typeof f === "object")
+        .map((f) => currentFindingId(f, storedUrl)),
     ),
     findings: stored.map((f) => {
       if (!f || typeof f !== "object") return f;

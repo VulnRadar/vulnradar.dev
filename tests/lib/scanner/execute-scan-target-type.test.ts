@@ -78,7 +78,11 @@ const GRADE_LOOKUP = "SELECT result_meta, categories_total FROM scan_history";
 const vuln = (id: string) =>
   buildVulnerabilityFromEvidence(getCheckDef(id)!, URL_, `${id} evidence`);
 
-function install(previous?: { findings: unknown[]; total: number }) {
+function install(previous?: {
+  findings: unknown[];
+  total: number;
+  notApplicable?: unknown[];
+}) {
   mockQuery.mockImplementation(async (sql: string, params?: unknown[]) => {
     if (sql.includes(PREVIOUS_LOOKUP)) {
       return previous
@@ -89,7 +93,12 @@ function install(previous?: { findings: unknown[]; total: number }) {
                 url: URL_,
                 findings: previous.findings,
                 scanned_at: "2026-11-12T10:00:00.000Z",
-                result_meta: { scoreVersion: 2 },
+                result_meta: {
+                  scoreVersion: 2,
+                  ...(previous.notApplicable
+                    ? { notApplicable: previous.notApplicable }
+                    : {}),
+                },
               },
             ],
           }
@@ -335,6 +344,22 @@ describe("a medium-confidence API", () => {
 });
 
 describe("a website", () => {
+  it("does not call new what the previous scan set aside as an API", async () => {
+    install({
+      findings: [vuln("hsts-missing")],
+      total: 12,
+      notApplicable: [
+        { finding: vuln("csp-missing"), reason: "This response is JSON" },
+        { finding: vuln("clickjack-missing"), reason: "This response is JSON" },
+      ],
+    });
+    respond("<html><body><h1>Hi</h1></body></html>", "text/html");
+    await run();
+    expect(storedFindingIds()).toHaveLength(3);
+    const diff = storedMeta().diffAgainst as { newIds: string[] };
+    expect(diff.newIds).toEqual([]);
+  });
+
   it("runs and counts everything", async () => {
     respond("<html><body><h1>Hi</h1></body></html>", "text/html");
     await run();

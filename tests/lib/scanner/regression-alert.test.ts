@@ -601,6 +601,24 @@ describe("checkForNewCriticalOrHighFindings: admin check overrides", () => {
     expect(result.hasNewCriticalOrHigh).toBe(true);
   });
 
+  it("does not report a finding the previous scan's target type set aside as new", async () => {
+    const csp = finding({ id: "csp-missing--abc", severity: "high" });
+    installQueryMock({
+      previousFindings: [],
+      previousResultMeta: {
+        notApplicable: [{ finding: csp, reason: "This response is JSON" }],
+      },
+    });
+
+    const result = await checkForNewCriticalOrHighFindings({
+      ...params,
+      currentFindings: [csp],
+    });
+
+    expect(result.hasNewCriticalOrHigh).toBe(false);
+    expect(result.outstandingFindings).toEqual([csp]);
+  });
+
   it("reports the same finding as new without the recorded override", async () => {
     installQueryMock({ previousFindings: [] });
 

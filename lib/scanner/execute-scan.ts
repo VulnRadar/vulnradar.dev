@@ -342,10 +342,12 @@ async function diffAgainstPreviousScan(
       checkOverrides,
       previous.checkOverrides,
     );
-    // A finding this scan's target type set aside was not fixed either.
+    // A finding this scan's target type set aside was not fixed either, and
+    // one the previous scan's type set aside is not new.
     const changed = (f: Vulnerability) =>
       !overridden.has(extractCheckId(f.id)) &&
-      !profile.notApplicableIds.has(extractCheckId(f.id));
+      !profile.notApplicableIds.has(extractCheckId(f.id)) &&
+      !previous.notApplicableIds.has(f.id);
     return {
       diff: {
         previousScanId: previous.id,

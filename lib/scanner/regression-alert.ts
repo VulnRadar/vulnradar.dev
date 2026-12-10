@@ -168,8 +168,11 @@ export async function checkForNewCriticalOrHighFindings(
     params.checkOverrides,
     previous?.checkOverrides,
   );
+  // Set aside by the previous scan's target type: there all along, so a scan
+  // graded as a website that counts it again has not regressed.
   const isOverridden = (f: Vulnerability) =>
-    overridden.has(extractCheckId(f.id));
+    overridden.has(extractCheckId(f.id)) ||
+    !!previous?.notApplicableIds.has(f.id);
 
   // Severity is not part of the finding id, and several checks decide severity
   // per run rather than declaring one: page-cookie-missing-secure, for
