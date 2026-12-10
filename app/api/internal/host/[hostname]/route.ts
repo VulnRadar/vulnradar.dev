@@ -11,7 +11,7 @@ import { APP_NAME } from "@/lib/config/constants";
 import { coveringDomainCandidates } from "@/lib/domains/covering";
 import { publicNotApplicable, publicTarget } from "@/lib/api/v4/adapters/scan";
 import type { V4Scan } from "@/lib/api/v4/public-types";
-import { wholeScanSql } from "@/lib/shared/publishable-scan-sql";
+import { WHOLE_SCAN_SQL } from "@/lib/shared/publishable-scan-sql";
 import { checkRateLimit, RATE_LIMITS } from "@/lib/rate-limiting/rate-limit";
 import { getClientIp, rateLimitIpKey } from "@/lib/api/request-utils";
 import type { ScanResult, Vulnerability } from "@/lib/scanner/types";
@@ -193,7 +193,7 @@ export async function GET(
                              AND d.user_id = scan_history.user_id
                              AND d.domain = ANY($2::text[])) AS owner_verified
              FROM scan_history
-            WHERE id = $1 AND is_public = true AND ${wholeScanSql()}`,
+            WHERE id = $1 AND is_public = true AND ${WHOLE_SCAN_SQL}`,
           [row.source_scan_id, coveringDomainCandidates(host)],
         );
         const scan = live.rows[0];

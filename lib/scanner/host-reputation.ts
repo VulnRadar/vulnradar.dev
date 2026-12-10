@@ -24,7 +24,7 @@
 import { isIP } from "net";
 import pool from "@/lib/database/db";
 import { URL_ORIGIN_PATH_SQL } from "@/lib/database/sql-fragments";
-import { wholeScanSql } from "@/lib/shared/publishable-scan-sql";
+import { WHOLE_SCAN_SQL } from "@/lib/shared/publishable-scan-sql";
 import { RATING_FINDINGS_SQL } from "./rating-findings-sql";
 import {
   getDangerScore,
@@ -346,7 +346,7 @@ export async function getExactUrlReputation(
        FROM scan_history
        WHERE ${URL_ORIGIN_PATH_SQL} = ANY($1::text[])
          AND is_public = true AND status = 'completed'
-         AND ${wholeScanSql()}
+         AND ${WHOLE_SCAN_SQL}
        ORDER BY scanned_at DESC
        LIMIT 1`,
       [variants],

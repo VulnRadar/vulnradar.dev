@@ -216,6 +216,10 @@ const REVIEWED: Record<string, { sites: number; why: string }> = {
     sites: 1,
     why: "column list from COLUMNS; tuples are typed placeholders only",
   },
+  "lib/shared/publishable-scan-sql.ts": {
+    sites: 1,
+    why: "wholeScanSql's column prefix is empty or the literal alias sh at its two call sites",
+  },
   "lib/support/admin-ticket-list.ts": {
     sites: 2,
     why: "WHERE clauses are fixed strings around bind(), which returns $n",

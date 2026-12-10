@@ -34,6 +34,9 @@ export function wholeScanSql(alias?: string): string {
   return `${col}target_type_source IS DISTINCT FROM 'user' AND NOT (COALESCE(${col}result_meta, '{}'::jsonb) ? 'scanners')`;
 }
 
+/** wholeScanSql for a query that reads scan_history without an alias. */
+export const WHOLE_SCAN_SQL = wholeScanSql();
+
 /**
  * A per-scan share link that is live: not revoked (the hash only exists while
  * share_token does), not expired, and pointing at a scan that finished. A
