@@ -503,7 +503,7 @@ Return only JSON: {"verdict":"confirmed|possible_fp|uncertain","confidence":60-9
  * body.
  */
 function engineContext(finding: Vulnerability): { engine?: object } {
-  const evidenceClass = evidenceClassOf(finding);
+  const evidenceClass = resolvedEvidenceClass(finding);
   const engine = {
     ...(evidenceClass ? { evidence_class: evidenceClass } : {}),
     ...(typeof finding.detectionMethod === "string"
@@ -531,7 +531,14 @@ function engineContext(finding: Vulnerability): { engine?: object } {
   return Object.keys(engine).length > 0 ? { engine } : {};
 }
 
-function evidenceClassOf(finding: Vulnerability): EvidenceClass | undefined {
+/**
+ * The class a finding's check resolves to, an unlisted check's method default
+ * included. Not evidenceClassOf in lib/scanner/evidence-class.ts, which reads
+ * only the listed checks and is all a browser export can load.
+ */
+function resolvedEvidenceClass(
+  finding: Vulnerability,
+): EvidenceClass | undefined {
   try {
     // evidenceOf returns resolveEvidence's whole result; its declared type
     // names only what combineConfidence reads.

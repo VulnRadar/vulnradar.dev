@@ -6634,7 +6634,7 @@ const CHANGELOG: Release[] = [
       {
         icon: FileDown,
         label: "Confidence in Exports",
-        desc: "SARIF exports rank each result by its confidence and give each rule a precision from how the check finds its evidence, which GitHub code scanning reads. The Markdown report shows each finding's confidence and its band.",
+        desc: "SARIF exports rank each result by its confidence and give each rule whose check the evidence table lists a precision from how that check finds its evidence, which GitHub code scanning reads. The Markdown report shows each finding's confidence and its band.",
         category: "improved",
       },
       {
