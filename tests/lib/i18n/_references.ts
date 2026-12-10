@@ -77,10 +77,26 @@ function makeIsReferenced(sources: Source[]) {
     }
   }
 
+  const readsRest = (source: Source, rest: string) =>
+    source.literals.has(rest) ||
+    [...source.prefixes].some((prefix) => rest.startsWith(prefix));
+
   return (namespace: string, inner: string): boolean => {
     const dirs = openedIn.get(namespace);
+    const full = `${namespace}.${inner}`;
     return sources.some((source) => {
-      if (source.literals.has(`${namespace}.${inner}`)) return true;
+      if (source.literals.has(full)) return true;
+      // A nested namespace (useTranslations("scan.refusal")) reads the rest
+      // of the key ("staffBlocklist") on its own.
+      for (const opened of source.namespaces) {
+        if (
+          opened.includes(".") &&
+          full.startsWith(`${opened}.`) &&
+          readsRest(source, full.slice(opened.length + 1))
+        ) {
+          return true;
+        }
+      }
       const opens =
         source.namespaces.has(namespace) ||
         (source.isModule && dirs?.has(source.dir) === true);

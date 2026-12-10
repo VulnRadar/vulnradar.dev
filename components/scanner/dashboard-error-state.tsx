@@ -29,6 +29,7 @@ import { focus } from "@/lib/ui/animations";
 import { useFocusOnMount } from "@/lib/hooks/use-focus-on-mount";
 import { EmailLink } from "@/components/shared/email-link";
 import { InlineAlert } from "@/components/shared/inline-alert";
+import type { AccessRefusalCode } from "@/lib/scanner/access-refusal";
 import {
   useCopyFeedback,
   CopiedAnnouncement,
@@ -333,6 +334,16 @@ export function describeFailure(
   return { kind, title: ERROR_META[kind].title };
 }
 
+// The reasonCode values the server sends (lib/scanner/access-refusal.ts),
+// each a key under scan.refusal. Typed against the union so a renamed code
+// fails the typecheck here rather than falling back to the generic text.
+const REFUSAL_CODES: readonly string[] = [
+  "BLOCKED_BY_ADMIN",
+  "BLOCKED_BY_OWNER",
+  "NOT_ON_ALLOWLIST",
+  "RULES_UNAVAILABLE",
+] satisfies readonly AccessRefusalCode[];
+
 export function DashboardErrorState({
   error,
   details,
@@ -352,7 +363,9 @@ export function DashboardErrorState({
   const meta = ERROR_META[kind];
   const Icon = meta.icon;
   const refusalKey =
-    kind === "blocked" && reasonCode && t.has(reasonCode) ? reasonCode : null;
+    kind === "blocked" && reasonCode && REFUSAL_CODES.includes(reasonCode)
+      ? reasonCode
+      : null;
   const description = refusalKey ? t(refusalKey) : meta.description;
 
   function copyDetails() {
