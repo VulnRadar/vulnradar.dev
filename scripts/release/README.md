@@ -69,9 +69,10 @@ Each exits 1 and says why when a check fails. Origins default to
    - `node scripts/release/edge-rule-check.mjs`. Your own address stays rate
      limited for the rule's window afterwards; run it last, or from a machine
      you do not need for the rest of the checks.
-   - By hand: one sign-in with each provider (Google, GitHub, Discord, staff
-     SSO), one Stripe test event, one unsubscribe link, a badge on a
-     third-party page.
+   - By hand: one sign-in with each provider (GitHub, Discord, staff SSO), open
+     `/api/v3/auth/oauth/google/callback` and confirm it lands on
+     `/login?notice=google_removed`, one Stripe test event, one unsubscribe
+     link, a badge on a third-party page.
 5. **Publish the CLI, then check it:** `node scripts/release/check-cli-published.mjs`.
    The T0 email tells key owners to update; send it only after this passes.
 6. **Send the T0 email** to owners of keys used in the previous 90 days.
