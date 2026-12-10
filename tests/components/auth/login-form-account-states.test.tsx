@@ -143,6 +143,13 @@ describe("account states open the dialog", () => {
     expect(screen.getByRole("link", { name: "Contact support" })).toBeTruthy();
   });
 
+  it("a 403 that is not about the account stays a form alert", async () => {
+    reply(403, { error: "HTTPS required. Send this request to https." });
+    await submitWith();
+    await screen.findByText(/HTTPS required/);
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+
   it("locked out: says how long is left from Retry-After", async () => {
     reply(
       429,

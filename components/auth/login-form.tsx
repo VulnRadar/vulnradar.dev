@@ -129,14 +129,14 @@ export function LoginForm({
 
       if (!res.ok) {
         setLoading(false);
-        if (res.status === 403) {
-          // Only two refusals are 403: not verified (flagged in the body) and
-          // suspended. A paused instance answers 503.
-          setAccountState(
-            data.unverified
-              ? { kind: "unverified", email }
-              : { kind: "disabled", email },
-          );
+        if (res.status === 403 && data.unverified) {
+          setAccountState({ kind: "unverified", email });
+        } else if (res.status === 403 && /suspended/i.test(data.error ?? "")) {
+          // Not every 403 is about the account: the proxy and CSRF checks in
+          // middleware answer 403 too, and telling someone their account is
+          // disabled because their reverse proxy is misconfigured is wrong.
+          // Those fall through to the form-level alert with the server's text.
+          setAccountState({ kind: "disabled", email });
         } else if (res.status === 429) {
           const wait = Number(res.headers?.get?.("Retry-After"));
           setAccountState({
