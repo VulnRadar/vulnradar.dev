@@ -62,7 +62,8 @@ function render(a: Partial<typeof activation> = {}) {
 
 /** The value printed in the same cell as `label`. */
 function valueOf(html: string, label: string): string | undefined {
-  const cells = html.split(/<div class="flex min-w-0 flex-col gap-1">/);
+  // One StatStrip cell per number: the calm line's cell, number then label.
+  const cells = html.split(/<span class="flex min-w-0 flex-col gap-px /);
   const cell = cells.find((c) => c.includes(`>${label}</span>`));
   return cell?.match(/tabular-nums[^>]*>([^<]*)<\/span>/)?.[1];
 }
