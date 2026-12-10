@@ -49,11 +49,11 @@ By the end you will have a finished scan and its top finding open in front of yo
 | The scan finishes with no findings, or says some checks did not run | A clean result is not always a clean site. See A scan with no findings and Partial results . |
 
 ### Notes
-- Signed in, it is Scanner. Without an account, open the demo page : it runs the same engine, 5 scans per connection. You should see a box labelled Domain, URL, or IPv4 address.
+- Signed in, it is Scan. Without an account, open the demo page : it runs the same engine, 5 scans per connection. You should see a box labelled Domain, URL, or IPv4 address.
 - A bare domain such as example.com is enough. Leave the mode on Quick, which scans the one page you entered with every check family switched on. Press Scan (Scan it on the demo page). The form says Scanning <host> while it runs.
 - A Quick scan typically finishes in under a minute. The result replaces the form and opens with the verdict, the danger score and the grade, and the findings underneath, grouped by severity with the worst first.
 - Open the first one in the list. It shows its severity, the evidence the scanner saw on your site, why it matters, and fix steps with a snippet you can copy.
-- Open Profile > Developer > API Keys, name the key after where it will live, and press Create key. The key is shown once, so copy it now. Each plan holds a set number of active keys: on Free. A wrong or revoked key answers 401, which API Errors lists.
+- Open Profile > Developer > API keys, name the key after where it will live, and press Create key. The key is shown once, so copy it now. Each plan holds a set number of active keys: on Free. A wrong or revoked key answers 401, which API Errors lists.
 - POST the target to with the key as a Bearer token. A bare hostname works. The answer is a 202 that comes straight back with a 32 character id and the status pending, and the scan carries on in the background.
 - GET with the same key every 2 to 5 seconds. Polling costs nothing from your daily scans or the key's request budget. Stop when status is completed or failed.
 - A completed response carries result. Each entry in result.findings has a stable id, a severity, the evidence that triggered it, and fix steps. The same check against the same URL always gives the same id.
@@ -321,7 +321,7 @@ A scan tells you what is wrong. This is what happens next: give each finding a s
 - After a scan, the useful question is what you decided about each finding, and whether that decision is still there on the next scan. That is remediation tracking. It is private to you: it is per-user and never appears on a shared or public view of a scan.
 - Remediation tracking is separate from the accuracy feedback on a finding (confirmed, false positive, not applicable). That feedback tunes the global detection confidence model; remediation records what you have done about the finding and nothing else. The two controls sit next to each other on an open finding but never touch the same data. What each verdict changes is under False positives .
 - Asking us for help is on Getting help .
-- Any finding on a scan you ran has a Your remediation tracking control. A shared or public view does not show it.
+- Any finding on a scan you ran has a Remediation tracking control beside its evidence. A shared or public view does not show it.
 - Start at In progress when you begin work, and move it to Fixed when the change is live. The row in the list takes the badge.
 - Press Add details for a note, an assignee and a due date. All three are optional.
 - Scan the same target again. A finding you marked Fixed still reads Fixed. If it is back in the list, the fix did not hold.
@@ -390,7 +390,7 @@ Point a URL at a schedule and it is rescanned on its own: hourly, every 6 hours,
 | Day of month | 1 to 28 | A later day is not offered. |
 
 ### Notes
-- Go to Profile > Developer > Scheduled Scans. The list of recurring scans is under the add form, and a new account starts with none.
+- Go to Schedules. The list of recurring scans is under the add form, and a new account starts with none.
 - Choose a cadence in the box beside the URL. The ones your plan does not include show a lock and an Upgrade link. For weekly and monthly pick the day, and for everything but hourly the time of day. The pickers are in your local time; the browser converts it to UTC once before saving.
 - Who can see the results starts at Private, only you and your team. How much of the site is Start page only or Crawl the site. You can also capture a screenshot, scan common ports (that needs a verified domain) and narrow the scanners.
 - The URL is checked first, the same way a live scan checks it: a private, loopback or cloud-metadata address is refused. The new row shows the next run and, later, the last one.
@@ -455,13 +455,13 @@ Get told when a scan finishes or a new critical or high finding turns up, in the
 - The add form asks what to send, with two boxes: Every completed scan, and Only new critical or high findings. Discord, Slack and Microsoft Teams start with only the second, so a schedule that runs every hour does not post twenty-four times a day. Tick the first box as well to hear about every scan.
 - Press the paper plane, Send test webhook, on its row. A short test message lands in the channel within a few seconds. If nothing arrives, open Recent deliveries on the same row to see what the destination answered.
 - In Discord, open the channel's settings, then Integrations, Webhooks, New Webhook, and press Copy Webhook URL. It starts with https://discord.com/api/webhooks/. Treat it like a password: anyone with it can post to that channel.
-- Open Profile > Developer > Webhooks. Give it a name, such as Discord Alerts, paste the address into the URL field and press Add. The service is recognised from the address. Your plan sets how many you can add: .
+- Open Alerts. Give it a name, such as Discord Alerts, paste the address into the URL field and press Add. The service is recognised from the address. Your plan sets how many you can add: .
 - The message is an embed coloured by the scan's verdict, with the severity counts and the time it took. A new webhook also shows a signing secret once. Discord does not check it, so you can press Done and carry on.
 - In Slack, create an app for your workspace, turn on Incoming Webhooks, choose Add New Webhook to Workspace, pick the channel, and copy the address. It starts with https://hooks.slack.com/.
-- Open Profile > Developer > Webhooks, name it, paste the address and press Add.
+- Open Alerts, name it, paste the address and press Add.
 - Slack gets a Block Kit message with the severity counts, plus a plain text line that shows in the notification preview.
 - In Teams, open the channel's menu (the three dots), choose Workflows, and pick the template Post to a channel when a webhook request is received. Finish its steps and copy the address it gives you at the end. It is on logic.azure.com or api.powerplatform.com. The old Office 365 connector addresses no longer work.
-- Open Profile > Developer > Webhooks and press Microsoft Teams above the form. Paste the address and save: the webhook is created and a test message is sent straight away. Slack and Discord have the same button.
+- Open Alerts and press Microsoft Teams above the form. Paste the address and save: the webhook is created and a test message is sent straight away. Slack and Discord have the same button.
 - The button sends only new critical or high findings. To hear about every completed scan as well, press Edit webhook on its row and tick Every completed scan.
 - Teams gets an Adaptive Card with the site, its grade, the severity counts and a button that opens the result. An alert for new findings lists up to ten of them.
 - Any other HTTPS address gets plain JSON, signed so you can check it came from here. A generic endpoint starts with both events, because it is a program rather than a channel people read. How to verify a delivery, what each header means and the payload for each event are on Webhooks .
@@ -1063,7 +1063,7 @@ How you sign in to VulnRadar and how to keep that safe: verifying your email, ch
 | Posture Digest | A periodic summary across every site you have scanned. Opt-in, see below. | Off |
 
 ### Notes
-- Signing up sends a verification email. Open the link in it within 24 hours, then sign in. If the link has expired, or you try to sign in before opening it, the sign-in page offers Send the verification email again. The address it goes to is the one under Profile > General.
+- Signing up sends a verification email. Open the link in it within 24 hours, then sign in. If the link has expired, or you try to sign in before opening it, signing in opens a dialog that offers Send the link again. The address it goes to is the one under Profile > General.
 - Open Profile > Security and press Change password. Enter your current password and a new one of at least 12 characters, then press Update password. Saving signs out every other device, makes trusted devices pass two-step verification again and revokes your API keys, and this device stays signed in. An account that signed up through a provider and has no password yet sees Set a password instead.
 - On the sign-in page choose Forgot password? , enter the email on the account and press Send reset link. The link in the email works for 1 and opens a page where you set a new password. The same message comes back whether or not the address has an account, so the form cannot be used to check who is registered.
 - Open Profile > General, press Edit under Personal Details and change Email address. Your current password is required, because this address is how the account recovers. A link goes to the new address; until you open it you keep signing in and getting mail at the old one. An account with no password confirms the change with a code sent by email instead.
@@ -1079,7 +1079,7 @@ How you sign in to VulnRadar and how to keep that safe: verifying your email, ch
 - The Active sessions list shows every device currently signed in: a summary of the browser and OS, the IP address, and when it signed in. The one you are on is tagged This device. Anything you do not recognise, sign it out with one click.
 - At the 2FA prompt you can tick remember this device. That device then skips the second-factor code on future sign-ins for 30 days (the default), after which it has to pass 2FA again. Do this only on hardware you control, never on a shared or public machine.
 - Every remembered device shows up under Trusted devices with its name, IP, and when it was last used. Remove one and its next sign-in has to clear 2FA from scratch. The token that marks a device as trusted is held in a locked-down cookie and is never shown in the list, so the page can flag which row is "this device" without ever handing out a credential that skips your second factor.
-- The Sign out everywhere button sits at the top right of Active sessions on Profile > Security. It ends every session on every device, including the one you are using. Reach for it if you think someone else has access: it drops you back at the sign-in page and forces your password (and 2FA) again everywhere. It also forgets every remembered device, so each one asks for two-step sign-in again. API keys are not sessions and keep working; revoke them in Profile > Developer > API Keys, and the confirmation tells you how many are still live.
+- The Sign out everywhere button sits at the top right of Active sessions on Profile > Security. It ends every session on every device, including the one you are using. Reach for it if you think someone else has access: it drops you back at the sign-in page and forces your password (and 2FA) again everywhere. It also forgets every remembered device, so each one asks for two-step sign-in again. API keys are not sessions and keep working; revoke them in Profile > Developer > API keys, and the confirmation tells you how many are still live.
 - If Revoked sessions emails are on, you also get one confirming it happened.
 - You can sign in with Google, GitHub, or Discord instead of, or alongside, a password. On a first sign-in through a provider, VulnRadar creates an account for you automatically. Which buttons appear depends on the deployment: a provider only shows up once the operator has configured it, so a self-hosted instance may offer fewer than the hosted one.
 - A social login only authenticates you. It does not post anything to the provider and does not change who can see your scans, that is governed entirely by the privacy settings below.
@@ -1118,7 +1118,7 @@ By the end you will have started a scan from your own code, waited for it, and p
 
 | What you see | What to do |
 |---|---|
-| 401, code INVALID_API_KEY | The key is mistyped, revoked, or used from an address it is not bound to. Create a new key at Profile > Developer > API Keys and check the header reads Authorization: Bearer <key> with no quotes in the value. A missing header is a 401 with the code UNAUTHENTICATED instead. |
+| 401, code INVALID_API_KEY | The key is mistyped, revoked, or used from an address it is not bound to. Create a new key at Profile > Developer > API keys and check the header reads Authorization: Bearer <key> with no quotes in the value. A missing header is a 401 with the code UNAUTHENTICATED instead. |
 | 429, with a Retry-After header | A limit is used up. Wait the number of seconds in Retry-After and send the request again. The code says which limit it was, and Rate Limits has the numbers. A spent daily allowance resets at 00:00 UTC, so a loop that retries every few seconds only adds noise. |
 | 404, code SCAN_NOT_FOUND | No scan with that id belongs to the key's account. Use the id from the create response unchanged: it is 32 hex characters, and a malformed one is a 400 with INVALID_ID. A scan another account started is a 404 too, on purpose. |
 
@@ -1126,7 +1126,7 @@ By the end you will have started a scan from your own code, waited for it, and p
 
 | Do this | Why |
 |---|---|
-| Keep the key out of the repo | Read it from an environment variable or a secrets store, never a literal. If one leaks, rotate it at Profile > Developer > API Keys: the old secret stops working at once and the key keeps its name and scopes. |
+| Keep the key out of the repo | Read it from an environment variable or a secrets store, never a literal. If one leaks, rotate it at Profile > Developer > API keys: the old secret stops working at once and the key keeps its name and scopes. |
 | Read X-RateLimit-Remaining, not the 429 | Slowing down while some are left costs nothing. Finding the limit by hitting it costs the request and a Retry-After wait. The header is on scan responses made with a key, so a call made with a session cookie has nothing to read. |
 | Check the target before you send it | The server refuses localhost and private addresses. A check on your side turns that round trip into a local error. |
 | Retry 500 and 503, wait out 429 | Back off on a growing delay for a 500. A 429 or a 503 carries a Retry-After: wait exactly that, because backing off faster does not help. |
@@ -1134,7 +1134,7 @@ By the end you will have started a scan from your own code, waited for it, and p
 | Poll the scan, use webhooks for alerts | Polling the status costs nothing, every 2 to 5 seconds, until the scan timeout. Use a webhook to be told a scan finished. Webhooks do not fire for failed, cancelled or timed-out scans, so a missing delivery is not proof the site is fine. |
 
 ### Notes
-- Open Profile > Developer > API Keys, name the key after where it will live, and press Create key. It is shown once, so copy it now. Each plan holds a set number of active keys: on Free. Check: the new key is listed under its name.
+- Open Profile > Developer > API keys, name the key after where it will live, and press Create key. It is shown once, so copy it now. Each plan holds a set number of active keys: on Free. Check: the new key is listed under its name.
 - POST the target to with the key as a Bearer token. A bare hostname works. The answer is a 202 that comes straight back, with the scan carrying on in the background. Check: the response holds a 32 character id and the status pending. The Location header is the URL to poll.
 - GET with the same key every 2 to 5 seconds, until status is completed or failed. Polling costs nothing from your daily scans or the key's request budget. This is the whole flow in one script, with a deadline and a pause on a 429. Swap in your key and run it. Check: it prints one line per finding.
 - The curl script needs bash and jq. The Python one uses plain requests: the vulnradar package on PyPI is not a working client yet.
@@ -1406,7 +1406,7 @@ Each finished scan can be posted to your own endpoint as signed JSON. This page 
 - Generic: scan.regressed
 
 ### Notes
-- A webhook is an HTTPS address that gets one signed POST when a scan finishes, and a second when it finds a new critical or high finding. Managed in the app at Profile > Developer > Webhooks, where you create, test, pause, edit and delete one, rotate its secret and read its delivery history, and where the same rows carry the team picker; the Discord, Slack and Teams steps are on Alerts .
+- A webhook is an HTTPS address that gets one signed POST when a scan finishes, and a second when it finds a new critical or high finding. Managed in the app at Alerts, where you create, test, pause, edit and delete one, rotate its secret and read its delivery history, and where the same rows carry the team picker; the Discord, Slack and Teams steps are on Alerts .
 - Each delivery is one POST with these headers. Check the signature before you trust the body, and answer with a 2xx within 10 seconds. A timeout, a network error, a 408, a 429 or a 5xx gets one retry after 5 seconds, and then the delivery is given up on. Any other answer, a 400, 401, 403, 404 or 410, is given up on at once.
 - No timestamp is signed in the first signature header, so a captured delivery still verifies later. Check that scanned_at is recent, or verify the V2 header when present and compare its t with your clock, which also covers the timestamp itself.
 - A retry can reach you after you already handled the first attempt, if your answer was lost on the way back. Treat the event together with data.scan_id as the idempotency key, or the X-VulnRadar-Delivery value, and ignore a repeat.
@@ -1790,7 +1790,7 @@ Send real requests to the VulnRadar API from your browser and copy the same call
 > Requests run against your own account. A POST /scan starts an actual scan and counts against your quota, and a DELETE removes real data, so both ask before they send.
 
 ### Notes
-- Paste an API key to send calls that take one. Make it under Profile > Developer > API Keys with Create key. The key stays in this browser tab, is sent only to , and is never stored or logged. Operations marked Public need no key and are sent without one. Prefer the raw contract? The OpenAPI 3.1 spec is JSON you can import into Postman, Insomnia, or Bruno.
+- Paste an API key to send calls that take one. Make it under Profile > Developer > API keys with Create key. The key stays in this browser tab, is sent only to , and is never stored or logged. Operations marked Public need no key and are sent without one. Prefer the raw contract? The OpenAPI 3.1 spec is JSON you can import into Postman, Insomnia, or Bruno.
 - Requests run against your own account. A POST /scan starts an actual scan and counts against your quota, and a DELETE removes real data, so both ask before they send.
 
 ## Building an SDK
@@ -1877,7 +1877,7 @@ Route: /docs/api
 > The cards on this page and the OpenAPI document are the supported integrator surface. Every other route is the web app's back end: unversioned, unsupported, and free to change in any release. The old cards for those routes are listed under Moved to internal .
 
 > **WARNING: Keys leak, so rotate them**
-> Each plan caps how many active keys you can hold. Keep them out of version control, and rotate one at Profile > Developer > API Keys: the old secret stops working at once, and the key keeps its id, name, scopes and today's usage. Rotating, revoking and binding a key to a network are done in the app, not over the API.
+> Each plan caps how many active keys you can hold. Keep them out of version control, and rotate one at Profile > Developer > API keys: the old secret stops working at once, and the key keeps its id, name, scopes and today's usage. Rotating, revoking and binding a key to a network are done in the app, not over the API.
 
 > **INFO: Scopes**
 > scan:write starts and cancels scans, scan:read reads history, status and reports, and scan:delete deletes scans. Each card names the one it needs. A call without it is a 403 with SCOPE_MISSING. Call GET /auth/me to see what a key may do.
@@ -2934,7 +2934,7 @@ Which API versions this server speaks, the retirement date of any that is deprec
 - Authentication is a Bearer API key prefixed vr_live_. Quota is counted per key, so read Rate Limits before you wire this into CI, and API Errors for what to retry.
 - The API sends no CORS headers and answers no preflight request, so call it from a server, a script or CI, not from a page on another site. A call that carries a key and an Origin header from another site is refused with CSRF_REJECTED.
 - POST /scan, POST /scan/crawl and POST /scan/bulk each spend daily scans, and a timeout does not tell you whether the server accepted the call. Do not retry them blind: look for the URL in GET /history first, and start again only if it is not there. Reads and cancels are safe to repeat.
-- Each plan caps how many active keys you can hold. Keep them out of version control, and rotate one at Profile > Developer > API Keys: the old secret stops working at once, and the key keeps its id, name, scopes and today's usage. Rotating, revoking and binding a key to a network are done in the app, not over the API.
+- Each plan caps how many active keys you can hold. Keep them out of version control, and rotate one at Profile > Developer > API keys: the old secret stops working at once, and the key keeps its id, name, scopes and today's usage. Rotating, revoking and binding a key to a network are done in the app, not over the API.
 - scan:write starts and cancels scans, scan:read reads history, status and reports, and scan:delete deletes scans. Each card names the one it needs. A call without it is a 403 with SCOPE_MISSING. Call GET /auth/me to see what a key may do.
 - A scan's findings are the same objects in a status result, a history read, a report and a verify answer. One fully populated finding:
 - The id is <checkId>--<hash>. The hash follows the URL the check ran on, so one check has a different id on every page. To get the check id, split on the last -- and look the part before it up in the list GET /finding-types returns. Join and deduplicate on the check id, and use the whole id only for one check on one URL.
@@ -4743,7 +4743,7 @@ Run VulnRadar from source with a throwaway database, then learn the scripts, the
 - The appended lines override the placeholders from .env.example, since the last value of a key is the one that counts. The key is generated by the shell here: a .env file does not run $(...) itself. Next.js also loads .env.local, with higher precedence than .env, for overrides that should stay on your machine. Both are git-ignored; never commit either. Every other variable is in Configuration .
 - The app is at http://localhost:3000. The first run creates the schema through instrumentation.ts: look for Database schema verified successfully in the output. Nothing to migrate by hand on an empty database. To run the whole stack in containers instead, docker compose -f docker-compose.dev.yml up -d --build builds the image from your checkout. That is a production build with no hot reload, and it needs POSTGRES_PASSWORD in .env as well.
 - npm run build then npm start runs the production build the way the image does, and listens on port 3000 by default. With no TLS in front of it, set ALLOW_INSECURE_HTTP=1 in .env: otherwise every request redirects to an https port nothing listens on. Trusted networks only, since traffic and the session cookie are unencrypted while it is set.
-- Open http://localhost:3000 and sign up at /signup. The first account on a fresh instance becomes super_admin, so you already have full access. Then make a key at Profile > Developer > API Keys: type a name, keep the scan scopes ticked, click Create key. The key is shown once.
+- Open http://localhost:3000 and sign up at /signup. The first account on a fresh instance becomes super_admin, so you already have full access. Then make a key at Profile > Developer > API keys: type a name, keep the scan scopes ticked, click Create key. The key is shown once.
 - Repeat the poll until the response says status: completed. The result comes back in the same response. The health check answers without a login: curl -i http://localhost:3000/api/v3/health is 200 when the database answered and its schema is current, and the fields are described under Self-Hosting, Health check .
 - The first account is already super_admin, so there is nothing to run for it. This statement promotes a later account to admin, one level lower. Run against the first account it demotes it, and no screen in the product can grant super_admin back. Put that later account's address where the placeholder is.
 - Every npm script and what it does, defined in package.json. Not listed: predev and prebuild, which npm runs for you and which both do the same work as npm run build:knowledge.

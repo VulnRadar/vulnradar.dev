@@ -22,6 +22,15 @@ Page title: VulnRadar: Open-Source Website Security Scanner
 
 Paste a URL and get 845+ security checks back, from headers, CSP, TLS and cookies to exposed .env files and leaked API keys, each with evidence and a fix.
 
+### Webhooks
+Route: /alerts
+Access: signed in (or a share token)
+Page title: Alerts and webhooks
+In-app navigation label: Webhooks
+Also known as: callback notify integration slack
+
+This page exists at /alerts. Its source states no description in a form that could be quoted here, so say what it is called and where it lives, and do not describe what it does beyond that.
+
 ### Open-Source Scanner Alternatives Compared
 Route: /alternatives
 Access: public, no account needed
@@ -211,6 +220,15 @@ In-app navigation label: Repos
 Also known as: github repositories code
 
 Run a security review on your repo source: any kind of repo, not just web apps. Bots, games, CLIs, libraries, whatever. Not URL/HTTP problems, actual code-level issues.
+
+### Scheduled scans
+Route: /schedules
+Access: signed in (or a share token)
+Page title: Scheduled scans
+In-app navigation label: Scheduled scans
+Also known as: recurring cron monitoring daily weekly
+
+This page exists at /schedules. Its source states no description in a form that could be quoted here, so say what it is called and where it lives, and do not describe what it does beyond that.
 
 ### Security & Responsible Disclosure
 Route: /security

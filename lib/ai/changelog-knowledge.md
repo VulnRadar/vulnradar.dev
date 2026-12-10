@@ -163,7 +163,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Filter] **[ADDED]** **Promoted Auto-Tag Rules Can Be Removed**
   Engine feedback now lists every auto-tag rule saved from an AI tag, with what it matches and who promoted it, and an admin can remove one after confirming. New scans stop getting the tag and the removal is audited. The AI tag candidates list loads with a fixed handful of queries however many tags exist, and its errors are traceable.
 - [Menu] **[FIXED]** **The Navigation No Longer Hides Behind the Header Buttons**
-  On tablets and small laptops the top navigation ran underneath the notification, language and theme buttons, which hid its last links in every language. The links now sit inline from 1280 pixels wide and in the menu below that. The public top bar also fits a 768 pixel tablet and a 375 pixel phone in French or German.
+  On tablets and small laptops the top navigation ran underneath the notification, language and theme buttons, which hid its last links in every language. The links now sit inline from 640 pixels wide, scrolling sideways when a translation does not fit, with language, theme and the rest in the account menu; phones use the tab bar. The public top bar also fits a 768 pixel tablet and a 375 pixel phone in French or German.
 - [Layout] **[FIXED]** **A Failed Page Keeps the Header and a Way Back**
   When a page fails to load you now keep the header, footer and page heading, with a Back to scanner button next to Try again, instead of a bare error screen.
 - [Bell] **[IMPROVED]** **Easier Notifications and Language Menu**
@@ -329,7 +329,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Link2] **[ENGINE]** **A Trailing Slash Is Not a Different Page**
   example.com/landing and example.com/landing/ are the same page, and the scanner treated them as two: a site scan could scan the page twice, list it twice and spend two of your scans on it. They are one page now in a site scan, while a different query string (?page=2 against ?page=3) still counts as the different page it is. The recent-scans list also shows the page you scanned rather than just the site, and no longer shows a bare "/" as if it were a path.
 - [Languages] **[ADDED]** **VulnRadar Speaks Your Language**
-  Pick a language from the globe in the top bar, or from your profile: English, Spanish, French, German, Brazilian Portuguese or Japanese. The choice follows your account to any browser you sign in on, and a visitor without an account gets the language their browser asks for. Emails go out in it, and the AI assistant answers in it. Numbers and dates are formatted the way your language writes them, while the things you have to type or match exactly stay as they are: URLs, header names, finding IDs, code and config. Translation is being rolled out screen by screen, and anything not translated yet reads in English rather than breaking.
+  Pick a language from the account menu, the public site's top bar, or your profile: English, Spanish, French, German, Brazilian Portuguese or Japanese. The choice follows your account to any browser you sign in on, and a visitor without an account gets the language their browser asks for. Emails go out in it, and the AI assistant answers in it. Numbers and dates are formatted the way your language writes them, while the things you have to type or match exactly stay as they are: URLs, header names, finding IDs, code and config. Translation is being rolled out screen by screen, and anything not translated yet reads in English rather than breaking.
 - [MessagesSquare] **[ADDED]** **Support Works in Any Language**
   Write to support in your own language and the thread works: your message is put in front of the team in theirs, and their reply comes back in yours, automatically, as it is sent. Either side can show the original of any message with one click, and the original is what is kept: a translation never replaces what somebody actually wrote. If no translation can be produced, the message is shown exactly as written rather than held back.
 - [Layers] **[FIXED]** **A Crawl Reports Each Problem Once**
@@ -677,7 +677,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Mail] **[FIXED]** **New Email Addresses Are Checked Properly**
   Signing up now sends the verification email to the same cleaned-up address the account is created with (lowercased, surrounding spaces removed). A new address, at signup, in a staff invite, in a profile email change or in an email change made from the admin panel, must look like a real one: a single @, a domain with a dot in it, no spaces or control characters, at most 254 characters. So an address such as admin@localhost can no longer be given to a new account. Existing accounts can still sign in with their password and resend verification with the address they already have.
 - [UserCheck] **[FIXED]** **Email Change Spots Taken Addresses Regardless of Case**
-  Changing your email to an address another account already uses, written with different capital letters, is now refused with "Email is already in use" instead of failing with a server error.
+  Changing your email to an address another account already uses, written with different capital letters, is now recognized as that account's address instead of failing with a server error.
 - [Fingerprint] **[BREAKING]** **Staff SSO Requires the Provider to Confirm the Address**
   Staff single sign-on now trusts an email address only when the identity provider's token says it is verified. Before, a token with no such confirmation was accepted, and so was one that said "false" as text. If your provider leaves the confirmation out, which Microsoft Entra ID does unless you configure it, every staff SSO sign-in is now refused. Add the claim at your provider, or have the super admin turn on STAFF_OIDC_ACCEPT_MISSING_EMAIL_VERIFIED in Settings, Advanced. A token that says the address is not verified is refused either way.
 - [ShieldAlert] **[SECURITY]** **Refused Staff SSO Sign-ins Alert Admins**
@@ -1033,7 +1033,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Code] **[FIXED]** **API Docs Code Examples**
   The curl, JavaScript and Python examples in the API quickstart now check every response, poll the scan status every few seconds with a deadline, and wait out a rate limit using Retry-After. The Python tab uses plain requests because the published vulnradar package targets the retired v2 API.
 - [Key] **[FIXED]** **API Docs Webhook and Key Guidance**
-  The API docs now say that polling scan status costs no daily quota and that webhooks do not fire for failed, cancelled or timed-out scans. It also names the real place to create a key: Profile > Developer > API Keys > Create key.
+  The API docs now say that polling scan status costs no daily quota and that webhooks do not fire for failed, cancelled or timed-out scans. It also names the real place to create a key: Profile > Developer > API keys > Create key.
 - [RefreshCw] **[SELFHOST]** **Self-Hosting Rollback**
   The rollback steps now restore over an existing database with the replace option, which works in one transaction. Only a managed database is dropped and recreated.
 - [Mail] **[SELFHOST]** **Example .env No Longer Locks Out the First Admin**
@@ -2023,7 +2023,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Webhook] **[ADDED]** **Microsoft Teams Alerts**
   Scan results can now go to a Microsoft Teams channel through a Teams Workflows webhook. Teams is detected from the URL and gets a card with the site, its grade, the counts, new findings and a link to the result. The alerts docs walk through the setup.
 - [Zap] **[IMPROVED]** **One-Click Alert Setup**
-  The Webhooks tab now has Slack, Discord and Microsoft Teams buttons. Each one explains where to get the URL, only accepts that service's address, and sends a test message before it finishes. Other pages can link straight to a service's setup dialog.
+  The Alerts and webhooks page now has Slack, Discord and Microsoft Teams buttons. Each one explains where to get the URL, only accepts that service's address, and sends a test message before it finishes. Other pages can link straight to a service's setup dialog.
 - [Mail] **[ADDED]** **Watch Reminder**
   A week after your first scan, if you are not watching any site yet, you get one email naming the site you scanned most, its last grade and open critical and high findings, with a button that opens the weekly schedule form already filled in. It is sent once per account and follows the Reminders email preference.
 - [BellRing] **[ADDED]** **Certificate Expiry Warnings**
@@ -2045,7 +2045,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Link2] **[ADDED]** **Keep Your Demo Site Through Signup**
   The demo's result band now sends you to sign up with the site you just scanned carried along. After you create and verify your account, the dashboard opens with that address already filled in and the Scan button focused. Nothing is scanned until you press it, and the anonymous demo result is not stored.
 - [BookOpen] **[CHANGED]** **Page Tours**
-  The long first-sign-in walkthrough is replaced by a short tour of the dashboard on first sign-in and an optional tour of at most six steps on every other main page. Each page offers its tour once with a small Start or No thanks card, the header has a Tour this page control (an icon on very wide screens, a menu row on phones and tablets), and Profile lists every tour with Replay. Steps that point at something not on your screen are skipped. Which tours you finished or skipped follows your account to other devices.
+  The long first-sign-in walkthrough is replaced by a short tour of the dashboard on first sign-in and an optional tour of at most six steps on every other main page. Each page offers its tour once with a small Start or No thanks card, the account menu and the phone's More sheet have a Tour this page row, and Profile lists every tour with Replay. Steps that point at something not on your screen are skipped. Which tours you finished or skipped follows your account to other devices.
 - [Keyboard] **[ACCESSIBILITY]** **Tours You Can Drive With the Keyboard**
   A tour moves focus into its callout, keeps Tab inside it, ends on Escape, reads each step aloud to screen readers and gives focus back to where you were. On phones the controls are 44px and the callout fits a 320px screen.
 - [Database] **[SELFHOST]** **Off-Site Backup Targets**
@@ -2068,6 +2068,74 @@ The largest release since 3.0, and a pass over the whole product rather than one
   In the dark theme, critical findings now use a lighter red so they no longer look the same brightness as high findings. Both still meet the 4.5:1 contrast minimum.
 - [Palette] **[ACCESSIBILITY]** **Warning Text Meets Contrast on Its Own Tint**
   Warning text and icons on a tinted warning background are now dark enough to reach 4.5:1 contrast in the light theme.
+- [Shield] **[SECURITY]** **Email Change No Longer Reveals Other Accounts**
+  Changing your email to an address another account already uses gets the same answer as any other address, so the profile form can no longer be used to find out who has an account. The owner of that address gets a short notice instead of a confirmation link, and nothing about their account changes. Email change requests are limited to five an hour, and each address gets at most one mail per UTC day from them.
+- [Users] **[SECURITY]** **Team Invites Answer the Same Either Way**
+  Inviting someone to a team now responds just as quickly whether or not the address already has an account; the in-app notification for an existing account is sent in the background with the invite email.
+- [Mail] **[CHANGED]** **Clearer Email Change Confirmation**
+  After you ask to change your email, the profile page now says a confirmation link was sent to the new address and that the change happens once you open it.
+- [Bell] **[IMPROVED]** **Notifications That Look Like Part of the Product**
+  Toasts now come in success, info, warning and error styles, each with an icon and a coloured edge, a title, an optional description and an optional action such as Undo. Every toast has a close button, timed ones show how long they have left, and errors stay until you close them.
+- [Timer] **[IMPROVED]** **Toasts Pause When You Read Them**
+  A toast stops its countdown while your pointer or keyboard focus is on it. Up to three show at once, and older ones fold into a +N more line you can expand.
+- [Layers] **[ACCESSIBILITY]** **Notifications Stay Clear of the Chat Button and the Tab Bar**
+  On desktop the toast stack sits above the Ask AI button instead of beside it. On phones it sits centred above the tab bar and the safe area. Errors are announced to screen readers right away, other toasts politely, and Escape closes the focused toast.
+- [Smartphone] **[IMPROVED]** **Dialog Buttons Fit on Phones**
+  In every dialog on a phone, the actions stack at full width with the main action on top, each 44 pixels tall, so none sits half off screen.
+- [BarChart3] **[IMPROVED]** **One Look for Stat Numbers**
+  Counts on history, shares, assets and repos are a calm inline line instead of rows of big coloured numbers. On History, the clean and had-findings counts read as one total with a thin proportional bar and a dot, count and label legend.
+- [Menu] **[ACCESSIBILITY]** **Overflow Menus That Fit a Phone**
+  The new overflow menu opens eight pixels below its button from tablet width up and as a bottom sheet with large rows and a Cancel row on phones. The webhook cards are the first to use it.
+- [Smartphone] **[CHANGED]** **Phone Tab Bar**
+  On phones, signed-in pages now have a bottom bar with Scan, History, Teams and More, and a More sheet that reaches everything else: Repos, Compare, Badge, Shared, Schedules, Alerts, Profile, Docs, the assistant, the page tour, language, theme and log out. Admin appears there for staff.
+- [Layout] **[CHANGED]** **Slimmer Top Bar and Account Menu**
+  The signed-in top bar now shows Scan, History, Compare, Repos, Teams and Badge, with Admin at the right end for staff. Shared, Schedules, Alerts, Profile, language, theme, Tour this page and log out moved into the avatar menu, so the tour is reachable at every screen width.
+- [Layout] **[IMPROVED]** **One-Line Footer in the App**
+  Signed-in pages now end in a single line with legal links, contact, the version and the credit, and the full footer stays on public pages. Scrolling tab strips on History, Profile and the docs also fade at the start edge once you have scrolled.
+- [Sparkles] **[IMPROVED]** **The Assistant on a Phone**
+  On a phone the AI chat opens full screen, sized to the space the keyboard leaves, and closes with the back gesture, Escape or its 44 pixel close button, keeping keyboard focus inside while it is open. There is no floating button on phones any more: open the chat from the More sheet or the public site's menu. On desktop the button is a smaller round icon with an Ask AI tooltip that stops above the page footer instead of covering its links.
+- [Radar] **[CHANGED]** **A Result That Leads With the Verdict**
+  A scan result now opens on one verdict card: the grade, a sentence on what was found, a Fix first line naming the worst open findings, a severity strip you can press to filter the list, and one line of readings such as risk score, SSL grade, checks run and duration. The findings follow straight after, with the host details, headers, DNS, ports, tags and notes in a side column on wide screens and behind Findings, Host and Notes tabs on phones.
+- [Gauge] **[IMPROVED]** **Every Score Explains Itself**
+  The site grade, risk score, SSL grade, engine confidence, the severity strip, each finding's detection confidence and the host's risk score chart now have an (i) that gives the scale, how it is worked out, what moves it and a link to the docs, which a keyboard can reach too.
+- [Target] **[IMPROVED]** **Triage Beside the Evidence**
+  A finding now shows its evidence on the left with Mark this result, Re-check and Remediation tracking beside it, and the explanation, the fix and the references below both. Each choice is 44 pixels tall on a phone.
+- [Settings] **[CHANGED]** **Scan Form: One Options Button**
+  The scan form is now the address field, Scan, and Quick, Deep and Bulk with a plain line about the one you picked. Screenshot, ports, privacy, check families and active probes sit behind one Options button that says how many you changed, with a chip under the field for each so you can undo it, and a bottom sheet on phones.
+- [BarChart3] **[IMPROVED]** **Dashboard Totals and Recent Scans**
+  The four dashboard stats are one panel of links, and the critical and high count says it is the latest scan per host. Recent scans are short rows with the grade, the host, when it ran and the worst severity, and the 14-day activity has its own panel with the trend.
+- [Timer] **[IMPROVED]** **Scan in Progress**
+  A running scan now shows the host as the page title, an elapsed clock, the findings found so far with how long ago each arrived, and every check family as queued, running or done. Cancel moved next to the title.
+- [Search] **[CHANGED]** **Scan Field on the Home Page**
+  The home page now opens on a headline, one sentence and a scan field with its button, next to a real result card. The demo runs the scan if demo mode is on; otherwise your URL carries through account signup. Signed-in visitors get Go to dashboard.
+- [Smartphone] **[IMPROVED]** **A Much Shorter Home Page on Phones**
+  The check list is a two-column list of names and counts, the questions are collapsed, and longer explanations fold behind one tap on a phone. All the text is still there.
+- [CreditCard] **[IMPROVED]** **Pricing on Phones**
+  A plan switcher shows one plan at a time in the plan cards and the line-by-line limits, so every value is readable without sideways scrolling. Desktop keeps the full table.
+- [Smartphone] **[IMPROVED]** **Smaller Cookie Notice on Phones**
+  The cookie notice is one short row of text and buttons, about 60 pixels tall instead of over 100. It still means essential cookies only.
+- [Settings] **[ADMIN]** **Admin Sidebar Scrolls on Its Own**
+  On the admin panel the section list now stays in view and scrolls separately from the page, so every section is reachable on a short window and a long table no longer drags the list with it. Each tab remembers where you were, and the active section is scrolled into view in the list.
+- [Table2] **[ADMIN]** **Users Table Fits Mid-Size Screens**
+  Between tablet and laptop widths the Users table drops its Activity column so the Actions column stays visible; the counts are still on the user's detail panel.
+- [Lock] **[CHANGED]** **Sign-In Problems Open a Dialog**
+  If your email is not verified, your account is disabled, or the address hit its failed-attempt limit, sign-in now opens a dialog that explains it and offers the next step: send the link again, contact support, reset your password, or use a different account. On phones it is a bottom sheet with full-width buttons. A wrong password or a badly formed email still shows next to the field it belongs to, and the per-connection attempt limit shows its wait in the form.
+- [Layout] **[CHANGED]** **Sign-In Pages Have Their Own Footer**
+  Sign in, sign up, forgot and reset password, and verify email now end in a quiet centred footer with Terms, Privacy, Status, Contact and the version.
+- [ServerCrash] **[IMPROVED]** **404 and 500 Pages**
+  The two buttons on the 404 and 500 pages are now the same size and stack on phones. The 500 page calls its reference an Error ID and tells you support can look it up.
+- [CheckCheck] **[ADDED]** **Select Several Scans in History**
+  History has a Select button. Tick scans, then rescan, tag, export to CSV or delete them in one go. The bar over the list is a plain panel, and the severity filter has its own level-bars icon instead of a shield.
+- [Webhook] **[CHANGED]** **Alerts and Scheduled Scans Have Their Own Pages**
+  Webhooks live at Alerts and webhooks, and recurring scans at Scheduled scans, instead of two sub-tabs in Profile. Profile > Developer keeps API keys and a link to each page, the menus, emails, tours and docs point at the new pages, and old links still arrive at the right place.
+- [Smartphone] **[IMPROVED]** **Webhooks on a Phone**
+  Each webhook is a card with its destination shortened to the host, an On or Off switch that applies at once, and one More menu. The delivery log opens in a bottom sheet with fixed-width status chips, and a webhook paused after failures shows Resume on its card.
+- [CalendarClock] **[FIXED]** **Scanner Categories in the Schedule Editor**
+  The category list shows the first few boxes and a Show N more control on the same row. The count now matches the categories it hides.
+- [BookOpen] **[IMPROVED]** **Docs Side Rails Scroll on Their Own**
+  The documentation navigation and the on-page contents list now scroll independently, fade out at the bottom and stop above the footer instead of being cut off mid-list.
+- [FileSearch] **[IMPROVED]** **Cleaner Check Page Header**
+  Check pages show a shorter breadcrumb that stops at the category, with a back link on phones. Header chips share one style, severity is a dot and a word, and the OWASP and CWE chips link to their official pages.
 
 ---
 
@@ -4376,6 +4444,6 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 ## Quick reference
 
 - **Total releases:** 73
-- **Total changes documented:** 1880
+- **Total changes documented:** 1914
 - **Latest:** v4.0.0 (Unreleased) - The Things That Were Written Down Twice
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release

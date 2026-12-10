@@ -647,7 +647,7 @@ const CHANGELOG: Release[] = [
       {
         icon: Menu,
         label: "The Navigation No Longer Hides Behind the Header Buttons",
-        desc: "On tablets and small laptops the top navigation ran underneath the notification, language and theme buttons, which hid its last links in every language. The links now sit inline from 1280 pixels wide and in the menu below that. The public top bar also fits a 768 pixel tablet and a 375 pixel phone in French or German.",
+        desc: "On tablets and small laptops the top navigation ran underneath the notification, language and theme buttons, which hid its last links in every language. The links now sit inline from 640 pixels wide, scrolling sideways when a translation does not fit, with language, theme and the rest in the account menu; phones use the tab bar. The public top bar also fits a 768 pixel tablet and a 375 pixel phone in French or German.",
         category: "fixed",
       },
       {
@@ -1147,7 +1147,7 @@ const CHANGELOG: Release[] = [
       {
         icon: Languages,
         label: "VulnRadar Speaks Your Language",
-        desc: "Pick a language from the globe in the top bar, or from your profile: English, Spanish, French, German, Brazilian Portuguese or Japanese. The choice follows your account to any browser you sign in on, and a visitor without an account gets the language their browser asks for. Emails go out in it, and the AI assistant answers in it. Numbers and dates are formatted the way your language writes them, while the things you have to type or match exactly stay as they are: URLs, header names, finding IDs, code and config. Translation is being rolled out screen by screen, and anything not translated yet reads in English rather than breaking.",
+        desc: "Pick a language from the account menu, the public site's top bar, or your profile: English, Spanish, French, German, Brazilian Portuguese or Japanese. The choice follows your account to any browser you sign in on, and a visitor without an account gets the language their browser asks for. Emails go out in it, and the AI assistant answers in it. Numbers and dates are formatted the way your language writes them, while the things you have to type or match exactly stay as they are: URLs, header names, finding IDs, code and config. Translation is being rolled out screen by screen, and anything not translated yet reads in English rather than breaking.",
         category: "added",
       },
       {
@@ -2196,7 +2196,7 @@ const CHANGELOG: Release[] = [
       {
         icon: UserCheck,
         label: "Email Change Spots Taken Addresses Regardless of Case",
-        desc: 'Changing your email to an address another account already uses, written with different capital letters, is now refused with "Email is already in use" instead of failing with a server error.',
+        desc: "Changing your email to an address another account already uses, written with different capital letters, is now recognized as that account's address instead of failing with a server error.",
         category: "fixed",
       },
       {
@@ -3266,7 +3266,7 @@ const CHANGELOG: Release[] = [
       {
         icon: Key,
         label: "API Docs Webhook and Key Guidance",
-        desc: "The API docs now say that polling scan status costs no daily quota and that webhooks do not fire for failed, cancelled or timed-out scans. It also names the real place to create a key: Profile > Developer > API Keys > Create key.",
+        desc: "The API docs now say that polling scan status costs no daily quota and that webhooks do not fire for failed, cancelled or timed-out scans. It also names the real place to create a key: Profile > Developer > API keys > Create key.",
         category: "fixed",
       },
       {
@@ -6250,7 +6250,7 @@ const CHANGELOG: Release[] = [
       {
         icon: Zap,
         label: "One-Click Alert Setup",
-        desc: "The Webhooks tab now has Slack, Discord and Microsoft Teams buttons. Each one explains where to get the URL, only accepts that service's address, and sends a test message before it finishes. Other pages can link straight to a service's setup dialog.",
+        desc: "The Alerts and webhooks page now has Slack, Discord and Microsoft Teams buttons. Each one explains where to get the URL, only accepts that service's address, and sends a test message before it finishes. Other pages can link straight to a service's setup dialog.",
         category: "improved",
       },
       {
@@ -6316,7 +6316,7 @@ const CHANGELOG: Release[] = [
       {
         icon: BookOpen,
         label: "Page Tours",
-        desc: "The long first-sign-in walkthrough is replaced by a short tour of the dashboard on first sign-in and an optional tour of at most six steps on every other main page. Each page offers its tour once with a small Start or No thanks card, the header has a Tour this page control (an icon on very wide screens, a menu row on phones and tablets), and Profile lists every tour with Replay. Steps that point at something not on your screen are skipped. Which tours you finished or skipped follows your account to other devices.",
+        desc: "The long first-sign-in walkthrough is replaced by a short tour of the dashboard on first sign-in and an optional tour of at most six steps on every other main page. Each page offers its tour once with a small Start or No thanks card, the account menu and the phone's More sheet have a Tour this page row, and Profile lists every tour with Replay. Steps that point at something not on your screen are skipped. Which tours you finished or skipped follows your account to other devices.",
         category: "changed",
       },
       {
@@ -6384,6 +6384,210 @@ const CHANGELOG: Release[] = [
         label: "Warning Text Meets Contrast on Its Own Tint",
         desc: "Warning text and icons on a tinted warning background are now dark enough to reach 4.5:1 contrast in the light theme.",
         category: "accessibility",
+      },
+      {
+        icon: Shield,
+        label: "Email Change No Longer Reveals Other Accounts",
+        desc: "Changing your email to an address another account already uses gets the same answer as any other address, so the profile form can no longer be used to find out who has an account. The owner of that address gets a short notice instead of a confirmation link, and nothing about their account changes. Email change requests are limited to five an hour, and each address gets at most one mail per UTC day from them.",
+        category: "security",
+      },
+      {
+        icon: Users,
+        label: "Team Invites Answer the Same Either Way",
+        desc: "Inviting someone to a team now responds just as quickly whether or not the address already has an account; the in-app notification for an existing account is sent in the background with the invite email.",
+        category: "security",
+      },
+      {
+        icon: Mail,
+        label: "Clearer Email Change Confirmation",
+        desc: "After you ask to change your email, the profile page now says a confirmation link was sent to the new address and that the change happens once you open it.",
+        category: "changed",
+      },
+      {
+        icon: Bell,
+        label: "Notifications That Look Like Part of the Product",
+        desc: "Toasts now come in success, info, warning and error styles, each with an icon and a coloured edge, a title, an optional description and an optional action such as Undo. Every toast has a close button, timed ones show how long they have left, and errors stay until you close them.",
+        category: "improved",
+      },
+      {
+        icon: Timer,
+        label: "Toasts Pause When You Read Them",
+        desc: "A toast stops its countdown while your pointer or keyboard focus is on it. Up to three show at once, and older ones fold into a +N more line you can expand.",
+        category: "improved",
+      },
+      {
+        icon: Layers,
+        label: "Notifications Stay Clear of the Chat Button and the Tab Bar",
+        desc: "On desktop the toast stack sits above the Ask AI button instead of beside it. On phones it sits centred above the tab bar and the safe area. Errors are announced to screen readers right away, other toasts politely, and Escape closes the focused toast.",
+        category: "accessibility",
+      },
+      {
+        icon: Smartphone,
+        label: "Dialog Buttons Fit on Phones",
+        desc: "In every dialog on a phone, the actions stack at full width with the main action on top, each 44 pixels tall, so none sits half off screen.",
+        category: "improved",
+      },
+      {
+        icon: BarChart3,
+        label: "One Look for Stat Numbers",
+        desc: "Counts on history, shares, assets and repos are a calm inline line instead of rows of big coloured numbers. On History, the clean and had-findings counts read as one total with a thin proportional bar and a dot, count and label legend.",
+        category: "improved",
+      },
+      {
+        icon: Menu,
+        label: "Overflow Menus That Fit a Phone",
+        desc: "The new overflow menu opens eight pixels below its button from tablet width up and as a bottom sheet with large rows and a Cancel row on phones. The webhook cards are the first to use it.",
+        category: "accessibility",
+      },
+      {
+        icon: Smartphone,
+        label: "Phone Tab Bar",
+        desc: "On phones, signed-in pages now have a bottom bar with Scan, History, Teams and More, and a More sheet that reaches everything else: Repos, Compare, Badge, Shared, Schedules, Alerts, Profile, Docs, the assistant, the page tour, language, theme and log out. Admin appears there for staff.",
+        category: "changed",
+      },
+      {
+        icon: Layout,
+        label: "Slimmer Top Bar and Account Menu",
+        desc: "The signed-in top bar now shows Scan, History, Compare, Repos, Teams and Badge, with Admin at the right end for staff. Shared, Schedules, Alerts, Profile, language, theme, Tour this page and log out moved into the avatar menu, so the tour is reachable at every screen width.",
+        category: "changed",
+      },
+      {
+        icon: Layout,
+        label: "One-Line Footer in the App",
+        desc: "Signed-in pages now end in a single line with legal links, contact, the version and the credit, and the full footer stays on public pages. Scrolling tab strips on History, Profile and the docs also fade at the start edge once you have scrolled.",
+        category: "improved",
+      },
+      {
+        icon: Sparkles,
+        label: "The Assistant on a Phone",
+        desc: "On a phone the AI chat opens full screen, sized to the space the keyboard leaves, and closes with the back gesture, Escape or its 44 pixel close button, keeping keyboard focus inside while it is open. There is no floating button on phones any more: open the chat from the More sheet or the public site's menu. On desktop the button is a smaller round icon with an Ask AI tooltip that stops above the page footer instead of covering its links.",
+        category: "improved",
+      },
+      {
+        icon: Radar,
+        label: "A Result That Leads With the Verdict",
+        desc: "A scan result now opens on one verdict card: the grade, a sentence on what was found, a Fix first line naming the worst open findings, a severity strip you can press to filter the list, and one line of readings such as risk score, SSL grade, checks run and duration. The findings follow straight after, with the host details, headers, DNS, ports, tags and notes in a side column on wide screens and behind Findings, Host and Notes tabs on phones.",
+        category: "changed",
+      },
+      {
+        icon: Gauge,
+        label: "Every Score Explains Itself",
+        desc: "The site grade, risk score, SSL grade, engine confidence, the severity strip, each finding's detection confidence and the host's risk score chart now have an (i) that gives the scale, how it is worked out, what moves it and a link to the docs, which a keyboard can reach too.",
+        category: "improved",
+      },
+      {
+        icon: Target,
+        label: "Triage Beside the Evidence",
+        desc: "A finding now shows its evidence on the left with Mark this result, Re-check and Remediation tracking beside it, and the explanation, the fix and the references below both. Each choice is 44 pixels tall on a phone.",
+        category: "improved",
+      },
+      {
+        icon: Settings,
+        label: "Scan Form: One Options Button",
+        desc: "The scan form is now the address field, Scan, and Quick, Deep and Bulk with a plain line about the one you picked. Screenshot, ports, privacy, check families and active probes sit behind one Options button that says how many you changed, with a chip under the field for each so you can undo it, and a bottom sheet on phones.",
+        category: "changed",
+      },
+      {
+        icon: BarChart3,
+        label: "Dashboard Totals and Recent Scans",
+        desc: "The four dashboard stats are one panel of links, and the critical and high count says it is the latest scan per host. Recent scans are short rows with the grade, the host, when it ran and the worst severity, and the 14-day activity has its own panel with the trend.",
+        category: "improved",
+      },
+      {
+        icon: Timer,
+        label: "Scan in Progress",
+        desc: "A running scan now shows the host as the page title, an elapsed clock, the findings found so far with how long ago each arrived, and every check family as queued, running or done. Cancel moved next to the title.",
+        category: "improved",
+      },
+      {
+        icon: Search,
+        label: "Scan Field on the Home Page",
+        desc: "The home page now opens on a headline, one sentence and a scan field with its button, next to a real result card. The demo runs the scan if demo mode is on; otherwise your URL carries through account signup. Signed-in visitors get Go to dashboard.",
+        category: "changed",
+      },
+      {
+        icon: Smartphone,
+        label: "A Much Shorter Home Page on Phones",
+        desc: "The check list is a two-column list of names and counts, the questions are collapsed, and longer explanations fold behind one tap on a phone. All the text is still there.",
+        category: "improved",
+      },
+      {
+        icon: CreditCard,
+        label: "Pricing on Phones",
+        desc: "A plan switcher shows one plan at a time in the plan cards and the line-by-line limits, so every value is readable without sideways scrolling. Desktop keeps the full table.",
+        category: "improved",
+      },
+      {
+        icon: Smartphone,
+        label: "Smaller Cookie Notice on Phones",
+        desc: "The cookie notice is one short row of text and buttons, about 60 pixels tall instead of over 100. It still means essential cookies only.",
+        category: "improved",
+      },
+      {
+        icon: Settings,
+        label: "Admin Sidebar Scrolls on Its Own",
+        desc: "On the admin panel the section list now stays in view and scrolls separately from the page, so every section is reachable on a short window and a long table no longer drags the list with it. Each tab remembers where you were, and the active section is scrolled into view in the list.",
+        category: "admin",
+      },
+      {
+        icon: Table2,
+        label: "Users Table Fits Mid-Size Screens",
+        desc: "Between tablet and laptop widths the Users table drops its Activity column so the Actions column stays visible; the counts are still on the user's detail panel.",
+        category: "admin",
+      },
+      {
+        icon: Lock,
+        label: "Sign-In Problems Open a Dialog",
+        desc: "If your email is not verified, your account is disabled, or the address hit its failed-attempt limit, sign-in now opens a dialog that explains it and offers the next step: send the link again, contact support, reset your password, or use a different account. On phones it is a bottom sheet with full-width buttons. A wrong password or a badly formed email still shows next to the field it belongs to, and the per-connection attempt limit shows its wait in the form.",
+        category: "changed",
+      },
+      {
+        icon: Layout,
+        label: "Sign-In Pages Have Their Own Footer",
+        desc: "Sign in, sign up, forgot and reset password, and verify email now end in a quiet centred footer with Terms, Privacy, Status, Contact and the version.",
+        category: "changed",
+      },
+      {
+        icon: ServerCrash,
+        label: "404 and 500 Pages",
+        desc: "The two buttons on the 404 and 500 pages are now the same size and stack on phones. The 500 page calls its reference an Error ID and tells you support can look it up.",
+        category: "improved",
+      },
+      {
+        icon: CheckCheck,
+        label: "Select Several Scans in History",
+        desc: "History has a Select button. Tick scans, then rescan, tag, export to CSV or delete them in one go. The bar over the list is a plain panel, and the severity filter has its own level-bars icon instead of a shield.",
+        category: "added",
+      },
+      {
+        icon: Webhook,
+        label: "Alerts and Scheduled Scans Have Their Own Pages",
+        desc: "Webhooks live at Alerts and webhooks, and recurring scans at Scheduled scans, instead of two sub-tabs in Profile. Profile > Developer keeps API keys and a link to each page, the menus, emails, tours and docs point at the new pages, and old links still arrive at the right place.",
+        category: "changed",
+      },
+      {
+        icon: Smartphone,
+        label: "Webhooks on a Phone",
+        desc: "Each webhook is a card with its destination shortened to the host, an On or Off switch that applies at once, and one More menu. The delivery log opens in a bottom sheet with fixed-width status chips, and a webhook paused after failures shows Resume on its card.",
+        category: "improved",
+      },
+      {
+        icon: CalendarClock,
+        label: "Scanner Categories in the Schedule Editor",
+        desc: "The category list shows the first few boxes and a Show N more control on the same row. The count now matches the categories it hides.",
+        category: "fixed",
+      },
+      {
+        icon: BookOpen,
+        label: "Docs Side Rails Scroll on Their Own",
+        desc: "The documentation navigation and the on-page contents list now scroll independently, fade out at the bottom and stop above the footer instead of being cut off mid-list.",
+        category: "improved",
+      },
+      {
+        icon: FileSearch,
+        label: "Cleaner Check Page Header",
+        desc: "Check pages show a shorter breadcrumb that stops at the category, with a back link on phones. Header chips share one style, severity is a dot and a word, and the OWASP and CWE chips link to their official pages.",
+        category: "improved",
       },
     ],
   },
