@@ -266,8 +266,8 @@ describe("/docs/account-security", () => {
     expect(read("components/auth/forgot-password-form.tsx")).toContain(
       "Send reset link",
     );
-    expect(read("components/auth/login-form.tsx")).toContain(
-      "Send the verification email again",
+    expect(read("components/auth/account-state-dialog.tsx")).toContain(
+      "Send the link again",
     );
     expect(read("components/profile/tabs/profile-general-tab.tsx")).toContain(
       "Edit personal details",

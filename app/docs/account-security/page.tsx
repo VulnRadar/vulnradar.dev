@@ -57,11 +57,10 @@ export default function AccountSecurityDocsPage() {
           <p>
             Signing up sends a verification email. Open the link in it within{" "}
             {CONFIG_EMAIL_VERIFICATION_HOURS} hours, then sign in. If the link
-            has expired, or you try to sign in before opening it, the sign-in
-            page offers{" "}
-            <InlineCode>Send the verification email again</InlineCode>. The
-            address it goes to is the one under{" "}
-            <DocsUiPath to="profile.general" />.
+            has expired, or you try to sign in before opening it, signing in
+            opens a dialog that offers{" "}
+            <InlineCode>Send the link again</InlineCode>. The address it goes to
+            is the one under <DocsUiPath to="profile.general" />.
           </p>
         </DocsSubSection>
 
