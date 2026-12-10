@@ -6,13 +6,20 @@
  * merging, and incremental-persistence logic in lib/ai/verify-findings.ts
  * runs for real.
  */
+import { scanRowDb, type ScanRowStore } from "../../_helpers/scan-row-db";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import type { Vulnerability } from "@/lib/scanner/types";
 import type { AiTokenReservation } from "@/lib/billing/ai-usage";
 
 const mockQuery = vi.fn();
 vi.mock("@/lib/database/db", () => ({
-  default: { query: (...args: unknown[]) => mockQuery(...args) },
+  default: {
+    query: (...args: unknown[]) => mockQuery(...args),
+    connect: async () => ({
+      query: (...args: unknown[]) => mockQuery(...args),
+      release: () => {},
+    }),
+  },
 }));
 
 const mockSafeFetch = vi.fn();
@@ -90,6 +97,13 @@ function confirmedResponse(id: string) {
 
 const originalFetch = global.fetch;
 const originalEnv = { ...process.env };
+
+/** Backs the pool with a stored scan holding `findings`, as runAiVerification writes it. */
+function storeScan(findings: Vulnerability[]): ScanRowStore {
+  const store: ScanRowStore = { findings: structuredClone(findings) };
+  mockQuery.mockImplementation(scanRowDb(store));
+  return store;
+}
 
 beforeEach(() => {
   mockQuery.mockReset();
@@ -808,16 +822,24 @@ describe("runAiVerification: incremental persistence", () => {
       (_, i) => makeFinding(`f${i}`),
     );
 
+    storeScan(findings);
     await runAiVerification("https://example.com", findings, 42, null, null);
 
-    // The one read is the scan's own response, taken before the pass.
+    // The one read before the pass is the scan's own response; each chunk's
+    // write then reads the row under a lock and commits.
     const writes = mockQuery.mock.calls.filter(([sql]) =>
       String(sql).startsWith("UPDATE scan_history"),
     );
-    expect(mockQuery).toHaveBeenCalledTimes(3);
     expect(String(mockQuery.mock.calls[0][0])).toContain(
       "SELECT response_headers, result_meta FROM scan_history",
     );
+    expect(
+      mockQuery.mock.calls.filter(([sql]) =>
+        String(sql).includes(
+          "SELECT findings FROM scan_history WHERE id = $1 FOR UPDATE",
+        ),
+      ),
+    ).toHaveLength(2);
     expect(writes).toHaveLength(2);
     for (const call of writes) {
       expect(call[0]).toContain("UPDATE scan_history SET findings");
@@ -847,9 +869,20 @@ describe("runAiVerification: incremental persistence", () => {
     // is returned. 5000 is the smallest value the registry allows for this
     // key (see lib/config/registry.ts), so it is the deadline itself, not a
     // stand-in for a real one.
-    mockQuery.mockResolvedValueOnce({
-      rows: [{ key: "AI_VERIFY_TOTAL_TIMEOUT_MS", value: "5000" }],
-    });
+    const findings = Array.from(
+      { length: CONFIG_AI_VERIFY_CHUNK_SIZE * 3 },
+      (_, i) => makeFinding(`f${i}`),
+    );
+    const store: ScanRowStore = { findings: structuredClone(findings) };
+    mockQuery.mockImplementation(
+      scanRowDb(store, (sql) =>
+        String(sql).includes("system_settings")
+          ? {
+              rows: [{ key: "AI_VERIFY_TOTAL_TIMEOUT_MS", value: "5000" }],
+            }
+          : { rows: [] },
+      ),
+    );
 
     const { runAiVerification: runWithTinyDeadline } =
       await import("@/lib/ai/verify-findings");
@@ -868,11 +901,6 @@ describe("runAiVerification: incremental persistence", () => {
       return confirmedResponse("x");
     });
 
-    const findings = Array.from(
-      { length: CONFIG_AI_VERIFY_CHUNK_SIZE * 3 },
-      (_, i) => makeFinding(`f${i}`),
-    );
-
     try {
       await runWithTinyDeadline(
         "https://example.com",
@@ -890,11 +918,12 @@ describe("runAiVerification: incremental persistence", () => {
     // every result being thrown away once the deadline passed. (The first
     // recorded call is the settings load, so more than one call means at
     // least one scan_history write also happened.)
-    expect(mockQuery.mock.calls.length).toBeGreaterThan(1);
-    const lastCall = mockQuery.mock.calls[mockQuery.mock.calls.length - 1];
-    expect(lastCall[0]).toContain("UPDATE scan_history SET findings");
-    const lastWrite = JSON.parse(lastCall[1][0] as string);
-    const verifiedCount = lastWrite.filter(
+    expect(
+      mockQuery.mock.calls.some(([sql]) =>
+        String(sql).includes("UPDATE scan_history SET findings"),
+      ),
+    ).toBe(true);
+    const verifiedCount = (store.findings as Vulnerability[]).filter(
       (f: { aiVerdict?: string }) => f.aiVerdict === "confirmed",
     ).length;
     expect(verifiedCount).toBeGreaterThan(0);
@@ -1458,6 +1487,7 @@ describe("verdicts belong to the position that was asked about, not to its id", 
   it("writes a stored scan's repeated id by position too", async () => {
     answerByTitle();
     const findings = [makeFinding("dup"), makeFinding("dup")];
+    storeScan(findings);
     const held = reservation({ budget: await ceilingOf(findings[0]) });
 
     const outcome = await runAiVerification(

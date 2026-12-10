@@ -5,13 +5,20 @@
  * DNS answers reach the prompt, and each crawl page is judged on its own
  * response. safeFetch, DNS, the database and the provider are mocked.
  */
+import { scanRowDb } from "../../_helpers/scan-row-db";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import type { Vulnerability } from "@/lib/scanner/types";
 import type { AiTokenReservation } from "@/lib/billing/ai-usage";
 
 const mockQuery = vi.fn();
 vi.mock("@/lib/database/db", () => ({
-  default: { query: (...args: unknown[]) => mockQuery(...args) },
+  default: {
+    query: (...args: unknown[]) => mockQuery(...args),
+    connect: async () => ({
+      query: (...args: unknown[]) => mockQuery(...args),
+      release: () => {},
+    }),
+  },
 }));
 
 const mockSafeFetch = vi.fn();
@@ -185,6 +192,9 @@ describe("a probe that is not the site's page", () => {
 
   it("is still persisted on the scan, but writes no feedback row", async () => {
     mockSafeFetch.mockResolvedValue(page(403, "403 Forbidden"));
+    mockQuery.mockImplementation(
+      scanRowDb({ findings: [finding("hsts-missing--a")] }),
+    );
 
     await runAiVerification(
       "https://example.com",

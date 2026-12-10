@@ -1324,14 +1324,73 @@ async function readScannerSaw(
 }
 
 /**
+ * Writes a chunk's verdicts onto the stored scan. The row is read again under
+ * a lock and the verdicts are applied to the findings as they are now, matched
+ * by id, so a re-check or another Re-run that finished while the pass was
+ * running keeps its change. Writing back the array read when the request began
+ * overwrote both.
+ */
+async function saveVerdicts(
+  scanHistoryId: number,
+  allFindings: Vulnerability[],
+  partial: PositionedVerdicts,
+): Promise<void> {
+  // A repeated id is told apart by how many of it came before, as the pass
+  // does by position, so two findings that share one keep their own verdicts.
+  const keyOf = (id: unknown, seen: Map<string, number>): string | null => {
+    if (typeof id !== "string") return null;
+    const n = seen.get(id) ?? 0;
+    seen.set(id, n + 1);
+    return `${id}#${n}`;
+  };
+  const byKey = new Map<string, VerifyResult>();
+  const seenBefore = new Map<string, number>();
+  allFindings.forEach((f, position) => {
+    const key = keyOf(f?.id, seenBefore);
+    const verdict = partial.get(position);
+    if (key && verdict) byKey.set(key, verdict);
+  });
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const { rows } = await client.query<{ findings: unknown }>(
+      "SELECT findings FROM scan_history WHERE id = $1 FOR UPDATE",
+      [scanHistoryId],
+    );
+    const current = rows[0]?.findings;
+    if (!Array.isArray(current)) {
+      await client.query("ROLLBACK");
+      return;
+    }
+    const fresh: PositionedVerdicts = new Map();
+    const seenNow = new Map<string, number>();
+    current.forEach((f: Vulnerability | null, position) => {
+      const key = keyOf(f?.id, seenNow);
+      const verdict = key ? byKey.get(key) : undefined;
+      if (verdict) fresh.set(position, verdict);
+    });
+    await client.query("UPDATE scan_history SET findings = $1 WHERE id = $2", [
+      JSON.stringify(applyVerdicts(current, fresh)),
+      scanHistoryId,
+    ]);
+    await client.query("COMMIT");
+  } catch (err) {
+    await client.query("ROLLBACK").catch(() => {});
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+
+/**
  * Verifies a stored scan's findings and writes the verdicts back onto it.
  * `reservation` is the route's reserveAiTokens gate, as for
  * verifyFindingsBatchWithOutcome: the pass is held to its budget and settles
  * it, on every path out of here.
  *
  * `onlyFindingId` is the Re-run on one finding: only that finding is asked
- * about, and the whole array is still what is written back, so the other
- * findings keep their verdicts.
+ * about, and the other findings are written back as they are stored, so they
+ * keep their verdicts.
  */
 export async function runAiVerification(
   url: string,
@@ -1388,12 +1447,8 @@ export async function runAiVerification(
       reservation?.budget ?? null,
       spent,
       async (partial) => {
-        const enriched = applyVerdicts(allFindings, partial);
         try {
-          await pool.query(
-            "UPDATE scan_history SET findings = $1 WHERE id = $2",
-            [JSON.stringify(enriched), scanHistoryId],
-          );
+          await saveVerdicts(scanHistoryId, allFindings, partial);
         } catch (err) {
           console.error(
             "[AI-VERIFY] DB update failed:",

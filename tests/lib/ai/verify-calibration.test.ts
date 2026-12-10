@@ -5,12 +5,19 @@
  * confidence and reasons, never the score or the grade.
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { scanRowDb } from "../../_helpers/scan-row-db";
 import type { Vulnerability } from "@/lib/scanner/types";
 import type { ProbeData, ScannerSaw } from "@/lib/ai/verify-probe";
 
 const mockQuery = vi.fn();
 vi.mock("@/lib/database/db", () => ({
-  default: { query: (...args: unknown[]) => mockQuery(...args) },
+  default: {
+    query: (...args: unknown[]) => mockQuery(...args),
+    connect: async () => ({
+      query: (...args: unknown[]) => mockQuery(...args),
+      release: () => {},
+    }),
+  },
 }));
 
 const mockSafeFetch = vi.fn();
@@ -349,15 +356,22 @@ function fakeScanRow(findings: Vulnerability[]) {
     },
   };
   const statements: string[] = [];
+  const store = {
+    get findings() {
+      return row.findings;
+    },
+    set findings(next: Vulnerability[]) {
+      row.findings = next;
+    },
+  };
+  const db = scanRowDb(store, (sql) =>
+    sql.startsWith("SELECT response_headers, result_meta")
+      ? { rows: [row] }
+      : { rows: [] },
+  );
   mockQuery.mockImplementation(async (sql: string, params: unknown[]) => {
     statements.push(sql);
-    if (sql.startsWith("SELECT response_headers, result_meta")) {
-      return { rows: [row] };
-    }
-    if (sql.startsWith("UPDATE scan_history SET findings = $1")) {
-      row.findings = JSON.parse(params[0] as string);
-    }
-    return { rows: [] };
+    return db(sql, params);
   });
   return { row, statements };
 }
@@ -528,5 +542,51 @@ describe("what a pass writes back", () => {
     expect(row.findings).toHaveLength(2);
     expect(row.findings[0]).toEqual(earlier);
     expect(row.findings[1].aiVerdict).toBe("confirmed");
+  });
+
+  it("keeps what landed on the scan while the pass was running", async () => {
+    mockSafeFetch.mockResolvedValue(page());
+    const answer = modelSays({
+      verdict: "confirmed",
+      confidence: 90,
+      reason: "r",
+      checked: [{ text: "x", kind: "probe", ref: "headers" }],
+    });
+    const { row } = fakeScanRow([finding("a"), finding("b")]);
+    // While the model is thinking about b, a re-check of b is recorded and a
+    // second Re-run of a stores its own verdict. The pass read both findings
+    // before either happened.
+    global.fetch = vi.fn().mockImplementation(async () => {
+      row.findings = [
+        {
+          ...row.findings[0],
+          aiVerdict: "possible_fp",
+          aiConfidence: 70,
+          aiReason: "second Re-run",
+        },
+        {
+          ...row.findings[1],
+          ...combineConfidence(row.findings[1], {
+            recheckedAt: new Date("2026-12-01T00:00:00Z"),
+          }),
+        },
+      ];
+      return answer;
+    });
+
+    await runAiVerification(
+      "https://example.com",
+      structuredClone(row.findings),
+      7,
+      null,
+      null,
+      "b",
+    );
+
+    expect(row.findings[0].aiReason).toBe("second Re-run");
+    expect(row.findings[1].aiVerdict).toBe("confirmed");
+    expect(row.findings[1].confidenceFactors?.map((f) => f.source)).toEqual(
+      expect.arrayContaining(["recheck", "ai"]),
+    );
   });
 });
