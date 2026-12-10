@@ -7,6 +7,7 @@ import { useFormatters } from "@/lib/i18n/hooks";
 import {
   confidenceLabel,
   gradeConfidence,
+  youFactor,
   type ConfidenceLabel,
 } from "@/lib/scanner/confidence";
 import type { Vulnerability } from "@/lib/scanner/types";
@@ -15,7 +16,7 @@ import { ScoreHintDocsLink, docsHrefFor } from "./score-hint";
 
 type ConfidenceFinding = Pick<
   Vulnerability,
-  "confidence" | "confidenceFactors"
+  "confidence" | "confidenceFactors" | "suppressed"
 >;
 
 const LABEL_KEY = {
@@ -38,11 +39,19 @@ const GRADE_KEY = {
  * render as text and never as markup. The grade line follows gradeConfidence,
  * not the shown number: a re-check or an AI verdict moves what is shown and
  * never what the grade counts (owner decision T2).
+ *
+ * The reader's own false-positive mark is added here, at render time, and never
+ * stored: `suppressed` is read onto the finding for the person who made the
+ * mark, and teammates read the same stored row.
  */
 export function ConfidenceReasons({ finding }: { finding: ConfidenceFinding }) {
   const t = useTranslations("result");
   const fmt = useFormatters();
-  const factors = finding.confidenceFactors ?? [];
+  const stored = finding.confidenceFactors ?? [];
+  const you = stored.some((f) => f.source === "you")
+    ? null
+    : youFactor(finding);
+  const factors = you ? [...stored, you] : stored;
   const gradeLabel = confidenceLabel(gradeConfidence(finding));
 
   return (

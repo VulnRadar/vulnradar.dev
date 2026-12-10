@@ -127,6 +127,44 @@ describe("ConfidenceReasons", () => {
     expect(text).not.toContain(`headers.${HIGH}`);
   });
 
+  it("adds the reader's own false-positive mark as a reason, at render time", () => {
+    const { container } = mount(
+      <ConfidenceReasons
+        finding={{
+          confidence: HIGH,
+          confidenceFactors: [evidence(HIGH)],
+          suppressed: true,
+        }}
+      />,
+    );
+    const text = container.textContent ?? "";
+    expect(text).toContain("You marked this a false positive");
+    // It has no effect on the number, so it prints none.
+    expect(text).not.toMatch(/false positive[^]*?[+-]\d/);
+  });
+
+  it("shows no mark for a finding the reader has not marked, or when one is stored already", () => {
+    const plain = mount(
+      <ConfidenceReasons
+        finding={{ confidence: HIGH, confidenceFactors: [evidence(HIGH)] }}
+      />,
+    );
+    expect(plain.container.textContent).not.toContain("You marked this");
+    const stored = mount(
+      <ConfidenceReasons
+        finding={{
+          confidence: HIGH,
+          confidenceFactors: [
+            evidence(HIGH),
+            { source: "you", effect: 0, reason: "You marked it." },
+          ],
+          suppressed: true,
+        }}
+      />,
+    );
+    expect(stored.container.textContent?.match(/You marked/g)?.length).toBe(1);
+  });
+
   it("prints a reason that holds markup as characters", () => {
     const { container } = mount(
       <ConfidenceReasons
