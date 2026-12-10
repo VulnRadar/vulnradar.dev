@@ -12,6 +12,8 @@ export function usePublishLauncherBottom(bottom: string | null): void {
     if (bottom === null) return;
     const root = document.documentElement;
     root.style.setProperty(LAUNCHER_BOTTOM_VAR, bottom);
-    return () => root.style.removeProperty(LAUNCHER_BOTTOM_VAR);
+    return () => {
+      root.style.removeProperty(LAUNCHER_BOTTOM_VAR);
+    };
   }, [bottom]);
 }
