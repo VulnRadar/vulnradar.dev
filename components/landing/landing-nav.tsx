@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowRight, LayoutDashboard, Menu, X } from "lucide-react";
+import { LayoutDashboard, Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   AI_BOT_NAME,
@@ -212,7 +212,6 @@ export function LandingNav({ badge }: LandingNavProps) {
                     button are in the row. */}
                 <span className="sm:hidden">{t("signUp")}</span>
                 <span className="hidden sm:inline">{t("startFree")}</span>
-                <ArrowRight className="hidden h-3.5 w-3.5 sm:block" />
               </Link>
             </Button>
 

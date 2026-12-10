@@ -329,6 +329,7 @@ describe("the page", () => {
       "components/landing/landing-hero.tsx",
       "components/landing/landing-cta.tsx",
       "components/landing/landing-api-example.tsx",
+      "components/landing/landing-nav.tsx",
     ]) {
       expect(read(rel), rel).not.toContain("ArrowRight");
     }
