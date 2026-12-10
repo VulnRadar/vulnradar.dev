@@ -587,7 +587,7 @@ function paths(): Record<string, Json> {
         tags: ["Scans"],
         summary: "AI-check a scan's findings",
         description:
-          "Run every finding of a scan you own past the AI check and save its verdict, confidence and reason onto the scan. Uses the account's AI allowance unless it has its own AI provider key. Shares its rate limit with POST /scan/verify-batch. Long-running, so allow a generous client timeout.",
+          "Run every finding of a scan you own past the AI check and save its verdict, confidence and reason onto the scan, or pass `findingId` to check one finding and leave the rest as they are (an id that is not in the scan answers 404). Uses the account's AI allowance unless it has its own AI provider key. Shares its rate limit with POST /scan/verify-batch. Long-running, so allow a generous client timeout.",
         requestBody: schemaRef("VerifyRequest"),
         success: ok(
           "The findings with their verdicts",
@@ -846,6 +846,17 @@ export const FINDING_CONFIDENCE_PROPERTIES: Record<string, Json> = {
         reason: { type: "string", maxLength: 160 },
       },
     },
+  },
+  aiModel: {
+    type: "string",
+    description:
+      "The model that gave the AI verdict. Present only after AI verification has run over this finding.",
+  },
+  aiCheckedAt: {
+    type: "string",
+    format: "date-time",
+    description:
+      "When the AI gave its verdict. Present only after AI verification has run over this finding.",
   },
   aiChecks: {
     type: "array",

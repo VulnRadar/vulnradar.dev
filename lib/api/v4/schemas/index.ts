@@ -586,7 +586,15 @@ export const BulkCreateRequestSchema: Schema = {
 export const VerifyRequestSchema: Schema = {
   type: "object",
   required: ["scanId"],
-  properties: { scanId: SCAN_ID },
+  properties: {
+    scanId: SCAN_ID,
+    findingId: {
+      type: "string",
+      minLength: 1,
+      description:
+        "Check only this finding of the scan, and leave the others as they are. An id that is not in the scan answers 404.",
+    },
+  },
 };
 
 /** Every v4 schema by the name the OpenAPI document gives it. */

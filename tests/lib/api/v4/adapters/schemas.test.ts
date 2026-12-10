@@ -127,5 +127,14 @@ describe("v4 JSON Schemas", () => {
       [],
     );
     expect(schemaErrors("VerifyRequest", { scanId: 4512 })).not.toEqual([]);
+    expect(
+      schemaErrors("VerifyRequest", {
+        scanId: "f".repeat(32),
+        findingId: "hsts-missing--1a2b3c4d",
+      }),
+    ).toEqual([]);
+    expect(
+      schemaErrors("VerifyRequest", { scanId: "f".repeat(32), findingId: "" }),
+    ).not.toEqual([]);
   });
 });

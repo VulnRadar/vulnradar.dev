@@ -3,7 +3,12 @@ import type { Vulnerability } from "./types";
 /** The part of a finding that getSafetyRating and getDangerScore read. */
 export type RatingFinding = Pick<
   Vulnerability,
-  "id" | "severity" | "aiVerdict" | "aiConfidence" | "confidence"
+  | "id"
+  | "severity"
+  | "aiVerdict"
+  | "aiConfidence"
+  | "confidence"
+  | "confidenceFactors"
 >;
 
 /**

@@ -1,5 +1,8 @@
 import { describe, it, expect } from "vitest";
-import { RATING_FINDINGS_SQL } from "@/lib/scanner/rating-findings-sql";
+import {
+  RATING_FINDINGS_SQL,
+  type RatingFinding,
+} from "@/lib/scanner/rating-findings-sql";
 import { getDangerScore, getSafetyRating } from "@/lib/scanner/safety-rating";
 import type { Vulnerability } from "@/lib/scanner/types";
 
@@ -21,6 +24,17 @@ function spyFinding(fields: Record<string, unknown>, reads: Set<string>) {
     },
   }) as unknown as Vulnerability;
 }
+
+describe("RatingFinding", () => {
+  it("carries the confidence factors the grade reads", () => {
+    const row: RatingFinding = {
+      id: "a",
+      severity: "high",
+      confidenceFactors: [{ source: "evidence", effect: 90, reason: "Seen." }],
+    };
+    expect(getSafetyRating([row])).toBeDefined();
+  });
+});
 
 describe("RATING_FINDINGS_SQL", () => {
   it("projects exactly these fields", () => {

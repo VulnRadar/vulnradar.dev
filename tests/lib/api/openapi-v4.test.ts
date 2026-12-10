@@ -310,6 +310,22 @@ describe("the v4 document: confidence", () => {
     expect(finding.properties.aiChecks.maxItems).toBe(4);
   });
 
+  it("names who gave the AI verdict and when, as the finding carries them", () => {
+    expect(finding.properties.aiModel.type).toBe("string");
+    expect(finding.properties.aiCheckedAt).toMatchObject({
+      type: "string",
+      format: "date-time",
+    });
+  });
+
+  it("documents the one-finding Re-run on POST /scan/verify", () => {
+    const { op } = operationAt("scan.verify");
+    expect(op.description).toContain("findingId");
+    expect(
+      doc.components.schemas.VerifyRequest.properties.findingId,
+    ).toMatchObject({ type: "string", minLength: 1 });
+  });
+
   it("takes the grade thresholds from confidenceLabel, so they cannot drift", () => {
     const high = Array.from({ length: 99 }, (_, i) => i + 1).find(
       (c) => confidenceLabel(c) === "high",

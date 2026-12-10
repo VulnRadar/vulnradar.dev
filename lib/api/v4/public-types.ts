@@ -257,4 +257,6 @@ export interface V4BulkCreateRequest {
 
 export interface V4VerifyRequest {
   scanId: V4ScanId;
+  /** Check only this finding; an id that is not in the scan answers 404. */
+  findingId?: string;
 }
