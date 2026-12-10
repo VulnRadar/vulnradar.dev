@@ -41,14 +41,14 @@ describe("scanning card", () => {
 
   it("gives its heading somewhere for focus to wait", () => {
     expect(code(INDICATOR)).toMatch(
-      /<h1 ref=\{headingRef\} tabIndex=\{-1\} className="sr-only">/,
+      /<h1\s+ref=\{headingRef\}\s+tabIndex=\{-1\}/,
     );
   });
 
   it("moves focus to Cancel as soon as Cancel exists, and to the heading until then", () => {
     const c = code(INDICATOR);
     expect(c).toMatch(/hasCancel \? cancelRef\.current : headingRef\.current/);
-    expect(c).toMatch(/<button\s+ref=\{cancelRef\}/);
+    expect(c).toMatch(/<Button\s+ref=\{cancelRef\}/);
     // Re-runs when Cancel appears, not only on mount: the page offers it a
     // moment after this card does, once the POST has answered.
     expect(c).toMatch(/\}, \[hasCancel\]\)/);

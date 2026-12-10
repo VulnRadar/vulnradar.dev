@@ -1,8 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, Globe2, ListChecks, X, Zap } from "lucide-react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { Bell, Check, X } from "lucide-react";
 import { cn } from "@/lib/ui/utils";
+import { Button } from "@/components/ui/button";
+import { formatTime } from "@/lib/ui/format-date";
+import { plural } from "@/lib/ui/plural";
+import { LeadingIcon } from "@/components/shared/leading-icon";
+import { ROUTES } from "@/lib/config/client-constants";
 import { tourAnchor } from "@/lib/tour/anchors";
 import { canTakeFocus } from "@/lib/hooks/use-focus-on-mount";
 import type { Category } from "@/lib/scanner/types";
@@ -74,21 +79,19 @@ const MIN_STEP_DISPLAY_MS = 120;
 const SETTLE_ANIMATION_MS = 500;
 
 /**
- * How many of the findings-so-far are printed by name.
+ * How many of the findings-so-far are listed before "Show N more".
  *
- * Deliberately the FIRST few in arrival order rather than the most recent or
- * the most severe: a row that never moves, never reorders and never
- * disappears is the only version of this that does not make the card twitch
- * every two seconds while someone is reading it. Everything past this is a
- * single counter line, so the card's height settles after the first poll
- * that finds anything and then stops changing.
+ * The list is newest first, so a row moves down as newer ones arrive; capping
+ * it keeps the panel's height settled after the first poll that finds
+ * anything, instead of growing for the whole of a long crawl. The rest is one
+ * tap away rather than gone.
  */
-const PARTIAL_FINDINGS_SHOWN = 5;
+const PARTIAL_FINDINGS_SHOWN = 6;
 
-const MODE_CONFIG = {
-  quick: { label: "Quick scan", icon: Zap },
-  deep: { label: "Deep crawl", icon: Globe2 },
-  bulk: { label: "Bulk scan", icon: ListChecks },
+const MODE_LABEL = {
+  quick: "Quick scan",
+  deep: "Deep crawl",
+  bulk: "Bulk scan",
 } as const;
 
 /**
@@ -106,6 +109,22 @@ function getHostname(url: string): string {
   } catch {
     return url;
   }
+}
+
+/** "0:42", "12:05": the scan's age as a clock, so it reads the same at a glance. */
+export function formatElapsed(ms: number): string {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  const minutes = Math.floor(total / 60);
+  const seconds = String(total % 60).padStart(2, "0");
+  return `${minutes}:${seconds}`;
+}
+
+/** How long ago something turned up, in the words the page's other lists use. */
+function agoLabel(ms: number): string {
+  const seconds = Math.floor(ms / 1000);
+  if (seconds < 5) return "just now";
+  if (seconds < 60) return `${seconds} s ago`;
+  return `${Math.floor(seconds / 60)} min ago`;
 }
 
 interface ScanningIndicatorProps {
@@ -166,7 +185,7 @@ export function ScanningIndicator({
     (hasCancel ? cancelRef.current : headingRef.current)?.focus();
   }, [hasCancel]);
 
-  const { families, steps, shortSteps } = useMemo(() => {
+  const { families, steps } = useMemo(() => {
     const raw =
       categories && categories.length > 0 ? categories : ALL_CATEGORIES;
     // Every selected active probe (an `active-probes:<id>` selector) collapses
@@ -190,19 +209,7 @@ export function ScanningIndicator({
       ...families.map((c) => FAMILY_STEP[c] ?? c),
       CLOSING_STEP,
     ];
-    // The checklist used to render the FAMILY_STEP sentences, which run to 55
-    // characters. In a one-column grid at 375px the row has roughly 289px of
-    // text width, so the three longest strings clipped with no wrap, no title
-    // and no tooltip: on a phone you could not read what was currently
-    // running. CATEGORY_META labels are 15 characters at most and say the same
-    // thing in the checklist's context, so nothing clips. The full sentence
-    // still gets a whole row of its own, above the bar.
-    const shortSteps = [
-      "Connecting",
-      ...families.map((c) => CATEGORY_META[c]?.label ?? c),
-      "Scoring",
-    ];
-    return { families, steps, shortSteps };
+    return { families, steps };
   }, [categories]);
 
   const hasRealProgress = categoriesTotal > 0;
@@ -211,17 +218,15 @@ export function ScanningIndicator({
     categoriesTotal,
   );
 
-  // The elapsed clock now exists only to drive the simulated fallback during
-  // the brief window before the first status poll lands. It used to also feed
-  // a visible seconds readout, which is removed: showing a wall-clock number
-  // beside a scan invited the reader to judge the engine by it, and the number
-  // was dominated by work the engine was waiting on rather than the scanning
-  // itself. Once the server reports real progress there is nothing left for
-  // the timer to drive, so the interval stops instead of re-rendering this
-  // component every 500ms for the rest of the scan.
+  // The elapsed clock drives the visible "elapsed" readout and, until the
+  // first status poll lands, the simulated fallback below. Real progress
+  // needs only a whole second, so the tick slows once the server is
+  // reporting it; the readout never claims more precision than that.
   useEffect(() => {
-    if (hasRealProgress) return;
-    const tick = setInterval(() => setElapsed(Date.now() - startedAt), 500);
+    const tick = setInterval(
+      () => setElapsed(Date.now() - startedAt),
+      hasRealProgress ? 1000 : 500,
+    );
     return () => clearInterval(tick);
   }, [startedAt, hasRealProgress]);
 
@@ -335,10 +340,55 @@ export function ScanningIndicator({
       ? settlePercent
       : displayBarPercent;
 
-  const ModeIcon = MODE_CONFIG[mode].icon;
   const foundSoFar = partialFindings ?? [];
-  const namedFindings = foundSoFar.slice(0, PARTIAL_FINDINGS_SHOWN);
-  const unnamedCount = foundSoFar.length - namedFindings.length;
+
+  // When each finding first showed up, in ms since the scan started. The list
+  // the server sends carries no time, so the page notes it the first time it
+  // sees a finding and counts from there.
+  const [firstSeen, setFirstSeen] = useState<Record<string, number>>({});
+  useEffect(() => {
+    if (!partialFindings || partialFindings.length === 0) return;
+    const at = Date.now() - startedAt;
+    // oxlint-disable-next-line react/set-state-in-effect -- records the arrival time of findings that came in from the poll loop, which React cannot see; it only writes when something new arrived
+    setFirstSeen((prev) => {
+      let next: Record<string, number> | null = null;
+      for (const f of partialFindings) {
+        const key = `${f.severity}:${f.title}`;
+        if (!(key in prev)) {
+          next ??= { ...prev };
+          next[key] = at;
+        }
+      }
+      return next ?? prev;
+    });
+  }, [partialFindings, startedAt]);
+
+  const [showAllFound, setShowAllFound] = useState(false);
+  const newestFirst = [...foundSoFar].reverse();
+  const shownFindings = showAllFound
+    ? newestFirst
+    : newestFirst.slice(0, PARTIAL_FINDINGS_SHOWN);
+  const hiddenCount = newestFirst.length - shownFindings.length;
+  const tally = (["critical", "high", "medium", "low", "info"] as const).map(
+    (severity) => ({
+      severity,
+      count: foundSoFar.filter((f) => f.severity === severity).length,
+    }),
+  );
+
+  // A family index k is checklist step k + 1: step 0 is the opening one and
+  // the last is the scoring pass, and neither is a check family.
+  const familyStates = families.map((_, k) => {
+    const step = k + 1;
+    if (displaySettling || step < displayStep) return "done" as const;
+    if (step === displayStep) return "running" as const;
+    return "queued" as const;
+  });
+  const familiesDone = familyStates.filter((s) => s === "done").length;
+  const familiesRunning = familyStates.filter((s) => s === "running").length;
+  const familiesQueued = familyStates.length - familiesDone - familiesRunning;
+  const startedLabel = formatTime(new Date(startedAt));
+  const host = url ? getHostname(url) : null;
 
   return (
     // No aria-busy here. It sat on this wrapper, which is an ancestor of the
@@ -346,18 +396,47 @@ export function ScanningIndicator({
     // was free to hold that region's updates until the busy state cleared,
     // which only happened when the whole card unmounted. The bar and the
     // status already say a scan is in progress.
-    <div className="w-full max-w-3xl">
-      {/* The scanning state replaces ScanHero, which owns the page's only
-          h1, so while a scan runs the document had no heading at all: a
-          screen reader jumping by heading found nothing, and the page
-          outline went from "VulnRadar" to empty and back. Visually hidden
-          rather than drawn, because the card below already says all of this
-          to anyone who can see it. tabIndex={-1} lets it hold focus until
+    <div className="w-full">
+      {/* The page's h1 while a scan runs: the scanning view replaces ScanHero,
+          which owns it otherwise. tabIndex={-1} lets it hold focus until
           Cancel exists. */}
-      <h1 ref={headingRef} tabIndex={-1} className="sr-only">
-        Scanning {url ? getHostname(url) : "your target"}
-      </h1>
-      {/* One status region for the whole card. The per-step paragraph below
+      <div className="flex flex-col gap-3 pb-4 pt-5 sm:flex-row sm:items-start sm:justify-between sm:pt-7">
+        <div className="min-w-0 flex-1">
+          <h1
+            ref={headingRef}
+            tabIndex={-1}
+            className="text-balance text-xl font-semibold tracking-tight text-foreground focus-visible:outline-hidden sm:text-2xl"
+          >
+            Scanning{" "}
+            {host ? (
+              <span className="break-all font-mono">{host}</span>
+            ) : (
+              "your target"
+            )}
+          </h1>
+          <p className="mt-1.5 text-sm text-muted-foreground">
+            {MODE_LABEL[mode]}, {families.length} check{" "}
+            {plural(families.length, "family", "families")}. Started{" "}
+            {startedLabel}.
+          </p>
+        </div>
+        {onCancel && (
+          <Button
+            ref={cancelRef}
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={onCancel}
+            data-primary-action
+            className="h-10 shrink-0 gap-1.5 border-destructive/40 bg-transparent text-destructive hover:text-destructive sm:h-9"
+          >
+            <X aria-hidden className="h-4 w-4" />
+            Cancel scan
+          </Button>
+        )}
+      </div>
+
+      {/* One status region for the whole page. The per-step paragraph below
           used to carry aria-live itself, so every one of the twenty check
           families interrupted the reader with its own announcement as the
           bar moved. This says the same thing once per completed family, in
@@ -370,58 +449,32 @@ export function ScanningIndicator({
         {foundSoFar.length > 0 &&
           ` ${foundSoFar.length} ${foundSoFar.length === 1 ? "finding" : "findings"} so far.`}
       </p>
-      <div
+
+      <section
         {...tourAnchor("scanProgress")}
+        aria-label="Scan progress"
         className="overflow-hidden rounded-xl border border-border bg-card"
       >
-        {/* Target line */}
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border/60 px-4 py-3 sm:px-5">
-          {/* The house pill is rounded-full at text-[10px] with uppercase
-              tracking and a /25-to-/30 border. This was a third pill grammar
-              (square-ish `rounded`, text-xs, /20 border) on the product's
-              highest-traffic transient surface. */}
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/25 bg-primary/10 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-primary">
-            <ModeIcon aria-hidden className="h-3 w-3" />
-            {MODE_CONFIG[mode].label}
-          </span>
-          {url && (
-            <span className="min-w-0 truncate font-mono text-sm text-foreground">
-              {getHostname(url)}
-            </span>
-          )}
-          {/* Replaces the elapsed-seconds clock that used to sit here. A
-              count of real work done says more than a wall-clock number, and
-              it cannot undersell the engine by counting time the engine spent
-              waiting on something else. Falls back to nothing at all rather
-              than a guess, for the short window before the first poll. */}
-          {hasRealProgress && (
-            <span className="ml-auto font-mono text-xs tabular-nums text-muted-foreground">
-              {familiesProgress}
-            </span>
-          )}
-        </div>
-
-        {/* Progress */}
-        <div className="flex flex-col gap-2 px-4 py-4 sm:px-5">
+        <div className="px-4 py-4 sm:px-5">
           <div className="flex items-baseline justify-between gap-3">
-            {/* aria-hidden, not aria-live: the sr-only status region at the
-                top of the card is the one that speaks. */}
-            {/* text-pretty rather than truncate: this is the one place the
-                full FAMILY_STEP sentence is shown, and it has a whole row. */}
+            {/* aria-hidden, not aria-live: the sr-only status region above is
+                the one that speaks. text-pretty rather than truncate: this is
+                the one place the full FAMILY_STEP sentence is shown, and it
+                has a whole row. */}
             <p
               aria-hidden="true"
-              className="min-w-0 text-pretty text-sm font-medium text-foreground"
+              className="min-w-0 text-pretty text-base font-semibold tracking-tight text-foreground"
             >
               {displaySettling
                 ? "Waiting on the slowest checks"
                 : steps[displayStep]}
             </p>
             <span className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground">
-              {displayStep + 1}/{steps.length}
+              {displayStep + 1} of {steps.length} steps
             </span>
           </div>
           <div
-            className="h-1 w-full overflow-hidden rounded-full bg-muted"
+            className="mt-3 h-2 w-full overflow-hidden rounded-full bg-muted"
             role="progressbar"
             aria-valuemin={0}
             // The bar's width is driven by displayPercent, and the value
@@ -434,118 +487,217 @@ export function ScanningIndicator({
             aria-label="Scan progress"
           >
             <div
-              className="h-full rounded-full bg-primary transition-[width] duration-500 ease-out"
+              className="h-full rounded-full bg-primary transition-[width] duration-500 ease-out motion-reduce:transition-none"
               style={{ width: `${displayPercent}%` }}
             />
           </div>
+          <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted-foreground">
+            {hasRealProgress && (
+              <span>
+                <b className="font-semibold tabular-nums text-foreground">
+                  {Math.min(categoriesCompleted, categoriesTotal)} of{" "}
+                  {categoriesTotal}
+                </b>{" "}
+                check families done
+              </span>
+            )}
+            <span>
+              <b className="font-semibold tabular-nums text-foreground">
+                {formatElapsed(elapsed)}
+              </b>{" "}
+              elapsed
+            </span>
+            <span>
+              <b className="font-semibold tabular-nums text-foreground">
+                {foundSoFar.length}
+              </b>{" "}
+              found so far
+            </span>
+          </p>
         </div>
+        <div className="flex items-start gap-2.5 border-t border-border px-4 py-3 text-sm text-muted-foreground sm:px-5">
+          <LeadingIcon
+            icon={Bell}
+            line="sm"
+            className="text-[hsl(var(--primary-text))]"
+          />
+          <p>
+            You can leave this page. The scan keeps running on our servers,
+            lands in History when it is done, and can email you when it
+            finishes.{" "}
+            <a
+              href={`${ROUTES.PROFILE}?tab=notifications`}
+              className="whitespace-nowrap rounded-sm font-medium text-[hsl(var(--primary-text))] hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              Notification settings
+            </a>
+          </p>
+        </div>
+      </section>
 
-        {/* Per-family checklist. Two columns from sm, one at 375px. */}
-        <ul className="grid grid-cols-1 gap-x-6 border-t border-border/60 px-4 py-3 sm:grid-cols-2 sm:px-5">
-          {shortSteps.map((step, i) => {
-            const done = i < displayStep || displaySettling;
-            const running = i === displayStep && !displaySettling;
-            return (
-              <li
-                key={step}
-                className="flex items-center gap-2 py-1 text-xs leading-snug"
-              >
-                <span
-                  aria-hidden
-                  className={cn(
-                    "flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full border",
-                    done && "border-primary/40 bg-primary/15 text-primary",
-                    running &&
-                      "border-primary bg-primary text-primary-foreground",
-                    !done && !running && "border-border bg-transparent",
-                  )}
-                >
-                  {done && <Check className="h-2.5 w-2.5" strokeWidth={3} />}
-                  {running && (
-                    <span className="h-1 w-1 rounded-full bg-current" />
-                  )}
-                </span>
-                {/* No truncate: every one of these is a check-family label we
-                    wrote ("Information disclosure", "Security headers"), and
-                    the column is one-up on a phone, so it has the room to
-                    print them whole. */}
-                <span
-                  className={cn(
-                    "min-w-0",
-                    running && "font-medium text-foreground",
-                    done && "text-muted-foreground",
-                    !done && !running && "text-muted-foreground/70",
-                  )}
-                >
-                  {step}
-                </span>
-              </li>
-            );
-          })}
-        </ul>
-
+      <div className="mt-5 grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
         {/* Findings so far. The engine has reported these per finished family
             all along and nothing read them, so a three-minute crawl showed a
             counter and nothing else while the server already knew what it had
             found. "So far" is literal: dedupe runs after the last family, so
             this list can be longer than the final result, and the completed
-            result replaces it wholesale rather than adding to it.
-
-            aria-hidden because the card's one status region above already
-            says how many there are; announcing each title as it lands would
-            interrupt a screen reader every couple of seconds. */}
-        {foundSoFar.length > 0 && (
-          <div
-            aria-hidden="true"
-            className="border-t border-border/60 px-4 py-3 sm:px-5"
-          >
-            <p className="mb-2 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+            result replaces it wholesale rather than adding to it. */}
+        <section className="overflow-hidden rounded-xl border border-border bg-card">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-border bg-muted/30 px-4 py-2.5">
+            <h2 className="text-base font-semibold tracking-tight text-foreground">
               Found so far
-            </p>
-            <ul className="flex flex-col gap-1.5">
-              {namedFindings.map((finding) => {
-                const tone =
-                  SEVERITY_TONE[finding.severity] ?? SEVERITY_TONE.info;
+            </h2>
+            <ul className="flex flex-wrap gap-x-3.5 gap-y-1 text-xs text-muted-foreground">
+              {tally.map(({ severity, count }) => {
+                const tone = SEVERITY_TONE[severity];
                 return (
                   <li
-                    key={`${finding.severity}:${finding.title}`}
-                    className="flex items-center gap-2 text-xs leading-snug"
+                    key={severity}
+                    className="inline-flex items-center gap-1.5"
                   >
                     <span
-                      className={cn(
-                        "h-1.5 w-1.5 shrink-0 rounded-full",
-                        tone.solid,
-                      )}
+                      aria-hidden
+                      className={cn("h-2 w-2 rounded-full", tone.solid)}
                     />
-                    <span className="min-w-0 truncate text-muted-foreground">
-                      {finding.title}
-                    </span>
+                    <b className="font-semibold tabular-nums text-foreground">
+                      {count}
+                    </b>
+                    <span className="sr-only">{tone.label}</span>
                   </li>
                 );
               })}
             </ul>
-            {unnamedCount > 0 && (
-              <p className="mt-2 text-xs tabular-nums text-muted-foreground/70">
-                and {unnamedCount} more
-              </p>
-            )}
           </div>
-        )}
-      </div>
+          <p className="border-b border-border px-4 py-2.5 text-xs text-muted-foreground">
+            Newest first. These are raw: duplicates are merged when the last
+            family finishes, so the final list can be shorter. The result has
+            the evidence and the fixes.
+          </p>
+          {foundSoFar.length === 0 ? (
+            <p className="px-4 py-8 text-center text-sm text-muted-foreground">
+              Nothing yet. Findings show up here as each family finishes.
+            </p>
+          ) : (
+            <ul className="flex flex-col divide-y divide-border">
+              {shownFindings.map((finding) => {
+                const key = `${finding.severity}:${finding.title}`;
+                const tone =
+                  SEVERITY_TONE[finding.severity] ?? SEVERITY_TONE.info;
+                const seen = firstSeen[key];
+                const fresh = seen !== undefined && elapsed - seen < 5000;
+                return (
+                  <li
+                    key={key}
+                    className={cn(
+                      "flex items-center gap-3 px-4 py-2.5",
+                      fresh && "bg-primary/5",
+                    )}
+                  >
+                    <span
+                      aria-hidden
+                      className={cn(
+                        "h-2 w-2 shrink-0 rounded-full",
+                        tone.solid,
+                      )}
+                    />
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm text-foreground">
+                        {finding.title}
+                      </span>
+                      <span className={cn("text-xs", tone.text)}>
+                        {tone.label}
+                      </span>
+                    </span>
+                    {seen !== undefined && (
+                      <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+                        {agoLabel(elapsed - seen)}
+                      </span>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          {(hiddenCount > 0 || showAllFound) &&
+            foundSoFar.length > PARTIAL_FINDINGS_SHOWN && (
+              <button
+                type="button"
+                onClick={() => setShowAllFound((v) => !v)}
+                aria-expanded={showAllFound}
+                className="block min-h-11 w-full border-t border-border px-4 py-2.5 text-left text-sm font-medium text-[hsl(var(--primary-text))] transition-colors hover:bg-muted/40 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+              >
+                {showAllFound ? "Show fewer" : `Show ${hiddenCount} more`}
+              </button>
+            )}
+        </section>
 
-      {onCancel && (
-        <div className="mt-3 flex justify-center">
-          <button
-            ref={cancelRef}
-            type="button"
-            onClick={onCancel}
-            className="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <X aria-hidden className="h-3.5 w-3.5" />
-            Cancel scan
-          </button>
-        </div>
-      )}
+        <aside
+          aria-label="Check families"
+          className="overflow-hidden rounded-xl border border-border bg-card"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-border bg-muted/30 px-4 py-2.5">
+            <h2 className="text-base font-semibold tracking-tight text-foreground">
+              Check families
+            </h2>
+            <span className="text-xs text-muted-foreground">
+              {familiesDone} done, {familiesRunning} running, {familiesQueued}{" "}
+              queued
+            </span>
+          </div>
+          <ul className="grid grid-cols-2 py-1.5 sm:grid-cols-3 lg:grid-cols-1">
+            {(["running", "queued", "done"] as const).map((group) => {
+              const rows = families
+                .map((family, k) => ({ family, state: familyStates[k] }))
+                .filter((row) => row.state === group);
+              if (rows.length === 0) return null;
+              return (
+                <Fragment key={group}>
+                  <li className="col-span-full px-4 pb-1 pt-2.5 text-xs font-semibold text-muted-foreground first:pt-1">
+                    {group === "running"
+                      ? "Running"
+                      : group === "queued"
+                        ? "Queued"
+                        : "Done"}
+                  </li>
+                  {rows.map(({ family, state }) => (
+                    <li
+                      key={family}
+                      className={cn(
+                        "flex items-center gap-2.5 px-4 py-1.5 text-sm",
+                        state === "running" &&
+                          "bg-primary/5 font-semibold text-foreground",
+                        state === "done" && "text-muted-foreground",
+                        state === "queued" && "text-muted-foreground/80",
+                      )}
+                    >
+                      <span
+                        aria-hidden
+                        className={cn(
+                          "relative grid h-4 w-4 shrink-0 place-items-center rounded-full border-[1.5px]",
+                          state === "done" &&
+                            "border-primary/45 bg-primary/15 text-[hsl(var(--primary-text))]",
+                          state === "running" && "border-primary bg-primary",
+                          state === "queued" && "border-border",
+                        )}
+                      >
+                        {state === "done" && (
+                          <Check className="h-2.5 w-2.5" strokeWidth={3.2} />
+                        )}
+                        {state === "running" && (
+                          <span className="h-1.5 w-1.5 rounded-full bg-primary-foreground" />
+                        )}
+                      </span>
+                      <span className="min-w-0">
+                        {CATEGORY_META[family]?.label ?? family}
+                      </span>
+                    </li>
+                  ))}
+                </Fragment>
+              );
+            })}
+          </ul>
+        </aside>
+      </div>
     </div>
   );
 }

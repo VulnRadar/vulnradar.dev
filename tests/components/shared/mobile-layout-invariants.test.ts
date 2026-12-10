@@ -205,7 +205,10 @@ const FIXED_LABELS: [rel: string, label: string][] = [
   ["components/scanner/crawl-pages-info.tsx", "{finding.title}"],
   ["components/compare/compare-findings-list.tsx", "{title}"],
   // A check-family name on the progress checklist ("Information disclosure").
-  ["components/scanner/scanning-indicator.tsx", "{step}"],
+  [
+    "components/scanner/scanning-indicator.tsx",
+    "{CATEGORY_META[family]?.label ?? family}",
+  ],
   // One of our own plan names, beside a limits line already commented as
   // "should wrap, never clip".
   // Was "{billingInfo.planName}", a field GET /api/v3/billing has never

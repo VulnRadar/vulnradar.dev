@@ -118,7 +118,7 @@ describe("scanning indicator: findings so far", () => {
   it("bounds how many are named, so the card does not grow all scan", () => {
     expect(SCANNING_INDICATOR).toContain("PARTIAL_FINDINGS_SHOWN");
     expect(SCANNING_INDICATOR).toContain("slice(0, PARTIAL_FINDINGS_SHOWN)");
-    expect(SCANNING_INDICATOR).toContain("and {unnamedCount} more");
+    expect(SCANNING_INDICATOR).toContain("Show ${hiddenCount} more");
   });
 
   it("does not announce each finding as it lands", () => {
@@ -126,9 +126,11 @@ describe("scanning indicator: findings so far", () => {
     // firing every couple of seconds would interrupt a screen reader for the
     // whole scan.
     const block = SCANNING_INDICATOR.slice(
-      SCANNING_INDICATOR.indexOf("{foundSoFar.length > 0 && ("),
+      SCANNING_INDICATOR.indexOf("<h2"),
+      SCANNING_INDICATOR.indexOf("<aside"),
     );
-    expect(block).toContain('aria-hidden="true"');
+    expect(block.length).toBeGreaterThan(500);
     expect(block).not.toContain("aria-live");
+    expect(block).not.toContain('role="status"');
   });
 });

@@ -1228,18 +1228,16 @@ function DashboardContent() {
 
       {/* In progress */}
       {status === "scanning" && (
-        <div className="flex justify-center pt-10 sm:pt-16">
-          <ScanningIndicator
-            url={scanningUrl ?? undefined}
-            mode={scanningMode}
-            categories={scanningCategories}
-            currentCategory={scanProgress?.currentCategory ?? null}
-            categoriesCompleted={scanProgress?.categoriesCompleted ?? 0}
-            categoriesTotal={scanProgress?.categoriesTotal ?? 0}
-            partialFindings={scanProgress?.partialFindings}
-            onCancel={runningScanId ? confirmCancelScan : undefined}
-          />
-        </div>
+        <ScanningIndicator
+          url={scanningUrl ?? undefined}
+          mode={scanningMode}
+          categories={scanningCategories}
+          currentCategory={scanProgress?.currentCategory ?? null}
+          categoriesCompleted={scanProgress?.categoriesCompleted ?? 0}
+          categoriesTotal={scanProgress?.categoriesTotal ?? 0}
+          partialFindings={scanProgress?.partialFindings}
+          onCancel={runningScanId ? confirmCancelScan : undefined}
+        />
       )}
 
       {/* Failed */}

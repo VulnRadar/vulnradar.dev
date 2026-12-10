@@ -43,7 +43,6 @@ const BASELINE: Record<string, number> = {
   "components/compare/compare-host-picker.tsx": 2,
   "components/history/history-notes.tsx": 1,
   "components/scanner/crawl-url-selector.tsx": 1,
-  "components/scanner/scanning-indicator.tsx": 1,
   "components/scanner/third-party-lookups-panel.tsx": 1,
   "components/shared/route-error.tsx": 1,
   "components/teams/team-join-success.tsx": 1,

@@ -38,8 +38,6 @@ const BASELINE: Record<string, number> = {
   "components/repos/repos-list.tsx": 1,
   "components/scanner/crawl-url-selector.tsx": 1,
   "components/scanner/footer.tsx": 1,
-  "components/scanner/scan-form.tsx": 1,
-  "components/scanner/scanning-indicator.tsx": 3,
   "components/scanner/software-inventory-panel.tsx": 5,
   "components/scanner/third-party-lookups-panel.tsx": 1,
   "components/shared/notification-center.tsx": 1,
