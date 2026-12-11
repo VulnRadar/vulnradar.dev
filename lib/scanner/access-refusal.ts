@@ -1,32 +1,16 @@
 import { requireAdmin } from "@/lib/auth/authorization";
 import { ROUTES } from "@/lib/config/constants";
 import type { AccessRuleCheckResult } from "./access-rules";
+import {
+  ACCESS_REFUSAL_TEXT,
+  type AccessRefusalCode,
+} from "./access-refusal-codes";
 
-/**
- * Which kind of access rule refused a target. Safe to show anyone: it names
- * the kind of rule, never the rule. The client maps it to translated text
- * (scan.refusal.* in lib/i18n/messages).
- */
-export type AccessRefusalCode =
-  | "BLOCKED_BY_ADMIN"
-  | "BLOCKED_BY_OWNER"
-  | "NOT_ON_ALLOWLIST"
-  | "RULES_UNAVAILABLE";
+export { ACCESS_REFUSAL_TEXT, type AccessRefusalCode };
 
 /** The description blockDomain gives the rule a verified owner creates. */
 export const OWNER_BLOCK_DESCRIPTION_PREFIX =
   "Blocked by the verified owner of ";
-
-export const ACCESS_REFUSAL_TEXT: Record<AccessRefusalCode, string> = {
-  BLOCKED_BY_ADMIN:
-    "An admin of this server has blocked scans of this site. If you think that is a mistake, contact support.",
-  BLOCKED_BY_OWNER:
-    "This site's owner has blocked scans of it. Only the owner can lift that.",
-  NOT_ON_ALLOWLIST:
-    "Scanning is limited to an approved list of sites on this server, and this one is not on it. Ask an admin to add it.",
-  RULES_UNAVAILABLE:
-    "Scanning is paused because the scanner cannot check its rules right now. Try again in a minute.",
-};
 
 /**
  * Whether this request may see the rule itself: its type, value and the

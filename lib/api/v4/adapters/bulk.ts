@@ -1,4 +1,5 @@
 import { isErrorCode, type ErrorCode } from "@/lib/api/error-codes";
+import { isAccessRefusalCode } from "@/lib/scanner/access-refusal-codes";
 import {
   API_KEY_LIMIT_MESSAGE,
   DAILY_LIMIT_MESSAGE,
@@ -38,6 +39,11 @@ function projectRow(row: unknown): V4BulkRow | unknown {
     success: false,
     error: typeof row.error === "string" ? row.error : "",
     code: rowCode(row),
+    // Which kind of access rule refused it, so a client can retry
+    // RULES_UNAVAILABLE and stop on the others, as the single-scan error does.
+    ...(isAccessRefusalCode(row.reasonCode)
+      ? { reasonCode: row.reasonCode }
+      : {}),
   };
 }
 

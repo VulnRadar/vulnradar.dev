@@ -6,6 +6,7 @@
  * tests validate every adapter output against the schemas.
  */
 import type { ErrorCode } from "@/lib/api/error-codes";
+import type { AccessRefusalCode } from "@/lib/scanner/access-refusal-codes";
 import type { FailureKind } from "@/lib/scanner/failure-kinds";
 import type { ScanAuthReport } from "@/lib/scanner/auth/types";
 import type { PageUnreachable } from "@/lib/scanner/target-failure";
@@ -209,7 +210,14 @@ export interface V4HistoryUpdate {
 
 export type V4BulkRow =
   | { url: string; success: true; id: V4ScanId; status: "pending" }
-  | { url: string; success: false; error: string; code: ErrorCode };
+  | {
+      url: string;
+      success: false;
+      error: string;
+      code: ErrorCode;
+      /** On a BLOCKED row: which kind of access rule refused it. */
+      reasonCode?: AccessRefusalCode;
+    };
 
 export interface V4BulkResult {
   /** Every entry the request sent. */

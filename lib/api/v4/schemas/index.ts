@@ -16,6 +16,7 @@
  * alone; the document builder may swap an inlined copy for a $ref.
  */
 import { ERROR_CODE_NAMES } from "@/lib/api/error-codes";
+import { ACCESS_REFUSAL_CODES } from "@/lib/scanner/access-refusal-codes";
 import { FAILURE_KINDS } from "@/lib/scanner/failure-kinds";
 import { TARGET_TYPES } from "@/lib/scanner/target-type";
 import { CHOOSABLE_TARGET_TYPES } from "@/lib/scanner/target-type-choice";
@@ -477,6 +478,12 @@ export const BulkResultSchema: Schema = {
               success: { const: false },
               error: { type: "string" },
               code: ErrorCodeSchema,
+              reasonCode: {
+                type: "string",
+                enum: [...ACCESS_REFUSAL_CODES],
+                description:
+                  "On a BLOCKED row, which kind of access rule refused it. RULES_UNAVAILABLE clears on its own, so that row may be sent again; the others will not change.",
+              },
             },
           },
         ],

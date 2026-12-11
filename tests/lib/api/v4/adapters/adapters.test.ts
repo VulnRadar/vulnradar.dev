@@ -381,6 +381,34 @@ describe("bulk", () => {
     expect(body.results[3]).not.toHaveProperty("details");
   });
 
+  it("keeps the kind of access rule on a refused row, so RULES_UNAVAILABLE can be retried", () => {
+    const body = adapt("scan.createBulk", v3Cases("bulk").accessRefusals)
+      .body as { results: Record<string, unknown>[] };
+    expect(body.results).toEqual([
+      {
+        url: "https://paused.example.com/",
+        success: false,
+        error: "This target cannot be scanned.",
+        code: "BLOCKED",
+        reasonCode: "RULES_UNAVAILABLE",
+      },
+      {
+        url: "https://owner-blocked.example.com/",
+        success: false,
+        error: "This target cannot be scanned.",
+        code: "BLOCKED",
+        reasonCode: "BLOCKED_BY_OWNER",
+      },
+    ]);
+
+    const odd = structuredClone(v3Cases("bulk").accessRefusals);
+    (odd.body as { results: Record<string, unknown>[] }).results[0].reasonCode =
+      "SOMETHING_ELSE";
+    expect(
+      (adapt("scan.createBulk", odd).body as { results: object[] }).results[0],
+    ).not.toHaveProperty("reasonCode");
+  });
+
   it("reads the key budget refusal as API_QUOTA_EXCEEDED, and keeps a code the row names", () => {
     const fixture = v3Cases("bulk").keyBudgetRanOut;
     const body = adapt("scan.createBulk", fixture).body as {

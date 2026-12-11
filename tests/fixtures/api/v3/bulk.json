@@ -64,5 +64,33 @@
         }
       ]
     }
+  },
+  "accessRefusals": {
+    "status": 200,
+    "body": {
+      "submitted": 2,
+      "total": 2,
+      "queued": 0,
+      "failed": 2,
+      "skipped": 0,
+      "results": [
+        {
+          "url": "https://paused.example.com/",
+          "success": false,
+          "error": "This target cannot be scanned.",
+          "code": "BLOCKED",
+          "details": "Scanning is paused because the scanner cannot check its rules right now. Try again in a minute.",
+          "reasonCode": "RULES_UNAVAILABLE"
+        },
+        {
+          "url": "https://owner-blocked.example.com/",
+          "success": false,
+          "error": "This target cannot be scanned.",
+          "code": "BLOCKED",
+          "details": "This site's owner has blocked scans of it. Only the owner can lift that.",
+          "reasonCode": "BLOCKED_BY_OWNER"
+        }
+      ]
+    }
   }
 }
