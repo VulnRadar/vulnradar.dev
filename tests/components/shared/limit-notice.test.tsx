@@ -5,6 +5,9 @@
  */
 import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { APP_NAME } from "@/lib/config/client-constants";
 
 vi.mock("@/lib/config/client-constants", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/config/client-constants")>()),
@@ -144,6 +147,38 @@ describe("LimitNotice", () => {
     expect(out).toContain("That target is off limits.");
     expect(out).toContain("10.0.0.12 is a private address.");
     expect(out).toContain('role="alert"');
+  });
+
+  it("off limits: names the kind of rule from details.reasonCode", () => {
+    const out = html({
+      code: "BLOCKED",
+      error: "This target cannot be scanned.",
+      details: { reasonCode: "BLOCKED_BY_OWNER" },
+    });
+    expect(out).toContain("That target is off limits.");
+    expect(out).toContain("Only the owner can lift that.");
+  });
+
+  it("off limits: words RULES_UNAVAILABLE as a wait and retry, not a permanent block", () => {
+    const out = html({
+      code: "BLOCKED",
+      error: "This target cannot be scanned.",
+      details: { reasonCode: "RULES_UNAVAILABLE" },
+    });
+    expect(out).not.toContain("off limits");
+    expect(out).toContain("Scanning is paused for a moment.");
+    expect(out).toContain("Try again in a minute.");
+  });
+
+  it("off limits: falls back to the app's own name, never a typed one", () => {
+    const out = html({ code: "BLOCKED" });
+    expect(out).toContain(`${APP_NAME} will not scan that address.`);
+    expect(
+      readFileSync(
+        path.resolve(__dirname, "../../../components/shared/limit-notice.tsx"),
+        "utf8",
+      ),
+    ).not.toContain('"VulnRadar');
   });
 
   it("renders nothing for an error that is not a limit", () => {

@@ -1,7 +1,15 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { InlineAlert } from "@/components/shared/inline-alert";
-import { BILLING_ENABLED, ROUTES } from "@/lib/config/client-constants";
+import {
+  APP_NAME,
+  BILLING_ENABLED,
+  ROUTES,
+} from "@/lib/config/client-constants";
+import {
+  ACCESS_REFUSAL_TEXT,
+  isAccessRefusalCode,
+} from "@/lib/scanner/access-refusal-codes";
 import { formatDateTime } from "@/lib/ui/format-date";
 import { pluralize } from "@/lib/ui/plural";
 import { cn } from "@/lib/ui/utils";
@@ -229,16 +237,33 @@ export function LimitNotice({
   }
 
   if (kind === "off_limits") {
+    // details.reasonCode names the kind of access rule; a refusal without one
+    // (a private address) keeps its own reason.
+    const reasonCode = isAccessRefusalCode(error.details?.reasonCode)
+      ? error.details.reasonCode
+      : null;
     const reason =
       typeof error.details?.reason === "string" ? error.details.reason : null;
+    const text =
+      (reasonCode && ACCESS_REFUSAL_TEXT[reasonCode]) ??
+      reason ??
+      server ??
+      `${APP_NAME} will not scan that address.`;
+    // The rules could not be checked: that clears on its own, so it is a
+    // wait, not a target that is off limits.
+    const paused = reasonCode === "RULES_UNAVAILABLE";
     return (
       <InlineAlert
-        tone="error"
-        title="That target is off limits."
+        tone={paused ? "warning" : "error"}
+        title={
+          paused
+            ? "Scanning is paused for a moment."
+            : "That target is off limits."
+        }
         className={className}
         actions={actions}
       >
-        {reason ?? server ?? "VulnRadar will not scan that address."}
+        {text}
       </InlineAlert>
     );
   }
