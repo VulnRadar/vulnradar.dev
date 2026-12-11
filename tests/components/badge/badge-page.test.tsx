@@ -36,11 +36,12 @@ beforeEach(() => vi.stubGlobal("fetch", vi.fn()));
 afterEach(() => vi.unstubAllGlobals());
 
 describe("the preview", () => {
-  it("shows the endpoint's own image, so the preview is what an embed loads", () => {
+  it("falls back to the endpoint's own image when the badge's options cannot load", async () => {
     const scan = entry(1, "https://blog.fernway.test");
     const { container } = render(
       <BadgePreview selected={scan} token={TOKEN} generating={false} />,
     );
+    await screen.findByText(/Could not load what this badge shows/);
     const img = container.querySelector("img");
     expect(img?.getAttribute("src")).toContain(API.BADGE_IMAGE(TOKEN));
     expect(img?.getAttribute("alt")).toBe("Secured by VulnRadar");
@@ -97,10 +98,21 @@ describe("the badge surfaces", () => {
       "components/badge/badge-types.ts",
       "components/badge/badge-scan-list.tsx",
       "components/badge/badge-preview.tsx",
+      "components/badge/badge-builder.tsx",
       "components/badge/badge-empty-state.tsx",
     ]) {
       expect(read(rel), rel).not.toMatch(/Shield(Alert|Check)?\b/);
     }
+  });
+
+  it("draws the preview with the image route's renderers, never a hand-written badge", () => {
+    const builder = read("components/badge/badge-builder.tsx");
+    expect(builder).toContain('from "@/lib/badge/svg"');
+    expect(builder).toContain("renderBadgeSvg(");
+    expect(builder).not.toMatch(/<svg|<rect|<text/);
+    expect(read("components/badge/badge-preview.tsx")).not.toMatch(
+      /<svg|<rect|<text/,
+    );
   });
 
   it("puts the scan list first on a phone and in the rail from lg, with no inline columns", () => {

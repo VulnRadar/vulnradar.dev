@@ -2237,7 +2237,9 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [FileText] **[IMPROVED]** **Public report pages**
   Shared reports and public host reports have a new header with the site, who shared it, Visit site, a sign-up button and the export menu on one line, and the owner's note, tags and the domain takedown link sit together. Loading states match the finished layout.
 - [Palette] **[ADDED]** **Badges keep their look on the server**
-  What a badge shows is now saved with the badge on the server, so the embed code never changes and nobody can restyle a badge by editing its link. A new badge shows the grade and scan date in the classic style; the label, the parts it shows, four styles, two sizes and a light, dark or automatic theme are stored per badge, ready for the badge builder. Badges already embedded look exactly as before.
+  What a badge shows is now saved with the badge on the server, so the embed code never changes and nobody can restyle a badge by editing its link. A new badge shows the grade and scan date in the classic style; the label, the parts it shows, four styles, two sizes and a light, dark or automatic theme are stored per badge. Badges already embedded look exactly as before.
+- [Palette] **[ADDED]** **Badge builder**
+  The badge page is now a builder. Start from Grade and date or Status, then choose the label, what the badge shows (status, grade, scan date, risk score, checks run), the date format, one of four styles, a large size, and a light, dark or automatic theme. The preview is drawn the way the embed is, a save bar holds your changes until you save, and Use the original badge goes back to the look it had before 4.0.0. The embed code stays the same whatever you choose.
 - [Eye] **[ACCESSIBILITY]** **Readable badge colours**
   A badge made from 4.0.0 on uses darker status colours, so all of its text meets WCAG AA contrast, the light sheen on the classic style included. Badges embedded before keep their original colours.
 - [ShieldAlert] **[FIXED]** **Badge grade for someone else's scan**
@@ -4594,6 +4596,6 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 ## Quick reference
 
 - **Total releases:** 73
-- **Total changes documented:** 1989
+- **Total changes documented:** 1990
 - **Latest:** v4.0.0 (Unreleased) - The Things That Were Written Down Twice
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release

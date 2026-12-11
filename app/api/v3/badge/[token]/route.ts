@@ -1,12 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createHash } from "node:crypto";
-import { BRAND } from "@/lib/config/brand";
 import { getSetting } from "@/lib/config/runtime-config";
 import { withErrorHandling } from "@/lib/api/api-utils";
 import { checkRateLimit } from "@/lib/rate-limiting/rate-limit";
 import { getClientIp, rateLimitIpKey } from "@/lib/api/request-utils";
 import { resolveBadge } from "@/lib/badge/resolve";
-import { renderBadgeSvg, renderLegacyBadge } from "@/lib/badge/svg";
+import { BADGE_MAX_AGE_CAP_SECONDS } from "@/lib/badge/options";
+import {
+  renderBadgeSvg,
+  renderExpiredBadge,
+  renderLegacyBadge,
+  renderLegacyBadgeFor,
+} from "@/lib/badge/svg";
 
 /**
  * Per-IP ceiling on how often one address can make this route do real work.
@@ -28,13 +33,6 @@ import { renderBadgeSvg, renderLegacyBadge } from "@/lib/badge/svg";
  * purpose until there is evidence that anyone needs the knob.
  */
 const BADGE_IP_LIMIT = { maxAttempts: 600, windowSeconds: 60 } as const;
-
-/**
- * The longest an embed may hold a badge (decision B7), whatever the setting
- * says, so an edit in the builder reaches every README within five minutes.
- * The ETag lets a cache revalidate for a 304 instead of the whole image.
- */
-const BADGE_MAX_AGE_CAP_SECONDS = 300;
 
 function svgResponse(
   svg: string,
@@ -100,15 +98,14 @@ export const GET = withErrorHandling(
     const tokenHash = createHash("sha256").update(token).digest("hex");
     const badge = await resolveBadge(tokenHash);
     if (badge.kind === "expired") {
-      return svgResponse(
-        renderLegacyBadge("expired", "Link Expired", "#6b7280"),
-        { "Cache-Control": "no-cache" },
-      );
+      return svgResponse(renderExpiredBadge(), {
+        "Cache-Control": "no-cache",
+      });
     }
 
     const svg = badge.options
       ? renderBadgeSvg(badge.options, badge.data)
-      : legacySvg(badge.data);
+      : renderLegacyBadgeFor(badge.data);
 
     const maxAge = Math.min(
       await getSetting("BADGE_CACHE_MAX_AGE_SECONDS"),
@@ -133,33 +130,3 @@ export const GET = withErrorHandling(
     return svgResponse(svg, headers);
   },
 );
-
-/**
- * A badge with no saved options: every badge issued before options existed
- * and every per-scan share link. Drawn exactly as before, fills and date
- * formatting included (decision B2), so no embedded badge changes.
- *
- * The badge leads with the A+ to F grade rather than safe/caution/unsafe.
- * Every free peer a prospect compares this against grades a whole site on
- * that one scale, and the safety rating still picks the colour, so the
- * badge's at-a-glance meaning is unchanged (AUDIT-014#comp-03). The colours
- * come from BRAND rather than typed hex, the one surface that renders outside
- * the app entirely, where nothing else on the page can correct a drift.
- */
-function legacySvg(data: {
-  status: "safe" | "caution" | "unsafe";
-  grade: string;
-  scannedAt: string | null;
-}): string {
-  const color = {
-    safe: BRAND.success,
-    caution: BRAND.severity.medium,
-    unsafe: BRAND.severity.critical,
-  }[data.status];
-  const scanDate = new Date(data.scannedAt ?? NaN).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
-  return renderLegacyBadge(data.status, `${data.grade} - ${scanDate}`, color);
-}

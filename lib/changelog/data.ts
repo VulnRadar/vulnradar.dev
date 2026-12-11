@@ -6892,7 +6892,13 @@ const CHANGELOG: Release[] = [
       {
         icon: Palette,
         label: "Badges keep their look on the server",
-        desc: "What a badge shows is now saved with the badge on the server, so the embed code never changes and nobody can restyle a badge by editing its link. A new badge shows the grade and scan date in the classic style; the label, the parts it shows, four styles, two sizes and a light, dark or automatic theme are stored per badge, ready for the badge builder. Badges already embedded look exactly as before.",
+        desc: "What a badge shows is now saved with the badge on the server, so the embed code never changes and nobody can restyle a badge by editing its link. A new badge shows the grade and scan date in the classic style; the label, the parts it shows, four styles, two sizes and a light, dark or automatic theme are stored per badge. Badges already embedded look exactly as before.",
+        category: "added",
+      },
+      {
+        icon: Palette,
+        label: "Badge builder",
+        desc: "The badge page is now a builder. Start from Grade and date or Status, then choose the label, what the badge shows (status, grade, scan date, risk score, checks run), the date format, one of four styles, a large size, and a light, dark or automatic theme. The preview is drawn the way the embed is, a save bar holds your changes until you save, and Use the original badge goes back to the look it had before 4.0.0. The embed code stays the same whatever you choose.",
         category: "added",
       },
       {

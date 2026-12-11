@@ -23,6 +23,13 @@ export const BADGE_STYLES = ["classic", "flat", "minimal", "compact"] as const;
 export const BADGE_SIZES = ["default", "large"] as const;
 export const BADGE_THEMES = ["dark", "light", "auto"] as const;
 
+/**
+ * The longest an embed may hold a badge (decision B7), whatever the setting
+ * says, so an edit in the builder reaches every README within five minutes.
+ * The image route's ETag lets a cache revalidate for a 304 instead.
+ */
+export const BADGE_MAX_AGE_CAP_SECONDS = 300;
+
 export type BadgeLabel = (typeof BADGE_LABELS)[number];
 export type BadgePart = (typeof BADGE_PARTS)[number];
 export type BadgeDateFormat = (typeof BADGE_DATE_FORMATS)[number];

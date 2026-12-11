@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { AlertTriangle } from "lucide-react";
 import { InfoHint } from "@/components/shared/info-hint";
 import { InlineAlert } from "@/components/shared/inline-alert";
+import { useConfirm } from "@/components/shared/use-confirm";
 import { API } from "@/lib/config/client-constants";
 import {
   BadgeScanList,
@@ -38,6 +39,10 @@ export default function BadgePage() {
   // a scan the user has since clicked away from can't clobber the current
   // selection (out-of-order network responses).
   const selectionRef = useRef<number | null>(null);
+  // The builder's draft lives under the preview; switching scans would throw
+  // it away, so that asks first.
+  const [builderDirty, setBuilderDirty] = useState(false);
+  const { confirm, confirmDialog } = useConfirm();
 
   const fetchBadgeScans = async () => {
     setLoading(true);
@@ -71,7 +76,22 @@ export default function BadgePage() {
     void fetchBadgeScans();
   }, []);
 
-  async function handleSelect(scan: ScanEntry) {
+  function handleSelect(scan: ScanEntry) {
+    if (builderDirty && scan.id !== selected?.id) {
+      confirm({
+        title: "Discard your badge changes?",
+        description:
+          "The changes you made to this badge are not saved. Switching to another scan throws them away.",
+        confirmLabel: "Discard changes",
+        danger: true,
+        onConfirm: () => void selectScan(scan),
+      });
+      return;
+    }
+    void selectScan(scan);
+  }
+
+  async function selectScan(scan: ScanEntry) {
     if (scan.site_badge_token) {
       selectionRef.current = scan.id;
       setSelected(scan);
@@ -143,8 +163,9 @@ export default function BadgePage() {
           </InfoHint>
         </div>
         <p className="text-muted-foreground mt-2 leading-relaxed">
-          Pick a scan and get an image that links back to the full report. Paste
-          the embed code once, it keeps itself current.
+          Pick a scan, choose what the badge says, and get an image that links
+          back to the full report. Paste the embed code once, it keeps itself
+          current.
         </p>
       </header>
 
@@ -182,6 +203,7 @@ export default function BadgePage() {
                 generating={generating}
                 onScopeChange={handleScopeChange}
                 onRevoked={handleRevoked}
+                onDirtyChange={setBuilderDirty}
               />
             </div>
             <div className="lg:order-last max-lg:order-first">
@@ -196,6 +218,7 @@ export default function BadgePage() {
           </div>
         </div>
       )}
+      {confirmDialog}
     </AppPageShell>
   );
 }

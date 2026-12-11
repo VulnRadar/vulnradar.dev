@@ -66,7 +66,7 @@ Heading on the page: Badge
 In-app navigation label: Status badge
 Also known as: embed snippet readme svg
 
-Pick a scan and get an image that links back to the full report. Paste the embed code once, it keeps itself current.
+Pick a scan, choose what the badge says, and get an image that links back to the full report. Paste the embed code once, it keeps itself current.
 
 ### Brand kit
 Route: /brand

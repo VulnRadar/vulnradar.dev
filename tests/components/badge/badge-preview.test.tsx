@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * The badge builder's scope switch reports a failed PATCH instead of leaving
+ * The badge page's scope switch reports a failed PATCH instead of leaving
  * an unhandled rejection, and its snippet copy buttons announce the copy.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -26,6 +26,19 @@ const scan: ScanEntry = {
 
 const fetchMock = vi.fn();
 
+/** The builder's GET answers normally; only the scope PATCH is under test. */
+function scopePatch(answer: () => Promise<Response>) {
+  fetchMock.mockImplementation((_url: unknown, init?: RequestInit) =>
+    init?.method === "PATCH"
+      ? answer()
+      : Promise.resolve(
+          new Response(
+            JSON.stringify({ scope: "user", options: null, preview: null }),
+          ),
+        ),
+  );
+}
+
 function renderPreview(onScopeChange = vi.fn()) {
   render(
     <BadgePreview
@@ -50,10 +63,11 @@ afterEach(() => {
 
 describe("the scope switch", () => {
   it("shows the server's message when the PATCH is refused, and does not change the scope", async () => {
-    fetchMock.mockResolvedValue(
-      new Response(JSON.stringify({ error: "Too many requests" }), {
-        status: 500,
-      }),
+    scopePatch(
+      async () =>
+        new Response(JSON.stringify({ error: "Too many requests" }), {
+          status: 500,
+        }),
     );
     const onScopeChange = renderPreview();
 
@@ -66,7 +80,7 @@ describe("the scope switch", () => {
   });
 
   it("shows an error when the request never reaches the server", async () => {
-    fetchMock.mockRejectedValue(new TypeError("Failed to fetch"));
+    scopePatch(() => Promise.reject(new TypeError("Failed to fetch")));
     const onScopeChange = renderPreview();
 
     fireEvent.click(screen.getByRole("switch", { name: /Update from anyone/ }));
@@ -78,7 +92,7 @@ describe("the scope switch", () => {
   });
 
   it("calls onScopeChange and shows no error on success", async () => {
-    fetchMock.mockResolvedValue(new Response("{}", { status: 200 }));
+    scopePatch(async () => new Response("{}", { status: 200 }));
     const onScopeChange = renderPreview();
 
     fireEvent.click(screen.getByRole("switch", { name: /Update from anyone/ }));

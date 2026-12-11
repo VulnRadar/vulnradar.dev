@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Loader2,
   ImageIcon,
@@ -14,6 +14,11 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { API, APP_NAME } from "@/lib/config/client-constants";
 import { cn } from "@/lib/ui/utils";
+import { pluralize } from "@/lib/ui/plural";
+import { BADGE_MAX_AGE_CAP_SECONDS } from "@/lib/badge/options";
+import { badgeHeight } from "@/lib/badge/svg";
+import { SCORE_VERSION } from "@/lib/scanner/score-findings";
+import { FloatingSaveBar } from "@/components/shared/floating-save-bar";
 import {
   CopiedAnnouncement,
   useCopyFeedback,
@@ -22,7 +27,15 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { InfoHint } from "@/components/shared/info-hint";
 import { InlineAlert } from "@/components/shared/inline-alert";
 import { UrlDisplay } from "@/components/shared/url-display";
-import type { ScanEntry } from "./badge-types";
+import { getHostname, type ScanEntry } from "./badge-types";
+import {
+  BadgeBuilderControls,
+  badgeAltText,
+  previewImages,
+  svgDataUrl,
+  svgTitle,
+  useBadgeBuilder,
+} from "./badge-builder";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 
 interface BadgePreviewProps {
@@ -32,6 +45,8 @@ interface BadgePreviewProps {
   onScopeChange?: (scope: "user" | "global") => void;
   /** Called after a successful revoke so the page can drop the dead token. */
   onRevoked?: (scanId: number) => void;
+  /** Whether the builder holds unsaved changes, so switching scans can ask first. */
+  onDirtyChange?: (dirty: boolean) => void;
 }
 
 /**
@@ -293,19 +308,8 @@ export function BadgePreview({
   generating,
   onScopeChange,
   onRevoked,
+  onDirtyChange,
 }: BadgePreviewProps) {
-  const { copied: copiedField, copy } = useCopyFeedback();
-
-  const origin = typeof window !== "undefined" ? window.location.origin : "";
-  const badgeUrl = token ? `${origin}${API.BADGE_IMAGE(token)}` : "";
-  const shareUrl = token ? `${origin}/shared/${token}` : "";
-  const htmlSnippet = token
-    ? `<a href="${shareUrl}" target="_blank" rel="noopener noreferrer" style="display: inline-block;"><img src="${badgeUrl}" alt="Secured by ${APP_NAME}" style="border: 0;"/></a>`
-    : "";
-  const markdownSnippet = token
-    ? `[![Secured by ${APP_NAME}](${badgeUrl})](${shareUrl})`
-    : "";
-
   if (!selected) {
     return (
       <PreviewFrame
@@ -352,6 +356,60 @@ export function BadgePreview({
     );
   }
 
+  // Keyed, so another scan or a reissued token starts from its own saved
+  // options instead of the previous badge's draft.
+  return (
+    <BadgeWorkspace
+      key={`${selected.url}|${token}`}
+      selected={selected}
+      token={token}
+      onScopeChange={onScopeChange}
+      onRevoked={onRevoked}
+      onDirtyChange={onDirtyChange}
+    />
+  );
+}
+
+/** The stage height per badge height: twice the size, a little less on a phone. */
+const STAGE_HEIGHT: Record<number, string> = {
+  20: "h-8 sm:h-10",
+  24: "h-10 sm:h-12",
+  32: "h-12 sm:h-16",
+};
+
+function BadgeWorkspace({
+  selected,
+  token,
+  onScopeChange,
+  onRevoked,
+  onDirtyChange,
+}: Omit<BadgePreviewProps, "generating" | "selected" | "token"> & {
+  selected: ScanEntry;
+  token: string;
+}) {
+  const builder = useBadgeBuilder(selected.url);
+  const { copied: copiedField, copy } = useCopyFeedback();
+  const dirty = builder.changes > 0;
+  useEffect(() => {
+    onDirtyChange?.(dirty);
+    return () => onDirtyChange?.(false);
+  }, [dirty, onDirtyChange]);
+
+  const { loaded, draft } = builder;
+  const preview = loaded?.preview ?? null;
+  const host = preview?.data.host ?? getHostname(selected.url);
+  const origin = typeof window !== "undefined" ? window.location.origin : "";
+  // The image URL never changes: the options live with the badge.
+  const badgeUrl = `${origin}${API.BADGE_IMAGE(token)}`;
+  const shareUrl = `${origin}/shared/${token}`;
+  const alt = badgeAltText(draft, host);
+  const height = badgeHeight(draft);
+  const htmlSnippet = `<a href="${shareUrl}" target="_blank" rel="noopener noreferrer" style="display: inline-block;"><img src="${badgeUrl}" alt="${alt}" height="${height}" style="border: 0;"/></a>`;
+  const markdownSnippet = `[![${alt}](${badgeUrl})](${shareUrl})`;
+  const images = loaded ? previewImages(draft, preview) : [];
+  const stageHeight = STAGE_HEIGHT[preview ? height : 24];
+  const minutes = pluralize(BADGE_MAX_AGE_CAP_SECONDS / 60, "minute");
+
   return (
     <div className="flex min-w-0 flex-col gap-4">
       <PreviewFrame title="Badge preview">
@@ -363,23 +421,98 @@ export function BadgePreview({
             </p>
           </div>
         </header>
+        {(builder.failed ||
+          builder.justSaved ||
+          (loaded &&
+            (!preview || (preview.scoreVersion ?? 0) < SCORE_VERSION))) && (
+          <div className="flex flex-col gap-2 border-b border-border px-4 py-3 sm:px-5">
+            {builder.failed && (
+              <InlineAlert
+                tone="error"
+                actions={
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => void builder.reload()}
+                  >
+                    Try again
+                  </Button>
+                }
+              >
+                Could not load what this badge shows. Embedded badges are
+                unaffected.
+              </InlineAlert>
+            )}
+            {loaded && !preview && (
+              <InlineAlert tone="warning" live="off">
+                No public scan of this URL can be shown yet, so the badge reads
+                Link Expired. Make a scan of it public, one that did not run
+                behind a login, and the badge picks it up.
+              </InlineAlert>
+            )}
+            {preview && (preview.scoreVersion ?? 0) < SCORE_VERSION && (
+              <InlineAlert tone="info" live="off">
+                This scan was graded on the earlier scale. Scan the URL again to
+                update its grade.
+              </InlineAlert>
+            )}
+            {builder.justSaved && (
+              <InlineAlert tone="success">
+                Saved. Embedded badges update within {minutes}.
+              </InlineAlert>
+            )}
+          </div>
+        )}
         {/* The stage: the badge shown at twice its size on a checker, so its
-            edges read on any page colour. The image is the endpoint's own, so
-            what is shown is what an embed loads. */}
-        <div className="flex items-center justify-center bg-[repeating-conic-gradient(hsl(var(--muted)/0.5)_0%_25%,transparent_0%_50%)] bg-[length:16px_16px] px-4 py-10">
-          <a
-            href={shareUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="rounded-sm transition-opacity hover:opacity-90"
-          >
-            {/* oxlint-disable-next-line @next/next/no-img-element */}
+            edges read on any page colour. Drawn by the image route's own
+            renderers from the scan it resolves to, so it is the embed. */}
+        <div className="flex flex-wrap items-end justify-center gap-6 bg-[repeating-conic-gradient(hsl(var(--muted)/0.5)_0%_25%,transparent_0%_50%)] bg-[length:16px_16px] px-4 py-10">
+          {!loaded && !builder.failed ? (
+            <span
+              role="status"
+              className="flex items-center gap-2 text-sm text-muted-foreground"
+            >
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              Loading the badge
+            </span>
+          ) : builder.failed ? (
+            /* oxlint-disable-next-line @next/next/no-img-element */
             <img
               src={badgeUrl}
               alt={`Secured by ${APP_NAME}`}
               className="h-10 w-auto max-w-full sm:h-12"
             />
-          </a>
+          ) : (
+            images.map(({ svg, caption }) => (
+              <figure
+                key={caption ?? "badge"}
+                className="m-0 flex min-w-0 max-w-full flex-col items-center gap-2"
+              >
+                <a
+                  href={shareUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="max-w-full rounded-sm transition-opacity hover:opacity-90"
+                >
+                  {/* oxlint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={svgDataUrl(svg)}
+                    alt={svgTitle(svg)}
+                    data-badge-preview=""
+                    className={cn(
+                      "w-auto max-w-full object-contain",
+                      stageHeight,
+                    )}
+                  />
+                </a>
+                {caption && (
+                  <figcaption className="text-xs text-muted-foreground">
+                    {caption}
+                  </figcaption>
+                )}
+              </figure>
+            ))
+          )}
         </div>
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-border px-4 py-3 sm:px-5">
           <a
@@ -395,6 +528,7 @@ export function BadgePreview({
             Preview, shown larger. Links to the shared report.
           </span>
         </div>
+        {loaded && <BadgeBuilderControls builder={builder} host={host} />}
       </PreviewFrame>
 
       {/* The snippets are what people came here to copy, so they sit directly
@@ -429,6 +563,9 @@ export function BadgePreview({
             onCopy={() => copy(badgeUrl, "url")}
           />
         </div>
+        <p className="m-0 border-t border-border/50 px-4 py-3 text-xs text-muted-foreground sm:px-5">
+          Your choices are saved with the badge, so this code never changes.
+        </p>
       </section>
 
       <section
@@ -447,6 +584,13 @@ export function BadgePreview({
           <RevokeBadge scanId={selected.id} onRevoked={onRevoked} />
         </div>
       </section>
+
+      {/* A settings page with a save bar, not an edit dialog (CLAUDE.md). */}
+      <FloatingSaveBar
+        count={builder.changes}
+        onDiscard={builder.discard}
+        onSave={builder.save}
+      />
     </div>
   );
 }

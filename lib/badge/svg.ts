@@ -118,6 +118,37 @@ export function renderLegacyBadge(
 </svg>`;
 }
 
+/** The grey every legacy refusal is drawn in: invalid, busy and expired. */
+const LEGACY_GREY = "#6b7280";
+
+/** What a badge with no live scan draws. */
+export function renderExpiredBadge(): string {
+  return renderLegacyBadge("expired", "Link Expired", LEGACY_GREY);
+}
+
+/**
+ * The legacy badge for a resolved scan: the grade and the date on the status
+ * colour, formatted exactly as before (decision B2), so no embedded badge
+ * changes. The builder previews "Use the original badge" with this too.
+ */
+export function renderLegacyBadgeFor(data: {
+  status: BadgeStatus;
+  grade: string;
+  scannedAt: string | null;
+}): string {
+  const color = {
+    safe: BRAND.success,
+    caution: BRAND.severity.medium,
+    unsafe: BRAND.severity.critical,
+  }[data.status];
+  const scanDate = new Date(data.scannedAt ?? NaN).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+  return renderLegacyBadge(data.status, `${data.grade} - ${scanDate}`, color);
+}
+
 const r1 = (n: number) => Math.round(n * 10) / 10;
 
 interface Metrics {
@@ -142,6 +173,12 @@ function metrics(style: BadgeStyle, large: boolean): Metrics {
     rx: r1((style === "classic" ? 6 : 3) * scale),
     scale,
   };
+}
+
+/** The image height an option set draws at; null options are the legacy 24. */
+export function badgeHeight(options: BadgeOptions | null): number {
+  if (!options) return 24;
+  return metrics(options.style, options.size === "large").height;
 }
 
 export function badgeLabelText(
@@ -186,7 +223,8 @@ function formatDate(
 const finite = (n: number | null): n is number =>
   typeof n === "number" && Number.isFinite(n);
 
-function partText(
+/** One part's text, or null when the scan has no value for it. */
+export function badgePartText(
   part: BadgePart,
   options: BadgeOptions,
   data: BadgeData,
@@ -212,7 +250,7 @@ function partText(
 /** The value text: the chosen parts that have a value, in BADGE_PARTS order. */
 export function badgeValueText(options: BadgeOptions, data: BadgeData): string {
   const texts = options.parts
-    .map((part) => partText(part, options, data))
+    .map((part) => badgePartText(part, options, data))
     .filter((t): t is string => t !== null);
   if (texts.length > 0) return texts.join(" - ");
   return data.status ? STATUS_WORDS[data.status] : "Unknown";
