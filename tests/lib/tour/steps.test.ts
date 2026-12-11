@@ -204,6 +204,20 @@ describe("every declared anchor exists in the product", () => {
   });
 });
 
+describe("every anchor has a box to spotlight", () => {
+  it("never sits on a display: contents element", () => {
+    // resolveAnchor skips a node whose rect is 0x0, and display: contents
+    // draws no box at all, so the step would always be skipped silently.
+    const tag = /<[A-Za-z][^<>]*(?:tourAnchor\(|data-tour=)[^<>]*>/g;
+    const offenders = FILES.flatMap(({ path, source }) =>
+      [...source.matchAll(tag)]
+        .filter((m) => /(?:^|[\s"'`])contents(?:$|[\s"'`])/.test(m[0]))
+        .map((m) => `${path}: ${m[0].slice(0, 80)}`),
+    );
+    expect(offenders).toEqual([]);
+  });
+});
+
 describe("the copy", () => {
   const copy = TOURS.flatMap((t) =>
     t.steps.map((s) => ({

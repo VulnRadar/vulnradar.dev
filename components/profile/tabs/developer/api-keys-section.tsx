@@ -505,6 +505,7 @@ export function ApiKeysSection({
       size="sm"
       data-primary-action
       data-qa="create-key"
+      {...tourAnchor("apiKeysCreate")}
       onClick={() => setCreating(true)}
       disabled={atKeyLimit}
       className={cn("gap-1.5", wide && "max-sm:h-11 max-sm:w-full")}
@@ -548,9 +549,7 @@ export function ApiKeysSection({
         {!loadFailed && (
           <div className="flex w-full flex-col-reverse gap-2 sm:w-auto sm:flex-row sm:items-center">
             {docsButton}
-            <span {...tourAnchor("apiKeysCreate")} className="contents">
-              {createButton(true)}
-            </span>
+            {createButton(true)}
           </div>
         )}
       </div>
