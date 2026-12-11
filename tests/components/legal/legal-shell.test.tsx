@@ -91,6 +91,16 @@ describe("the privacy policy's backup paragraph", () => {
     expect(privacy).toContain("BACKUP_RETENTION_DAYS");
     expect(privacy).toContain("MIGRATION_BACKUP_RETENTION_DAYS");
     expect(privacy).toMatch(/restored\s+whole/);
-    expect(privacy).toMatch(/never to\s+bring back one account/);
+    expect(privacy).toMatch(/never\s+to\s+bring\s+back\s+one\s+account/);
+  });
+
+  it("does not promise a ceiling the off-site backup targets can outlast", () => {
+    // A target's retention can be unset, years long, or keep-newest-N, and
+    // lib/backup/targets/retention.ts never deletes the newest copy.
+    const text = privacy.replace(/\s+/g, " ");
+    expect(text).not.toContain("at the latest");
+    expect(text).toContain(
+      "off-site backup storage follows the retention set for that storage under Admin, Backups",
+    );
   });
 });
