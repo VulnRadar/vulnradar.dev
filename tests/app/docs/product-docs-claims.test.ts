@@ -263,6 +263,17 @@ describe("/docs/account-security", () => {
     expect(page).not.toContain("Connections");
   });
 
+  it("sends export and deletion to the Data tab they moved to", () => {
+    expect(page).not.toMatch(/on the Privacy tab downloads/);
+    expect(page).not.toContain("danger zone");
+    expect(page).toContain(
+      'Export your data</strong> in{" "} <DocsUiPath to="profile.data" />',
+    );
+    expect(page).toContain(
+      'Delete account</strong> in{" "} <DocsUiPath to="profile.data" />',
+    );
+  });
+
   it("says what deleting does to a subscription, and who cannot delete", () => {
     expect(page).toContain(
       "Every live Stripe subscription on the account is cancelled at once rather than at the end of its period",

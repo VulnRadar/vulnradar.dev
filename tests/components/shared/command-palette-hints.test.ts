@@ -30,6 +30,20 @@ describe("command palette rows", () => {
     expect(SRC).toContain("hidden items-center gap-1 sm:inline-flex");
   });
 
+  it("sends Scan privacy to the Privacy tab and export and deletion to the Data tab", () => {
+    // Export and deletion moved to their own Data tab; a row still called
+    // "Privacy and data" landed someone looking for scan visibility there.
+    expect(SRC).not.toContain("Privacy and data");
+    const row = (id: string) =>
+      SRC.slice(
+        SRC.indexOf(`id: "${id}"`),
+        SRC.indexOf("},", SRC.indexOf(`id: "${id}"`)),
+      );
+    expect(row("privacy")).toContain("?tab=privacy");
+    expect(row("data")).toContain("?tab=data");
+    expect(row("data")).toContain('label: "Export or delete your data"');
+  });
+
   it("keeps every command it had", () => {
     for (const id of [
       "scanner",
@@ -49,6 +63,7 @@ describe("command palette rows", () => {
       "security",
       "notifications",
       "privacy",
+      "data",
       "billing",
       "admin",
       "docs",

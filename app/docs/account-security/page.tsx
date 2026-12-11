@@ -469,12 +469,13 @@ export default function AccountSecurityDocsPage() {
 
         <DocsSubSection id="export" title="Export your data">
           <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
-            <strong className="text-foreground">Export your data</strong> on the
-            Privacy tab downloads a single JSON file with everything tied to
-            your account: profile, sessions, trusted devices, API keys and their
-            usage logs, scan history and findings, tags, webhooks, teams,
-            billing history, notifications, and more. It is the fastest and most
-            complete answer to &quot;what do you actually hold about me&quot;.
+            <strong className="text-foreground">Export your data</strong> in{" "}
+            <DocsUiPath to="profile.data" /> downloads a single JSON file with
+            everything tied to your account: profile, sessions, trusted devices,
+            API keys and their usage logs, scan history and findings, tags,
+            webhooks, teams, billing history, notifications, and more. It is the
+            fastest and most complete answer to &quot;what do you actually hold
+            about me&quot;.
           </p>
           <ul className="list-disc pl-6 space-y-2 text-sm text-muted-foreground">
             <li>
@@ -531,17 +532,17 @@ export default function AccountSecurityDocsPage() {
 
         <DocsSubSection id="deletion" title="Delete your account">
           <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
-            The danger zone at the bottom of the Privacy tab permanently deletes
-            your account and everything attached: API keys, scan history,
-            exports, and the rest. To confirm you type{" "}
-            <InlineCode>DELETE</InlineCode> and re-enter your password (an
-            account with no password, created through a provider, skips the
-            password step). The purge runs as one transaction, and there is no
-            recovery afterwards. Every live Stripe subscription on the account
-            is cancelled at once rather than at the end of its period, and if
-            Stripe cannot confirm that, the account is kept and you are asked to
-            try again in a minute; a super admin cannot delete their own
-            account.
+            <strong className="text-foreground">Delete account</strong> in{" "}
+            <DocsUiPath to="profile.data" /> permanently deletes your account
+            and everything attached: API keys, scan history, exports, and the
+            rest. To confirm you type <InlineCode>DELETE</InlineCode> and
+            re-enter your password (an account with no password, created through
+            a provider, skips the password step). The purge runs as one
+            transaction, and there is no recovery afterwards. Every live Stripe
+            subscription on the account is cancelled at once rather than at the
+            end of its period, and if Stripe cannot confirm that, the account is
+            kept and you are asked to try again in a minute; a super admin
+            cannot delete their own account.
           </p>
           <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
             Payment records are the exception. A record of each payment outlives
