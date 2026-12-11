@@ -21,6 +21,14 @@ const STALE_PHRASES: [RegExp, string][] = [
     /still covers every request/,
     "the AI verification probe sends VulnRadar-AI/1.0, not VulnRadar/1.0",
   ],
+  [
+    /Unread and Earlier groups|Mark all read, a link to your notification preferences and Load more/,
+    "GET /notifications returns unread rows only (at most a page of 20), so Earlier holds only what was read on this visit and Load more never appears for inbox rows",
+  ],
+  [
+    /ready for the badge builder/,
+    "the badge builder shipped in the same release",
+  ],
 ];
 
 describe("the unreleased changelog", () => {

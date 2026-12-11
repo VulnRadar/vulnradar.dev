@@ -1743,6 +1743,19 @@ describe("billing + account transactional templates", () => {
       expect(result.html).toContain("permanently deleted");
     });
 
+    it("says payment records outlive the account in anonymised form (decision D5)", () => {
+      const result = email.accountDeletedEmail("Alice");
+      for (const body of [result.text, result.html, result.preheader]) {
+        expect(body).not.toContain("billing records are gone");
+      }
+      expect(result.text).toContain(
+        "Payment records are kept only in anonymised form, for accounting.",
+      );
+      expect(result.html).toContain(
+        "Payment records are kept only in anonymised form, for accounting.",
+      );
+    });
+
     it("builds a generic greeting when there's no name", () => {
       const result = email.accountDeletedEmail(null);
       expect(result.text).not.toContain("Hi ,");

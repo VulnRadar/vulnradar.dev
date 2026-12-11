@@ -6946,7 +6946,7 @@ const CHANGELOG: Release[] = [
       {
         icon: Bell,
         label: "Notifications page",
-        desc: "Everything the bell holds is now a page at /notifications, with Unread and Earlier groups, Accept and Decline on team invites, Mark all read, a link to your notification preferences and Load more. The bell panel links to it and opens as a bottom sheet on a phone. Following a notification's link marks it read.",
+        desc: "Everything the bell holds is now a page at /notifications: your unread notifications with Accept and Decline on team invites, Mark all read, and a link to your notification preferences. A notification you read there stays listed under Earlier until you leave the page, beside the staff notices you already dismissed. The bell panel links to it and opens as a bottom sheet on a phone. Following a notification's link marks it read.",
         category: "added",
       },
       {

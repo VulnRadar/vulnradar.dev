@@ -169,7 +169,7 @@ export async function buildTemplateCorpus(
       ...e.webhookDeliveryFailedEmail("https://hooks.example.dev/services/T0", {
         firstStatus: 500,
         retryStatus: null,
-        manageUrl: "https://vulnradar.dev/profile?tab=webhooks",
+        manageUrl: "https://vulnradar.dev/alerts",
       }),
     },
 

@@ -3101,19 +3101,18 @@ export function accountDeletedEmail(name?: string | null) {
 
   return {
     template: "accountDeleted",
-    preheader:
-      "Scans, schedules, API keys and billing records are gone. Last email from us.",
+    preheader: "Scans, schedules and API keys are gone. Last email from us.",
     subject: `Your ${APP_NAME} account was deleted`,
     // Deletion is immediate and final: backups are whole-database copies and
     // are never restored for one account. So the mail does not send anyone to
     // support to "stop" it. The one useful thing left to say is what an
     // unrequested deletion means: someone had the password.
-    text: `${greetingText} ${APP_NAME} account and all of its data have been permanently deleted. Scans, schedules, API keys, and billing records are gone and can't be recovered.\n\nThis is the last email we'll send to this address.\n\nDidn't do this? Someone had your password. Change it anywhere else you used it.\n\nThanks for trying ${APP_NAME}.`,
+    text: `${greetingText} ${APP_NAME} account and all of its data have been permanently deleted. Scans, schedules and API keys are gone and can't be recovered. Payment records are kept only in anonymised form, for accounting.\n\nThis is the last email we'll send to this address.\n\nDidn't do this? Someone had your password. Change it anywhere else you used it.\n\nThanks for trying ${APP_NAME}.`,
     html: `
       ${emailHeading("Your account was deleted")}
       ${emailLead(`${greetingHtml} ${APP_NAME} account and all of its data have been permanently deleted.`)}
       ${emailBulletList([
-        "Scans, schedules, API keys, and billing records are gone and can't be recovered.",
+        "Scans, schedules and API keys are gone and can't be recovered. Payment records are kept only in anonymised form, for accounting.",
         "This is the last email we'll send to this address.",
       ])}
       ${emailParagraph(`${emailStrong("Didn't do this?")} Someone had your password. Change it anywhere else you used it.`)}

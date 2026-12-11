@@ -2255,7 +2255,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [LifeBuoy] **[ADDED]** **Support page**
   Your tickets now have a page of their own at /support, with Open, Resolved and closed and Shared with me tabs, a status word on every ticket, the limits and other ways to reach the team on the side, and each thread at its own address. Closing a ticket asks first, ticket emails and the bell link straight to the thread, and links in old ticket emails still land on the right one.
 - [Bell] **[ADDED]** **Notifications page**
-  Everything the bell holds is now a page at /notifications, with Unread and Earlier groups, Accept and Decline on team invites, Mark all read, a link to your notification preferences and Load more. The bell panel links to it and opens as a bottom sheet on a phone. Following a notification's link marks it read.
+  Everything the bell holds is now a page at /notifications: your unread notifications with Accept and Decline on team invites, Mark all read, and a link to your notification preferences. A notification you read there stays listed under Earlier until you leave the page, beside the staff notices you already dismissed. The bell panel links to it and opens as a bottom sheet on a phone. Following a notification's link marks it read.
 - [Mail] **[CHANGED]** **Two-column contact page**
   The contact page puts the question on the left and the form that answers it on the right, keeps every category it had, and opens the new-ticket dialog from Support Ticket when you are signed in.
 - [Newspaper] **[IMPROVED]** **Changelog reads like a release page**
