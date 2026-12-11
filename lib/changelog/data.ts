@@ -6952,7 +6952,7 @@ const CHANGELOG: Release[] = [
       {
         icon: Newspaper,
         label: "Changelog reads like a release page",
-        desc: "Release cards now open with the version, a Latest or Highlights tag and the date, show their change types as chips, and preview the first group of a very large release with a Read all button. Releases have a side list on wide screens, a numbered pager, and a list of change types on each release's own page.",
+        desc: "Release cards now open with the version, a Latest or Highlights tag and the date, show their change types as chips, and preview the first group of a very large release with a button that opens every change. Releases have a side list on wide screens, a numbered pager, and a list of change types on each release's own page.",
         category: "improved",
       },
       {

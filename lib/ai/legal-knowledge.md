@@ -618,8 +618,8 @@ processing of your data.
 How to exercise your rights:
 
 Use your
-Profile settings
-or email us at
+Profile settings or
+email us at
 
 our legal team
 
