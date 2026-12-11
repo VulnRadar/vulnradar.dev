@@ -93,6 +93,22 @@ describe("share summary grade", () => {
     expect((await getShareSummary(TOKEN))?.grade).toBeNull();
   });
 
+  it("grades someone else's scan behind a global badge from its findings, not their verdicts", async () => {
+    query.mockResolvedValueOnce({ rows: [] }).mockResolvedValueOnce({
+      rows: [
+        shareRow({
+          site_grade: "A+",
+          findings: FINDINGS,
+          user_id: 99,
+          badge_owner_id: 42,
+        }),
+      ],
+    });
+    const summary = await getShareSummary(TOKEN);
+    expect(summary?.grade).toBe(getSiteGrade(FINDINGS));
+    expect(summary?.grade).not.toBe("A+");
+  });
+
   it("asks for the grade on the badge fallback too", async () => {
     query.mockResolvedValueOnce({ rows: [] }).mockResolvedValueOnce({
       rows: [shareRow({ site_grade: "A+", user_id: 1, badge_owner_id: 1 })],

@@ -1,7 +1,11 @@
 import { createHash } from "node:crypto";
 import pool from "@/lib/database/db";
 import { countSeverities } from "@/lib/scanner/host-reputation";
-import { isSiteGrade, type SiteGrade } from "@/lib/scanner/site-grade";
+import {
+  getSiteGrade,
+  isSiteGrade,
+  type SiteGrade,
+} from "@/lib/scanner/site-grade";
 import type { Vulnerability } from "@/lib/scanner/types";
 import {
   BADGE_SCAN_JOIN_SQL,
@@ -93,16 +97,21 @@ export async function getShareSummary(
     // A global badge can resolve to a public scan someone else ran, and that
     // row's stored summary carries its owner's false-positive marks. The page
     // body recounts such a scan from its findings (app/api/v3/shared/[token]/
-    // route.ts), so the description and the card recount it too, or a
-    // stranger's verdicts would be published as the site's numbers.
+    // route.ts), so the description and the card recount it too, grade
+    // included, or a stranger's verdicts would be published as the site's
+    // numbers.
     const isForeignScan =
       row.badge_owner_id != null && row.user_id !== row.badge_owner_id;
     let summary: unknown = row.summary;
+    let grade: SiteGrade | null = isSiteGrade(row.site_grade)
+      ? row.site_grade
+      : null;
     if (isForeignScan) {
       const findings: Vulnerability[] = Array.isArray(row.findings)
         ? row.findings
         : [];
       summary = { ...countSeverities(findings), total: findings.length };
+      grade = getSiteGrade(findings);
     }
 
     const url = String(row.url ?? "");
@@ -116,7 +125,7 @@ export async function getShareSummary(
       info: countOf(summary, "info"),
       total: countOf(summary, "total"),
       scannedAt: row.scanned_at ? new Date(row.scanned_at) : null,
-      grade: isSiteGrade(row.site_grade) ? row.site_grade : null,
+      grade,
     };
   } catch {
     // A database problem must not turn a share link into a 500. Both callers

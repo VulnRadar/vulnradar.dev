@@ -6,7 +6,10 @@ import { publicNotApplicable, publicTarget } from "@/lib/api/v4/adapters/scan";
 import { publicRole } from "@/lib/auth/permissions-client";
 import { getCachedSubdomainSnapshot } from "@/lib/scanner/subdomain-cache";
 import { countSeverities } from "@/lib/scanner/host-reputation";
-import { getDangerScore } from "@/lib/scanner/safety-rating";
+import {
+  resultMetaIsIncomplete,
+  scoreFindings,
+} from "@/lib/scanner/score-findings";
 import type { Vulnerability } from "@/lib/scanner/types";
 import {
   BADGE_SCAN_JOIN_SQL,
@@ -203,20 +206,31 @@ export const GET = withErrorHandling(
       publicMeta.notApplicable = publicNotApplicable(meta.notApplicable);
     }
 
-    // A scan's stored summary and danger score are its owner's own view: a
-    // false-positive mark rewrites both on their row. That is right on their
-    // share link, but a stranger's global badge would otherwise republish one
+    // A scan's stored summary, danger score, grade and engine confidence are
+    // its owner's own view: a false-positive mark rewrites all four on their
+    // row (lib/scanner/recompute-scan-score.ts). That is right on their share
+    // link, but a stranger's global badge would otherwise republish one
     // person's private verdicts as the site's numbers. For a foreign scan
-    // both are counted again from the stored findings, which are complete,
-    // the way the scan first counted them.
+    // they are counted again from the stored findings, which are complete,
+    // the way the scan first counted them, and the way the badge image
+    // counts them (lib/badge/resolve.ts).
     const findings: Vulnerability[] = Array.isArray(row.findings)
       ? row.findings
       : [];
     let summary = row.summary;
     if (isForeignScan) {
       summary = { ...countSeverities(findings), total: findings.length };
+      const score = scoreFindings(findings, new Set(), {
+        incomplete: resultMetaIsIncomplete(meta),
+      });
       if (publicMeta.dangerScore !== undefined) {
-        publicMeta.dangerScore = getDangerScore(findings);
+        publicMeta.dangerScore = score.dangerScore;
+      }
+      if (publicMeta.siteGrade !== undefined) {
+        publicMeta.siteGrade = score.siteGrade;
+      }
+      if (publicMeta.engineConfidence !== undefined) {
+        publicMeta.engineConfidence = score.engineConfidence;
       }
     }
 

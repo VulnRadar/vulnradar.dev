@@ -10,7 +10,11 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { createHash } from "node:crypto";
 import { invalidateSettingsCache } from "@/lib/config/runtime-config";
-import { getDangerScore } from "@/lib/scanner/safety-rating";
+import {
+  getDangerScore,
+  getEngineConfidence,
+} from "@/lib/scanner/safety-rating";
+import { getSiteGrade } from "@/lib/scanner/site-grade";
 import type { Vulnerability } from "@/lib/scanner/types";
 
 const mockQuery = vi.fn();
@@ -434,6 +438,55 @@ describe("GET /api/v3/shared/[token]", () => {
       getDangerScore(findings as unknown as Vulnerability[]),
     );
     expect(json.dangerScore).toBeGreaterThan(0);
+  });
+
+  it("grades a foreign scan from its findings too, so the report matches the badge that links to it", async () => {
+    const token = "7".repeat(64);
+    const findings = [
+      { id: "a", severity: "critical", title: "SQL Injection" },
+      { id: "b", severity: "high", title: "y" },
+    ] as unknown as Vulnerability[];
+    mockQuery
+      .mockResolvedValueOnce({ rows: [] }) // share_token_hash miss
+      .mockResolvedValueOnce({
+        rows: [
+          {
+            id: 65,
+            url: "https://example.com",
+            scanned_at: "2026-03-01T00:00:00.000Z",
+            duration: 700,
+            summary: { total: 0 },
+            findings,
+            findings_count: 0,
+            response_headers: null,
+            notes: "",
+            user_id: 99,
+            authenticated: false,
+            // Their false-positive marks rewrote the stored grade and
+            // confidence to a clean scan's.
+            result_meta: {
+              dangerScore: 0,
+              siteGrade: "A+",
+              engineConfidence: 100,
+              incomplete: ["dns"],
+            },
+            scanned_by: "Stranger",
+            scanned_by_avatar: null,
+            scanned_by_role: "user",
+            badge_owner_id: 42,
+          },
+        ],
+      })
+      .mockResolvedValueOnce({ rows: [] }) // getSetting()'s system_settings read
+      .mockResolvedValueOnce({ rows: [] }) // tags
+      .mockResolvedValueOnce({ rows: [] }); // subdomain_cache
+
+    const json = await (await callGet(token)).json();
+
+    expect(json.siteGrade).toBe(getSiteGrade(findings));
+    expect(json.siteGrade).not.toBe("A+");
+    expect(json.engineConfidence).toBe(getEngineConfidence(findings, true));
+    expect(json.engineConfidence).not.toBe(100);
   });
 
   it("keeps the owner's own summary and danger score on their own badge", async () => {

@@ -2243,7 +2243,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Eye] **[ACCESSIBILITY]** **Readable badge colours**
   A badge made from 4.0.0 on uses darker status colours, so all of its text meets WCAG AA contrast, the light sheen on the classic style included. Badges embedded before keep their original colours.
 - [ShieldAlert] **[FIXED]** **Badge grade for someone else's scan**
-  A badge set to update from anyone's scan now grades another person's scan from its findings, as it already did for the colour, so their false-positive marks no longer change the grade on your badge.
+  A badge set to update from anyone's scan now grades another person's scan from its findings, as it already did for the colour, so their false-positive marks no longer change the grade on your badge. The shared report it links to and that report's link preview grade it the same way, and the report's engine confidence is counted from the findings too.
 - [Zap] **[PERFORMANCE]** **Faster badge updates**
   Badge images are cached for at most five minutes instead of an hour, so a new scan shows in embeds quickly. A cache can now check a badge for changes without downloading the image again.
 - [Columns3] **[CHANGED]** **Compare shows what moved and what it means**

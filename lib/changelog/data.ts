@@ -6910,7 +6910,7 @@ const CHANGELOG: Release[] = [
       {
         icon: ShieldAlert,
         label: "Badge grade for someone else's scan",
-        desc: "A badge set to update from anyone's scan now grades another person's scan from its findings, as it already did for the colour, so their false-positive marks no longer change the grade on your badge.",
+        desc: "A badge set to update from anyone's scan now grades another person's scan from its findings, as it already did for the colour, so their false-positive marks no longer change the grade on your badge. The shared report it links to and that report's link preview grade it the same way, and the report's engine confidence is counted from the findings too.",
         category: "fixed",
       },
       {
