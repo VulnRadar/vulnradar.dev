@@ -19,9 +19,9 @@
       ]
     },
     {
-      "path": "/compare?a=SEED_SCAN_A&b=SEED_SCAN_B",
+      "path": "/compare?a={scanIdA}&b={scanIdB}",
       "auth": "user",
-      "seed": "Two scans of one host with new, fixed, severity-changed and unchanged findings, so every group of the diff is present.",
+      "seed": "{scanIdA} and {scanIdB} are the public ids of two scans of one host with new, fixed, severity-changed and unchanged findings, so every group of the diff is present.",
       "states": [
         {
           "name": "diff",

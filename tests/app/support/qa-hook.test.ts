@@ -32,7 +32,7 @@ describe("the QA hook for the support, contact and notification pages", () => {
       expect.arrayContaining([
         "/contact",
         "/support",
-        "/support?ticket=1",
+        "/support?ticket={ticketId}",
         "/notifications",
       ]),
     );

@@ -96,9 +96,9 @@
       ]
     },
     {
-      "path": "/shared/{seeded-scan-id}",
+      "path": "/shared/{token}",
       "auth": "anonymous",
-      "seed": "A public scan with 17 findings across all five severities, a DNS panel not fetched yet, a DNS panel loaded two days ago, a failing resolver, and an open-ports panel on an unverified domain.",
+      "seed": "{token} is the share token of a public scan with 17 findings across all five severities, a DNS panel not fetched yet, a DNS panel loaded two days ago, a failing resolver, and an open-ports panel on an unverified domain.",
       "states": [
         {
           "name": "panel loading",
@@ -128,9 +128,9 @@
       ]
     },
     {
-      "path": "/teams/{seeded-team-id}",
+      "path": "/teams?team={teamId}",
       "auth": "user",
-      "seed": "A team owner with a team of three members, so Rename team has something to edit and Remove member has someone to remove (the member's actions menu, then Remove).",
+      "seed": "{teamId} is the id of a team whose owner is signed in, with three members, so Rename team has something to edit and Remove member has someone to remove (the member's actions menu, then Remove).",
       "states": [
         {
           "name": "edit dialog, rename team",

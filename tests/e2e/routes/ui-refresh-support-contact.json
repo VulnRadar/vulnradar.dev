@@ -53,9 +53,9 @@
       ]
     },
     {
-      "path": "/support?ticket=1",
+      "path": "/support?ticket={ticketId}",
       "auth": "user",
-      "seed": "The same tickets as /support. Ticket 1 is awaiting_user with a user message, a staff answer, a reply and a second staff answer, so the thread, Translate, Share and the composer all show.",
+      "seed": "The same tickets as /support. {ticketId} is the ticket that is awaiting_user with a user message, a staff answer, a reply and a second staff answer, so the thread, Translate, Share and the composer all show.",
       "states": [
         {
           "name": "close-confirm",
@@ -67,7 +67,7 @@
     {
       "path": "/notifications",
       "auth": "user",
-      "seed": "Six notifications of mixed kinds in user_notifications: a team invite (Kettle Labs, from Priya Nair, with a live team_invites row), a support reply (links to /support?ticket=1), a certificate-expiry warning, a domain re-verification failure, plus the version notice (cookie unset) and one staff broadcast of type bell.",
+      "seed": "Six notifications of mixed kinds in user_notifications: a team invite (Kettle Labs, from Priya Nair, with a live team_invites row), a support reply (links to /support?ticket={ticketId}), a certificate-expiry warning, a domain re-verification failure, plus the version notice (cookie unset) and one staff broadcast of type bell.",
       "states": [
         {
           "name": "decline-confirm",

@@ -1,6 +1,6 @@
 {
   "cluster": "ui-refresh-teams",
-  "note": "':teamId' is the id of the seeded team. An 'open' that is a list is clicked in order (a row menu, then its item). Menu items are positional: the team menu is Transfer ownership, Delete team for the owner and Leave team for anyone else; a member row menu is View scans, Change role..., Remove.",
+  "note": "'{teamId}' is the id of the seeded team. An 'open' that is a list is clicked in order (a row menu, then its item). Menu items are positional: the team menu is Transfer ownership, Delete team for the owner and Leave team for anyone else; a member row menu is View scans, Change role..., Remove.",
   "routes": [
     {
       "path": "/teams",
@@ -57,7 +57,7 @@
       ]
     },
     {
-      "path": "/teams?team=:teamId",
+      "path": "/teams?team={teamId}",
       "auth": "user",
       "seed": "Kettle Labs as above, viewed by its owner: owner, admin, member and viewer members, two pending invites.",
       "states": [
@@ -135,7 +135,7 @@
       ]
     },
     {
-      "path": "/teams?team=:teamId",
+      "path": "/teams?team={teamId}",
       "auth": "user",
       "seed": "The same team viewed by its viewer member.",
       "states": [
@@ -151,7 +151,7 @@
       ]
     },
     {
-      "path": "/teams?team=:teamId",
+      "path": "/teams?team={teamId}",
       "auth": "user",
       "seed": "A team whose only member is its owner, no pending invites, viewed by the owner.",
       "states": [
@@ -159,7 +159,7 @@
       ]
     },
     {
-      "path": "/teams?team=:teamId",
+      "path": "/teams?team={teamId}",
       "auth": "user",
       "seed": "A team whose members plus pending invites fill every seat of its owner's plan, viewed by the owner.",
       "states": [
