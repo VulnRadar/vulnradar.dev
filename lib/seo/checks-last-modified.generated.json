@@ -56,8 +56,8 @@
     "lastModified": "2026-12-09"
   },
   "/checks/category/content": {
-    "hash": "6b926736c2698c0c",
-    "lastModified": "2026-12-09"
+    "hash": "1f4ecd76e9901f89",
+    "lastModified": "2026-12-12"
   },
   "/checks/category/cookies": {
     "hash": "73fd115827de9278",
@@ -80,8 +80,8 @@
     "lastModified": "2026-12-09"
   },
   "/checks/category/information-disclosure": {
-    "hash": "2850288c7a0687e5",
-    "lastModified": "2026-12-09"
+    "hash": "d4704da701de80c2",
+    "lastModified": "2026-12-12"
   },
   "/checks/category/reputation": {
     "hash": "a708d4a18a297138",
@@ -488,8 +488,8 @@
     "lastModified": "2026-12-09"
   },
   "cms-fingerprinting": {
-    "hash": "eaa758a9bf5d5edf",
-    "lastModified": "2026-12-09"
+    "hash": "768516847af7bf14",
+    "lastModified": "2026-12-12"
   },
   "code-angular-interpolation-bypass": {
     "hash": "67ad54a332f76512",
@@ -1376,8 +1376,8 @@
     "lastModified": "2026-12-09"
   },
   "email-enumeration": {
-    "hash": "c2cd545cb79881da",
-    "lastModified": "2026-12-09"
+    "hash": "213df8c12e8da441",
+    "lastModified": "2026-12-12"
   },
   "email-mta-sts-max-age-short": {
     "hash": "5d111e27de119518",
@@ -1708,8 +1708,8 @@
     "lastModified": "2026-12-09"
   },
   "internal-ip-exposed": {
-    "hash": "d59baffddcd1a190",
-    "lastModified": "2026-12-09"
+    "hash": "1da5050f8aa944eb",
+    "lastModified": "2026-12-12"
   },
   "jenkins-version-exposure": {
     "hash": "6eebb0a2e560a927",
@@ -1752,8 +1752,8 @@
     "lastModified": "2026-12-09"
   },
   "ldap-error-exposed": {
-    "hash": "6697ec7bceb27c2d",
-    "lastModified": "2026-12-09"
+    "hash": "16bb4747889371b0",
+    "lastModified": "2026-12-12"
   },
   "ldap-injection-indicators": {
     "hash": "24ba0ae5096ec5e8",
@@ -2168,8 +2168,8 @@
     "lastModified": "2026-12-09"
   },
   "remember-me-token": {
-    "hash": "0a9d911501e9db6a",
-    "lastModified": "2026-12-09"
+    "hash": "ba0e4157642aab8e",
+    "lastModified": "2026-12-12"
   },
   "reporting-api-endpoints-missing": {
     "hash": "8e3c87dc1e43e310",
@@ -2808,8 +2808,8 @@
     "lastModified": "2026-12-09"
   },
   "sveltekit-detection": {
-    "hash": "9bc161da80e9aeeb",
-    "lastModified": "2026-12-09"
+    "hash": "0e6a7c349f5a77da",
+    "lastModified": "2026-12-12"
   },
   "svg-external-entity-reference": {
     "hash": "2c115ec6bf27e789",
@@ -3004,8 +3004,8 @@
     "lastModified": "2026-12-09"
   },
   "verbose-error-messages": {
-    "hash": "bb6fe2c71b68131d",
-    "lastModified": "2026-12-09"
+    "hash": "1506bb4cc4c84af8",
+    "lastModified": "2026-12-12"
   },
   "version-disclosure": {
     "hash": "dac4652fb68d042a",
@@ -3280,8 +3280,8 @@
     "lastModified": "2026-12-09"
   },
   "xml-error-exposed": {
-    "hash": "f9695a2d9f970013",
-    "lastModified": "2026-12-09"
+    "hash": "634503dcc100a955",
+    "lastModified": "2026-12-12"
   },
   "xml-external-entity": {
     "hash": "350795c398da1178",

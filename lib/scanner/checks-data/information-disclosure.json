@@ -918,13 +918,13 @@
     "title": "SvelteKit application detected",
     "category": "information-disclosure",
     "severity": "info",
-    "description": "The response carries SvelteKit markers: an x-sveltekit-page, x-sveltekit-data or x-sveltekit-stale header, or a data-sveltekit attribute, sveltekit:// string or __data.json URL in the body.",
+    "description": "The response carries SvelteKit markers: an x-sveltekit-page, x-sveltekit-data or x-sveltekit-stale header, or SvelteKit's link preload attributes, its internal URL scheme or a per-route __data.json URL in the body.",
     "seoDescription": "SvelteKit markers in headers and HTML name your framework. What they are for, why they are low risk, and what to check behind them: load() data.",
     "evidence": "SvelteKit framework markers detected in response at {{url}}.",
     "riskImpact": "Naming the framework lets an attacker skip generic probing and go straight to SvelteKit-specific tests: the __data.json endpoints that return each route's load() output, form actions at ?/action, and +server endpoints. It also ties the site to the advisories published for its SvelteKit version.",
-    "explanation": "SvelteKit stamps its output on purpose. The data-sveltekit attributes drive link preloading, __data.json is the data endpoint used for client navigation, and the x-sveltekit headers mark internal requests. None of this is a flaw and removing it would break navigation, so the finding is informational. What matters is what sits behind the markers: __data.json returns whatever load() returns, so any secret loaded for rendering is readable by anyone who requests that URL. To confirm, request /__data.json for your pages and read the JSON for fields you did not intend to publish.",
+    "explanation": "SvelteKit stamps its output on purpose. The preload attributes on links drive prefetching, __data.json is the data endpoint used for client navigation, and the x-sveltekit headers mark internal requests. None of this is a flaw and removing it would break navigation, so the finding is informational. What matters is what sits behind the markers: __data.json returns whatever load() returns, so any secret loaded for rendering is readable by anyone who requests that URL. To confirm, add __data.json to the end of a page's path, request it and read the JSON for fields you did not intend to publish.",
     "fixSteps": [
-      "Request /__data.json and each route's __data.json and make sure only data meant for the browser appears in load() results.",
+      "Request __data.json at the site root and under each route, and make sure only data meant for the browser appears in load() results.",
       "Keep secrets in +page.server.ts and return only the fields the page renders.",
       "Set security headers in hooks.server.ts and leave SvelteKit's CSRF origin check switched on.",
       "Authenticate every +server.ts endpoint and form action, since the framework exposes them at predictable paths."
