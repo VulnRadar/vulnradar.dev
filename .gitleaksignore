@@ -155,3 +155,6 @@ ebca2b5932ab0df2be269a8ba6dda76fbd3d902a:lib/ai/verify-eval-cases.ts:generic-api
 # The password of the throwaway Postgres service the golden replay job starts
 # inside CI; it exists only for that job's lifetime.
 f2b42b69a1f1001c4670c6a9d3ae5c744b6e03e1:.github/workflows/ci.yml:generic-api-key:946
+# The email layout test renders a verification email with a made-up token
+# (6f1c0b9e4a2d); the email previews under audits/ quote the same one.
+b876b877ec71d104cbdb9f4f310dd2dd43a4d06a:tests/lib/email/refreshed-layout.test.ts:generic-api-key:377
