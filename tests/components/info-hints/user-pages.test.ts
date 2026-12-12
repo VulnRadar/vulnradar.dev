@@ -86,7 +86,9 @@ const ROWS: Row[] = [
     file: BADGE_PAGE,
     label: "About badge updates",
     moved: ["The badge is tied to the scanned URL"],
-    kept: ["Pick a scan and get an image that links back to the full report."],
+    kept: [
+      "Pick a scan, choose what the badge says, and get an image that links back to the full report.",
+    ],
   },
   {
     id: "UP-07",
