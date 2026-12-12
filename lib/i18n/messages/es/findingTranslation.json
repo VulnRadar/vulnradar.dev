@@ -1,1 +1,7 @@
-{}
+{
+  "show": "Mostrar en {language}",
+  "showOriginal": "Mostrar el original",
+  "translating": "Traduciendo",
+  "translated": "Traducido automáticamente del inglés.",
+  "unavailable": "La traducción no está disponible ahora, así que el texto sigue en inglés."
+}

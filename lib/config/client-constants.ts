@@ -413,6 +413,9 @@ export const API = {
   /** Translate one ticket message into the reader's language (POST). */
   SUPPORT_TICKET_TRANSLATE: (id: number | string) =>
     int(`/support-tickets/${segment(id)}/translate`),
+  /** One check's own finding text in the reader's language (POST
+   *  { checkId, locale }); answers { fields: null } when English stays. */
+  FINDING_TRANSLATE: int("/findings/translate"),
   /** Staff inbox listing every user's ticket (MANAGE_SUPPORT_TICKETS). */
   ADMIN_SUPPORT_TICKETS: int("/admin/support-tickets"),
   /** Scanner queue counts (GET, VIEW_SYSTEM_STATS; ?failures=1 adds the

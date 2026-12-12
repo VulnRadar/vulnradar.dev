@@ -1,1 +1,7 @@
-{}
+{
+  "show": "Show in {language}",
+  "showOriginal": "Show original",
+  "translating": "Translating",
+  "translated": "Translated automatically from English.",
+  "unavailable": "A translation is not available right now, so this stays in English."
+}

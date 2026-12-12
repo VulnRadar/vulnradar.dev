@@ -1,1 +1,7 @@
-{}
+{
+  "show": "{language}で表示",
+  "showOriginal": "原文を表示",
+  "translating": "翻訳中",
+  "translated": "英語から自動翻訳されました。",
+  "unavailable": "現在は翻訳を利用できないため、英語のまま表示しています。"
+}

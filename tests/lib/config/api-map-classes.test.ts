@@ -149,6 +149,7 @@ describe("the public and the internal entries", () => {
     "HISTORY_DELETE",
     "HISTORY_RESOLVE",
     "SUPPORT_TICKET_TRANSLATE",
+    "FINDING_TRANSLATE",
     "SCAN_REFRESH_DNS",
     "SCAN_REFRESH_PORTS",
     "SCAN_REFRESH_SCREENSHOT",
