@@ -23,8 +23,12 @@ import DemoLayout, { metadata as demo } from "@/app/demo/layout";
 import PricingLayout, { metadata as pricing } from "@/app/pricing/layout";
 import ContactLayout, { metadata as contact } from "@/app/contact/layout";
 import DonateLayout, { metadata as donate } from "@/app/donate/layout";
-import SignupLayout, { metadata as signup } from "@/app/signup/layout";
-import LoginLayout, { metadata as login } from "@/app/login/layout";
+import SignupLayout, {
+  generateMetadata as signupMetadata,
+} from "@/app/signup/layout";
+import LoginLayout, {
+  generateMetadata as loginMetadata,
+} from "@/app/login/layout";
 import DocsPage from "@/app/docs/page";
 import { metadata as docs } from "@/app/docs/layout";
 import ChangelogPage, { metadata as changelog } from "@/app/changelog/page";
@@ -34,6 +38,9 @@ import ChangelogNumberedPage, {
 import ChangelogReleasePage, {
   generateMetadata as releaseMetadata,
 } from "@/app/changelog/[version]/page";
+
+const signup = await signupMetadata();
+const login = await loginMetadata();
 
 const NODE_TYPES = new Set<unknown>([WebPageStructuredData, ChangelogPageNode]);
 

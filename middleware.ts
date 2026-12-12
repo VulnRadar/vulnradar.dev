@@ -116,6 +116,8 @@ const ALLOW_INSECURE_HTTP = process.env.ALLOW_INSECURE_HTTP === "1";
  * appended, so a handler can trust it.
  */
 const PATHNAME_HEADER = "x-pathname";
+// Read by app/login/layout.tsx and app/signup/layout.tsx.
+const NOINDEX_HEADER = "x-vr-noindex";
 
 /**
  * Break-glass maintenance mode.
@@ -852,6 +854,15 @@ export function middleware(request: NextRequest, event?: NextFetchEvent) {
   // the canonical path, the one every rule here was decided on.
   requestHeaders.set(PATHNAME_HEADER, decisionPath);
 
+  // /login?redirect=<path> and /signup?redirect=<path> go out with
+  // X-Robots-Tag: noindex below; their layouts read this to leave the hreflang
+  // set off too, since only a page that wants indexing should carry one.
+  const isAuthRedirectVariant =
+    (pathname === ROUTES.LOGIN || pathname === ROUTES.SIGNUP) &&
+    request.nextUrl.searchParams.has("redirect");
+  if (isAuthRedirectVariant) requestHeaders.set(NOINDEX_HEADER, "1");
+  else requestHeaders.delete(NOINDEX_HEADER);
+
   // The version marker selects a response shape and nothing else. Set (never
   // appended) on every API request, so a client-sent value is overwritten,
   // and deleted on every page request: next.config.mjs rewrites
@@ -874,6 +885,12 @@ export function middleware(request: NextRequest, event?: NextFetchEvent) {
           })
         : NextResponse.next({ request: { headers: requestHeaders } });
     finish(response);
+    // A page's <html lang> and copy follow the vr_locale cookie and
+    // Accept-Language, so a shared cache must key on both. Next appends its
+    // own RSC values to this rather than replacing it.
+    if (r.kind === "page") {
+      response.headers.append("Vary", "Cookie, Accept-Language");
+    }
     if (isEmbeddableBadgeImage(r)) {
       response.headers.set("Cross-Origin-Resource-Policy", "cross-origin");
     }
@@ -1075,10 +1092,7 @@ export function middleware(request: NextRequest, event?: NextFetchEvent) {
       // page again under another URL. The header keeps them out of the index
       // while the clean /login stays in it; robots.txt used to Disallow them,
       // which only made Search Console list them as blocked.
-      if (
-        (pathname === ROUTES.LOGIN || pathname === ROUTES.SIGNUP) &&
-        request.nextUrl.searchParams.has("redirect")
-      ) {
+      if (isAuthRedirectVariant) {
         publicResponse.headers.set("X-Robots-Tag", "noindex");
       }
       // Shared reports and per-host pages describe somebody's site, and robots.txt

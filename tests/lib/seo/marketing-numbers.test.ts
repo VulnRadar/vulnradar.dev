@@ -214,9 +214,11 @@ describe("signup description", () => {
       ...(await original<typeof import("@/lib/config/constants")>()),
       BILLING_PLAN_LIMITS: { free },
     }));
-    const { metadata } = await import("@/app/signup/layout");
+    vi.doMock("next/headers", () => ({ headers: async () => new Headers() }));
+    const { generateMetadata } = await import("@/app/signup/layout");
     vi.doUnmock("@/lib/config/constants");
-    return String(metadata.description);
+    vi.doUnmock("next/headers");
+    return String((await generateMetadata()).description);
   }
 
   it("states the configured number", async () => {

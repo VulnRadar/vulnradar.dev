@@ -186,6 +186,21 @@ describe("middleware: security headers", () => {
     }
   });
 
+  it("tells shared caches that a page varies by the language cookie and Accept-Language", () => {
+    for (const cookie of [undefined, "vr_locale=es"]) {
+      const vary = (
+        middleware(makeRequest("/pricing", { cookie })).headers.get("Vary") ??
+        ""
+      )
+        .toLowerCase()
+        .split(",")
+        .map((s) => s.trim());
+      expect(vary).toEqual(
+        expect.arrayContaining(["cookie", "accept-language"]),
+      );
+    }
+  });
+
   it("does not set the deprecated X-XSS-Protection header", () => {
     const res = middleware(makeRequest("/landing"));
     expect(res.headers.get("X-XSS-Protection")).toBeNull();
@@ -236,6 +251,18 @@ describe("middleware: public path / auth redirects", () => {
     expect(middleware(makeRequest("/login")).headers.get("x-robots-tag")).toBe(
       null,
     );
+  });
+
+  // The layouts read this to drop hreflang from the noindex variants. A
+  // client-sent copy is removed so it cannot hide the clean /login.
+  it("tells the login and signup layouts when the URL is a ?redirect variant", () => {
+    const forwarded = (path: string, headers?: Record<string, string>) =>
+      middleware(makeRequest(path, { headers })).headers.get(
+        "x-middleware-request-x-vr-noindex",
+      );
+    expect(forwarded("/login?redirect=%2Fhistory")).toBe("1");
+    expect(forwarded("/signup?redirect=%2Fbadge")).toBe("1");
+    expect(forwarded("/login", { "x-vr-noindex": "1" })).toBeNull();
   });
 
   // robots.txt stopped blocking these so their noindex can be read; the
