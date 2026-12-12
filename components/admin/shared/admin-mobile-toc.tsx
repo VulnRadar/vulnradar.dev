@@ -115,6 +115,7 @@ export function AdminMobileTocTrigger({
 export function AdminMobileSectionTrigger({
   icon: Icon,
   label,
+  group,
   isOpen,
   onToggle,
   status,
@@ -122,6 +123,9 @@ export function AdminMobileSectionTrigger({
 }: {
   icon: LucideIcon;
   label: string;
+  /** The nav group the open section sits in, shown muted before the label so
+   *  a phone reads "People / Users" the way the desktop sidebar groups it. */
+  group?: string;
   isOpen: boolean;
   onToggle: () => void;
   /** Worst state across every section, so a phone shows a fault without the
@@ -154,7 +158,14 @@ export function AdminMobileSectionTrigger({
         {/* Section names come from nav.ts ("Trust & Safety", "Hosts & Shares"),
             so there is nothing unbounded here for an ellipsis to protect
             against. */}
-        <span className="text-sm font-medium text-foreground">{label}</span>
+        <span className="text-sm font-medium text-foreground">
+          {group && (
+            <span className="font-normal text-muted-foreground">
+              {group} /{" "}
+            </span>
+          )}
+          {label}
+        </span>
       </span>
       <span className="flex items-center gap-2 shrink-0">
         {status && (

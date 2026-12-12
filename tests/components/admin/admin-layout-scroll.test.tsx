@@ -86,6 +86,22 @@ describe("phone navigation", () => {
     expect(PAGE).toContain("{NAV_GROUPS.map((group) => (");
   });
 
+  it("names the open tab's group on the phone picker", async () => {
+    const { AdminMobileSectionTrigger } =
+      await import("@/components/admin/shared/admin-mobile-toc");
+    const html = renderToStaticMarkup(
+      createElement(AdminMobileSectionTrigger, {
+        icon: ALL_ADMIN_NAV_ITEMS[0].icon,
+        label: "Users",
+        group: "People",
+        isOpen: false,
+        onToggle: () => {},
+      }),
+    );
+    expect(html).toContain("People /");
+    expect(html).toContain("Users");
+  });
+
   it("lists every nav.ts tab in the phone drawer, grouped", async () => {
     const { AdminMobileToc } =
       await import("@/components/admin/shared/admin-mobile-toc");

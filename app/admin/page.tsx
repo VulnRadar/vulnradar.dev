@@ -1671,6 +1671,11 @@ function AdminContent() {
                 <AdminMobileSectionTrigger
                   icon={activeTabMeta?.icon ?? Users}
                   label={activeTabMeta?.label ?? "Admin Panel"}
+                  group={
+                    NAV_GROUPS.find((g) =>
+                      g.items.some((t) => t.key === activeTab),
+                    )?.label
+                  }
                   isOpen={mobileNavOpen}
                   onToggle={() => setMobileNavOpen((o) => !o)}
                   status={
