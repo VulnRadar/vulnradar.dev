@@ -50,6 +50,57 @@ describe("every language has exactly the English keys", () => {
   });
 });
 
+/**
+ * Strings that are the same in every language on purpose, as the dotted key
+ * and the reason. A string of three or more words that is identical to the
+ * English one is almost always copy nobody translated (the file was cloned
+ * from English and the values left), so the exceptions are named here.
+ */
+const SAME_ON_PURPOSE: Readonly<Record<string, string>> = {};
+
+/** The words a reader would have to translate: placeholders do not count. */
+function translatableWords(value: string): string[] {
+  return value
+    .replace(/\{[^{}]*\}/g, " ")
+    .split(/\s+/)
+    .filter((word) => /\p{L}{2,}/u.test(word));
+}
+
+describe("copy is not left in English", () => {
+  it.each(translations)(
+    "%s translates every string of three or more words",
+    (locale) => {
+      const own = flatten(loadLocale(locale));
+      const left = [...english]
+        .filter(([key, value]) => own.get(key) === value)
+        .filter(([, value]) => translatableWords(value).length >= 3)
+        .filter(([key]) => !(key in SAME_ON_PURPOSE))
+        .map(([key, value]) => `${key}: ${value}`);
+      expect(
+        left,
+        `${locale} has English text for these (translate them, or name them in SAME_ON_PURPOSE with a reason)`,
+      ).toEqual([]);
+    },
+  );
+
+  it("keeps SAME_ON_PURPOSE to keys that exist, each with a reason", () => {
+    for (const [key, reason] of Object.entries(SAME_ON_PURPOSE)) {
+      expect(english.has(key), `${key} is not an English key`).toBe(true);
+      expect(reason.trim(), `${key} has no reason`).not.toBe("");
+    }
+  });
+
+  it("counts words the way the rule above says", () => {
+    expect(translatableWords("{label}, {score, number}")).toEqual([]);
+    expect(translatableWords("Scan {host} now please")).toEqual([
+      "Scan",
+      "now",
+      "please",
+    ]);
+    expect(translatableWords("a b c")).toEqual([]);
+  });
+});
+
 describe("plurals follow the ICU convention", () => {
   const PLURAL = /\{\s*([A-Za-z0-9_]+)\s*,\s*(?:plural|selectordinal)\s*,/g;
 

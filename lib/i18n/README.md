@@ -67,6 +67,27 @@ The AI answers in the reader's language and is told the same rule (see
 `lib/ai/system-prompt.ts`), so a finding ID or a header name in an answer
 stays what it is.
 
+## What stays English in 4.0
+
+The rest of the interface is translated into all six languages. These surfaces
+are English on purpose (owner decision I1 records the docs, the check pages and
+the comparisons):
+
+- **Admin and staff pages** (`/admin`, the staff invite page). Staff work in
+  English.
+- **`/docs`**, the developer reference.
+- **The `/checks` pages and finding text.** A reader can translate a finding
+  on demand (the `findingTranslation` namespace), so the stored text stays one
+  English source.
+- **Changelog entries.**
+- **The comparison pages under `/alternatives`.**
+- **The root error boundary** (`app/global-error.tsx`). It renders when the
+  providers failed to load, so it cannot ask them for a language.
+
+`tests/repo/no-hardcoded-ui-english.test.ts` leaves exactly these alone and
+counts hard-coded English everywhere else in `app/` and `components/`. Its
+baseline only goes down: a translated surface reads its words from `t()`.
+
 ## URLs and search
 
 The 4.0.0 decision: **one URL per page, in every language.** Only the interface
