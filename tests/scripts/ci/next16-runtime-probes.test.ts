@@ -6,7 +6,6 @@ import { createFrontServer } from "@/server.mjs";
 import {
   GUARDED_PATHS,
   LOCALES,
-  NEXT_THEMES_CALL,
   SLUG_ROUTES,
   UNGUARDED_PATHS,
   cacheProblems,
@@ -35,7 +34,9 @@ import { LOCALES as APP_LOCALES } from "@/lib/i18n/config";
 
 const NONCE = "bm9uY2UtZm9yLXRlc3Rz";
 const CSP = `default-src 'self'; script-src 'self' 'nonce-${NONCE}' 'strict-dynamic'`;
-const THEME_SCRIPT = `<script>((e,t)=>{})${NEXT_THEMES_CALL}`;
+// The tail of the theme script next-themes renders for app/layout.tsx's props.
+const THEME_CALL =
+  '((e,t)=>{})("class","theme","system",null,["light","dark"],null,true,true)</script>';
 
 function page(...scripts: string[]): string {
   return `<!DOCTYPE html><html><head>${scripts.join("")}</head><body></body></html>`;
@@ -43,6 +44,7 @@ function page(...scripts: string[]): string {
 
 const nonced = (body = "") => `<script nonce="${NONCE}">${body}</script>`;
 const external = `<script src="/_next/static/chunks/main.js" async="" nonce="${NONCE}"></script>`;
+const THEME_SCRIPT = `<script nonce="${NONCE}">${THEME_CALL}`;
 
 describe("the nonce check", () => {
   it("reads the nonce out of the CSP header", () => {
@@ -51,14 +53,14 @@ describe("the nonce check", () => {
     expect(cspNonce(undefined)).toBeNull();
   });
 
-  it("passes a page whose scripts all carry the header nonce, plus the theme script", () => {
+  it("passes a page whose scripts all carry the header nonce, the theme script included", () => {
     const result = checkPageScripts(
       page(nonced("self.__next_f=[]"), external, THEME_SCRIPT),
       CSP,
     );
     expect(result).toEqual({
       ok: true,
-      message: "3 scripts, all but 1 next-themes script carry the header nonce",
+      message: "3 scripts, all carry the header nonce",
     });
   });
 
@@ -75,14 +77,25 @@ describe("the nonce check", () => {
     expect(checkPageScripts(html, CSP).ok).toBe(true);
   });
 
-  it("fails a bare script that is not the theme script", () => {
+  it("fails a bare script", () => {
     const result = checkPageScripts(
       page(nonced(), THEME_SCRIPT, "<script>alert(1)</script>"),
       CSP,
     );
     expect(result).toEqual({
       ok: false,
-      message: "2 bare script tags, 1 of them the next-themes script",
+      message: "1 scripts carry no nonce: <script>",
+    });
+  });
+
+  it("fails the theme script without its nonce, which CSP blocks", () => {
+    const result = checkPageScripts(
+      page(nonced(), `<script>${THEME_CALL}`),
+      CSP,
+    );
+    expect(result).toEqual({
+      ok: false,
+      message: "1 scripts carry no nonce: <script>",
     });
   });
 
@@ -91,7 +104,7 @@ describe("the nonce check", () => {
       checkPageScripts(page(nonced(), "<SCRIPT>alert(1)</SCRIPT>"), CSP),
     ).toEqual({
       ok: false,
-      message: "1 bare script tags, 0 of them the next-themes script",
+      message: "1 scripts carry no nonce: <SCRIPT>",
     });
     const unnonced = checkPageScripts(
       page(nonced(), '<Script SRC="/_next/static/chunks/x.js"></Script>'),
@@ -143,14 +156,6 @@ describe("the nonce check", () => {
       ok: false,
       message: "no script tags to check",
     });
-  });
-
-  it("allows the theme script once, not twice", () => {
-    const result = checkPageScripts(
-      page(nonced(), THEME_SCRIPT, THEME_SCRIPT),
-      CSP,
-    );
-    expect(result.ok).toBe(false);
   });
 });
 

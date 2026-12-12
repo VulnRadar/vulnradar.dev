@@ -8,10 +8,8 @@
 //    header middleware sets, through a copy Next makes onto the request, and
 //    Turbopack emits the bootstrap scripts differently from webpack. Every
 //    executable script on the probed public pages must carry the header's
-//    nonce. The one exception is next-themes' theme script, which
-//    components/providers/theme-provider.tsx passes no nonce: CSP blocks it,
-//    and the class="dark" app/layout.tsx puts on <html> stands. It is allowed
-//    once per page, and only as the exact call this app's props produce.
+//    nonce, next-themes' theme script included: app/layout.tsx passes it the
+//    nonce, and without it CSP blocks the script and light mode paints dark.
 // 2. Escaped API prefixes. A write whose /api prefix is spelled with escapes
 //    must meet the same refusal as the plain spelling (middleware.ts, the
 //    escaped-prefix checks). The same-origin pair is the positive control: it
@@ -69,10 +67,6 @@ export const NONCE_PAGES = [
   "/docs/no-such-page-here",
 ];
 
-/** The tail of the theme script next-themes 0.4.6 renders for app/layout.tsx's props. */
-export const NEXT_THEMES_CALL =
-  '("class","theme","system",null,["light","dark"],null,true,true)</script>';
-
 const NONCE_RE = new RegExp("nonce-([A-Za-z0-9+/=_-]+)");
 const SCRIPT_TAG_RE = new RegExp("<script\\b[^>]*>", "gi");
 const NONCE_ATTR_RE = new RegExp('nonce="([^"]*)"', "gi");
@@ -101,20 +95,9 @@ export function checkPageScripts(html, csp) {
       !lower.includes("application/json")
     );
   });
-  const isBare = (t) => t.toLowerCase() === "<script>";
   if (tags.length === 0)
     return { ok: false, message: "no script tags to check" };
-  const bare = tags.filter(isBare).length;
-  const themes = html.split(NEXT_THEMES_CALL).length - 1;
-  if (bare !== themes || themes > 1) {
-    return {
-      ok: false,
-      message: `${bare} bare script tags, ${themes} of them the next-themes script`,
-    };
-  }
-  const unnonced = tags.filter(
-    (t) => !isBare(t) && !t.toLowerCase().includes("nonce="),
-  );
+  const unnonced = tags.filter((t) => !t.toLowerCase().includes("nonce="));
   if (unnonced.length > 0) {
     return {
       ok: false,
@@ -132,7 +115,7 @@ export function checkPageScripts(html, csp) {
   }
   return {
     ok: true,
-    message: `${tags.length} scripts, all but ${themes} next-themes script carry the header nonce`,
+    message: `${tags.length} scripts, all carry the header nonce`,
   };
 }
 
