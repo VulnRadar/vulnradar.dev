@@ -1,6 +1,8 @@
 "use client";
 
 import { AlertTriangle, BotMessageSquare, Loader2 } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { useSeverityLabel } from "@/lib/i18n/hooks";
 import { Button } from "@/components/ui/button";
 import { ModalShell } from "@/components/ui/modal-shell";
 import { cn } from "@/lib/ui/utils";
@@ -57,6 +59,8 @@ export function AiChoiceModal({
   onDeepScan,
   onViewNow,
 }: AiChoiceModalProps) {
+  const t = useTranslations("result");
+  const severityLabel = useSeverityLabel();
   const total = findings.length;
 
   // Verified: AI has run and reported back.
@@ -65,21 +69,21 @@ export function AiChoiceModal({
       {
         key: "confirmed",
         count: aiSummary.confirmed,
-        label: "confirmed against the live site",
+        label: t("aicConfirmedRow"),
         tone: "text-primary",
         rail: "bg-primary",
       },
       {
         key: "possibleFp",
         count: aiSummary.possibleFp,
-        label: "look like false positives",
+        label: t("aicFpRow"),
         tone: "text-[hsl(var(--severity-medium))]",
         rail: "bg-[hsl(var(--severity-medium))]",
       },
       {
         key: "uncertain",
         count: aiSummary.uncertain,
-        label: "need a human to decide",
+        label: t("aicHumanRow"),
         tone: "text-muted-foreground",
         rail: "bg-muted-foreground/50",
       },
@@ -89,7 +93,7 @@ export function AiChoiceModal({
       <ModalShell
         open
         onClose={onViewNow}
-        title={`AI finished reviewing ${total} ${total === 1 ? "finding" : "findings"}`}
+        title={t("aicFinished", { count: total })}
         size="sm"
         panelProps={TOUR_PANEL}
         footer={
@@ -98,7 +102,7 @@ export function AiChoiceModal({
             data-primary-action
             onClick={onViewNow}
           >
-            View results
+            {t("aicViewResults")}
           </Button>
         }
       >
@@ -126,9 +130,7 @@ export function AiChoiceModal({
         </ul>
         {aiSummary.skipped > 0 && (
           <p className="mt-4 text-xs text-muted-foreground">
-            {aiSummary.skipped}{" "}
-            {aiSummary.skipped === 1 ? "finding" : "findings"} ran out of time
-            and stayed unverified.
+            {t("aivSkippedTime", { count: aiSummary.skipped })}
           </p>
         )}
       </ModalShell>
@@ -143,7 +145,7 @@ export function AiChoiceModal({
       <ModalShell
         open
         onClose={onViewNow}
-        title="AI verification did not run"
+        title={t("aicNotRun")}
         description={error}
         icon={
           <AlertTriangle
@@ -159,13 +161,12 @@ export function AiChoiceModal({
             data-primary-action
             onClick={onViewNow}
           >
-            View results
+            {t("aicViewResults")}
           </Button>
         }
       >
         <p className="text-sm leading-relaxed text-muted-foreground">
-          The scan itself finished normally. The {total}{" "}
-          {total === 1 ? "finding is" : "findings are"} below, unverified.
+          {t("aicNotRunBody", { count: total })}
         </p>
       </ModalShell>
     );
@@ -177,7 +178,7 @@ export function AiChoiceModal({
       <ModalShell
         open
         onClose={onViewNow}
-        title="Re-probing the live site"
+        title={t("aicReprobing")}
         icon={
           <Loader2
             aria-hidden
@@ -188,9 +189,7 @@ export function AiChoiceModal({
         panelProps={TOUR_PANEL}
       >
         <p className="text-sm leading-relaxed text-muted-foreground">
-          Each of the {total} {total === 1 ? "finding" : "findings"} gets
-          checked against the real response before it is marked confirmed.
-          Usually 5 to 30 seconds.
+          {t("aicReprobingBody", { count: total })}
         </p>
       </ModalShell>
     );
@@ -210,7 +209,7 @@ export function AiChoiceModal({
     <ModalShell
       open
       onClose={onViewNow}
-      title={`Scan finished with ${total} ${total === 1 ? "finding" : "findings"}`}
+      title={t("aicChoiceTitle", { count: total })}
       icon={
         <BotMessageSquare
           aria-hidden
@@ -226,7 +225,7 @@ export function AiChoiceModal({
             className="h-10 text-muted-foreground hover:text-foreground sm:mr-auto max-sm:h-11 max-sm:w-full"
             onClick={onViewNow}
           >
-            Skip, show the raw findings
+            {t("aicSkip")}
           </Button>
           <Button
             className="h-10 gap-2 max-sm:h-11 max-sm:w-full"
@@ -234,7 +233,7 @@ export function AiChoiceModal({
             onClick={onDeepScan}
           >
             <BotMessageSquare aria-hidden className="h-4 w-4" />
-            Verify with AI
+            {t("aicVerify")}
           </Button>
         </>
       }
@@ -249,7 +248,7 @@ export function AiChoiceModal({
               />
               <b className="font-semibold tabular-nums">{counts[sev]}</b>
               <span className="text-muted-foreground">
-                {SEVERITY_TONE[sev].label.toLowerCase()}
+                {severityLabel(sev).toLocaleLowerCase()}
               </span>
             </span>
           ))}
@@ -257,9 +256,7 @@ export function AiChoiceModal({
       )}
 
       <p className="text-sm leading-relaxed text-muted-foreground">
-        AI can re-probe the live site and mark each finding confirmed, likely
-        false positive, or unverified. The verdicts save to the report, so this
-        only has to happen once.
+        {t("aicChoiceBody")}
       </p>
     </ModalShell>
   );

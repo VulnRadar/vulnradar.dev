@@ -2,10 +2,10 @@
 
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { Bell, Check, X } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { useFormatters, useSeverityLabel } from "@/lib/i18n/hooks";
 import { cn } from "@/lib/ui/utils";
 import { Button } from "@/components/ui/button";
-import { formatTime } from "@/lib/ui/format-date";
-import { plural } from "@/lib/ui/plural";
 import { LeadingIcon } from "@/components/shared/leading-icon";
 import { ROUTES } from "@/lib/config/client-constants";
 import { tourAnchor } from "@/lib/tour/anchors";
@@ -14,39 +14,12 @@ import type { Category } from "@/lib/scanner/types";
 import { ALL_CATEGORIES } from "@/lib/scanner/types";
 import type { PartialFinding } from "@/lib/scanner/partial-findings";
 import { SEVERITY_TONE } from "@/components/scanner/severity-badge";
-import { CATEGORY_META } from "@/lib/scanner/category-meta";
 import {
   ACTIVE_PROBES_CATEGORY,
   isActiveProbeSelector,
 } from "@/lib/scanner/active-probe-catalog";
 
 type ScanMode = "quick" | "deep" | "bulk";
-
-/** What each check family is doing, phrased for the moment it runs. */
-const FAMILY_STEP: Record<Category, string> = {
-  headers: "Reading HTTP security headers",
-  ssl: "Validating the SSL certificate chain",
-  tls: "Negotiating TLS versions and ciphers",
-  content: "Parsing page content for mixed content and inline script",
-  cookies: "Inspecting cookie flags",
-  configuration: "Probing server configuration",
-  "information-disclosure":
-    "Looking for leaked paths, versions and stack traces",
-  dns: "Resolving DNS records",
-  email: "Checking SPF, DKIM and DMARC",
-  api: "Mapping the API surface",
-  code: "Running static analysis on served source",
-  "secrets-extended": "Grepping responses for keys and tokens",
-  "vibe-code": "Matching AI-generated code patterns",
-  "client-side": "Auditing client-side JavaScript",
-  "supply-chain": "Checking supply chain artifacts",
-  "host-validation": "Validating host and origin handling",
-  reputation: "Checking threat-intelligence reputation",
-  "active-probes": "Probing forms and endpoints for XSS, SQLi, SSTI and more",
-};
-
-const OPENING_STEP = "Connecting to the target";
-const CLOSING_STEP = "Scoring and de-duplicating findings";
 
 /** How long each step is shown before the next one lights up. */
 const STEP_MS = 1200;
@@ -88,19 +61,20 @@ const SETTLE_ANIMATION_MS = 500;
  */
 const PARTIAL_FINDINGS_SHOWN = 6;
 
-const MODE_LABEL = {
-  quick: "Quick scan",
-  deep: "Deep crawl",
-  bulk: "Bulk scan",
-} as const;
-
 /**
  * "4 of 20 check families". The visible counter and the screen reader status
  * print this same string: the card said "checks" for a number that counts
  * families, so one word meant 855+ on the landing page and 20 here.
  */
-export function familiesProgressText(done: number, total: number): string {
-  return `${Math.min(done, total)} of ${total} check families`;
+export function familiesProgressText(
+  done: number,
+  total: number,
+  t: (
+    key: "siFamiliesProgress",
+    values: { done: number; total: number },
+  ) => string,
+): string {
+  return t("siFamiliesProgress", { done: Math.min(done, total), total });
 }
 
 function getHostname(url: string): string {
@@ -117,14 +91,6 @@ export function formatElapsed(ms: number): string {
   const minutes = Math.floor(total / 60);
   const seconds = String(total % 60).padStart(2, "0");
   return `${minutes}:${seconds}`;
-}
-
-/** How long ago something turned up, in the words the page's other lists use. */
-function agoLabel(ms: number): string {
-  const seconds = Math.floor(ms / 1000);
-  if (seconds < 5) return "just now";
-  if (seconds < 60) return `${seconds} s ago`;
-  return `${Math.floor(seconds / 60)} min ago`;
 }
 
 interface ScanningIndicatorProps {
@@ -165,6 +131,9 @@ export function ScanningIndicator({
   categoriesTotal = 0,
   partialFindings,
 }: ScanningIndicatorProps) {
+  const t = useTranslations("scan");
+  const fmt = useFormatters();
+  const severityLabel = useSeverityLabel();
   const [startedAt] = useState(() => Date.now());
   const [elapsed, setElapsed] = useState(0);
 
@@ -205,17 +174,18 @@ export function ScanningIndicator({
       families.push(c as Category);
     }
     const steps = [
-      OPENING_STEP,
-      ...families.map((c) => FAMILY_STEP[c] ?? c),
-      CLOSING_STEP,
+      t("siStepOpening"),
+      ...families.map((c) => (t.has(`siStep.${c}`) ? t(`siStep.${c}`) : c)),
+      t("siStepClosing"),
     ];
     return { families, steps };
-  }, [categories]);
+  }, [categories, t]);
 
   const hasRealProgress = categoriesTotal > 0;
   const familiesProgress = familiesProgressText(
     categoriesCompleted,
     categoriesTotal,
+    t,
   );
 
   // The elapsed clock drives the visible "elapsed" readout and, until the
@@ -387,7 +357,7 @@ export function ScanningIndicator({
   const familiesDone = familyStates.filter((s) => s === "done").length;
   const familiesRunning = familyStates.filter((s) => s === "running").length;
   const familiesQueued = familyStates.length - familiesDone - familiesRunning;
-  const startedLabel = formatTime(new Date(startedAt));
+  const startedLabel = fmt.time(startedAt) ?? "";
   const host = url ? getHostname(url) : null;
 
   return (
@@ -407,17 +377,21 @@ export function ScanningIndicator({
             tabIndex={-1}
             className="text-balance text-xl font-semibold tracking-tight text-foreground focus-visible:outline-hidden sm:text-2xl"
           >
-            Scanning{" "}
-            {host ? (
-              <span className="break-all font-mono">{host}</span>
-            ) : (
-              "your target"
-            )}
+            {host
+              ? t.rich("siScanningHost", {
+                  host,
+                  h: (chunks) => (
+                    <span className="break-all font-mono">{chunks}</span>
+                  ),
+                })
+              : t("siScanningTarget")}
           </h1>
           <p className="mt-1.5 text-sm text-muted-foreground">
-            {MODE_LABEL[mode]}, {families.length} check{" "}
-            {plural(families.length, "family", "families")}. Started{" "}
-            {startedLabel}.
+            {t("siSubtitle", {
+              mode: t(`siMode.${mode}`),
+              families: families.length,
+              time: startedLabel,
+            })}
           </p>
         </div>
         {onCancel && (
@@ -431,7 +405,7 @@ export function ScanningIndicator({
             className="h-10 shrink-0 gap-1.5 border-destructive/40 bg-transparent text-destructive hover:text-destructive sm:h-9"
           >
             <X aria-hidden className="h-4 w-4" />
-            Cancel scan
+            {t("cancelScan")}
           </Button>
         )}
       </div>
@@ -442,17 +416,19 @@ export function ScanningIndicator({
           bar moved. This says the same thing once per completed family, in
           a form that makes sense out of context. */}
       <p className="sr-only" role="status">
-        {hasRealProgress ? `${familiesProgress} complete.` : "Scan starting."}
+        {hasRealProgress
+          ? t("siStatusProgress", { progress: familiesProgress })
+          : t("siStatusStarting")}
         {/* Same region, not a second live one: the findings list below is not
             announced on its own, so a reader hears one sentence per poll
             instead of one per finding. */}
         {foundSoFar.length > 0 &&
-          ` ${foundSoFar.length} ${foundSoFar.length === 1 ? "finding" : "findings"} so far.`}
+          ` ${t("siStatusFindings", { count: foundSoFar.length })}`}
       </p>
 
       <section
         {...tourAnchor("scanProgress")}
-        aria-label="Scan progress"
+        aria-label={t("siProgressAria")}
         className="overflow-hidden rounded-xl border border-border bg-card"
       >
         <div className="px-4 py-4 sm:px-5">
@@ -465,12 +441,10 @@ export function ScanningIndicator({
               aria-hidden="true"
               className="min-w-0 text-pretty text-base font-semibold tracking-tight text-foreground"
             >
-              {displaySettling
-                ? "Waiting on the slowest checks"
-                : steps[displayStep]}
+              {displaySettling ? t("siWaitingSlowest") : steps[displayStep]}
             </p>
             <span className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground">
-              {displayStep + 1} of {steps.length} steps
+              {t("siStepOf", { current: displayStep + 1, total: steps.length })}
             </span>
           </div>
           <div
@@ -484,7 +458,7 @@ export function ScanningIndicator({
             // the same source now.
             aria-valuemax={100}
             aria-valuenow={Math.round(displayPercent)}
-            aria-label="Scan progress"
+            aria-label={t("siProgressAria")}
           >
             <div
               className="h-full rounded-full bg-primary transition-[width] duration-500 ease-out motion-reduce:transition-none"
@@ -494,24 +468,36 @@ export function ScanningIndicator({
           <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted-foreground">
             {hasRealProgress && (
               <span>
-                <b className="font-semibold tabular-nums text-foreground">
-                  {Math.min(categoriesCompleted, categoriesTotal)} of{" "}
-                  {categoriesTotal}
-                </b>{" "}
-                check families done
+                {t.rich("siFamiliesDone", {
+                  done: Math.min(categoriesCompleted, categoriesTotal),
+                  total: categoriesTotal,
+                  b: (chunks) => (
+                    <b className="font-semibold tabular-nums text-foreground">
+                      {chunks}
+                    </b>
+                  ),
+                })}
               </span>
             )}
             <span>
-              <b className="font-semibold tabular-nums text-foreground">
-                {formatElapsed(elapsed)}
-              </b>{" "}
-              elapsed
+              {t.rich("siElapsed", {
+                time: formatElapsed(elapsed),
+                b: (chunks) => (
+                  <b className="font-semibold tabular-nums text-foreground">
+                    {chunks}
+                  </b>
+                ),
+              })}
             </span>
             <span>
-              <b className="font-semibold tabular-nums text-foreground">
-                {foundSoFar.length}
-              </b>{" "}
-              found so far
+              {t.rich("siFoundCount", {
+                count: foundSoFar.length,
+                b: (chunks) => (
+                  <b className="font-semibold tabular-nums text-foreground">
+                    {chunks}
+                  </b>
+                ),
+              })}
             </span>
           </p>
         </div>
@@ -522,14 +508,12 @@ export function ScanningIndicator({
             className="text-[hsl(var(--primary-text))]"
           />
           <p>
-            You can leave this page. The scan keeps running on our servers,
-            lands in History when it is done, and can email you when it
-            finishes.{" "}
+            {t("siLeave")}{" "}
             <a
               href={`${ROUTES.PROFILE}?tab=notifications`}
               className="whitespace-nowrap rounded-sm font-medium text-[hsl(var(--primary-text))] hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
             >
-              Notification settings
+              {t("siNotifSettings")}
             </a>
           </p>
         </div>
@@ -545,7 +529,7 @@ export function ScanningIndicator({
         <section className="overflow-hidden rounded-xl border border-border bg-card">
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-border bg-muted/30 px-4 py-2.5">
             <h2 className="text-base font-semibold tracking-tight text-foreground">
-              Found so far
+              {t("siFoundHeading")}
             </h2>
             <ul className="flex flex-wrap gap-x-3.5 gap-y-1 text-xs text-muted-foreground">
               {tally.map(({ severity, count }) => {
@@ -562,20 +546,18 @@ export function ScanningIndicator({
                     <b className="font-semibold tabular-nums text-foreground">
                       {count}
                     </b>
-                    <span className="sr-only">{tone.label}</span>
+                    <span className="sr-only">{severityLabel(severity)}</span>
                   </li>
                 );
               })}
             </ul>
           </div>
           <p className="border-b border-border px-4 py-2.5 text-xs text-muted-foreground">
-            Newest first. These are raw: duplicates are merged when the last
-            family finishes, so the final list can be shorter. The result has
-            the evidence and the fixes.
+            {t("siFoundNote")}
           </p>
           {foundSoFar.length === 0 ? (
             <p className="px-4 py-8 text-center text-sm text-muted-foreground">
-              Nothing yet. Findings show up here as each family finishes.
+              {t("siFoundEmpty")}
             </p>
           ) : (
             <ul className="flex flex-col divide-y divide-border">
@@ -605,12 +587,15 @@ export function ScanningIndicator({
                         {finding.title}
                       </span>
                       <span className={cn("text-xs", tone.text)}>
-                        {tone.label}
+                        {severityLabel(finding.severity)}
                       </span>
                     </span>
                     {seen !== undefined && (
                       <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-                        {agoLabel(elapsed - seen)}
+                        {fmt.relativeTime(
+                          startedAt + seen,
+                          startedAt + elapsed,
+                        )}
                       </span>
                     )}
                   </li>
@@ -626,40 +611,50 @@ export function ScanningIndicator({
                 aria-expanded={showAllFound}
                 className="block min-h-11 w-full border-t border-border px-4 py-2.5 text-left text-sm font-medium text-[hsl(var(--primary-text))] transition-colors hover:bg-muted/40 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
               >
-                {showAllFound ? "Show fewer" : `Show ${hiddenCount} more`}
+                {showAllFound
+                  ? t("siShowFewer")
+                  : t("siShowMore", { count: hiddenCount })}
               </button>
             )}
         </section>
 
         <aside
-          aria-label="Check families"
+          aria-label={t("siFamiliesAside")}
           className="overflow-hidden rounded-xl border border-border bg-card"
         >
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-border bg-muted/30 px-4 py-2.5">
             <h2 className="text-base font-semibold tracking-tight text-foreground">
-              Check families
+              {t("siFamiliesAside")}
             </h2>
             <span className="text-xs text-muted-foreground">
-              {familiesDone} done, {familiesRunning} running, {familiesQueued}{" "}
-              queued
+              {t("siFamiliesTally", {
+                done: familiesDone,
+                running: familiesRunning,
+                queued: familiesQueued,
+              })}
             </span>
           </div>
           <ul className="grid grid-cols-2 py-1.5 sm:grid-cols-3 lg:grid-cols-1">
             {(["running", "queued", "done"] as const).map((group) => {
               const rows = families
-                .map((family, k) => ({ family, state: familyStates[k] }))
+                .map((family, k) => ({
+                  family,
+                  state: familyStates[k],
+                  isDone: familyStates[k] === "done",
+                  isRunning: familyStates[k] === "running",
+                }))
                 .filter((row) => row.state === group);
               if (rows.length === 0) return null;
               return (
                 <Fragment key={group}>
                   <li className="col-span-full px-4 pb-1 pt-2.5 text-xs font-semibold text-muted-foreground first:pt-1">
                     {group === "running"
-                      ? "Running"
+                      ? t("siGroupRunning")
                       : group === "queued"
-                        ? "Queued"
-                        : "Done"}
+                        ? t("siGroupQueued")
+                        : t("siGroupDone")}
                   </li>
-                  {rows.map(({ family, state }) => (
+                  {rows.map(({ family, state, isDone, isRunning }) => (
                     <li
                       key={family}
                       className={cn(
@@ -679,15 +674,17 @@ export function ScanningIndicator({
                           state === "queued" && "border-border",
                         )}
                       >
-                        {state === "done" && (
+                        {isDone && (
                           <Check className="h-2.5 w-2.5" strokeWidth={3.2} />
                         )}
-                        {state === "running" && (
+                        {isRunning && (
                           <span className="h-1.5 w-1.5 rounded-full bg-primary-foreground" />
                         )}
                       </span>
                       <span className="min-w-0">
-                        {CATEGORY_META[family]?.label ?? family}
+                        {t.has(`category.${family}.label`)
+                          ? t(`category.${family}.label`)
+                          : family}
                       </span>
                     </li>
                   ))}

@@ -50,7 +50,6 @@ import {
 } from "@/components/scanner/inline-auth-form";
 import {
   changedOptions,
-  OPTIONS_COPY,
   type ChangedOptionId,
 } from "@/components/scanner/scan-options";
 import { ScanOptionsPanel } from "@/components/scanner/scan-options-panel";
@@ -145,6 +144,14 @@ const BULK_URL_FALLBACK_LIMIT = BULK_SCAN_CLIENT_URL_LIMIT;
  *  one sequential request per URL, so an actually-unbounded paste would
  *  let a single submission run for a very long time and hang the tab. */
 const BULK_URL_UNLIMITED_CEILING = 500;
+
+/** Example hosts a reader replaces: the same in every language, like the
+ *  documentation domain, so not a message. */
+const BULK_PLACEHOLDER = [
+  "https://example.com",
+  "https://another-site.com",
+  "https://third-site.com",
+].join("\n");
 
 const FOCUS_RING =
   "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring";
@@ -377,6 +384,7 @@ export function ScanForm({
   }, []);
 
   const isScanning = status === "scanning";
+  const isBulk = mode === "bulk";
   const isBulkScanning = bulkStatus === "scanning";
 
   useEffect(() => {
@@ -649,14 +657,14 @@ export function ScanForm({
     keepPrivate: privacy.keepPrivate,
     defaultPrivate,
     forcedByLogin: privacy.forcedByLogin,
-    screenshot: mode !== "bulk" && captureScreenshot && !authScanDropsExtras,
-    ports: mode !== "bulk" && portScan && !portScanBlocked,
-    enabledFamilies: mode === "bulk" ? totalFamilies : enabledFamilies.size,
+    screenshot: !isBulk && captureScreenshot && !authScanDropsExtras,
+    ports: !isBulk && portScan && !portScanBlocked,
+    enabledFamilies: isBulk ? totalFamilies : enabledFamilies.size,
     totalFamilies,
-    activeProbes: mode === "bulk" ? 0 : activeProbeCount,
-    signedIn: mode !== "bulk" && !!authValue,
+    activeProbes: isBulk ? 0 : activeProbeCount,
+    signedIn: !isBulk && !!authValue,
   };
-  const changed = changedOptions(optionState);
+  const changed = changedOptions(optionState, tf);
   const resetOption = (id: ChangedOptionId) => {
     if (id === "privacy") setPrivacyChoice(null);
     else if (id === "screenshot") setCaptureScreenshot(false);
@@ -668,7 +676,7 @@ export function ScanForm({
 
   const optionsPanel = (
     <ScanOptionsPanel
-      bulk={mode === "bulk"}
+      bulk={isBulk}
       disabled={isScanning || isBulkScanning}
       keepPrivate={privacy.keepPrivate ?? false}
       onKeepPrivate={setPrivacyChoice}
@@ -726,7 +734,7 @@ export function ScanForm({
         <form
           id="scan-form-single"
           onSubmit={handleSubmit}
-          className={cn(mode === "bulk" && "hidden")}
+          className={cn(isBulk && "hidden")}
         >
           <label htmlFor="scan-url-input" className="sr-only">
             {t("urlLabel")}
@@ -780,7 +788,7 @@ export function ScanForm({
           </div>
         </form>
 
-        {mode !== "bulk" && targetWarning && (
+        {!isBulk && targetWarning && (
           <div className="mt-3">
             <InlineAlert tone="warning">
               <p>{targetWarning}</p>
@@ -808,7 +816,7 @@ export function ScanForm({
           </div>
         )}
 
-        {mode !== "bulk" && (error || targetNote) && (
+        {!isBulk && (error || targetNote) && (
           <div className="mt-2">
             {error ? (
               <p
@@ -830,7 +838,7 @@ export function ScanForm({
         {/* Not offered where it is not sent: the single-page scan that signs
             in first goes to an endpoint that takes no target type, the same
             gap authScanDropsExtras covers for the screenshot and ports. */}
-        {mode !== "bulk" && !authScanDropsExtras && (
+        {!isBulk && !authScanDropsExtras && (
           <div data-target-type-choice className="mt-3">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
               <label
@@ -872,7 +880,7 @@ export function ScanForm({
         <form
           id="scan-form-bulk"
           onSubmit={handleBulkSubmit}
-          className={cn(mode !== "bulk" && "hidden")}
+          className={cn(!isBulk && "hidden")}
         >
           <div className="mb-2 flex items-center justify-between gap-2">
             <label
@@ -940,9 +948,7 @@ export function ScanForm({
           </div>
           <textarea
             id="bulk-urls-input"
-            placeholder={
-              "https://example.com\nhttps://another-site.com\nhttps://third-site.com"
-            }
+            placeholder={BULK_PLACEHOLDER}
             value={bulkUrls}
             onChange={(e) => {
               setBulkUrls(e.target.value);
@@ -1091,17 +1097,17 @@ export function ScanForm({
             >
               <SlidersHorizontal aria-hidden className="h-4 w-4" />
               {changed.length > 0
-                ? OPTIONS_COPY.changed(changed.length)
-                : OPTIONS_COPY.button}
+                ? tf("optChanged", { count: changed.length })
+                : tf("optButton")}
             </Button>
-            {mode === "bulk" && bulkSubmit("hidden sm:inline-flex h-9 px-5")}
+            {isBulk && bulkSubmit("hidden sm:inline-flex h-9 px-5")}
           </div>
         </div>
         <p className="mt-2.5 text-sm text-muted-foreground">{modeHint}</p>
 
         {changed.length > 0 && (
           <ul
-            aria-label={OPTIONS_COPY.chipsLabel}
+            aria-label={tf("optChipsLabel")}
             className="mt-2.5 flex flex-wrap gap-1.5"
           >
             {changed.map(({ id, label }) => (
@@ -1109,7 +1115,7 @@ export function ScanForm({
                 <button
                   type="button"
                   onClick={() => resetOption(id)}
-                  aria-label={OPTIONS_COPY.reset(label)}
+                  aria-label={tf("optReset", { label })}
                   disabled={isScanning || isBulkScanning}
                   className={cn(
                     "inline-flex h-7 items-center gap-1.5 rounded-md border border-primary/40 bg-primary/10 pl-2.5 pr-2 text-xs text-foreground transition-colors hover:bg-primary/15 disabled:opacity-50",
@@ -1137,7 +1143,7 @@ export function ScanForm({
           <div
             className={cn(
               "mt-3 overflow-hidden rounded-xl border border-border/50 bg-card/50 [&>div]:border-t-0",
-              mode === "bulk" && "hidden",
+              isBulk && "hidden",
             )}
           >
             <InlineAuthForm
@@ -1153,7 +1159,7 @@ export function ScanForm({
         <BottomSheet
           open={optionsOpen}
           onOpenChange={setOptionsOpen}
-          title={OPTIONS_COPY.title}
+          title={tf("optTitle")}
           description={modeHint}
         >
           {optionsPanel}
@@ -1163,7 +1169,7 @@ export function ScanForm({
             className="mt-2 h-11 w-full"
             onClick={() => setOptionsOpen(false)}
           >
-            {OPTIONS_COPY.done}
+            {tf("optDone")}
           </Button>
         </BottomSheet>
       )}

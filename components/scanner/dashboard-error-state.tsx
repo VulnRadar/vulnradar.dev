@@ -165,9 +165,11 @@ function classifyError(
 const ERROR_META: Record<
   ErrorKind,
   {
-    title: string;
-    /** What happened, then what to do about it. */
-    description: string;
+    /** A `scan` message key, so the words follow the reader's language. */
+    title: `errorKind.${ErrorKind}.title`;
+    /** What happened, then what to do about it: a `scan` message key. */
+    description:
+      `errorKind.${ErrorKind}.body` | "errorKind.rate_limit.bodySelfHost";
     icon: typeof ShieldX;
     rail: string;
     accent: string;
@@ -183,9 +185,8 @@ const ERROR_META: Record<
   }
 > = {
   blocked: {
-    title: "That target is off limits",
-    description:
-      "The URL resolves to private, loopback or otherwise reserved address space. Scanning it would hit infrastructure the scanner is not allowed to reach. Point it at a publicly resolvable hostname instead.",
+    title: "errorKind.blocked.title",
+    description: "errorKind.blocked.body",
     icon: ShieldOff,
     rail: "bg-[hsl(var(--severity-medium))]",
     accent: "text-[hsl(var(--severity-medium))]",
@@ -194,9 +195,8 @@ const ERROR_META: Record<
     tile: "bg-[hsl(var(--severity-medium))]/10 text-[hsl(var(--severity-medium))]",
   },
   network: {
-    title: "The target never answered",
-    description:
-      "No TCP connection, so nothing could be checked. The host may be down, behind a firewall, or dropping requests it does not recognise. Confirm it loads in a browser, then run the scan again.",
+    title: "errorKind.network.title",
+    description: "errorKind.network.body",
     icon: WifiOff,
     rail: "bg-destructive",
     accent: "text-destructive",
@@ -205,10 +205,10 @@ const ERROR_META: Record<
     tile: "bg-destructive/10 text-destructive",
   },
   rate_limit: {
-    title: "You have used up this window's scans",
+    title: "errorKind.rate_limit.title",
     description: BILLING_ENABLED
-      ? "The daily scan limit for your plan is spent. It resets on a rolling window, so waiting works. A higher plan raises the cap if you need it sooner."
-      : "The scan rate limit for this deployment is spent. It resets on a rolling window, so waiting a few minutes is enough.",
+      ? "errorKind.rate_limit.body"
+      : "errorKind.rate_limit.bodySelfHost",
     icon: Clock,
     rail: "bg-primary",
     accent: "text-primary",
@@ -217,9 +217,8 @@ const ERROR_META: Record<
     tile: "bg-primary/10 text-primary",
   },
   target_busy: {
-    title: "That site has been scanned a lot in the last hour",
-    description:
-      "Not your limit: this one counts every scan of that address, from everybody, and it exists so we do not hammer somebody's site. It clears within the hour. Scanning a different address still works right now, and a higher plan does not change this one.",
+    title: "errorKind.target_busy.title",
+    description: "errorKind.target_busy.body",
     icon: Clock,
     rail: "bg-primary",
     accent: "text-primary",
@@ -228,9 +227,8 @@ const ERROR_META: Record<
     tile: "bg-primary/10 text-primary",
   },
   too_many_running: {
-    title: "You already have scans running",
-    description:
-      "Your plan allows a set number at once, and they are all busy. They usually finish in under a minute; this one will start as soon as one of them does. Nothing has been lost and nothing was charged.",
+    title: "errorKind.too_many_running.title",
+    description: "errorKind.too_many_running.body",
     icon: Clock,
     rail: "bg-primary",
     accent: "text-primary",
@@ -239,9 +237,8 @@ const ERROR_META: Record<
     tile: "bg-primary/10 text-primary",
   },
   validation: {
-    title: "The scanner rejected that input",
-    description:
-      "We could not validate that URL or those scan options. A bare domain like example.com works, and so does a full https:// link with a path. Double-check the address and options, then try again.",
+    title: "errorKind.validation.title",
+    description: "errorKind.validation.body",
     icon: AlertCircle,
     rail: "bg-[hsl(var(--severity-medium))]",
     accent: "text-[hsl(var(--severity-medium))]",
@@ -250,9 +247,8 @@ const ERROR_META: Record<
     tile: "bg-[hsl(var(--severity-medium))]/10 text-[hsl(var(--severity-medium))]",
   },
   server: {
-    title: "The scanner broke, not your target",
-    description:
-      "Something failed server-side partway through the run. The error is logged with the reference below. Retrying usually works, since these are almost always transient.",
+    title: "errorKind.server.title",
+    description: "errorKind.server.body",
     icon: ServerCrash,
     rail: "bg-destructive",
     accent: "text-destructive",
@@ -261,9 +257,8 @@ const ERROR_META: Record<
     tile: "bg-destructive/10 text-destructive",
   },
   auth_failed: {
-    title: "Login failed before the scan ran",
-    description:
-      "The login could not sign in, so nothing was scanned. Nothing partial was saved. Check the login details and try again.",
+    title: "errorKind.auth_failed.title",
+    description: "errorKind.auth_failed.body",
     icon: KeyRound,
     rail: "bg-[hsl(var(--severity-medium))]",
     accent: "text-[hsl(var(--severity-medium))]",
@@ -272,9 +267,8 @@ const ERROR_META: Record<
     tile: "bg-[hsl(var(--severity-medium))]/10 text-[hsl(var(--severity-medium))]",
   },
   cancelled: {
-    title: "This scan was cancelled",
-    description:
-      "It was stopped before it finished, so no result was saved. Run it again whenever you like.",
+    title: "errorKind.cancelled.title",
+    description: "errorKind.cancelled.body",
     icon: Ban,
     rail: "bg-muted-foreground/60",
     accent: "text-foreground",
@@ -284,9 +278,8 @@ const ERROR_META: Record<
     scannerOutput: false,
   },
   timeout: {
-    title: "The scan ran out of time",
-    description:
-      "It ran past its time limit and was stopped. A slow target is the usual cause. Try again, or run a Quick scan with fewer check families.",
+    title: "errorKind.timeout.title",
+    description: "errorKind.timeout.body",
     icon: Hourglass,
     rail: "bg-[hsl(var(--severity-medium))]",
     accent: "text-[hsl(var(--severity-medium))]",
@@ -295,9 +288,8 @@ const ERROR_META: Record<
     tile: "bg-[hsl(var(--severity-medium))]/10 text-[hsl(var(--severity-medium))]",
   },
   still_running: {
-    title: "This scan is still running",
-    description:
-      "This page stopped waiting for it, but the scan keeps running on the server and the result will be in your History when it finishes. Starting it again would spend another scan.",
+    title: "errorKind.still_running.title",
+    description: "errorKind.still_running.body",
     icon: Clock,
     rail: "bg-primary",
     accent: "text-primary",
@@ -307,9 +299,8 @@ const ERROR_META: Record<
     scannerOutput: false,
   },
   generic: {
-    title: "The scan did not finish",
-    description:
-      "The run stopped before results could be assembled. The scanner's own message is below and usually names the cause.",
+    title: "errorKind.generic.title",
+    description: "errorKind.generic.body",
     icon: ShieldX,
     rail: "bg-destructive",
     accent: "text-destructive",
@@ -322,16 +313,17 @@ const ERROR_META: Record<
 /**
  * Which screen a failure gets and what it is called. The page reads this to
  * announce the failure by name, so what a screen reader hears and what the
- * heading says are the same words from the same table.
+ * heading says are the same words from the same table (`titleKey` is the `scan`
+ * message both read).
  */
 export function describeFailure(
   error: string,
   status?: number,
   code?: string,
   forcedKind?: ErrorKind,
-): { kind: ErrorKind; title: string } {
+): { kind: ErrorKind; titleKey: (typeof ERROR_META)[ErrorKind]["title"] } {
   const kind = forcedKind ?? classifyError(error, status, code);
-  return { kind, title: ERROR_META[kind].title };
+  return { kind, titleKey: ERROR_META[kind].title };
 }
 
 export function DashboardErrorState({
@@ -352,13 +344,15 @@ export function DashboardErrorState({
   const { kind } = describeFailure(error, status, code, forcedKind);
   const meta = ERROR_META[kind];
   const Icon = meta.icon;
+  const isBlocked = kind === "blocked";
+  const offersMail = isBlocked || kind === "server";
   // Each code is a key under scan.refusal, named by a template so the list
   // stays the one the server and the API schemas read.
   const refusalKey =
     kind === "blocked" && isAccessRefusalCode(reasonCode) ? reasonCode : null;
   const description = refusalKey
     ? t(`refusal.${refusalKey}`)
-    : meta.description;
+    : t(meta.description);
 
   function copyDetails() {
     const text = [
@@ -421,7 +415,7 @@ export function DashboardErrorState({
                   meta.accent,
                 )}
               >
-                {meta.title}
+                {t(meta.title)}
               </h1>
               <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
                 {description}
@@ -452,7 +446,7 @@ export function DashboardErrorState({
             </div>
           )}
 
-          {kind === "blocked" && rule && (
+          {isBlocked && rule && (
             <InlineAlert tone="info" title={t("refusal.staffTitle")}>
               <p>
                 {rule.type === "whitelist"
@@ -481,12 +475,12 @@ export function DashboardErrorState({
             <div className="overflow-hidden rounded-md border border-border">
               <div className="flex items-center justify-between gap-2 border-b border-border bg-muted/40 px-3 py-1.5">
                 <span className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-                  Scanner output
+                  {t("errScannerOutput")}
                 </span>
                 <button
                   type="button"
                   onClick={copyDetails}
-                  aria-label="Copy error details"
+                  aria-label={t("errCopyAria")}
                   className={cn(
                     "inline-flex min-h-6 shrink-0 items-center gap-1 rounded-md px-2 text-[11px] font-medium transition-colors",
                     copied
@@ -498,16 +492,19 @@ export function DashboardErrorState({
                   {copied ? (
                     <>
                       <Check aria-hidden className="h-3 w-3" />
-                      Copied
+                      {t("errCopied")}
                     </>
                   ) : (
                     <>
                       <Copy aria-hidden className="h-3 w-3" />
-                      Copy
+                      {t("errCopy")}
                     </>
                   )}
                 </button>
-                <CopiedAnnouncement copied={copied} noun="error details" />
+                <CopiedAnnouncement
+                  copied={copied}
+                  noun={t("errDetailsNoun")}
+                />
               </div>
               <p className="wrap-break-word px-3 py-2.5 font-mono text-xs leading-relaxed text-foreground">
                 {error}
@@ -521,7 +518,7 @@ export function DashboardErrorState({
                     >
                       &rsaquo;
                     </span>
-                    Stack and request details
+                    {t("errStack")}
                   </summary>
                   <pre className="max-h-64 overflow-auto whitespace-pre-wrap wrap-break-word bg-muted/40 px-3 py-2 font-mono text-[11px] text-muted-foreground">
                     {details}
@@ -538,13 +535,13 @@ export function DashboardErrorState({
               <Button asChild className="h-9 gap-2">
                 <Link href={ROUTES.HISTORY}>
                   <HistoryIcon aria-hidden className="h-4 w-4" />
-                  View in History
+                  {t("errViewHistory")}
                 </Link>
               </Button>
             ) : (
               <Button onClick={onRetry} className="h-9 gap-2">
                 <RotateCcw aria-hidden className="h-4 w-4" />
-                Try again
+                {t("errTryAgain")}
               </Button>
             )}
             <Button
@@ -553,16 +550,16 @@ export function DashboardErrorState({
               className="h-9 gap-2 border-border/60 bg-muted/40"
             >
               <ArrowLeft aria-hidden className="h-4 w-4" />
-              Back to scanner
+              {t("errBack")}
             </Button>
-            {(kind === "blocked" || kind === "server") && (
+            {offersMail && (
               <EmailLink
                 address={SUPPORT_EMAIL}
                 className="ml-auto rounded-sm text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
               >
                 {/* No `reveal`: the address was spelled out mid-sentence here,
                     which is the one shape that cannot be swapped in cleanly. */}
-                Think this is wrong? Mail us
+                {t("errMailUs")}
               </EmailLink>
             )}
           </div>

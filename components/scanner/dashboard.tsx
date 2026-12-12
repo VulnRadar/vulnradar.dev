@@ -41,22 +41,6 @@ import type { Severity } from "@/lib/scanner/types";
  */
 const WIDGET_ROWS = CONFIG_DASHBOARD_WIDGET_LIMIT;
 
-/**
- * English wording for the totals panel. These phrases are not in the message
- * files yet (lib/i18n/messages belongs to the shell cluster in this wave), so
- * they sit together here until the integrator moves them into the dashboard
- * namespace in all six locales. Every older string still comes from t().
- */
-const COPY = {
-  totals: "Totals",
-  activity: "Activity",
-  loading: "Loading your scans",
-  latestPerHost: "latest scan per host",
-  distinctAddresses: "distinct addresses",
-  inTheLast: (scans: string, days: string) => `${scans} in the last ${days}`,
-  apiShare: (api: number, total: number) => `${api} of ${total} scans`,
-};
-
 interface DashboardData {
   totalScans: number;
   uniqueSites: number;
@@ -183,8 +167,9 @@ const LINK_FOCUS =
  * section it stands in for.
  */
 export function DashboardSkeleton() {
+  const t = useTranslations("dashboard");
   return (
-    <SkeletonRegion label={COPY.loading} className="gap-4 pt-6">
+    <SkeletonRegion label={t("loadingScans")} className="gap-4 pt-6">
       <div aria-busy="true" className="flex flex-col gap-4">
         <section data-skeleton-section="totals" className={PANEL}>
           <div className={PANEL_HEAD}>
@@ -411,7 +396,7 @@ export function Dashboard() {
           states in words so it is not read as a lifetime tally. */}
       <section data-skeleton-section="totals" className={PANEL}>
         <div className={PANEL_HEAD}>
-          <h2 className={PANEL_TITLE}>{COPY.totals}</h2>
+          <h2 className={PANEL_TITLE}>{t("panelTotals")}</h2>
           <a
             href={ROUTES.HISTORY}
             className={cn(
@@ -431,29 +416,29 @@ export function Dashboard() {
               value: data.totalScans,
               sub:
                 activity.length > 0
-                  ? COPY.inTheLast(
-                      t("scansCount", { count: windowScans }),
-                      t("daysCount", { count: activity.length }),
-                    )
+                  ? t("subInTheLast", {
+                      scans: t("scansCount", { count: windowScans }),
+                      days: t("daysCount", { count: activity.length }),
+                    })
                   : undefined,
               href: ROUTES.HISTORY,
             },
             {
               label: t("hostsCovered"),
               value: data.uniqueSites,
-              sub: COPY.distinctAddresses,
+              sub: t("subDistinctAddresses"),
               href: ROUTES.ASSETS,
             },
             {
               label: t("criticalAndHigh"),
               value: highPlusCritical,
-              sub: COPY.latestPerHost,
+              sub: t("subLatestPerHost"),
               href: `${ROUTES.HISTORY}?severity=high`,
             },
             {
               label: t("startedFromApi"),
               value: apiCount,
-              sub: COPY.apiShare(apiCount, data.totalScans),
+              sub: t("subApiShare", { api: apiCount, total: data.totalScans }),
               href: FEATURES.API_KEYS
                 ? `${ROUTES.PROFILE}?tab=developer`
                 : undefined,
@@ -496,6 +481,8 @@ export function Dashboard() {
                   // Not findings_count alone: a cancelled or still-running scan
                   // has none either, and used to read "Clean" here.
                   const rowState = rowStateOf(scan);
+                  const viaApi = scan.source === "api";
+                  const partial = rowState === "partial";
                   const grade = scan.site_grade?.trim();
                   return (
                     <li key={scan.public_id}>
@@ -523,12 +510,12 @@ export function Dashboard() {
                           </span>
                           <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
                             {fmt.relativeTime(scan.scanned_at, now)}
-                            {scan.source === "api" && (
+                            {viaApi && (
                               <span className="rounded-md border border-border px-1.5 text-[11px]">
                                 {t("viaApi")}
                               </span>
                             )}
-                            {rowState === "partial" && (
+                            {partial && (
                               <span
                                 title={t("partialHint")}
                                 className="rounded-md border border-border px-1.5 text-[11px]"
@@ -589,7 +576,7 @@ export function Dashboard() {
             <section data-skeleton-section="activity" className={PANEL}>
               <div className={PANEL_HEAD}>
                 <h2 className="flex items-baseline gap-2 text-base font-semibold tracking-tight text-foreground">
-                  {COPY.activity}
+                  {t("panelActivity")}
                   <span className="text-xs font-medium text-muted-foreground">
                     {t("daysCount", { count: activity.length })}
                   </span>
@@ -688,7 +675,7 @@ export function Dashboard() {
               <h2 className="flex items-baseline gap-2 text-base font-semibold tracking-tight text-foreground">
                 {t("findingsBySeverity")}
                 <span className="text-xs font-medium text-muted-foreground">
-                  {COPY.latestPerHost}
+                  {t("subLatestPerHost")}
                 </span>
               </h2>
               <span className="shrink-0 text-xs tabular-nums text-muted-foreground">

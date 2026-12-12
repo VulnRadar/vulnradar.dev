@@ -1,9 +1,11 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { useTranslations } from "next-intl";
+import { useSeverityLabel } from "@/lib/i18n/hooks";
 import type { Severity } from "@/lib/scanner/types";
 import { StatSummary } from "@/components/shared/stat-summary";
-import { SEVERITY_ORDER, SEVERITY_TONE } from "./severity-badge";
+import { SEVERITY_ORDER } from "./severity-badge";
 
 /**
  * The severity counts of a result: StatSummary's strip layout fed with the
@@ -35,19 +37,21 @@ export function SeverityStrip({
   hint?: ReactNode;
   className?: string;
 }) {
+  const t = useTranslations("result");
+  const severityLabel = useSeverityLabel();
   const narrowed = filter ? filter.active.size < SEVERITY_ORDER.length : false;
 
   return (
     <StatSummary
       layout="strip"
-      label="Findings by severity"
+      label={t("findingsBySeverity")}
       data-tour={dataTour}
       hint={hint}
       className={className}
-      emptyNote="Nothing above info"
+      emptyNote={t("nothingAboveInfo")}
       parts={SEVERITY_ORDER.map((severity) => ({
         key: severity,
-        label: SEVERITY_TONE[severity].label,
+        label: severityLabel(severity),
         count: counts[severity] || 0,
         tone: `severity-${severity}` as const,
         inBar: severity !== "info",

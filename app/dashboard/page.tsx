@@ -53,6 +53,7 @@ import { buildScanRequest, createdScanId } from "./scan-request";
 import { readCreateRefusal } from "./v4-scan";
 import { scanResultFromV4, summaryWithCounts } from "@/lib/history/detail";
 import { readErrorEnvelope } from "@/lib/api/client";
+import { useApiErrorText } from "@/lib/ui/api-error-text";
 import { announcementMessage, currentAnnouncement } from "./scan-announcement";
 import {
   scanAgainPayload,
@@ -120,6 +121,7 @@ function DashboardContent() {
   const { me } = useAuth();
   const t = useTranslations("dashboard");
   const tScan = useTranslations("scan");
+  const apiErrorText = useApiErrorText();
   const {
     scanStatusPollIntervalMs,
     scanTimeoutSeconds,
@@ -412,7 +414,7 @@ function DashboardContent() {
   // to swallow the failure outright, so the notes editor closed and the text
   // was gone with nothing said about it.
   async function handleSaveNotes(notes: string): Promise<string | null> {
-    if (!scanId) return "This scan is not saved yet.";
+    if (!scanId) return t("notSavedYet");
     try {
       const res = await fetch(API.HISTORY_ITEM(scanId), {
         method: "PATCH",
@@ -424,9 +426,9 @@ function DashboardContent() {
         return null;
       }
       const data = readErrorEnvelope(await res.json().catch(() => null));
-      return data.error || "Couldn't save these notes.";
+      return apiErrorText(data, t("notesSaveFailed"));
     } catch {
-      return "Couldn't reach the server to save these notes.";
+      return t("notesNetwork");
     }
   }
 
@@ -445,13 +447,13 @@ function DashboardContent() {
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        return data.error || "Couldn't add that tag.";
+        return apiErrorText(data, t("tagAddFailed"));
       }
       const data = await res.json();
       setScanTags(data.tags);
       return null;
     } catch {
-      return "Couldn't reach the server to add that tag.";
+      return t("tagAddNetwork");
     }
   };
 
@@ -471,13 +473,13 @@ function DashboardContent() {
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        return data.error || "Couldn't remove that tag.";
+        return apiErrorText(data, t("tagRemoveFailed"));
       }
       const data = await res.json();
       setScanTags(data.tags);
       return null;
     } catch {
-      return "Couldn't reach the server to remove that tag.";
+      return t("tagRemoveNetwork");
     }
   };
 
@@ -599,16 +601,18 @@ function DashboardContent() {
         // This page stopped watching, which says nothing about the scan: it is
         // a background job and carries on. Say that, not "failed".
         if (pollError instanceof PollGaveUpError) {
-          setError(pollError.message);
+          setError(
+            pollError.reason === "timeout"
+              ? t("pollTimeout")
+              : t("pollConnection"),
+          );
           setErrorForcedKind("still_running");
           setErrorUrl(url);
           setStatus("failed");
           return null;
         }
         setError(
-          pollError instanceof Error
-            ? pollError.message
-            : "Lost track of the scan while it was running.",
+          pollError instanceof Error ? pollError.message : t("pollLost"),
         );
         setErrorUrl(url);
         setStatus("failed");
@@ -625,7 +629,7 @@ function DashboardContent() {
         return null;
       }
       if (statusData.status === "failed" || !statusData.result) {
-        setError(statusData.errorMessage || "The scan failed.");
+        setError(statusData.errorMessage || t("scanFailedFallback"));
         // The status route says why it failed, which beats guessing from its
         // sentence; undefined (a kind this build does not know) falls back to
         // the guess.
@@ -636,7 +640,7 @@ function DashboardContent() {
       }
       return statusData.result;
     },
-    [scanStatusPollIntervalMs, scanTimeoutSeconds, crawlScanTimeoutSeconds],
+    [scanStatusPollIntervalMs, scanTimeoutSeconds, crawlScanTimeoutSeconds, t],
   );
 
   /** Put a finished scan on screen. Shared by runScan and the reload path. */
@@ -811,7 +815,11 @@ function DashboardContent() {
 
         if (!response.ok) {
           // Branched on the code the envelope names, never on its sentence.
-          const refusal = readCreateRefusal(response.status, data);
+          const refusal = readCreateRefusal(
+            response.status,
+            data,
+            t("unexpectedError"),
+          );
           if (refusal.kind === "daily_limit") {
             setStatus("idle");
             setShowLimitModal(true);
@@ -851,7 +859,7 @@ function DashboardContent() {
         if (!isInlineAuthScan) {
           const jobId = createdScanId(data);
           if (!jobId) {
-            setError("The scanner did not return a job to track.");
+            setError(t("noJobReturned"));
             setErrorStatus(response.status);
             setErrorUrl(url);
             setStatus("failed");
@@ -864,16 +872,17 @@ function DashboardContent() {
 
         showScanResult(finalData);
       } catch {
-        setError(
-          "Failed to connect to the scanner. Please check your connection and try again.",
-        );
+        setError(t("connectFailed"));
+        // The words used to be what classified this as a network failure; they
+        // are translated now, so the kind is stated.
+        setErrorForcedKind("network");
         setErrorStatus(null);
         setErrorCode(null);
         setErrorUrl(url);
         setStatus("failed");
       }
     },
-    [followScan, showScanResult],
+    [followScan, showScanResult, t],
   );
 
   // Keep ref in sync with latest runScan so handleScan (defined earlier)
@@ -988,10 +997,7 @@ function DashboardContent() {
                 skipped: urls.length,
               });
             } else {
-              refuse(
-                data?.error ??
-                  "That bulk scan was refused. Try again in a moment.",
-              );
+              refuse(apiErrorText(data, t("bulkRefusedFallback")));
             }
             return;
           }
@@ -1017,15 +1023,13 @@ function DashboardContent() {
           return;
         }
       } catch {
-        refuse(
-          "Could not reach the server, so nothing was queued. Check your connection and try again.",
-        );
+        refuse(t("bulkNetworkFailed"));
       } finally {
         setBulkProgress(undefined);
         setBulkStatus("done");
       }
     },
-    [],
+    [t, apiErrorText],
   );
 
   useEffect(() => {
@@ -1122,14 +1126,11 @@ function DashboardContent() {
             skipped: enriched.filter((f) => !f.aiVerdict).length,
           });
         } else {
-          setAiError(
-            "The AI service returned nothing to apply. Your findings are unchanged.",
-          );
+          setAiError(t("aiNothingToApply"));
         }
       } else {
         const data = readErrorEnvelope(await res.json().catch(() => null));
-        const message =
-          data.error || "The AI service refused the request. Try again later.";
+        const message = apiErrorText(data, t("aiRefused"));
         // An AI allowance 429 used to open the scan-limit modal, which has
         // nothing to do with AI: a paying customer was told they had used
         // their free scans and offered a cheaper plan, and the sentence the
@@ -1138,9 +1139,7 @@ function DashboardContent() {
         setAiError(message);
       }
     } catch {
-      setAiError(
-        "Couldn't reach the AI service. Check your connection and try again.",
-      );
+      setAiError(t("aiNetworkFailed"));
     } finally {
       setAiDeepLoading(false);
     }
@@ -1205,18 +1204,26 @@ function DashboardContent() {
   // does: a live region inserted together with its first sentence is not
   // reliably announced, and the scanning card's own status region goes away
   // with the card. See scan-announcement.ts.
+  const bulkDone = bulkStatus === "done";
+  const failure =
+    status === "failed" && error
+      ? describeFailure(
+          error,
+          errorStatus ?? undefined,
+          errorCode ?? undefined,
+          errorForcedKind,
+        )
+      : null;
+  const isIdle = status === "idle";
+  const isScanning = status === "scanning";
+  const isFailed = status === "failed";
+  const isDone = status === "done";
   const announcement = currentAnnouncement({
     status,
     findings: completedFindings,
-    failure:
-      status === "failed" && error
-        ? describeFailure(
-            error,
-            errorStatus ?? undefined,
-            errorCode ?? undefined,
-            errorForcedKind,
-          )
-        : null,
+    failure: failure
+      ? { kind: failure.kind, title: tScan(failure.titleKey) }
+      : null,
     cancelled: cancelledNotice,
   });
   const announced = announcement ? announcementMessage(announcement) : null;
@@ -1236,7 +1243,7 @@ function DashboardContent() {
       </p>
 
       {/* Idle: the scan console, then whatever this account has already found */}
-      {status === "idle" && (
+      {isIdle && (
         <>
           <ScanHero />
           {scanAgainNeedsLogin && (
@@ -1257,7 +1264,7 @@ function DashboardContent() {
             bulkProgress={bulkProgress}
             defaultPrivate={me?.scansPrivateByDefault}
           />
-          {bulkStatus === "done" && bulkResult && (
+          {bulkDone && bulkResult && (
             <DashboardBulkResult
               result={bulkResult}
               onDismiss={() => {
@@ -1271,7 +1278,7 @@ function DashboardContent() {
       )}
 
       {/* In progress */}
-      {status === "scanning" && (
+      {isScanning && (
         <ScanningIndicator
           url={scanningUrl ?? undefined}
           mode={scanningMode}
@@ -1285,7 +1292,7 @@ function DashboardContent() {
       )}
 
       {/* Failed */}
-      {status === "failed" && error && (
+      {isFailed && error && (
         <DashboardErrorState
           error={error}
           details={errorDetails || undefined}
@@ -1301,12 +1308,12 @@ function DashboardContent() {
       )}
 
       {/* Complete */}
-      {status === "done" && result && notSaved && (
+      {isDone && result && notSaved && (
         <InlineAlert tone="warning" className="mb-4">
           {t("resultNotSaved")}
         </InlineAlert>
       )}
-      {status === "done" && result && (
+      {isDone && result && (
         <DashboardResults
           result={result}
           selectedIssue={selectedIssue}

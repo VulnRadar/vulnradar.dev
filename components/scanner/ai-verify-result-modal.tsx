@@ -15,7 +15,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { pluralize } from "@/lib/ui/plural";
+import { useTranslations } from "next-intl";
+import { useSeverityLabel } from "@/lib/i18n/hooks";
 import { cn } from "@/lib/ui/utils";
 import {
   SEVERITY_ORDER,
@@ -64,6 +65,8 @@ export function AiVerifyResultModal({
   pendingCount,
   outcome,
 }: AiVerifyResultModalProps) {
+  const t = useTranslations("result");
+  const severityLabel = useSeverityLabel();
   const confirmed = findings?.filter((f) => f.aiVerdict === "confirmed") ?? [];
   const possibleFp =
     findings?.filter((f) => f.aiVerdict === "possible_fp").length ?? 0;
@@ -82,11 +85,11 @@ export function AiVerifyResultModal({
 
   let railClass = "bg-[hsl(var(--success))]";
   let textClass = "text-[hsl(var(--success))]";
-  let headline = "AI didn't confirm any findings";
+  let headline = t("aivNoConfirm");
   let detail =
     possibleFp + uncertain > 0
-      ? "Everything checked out as a likely false positive or needs a human to decide."
-      : "AI didn't return a verdict for any finding in this scan.";
+      ? t("aivNoConfirmDetail")
+      : t("aivNoVerdictDetail");
 
   // The pass did not happen. Reported before anything is counted, because a
   // count of zero verdicts is exactly what a successful all-clear looks like.
@@ -103,15 +106,14 @@ export function AiVerifyResultModal({
   if (didNotRun) {
     railClass = "bg-[hsl(var(--warning))]";
     textClass = "text-[hsl(var(--warning))]";
-    headline = "AI verification did not run";
+    headline = t("aivNotRun");
     detail = !outcome.configured
-      ? "No AI provider is configured for this instance, so nothing was checked. Add your own provider in Profile > AI settings, or ask the operator to configure one."
+      ? t("aivNotConfigured")
       : outcome.rateLimited
-        ? "The AI provider is refusing requests because a usage limit has been reached, so nothing here has been checked. Your findings are unchanged. That limit belongs to the provider's plan and resets on their schedule, so waiting a few minutes may not be enough."
+        ? t("aivRateLimited")
         : outcome.budgetExhausted
-          ? "Your AI allowance ran out before a finding could be checked against this page, so nothing here has been checked. Your findings are unchanged. Upgrade your plan, wait for the window to reset, connect your own AI provider key in Profile > AI settings, or buy AI credits in Profile > Billing."
-          : (outcome.message ??
-            "The AI service did not answer for any finding, so nothing here has been checked by it. Your findings are unchanged. Try again in a minute.");
+          ? t("aivBudget")
+          : (outcome.message ?? t("aivNoAnswer"));
   }
 
   // Some findings were judged before the provider started refusing or the
@@ -120,9 +122,15 @@ export function AiVerifyResultModal({
   const partialNote =
     outcome && !didNotRun
       ? outcome.rateLimited
-        ? `${outcome.verdicts} of ${outcome.attempted} findings were checked before the AI provider started refusing requests. The rest have no AI verdict.`
+        ? t("aivPartialRate", {
+            verdicts: outcome.verdicts,
+            attempted: outcome.attempted,
+          })
         : outcome.budgetExhausted
-          ? `${outcome.verdicts} of ${outcome.attempted} findings were checked before your AI allowance ran out. The rest have no AI verdict.`
+          ? t("aivPartialBudget", {
+              verdicts: outcome.verdicts,
+              attempted: outcome.attempted,
+            })
           : null
       : null;
 
@@ -131,17 +139,17 @@ export function AiVerifyResultModal({
   // run it again straight into the same refusal.
   const unchecked = outcome?.rateLimited
     ? {
-        label: "Not checked",
-        note: `${pluralize(skipped, "finding")} stayed unverified because the AI provider refused requests. Run Verify with AI again once its usage limit resets.`,
+        label: t("aivNotChecked"),
+        note: t("aivSkippedRate", { count: skipped }),
       }
     : outcome?.budgetExhausted
       ? {
-          label: "Not checked",
-          note: `${pluralize(skipped, "finding")} stayed unverified because your AI allowance ran out. Run Verify with AI again once it has room.`,
+          label: t("aivNotChecked"),
+          note: t("aivSkippedBudget", { count: skipped }),
         }
       : {
-          label: "Ran out of time",
-          note: `${pluralize(skipped, "finding")} ran out of time and stayed unverified. Run Verify with AI again to pick them up.`,
+          label: t("aivRanOut"),
+          note: t("aivSkippedTime", { count: skipped }),
         };
 
   if (didNotRun) {
@@ -150,13 +158,16 @@ export function AiVerifyResultModal({
     const tone = SEVERITY_TONE[worstConfirmed];
     railClass = tone.solid;
     textClass = tone.text;
-    headline = "AI confirmed exploitable findings";
-    detail = `${confirmed.length} ${confirmed.length === 1 ? "finding" : "findings"} held up against a live re-check. Read the ${worstConfirmed} entries first.`;
+    headline = t("aivConfirmedExploitable");
+    detail = t("aivConfirmedExploitableDetail", {
+      count: confirmed.length,
+      severity: severityLabel(worstConfirmed),
+    });
   } else if (confirmed.length > 0) {
     railClass = SEVERITY_TONE.medium.solid;
     textClass = SEVERITY_TONE.medium.text;
-    headline = "AI confirmed findings worth fixing";
-    detail = `${confirmed.length} ${confirmed.length === 1 ? "finding" : "findings"} held up against a live re-check, though none are immediately exploitable.`;
+    headline = t("aivConfirmedWorth");
+    detail = t("aivConfirmedWorthDetail", { count: confirmed.length });
   }
 
   return (
@@ -176,16 +187,12 @@ export function AiVerifyResultModal({
                   aria-hidden
                   className="h-4 w-4 shrink-0 animate-spin text-primary"
                 />
-                <DialogTitle>
-                  Checking findings against the live site
-                </DialogTitle>
+                <DialogTitle>{t("aivChecking")}</DialogTitle>
               </div>
             </DialogHeader>
             <DialogBody>
               <DialogDescription>
-                {pendingCount} {pendingCount === 1 ? "finding" : "findings"} get
-                re-probed before AI marks each one confirmed, a likely false
-                positive, or uncertain. Usually 5 to 30 seconds.
+                {t("aivCheckingBody", { count: pendingCount })}
               </DialogDescription>
             </DialogBody>
           </>
@@ -197,7 +204,7 @@ export function AiVerifyResultModal({
                   className="h-4 w-4 shrink-0 text-destructive"
                   aria-hidden="true"
                 />
-                <DialogTitle>AI verification failed</DialogTitle>
+                <DialogTitle>{t("aivFailed")}</DialogTitle>
               </div>
             </DialogHeader>
             <DialogBody>
@@ -248,19 +255,19 @@ export function AiVerifyResultModal({
 
               <div className="flex flex-wrap items-stretch divide-x divide-border border-t border-border bg-muted/30">
                 <Stat
-                  label="Confirmed"
+                  label={t("aivConfirmed")}
                   value={String(confirmed.length)}
                   icon={CheckCheck}
                   tone="primary"
                 />
                 <Stat
-                  label="Possible false positive"
+                  label={t("aivPossibleFp")}
                   value={String(possibleFp)}
                   icon={XCircle}
                   tone="muted"
                 />
                 <Stat
-                  label="Needs a human"
+                  label={t("aivNeedsHuman")}
                   value={String(uncertain)}
                   icon={HelpCircle}
                   tone="muted"

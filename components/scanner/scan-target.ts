@@ -7,8 +7,6 @@ import {
 
 export interface CheckFamily {
   id: Category;
-  label: string;
-  shortLabel: string;
   /** Small subheading the popover groups this row under. Consecutive
    *  entries sharing a group render one heading, not one per row. */
   group: string;
@@ -19,96 +17,66 @@ export interface CheckFamily {
 export const CHECK_FAMILIES: readonly CheckFamily[] = [
   {
     id: "headers",
-    label: "Security headers",
-    shortLabel: "Headers",
     group: "Transport",
   },
   {
     id: "ssl",
-    label: "SSL certificate",
-    shortLabel: "SSL",
     group: "Transport",
     requiresTls: true,
   },
   {
     id: "tls",
-    label: "TLS details",
-    shortLabel: "TLS",
     group: "Transport",
     requiresTls: true,
   },
   {
     id: "cookies",
-    label: "Cookie security",
-    shortLabel: "Cookies",
     group: "Transport",
   },
   {
     id: "content",
-    label: "Content analysis",
-    shortLabel: "Content",
     group: "Content & config",
   },
   {
     id: "information-disclosure",
-    label: "Info disclosure",
-    shortLabel: "Info",
     group: "Content & config",
   },
   {
     id: "configuration",
-    label: "Configuration",
-    shortLabel: "Config",
     group: "Content & config",
   },
-  { id: "dns", label: "DNS records", shortLabel: "DNS", group: "Network" },
+  { id: "dns", group: "Network" },
   {
     id: "email",
-    label: "Email security",
-    shortLabel: "Email",
     group: "Network",
   },
-  { id: "api", label: "API surface", shortLabel: "API", group: "Network" },
+  { id: "api", group: "Network" },
   {
     id: "code",
-    label: "Code (SAST)",
-    shortLabel: "Code",
     group: "Code & supply chain",
   },
   {
     id: "secrets-extended",
-    label: "Secrets",
-    shortLabel: "Secrets",
     group: "Code & supply chain",
   },
   {
     id: "vibe-code",
-    label: "AI code patterns",
-    shortLabel: "AI code",
     group: "Code & supply chain",
   },
   {
     id: "client-side",
-    label: "Client-side JS security",
-    shortLabel: "Client-side",
     group: "Code & supply chain",
   },
   {
     id: "supply-chain",
-    label: "Supply chain artifacts",
-    shortLabel: "Supply chain",
     group: "Code & supply chain",
   },
   {
     id: "host-validation",
-    label: "Host validation checks",
-    shortLabel: "Host validation",
     group: "Code & supply chain",
   },
   {
     id: "reputation",
-    label: "Threat reputation",
-    shortLabel: "Reputation",
     group: "Network",
   },
 ];

@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { AlertTriangle, RotateCcw, ShieldCheck } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/shared/empty-state";
 import dynamic from "next/dynamic";
@@ -94,6 +95,7 @@ export function DashboardResults({
   onVerdictChanged,
   onTargetTypeChanged,
 }: DashboardResultsProps) {
+  const t = useTranslations("dashboard");
   // Seeded from the visibility the scan was actually requested with, not from
   // a flat `true`. The comment here used to say this view has no "start
   // private" control, which stopped being true when ScanForm grew its "Keep
@@ -187,6 +189,8 @@ export function DashboardResults({
     );
   }
 
+  const sessionAuthenticated = authReport?.status === "authenticated";
+  const sessionLost = authReport?.status === "lost";
   const displayUrl = result.url.replace(/^https?:\/\//, "");
   const displayResult: ScanResult = {
     ...result,
@@ -210,9 +214,7 @@ export function DashboardResults({
               The h1 wraps the button rather than sitting inside it: a button
               takes phrasing content and a heading is not phrasing content. */}
           <CopyableHeading value={result.url} display={displayUrl} noun="URL" />
-          {authReport?.status === "authenticated" && (
-            <AuthenticatedBadge className="shrink-0" />
-          )}
+          {sessionAuthenticated && <AuthenticatedBadge className="shrink-0" />}
         </div>
 
         <div
@@ -226,7 +228,7 @@ export function DashboardResults({
             className="h-8 gap-1.5 bg-transparent"
           >
             <RotateCcw aria-hidden className="h-3.5 w-3.5" />
-            New scan
+            {t("newScan")}
           </Button>
           <ScanActionsMenu
             result={displayResult}
@@ -241,7 +243,7 @@ export function DashboardResults({
         </div>
       </div>
 
-      {authReport?.status === "lost" && (
+      {sessionLost && (
         <div className="flex items-start gap-3 rounded-md border border-[hsl(var(--severity-high))]/30 bg-[hsl(var(--severity-high))]/10 px-4 py-3">
           <LeadingIcon
             line="sm"
@@ -251,13 +253,12 @@ export function DashboardResults({
           />
           <div className="min-w-0">
             <p className="text-sm font-semibold text-[hsl(var(--severity-high))]">
-              Session dropped mid-scan
+              {t("sessionDroppedTitle")}
             </p>
             <p className="mt-0.5 text-sm leading-relaxed text-foreground/90">
-              The scanner signed in but lost the session before the run finished
-              {authReport.reason ? `: ${authReport.reason}` : "."} Findings from
-              after that point reflect the logged-out surface, not the
-              authenticated one. Treat this report as partial.
+              {authReport?.reason
+                ? t("sessionDroppedReason", { reason: authReport.reason })
+                : t("sessionDroppedBody")}
             </p>
           </div>
         </div>
@@ -331,8 +332,8 @@ export function DashboardResults({
             <EmptyState
               icon={ShieldCheck}
               tone="success"
-              title="Zero findings on this host"
-              description="Every enabled check ran and none of them fired. Add a note so you know what state the host was in, or scan another target."
+              title={t("zeroFindingsTitle")}
+              description={t("zeroFindingsBody")}
               action={
                 <Button
                   variant="outline"
@@ -341,7 +342,7 @@ export function DashboardResults({
                   className="h-8 gap-1.5 bg-transparent"
                 >
                   <RotateCcw aria-hidden className="h-3.5 w-3.5" />
-                  New scan
+                  {t("newScan")}
                 </Button>
               }
             />

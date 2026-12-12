@@ -2,6 +2,7 @@
 
 import { useId, useMemo, useState } from "react";
 import { Check, ChevronDown, Copy, Network } from "lucide-react";
+import { useTranslations } from "next-intl";
 import type { DnsRecords } from "@/lib/scanner/dns-records";
 import { API } from "@/lib/config/client-constants";
 import { cn } from "@/lib/ui/utils";
@@ -52,11 +53,13 @@ interface RecordGroup {
 
 /** A single monospace value with a copy affordance revealed on hover. */
 function ValueRow({ row }: { row: RecordRow }) {
+  const t = useTranslations("result");
   const { copied, copy } = useCopyFeedback();
+  const hasPriority = typeof row.priority === "number";
 
   return (
     <div className="group/row flex items-center gap-2 px-4 py-1.5">
-      {typeof row.priority === "number" && (
+      {hasPriority && (
         <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-muted-foreground">
           {row.priority}
         </span>
@@ -67,7 +70,7 @@ function ValueRow({ row }: { row: RecordRow }) {
       <button
         type="button"
         onClick={() => copy(row.value)}
-        aria-label={copied ? "Copied" : "Copy value"}
+        aria-label={copied ? t("copied") : t("copyValue")}
         // Hover-gated from sm up only: a touch device never produces hover, so
         // below that the copy button was permanently invisible. It also gets a
         // larger tap target on the phone layout.
@@ -82,7 +85,7 @@ function ValueRow({ row }: { row: RecordRow }) {
           <Copy aria-hidden className="h-3.5 w-3.5" />
         )}
       </button>
-      <CopiedAnnouncement copied={copied} noun="value" />
+      <CopiedAnnouncement copied={copied} noun={t("valueNoun")} />
     </div>
   );
 }
@@ -92,6 +95,7 @@ export function DnsRecordsPanel({
   scanId,
   onRefreshed,
 }: DnsRecordsPanelProps) {
+  const t = useTranslations("result");
   const panelId = useId();
   const [expanded, setExpanded] = useState(false);
   // Same premium gate as the subdomain refresh: staff always pass, everyone
@@ -102,7 +106,7 @@ export function DnsRecordsPanel({
     endpoint: API.SCAN_REFRESH_DNS,
     responseKey: "dnsRecords",
     feature: PREMIUM_FEATURES.dns_refetch,
-    failureMessage: "Could not refresh DNS records.",
+    failureMessage: t("dnsFailed"),
     onRefreshed,
   });
 
@@ -165,11 +169,11 @@ export function DnsRecordsPanel({
         {refresh.modal}
         <PanelNotRunRow
           icon={Network}
-          title="DNS records"
-          status="Not fetched"
-          actionLabel="Fetch DNS records"
+          title={t("dnsTitle")}
+          status={t("dnsNotFetched")}
+          actionLabel={t("dnsFetchAction")}
           proLabel="Pro"
-          note="Resolves A, AAAA, MX, NS, TXT, CAA and SOA for this host. It is a plain DNS lookup: no scan quota, no live-browser minutes."
+          note={t("dnsNote")}
           state={refresh}
         />
       </>
@@ -194,7 +198,7 @@ export function DnsRecordsPanel({
             className="h-4 w-4 shrink-0 text-muted-foreground"
           />
           <span className="flex-1 text-sm font-medium text-foreground">
-            DNS records
+            {t("dnsTitle")}
           </span>
           <span className="hidden flex-wrap items-center gap-1 @xl:flex">
             {groups.map((g) => (
@@ -207,7 +211,7 @@ export function DnsRecordsPanel({
             ))}
           </span>
           <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-            {total} record{total === 1 ? "" : "s"}
+            {t("dnsRecordCount", { count: total })}
           </span>
           <ChevronDown
             aria-hidden
@@ -228,7 +232,7 @@ export function DnsRecordsPanel({
               state={refresh}
               capturedAt={records.resolvedAt}
               cooldownMs={REFRESH_COOLDOWN_MS}
-              refreshTitle="Re-resolve DNS records now"
+              refreshTitle={t("dnsRefreshTitle")}
             >
               <span className="min-w-0 truncate font-mono text-[11px] font-semibold uppercase tracking-wide text-primary">
                 {records.hostname}

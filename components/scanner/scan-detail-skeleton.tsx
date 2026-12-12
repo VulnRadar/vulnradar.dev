@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatCardsSkeleton } from "@/components/shared/stat-cards";
 
@@ -21,9 +22,10 @@ function Bone({ className }: { className: string }) {
  * and the renderer itself, which re-exports this as ScanResultSkeleton.
  */
 export function ScanDetailSkeleton() {
+  const t = useTranslations("result");
   return (
     <div role="status" aria-busy="true" className="flex flex-col gap-4">
-      <span className="sr-only">Loading scan result</span>
+      <span className="sr-only">{t("loadingScanResult")}</span>
 
       <div
         data-skeleton-section="verdict"

@@ -289,8 +289,8 @@ export function ScanResultDetail({
           <div className="min-w-0 space-y-1">
             <p className="text-sm font-medium text-foreground">
               {result.redirect.kind === "login"
-                ? "This page is behind a login"
-                : "The scanned page redirected"}
+                ? t("redirectLogin")
+                : t("redirectOther")}
             </p>
             <p className="text-xs leading-relaxed text-muted-foreground">
               {result.redirect.reason}
@@ -394,17 +394,11 @@ export function ScanResultDetail({
               <EmptyState
                 icon={AlertTriangle}
                 tone="warning"
-                title="No findings, but this scan did not finish"
-                description={
-                  <>
-                    {incompleteAreas.join(", ")} did not complete, so{" "}
-                    {incompleteAreas.length === 1
-                      ? "that area was"
-                      : "those areas were"}{" "}
-                    not checked. Treat this as an incomplete result rather than
-                    a clean one, and run the scan again.
-                  </>
-                }
+                title={t("emptyIncompleteTitle")}
+                description={t("emptyIncompleteBody", {
+                  areas: incompleteAreas.join(", "),
+                  count: incompleteAreas.length,
+                })}
               />
             ) : (
               /* The best news this product delivers, and it used to render at
@@ -414,8 +408,8 @@ export function ScanResultDetail({
               <EmptyState
                 icon={ShieldCheck}
                 tone="success"
-                title="Nothing found on this scan"
-                description="Every enabled check ran against this host and none of them fired."
+                title={t("verdictCleanHeadline")}
+                description={t("emptyCleanBody")}
               />
             )))
           )}
@@ -499,7 +493,7 @@ export function ScanResultDetail({
                     focus.ring,
                   )}
                 >
-                  Preview social cards
+                  {t("previewSocial")}
                   <ExternalLink aria-hidden className="h-3 w-3 opacity-70" />
                 </a>
               ) : undefined

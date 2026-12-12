@@ -47,5 +47,303 @@
     "staffAllowlist": "Abgelehnt, weil eine Freigabeliste aktiv ist und dieses Ziel nicht darauf steht.",
     "staffReason": "Begründung in der Regel: {reason}",
     "staffOpen": "Zugriffsregeln öffnen"
-  }
+  },
+  "errorKind": {
+    "blocked": {
+      "title": "Dieses Ziel ist tabu",
+      "body": "Die URL löst in privaten, Loopback- oder anderweitig reservierten Adressraum auf. Ein Scan würde Infrastruktur treffen, die der Scanner nicht erreichen darf. Gib stattdessen einen öffentlich auflösbaren Hostnamen an."
+    },
+    "network": {
+      "title": "Das Ziel hat nie geantwortet",
+      "body": "Keine TCP-Verbindung, daher konnte nichts geprüft werden. Der Host ist möglicherweise ausgefallen, hinter einer Firewall oder verwirft Anfragen, die er nicht erkennt. Prüfe, ob er sich im Browser laden lässt, und starte den Scan dann erneut."
+    },
+    "rate_limit": {
+      "title": "Du hast die Scans dieses Zeitfensters aufgebraucht",
+      "body": "Das tägliche Scan-Limit deines Tarifs ist ausgeschöpft. Es wird in einem gleitenden Zeitfenster zurückgesetzt, Warten hilft also. Ein höherer Tarif hebt die Grenze an, falls du es früher brauchst.",
+      "bodySelfHost": "Das Scan-Ratenlimit dieser Installation ist ausgeschöpft. Es wird in einem gleitenden Zeitfenster zurückgesetzt, einige Minuten Warten genügen."
+    },
+    "target_busy": {
+      "title": "Diese Website wurde in der letzten Stunde oft gescannt",
+      "body": "Nicht dein Limit: Dieses zählt jeden Scan dieser Adresse von allen Nutzern und soll verhindern, dass wir eine fremde Website überlasten. Es löst sich innerhalb einer Stunde. Eine andere Adresse zu scannen funktioniert weiterhin, und ein höherer Tarif ändert daran nichts."
+    },
+    "too_many_running": {
+      "title": "Es laufen bereits Scans von dir",
+      "body": "Dein Tarif erlaubt eine feste Anzahl gleichzeitig, und alle sind belegt. Sie sind meist in unter einer Minute fertig, dieser startet, sobald einer davon frei wird. Nichts ging verloren und nichts wurde berechnet."
+    },
+    "validation": {
+      "title": "Der Scanner hat diese Eingabe abgelehnt",
+      "body": "Wir konnten diese URL oder diese Scan-Optionen nicht validieren. Eine reine Domain wie example.com funktioniert, ebenso ein vollständiger https://-Link mit Pfad. Prüfe Adresse und Optionen noch einmal und versuche es dann erneut."
+    },
+    "server": {
+      "title": "Der Scanner ist ausgefallen, nicht dein Ziel",
+      "body": "Mitten im Lauf ist serverseitig etwas fehlgeschlagen. Der Fehler wurde mit der unten stehenden Referenz protokolliert. Ein erneuter Versuch funktioniert meist, da solche Fehler fast immer vorübergehend sind."
+    },
+    "auth_failed": {
+      "title": "Die Anmeldung ist vor dem Scan fehlgeschlagen",
+      "body": "Die Anmeldung war nicht möglich, daher wurde nichts gescannt. Es wurde nichts Teilweises gespeichert. Prüfe die Zugangsdaten und versuche es erneut."
+    },
+    "cancelled": {
+      "title": "Dieser Scan wurde abgebrochen",
+      "body": "Er wurde vor dem Ende gestoppt, daher wurde kein Ergebnis gespeichert. Starte ihn jederzeit erneut."
+    },
+    "timeout": {
+      "title": "Dem Scan ist die Zeit ausgegangen",
+      "body": "Er hat sein Zeitlimit überschritten und wurde gestoppt. Meist liegt es an einem langsamen Ziel. Versuche es erneut oder starte einen Schnell-Scan mit weniger Prüffamilien."
+    },
+    "still_running": {
+      "title": "Dieser Scan läuft noch",
+      "body": "Diese Seite hat nicht mehr darauf gewartet, aber der Scan läuft auf dem Server weiter, und das Ergebnis erscheint in deinem Verlauf, sobald er fertig ist. Ihn erneut zu starten würde einen weiteren Scan verbrauchen."
+    },
+    "generic": {
+      "title": "Der Scan wurde nicht abgeschlossen",
+      "body": "Der Lauf wurde beendet, bevor Ergebnisse zusammengestellt werden konnten. Die Meldung des Scanners steht unten und nennt meist die Ursache."
+    }
+  },
+  "errScannerOutput": "Ausgabe des Scanners",
+  "errCopyAria": "Fehlerdetails kopieren",
+  "errCopied": "Kopiert",
+  "errCopy": "Kopieren",
+  "errDetailsNoun": "Fehlerdetails",
+  "errStack": "Stack- und Anfragedetails",
+  "errViewHistory": "Im Verlauf ansehen",
+  "errTryAgain": "Erneut versuchen",
+  "errBack": "Zurück zum Scanner",
+  "errMailUs": "Das stimmt nicht? Schreib uns",
+  "siStep": {
+    "headers": "HTTP-Sicherheits-Header werden gelesen",
+    "ssl": "SSL-Zertifikatskette wird validiert",
+    "tls": "TLS-Versionen und Cipher werden ausgehandelt",
+    "content": "Seiteninhalt wird auf Mixed Content und Inline-Skripte geprüft",
+    "cookies": "Cookie-Flags werden geprüft",
+    "configuration": "Serverkonfiguration wird sondiert",
+    "information-disclosure": "Es wird nach preisgegebenen Pfaden, Versionen und Stack-Traces gesucht",
+    "dns": "DNS-Einträge werden aufgelöst",
+    "email": "SPF, DKIM und DMARC werden geprüft",
+    "api": "API-Oberfläche wird kartiert",
+    "code": "Statische Analyse des ausgelieferten Quellcodes läuft",
+    "secrets-extended": "Antworten werden nach Schlüsseln und Tokens durchsucht",
+    "vibe-code": "Muster von KI-generiertem Code werden abgeglichen",
+    "client-side": "Client-seitiges JavaScript wird geprüft",
+    "supply-chain": "Artefakte der Lieferkette werden geprüft",
+    "host-validation": "Host- und Origin-Behandlung wird validiert",
+    "reputation": "Reputation in Bedrohungsdaten wird geprüft",
+    "active-probes": "Formulare und Endpunkte werden auf XSS, SQLi, SSTI und mehr sondiert"
+  },
+  "siStepOpening": "Verbindung zum Ziel wird hergestellt",
+  "siStepClosing": "Funde werden bewertet und dedupliziert",
+  "siMode": {
+    "quick": "Schnell-Scan",
+    "deep": "Tiefer Crawl",
+    "bulk": "Bulk-Scan"
+  },
+  "siFamiliesProgress": "{done} von {total} Prüffamilien",
+  "siScanningTarget": "Dein Ziel wird gescannt",
+  "siSubtitle": "{mode}, {families, plural, one {# Prüffamilie} other {# Prüffamilien}}. Gestartet um {time}.",
+  "siStatusProgress": "{progress} abgeschlossen.",
+  "siStatusStarting": "Scan startet.",
+  "siStatusFindings": "{count, plural, one {Bisher # Fund.} other {Bisher # Funde.}}",
+  "siProgressAria": "Scan-Fortschritt",
+  "siWaitingSlowest": "Warten auf die langsamsten Prüfungen",
+  "siStepOf": "Schritt {current} von {total}",
+  "siFamiliesDone": "<b>{done} von {total}</b> Prüffamilien abgeschlossen",
+  "siElapsed": "<b>{time}</b> vergangen",
+  "siFoundCount": "<b>{count}</b> bisher gefunden",
+  "siLeave": "Du kannst diese Seite verlassen. Der Scan läuft auf unseren Servern weiter, landet nach Abschluss im Verlauf und kann dir eine E-Mail schicken, wenn er fertig ist.",
+  "siNotifSettings": "Benachrichtigungseinstellungen",
+  "siFoundHeading": "Bisher gefunden",
+  "siFoundNote": "Neueste zuerst. Das sind Rohdaten: Duplikate werden zusammengeführt, wenn die letzte Familie fertig ist, die endgültige Liste kann also kürzer sein. Das Ergebnis enthält die Belege und die Behebungen.",
+  "siFoundEmpty": "Noch nichts. Funde erscheinen hier, sobald jede Familie fertig ist.",
+  "siShowFewer": "Weniger anzeigen",
+  "siShowMore": "{count} weitere anzeigen",
+  "siFamiliesAside": "Prüffamilien",
+  "siFamiliesTally": "{done} fertig, {running} laufen, {queued} wartend",
+  "siGroupRunning": "Läuft",
+  "siGroupQueued": "Wartend",
+  "siGroupDone": "Fertig",
+  "category": {
+    "headers": {
+      "label": "Header",
+      "blurb": "CSP, HSTS, X-Frame-Options, Referrer-Policy, Permissions-Policy."
+    },
+    "ssl": {
+      "label": "SSL",
+      "blurb": "Zertifikatskette, Signaturalgorithmus, Aussteller, Ablaufdatum."
+    },
+    "tls": {
+      "label": "TLS",
+      "blurb": "Protokollversion, Cipher-Suite, ALPN-Aushandlung, OCSP-Stapling."
+    },
+    "content": {
+      "label": "Inhalt",
+      "blurb": "XSS-Senken, reflektierte Parameter, offene Weiterleitungen, Mixed Content."
+    },
+    "cookies": {
+      "label": "Cookies",
+      "blurb": "Secure, HttpOnly, SameSite, Geltungsbereich, Präfixe __Host- und __Secure-."
+    },
+    "configuration": {
+      "label": "Konfiguration",
+      "blurb": "Server-Banner, Framework-Fingerabdruck, offene Debug-Endpunkte."
+    },
+    "information-disclosure": {
+      "label": "Informationspreisgabe",
+      "blurb": "Source Maps, .env-Dateien, offenes .git, Stack-Traces in Fehlermeldungen."
+    },
+    "dns": {
+      "label": "DNS",
+      "blurb": "DNSSEC, CAA-Einträge, hängende CNAMEs, offene Zonentransfers."
+    },
+    "email": {
+      "label": "E-Mail",
+      "blurb": "MX-Einträge, SMTP-TLS, SPF-Alignment, Angriffsfläche für Spoofing."
+    },
+    "api": {
+      "label": "API",
+      "blurb": "CORS-Richtlinie, Rate-Limit-Header, GraphQL-Introspection, OpenAPI."
+    },
+    "code": {
+      "label": "Code",
+      "blurb": "Inline-JS-Muster, verwundbare Bibliotheksversionen, geleakte Tokens."
+    },
+    "secrets-extended": {
+      "label": "Geheimnisse",
+      "blurb": "AWS-Schlüssel, Stripe, GitHub, OpenAI, allgemeine Zeichenfolgen mit hoher Entropie."
+    },
+    "vibe-code": {
+      "label": "KI-Code",
+      "blurb": "Platzhalter-Authentifizierung, deaktivierte TLS-Prüfung, schwache Kryptografie: die Lücken, mit denen generierter Code ausgeliefert wird."
+    },
+    "client-side": {
+      "label": "Client-seitig",
+      "blurb": "DOM-XSS-Senken, postMessage-Origin-Prüfungen, unsafe-inline-CSP, Prototype Pollution."
+    },
+    "supply-chain": {
+      "label": "Lieferkette",
+      "blurb": "Offene Lock-Dateien, Abhängigkeits-Manifeste, Build-Artefakte, Source Maps."
+    },
+    "host-validation": {
+      "label": "Host-Validierung",
+      "blurb": "Offene Weiterleitungen, SSRF über den Host-Header, Anzeichen für Subdomain-Übernahmen."
+    },
+    "reputation": {
+      "label": "Reputation",
+      "blurb": "Google-Web-Risk-Abfrage nach bekannter Malware, Phishing und unerwünschter Software."
+    },
+    "active-probes": {
+      "label": "Aktive Tests",
+      "blurb": "Nur auf Wunsch: Sendet echte Werte über gefundene Formulare und meldet XSS, SQL- und Template-Injection, offene Weiterleitungen und CORS anhand der Antwort selbst. Keine blinde oder zeitbasierte Erkennung."
+    }
+  },
+  "siScanningHost": "<h>{host}</h> wird gescannt",
+  "amModalLoading": "Dialog wird geladen",
+  "amLoading": "Wird geladen",
+  "amReportDownloaded": "Bericht heruntergeladen",
+  "amExportFailed": "Export fehlgeschlagen",
+  "amExportFailedBody": "Der Bericht konnte nicht erstellt werden. Es wurde nichts heruntergeladen.",
+  "amShareFailed": "Freigabe-Link konnte nicht erstellt werden",
+  "amShareRefused": "Der Server hat die Anfrage abgelehnt.",
+  "amNetworkCheck": "Der Server war nicht erreichbar. Prüfe deine Verbindung.",
+  "amNetworkRetry": "Der Server war nicht erreichbar. Versuche es gleich noch einmal.",
+  "amListingUnchanged": "Öffentliche Auflistung unverändert",
+  "amStillListed": "Dieser Scan ist weiterhin in Öffentliche Scans aufgelistet.",
+  "amStillNotListed": "Dieser Scan ist weiterhin nicht in Öffentliche Scans aufgelistet.",
+  "amExpiryUnchanged": "Ablauf des Links unverändert",
+  "amChangeFailed": "Diese Änderung wurde nicht übernommen.",
+  "amTeamUnchanged": "Team-Freigabe unverändert",
+  "amTeamRemovedAll": "Aus allen Teams entfernt",
+  "amTeamRemovedAllBody": "Dieser Scan gehört wieder nur dir.",
+  "amTeamShared": "Mit dem Team geteilt",
+  "amTeamSharedBody": "Alle in {team} können diesen Scan aus ihrem Verlauf öffnen.",
+  "amTeamRemoved": "Aus dem Team entfernt",
+  "amTeamRemovedBody": "{team} kann diesen Scan nicht mehr öffnen.",
+  "amThatTeam": "dieses Team",
+  "amVisibilityUnchanged": "Sichtbarkeit unverändert",
+  "amStillPublic": "Dieser Scan ist weiterhin öffentlich.",
+  "amStillPrivate": "Dieser Scan ist weiterhin privat.",
+  "amNetworkStillPublic": "Der Server war nicht erreichbar. Dieser Scan ist weiterhin öffentlich.",
+  "amNetworkStillPrivate": "Der Server war nicht erreichbar. Dieser Scan ist weiterhin privat.",
+  "amRepoInvalid": "Gib ein Repository als Besitzer/Name an (z. B. octocat/site).",
+  "amIssueFailed": "Das Issue konnte nicht angelegt werden. Versuche es erneut.",
+  "amBrowserFailed": "Eine Browser-Sitzung konnte nicht gestartet werden (HTTP {status}).",
+  "amBrowserNoId": "BrowserBase hat eine Sitzung ohne ID zurückgegeben.",
+  "amUnknownError": "Unbekannter Fehler.",
+  "amVerifyNoFindings": "Die KI-Verifizierung hat keine Funde zurückgegeben.",
+  "amVerifyUnreachable": "Der KI-Verifizierungsdienst war nicht erreichbar.",
+  "amSummaryNoText": "Die KI-Zusammenfassung hat keinen Text zurückgegeben.",
+  "amSummaryUnreachable": "Der KI-Zusammenfassungsdienst war nicht erreichbar.",
+  "amDeleteFailed": "Dieser Scan konnte nicht gelöscht werden. Er ist weiterhin in deinem Verlauf.",
+  "amSharedWithTeam": "Geteilt mit {team}",
+  "amSharedWithOneTeam": "Mit 1 Team geteilt",
+  "amSharedWithTeams": "Mit {count} Teams geteilt",
+  "amExporting": "Wird exportiert ...",
+  "amExportJson": "Als JSON exportieren",
+  "amExportCsv": "Als CSV exportieren",
+  "amExportPdf": "Als PDF exportieren",
+  "amExportSarif": "Als SARIF exportieren (GitHub Code Scanning)",
+  "amExportMarkdown": "Als Markdown exportieren",
+  "amExportCompliance": "Compliance-Zuordnung exportieren (Markdown)",
+  "amSharing": "Wird geteilt ...",
+  "amShare": "Diesen Scan teilen",
+  "amShareText": "{app} Scan: {url}",
+  "amCompare": "Mit vorherigem Scan vergleichen",
+  "amScanAgain": "Diese Website erneut scannen",
+  "amScanAgainTitle": "Diese Website erneut scannen?",
+  "amScanAgainBody": "{host} wird neu gescannt, das verbraucht einen der heutigen Scans. Dieses Ergebnis bleibt erhalten. {visibility}",
+  "amScanAgainPublic": "Der neue Scan ist öffentlich, wie dieser.",
+  "amScanAgainPrivate": "Der neue Scan bleibt privat, wie dieser.",
+  "amScanAgainDefault": "Der neue Scan folgt der Standardeinstellung deines Kontos für privat oder öffentlich.",
+  "amScanAgainConfirm": "Erneut scannen",
+  "amSchedule": "Diese Website nach Zeitplan scannen",
+  "amUpdating": "Wird aktualisiert ...",
+  "amMakePrivate": "Privat machen",
+  "amMakePublic": "Öffentlich machen",
+  "amMakePrivateTitle": "Diesen Scan privat machen?",
+  "amMakePublicTitle": "Diesen Scan öffentlich machen?",
+  "amMakePrivateBody": "Er erscheint nicht mehr auf der öffentlichen Seite dieses Hosts. Wer ihn schon gesehen oder gespeichert hat, behält, was er gesehen hat.",
+  "amMakePublicBody": "Die Funde dieses Scans erscheinen auf der öffentlichen Seite dieses Hosts, wo sie jeder lesen kann, einschließlich allem, was sie über die Konfiguration dieser Website verraten.",
+  "amShareWithTeam": "Mit einem Team teilen",
+  "amGithub": "Als GitHub-Issue anlegen",
+  "amVerifying": "Wird mit KI verifiziert ...",
+  "amVerify": "Mit KI verifizieren",
+  "amSummarizing": "Wird zusammengefasst ...",
+  "amRegenerate": "KI-Zusammenfassung neu erstellen",
+  "amGenerate": "KI-Zusammenfassung erstellen",
+  "amViewLive": "Seite im Live-Browser ansehen",
+  "amDelete": "Scan löschen",
+  "amActions": "Scan-Aktionen",
+  "amListTitle": "Diesen Scan in Öffentliche Scans auflisten?",
+  "amUnlistTitle": "Diesen Scan aus Öffentliche Scans entfernen?",
+  "amListBody": "Jeder, der das öffentliche Verzeichnis durchsucht, kann diesen Bericht öffnen und seine Funde lesen. Der Link selbst funktioniert bereits für alle, die ihn haben. Hier geht es darum, auch für Leute auffindbar zu sein, die ihn nicht haben.",
+  "amUnlistBody": "Er erscheint nicht mehr im öffentlichen Verzeichnis. Der Freigabe-Link funktioniert weiterhin für alle, die ihn schon haben.",
+  "amListConfirm": "Öffentlich auflisten",
+  "amUnlistConfirm": "Aus der Liste entfernen",
+  "amTeamDialogDesc": "Wähle beliebig viele Teams. Alle in einem angehakten Team können diesen Scan aus ihrem eigenen Verlauf öffnen. Aufgelistet sind nur Teams, in denen deine Rolle Scans verwalten darf.",
+  "amTeamChecking": "Es wird geprüft, mit welchem Team dieser Scan geteilt ist",
+  "amTeamLoadFailed": "Es konnte nicht geprüft werden, in welchem Team dieser Scan schon ist. Ein Team jetzt zu wählen könnte unbemerkt eine Freigabe ersetzen, die du nicht siehst.",
+  "amTryAgain": "Erneut versuchen",
+  "amNoTeamTitle": "Kein Team zum Teilen",
+  "amNoTeamBody": "Einen Scan an ein Team zu übergeben, erfordert eine Rolle, die Scans verwalten darf. Bitte einen Besitzer eines deiner Teams darum oder erstelle auf der Teams-Seite ein eigenes Team.",
+  "amTeamsAria": "Teams",
+  "amJustMe": "Nur ich",
+  "amNotShared": "Mit keinem Team geteilt.",
+  "amStopSharing": "Die Freigabe für alle Teams unten beenden.",
+  "amTeamNumber": "Team #{id}",
+  "amLockedMeta": "Bereits geteilt. Deine Rolle dort darf keine Scans mehr verwalten, daher kannst du es nicht entfernen.",
+  "amTeamMeta": "{count, plural, one {# Mitglied} other {# Mitglieder}}, du bist {role, select, owner {Besitzer} admin {Admin} member {Mitglied} viewer {Betrachter} other {{role}}}",
+  "amAutoSaves": "Jedes Häkchen wird sofort gespeichert.",
+  "amDone": "Fertig",
+  "amCancel": "Abbrechen",
+  "amViewTitle": "Live-Browser-Sitzung",
+  "amViewDesc": "Ein sicherer Remote-Browser öffnet sich und navigiert automatisch zu deinem Ziel. Nichts wird in deinem Konto gespeichert. Beginnt mit 1 Minute, im Viewer auf bis zu 5 Minuten verlängerbar.",
+  "amOpening": "Wird geöffnet ...",
+  "amOpenBrowser": "Browser öffnen",
+  "amGithubDesc": "Der {app} GitHub Scanner legt in einem deiner Repos ein Issue an, das die Funde dieses Scans zusammenfasst. Nutzt dein verbundenes GitHub-Konto (Repo-Zugriff erforderlich).",
+  "amIssueCreated": "Issue angelegt.",
+  "amRepository": "Repository",
+  "amFiling": "Wird angelegt ...",
+  "amCreateIssue": "Issue anlegen",
+  "amDeleteTitle": "Diesen Scan löschen?",
+  "amDeleteBody": "Dadurch werden der Scan, seine Funde und alle zugehörigen Notizen entfernt. Das lässt sich nicht rückgängig machen.",
+  "amDeleteConfirm": "Löschen",
+  "heroAria": "Scanner"
 }

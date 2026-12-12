@@ -9,8 +9,6 @@
  * is the date, and "today" is the reader's own calendar day, so a date compares
  * with a date and neither side is moved by a time zone.
  */
-import { formatDate } from "@/lib/ui/format-date";
-
 function pad(n: number): string {
   return String(n).padStart(2, "0");
 }
@@ -47,7 +45,8 @@ export function isOverdue(
 
 /** A `YYYY-MM-DD` value read as a calendar day, whatever zone the reader is in:
  *  `new Date("2026-11-08")` is midnight UTC, the evening before anywhere west
- *  of Greenwich, so it is built from its own local midnight instead. */
-export function formatDueDate(value: string): string {
-  return formatDate(new Date(`${value}T00:00:00`));
+ *  of Greenwich, so it is built from its own local midnight instead. Print it
+ *  with the reader's date formatter (`useFormatters().date`). */
+export function dueDateAsLocalDay(value: string): Date {
+  return new Date(`${value}T00:00:00`);
 }

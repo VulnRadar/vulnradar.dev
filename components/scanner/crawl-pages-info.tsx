@@ -2,11 +2,12 @@
 
 import { useId, useState } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { useSeverityLabel } from "@/lib/i18n/hooks";
 import { cn } from "@/lib/ui/utils";
 import { severityTone } from "@/components/scanner/severity-badge";
 import type { Vulnerability } from "@/lib/scanner/types";
 import type { V4ScanSummary } from "@/lib/api/v4/public-types";
-import { plural } from "@/lib/ui/plural";
 import {
   hasUnreadPages,
   readOtherPages,
@@ -57,6 +58,8 @@ export function CrawlPagesInfo({
   crawlInfo,
   onSelectIssue,
 }: CrawlPagesInfoProps) {
+  const t = useTranslations("result");
+  const severityLabel = useSeverityLabel();
   const panelId = useId();
   const [open, setOpen] = useState(false);
   const [expandedPage, setExpandedPage] = useState<string | null>(null);
@@ -68,7 +71,7 @@ export function CrawlPagesInfo({
   );
   const unreachable = unreachablePages(crawlInfo);
   const { skipped } = unreadPageCounts(crawlInfo);
-  const unreadLine = unreadSummary(crawlInfo);
+  const unreadLine = unreadSummary(crawlInfo, t);
 
   return (
     <div className="overflow-hidden rounded-xl border border-border bg-card">
@@ -80,15 +83,17 @@ export function CrawlPagesInfo({
         className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/40 focus-visible:outline-hidden focus-visible:bg-muted/40 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
       >
         <span className="flex-1 text-sm font-medium text-foreground">
-          Other pages in this crawl
+          {t("crawlOtherPages")}
         </span>
         {/* Two lines when part of the crawl was not read: the second one is
             the reason the first line's "0 findings" cannot be taken as a
             clean bill, and it has to be visible without opening the panel. */}
         <span className="flex shrink-0 flex-col items-end text-xs tabular-nums">
           <span className="text-muted-foreground">
-            {otherPages.length} {plural(otherPages.length, "page")},{" "}
-            {totalOtherIssues} {plural(totalOtherIssues, "finding")}
+            {t("crawlPagesFindings", {
+              pages: otherPages.length,
+              findings: totalOtherIssues,
+            })}
           </span>
           {unreadLine && (
             <span className="font-medium text-[hsl(var(--warning))]">
@@ -140,7 +145,7 @@ export function CrawlPagesInfo({
                       )}
                     >
                       {page.findings_count === 0
-                        ? "clean"
+                        ? t("crawlClean")
                         : page.findings_count}
                     </span>
                   </button>
@@ -178,7 +183,7 @@ export function CrawlPagesInfo({
                                   tone.text,
                                 )}
                               >
-                                {tone.label}
+                                {severityLabel(finding.severity)}
                               </span>
                             </button>
                           </li>
@@ -199,16 +204,10 @@ export function CrawlPagesInfo({
               {unreachable.length > 0 && (
                 <>
                   <p className="text-xs font-medium text-foreground">
-                    {unreachable.length} {plural(unreachable.length, "page")}{" "}
-                    could not be read
+                    {t("crawlUnreachableTitle", { count: unreachable.length })}
                   </p>
                   <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-                    Nothing is reported for{" "}
-                    {unreachable.length === 1 ? "this page" : "these pages"}{" "}
-                    because the crawler never saw{" "}
-                    {unreachable.length === 1 ? "it" : "them"}. Treat{" "}
-                    {unreachable.length === 1 ? "it" : "them"} as unchecked, not
-                    clean.
+                    {t("crawlUnreachableBody", { count: unreachable.length })}
                   </p>
                   <ul className="mt-2 divide-y divide-border/50">
                     {unreachable.map((page) => (
@@ -221,7 +220,7 @@ export function CrawlPagesInfo({
                             {getPath(page.url)}
                           </span>
                           <span className="shrink-0 text-xs font-medium text-[hsl(var(--warning))]">
-                            not read
+                            {t("crawlNotRead")}
                           </span>
                         </div>
                         {page.reason && (
@@ -241,9 +240,7 @@ export function CrawlPagesInfo({
                     unreachable.length > 0 && "mt-3",
                   )}
                 >
-                  {skipped} more {plural(skipped, "page was", "pages were")}{" "}
-                  found but not scanned, because the crawl reached its page,
-                  time or quota limit.
+                  {t("crawlSkippedNote", { count: skipped })}
                 </p>
               )}
             </div>

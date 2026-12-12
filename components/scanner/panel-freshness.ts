@@ -28,40 +28,71 @@
  * the hook and the rows that consume it.
  */
 
-import { formatAge, formatRefreshAvailability } from "@/lib/ui/relative-time";
+/**
+ * When a capture may be refreshed again, as parts the caller words in the
+ * reader's language. The numbers are whole minutes and hours, rounded down.
+ */
+export type RefreshAvailability =
+  | { kind: "now" }
+  | { kind: "underMinute" }
+  | { kind: "minutes"; minutes: number }
+  | { kind: "hours"; hours: number; minutes: number };
 
 export interface PanelFreshness {
-  /** "3 hours ago", or null when the capture carries no usable timestamp. */
-  age: string | null;
+  /** The capture time when it parses, else null (no age line is drawn). */
+  capturedAt: string | null;
   /**
-   * "Available to refresh in 4m", or null when this panel has no cooldown
-   * window (the screenshot has none: every capture spends live-browser
-   * minutes, so there is no cached answer to wait out).
+   * When a refresh opens up, or null when this panel has no cooldown window
+   * (the screenshot has none: every capture spends live-browser minutes, so
+   * there is no cached answer to wait out).
    */
-  availability: string | null;
+  availability: RefreshAvailability | null;
 }
 
 /**
- * Age and cooldown labels for one capture. `cooldownMs` is the server-side TTL
- * within which a refresh returns the cached capture rather than a fresh one,
- * so the availability label is a real statement about the server, not a
- * client-side throttle.
+ * Availability of a refresh-capped panel given the moment it becomes
+ * available. Null for a missing or unparseable timestamp.
+ */
+export function refreshAvailability(
+  readyAtIso: string | null | undefined,
+  now: number,
+): RefreshAvailability | null {
+  if (!readyAtIso) return null;
+  const readyAt = new Date(readyAtIso).getTime();
+  if (Number.isNaN(readyAt)) return null;
+  const remaining = readyAt - now;
+  if (remaining <= 0) return { kind: "now" };
+  const mins = Math.floor(remaining / 60_000);
+  if (mins < 1) return { kind: "underMinute" };
+  if (mins < 60) return { kind: "minutes", minutes: mins };
+  return { kind: "hours", hours: Math.floor(mins / 60), minutes: mins % 60 };
+}
+
+/**
+ * Age and cooldown of one capture. `cooldownMs` is the server-side TTL within
+ * which a refresh returns the cached capture rather than a fresh one, so the
+ * availability is a real statement about the server, not a client-side
+ * throttle. `now` comes from useNow() so a render stays pure.
  */
 export function panelFreshness(
-  capturedAt?: string | null,
-  cooldownMs?: number,
+  capturedAt: string | null | undefined,
+  cooldownMs: number | undefined,
+  now: number,
 ): PanelFreshness {
-  const age = formatAge(capturedAt);
-  if (!capturedAt || !cooldownMs) return { age, availability: null };
-  const capturedMs = new Date(capturedAt).getTime();
+  const capturedMs = capturedAt ? new Date(capturedAt).getTime() : Number.NaN;
   // Guarded, not assumed: a NaN here used to reach `new Date(NaN).toISOString()`
   // one line later, which throws RangeError rather than returning null.
-  if (Number.isNaN(capturedMs)) return { age, availability: null };
+  if (!capturedAt || Number.isNaN(capturedMs)) {
+    return { capturedAt: null, availability: null };
+  }
   return {
-    age,
-    availability: formatRefreshAvailability(
-      new Date(capturedMs + cooldownMs).toISOString(),
-    ),
+    capturedAt,
+    availability: cooldownMs
+      ? refreshAvailability(
+          new Date(capturedMs + cooldownMs).toISOString(),
+          now,
+        )
+      : null,
   };
 }
 

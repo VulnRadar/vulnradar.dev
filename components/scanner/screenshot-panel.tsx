@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { Camera, Maximize2, ChevronDown, ChevronRight } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { useFormatters } from "@/lib/i18n/hooks";
 import {
   Dialog,
   DialogContent,
@@ -33,9 +35,6 @@ interface ScreenshotRef {
  * session viewer spends. The DNS lookup and the port sweep cost a lookup and a
  * few sockets, so they run on one press; this one arms first and spends second.
  */
-const CAPTURE_COST =
-  "Opens a real browser once and uses your live-browser minutes.";
-
 interface ScreenshotPanelProps {
   /**
    * Image URL served by the screenshot route (owner/public or token-scoped).
@@ -59,16 +58,6 @@ interface ScreenshotPanelProps {
   /** Called with the fresh reference after a successful capture so the parent
    *  can update its copy of the result in place. */
   onRefreshed?: (ref: ScreenshotRef) => void;
-}
-
-function formatCapturedAt(iso?: string): string | null {
-  if (!iso) return null;
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return null;
-  return d.toLocaleString(undefined, {
-    dateStyle: "medium",
-    timeStyle: "short",
-  });
 }
 
 /**
@@ -95,6 +84,8 @@ export function ScreenshotPanel({
   scanId,
   onRefreshed,
 }: ScreenshotPanelProps) {
+  const t = useTranslations("result");
+  const fmt = useFormatters();
   const [broken, setBroken] = useState(false);
   // Collapsed by default: a screenshot is a large visual, so it starts folded
   // like the other "More about this host" panels and expands on click.
@@ -109,8 +100,8 @@ export function ScreenshotPanel({
     endpoint: API.SCAN_REFRESH_SCREENSHOT,
     responseKey: "screenshot",
     feature: PREMIUM_FEATURES.screenshot_recapture,
-    failureMessage: "Could not capture the screenshot.",
-    confirmCost: CAPTURE_COST,
+    failureMessage: t("shotFailed"),
+    confirmCost: t("shotCost"),
     onRefreshed: (shot) => {
       setBroken(false);
       setCacheBust(shot.capturedAt || String(Date.now()));
@@ -130,23 +121,23 @@ export function ScreenshotPanel({
         {refresh.modal}
         <PanelNotRunRow
           icon={Camera}
-          title="Page screenshot"
+          title={t("shotTitle")}
           // "Unavailable" rather than "Not captured" when a reference existed
           // but its bytes would not load: the difference matters to whoever is
           // deciding whether to spend minutes on a re-capture.
-          status={broken ? "Unavailable" : "Not captured"}
-          actionLabel={broken ? "Capture again" : "Capture screenshot"}
+          status={broken ? t("shotUnavailable") : t("shotNotCaptured")}
+          actionLabel={broken ? t("shotCaptureAgain") : t("shotCapture")}
           proLabel="Pro"
-          note={CAPTURE_COST}
-          confirmLabel="Capture now"
+          note={t("shotCost")}
+          confirmLabel={t("shotCaptureNow")}
           state={refresh}
         />
       </>
     );
   }
 
-  const captured = formatCapturedAt(capturedAt);
-  const alt = `Screenshot of ${url}`;
+  const captured = fmt.dateTime(capturedAt);
+  const alt = t("shotAlt", { url });
   const imgSrc = cacheBust
     ? `${src}${src!.includes("?") ? "&" : "?"}v=${encodeURIComponent(cacheBust)}`
     : src;
@@ -167,7 +158,7 @@ export function ScreenshotPanel({
           />
           {/* A literal we wrote, so it wraps rather than clips. */}
           <span className="min-w-0 flex-1 text-sm font-medium text-foreground">
-            Page screenshot
+            {t("shotTitle")}
           </span>
           {captured && (
             <span className="hidden shrink-0 text-xs text-muted-foreground @xl:inline">
@@ -196,10 +187,10 @@ export function ScreenshotPanel({
             <PanelActionBar
               state={refresh}
               capturedAt={capturedAt}
-              agePrefix="Captured"
-              refreshLabel="Re-capture"
-              refreshTitle="Re-capture the page screenshot now"
-              confirmLabel="Capture now"
+              captured
+              refreshLabel={t("shotRecapture")}
+              refreshTitle={t("shotRecaptureTitle")}
+              confirmLabel={t("shotCaptureNow")}
               className="bg-muted/30"
             >
               {/* The absolute timestamp, bare: the relative "Captured 3 hours
@@ -207,7 +198,7 @@ export function ScreenshotPanel({
                   the relative form is the more useful of the two and the bar
                   has no room for both. */}
               <span className="hidden min-w-0 truncate text-[11px] text-muted-foreground @xl:inline">
-                {captured ?? "Page screenshot"}
+                {captured ?? t("shotTitle")}
               </span>
             </PanelActionBar>
             <PanelRefreshError error={refresh.error} />
@@ -215,7 +206,7 @@ export function ScreenshotPanel({
                 step, so an owner who lands here mid-scroll still sees it. */}
             {refresh.offered && !refresh.pendingCost && (
               <p className="border-b border-border px-4 py-1.5 text-[11px] text-muted-foreground">
-                {CAPTURE_COST}
+                {t("shotCost")}
               </p>
             )}
             <Dialog>
@@ -223,7 +214,7 @@ export function ScreenshotPanel({
                 <button
                   type="button"
                   className="group relative block w-full bg-muted/30 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-                  aria-label="Enlarge page screenshot"
+                  aria-label={t("shotEnlargeAria")}
                 >
                   {/* oxlint-disable-next-line @next/next/no-img-element -- served from
                     a dynamic same-origin API route; next/image would need a loader
@@ -239,7 +230,7 @@ export function ScreenshotPanel({
                   />
                   <span className="absolute right-2 top-2 flex items-center gap-1 rounded-md bg-background/85 px-1.5 py-0.5 text-[11px] font-medium text-foreground opacity-0 backdrop-blur-xs transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
                     <Maximize2 aria-hidden className="h-3 w-3" />
-                    Enlarge
+                    {t("shotEnlarge")}
                   </span>
                 </button>
               </DialogTrigger>

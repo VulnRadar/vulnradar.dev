@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { ArrowRight, Check, Loader2, Search } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { ModalShell } from "@/components/ui/modal-shell";
 import { cn } from "@/lib/ui/utils";
@@ -42,6 +43,7 @@ export function CrawlUrlSelector({
   onConfirm,
   onCancel,
 }: CrawlUrlSelectorProps) {
+  const t = useTranslations("scanForm");
   const { me } = useAuth();
   // Per-plan cap on how many pages the user may SELECT to scan. Same source the
   // server route enforces (lib/billing/crawl-page-limits.ts), so the two never
@@ -95,11 +97,11 @@ export function CrawlUrlSelector({
     <ModalShell
       open
       onClose={onCancel}
-      title="Pick the pages to scan"
+      title={t("crawlPickTitle")}
       description={
         isLoading
-          ? `Crawling ${hostname || "the entry page"} for links`
-          : `${urls.length} ${urls.length === 1 ? "page" : "pages"} found on ${hostname}. Each one costs a scan.`
+          ? t("crawlCrawling", { host: hostname || t("crawlEntryPage") })
+          : t("crawlFound", { count: urls.length, host: hostname })
       }
       size="md"
       // p-0 and a flex column so the filter bar and the plan-cap notice stay
@@ -108,10 +110,16 @@ export function CrawlUrlSelector({
       footer={
         <>
           <span className="text-xs tabular-nums text-muted-foreground sm:mr-auto sm:self-center">
-            {selected.size} of {urls.length} selected
             {isCapped && urls.length > selectionLimit
-              ? ` (max ${selectionLimit})`
-              : ""}
+              ? t("crawlSelectedMax", {
+                  selected: selected.size,
+                  total: urls.length,
+                  max: selectionLimit,
+                })
+              : t("crawlSelected", {
+                  selected: selected.size,
+                  total: urls.length,
+                })}
           </span>
           <div className="flex items-center gap-2">
             <Button
@@ -120,7 +128,7 @@ export function CrawlUrlSelector({
               onClick={onCancel}
               className="h-8 bg-transparent"
             >
-              Cancel
+              {t("crawlCancel")}
             </Button>
             <Button
               size="sm"
@@ -128,7 +136,7 @@ export function CrawlUrlSelector({
               disabled={noneSelected || isLoading}
               className="h-8 gap-1.5"
             >
-              Scan {selected.size} {selected.size === 1 ? "page" : "pages"}
+              {t("crawlScanPages", { count: selected.size })}
               <ArrowRight aria-hidden className="h-3.5 w-3.5" />
             </Button>
           </div>
@@ -138,11 +146,9 @@ export function CrawlUrlSelector({
       {isLoading && (
         <div className="flex flex-col items-center gap-2 py-12">
           <Loader2 aria-hidden className="h-5 w-5 animate-spin text-primary" />
-          <p className="text-sm text-muted-foreground">
-            Following links from the entry page
-          </p>
+          <p className="text-sm text-muted-foreground">{t("crawlFollowing")}</p>
           <p className="font-mono text-xs tabular-nums text-muted-foreground/60">
-            {urls.length} found so far
+            {t("crawlFoundSoFar", { count: urls.length })}
           </p>
         </div>
       )}
@@ -157,10 +163,10 @@ export function CrawlUrlSelector({
               />
               <input
                 type="search"
-                placeholder="Filter paths"
+                placeholder={t("crawlFilterPlaceholder")}
                 value={filter}
                 onChange={(e) => setFilter(e.target.value)}
-                aria-label="Filter pages by URL"
+                aria-label={t("crawlFilterAria")}
                 className="h-7 w-full rounded-md border border-border bg-background pl-7 pr-2 text-base sm:text-xs text-foreground placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:border-foreground/35"
               />
             </div>
@@ -178,14 +184,13 @@ export function CrawlUrlSelector({
                 FOCUS_RING,
               )}
             >
-              {allSelectableSelected ? "Clear all" : "Select all"}
+              {allSelectableSelected ? t("crawlClearAll") : t("crawlSelectAll")}
             </button>
           </div>
 
           {isCapped && urls.length > selectionLimit && (
             <div className="border-b border-border bg-primary/5 px-3 py-1.5 text-[11px] leading-relaxed text-muted-foreground">
-              Your plan scans up to {selectionLimit} pages per crawl. Upgrade to
-              select more.
+              {t("crawlPlanCap", { limit: selectionLimit })}
             </div>
           )}
 
@@ -230,7 +235,7 @@ export function CrawlUrlSelector({
                     </span>
                     {i === 0 && !filter && (
                       <span className="shrink-0 text-[10px] uppercase tracking-wide text-muted-foreground">
-                        Entry
+                        {t("crawlEntry")}
                       </span>
                     )}
                   </button>
@@ -239,7 +244,7 @@ export function CrawlUrlSelector({
             })}
             {filtered.length === 0 && (
               <li className="py-6 text-center text-xs text-muted-foreground">
-                No paths contain &ldquo;{filter}&rdquo;.
+                {t("crawlNoMatch", { filter })}
               </li>
             )}
           </ul>

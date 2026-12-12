@@ -7,6 +7,7 @@ import {
   ShieldCheck,
   ShieldQuestion,
 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import type {
   ThreatIntelSource,
   ThreatIntelSummary,
@@ -31,6 +32,7 @@ interface ThreatIntelPanelProps {
  * do when their capture was absent.
  */
 export function ThreatIntelPanel({ threatIntel }: ThreatIntelPanelProps) {
+  const t = useTranslations("result");
   const panelId = useId();
   const [expanded, setExpanded] = useState(false);
 
@@ -39,10 +41,10 @@ export function ThreatIntelPanel({ threatIntel }: ThreatIntelPanelProps) {
   const { sources, flaggedCount, reachableCount } = threatIntel;
   const headline =
     flaggedCount > 0
-      ? `${flaggedCount} flagged`
+      ? t("tiFlagged", { count: flaggedCount })
       : reachableCount > 0
-        ? "None flagged"
-        : "Not reachable";
+        ? t("tiNoneFlagged")
+        : t("tiNotReachable");
 
   return (
     <div className="overflow-hidden">
@@ -67,7 +69,7 @@ export function ThreatIntelPanel({ threatIntel }: ThreatIntelPanelProps) {
             truncating: "Threat intelligence" is our own label, and clipping a
             heading we wrote to buy width for a badge is a bad trade. */}
         <span className="min-w-0 flex-1 text-sm font-medium text-foreground">
-          Threat intelligence
+          {t("tiTitle")}
         </span>
         <span
           className={cn(
@@ -82,7 +84,10 @@ export function ThreatIntelPanel({ threatIntel }: ThreatIntelPanelProps) {
           {headline}
         </span>
         <span className="hidden shrink-0 text-xs tabular-nums text-muted-foreground @xl:inline">
-          {reachableCount}/{sources.length} checked
+          {t("tiChecked", {
+            reachable: reachableCount,
+            total: sources.length,
+          })}
         </span>
         <ChevronDown
           aria-hidden
@@ -105,10 +110,10 @@ export function ThreatIntelPanel({ threatIntel }: ThreatIntelPanelProps) {
             </span>
             <span className="text-[11px] tabular-nums text-muted-foreground">
               {flaggedCount > 0
-                ? `${flaggedCount} source(s) flagged this host`
+                ? t("tiSummaryFlagged", { count: flaggedCount })
                 : reachableCount > 0
-                  ? "no source flagged this host"
-                  : "no source could be reached"}
+                  ? t("tiSummaryNone")
+                  : t("tiSummaryUnreachable")}
             </span>
           </div>
 
@@ -119,9 +124,7 @@ export function ThreatIntelPanel({ threatIntel }: ThreatIntelPanelProps) {
           </div>
 
           <p className="border-t border-border px-4 py-2 text-[11px] leading-relaxed text-muted-foreground">
-            A source shown as unavailable was not reached (no key, an error, or
-            a timeout). Unavailable is not the same as clean: it means this
-            source has no verdict for this host, not that the host is safe.
+            {t("tiNote")}
           </p>
         </div>
       )}
@@ -130,7 +133,9 @@ export function ThreatIntelPanel({ threatIntel }: ThreatIntelPanelProps) {
 }
 
 function SourceRow({ source }: { source: ThreatIntelSource }) {
+  const t = useTranslations("result");
   const { Icon, tone, label } = VERDICT_META[source.verdict];
+  const isFlagged = source.verdict === "flagged";
   return (
     <div className="flex items-start gap-2.5 px-4 py-2">
       <LeadingIcon line="xs" icon={Icon} className={tone} />
@@ -139,22 +144,22 @@ function SourceRow({ source }: { source: ThreatIntelSource }) {
           <span className="text-xs font-medium text-foreground">
             {source.source}
           </span>
-          <span className={cn("text-[11px] font-medium", tone)}>{label}</span>
+          <span className={cn("text-[11px] font-medium", tone)}>
+            {t(label)}
+          </span>
         </div>
-        {source.verdict === "flagged" &&
-          source.categories &&
-          source.categories.length > 0 && (
-            <div className="mt-1 flex flex-wrap gap-1">
-              {source.categories.map((c) => (
-                <span
-                  key={c}
-                  className="rounded-md border border-[hsl(var(--severity-high))]/30 bg-[hsl(var(--severity-high))]/10 px-1.5 py-0.5 font-mono text-[11px] text-[hsl(var(--severity-high))]"
-                >
-                  {c}
-                </span>
-              ))}
-            </div>
-          )}
+        {isFlagged && source.categories && source.categories.length > 0 && (
+          <div className="mt-1 flex flex-wrap gap-1">
+            {source.categories.map((c) => (
+              <span
+                key={c}
+                className="rounded-md border border-[hsl(var(--severity-high))]/30 bg-[hsl(var(--severity-high))]/10 px-1.5 py-0.5 font-mono text-[11px] text-[hsl(var(--severity-high))]"
+              >
+                {c}
+              </span>
+            ))}
+          </div>
+        )}
         {source.detail && (
           <p
             className="mt-0.5 truncate text-[11px] text-muted-foreground"
@@ -172,16 +177,16 @@ const VERDICT_META = {
   flagged: {
     Icon: ShieldAlert,
     tone: "text-[hsl(var(--severity-high))]",
-    label: "flagged",
+    label: "tiVerdictFlagged",
   },
   clean: {
     Icon: ShieldCheck,
     tone: "text-[hsl(var(--success))]",
-    label: "clean",
+    label: "tiVerdictClean",
   },
   unavailable: {
     Icon: ShieldQuestion,
     tone: "text-muted-foreground",
-    label: "unavailable",
+    label: "tiVerdictUnavailable",
   },
 } as const;

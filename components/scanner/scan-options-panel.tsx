@@ -10,13 +10,12 @@ import { toggles } from "@/lib/ui/animations";
 import { tourAnchor } from "@/lib/tour/anchors";
 import type { Category } from "@/lib/scanner/types";
 import { CHECK_FAMILIES } from "@/components/scanner/scan-target";
-import { CATEGORY_META } from "@/lib/scanner/category-meta";
 import {
   ACTIVE_PROBE_OPTIONS,
   type ActiveProbeId,
 } from "@/lib/scanner/active-probe-catalog";
 import { COMMON_PORT_COUNT, ROUTES } from "@/lib/config/client-constants";
-import { OPTIONS_COPY } from "@/components/scanner/scan-options";
+import { useCategoryLabel } from "@/components/scanner/use-category-label";
 import {
   PHONE_QUERY,
   useMediaQuery,
@@ -24,6 +23,21 @@ import {
 
 const FOCUS_RING =
   "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring";
+
+/** The `scanForm` message for each family group CHECK_FAMILIES names. */
+const GROUP_KEY: Record<string, string> = {
+  Transport: "groupTransport",
+  "Content & config": "groupContent",
+  Network: "groupNetwork",
+  "Code & supply chain": "groupCode",
+};
+
+/** "x-forwarded-host" and "Label" give "probeXForwardedHostLabel". */
+const probeKey = (id: string, part: "Label" | "Description") =>
+  `probe${id
+    .split("-")
+    .map((w) => w[0].toUpperCase() + w.slice(1))
+    .join("")}${part}`;
 
 export interface ScanOptionsPanelProps {
   /** Bulk takes the privacy choice only: no screenshot, sweep, families or login. */
@@ -76,6 +90,7 @@ export function ScanOptionsPanel(props: ScanOptionsPanelProps) {
   // short sentence, as the row used to.
   const phone = useMediaQuery(PHONE_QUERY);
   const tf = useTranslations("scanForm");
+  const categoryLabel = useCategoryLabel();
   const [open, setOpen] = useState<"families" | "probes" | null>(
     props.defaultOpenSection ?? null,
   );
@@ -145,11 +160,11 @@ export function ScanOptionsPanel(props: ScanOptionsPanelProps) {
           <div>
             <ExpandRow
               title={tf("familiesHeading")}
-              description={OPTIONS_COPY.familiesBlurb}
-              value={OPTIONS_COPY.familiesOf(
-                props.effectiveFamilies,
-                familiesTotal,
-              )}
+              description={tf("optFamiliesBlurb")}
+              value={tf("optOf", {
+                enabled: props.effectiveFamilies,
+                total: familiesTotal,
+              })}
               open={open === "families"}
               onToggle={() => toggle("families")}
               ariaLabel={tf("familiesAria", {
@@ -185,38 +200,38 @@ export function ScanOptionsPanel(props: ScanOptionsPanelProps) {
                 </button>
               </div>
               <div className="grid gap-x-3 sm:grid-cols-2">
-                {CHECK_FAMILIES.map(
-                  ({ id, shortLabel, group, requiresTls }, i) => {
-                    const autoOff =
-                      !!requiresTls && props.autoDisabledFamilies.has(id);
-                    const active = !autoOff && props.enabledFamilies.has(id);
-                    const blurb = CATEGORY_META[id]?.blurb ?? "";
-                    const newGroup =
-                      i === 0 || CHECK_FAMILIES[i - 1].group !== group;
-                    return (
-                      <Fragment key={id}>
-                        {newGroup && (
-                          <p
-                            className={cn(
-                              "px-2 pb-1 text-xs font-semibold text-muted-foreground sm:col-span-2",
-                              i > 0 ? "pt-3" : "pt-1",
-                            )}
-                          >
-                            {group}
-                          </p>
-                        )}
-                        <CheckRow
-                          label={shortLabel}
-                          blurb={blurb}
-                          active={active}
-                          off={autoOff}
-                          disabled={props.disabled || autoOff}
-                          onClick={() => props.onToggleFamily(id)}
-                        />
-                      </Fragment>
-                    );
-                  },
-                )}
+                {CHECK_FAMILIES.map(({ id, group, requiresTls }, i) => {
+                  const autoOff =
+                    !!requiresTls && props.autoDisabledFamilies.has(id);
+                  const active = !autoOff && props.enabledFamilies.has(id);
+                  const blurb = t.has(`category.${id}.blurb`)
+                    ? t(`category.${id}.blurb`)
+                    : "";
+                  const newGroup =
+                    i === 0 || CHECK_FAMILIES[i - 1].group !== group;
+                  return (
+                    <Fragment key={id}>
+                      {newGroup && (
+                        <p
+                          className={cn(
+                            "px-2 pb-1 text-xs font-semibold text-muted-foreground sm:col-span-2",
+                            i > 0 ? "pt-3" : "pt-1",
+                          )}
+                        >
+                          {tf(GROUP_KEY[group] ?? "groupNetwork")}
+                        </p>
+                      )}
+                      <CheckRow
+                        label={categoryLabel(id)}
+                        blurb={blurb}
+                        active={active}
+                        off={autoOff}
+                        disabled={props.disabled || autoOff}
+                        onClick={() => props.onToggleFamily(id)}
+                      />
+                    </Fragment>
+                  );
+                })}
               </div>
             </ExpandRow>
           </div>
@@ -225,10 +240,10 @@ export function ScanOptionsPanel(props: ScanOptionsPanelProps) {
             <ExpandRow
               title={tf("probesHeading")}
               description={tf("probesNote")}
-              value={OPTIONS_COPY.probesOf(
-                props.selectedProbes.size,
-                probesTotal,
-              )}
+              value={tf("optOf", {
+                enabled: props.selectedProbes.size,
+                total: probesTotal,
+              })}
               open={open === "probes"}
               onToggle={() => toggle("probes")}
               ariaLabel={tf("probesAria", {
@@ -237,11 +252,11 @@ export function ScanOptionsPanel(props: ScanOptionsPanelProps) {
               })}
             >
               <div className="grid gap-x-3 sm:grid-cols-2">
-                {ACTIVE_PROBE_OPTIONS.map(({ id, label, description }) => (
+                {ACTIVE_PROBE_OPTIONS.map(({ id }) => (
                   <CheckRow
                     key={id}
-                    label={label}
-                    blurb={description}
+                    label={tf(probeKey(id, "Label"))}
+                    blurb={tf(probeKey(id, "Description"))}
                     active={props.selectedProbes.has(id)}
                     off={false}
                     disabled={props.disabled}

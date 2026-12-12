@@ -47,5 +47,303 @@
     "staffAllowlist": "Recusado porque há uma lista de permissões ativa e este alvo não está nela.",
     "staffReason": "Motivo na regra: {reason}",
     "staffOpen": "Abrir regras de acesso"
-  }
+  },
+  "errorKind": {
+    "blocked": {
+      "title": "Esse alvo é proibido",
+      "body": "A URL resolve para um espaço de endereços privado, de loopback ou reservado. Escaneá-la atingiria uma infraestrutura que o scanner não pode acessar. Use um nome de host resolvível publicamente."
+    },
+    "network": {
+      "title": "O alvo nunca respondeu",
+      "body": "Sem conexão TCP, então nada pôde ser verificado. O host pode estar fora do ar, atrás de um firewall ou descartando solicitações que não reconhece. Confirme que ele carrega em um navegador e execute o escaneamento de novo."
+    },
+    "rate_limit": {
+      "title": "Você usou todos os escaneamentos desta janela",
+      "body": "O limite diário de escaneamentos do seu plano foi atingido. Ele é redefinido em uma janela contínua, então esperar resolve. Um plano superior aumenta o teto se você precisar antes.",
+      "bodySelfHost": "O limite de taxa de escaneamentos desta instalação foi atingido. Ele é redefinido em uma janela contínua, então esperar alguns minutos basta."
+    },
+    "target_busy": {
+      "title": "Esse site foi muito escaneado na última hora",
+      "body": "Não é o seu limite: este conta todos os escaneamentos daquele endereço, de todo mundo, e existe para não sobrecarregar o site de outra pessoa. Ele se libera em até uma hora. Escanear outro endereço continua funcionando agora, e um plano superior não muda este limite."
+    },
+    "too_many_running": {
+      "title": "Você já tem escaneamentos em andamento",
+      "body": "Seu plano permite um número fixo ao mesmo tempo, e todos estão ocupados. Eles costumam terminar em menos de um minuto; este começará assim que um deles terminar. Nada foi perdido e nada foi cobrado."
+    },
+    "validation": {
+      "title": "O scanner rejeitou essa entrada",
+      "body": "Não foi possível validar essa URL ou essas opções de escaneamento. Um domínio simples como example.com funciona, e também um link https:// completo com caminho. Confira o endereço e as opções e tente de novo."
+    },
+    "server": {
+      "title": "O scanner falhou, não o seu alvo",
+      "body": "Algo falhou no servidor no meio da execução. O erro foi registrado com a referência abaixo. Tentar de novo costuma funcionar, pois quase sempre são falhas passageiras."
+    },
+    "auth_failed": {
+      "title": "O login falhou antes do escaneamento",
+      "body": "Não foi possível fazer login, então nada foi escaneado. Nada parcial foi salvo. Confira os dados de login e tente de novo."
+    },
+    "cancelled": {
+      "title": "Este escaneamento foi cancelado",
+      "body": "Ele foi interrompido antes de terminar, então nenhum resultado foi salvo. Execute de novo quando quiser."
+    },
+    "timeout": {
+      "title": "O escaneamento estourou o tempo",
+      "body": "Ele passou do limite de tempo e foi interrompido. A causa habitual é um alvo lento. Tente de novo ou execute um escaneamento rápido com menos famílias de verificações."
+    },
+    "still_running": {
+      "title": "Este escaneamento ainda está em andamento",
+      "body": "Esta página parou de esperar por ele, mas o escaneamento continua rodando no servidor e o resultado estará no seu histórico quando terminar. Iniciá-lo de novo gastaria mais um escaneamento."
+    },
+    "generic": {
+      "title": "O escaneamento não terminou",
+      "body": "A execução parou antes de os resultados serem reunidos. A mensagem do próprio scanner está abaixo e costuma indicar a causa."
+    }
+  },
+  "errScannerOutput": "Saída do scanner",
+  "errCopyAria": "Copiar os detalhes do erro",
+  "errCopied": "Copiado",
+  "errCopy": "Copiar",
+  "errDetailsNoun": "detalhes do erro",
+  "errStack": "Detalhes da pilha e da solicitação",
+  "errViewHistory": "Ver no histórico",
+  "errTryAgain": "Tentar de novo",
+  "errBack": "Voltar ao scanner",
+  "errMailUs": "Acha que está errado? Escreva para nós",
+  "siStep": {
+    "headers": "Lendo os cabeçalhos de segurança HTTP",
+    "ssl": "Validando a cadeia de certificados SSL",
+    "tls": "Negociando versões e cifras TLS",
+    "content": "Analisando o conteúdo da página em busca de conteúdo misto e scripts inline",
+    "cookies": "Inspecionando os atributos dos cookies",
+    "configuration": "Sondando a configuração do servidor",
+    "information-disclosure": "Procurando caminhos, versões e stack traces vazados",
+    "dns": "Resolvendo registros DNS",
+    "email": "Verificando SPF, DKIM e DMARC",
+    "api": "Mapeando a superfície da API",
+    "code": "Executando análise estática no código servido",
+    "secrets-extended": "Procurando chaves e tokens nas respostas",
+    "vibe-code": "Buscando padrões de código gerado por IA",
+    "client-side": "Auditando o JavaScript do lado do cliente",
+    "supply-chain": "Verificando os artefatos da cadeia de suprimentos",
+    "host-validation": "Validando o tratamento de host e origem",
+    "reputation": "Verificando a reputação na inteligência de ameaças",
+    "active-probes": "Sondando formulários e endpoints em busca de XSS, SQLi, SSTI e mais"
+  },
+  "siStepOpening": "Conectando ao alvo",
+  "siStepClosing": "Pontuando e removendo duplicatas dos achados",
+  "siMode": {
+    "quick": "Escaneamento rápido",
+    "deep": "Rastreamento profundo",
+    "bulk": "Escaneamento em massa"
+  },
+  "siFamiliesProgress": "{done} de {total} famílias de verificações",
+  "siScanningTarget": "Escaneando seu alvo",
+  "siSubtitle": "{mode}, {families, plural, one {# família de verificações} other {# famílias de verificações}}. Iniciado às {time}.",
+  "siStatusProgress": "{progress} concluídas.",
+  "siStatusStarting": "O escaneamento está começando.",
+  "siStatusFindings": "{count, plural, one {# achado até agora.} other {# achados até agora.}}",
+  "siProgressAria": "Progresso do escaneamento",
+  "siWaitingSlowest": "Aguardando as verificações mais lentas",
+  "siStepOf": "Etapa {current} de {total}",
+  "siFamiliesDone": "<b>{done} de {total}</b> famílias de verificações concluídas",
+  "siElapsed": "<b>{time}</b> decorridos",
+  "siFoundCount": "<b>{count}</b> encontrados até agora",
+  "siLeave": "Você pode sair desta página. O escaneamento continua rodando em nossos servidores, vai para o histórico quando terminar e pode avisar você por e-mail.",
+  "siNotifSettings": "Configurações de notificação",
+  "siFoundHeading": "Encontrado até agora",
+  "siFoundNote": "Mais recentes primeiro. São dados brutos: os duplicados são mesclados quando a última família termina, então a lista final pode ser menor. O resultado traz as evidências e as correções.",
+  "siFoundEmpty": "Nada ainda. Os achados aparecem aqui conforme cada família termina.",
+  "siShowFewer": "Mostrar menos",
+  "siShowMore": "Mostrar mais {count}",
+  "siFamiliesAside": "Famílias de verificações",
+  "siFamiliesTally": "{done} concluídas, {running} em andamento, {queued} na fila",
+  "siGroupRunning": "Em andamento",
+  "siGroupQueued": "Na fila",
+  "siGroupDone": "Concluídas",
+  "category": {
+    "headers": {
+      "label": "Cabeçalhos",
+      "blurb": "CSP, HSTS, X-Frame-Options, política de referrer, política de permissões."
+    },
+    "ssl": {
+      "label": "SSL",
+      "blurb": "Cadeia de certificados, algoritmo de assinatura, emissor, data de validade."
+    },
+    "tls": {
+      "label": "TLS",
+      "blurb": "Versão do protocolo, suíte de cifras, negociação ALPN, OCSP stapling."
+    },
+    "content": {
+      "label": "Conteúdo",
+      "blurb": "Pontos de XSS, parâmetros refletidos, redirecionamentos abertos, conteúdo misto."
+    },
+    "cookies": {
+      "label": "Cookies",
+      "blurb": "Secure, HttpOnly, SameSite, escopo, prefixos __Host- e __Secure-."
+    },
+    "configuration": {
+      "label": "Config",
+      "blurb": "Banner do servidor, impressão digital do framework, endpoints de depuração expostos."
+    },
+    "information-disclosure": {
+      "label": "Divulgação de informações",
+      "blurb": "Source maps, arquivos .env, exposição de .git, stack traces em erros."
+    },
+    "dns": {
+      "label": "DNS",
+      "blurb": "DNSSEC, registros CAA, CNAMEs pendentes, transferências de zona abertas."
+    },
+    "email": {
+      "label": "E-mail",
+      "blurb": "Registros MX, TLS do SMTP, alinhamento SPF, superfície de falsificação."
+    },
+    "api": {
+      "label": "API",
+      "blurb": "Política CORS, cabeçalhos de limite de taxa, introspecção do GraphQL, OpenAPI."
+    },
+    "code": {
+      "label": "Código",
+      "blurb": "Padrões de JS inline, versões vulneráveis de bibliotecas, tokens vazados."
+    },
+    "secrets-extended": {
+      "label": "Segredos",
+      "blurb": "Chaves da AWS, Stripe, GitHub, OpenAI, strings genéricas de alta entropia."
+    },
+    "vibe-code": {
+      "label": "Código de IA",
+      "blurb": "Autenticação de mentira, verificação TLS desativada, criptografia fraca: as lacunas com que o código gerado é entregue."
+    },
+    "client-side": {
+      "label": "Lado do cliente",
+      "blurb": "Pontos de XSS no DOM, verificações de origem do postMessage, CSP com unsafe-inline, poluição de protótipo."
+    },
+    "supply-chain": {
+      "label": "Cadeia de suprimentos",
+      "blurb": "Arquivos de lock expostos, manifestos de dependências, artefatos de build, source maps."
+    },
+    "host-validation": {
+      "label": "Validação de host",
+      "blurb": "Redirecionamentos abertos, SSRF pelo cabeçalho Host, indícios de tomada de subdomínio."
+    },
+    "reputation": {
+      "label": "Reputação",
+      "blurb": "Consulta ao Google Web Risk por malware, phishing e software indesejado conhecidos."
+    },
+    "active-probes": {
+      "label": "Sondagem ativa",
+      "blurb": "Somente se você ativar: envia valores reais pelos formulários descobertos e sinaliza XSS, injeção de SQL e de template, redirecionamentos abertos e CORS a partir da própria resposta. Sem detecção cega ou baseada em tempo."
+    }
+  },
+  "siScanningHost": "Escaneando <h>{host}</h>",
+  "amModalLoading": "Carregando a caixa de diálogo",
+  "amLoading": "Carregando",
+  "amReportDownloaded": "Relatório baixado",
+  "amExportFailed": "Falha na exportação",
+  "amExportFailedBody": "Não foi possível gerar o relatório. Nada foi baixado.",
+  "amShareFailed": "Não foi possível criar um link de compartilhamento",
+  "amShareRefused": "O servidor recusou a solicitação.",
+  "amNetworkCheck": "Não foi possível acessar o servidor. Verifique sua conexão.",
+  "amNetworkRetry": "Não foi possível acessar o servidor. Tente de novo em instantes.",
+  "amListingUnchanged": "A listagem pública não mudou",
+  "amStillListed": "Este escaneamento continua listado em Escaneamentos públicos.",
+  "amStillNotListed": "Este escaneamento continua sem estar listado em Escaneamentos públicos.",
+  "amExpiryUnchanged": "A expiração do link não mudou",
+  "amChangeFailed": "Essa alteração não foi aplicada.",
+  "amTeamUnchanged": "O compartilhamento com equipes não mudou",
+  "amTeamRemovedAll": "Removido de todas as equipes",
+  "amTeamRemovedAllBody": "Este escaneamento voltou a ser só seu.",
+  "amTeamShared": "Compartilhado com a equipe",
+  "amTeamSharedBody": "Todos em {team} podem abrir este escaneamento pelo próprio histórico.",
+  "amTeamRemoved": "Removido da equipe",
+  "amTeamRemovedBody": "{team} não pode mais abrir este escaneamento.",
+  "amThatTeam": "essa equipe",
+  "amVisibilityUnchanged": "A visibilidade não mudou",
+  "amStillPublic": "Este escaneamento continua público.",
+  "amStillPrivate": "Este escaneamento continua privado.",
+  "amNetworkStillPublic": "Não foi possível acessar o servidor. Este escaneamento continua público.",
+  "amNetworkStillPrivate": "Não foi possível acessar o servidor. Este escaneamento continua privado.",
+  "amRepoInvalid": "Informe um repositório como dono/nome (p. ex. octocat/site).",
+  "amIssueFailed": "Não foi possível criar a issue. Tente de novo.",
+  "amBrowserFailed": "Não foi possível iniciar uma sessão de navegador (HTTP {status}).",
+  "amBrowserNoId": "O BrowserBase devolveu uma sessão sem id.",
+  "amUnknownError": "Erro desconhecido.",
+  "amVerifyNoFindings": "A verificação por IA não devolveu nenhum achado.",
+  "amVerifyUnreachable": "Não foi possível acessar o serviço de verificação por IA.",
+  "amSummaryNoText": "O resumo da IA não devolveu nenhum texto.",
+  "amSummaryUnreachable": "Não foi possível acessar o serviço de resumo por IA.",
+  "amDeleteFailed": "Não foi possível excluir este escaneamento. Ele continua no seu histórico.",
+  "amSharedWithTeam": "Compartilhado com {team}",
+  "amSharedWithOneTeam": "Compartilhado com 1 equipe",
+  "amSharedWithTeams": "Compartilhado com {count} equipes",
+  "amExporting": "Exportando...",
+  "amExportJson": "Exportar como JSON",
+  "amExportCsv": "Exportar como CSV",
+  "amExportPdf": "Exportar como PDF",
+  "amExportSarif": "Exportar como SARIF (GitHub Code Scanning)",
+  "amExportMarkdown": "Exportar como Markdown",
+  "amExportCompliance": "Exportar mapeamento de conformidade (Markdown)",
+  "amSharing": "Compartilhando...",
+  "amShare": "Compartilhar este escaneamento",
+  "amShareText": "Escaneamento do {app}: {url}",
+  "amCompare": "Comparar com o escaneamento anterior",
+  "amScanAgain": "Escanear este site de novo",
+  "amScanAgainTitle": "Escanear este site de novo?",
+  "amScanAgainBody": "{host} é escaneado do zero, o que gasta um dos escaneamentos de hoje. Este resultado é mantido. {visibility}",
+  "amScanAgainPublic": "O novo escaneamento é público, como este.",
+  "amScanAgainPrivate": "O novo escaneamento continua privado, como este.",
+  "amScanAgainDefault": "O novo escaneamento segue o padrão da sua conta para privado ou público.",
+  "amScanAgainConfirm": "Escanear de novo",
+  "amSchedule": "Escanear este site em um agendamento",
+  "amUpdating": "Atualizando...",
+  "amMakePrivate": "Tornar privado",
+  "amMakePublic": "Tornar público",
+  "amMakePrivateTitle": "Tornar este escaneamento privado?",
+  "amMakePublicTitle": "Tornar este escaneamento público?",
+  "amMakePrivateBody": "Ele deixa de aparecer na página pública deste host. Quem já viu ou salvou continua com o que viu.",
+  "amMakePublicBody": "Os achados deste escaneamento vão para a página pública deste host, onde qualquer pessoa pode lê-los, inclusive o que dizem sobre como este site está configurado.",
+  "amShareWithTeam": "Compartilhar com uma equipe",
+  "amGithub": "Criar como issue do GitHub",
+  "amVerifying": "Verificando com IA...",
+  "amVerify": "Verificar com IA",
+  "amSummarizing": "Resumindo...",
+  "amRegenerate": "Gerar o resumo da IA de novo",
+  "amGenerate": "Gerar resumo da IA",
+  "amViewLive": "Ver a página em um navegador ao vivo",
+  "amDelete": "Excluir escaneamento",
+  "amActions": "Ações do escaneamento",
+  "amListTitle": "Listar este escaneamento em Escaneamentos públicos?",
+  "amUnlistTitle": "Remover este escaneamento de Escaneamentos públicos?",
+  "amListBody": "Qualquer pessoa que navegue pelo diretório público poderá abrir este relatório e ler os achados. O link já funciona para quem o tem; isto é sobre ser encontrado por quem não o tem.",
+  "amUnlistBody": "Ele deixa de aparecer no diretório público. O link de compartilhamento continua funcionando para quem já o tem.",
+  "amListConfirm": "Listar publicamente",
+  "amUnlistConfirm": "Remover da lista",
+  "amTeamDialogDesc": "Escolha quantas equipes quiser. Todos de uma equipe marcada podem abrir este escaneamento pelo próprio histórico. Só aparecem equipes em que seu papel pode gerenciar escaneamentos.",
+  "amTeamChecking": "Verificando com qual equipe este escaneamento é compartilhado",
+  "amTeamLoadFailed": "Não foi possível verificar em qual equipe este escaneamento já está. Escolher uma agora poderia substituir sem aviso um compartilhamento que você não vê.",
+  "amTryAgain": "Tentar de novo",
+  "amNoTeamTitle": "Nenhuma equipe para compartilhar",
+  "amNoTeamBody": "Passar um escaneamento a uma equipe exige um papel que possa gerenciar escaneamentos. Peça a um dono de uma de suas equipes ou crie uma equipe própria na página Equipes.",
+  "amTeamsAria": "Equipes",
+  "amJustMe": "Só eu",
+  "amNotShared": "Não compartilhado com nenhuma equipe.",
+  "amStopSharing": "Parar de compartilhar com todas as equipes abaixo.",
+  "amTeamNumber": "Equipe #{id}",
+  "amLockedMeta": "Já compartilhado. Seu papel lá não pode mais gerenciar escaneamentos, então você não pode remover.",
+  "amTeamMeta": "{count, plural, one {# membro} other {# membros}}, você é {role, select, owner {dono} admin {administrador} member {membro} viewer {leitor} other {{role}}}",
+  "amAutoSaves": "Cada marcação é salva na hora.",
+  "amDone": "Concluir",
+  "amCancel": "Cancelar",
+  "amViewTitle": "Sessão de navegador ao vivo",
+  "amViewDesc": "Um navegador remoto seguro abre e vai até o seu alvo automaticamente. Nada é salvo na sua conta. Começa com 1 minuto e pode ser estendido até 5 minutos no visualizador.",
+  "amOpening": "Abrindo...",
+  "amOpenBrowser": "Abrir navegador",
+  "amGithubDesc": "O scanner do GitHub do {app} abre uma issue em um dos seus repositórios resumindo os achados deste escaneamento. Usa sua conta do GitHub conectada (é preciso acesso ao repositório).",
+  "amIssueCreated": "Issue criada.",
+  "amRepository": "Repositório",
+  "amFiling": "Criando...",
+  "amCreateIssue": "Criar issue",
+  "amDeleteTitle": "Excluir este escaneamento?",
+  "amDeleteBody": "Isto remove o escaneamento, seus achados e as notas anexadas. Não é possível desfazer.",
+  "amDeleteConfirm": "Excluir",
+  "heroAria": "Scanner"
 }

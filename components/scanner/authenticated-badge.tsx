@@ -1,4 +1,5 @@
 import { Lock } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/ui/utils";
 
 /**
@@ -7,6 +8,7 @@ import { cn } from "@/lib/ui/utils";
  * way instead of drifting into two lookalike badges.
  */
 export function AuthenticatedBadge({ className }: { className?: string }) {
+  const t = useTranslations("result");
   return (
     <span
       className={cn(
@@ -15,7 +17,7 @@ export function AuthenticatedBadge({ className }: { className?: string }) {
       )}
     >
       <Lock aria-hidden className="h-3 w-3" />
-      Authenticated
+      {t("authenticated")}
     </span>
   );
 }

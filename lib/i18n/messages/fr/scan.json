@@ -47,5 +47,303 @@
     "staffAllowlist": "Refusé car une liste d'autorisation est active et cette cible n'y figure pas.",
     "staffReason": "Motif indiqué sur la règle : {reason}",
     "staffOpen": "Ouvrir les règles d'accès"
-  }
+  },
+  "errorKind": {
+    "blocked": {
+      "title": "Cette cible est interdite",
+      "body": "L'URL se résout vers un espace d'adresses privé, de bouclage ou autrement réservé. L'analyser toucherait une infrastructure que le scanner n'a pas le droit d'atteindre. Utilisez plutôt un nom d'hôte résolvable publiquement."
+    },
+    "network": {
+      "title": "La cible n'a jamais répondu",
+      "body": "Pas de connexion TCP, donc rien n'a pu être vérifié. L'hôte est peut-être hors service, derrière un pare-feu ou en train de rejeter les requêtes qu'il ne reconnaît pas. Vérifiez qu'il se charge dans un navigateur, puis relancez l'analyse."
+    },
+    "rate_limit": {
+      "title": "Vous avez épuisé les analyses de cette période",
+      "body": "La limite quotidienne d'analyses de votre offre est atteinte. Elle se réinitialise sur une fenêtre glissante, donc attendre fonctionne. Une offre supérieure relève le plafond si vous en avez besoin plus tôt.",
+      "bodySelfHost": "La limite de fréquence d'analyses de ce déploiement est atteinte. Elle se réinitialise sur une fenêtre glissante : quelques minutes d'attente suffisent."
+    },
+    "target_busy": {
+      "title": "Ce site a été beaucoup analysé durant la dernière heure",
+      "body": "Ce n'est pas votre limite : celle-ci compte toutes les analyses de cette adresse, de tout le monde, et existe pour ne pas surcharger le site de quelqu'un d'autre. Elle se libère en moins d'une heure. Analyser une autre adresse fonctionne toujours et une offre supérieure n'y change rien."
+    },
+    "too_many_running": {
+      "title": "Vous avez déjà des analyses en cours",
+      "body": "Votre offre autorise un nombre fixe d'analyses simultanées, et elles sont toutes occupées. Elles se terminent en général en moins d'une minute ; celle-ci démarrera dès que l'une d'elles sera finie. Rien n'a été perdu et rien n'a été facturé."
+    },
+    "validation": {
+      "title": "Le scanner a rejeté cette saisie",
+      "body": "Nous n'avons pas pu valider cette URL ou ces options d'analyse. Un simple domaine comme example.com fonctionne, tout comme un lien https:// complet avec un chemin. Vérifiez l'adresse et les options, puis réessayez."
+    },
+    "server": {
+      "title": "C'est le scanner qui a planté, pas votre cible",
+      "body": "Une défaillance côté serveur est survenue en cours d'exécution. L'erreur est journalisée avec la référence ci-dessous. Réessayer fonctionne en général, car il s'agit presque toujours de problèmes passagers."
+    },
+    "auth_failed": {
+      "title": "La connexion a échoué avant l'analyse",
+      "body": "La connexion n'a pas pu aboutir, donc rien n'a été analysé. Rien de partiel n'a été enregistré. Vérifiez les identifiants et réessayez."
+    },
+    "cancelled": {
+      "title": "Cette analyse a été annulée",
+      "body": "Elle a été arrêtée avant la fin, donc aucun résultat n'a été enregistré. Relancez-la quand vous voulez."
+    },
+    "timeout": {
+      "title": "L'analyse a dépassé le délai",
+      "body": "Elle a dépassé sa limite de temps et a été arrêtée. Une cible lente en est la cause habituelle. Réessayez, ou lancez une analyse rapide avec moins de familles de vérifications."
+    },
+    "still_running": {
+      "title": "Cette analyse est toujours en cours",
+      "body": "Cette page a cessé de l'attendre, mais l'analyse continue sur le serveur et le résultat sera dans votre historique à la fin. La relancer consommerait une autre analyse."
+    },
+    "generic": {
+      "title": "L'analyse ne s'est pas terminée",
+      "body": "L'exécution s'est arrêtée avant que les résultats puissent être assemblés. Le message du scanner figure ci-dessous et en indique généralement la cause."
+    }
+  },
+  "errScannerOutput": "Sortie du scanner",
+  "errCopyAria": "Copier les détails de l'erreur",
+  "errCopied": "Copié",
+  "errCopy": "Copier",
+  "errDetailsNoun": "détails de l'erreur",
+  "errStack": "Détails de la pile et de la requête",
+  "errViewHistory": "Voir dans l'historique",
+  "errTryAgain": "Réessayer",
+  "errBack": "Retour au scanner",
+  "errMailUs": "Une erreur ? Écrivez-nous",
+  "siStep": {
+    "headers": "Lecture des en-têtes de sécurité HTTP",
+    "ssl": "Validation de la chaîne de certificats SSL",
+    "tls": "Négociation des versions et chiffrements TLS",
+    "content": "Analyse du contenu de la page : contenu mixte et scripts en ligne",
+    "cookies": "Inspection des attributs des cookies",
+    "configuration": "Sondage de la configuration du serveur",
+    "information-disclosure": "Recherche de chemins, versions et traces de pile divulgués",
+    "dns": "Résolution des enregistrements DNS",
+    "email": "Vérification de SPF, DKIM et DMARC",
+    "api": "Cartographie de la surface de l'API",
+    "code": "Analyse statique du code source servi",
+    "secrets-extended": "Recherche de clés et de jetons dans les réponses",
+    "vibe-code": "Recherche de motifs de code généré par IA",
+    "client-side": "Audit du JavaScript côté client",
+    "supply-chain": "Vérification des artefacts de la chaîne d'approvisionnement",
+    "host-validation": "Validation de la gestion de l'hôte et de l'origine",
+    "reputation": "Vérification de la réputation dans le renseignement sur les menaces",
+    "active-probes": "Sondage des formulaires et points de terminaison : XSS, SQLi, SSTI et plus"
+  },
+  "siStepOpening": "Connexion à la cible",
+  "siStepClosing": "Notation et dédoublonnage des résultats",
+  "siMode": {
+    "quick": "Analyse rapide",
+    "deep": "Crawl approfondi",
+    "bulk": "Analyse en masse"
+  },
+  "siFamiliesProgress": "{done} familles de vérifications sur {total}",
+  "siScanningTarget": "Analyse de votre cible",
+  "siSubtitle": "{mode}, {families, plural, one {# famille de vérifications} other {# familles de vérifications}}. Démarrée à {time}.",
+  "siStatusProgress": "{progress} terminées.",
+  "siStatusStarting": "L'analyse démarre.",
+  "siStatusFindings": "{count, plural, one {# résultat jusqu'ici.} other {# résultats jusqu'ici.}}",
+  "siProgressAria": "Progression de l'analyse",
+  "siWaitingSlowest": "En attente des vérifications les plus lentes",
+  "siStepOf": "Étape {current} sur {total}",
+  "siFamiliesDone": "<b>{done} familles sur {total}</b> terminées",
+  "siElapsed": "<b>{time}</b> écoulées",
+  "siFoundCount": "<b>{count}</b> trouvés jusqu'ici",
+  "siLeave": "Vous pouvez quitter cette page. L'analyse continue sur nos serveurs, arrive dans l'historique à la fin et peut vous envoyer un e-mail quand elle est terminée.",
+  "siNotifSettings": "Paramètres de notification",
+  "siFoundHeading": "Trouvé jusqu'ici",
+  "siFoundNote": "Les plus récents d'abord. Ce sont des données brutes : les doublons sont fusionnés à la fin de la dernière famille, donc la liste finale peut être plus courte. Le résultat contient les preuves et les correctifs.",
+  "siFoundEmpty": "Rien pour l'instant. Les résultats apparaissent ici à mesure que chaque famille se termine.",
+  "siShowFewer": "Afficher moins",
+  "siShowMore": "Afficher {count} de plus",
+  "siFamiliesAside": "Familles de vérifications",
+  "siFamiliesTally": "{done} terminées, {running} en cours, {queued} en attente",
+  "siGroupRunning": "En cours",
+  "siGroupQueued": "En attente",
+  "siGroupDone": "Terminées",
+  "category": {
+    "headers": {
+      "label": "En-têtes",
+      "blurb": "CSP, HSTS, X-Frame-Options, politique de référent, politique de permissions."
+    },
+    "ssl": {
+      "label": "SSL",
+      "blurb": "Chaîne de certificats, algorithme de signature, émetteur, date d'expiration."
+    },
+    "tls": {
+      "label": "TLS",
+      "blurb": "Version du protocole, suite de chiffrement, négociation ALPN, agrafage OCSP."
+    },
+    "content": {
+      "label": "Contenu",
+      "blurb": "Points d'entrée XSS, paramètres réfléchis, redirections ouvertes, contenu mixte."
+    },
+    "cookies": {
+      "label": "Cookies",
+      "blurb": "Secure, HttpOnly, SameSite, portée, préfixes __Host- et __Secure-."
+    },
+    "configuration": {
+      "label": "Config",
+      "blurb": "Bannière du serveur, empreinte du framework, points de terminaison de débogage exposés."
+    },
+    "information-disclosure": {
+      "label": "Divulgation d'informations",
+      "blurb": "Source maps, fichiers .env, exposition de .git, traces de pile dans les erreurs."
+    },
+    "dns": {
+      "label": "DNS",
+      "blurb": "DNSSEC, enregistrements CAA, CNAME orphelins, transferts de zone ouverts."
+    },
+    "email": {
+      "label": "E-mail",
+      "blurb": "Enregistrements MX, TLS SMTP, alignement SPF, surface d'usurpation."
+    },
+    "api": {
+      "label": "API",
+      "blurb": "Politique CORS, en-têtes de limitation de débit, introspection GraphQL, OpenAPI."
+    },
+    "code": {
+      "label": "Code",
+      "blurb": "Motifs JS en ligne, versions de bibliothèques vulnérables, jetons divulgués."
+    },
+    "secrets-extended": {
+      "label": "Secrets",
+      "blurb": "Clés AWS, Stripe, GitHub, OpenAI, chaînes génériques à forte entropie."
+    },
+    "vibe-code": {
+      "label": "Code d'IA",
+      "blurb": "Authentification factice, vérification TLS désactivée, cryptographie faible : les failles avec lesquelles le code généré est livré."
+    },
+    "client-side": {
+      "label": "Côté client",
+      "blurb": "Points d'entrée XSS du DOM, contrôles d'origine postMessage, CSP unsafe-inline, pollution de prototype."
+    },
+    "supply-chain": {
+      "label": "Chaîne d'approvisionnement",
+      "blurb": "Fichiers de verrouillage exposés, manifestes de dépendances, artefacts de build, source maps."
+    },
+    "host-validation": {
+      "label": "Validation de l'hôte",
+      "blurb": "Redirections ouvertes, SSRF via l'en-tête Host, indices de prise de contrôle de sous-domaine."
+    },
+    "reputation": {
+      "label": "Réputation",
+      "blurb": "Recherche Google Web Risk pour les logiciels malveillants, l'hameçonnage et les logiciels indésirables connus."
+    },
+    "active-probes": {
+      "label": "Sondage actif",
+      "blurb": "Sur option uniquement : envoie de vraies valeurs via les formulaires découverts et signale XSS, injection SQL et de modèles, redirections ouvertes et CORS d'après la réponse elle-même. Pas de détection aveugle ni temporelle."
+    }
+  },
+  "siScanningHost": "Analyse de <h>{host}</h>",
+  "amModalLoading": "Chargement de la boîte de dialogue",
+  "amLoading": "Chargement",
+  "amReportDownloaded": "Rapport téléchargé",
+  "amExportFailed": "Échec de l'export",
+  "amExportFailedBody": "Le rapport n'a pas pu être généré. Rien n'a été téléchargé.",
+  "amShareFailed": "Impossible de créer un lien de partage",
+  "amShareRefused": "Le serveur a refusé la requête.",
+  "amNetworkCheck": "Impossible de joindre le serveur. Vérifiez votre connexion.",
+  "amNetworkRetry": "Impossible de joindre le serveur. Réessayez dans un instant.",
+  "amListingUnchanged": "Liste publique inchangée",
+  "amStillListed": "Cette analyse figure toujours dans Analyses publiques.",
+  "amStillNotListed": "Cette analyse ne figure toujours pas dans Analyses publiques.",
+  "amExpiryUnchanged": "Expiration du lien inchangée",
+  "amChangeFailed": "Ce changement n'a pas été appliqué.",
+  "amTeamUnchanged": "Partage d'équipe inchangé",
+  "amTeamRemovedAll": "Retiré de toutes les équipes",
+  "amTeamRemovedAllBody": "Cette analyse n'appartient de nouveau qu'à vous.",
+  "amTeamShared": "Partagé avec l'équipe",
+  "amTeamSharedBody": "Tous les membres de {team} peuvent ouvrir cette analyse depuis leur historique.",
+  "amTeamRemoved": "Retiré de l'équipe",
+  "amTeamRemovedBody": "{team} ne peut plus ouvrir cette analyse.",
+  "amThatTeam": "cette équipe",
+  "amVisibilityUnchanged": "Visibilité inchangée",
+  "amStillPublic": "Cette analyse est toujours publique.",
+  "amStillPrivate": "Cette analyse est toujours privée.",
+  "amNetworkStillPublic": "Impossible de joindre le serveur. Cette analyse est toujours publique.",
+  "amNetworkStillPrivate": "Impossible de joindre le serveur. Cette analyse est toujours privée.",
+  "amRepoInvalid": "Saisissez un dépôt sous la forme propriétaire/nom (p. ex. octocat/site).",
+  "amIssueFailed": "Impossible de créer l'issue. Réessayez.",
+  "amBrowserFailed": "Impossible de démarrer une session de navigateur (HTTP {status}).",
+  "amBrowserNoId": "BrowserBase a renvoyé une session sans identifiant.",
+  "amUnknownError": "Erreur inconnue.",
+  "amVerifyNoFindings": "La vérification par l'IA n'a renvoyé aucun résultat.",
+  "amVerifyUnreachable": "Impossible de joindre le service de vérification par l'IA.",
+  "amSummaryNoText": "Le résumé par l'IA n'a renvoyé aucun texte.",
+  "amSummaryUnreachable": "Impossible de joindre le service de résumé par l'IA.",
+  "amDeleteFailed": "Impossible de supprimer cette analyse. Elle est toujours dans votre historique.",
+  "amSharedWithTeam": "Partagé avec {team}",
+  "amSharedWithOneTeam": "Partagé avec 1 équipe",
+  "amSharedWithTeams": "Partagé avec {count} équipes",
+  "amExporting": "Export en cours...",
+  "amExportJson": "Exporter en JSON",
+  "amExportCsv": "Exporter en CSV",
+  "amExportPdf": "Exporter en PDF",
+  "amExportSarif": "Exporter en SARIF (GitHub Code Scanning)",
+  "amExportMarkdown": "Exporter en Markdown",
+  "amExportCompliance": "Exporter la table de correspondance de conformité (Markdown)",
+  "amSharing": "Partage en cours...",
+  "amShare": "Partager cette analyse",
+  "amShareText": "Analyse {app} : {url}",
+  "amCompare": "Comparer avec l'analyse précédente",
+  "amScanAgain": "Analyser ce site à nouveau",
+  "amScanAgainTitle": "Analyser ce site à nouveau ?",
+  "amScanAgainBody": "{host} est analysé à neuf, ce qui consomme l'une des analyses du jour. Ce résultat est conservé. {visibility}",
+  "amScanAgainPublic": "La nouvelle analyse est publique, comme celle-ci.",
+  "amScanAgainPrivate": "La nouvelle analyse reste privée, comme celle-ci.",
+  "amScanAgainDefault": "La nouvelle analyse suit le réglage par défaut de votre compte, privé ou public.",
+  "amScanAgainConfirm": "Analyser à nouveau",
+  "amSchedule": "Analyser ce site selon un planning",
+  "amUpdating": "Mise à jour...",
+  "amMakePrivate": "Rendre privé",
+  "amMakePublic": "Rendre public",
+  "amMakePrivateTitle": "Rendre cette analyse privée ?",
+  "amMakePublicTitle": "Rendre cette analyse publique ?",
+  "amMakePrivateBody": "Elle n'apparaît plus sur la page publique de cet hôte. Toute personne qui l'a déjà vue ou enregistrée conserve ce qu'elle a vu.",
+  "amMakePublicBody": "Les résultats de cette analyse passent sur la page publique de cet hôte, où tout le monde peut les lire, y compris ce qu'ils disent de la configuration de ce site.",
+  "amShareWithTeam": "Partager avec une équipe",
+  "amGithub": "Créer une issue GitHub",
+  "amVerifying": "Vérification par l'IA...",
+  "amVerify": "Vérifier avec l'IA",
+  "amSummarizing": "Résumé en cours...",
+  "amRegenerate": "Régénérer le résumé par l'IA",
+  "amGenerate": "Générer un résumé par l'IA",
+  "amViewLive": "Voir la page dans un navigateur en direct",
+  "amDelete": "Supprimer l'analyse",
+  "amActions": "Actions de l'analyse",
+  "amListTitle": "Lister cette analyse dans Analyses publiques ?",
+  "amUnlistTitle": "Retirer cette analyse de Analyses publiques ?",
+  "amListBody": "Toute personne qui parcourt l'annuaire public peut ouvrir ce rapport et lire ses résultats. Le lien fonctionne déjà pour quiconque l'a ; il s'agit ici d'être trouvable par ceux qui ne l'ont pas.",
+  "amUnlistBody": "Elle n'apparaît plus dans l'annuaire public. Le lien de partage continue de fonctionner pour quiconque l'a déjà.",
+  "amListConfirm": "Lister publiquement",
+  "amUnlistConfirm": "Retirer de la liste",
+  "amTeamDialogDesc": "Choisissez autant d'équipes que vous voulez. Tous les membres d'une équipe cochée peuvent ouvrir cette analyse depuis leur propre historique. Seules les équipes où votre rôle peut gérer les analyses sont listées.",
+  "amTeamChecking": "Vérification de l'équipe avec laquelle cette analyse est partagée",
+  "amTeamLoadFailed": "Impossible de vérifier dans quelle équipe cette analyse se trouve déjà. En choisir une maintenant pourrait remplacer discrètement un partage que vous ne voyez pas.",
+  "amTryAgain": "Réessayer",
+  "amNoTeamTitle": "Aucune équipe avec laquelle partager",
+  "amNoTeamBody": "Confier une analyse à une équipe demande un rôle qui peut gérer les analyses. Demandez-le à un propriétaire de l'une de vos équipes, ou créez votre propre équipe depuis la page Équipes.",
+  "amTeamsAria": "Équipes",
+  "amJustMe": "Moi seul",
+  "amNotShared": "Non partagé avec une équipe.",
+  "amStopSharing": "Arrêter le partage avec toutes les équipes ci-dessous.",
+  "amTeamNumber": "Équipe #{id}",
+  "amLockedMeta": "Déjà partagé. Votre rôle dans cette équipe ne peut plus gérer les analyses, vous ne pouvez donc pas le retirer.",
+  "amTeamMeta": "{count, plural, one {# membre} other {# membres}}, vous êtes {role, select, owner {propriétaire} admin {administrateur} member {membre} viewer {lecteur} other {{role}}}",
+  "amAutoSaves": "Chaque case cochée est enregistrée immédiatement.",
+  "amDone": "Terminé",
+  "amCancel": "Annuler",
+  "amViewTitle": "Session de navigateur en direct",
+  "amViewDesc": "Un navigateur distant sécurisé s'ouvre et accède automatiquement à votre cible. Rien n'est enregistré sur votre compte. Démarre à 1 minute, extensible jusqu'à 5 minutes depuis la visionneuse.",
+  "amOpening": "Ouverture...",
+  "amOpenBrowser": "Ouvrir le navigateur",
+  "amGithubDesc": "Le scanner GitHub de {app} ouvre une issue dans l'un de vos dépôts avec un résumé des résultats de cette analyse. Utilise votre compte GitHub connecté (accès au dépôt requis).",
+  "amIssueCreated": "Issue créée.",
+  "amRepository": "Dépôt",
+  "amFiling": "Création...",
+  "amCreateIssue": "Créer l'issue",
+  "amDeleteTitle": "Supprimer cette analyse ?",
+  "amDeleteBody": "Cela supprime l'analyse, ses résultats et les notes associées. Cette action est irréversible.",
+  "amDeleteConfirm": "Supprimer",
+  "heroAria": "Scanner"
 }

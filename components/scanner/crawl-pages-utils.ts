@@ -54,14 +54,23 @@ export function hasUnreadPages(info: CrawlReadState): boolean {
 
 /**
  * The one-line version for the collapsed header: "2 not read, 5 skipped", or
- * null when every discovered page was read.
+ * null when every discovered page was read. `t` is the `result` translator, so
+ * the wording follows the reader's language and the counts are values in it.
  */
-export function unreadSummary(info: CrawlReadState): string | null {
-  const { unreachable, skipped } = unreadPageCounts(info);
-  const parts: string[] = [];
-  if (unreachable > 0) parts.push(`${unreachable} not read`);
-  if (skipped > 0) parts.push(`${skipped} skipped`);
-  return parts.length > 0 ? parts.join(", ") : null;
+export function unreadSummary(
+  info: CrawlReadState,
+  t: (
+    key: "crawlUnreadBoth" | "crawlUnreadNotRead" | "crawlUnreadSkipped",
+    values: { unreachable: number; skipped: number },
+  ) => string,
+): string | null {
+  const counts = unreadPageCounts(info);
+  if (counts.unreachable > 0 && counts.skipped > 0) {
+    return t("crawlUnreadBoth", counts);
+  }
+  if (counts.unreachable > 0) return t("crawlUnreadNotRead", counts);
+  if (counts.skipped > 0) return t("crawlUnreadSkipped", counts);
+  return null;
 }
 
 /**

@@ -1,5 +1,3 @@
-import { pluralize } from "@/lib/ui/plural";
-
 /**
  * Which scan-form options sit away from their defaults.
  *
@@ -35,34 +33,23 @@ export interface ScanOptionsState {
   signedIn: boolean;
 }
 
-/**
- * English wording for the new Options control. These strings are not in the
- * message files yet (lib/i18n/messages belongs to the shell cluster in this
- * wave), so they live together here until the integrator moves them into the
- * scanForm namespace in all six locales. Nothing else in the form is
- * hard-coded: every older string still comes from t().
- */
-export const OPTIONS_COPY = {
-  button: "Options",
-  changed: (count: number) => `Options (${count} changed)`,
-  title: "Scan options",
-  done: "Done",
-  chipsLabel: "Options changed from the defaults",
-  reset: (label: string) => `Reset ${label}`,
-  private: "Private",
-  public: "Public",
-  screenshot: "Screenshot",
-  ports: "Ports",
-  families: (enabled: number, total: number) =>
-    `${enabled} of ${total} families`,
-  probes: (count: number) => pluralize(count, "active probe"),
-  signedIn: "Signed in first",
-  familiesBlurb: "Turn a family off to skip its checks.",
-  familiesOf: (enabled: number, total: number) => `${enabled} of ${total}`,
-  probesOf: (enabled: number, total: number) => `${enabled} of ${total}`,
-} as const;
+/** The `scanForm` translator, narrowed to the messages the chips read. */
+export type OptionsTranslator = (
+  key:
+    | "optPrivate"
+    | "optPublic"
+    | "optScreenshot"
+    | "optPorts"
+    | "optFamilies"
+    | "optProbes"
+    | "optSignedIn",
+  values?: { enabled?: number; total?: number; count?: number },
+) => string;
 
-export function changedOptions(state: ScanOptionsState): ChangedOption[] {
+export function changedOptions(
+  state: ScanOptionsState,
+  t: OptionsTranslator,
+): ChangedOption[] {
   const out: ChangedOption[] = [];
   // A login forces the switch on whatever the account says, so that case is a
   // consequence of signing in, not a choice, and the panel already explains it.
@@ -74,24 +61,30 @@ export function changedOptions(state: ScanOptionsState): ChangedOption[] {
   ) {
     out.push({
       id: "privacy",
-      label: state.keepPrivate ? OPTIONS_COPY.private : OPTIONS_COPY.public,
+      label: state.keepPrivate ? t("optPrivate") : t("optPublic"),
     });
   }
   if (state.screenshot) {
-    out.push({ id: "screenshot", label: OPTIONS_COPY.screenshot });
+    out.push({ id: "screenshot", label: t("optScreenshot") });
   }
-  if (state.ports) out.push({ id: "ports", label: OPTIONS_COPY.ports });
+  if (state.ports) out.push({ id: "ports", label: t("optPorts") });
   if (state.enabledFamilies !== state.totalFamilies) {
     out.push({
       id: "families",
-      label: OPTIONS_COPY.families(state.enabledFamilies, state.totalFamilies),
+      label: t("optFamilies", {
+        enabled: state.enabledFamilies,
+        total: state.totalFamilies,
+      }),
     });
   }
   if (state.activeProbes > 0) {
-    out.push({ id: "probes", label: OPTIONS_COPY.probes(state.activeProbes) });
+    out.push({
+      id: "probes",
+      label: t("optProbes", { count: state.activeProbes }),
+    });
   }
   if (state.signedIn) {
-    out.push({ id: "signin", label: OPTIONS_COPY.signedIn });
+    out.push({ id: "signin", label: t("optSignedIn") });
   }
   return out;
 }

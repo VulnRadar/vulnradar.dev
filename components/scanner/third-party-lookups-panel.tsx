@@ -2,6 +2,7 @@
 
 import { useId, useMemo, useState } from "react";
 import { ChevronDown, ChevronRight, ExternalLink, Globe } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/ui/utils";
 import { LeadingIcon } from "@/components/shared/leading-icon";
 import { focus } from "@/lib/ui/animations";
@@ -29,6 +30,7 @@ import {
  * what we found, and this is where to go next.
  */
 export function ThirdPartyLookupsPanel({ url }: { url: string }) {
+  const t = useTranslations("result");
   const panelId = useId();
   const [expanded, setExpanded] = useState(false);
   const lookups = useMemo(() => resolveLookups(url), [url]);
@@ -59,11 +61,10 @@ export function ThirdPartyLookupsPanel({ url }: { url: string }) {
         <Globe aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground" />
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-semibold text-foreground">
-            Look this up elsewhere
+            {t("lookTitle")}
           </span>
           <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">
-            {lookups.length} third-party services, opened in your browser. We
-            send them nothing and store nothing.
+            {t("lookSub", { count: lookups.length })}
           </span>
         </span>
         {expanded ? (
@@ -85,10 +86,10 @@ export function ThirdPartyLookupsPanel({ url }: { url: string }) {
             {grouped.map((group) => (
               <section key={group.id}>
                 <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  {group.label}
+                  {t(`lookGroup${pascal(group.id)}Label`)}
                 </h4>
                 <p className="mt-1 text-xs text-muted-foreground/80">
-                  {group.blurb}
+                  {t(`lookGroup${pascal(group.id)}Blurb`)}
                 </p>
                 <ul className="mt-3 grid grid-cols-1 gap-2 @lg:grid-cols-2">
                   {group.services.map((service) => (
@@ -100,10 +101,7 @@ export function ThirdPartyLookupsPanel({ url }: { url: string }) {
           </div>
 
           <p className="mt-6 border-t border-border/50 pt-4 text-xs leading-relaxed text-muted-foreground">
-            Marked services fetch the target themselves when you open them, so
-            the visit appears in that site&apos;s logs as traffic you caused.
-            Fine on your own property, worth thinking about on somebody
-            else&apos;s.
+            {t("lookVisitsNote")}
           </p>
         </div>
       )}
@@ -111,7 +109,15 @@ export function ThirdPartyLookupsPanel({ url }: { url: string }) {
   );
 }
 
+/** "google-safe-browsing" to "GoogleSafeBrowsing", the tail of a message key. */
+const pascal = (id: string) =>
+  id
+    .split("-")
+    .map((w) => w[0].toUpperCase() + w.slice(1))
+    .join("");
+
 function LookupLink({ service }: { service: ResolvedLookup }) {
+  const t = useTranslations("result");
   return (
     <li>
       <a
@@ -132,12 +138,14 @@ function LookupLink({ service }: { service: ResolvedLookup }) {
             {service.name}
             {service.visitsTarget && (
               <span className="rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-normal text-muted-foreground">
-                visits
+                {t("lookVisits")}
               </span>
             )}
           </span>
           <span className="mt-1 block text-xs leading-relaxed text-muted-foreground">
-            {service.description}
+            {t.has(`lookService${pascal(service.id)}`)
+              ? t(`lookService${pascal(service.id)}`)
+              : service.description}
           </span>
         </span>
         {/* <LeadingIcon>, not a hand-written mt-0.5. 2px is right for exactly

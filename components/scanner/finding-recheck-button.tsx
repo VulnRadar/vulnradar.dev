@@ -2,10 +2,12 @@
 
 import { useState } from "react";
 import { Loader2, RefreshCw } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { InlineAlert } from "@/components/shared/inline-alert";
 import { API } from "@/lib/config/client-constants";
-import { formatTime } from "@/lib/ui/format-date";
+import { useFormatters } from "@/lib/i18n/hooks";
+import { useApiErrorText } from "@/lib/ui/api-error-text";
 import { tourAnchor } from "@/lib/tour/anchors";
 import { hostOf } from "./watch-site-card";
 
@@ -13,8 +15,6 @@ type RecheckResult =
   | { kind: "gone"; checkedAt: string }
   | { kind: "present"; checkedAt: string }
   | { kind: "error"; message: string };
-
-const RECHECK_FAILED = "The re-check could not be completed. Try again.";
 
 /**
  * Re-runs the one check behind a finding against the scanned URL and says
@@ -46,6 +46,9 @@ export function FindingRecheckButton({
   /** Called once the check says the finding is gone and the server has marked it fixed. */
   onFixed?: () => void;
 }) {
+  const t = useTranslations("result");
+  const fmt = useFormatters();
+  const apiErrorText = useApiErrorText();
   const [running, setRunning] = useState(false);
   const [result, setResult] = useState<RecheckResult | null>(null);
 
@@ -62,13 +65,17 @@ export function FindingRecheckButton({
         stillPresent?: boolean;
         checkedAt?: string;
         error?: string;
+        code?: string;
       } | null;
       if (
         !res.ok ||
         typeof data?.stillPresent !== "boolean" ||
         !data.checkedAt
       ) {
-        setResult({ kind: "error", message: data?.error || RECHECK_FAILED });
+        setResult({
+          kind: "error",
+          message: apiErrorText(data, t("rcFailed")),
+        });
         return;
       }
       setResult({
@@ -77,13 +84,16 @@ export function FindingRecheckButton({
       });
       if (!data.stillPresent) onFixed?.();
     } catch {
-      setResult({ kind: "error", message: RECHECK_FAILED });
+      setResult({ kind: "error", message: t("rcFailed") });
     } finally {
       setRunning(false);
     }
   }
 
-  const showButton = !alreadyFixed && result?.kind !== "gone";
+  const isGone = result?.kind === "gone";
+  const isPresent = result?.kind === "present";
+  const isError = result?.kind === "error";
+  const showButton = !alreadyFixed && !isGone;
   if (!showButton && !result) return null;
 
   return (
@@ -108,7 +118,7 @@ export function FindingRecheckButton({
             ) : (
               <RefreshCw aria-hidden className="h-3.5 w-3.5" />
             )}
-            {running ? "Re-checking..." : "Re-check this finding"}
+            {running ? t("rcRechecking") : t("rcRecheck")}
           </Button>
         </div>
       )}
@@ -117,25 +127,25 @@ export function FindingRecheckButton({
       <div role="status" aria-live="polite" className="empty:hidden">
         {running && (
           <InlineAlert tone="info" live="off">
-            Running this check again on the live site.
+            {t("rcRunning")}
           </InlineAlert>
         )}
-        {!running && result?.kind === "gone" && (
+        {!running && isGone && (
           <InlineAlert tone="success" live="off">
             <span className="font-medium">
-              Fixed. This check no longer finds it on{" "}
-              {hostOf(findingUrl) ?? findingUrl}. Marked as fixed.
+              {t("rcFixed", { host: hostOf(findingUrl) ?? findingUrl })}
             </span>{" "}
-            Run a full scan to update the grade.
+            {t("rcFixedHint")}
           </InlineAlert>
         )}
-        {!running && result?.kind === "present" && (
+        {!running && isPresent && (
           <InlineAlert tone="warning" live="off">
-            {`Still present as of ${formatTime(result.checkedAt)}.`} If you just
-            deployed a fix, a CDN may still be serving the old response.
+            {t("rcPresent", {
+              time: fmt.time(result.checkedAt) ?? result.checkedAt,
+            })}
           </InlineAlert>
         )}
-        {!running && result?.kind === "error" && (
+        {!running && isError && (
           <InlineAlert tone="error" live="off">
             {result.message}
           </InlineAlert>

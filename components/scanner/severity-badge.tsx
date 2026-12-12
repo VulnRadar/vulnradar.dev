@@ -1,3 +1,5 @@
+import { useTranslations } from "next-intl";
+import { useSeverityLabel } from "@/lib/i18n/hooks";
 import { cn } from "@/lib/ui/utils";
 import type { Severity } from "@/lib/scanner/types";
 import { SEVERITY_LABELS, SEVERITY_ORDER } from "@/lib/config/client-constants";
@@ -126,6 +128,7 @@ export function SeverityBadge({
   size = "sm",
   variant = "strong",
 }: SeverityBadgeProps) {
+  const severityLabel = useSeverityLabel();
   const tone = SEVERITY_TONE[severity] ?? SEVERITY_TONE.info;
   const strong = variant === "strong";
   return (
@@ -157,7 +160,7 @@ export function SeverityBadge({
           tone.solid,
         )}
       />
-      {tone.label}
+      {severityLabel(severity)}
     </span>
   );
 }
@@ -173,6 +176,8 @@ export function SeverityDistribution({
   counts: Record<Severity, number>;
   className?: string;
 }) {
+  const t = useTranslations("result");
+  const severityLabel = useSeverityLabel();
   const total = SEVERITY_ORDER.reduce((sum, s) => sum + (counts[s] || 0), 0);
 
   return (
@@ -182,9 +187,14 @@ export function SeverityDistribution({
         role="img"
         aria-label={
           total === 0
-            ? "No findings"
+            ? t("findings", { count: 0 })
             : SEVERITY_ORDER.filter((s) => counts[s] > 0)
-                .map((s) => `${counts[s]} ${SEVERITY_TONE[s].label}`)
+                .map((s) =>
+                  t("severityCount", {
+                    count: counts[s],
+                    severity: severityLabel(s),
+                  }),
+                )
                 .join(", ")
         }
       >
@@ -221,7 +231,7 @@ export function SeverityDistribution({
                 )}
               />
               <span className="font-semibold tabular-nums">{count}</span>
-              <span className="text-muted-foreground">{tone.label}</span>
+              <span className="text-muted-foreground">{severityLabel(s)}</span>
             </span>
           );
         })}

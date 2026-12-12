@@ -42,9 +42,17 @@ export function fixFirstTitles(
 }
 
 /** "Fix first: A, then B." for one or two titles, or null for none. */
-export function fixFirstLine(titles: readonly string[]): string | null {
+export function fixFirstLine(
+  titles: readonly string[],
+  t: (
+    key: "fixFirstOne" | "fixFirstTwo",
+    values: { first: string; second: string },
+  ) => string,
+): string | null {
   if (titles.length === 0) return null;
-  return titles.length === 1
-    ? `Fix first: ${titles[0]}.`
-    : `Fix first: ${titles[0]}, then ${titles[1]}.`;
+  const [first, second = ""] = titles;
+  return t(titles.length === 1 ? "fixFirstOne" : "fixFirstTwo", {
+    first,
+    second,
+  });
 }

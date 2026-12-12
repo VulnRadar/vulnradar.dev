@@ -22,13 +22,15 @@ import {
   Terminal,
 } from "lucide-react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { useFormatters, useSeverityLabel } from "@/lib/i18n/hooks";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { EditDialog } from "@/components/shared/edit-dialog";
 import { useNow } from "@/lib/ui/clock";
-import { formatDueDate, isOverdue, toDateInputValue } from "./due-date";
+import { dueDateAsLocalDay, isOverdue, toDateInputValue } from "./due-date";
 import { SEVERITY_TONE } from "@/components/scanner/severity-badge";
 import type { Vulnerability } from "@/lib/scanner/types";
 import { cn } from "@/lib/ui/utils";
@@ -41,7 +43,6 @@ import { API, APP_NAME, ROUTES } from "@/lib/config/client-constants";
 import { checkPageHref } from "@/lib/seo/check-page-href";
 import {
   REMEDIATION_STATUSES,
-  REMEDIATION_LABELS,
   type RemediationStatus,
   type FindingRemediation,
 } from "@/lib/scanner/remediation";
@@ -51,7 +52,7 @@ import {
   EXCERPT_PREVIEW_COUNT,
 } from "@/lib/scanner/evidence-excerpts";
 import {
-  corroborationLabel,
+  corroborationCount,
   cweRef,
   findingLocationLabel,
   owaspRef,
@@ -60,6 +61,11 @@ import {
 import { useTeammates, type Teammate } from "./use-teammates";
 import { noteFindingClosed } from "./finding-focus";
 import { FindingRecheckButton } from "./finding-recheck-button";
+import {
+  FindingTranslationToggle,
+  type FindingTextFields,
+} from "./finding-translation-toggle";
+import { extractCheckId } from "@/lib/scanner/check-id";
 import { AiSecondOpinion } from "./ai-second-opinion";
 import {
   useSavedVerdict,
@@ -74,56 +80,66 @@ import {
   QUERY_CHANGE_EVENT,
 } from "@/lib/ui/url-state";
 import { useConfirm } from "@/components/shared/use-confirm";
-import { pluralize } from "@/lib/ui/plural";
 import { isAiFeedback } from "@/lib/scanner/feedback-source";
 
 /** Same key results-list.tsx writes when a finding is selected. */
 const FINDING_QUERY_PARAM = "finding";
 
-const CATEGORY_LABEL: Record<string, string> = {
-  headers: "Security headers",
-  ssl: "SSL certificate",
-  tls: "TLS configuration",
-  content: "Content analysis",
-  cookies: "Cookie security",
-  configuration: "Server configuration",
-  "information-disclosure": "Information disclosure",
-  dns: "DNS records",
-  email: "Email authentication",
-  api: "API surface",
-  code: "Static analysis",
-  "secrets-extended": "Exposed secrets",
-  "vibe-code": "AI-generated code patterns",
-  "client-side": "Client-side JavaScript",
-  "supply-chain": "Supply chain",
-  "host-validation": "Host validation",
-  reputation: "Threat reputation",
-  "active-probes": "Active probing",
-};
+/** The `result` message for a finding category: "information-disclosure" is
+ *  issueCategoryInformationDisclosure. */
+const categoryKey = (category: string) =>
+  `issueCategory${category
+    .split("-")
+    .map((w) => w[0].toUpperCase() + w.slice(1))
+    .join("")}`;
+
+/** The `result` message holding each remediation status's word. */
+export const REMEDIATION_LABEL_KEY = {
+  open: "remOpen",
+  in_progress: "remInProgress",
+  fixed: "remFixed",
+  accepted_risk: "remAcceptedRisk",
+  wont_fix: "remWontFix",
+} as const satisfies Record<RemediationStatus, string>;
+
+/** A remediation status as a word in the reader's language. */
+export function useRemediationLabel(): (status: RemediationStatus) => string {
+  const t = useTranslations("result");
+  return (status) => t(REMEDIATION_LABEL_KEY[status]);
+}
 
 const FOCUS_RING =
   "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring";
 
 const EVIDENCE_PREVIEW_LINES = 8;
 
-const FEEDBACK_OPTIONS: {
+const FEEDBACK_OPTIONS = [
+  {
+    verdict: "confirmed",
+    labelKey: "issueVerdictConfirmed",
+    icon: CircleCheck,
+  },
+  {
+    verdict: "false_positive",
+    labelKey: "issueVerdictFalsePositive",
+    icon: Flag,
+  },
+  {
+    verdict: "not_applicable",
+    labelKey: "issueVerdictNotApplicable",
+    icon: CircleSlash,
+  },
+] as const satisfies readonly {
   verdict: FeedbackVerdict;
-  label: string;
+  labelKey: string;
   icon: typeof Check;
-}[] = [
-  { verdict: "confirmed", label: "Confirmed", icon: CircleCheck },
-  { verdict: "false_positive", label: "False positive", icon: Flag },
-  { verdict: "not_applicable", label: "Not applicable", icon: CircleSlash },
-];
+}[];
 
-const AI_SUGGESTION_LINE: Record<FeedbackVerdict, string> = {
-  false_positive:
-    "AI verification suggested false positive. Mark it yourself to hide it.",
-  confirmed:
-    "AI verification suggested confirmed. Mark it yourself to record your verdict.",
-  not_applicable:
-    "AI verification suggested not applicable. Mark it yourself to record your verdict.",
-};
+const AI_SUGGESTION_KEY = {
+  false_positive: "issueAiSuggFalsePositive",
+  confirmed: "issueAiSuggConfirmed",
+  not_applicable: "issueAiSuggNotApplicable",
+} as const satisfies Record<FeedbackVerdict, string>;
 
 /**
  * Per-finding feedback: false_positive / confirmed / not_applicable,
@@ -165,6 +181,7 @@ export function FindingFeedback({
    *  reopened. Callers should refetch/patch their scan state here. */
   onVerdictChanged?: () => void;
 }) {
+  const t = useTranslations("result");
   const { row, loaded, loadFailed } = saved;
   const verdict = row && !isAiFeedback(row) ? row.verdict : null;
   const aiSuggestion = row && isAiFeedback(row) ? row.verdict : null;
@@ -203,14 +220,14 @@ export function FindingFeedback({
   return (
     <section
       {...tourAnchor("findingTriage")}
-      aria-label="Mark this result"
+      aria-label={t("issueMarkTitle")}
       className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4"
     >
       <h2 className="text-base font-semibold tracking-tight text-foreground">
-        Mark this result
+        {t("issueMarkTitle")}
       </h2>
       <div className="flex flex-wrap gap-1.5">
-        {FEEDBACK_OPTIONS.map(({ verdict: v, label, icon: Icon }) => (
+        {FEEDBACK_OPTIONS.map(({ verdict: v, labelKey, icon: Icon }) => (
           <button
             key={v}
             type="button"
@@ -229,22 +246,21 @@ export function FindingFeedback({
             )}
           >
             <Icon aria-hidden className="h-3.5 w-3.5" />
-            {saving === v ? "Saving..." : label}
+            {saving === v ? t("issueSaving") : t(labelKey)}
           </button>
         ))}
       </div>
       <p className="text-xs leading-relaxed text-muted-foreground">
-        False positive takes it out of this scan&apos;s count and tells the
-        engine the check misfired.
+        {t("issueMarkHint")}
       </p>
       {aiSuggestion && (
         <p className="w-full text-xs text-muted-foreground">
-          {AI_SUGGESTION_LINE[aiSuggestion]}
+          {t(AI_SUGGESTION_KEY[aiSuggestion])}
         </p>
       )}
       {error && (
         <span className="text-xs text-[hsl(var(--severity-high))]">
-          Couldn&apos;t save that, try again.
+          {t("issueSaveFailed")}
         </span>
       )}
     </section>
@@ -258,8 +274,6 @@ export interface RemediationDetailsDraft {
   assignee: string;
   dueAt: string;
 }
-
-export const DETAILS_SAVE_FAILED = "Couldn't save that. Try again.";
 
 /** The POST body for a status plus its details. One builder for the status
  *  chips and the details dialog, so the two can never send different shapes.
@@ -363,6 +377,9 @@ export function RemediationControl({
     remediation: FindingRemediation | null,
   ) => void;
 }) {
+  const t = useTranslations("result");
+  const fmt = useFormatters();
+  const remediationLabel = useRemediationLabel();
   const [status, setStatus] = useState<RemediationStatus>(
     initial?.status ?? "open",
   );
@@ -461,10 +478,9 @@ export function RemediationControl({
     const wouldDiscard = next === "open" && (note || assignee || dueAt);
     if (wouldDiscard) {
       confirm({
-        title: "Clear the tracking on this finding?",
-        description:
-          "Setting it back to Open removes the note, the assignee and the due date saved on it. That text is not kept anywhere else.",
-        confirmLabel: "Clear it",
+        title: t("remClearTitle"),
+        description: t("remClearBody"),
+        confirmLabel: t("remClearConfirm"),
         danger: true,
         onConfirm: async () => {
           setStatus(next);
@@ -486,7 +502,7 @@ export function RemediationControl({
       status,
       draft,
     );
-    if (!saved) return DETAILS_SAVE_FAILED;
+    if (!saved) return t("issueDetailsSaveFailed");
     setNote(saved.note ?? "");
     setAssignee(saved.assignee ?? "");
     setDueAt(saved.dueAt ?? "");
@@ -496,6 +512,7 @@ export function RemediationControl({
   }
 
   const hasDetails = Boolean(note || assignee || dueAt);
+  const tracked = status !== "open";
 
   // rounded-xl, matching the FindingFeedback card directly above it: both are
   // panels on the radius ladder, and the two now render as a pair.
@@ -510,26 +527,25 @@ export function RemediationControl({
   // toned surface, and everything under it is a neutral card.
   return (
     <section
-      aria-label="Remediation tracking"
+      aria-label={t("remTrackingTitle")}
       className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4"
     >
       <div className="flex flex-wrap items-center gap-x-1 gap-y-2">
         <h2 className="text-base font-semibold tracking-tight text-foreground">
-          Remediation tracking
+          {t("remTrackingTitle")}
         </h2>
-        <InfoHint label="About remediation tracking" size="md" align="start">
-          Kept separate from the accuracy feedback above, and remembered the
-          next time you scan this target.
+        <InfoHint label={t("remTrackingAbout")} size="md" align="start">
+          {t("remTrackingHint")}
         </InfoHint>
         {isOverdue(dueAt, status, new Date(now)) && (
           <span className="ml-2 inline-flex items-center rounded-md border border-[hsl(var(--severity-high))]/30 bg-[hsl(var(--severity-high))]/10 px-2 py-0.5 text-[11px] font-medium text-[hsl(var(--severity-high))]">
-            Overdue
+            {t("remOverdue")}
           </span>
         )}
       </div>
       <div
         role="group"
-        aria-label="Remediation status"
+        aria-label={t("remStatusGroup")}
         className="flex flex-wrap gap-1.5"
       >
         {REMEDIATION_STATUSES.map((s) => (
@@ -547,18 +563,18 @@ export function RemediationControl({
               FOCUS_RING,
             )}
           >
-            {REMEDIATION_LABELS[s]}
+            {remediationLabel(s)}
           </button>
         ))}
       </div>
 
-      {status !== "open" && (
+      {tracked && (
         <div className="flex flex-col gap-2 border-t border-border pt-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4 lg:flex-col">
           {hasDetails ? (
             <dl className="grid min-w-0 grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
               {note && (
                 <>
-                  <dt className="text-muted-foreground">Note</dt>
+                  <dt className="text-muted-foreground">{t("remNote")}</dt>
                   <dd className="min-w-0 whitespace-pre-wrap break-words text-foreground">
                     {note}
                   </dd>
@@ -566,7 +582,7 @@ export function RemediationControl({
               )}
               {assignee && (
                 <>
-                  <dt className="text-muted-foreground">Assignee</dt>
+                  <dt className="text-muted-foreground">{t("remAssignee")}</dt>
                   <dd className="min-w-0 break-words text-foreground">
                     {assignee}
                   </dd>
@@ -574,15 +590,15 @@ export function RemediationControl({
               )}
               {dueAt && (
                 <>
-                  <dt className="text-muted-foreground">Due</dt>
+                  <dt className="text-muted-foreground">{t("remDue")}</dt>
                   <dd className="min-w-0 text-foreground">
-                    {formatDueDate(dueAt)}
+                    {fmt.date(dueDateAsLocalDay(dueAt)) ?? dueAt}
                   </dd>
                 </>
               )}
             </dl>
           ) : (
-            <p className="text-xs text-muted-foreground">No details yet</p>
+            <p className="text-xs text-muted-foreground">{t("remNoDetails")}</p>
           )}
           <Button
             type="button"
@@ -595,14 +611,14 @@ export function RemediationControl({
               FOCUS_RING,
             )}
           >
-            {hasDetails ? "Edit details" : "Add details"}
+            {hasDetails ? t("remEditDetails") : t("remAddDetails")}
           </Button>
         </div>
       )}
 
       {error && (
         <span className="text-xs text-[hsl(var(--severity-high))]">
-          Couldn&apos;t save that, try again.
+          {t("issueSaveFailed")}
         </span>
       )}
       {editingDetails && (
@@ -637,6 +653,8 @@ export function RemediationDetailsDialog({
   onSave: (draft: RemediationDetailsDraft) => Promise<string | null>;
   onClose: () => void;
 }) {
+  const t = useTranslations("result");
+  const remediationLabel = useRemediationLabel();
   const [note, setNote] = useState(initial.note);
   const [assignee, setAssignee] = useState(initial.assignee);
   const [dueAt, setDueAt] = useState(initial.dueAt);
@@ -652,29 +670,29 @@ export function RemediationDetailsDialog({
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
-      title="Tracking details"
-      description={`Saved with the status ${REMEDIATION_LABELS[status]}.`}
-      saveLabel="Save details"
+      title={t("remDialogTitle")}
+      description={t("remDialogDesc", { status: remediationLabel(status) })}
+      saveLabel={t("remDialogSave")}
       size="md"
       dirty={remediationDraftDirty(draft, initial)}
       onSave={() => onSave(draft)}
     >
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor={noteFieldId}>Note (optional)</Label>
+          <Label htmlFor={noteFieldId}>{t("remNoteLabel")}</Label>
           <Textarea
             id={noteFieldId}
             value={note}
             onChange={(e) => setNote(e.target.value)}
             maxLength={2000}
-            placeholder="e.g. patched in release 4.2, ticket VR-118"
+            placeholder={t("remNotePlaceholder")}
             autoFocus
             className="resize-y"
           />
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor={assigneeFieldId}>Assignee (optional)</Label>
+            <Label htmlFor={assigneeFieldId}>{t("remAssigneeLabel")}</Label>
             <Input
               id={assigneeFieldId}
               // A teammate picker with a free-text fallback: the datalist
@@ -687,22 +705,22 @@ export function RemediationDetailsDialog({
               autoComplete="off"
               placeholder={
                 teammates.length > 0
-                  ? "Pick a teammate or type"
-                  : "name or handle"
+                  ? t("remAssigneePick")
+                  : t("remAssigneeType")
               }
             />
             {teammates.length > 0 && (
               <datalist id={assigneeListId}>
-                {teammates.map((t) => (
+                {teammates.map((mate) => (
                   // A datalist option's value is the text it shows.
                   // oxlint-disable-next-line jsx-a11y/control-has-associated-label
-                  <option key={t.id} value={t.name || t.email} />
+                  <option key={mate.id} value={mate.name || mate.email} />
                 ))}
               </datalist>
             )}
           </div>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor={dueFieldId}>Due date (optional)</Label>
+            <Label htmlFor={dueFieldId}>{t("remDueLabel")}</Label>
             <Input
               id={dueFieldId}
               type="date"
@@ -740,6 +758,7 @@ interface IssueDetailProps {
 }
 
 function CodeBlock({ code, language }: { code: string; language: string }) {
+  const t = useTranslations("result");
   const { copied, copy } = useCopyFeedback();
 
   return (
@@ -762,16 +781,16 @@ function CodeBlock({ code, language }: { code: string; language: string }) {
             {copied ? (
               <>
                 <Check className="h-3.5 w-3.5" />
-                Copied
+                {t("copied")}
               </>
             ) : (
               <>
                 <Copy className="h-3.5 w-3.5" />
-                Copy
+                {t("copy")}
               </>
             )}
           </Button>
-          <CopiedAnnouncement copied={copied} noun="code" />
+          <CopiedAnnouncement copied={copied} noun={t("codeNoun")} />
         </span>
       </div>
       <pre className="overflow-x-auto p-3 text-[13px] leading-relaxed">
@@ -799,6 +818,7 @@ function CodeBlock({ code, language }: { code: string; language: string }) {
  * line scrolls instead of widening the page.
  */
 function EvidenceExcerpts({ excerpts }: { excerpts: unknown }) {
+  const t = useTranslations("result");
   const items = useMemo(() => toDisplayExcerpts(excerpts), [excerpts]);
   const [openValues, setOpenValues] = useState<Set<number>>(new Set());
   const [showAll, setShowAll] = useState(false);
@@ -822,10 +842,10 @@ function EvidenceExcerpts({ excerpts }: { excerpts: unknown }) {
     <div className="border-t border-border">
       <div className="flex items-center justify-between gap-2 bg-muted/40 px-4 py-2">
         <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          Verbatim proof
+          {t("excerptsTitle")}
         </h3>
         <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
-          {items.length} {items.length === 1 ? "excerpt" : "excerpts"}
+          {t("excerptCount", { count: items.length })}
         </span>
       </div>
       <ul className="flex flex-col gap-3 px-4 py-3">
@@ -840,7 +860,7 @@ function EvidenceExcerpts({ excerpts }: { excerpts: unknown }) {
                 </span>
                 {ex.line !== undefined && (
                   <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
-                    line {ex.line}
+                    {t("excerptLine", { line: ex.line })}
                   </span>
                 )}
               </div>
@@ -858,8 +878,8 @@ function EvidenceExcerpts({ excerpts }: { excerpts: unknown }) {
                   )}
                 >
                   {open
-                    ? "Show less"
-                    : `Show the full ${ex.value.length} characters`}
+                    ? t("excerptShowLess")
+                    : t("excerptShowFull", { count: ex.value.length })}
                 </button>
               )}
             </li>
@@ -883,7 +903,9 @@ function EvidenceExcerpts({ excerpts }: { excerpts: unknown }) {
               showAll && "rotate-180",
             )}
           />
-          {showAll ? "Collapse excerpts" : `Show all ${items.length} excerpts`}
+          {showAll
+            ? t("excerptCollapse")
+            : t("excerptShowAll", { count: items.length })}
         </button>
       )}
     </div>
@@ -897,6 +919,7 @@ function Evidence({
   evidence: string;
   excerpts?: unknown;
 }) {
+  const t = useTranslations("result");
   const panelId = useId();
   const lines = useMemo(
     () => evidence.split("\n").filter((l) => l.length > 0),
@@ -914,10 +937,10 @@ function Evidence({
     >
       <div className="flex items-center justify-between gap-2 border-b border-border bg-muted/40 px-4 py-2">
         <h2 className="text-base font-semibold tracking-tight text-foreground">
-          What the scanner saw
+          {t("evidenceTitle")}
         </h2>
         <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
-          {lines.length} {lines.length === 1 ? "line" : "lines"}
+          {t("evidenceLines", { count: lines.length })}
         </span>
       </div>
       <div id={panelId} className="overflow-x-auto px-4 py-3">
@@ -950,7 +973,9 @@ function Evidence({
               expanded && "rotate-180",
             )}
           />
-          {expanded ? "Collapse evidence" : `Show all ${lines.length} lines`}
+          {expanded
+            ? t("evidenceCollapse")
+            : t("evidenceShowAll", { count: lines.length })}
         </button>
       )}
       <EvidenceExcerpts excerpts={excerpts} />
@@ -967,6 +992,9 @@ export function IssueDetail({
   onVerdictChanged,
   onRemediationChanged,
 }: IssueDetailProps) {
+  const t = useTranslations("result");
+  const fmt = useFormatters();
+  const severityLabel = useSeverityLabel();
   const [activeTab, setActiveTab] = useState(0);
   // The finding a re-check just marked fixed. The triage card below keeps its
   // own state, so it is remounted (it reads the saved row on mount) for that
@@ -974,6 +1002,19 @@ export function IssueDetail({
   // the status it shows comes from the saved row, so a later reopen is not
   // overridden by a stale "fixed" here.
   const [recheckedFixedId, setRecheckedFixedId] = useState<string | null>(null);
+  // The on-demand translation of the check's own text, for a reader whose
+  // language is not English. Tied to the finding it was fetched for, so moving
+  // to the next finding shows that one in English until asked.
+  const [translation, setTranslation] = useState<{
+    id: string;
+    fields: FindingTextFields;
+  } | null>(null);
+  const shown = translation?.id === issue.id ? translation.fields : null;
+  const title = shown?.title ?? issue.title;
+  const description = shown?.description ?? issue.description;
+  const explanation = shown?.explanation ?? issue.explanation;
+  const riskImpact = shown?.riskImpact ?? issue.riskImpact;
+  const fixSteps = shown?.fixSteps ?? issue.fixSteps;
   const recheckedFixed = recheckedFixedId === issue.id;
   const saved = useSavedVerdict(issue.id, findingUrl);
   // This component explicitly supports `issue` changing while mounted (see
@@ -988,10 +1029,11 @@ export function IssueDetail({
     Math.max(0, issue.codeExamples.length - 1),
   );
   const tone = SEVERITY_TONE[issue.severity] ?? SEVERITY_TONE.info;
-  const category = CATEGORY_LABEL[issue.category] || issue.category;
+  const categoryMessage = categoryKey(issue.category);
+  const category = t.has(categoryMessage) ? t(categoryMessage) : issue.category;
   const cwe = cweRef(issue.cwe);
   const owasp = owaspRef(issue.owasp);
-  const corroboration = corroborationLabel(issue.alsoReportedBy);
+  const corroborationOthers = corroborationCount(issue.alsoReportedBy);
   const locationLabel = findingLocationLabel(issue.location);
   const guideHref = checkPageHref(issue.id);
 
@@ -1051,7 +1093,7 @@ export function IssueDetail({
         )}
       >
         <ArrowLeft aria-hidden className="h-4 w-4" />
-        Back to findings
+        {t("issueBack")}
       </button>
 
       {/* Header. Same rule the scan verdict follows: the one panel that states
@@ -1085,7 +1127,7 @@ export function IssueDetail({
                 tone.text,
               )}
             >
-              {tone.label}
+              {severityLabel(issue.severity)}
             </span>
             <span aria-hidden className="h-3 w-px bg-border" />
             <span className="text-xs text-muted-foreground">{category}</span>
@@ -1101,7 +1143,7 @@ export function IssueDetail({
               <>
                 <span aria-hidden className="h-3 w-px bg-border" />
                 <span className="text-xs font-semibold text-[hsl(var(--severity-critical))]">
-                  Actively exploited (CISA KEV)
+                  {t("issueKev")}
                 </span>
               </>
             )}
@@ -1109,7 +1151,13 @@ export function IssueDetail({
               <>
                 <span aria-hidden className="h-3 w-px bg-border" />
                 <span className="text-xs tabular-nums text-muted-foreground">
-                  {(issue.epssScore * 100).toFixed(1)}% EPSS
+                  {t("issueEpss", {
+                    percent:
+                      fmt.number(issue.epssScore * 100, {
+                        minimumFractionDigits: 1,
+                        maximumFractionDigits: 1,
+                      }) ?? "",
+                  })}
                 </span>
               </>
             )}
@@ -1126,7 +1174,13 @@ export function IssueDetail({
                   className="text-xs tabular-nums text-muted-foreground"
                   title={issue.cvssVector}
                 >
-                  CVSS {issue.cvssScore.toFixed(1)}
+                  {t("issueCvss", {
+                    score:
+                      fmt.number(issue.cvssScore, {
+                        minimumFractionDigits: 1,
+                        maximumFractionDigits: 1,
+                      }) ?? "",
+                  })}
                 </span>
               </>
             )}
@@ -1135,14 +1189,14 @@ export function IssueDetail({
                 alsoReportedBy, and nothing read it: three checks agreeing
                 collapsed into a finding that read weaker than one a single
                 check raised, because the merge left no trace on screen. */}
-            {corroboration && (
+            {corroborationOthers > 0 && (
               <>
                 <span aria-hidden className="h-3 w-px bg-border" />
                 <span
                   className="text-xs text-muted-foreground"
                   title={issue.alsoReportedBy?.join(", ")}
                 >
-                  {corroboration}
+                  {t("issueCorroboration", { count: corroborationOthers })}
                 </span>
               </>
             )}
@@ -1157,7 +1211,7 @@ export function IssueDetail({
                   className="text-xs text-muted-foreground"
                   title={issue.affectedPages.slice(0, 20).join(", ")}
                 >
-                  On {pluralize(issue.affectedPages.length, "page")}
+                  {t("issueOnPages", { count: issue.affectedPages.length })}
                 </span>
               </>
             )}
@@ -1170,7 +1224,7 @@ export function IssueDetail({
                 <span aria-hidden className="h-3 w-px bg-border" />
                 <TaxonomyChip
                   taxonomy={cwe}
-                  title={`${cwe.label} on cwe.mitre.org`}
+                  title={t("issueCweTitle", { label: cwe.label })}
                 />
               </>
             )}
@@ -1179,7 +1233,7 @@ export function IssueDetail({
                 <span aria-hidden className="h-3 w-px bg-border" />
                 <TaxonomyChip
                   taxonomy={owasp}
-                  title={`OWASP Top 10: ${owasp.name}`}
+                  title={t("issueOwaspTitle", { name: owasp.name })}
                 />
               </>
             )}
@@ -1187,25 +1241,43 @@ export function IssueDetail({
           {/* The view's h1. A finding replaces the whole report, including
               the scanned URL's h1, so the outline used to start at an h2.
               tabIndex={-1} makes it the place focus lands when this opens. */}
-          <h1
-            ref={titleRef}
-            tabIndex={-1}
-            className={cn(
-              "rounded-sm text-xl font-semibold leading-tight tracking-tight text-foreground sm:text-2xl",
-              FOCUS_RING,
-            )}
-          >
-            {issue.title}
-          </h1>
+          <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+            <h1
+              ref={titleRef}
+              tabIndex={-1}
+              className={cn(
+                "min-w-0 flex-1 rounded-sm text-xl font-semibold leading-tight tracking-tight text-foreground sm:text-2xl",
+                FOCUS_RING,
+              )}
+            >
+              {title}
+            </h1>
+            <FindingTranslationToggle
+              key={issue.id}
+              checkId={extractCheckId(issue.id)}
+              original={{
+                title: issue.title,
+                description: issue.description,
+                explanation: issue.explanation,
+                riskImpact: issue.riskImpact,
+                fixSteps: issue.fixSteps,
+              }}
+              onChange={(fields) =>
+                setTranslation(fields ? { id: issue.id, fields } : null)
+              }
+            />
+          </div>
           <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
-            {issue.description}
+            {description}
           </p>
           {issue.detectionMethod && (
             <p className="font-mono text-[11px] text-muted-foreground">
-              Detected by: {issue.detectionMethod}
-              {issue.cveIds && issue.cveIds.length > 0 && (
-                <> &middot; {issue.cveIds.join(", ")}</>
-              )}
+              {issue.cveIds && issue.cveIds.length > 0
+                ? t("issueDetectedByCves", {
+                    method: issue.detectionMethod,
+                    cves: issue.cveIds.join(", "),
+                  })
+                : t("issueDetectedBy", { method: issue.detectionMethod })}
             </p>
           )}
           {!issue.detectionMethod &&
@@ -1328,10 +1400,10 @@ export function IssueDetail({
           <section className="grid grid-cols-1 gap-6 rounded-xl border border-border bg-card p-4 sm:p-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
             <div className="flex flex-col gap-2">
               <h2 className="text-base font-semibold tracking-tight text-foreground">
-                What this means
+                {t("issueMeans")}
               </h2>
               <p className="text-sm leading-relaxed text-foreground">
-                {issue.explanation}
+                {explanation}
               </p>
             </div>
             <div
@@ -1341,10 +1413,10 @@ export function IssueDetail({
               )}
             >
               <h2 className="text-base font-semibold tracking-tight text-foreground">
-                If left unfixed
+                {t("issueUnfixed")}
               </h2>
               <p className="text-sm leading-relaxed text-foreground">
-                {issue.riskImpact}
+                {riskImpact}
               </p>
             </div>
           </section>
@@ -1352,10 +1424,10 @@ export function IssueDetail({
           {/* Fix: the reason anyone opened this page. Numbered prose, no badges. */}
           <section className="rounded-xl border border-border bg-card p-4 sm:p-5">
             <h2 className="mb-3 text-sm font-semibold text-foreground">
-              How to fix it
+              {t("issueHowToFix")}
             </h2>
             <ol className="flex flex-col gap-3">
-              {issue.fixSteps.map((step, i) => (
+              {fixSteps.map((step, i) => (
                 <li key={i} className="flex gap-3 text-sm">
                   <span className="shrink-0 pt-px font-mono text-xs tabular-nums text-muted-foreground">
                     {String(i + 1).padStart(2, "0")}
@@ -1375,7 +1447,7 @@ export function IssueDetail({
                     FOCUS_RING,
                   )}
                 >
-                  Read the full fix guide for this check
+                  {t("issueGuide")}
                   <ArrowRight aria-hidden className="h-3 w-3" />
                 </Link>
               )}
@@ -1386,7 +1458,7 @@ export function IssueDetail({
                   FOCUS_RING,
                 )}
               >
-                Browse all {APP_NAME} fix guides
+                {t("issueBrowseGuides", { app: APP_NAME })}
                 <ArrowRight aria-hidden className="h-3 w-3" />
               </Link>
             </div>
@@ -1396,7 +1468,7 @@ export function IssueDetail({
             <section className="flex flex-col gap-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-sm font-semibold text-foreground">
-                  Working example
+                  {t("issueExample")}
                 </h2>
                 {/* A group of toggle buttons, not a tablist: role="tab" promises
                 a matching role="tabpanel" with aria-controls and arrow-key
@@ -1406,7 +1478,7 @@ export function IssueDetail({
                 {issue.codeExamples.length > 1 && (
                   <div
                     role="group"
-                    aria-label="Code examples"
+                    aria-label={t("issueExamplesAria")}
                     className="flex gap-1 scroll-x-only rounded-md bg-muted p-1"
                   >
                     {issue.codeExamples.map((example, i) => (
@@ -1444,7 +1516,9 @@ export function IssueDetail({
 
           {issue.references && issue.references.length > 0 && (
             <footer className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border/50 pt-4">
-              <span className="text-xs text-muted-foreground">Read more:</span>
+              <span className="text-xs text-muted-foreground">
+                {t("issueReadMore")}
+              </span>
               {issue.references.map((ref, i) => (
                 <a
                   key={i}

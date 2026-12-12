@@ -2,6 +2,7 @@
 
 import { useId, useState } from "react";
 import { ChevronDown, List } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/ui/utils";
 
 interface ResponseHeadersProps {
@@ -28,6 +29,7 @@ const SECURITY_HEADERS = [
 ];
 
 export function ResponseHeaders({ headers }: ResponseHeadersProps) {
+  const t = useTranslations("result");
   const panelId = useId();
   const [expanded, setExpanded] = useState(false);
 
@@ -53,7 +55,7 @@ export function ResponseHeaders({ headers }: ResponseHeadersProps) {
       >
         <List aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground" />
         <span className="flex-1 text-sm font-medium text-foreground">
-          Response headers
+          {t("headersTitle")}
         </span>
         <span className="hidden h-1.5 w-20 shrink-0 overflow-hidden rounded-full bg-muted @xl:block">
           <span
@@ -69,8 +71,18 @@ export function ResponseHeaders({ headers }: ResponseHeadersProps) {
           />
         </span>
         <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-          {present.length} of {SECURITY_HEADERS.length}
-          <span className="sr-only"> security headers set</span>
+          <span aria-hidden>
+            {t("headersSetCount", {
+              present: present.length,
+              total: SECURITY_HEADERS.length,
+            })}
+          </span>
+          <span className="sr-only">
+            {t("headersSetCountAria", {
+              present: present.length,
+              total: SECURITY_HEADERS.length,
+            })}
+          </span>
         </span>
         <ChevronDown
           aria-hidden
@@ -87,7 +99,7 @@ export function ResponseHeaders({ headers }: ResponseHeadersProps) {
             {present.length > 0 && (
               <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1.5">
                 <span className="mr-1 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-                  Set
+                  {t("headersSet")}
                 </span>
                 {present.map((h) => (
                   <span
@@ -102,7 +114,7 @@ export function ResponseHeaders({ headers }: ResponseHeadersProps) {
             {missing.length > 0 && (
               <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1.5">
                 <span className="mr-1 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-                  Absent
+                  {t("headersAbsent")}
                 </span>
                 {missing.map((h) => (
                   <span

@@ -2,6 +2,8 @@
 
 import { useId, useState } from "react";
 import { ChevronDown, Boxes } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { useSeverityLabel } from "@/lib/i18n/hooks";
 import type {
   SoftwareInventoryEntry,
   SoftwareInventorySummary,
@@ -31,6 +33,7 @@ interface SoftwareInventoryPanelProps {
 export function SoftwareInventoryPanel({
   softwareInventory,
 }: SoftwareInventoryPanelProps) {
+  const t = useTranslations("result");
   const panelId = useId();
   const [expanded, setExpanded] = useState(false);
 
@@ -39,8 +42,8 @@ export function SoftwareInventoryPanel({
   const { items, itemCount, vulnerableCount } = softwareInventory;
   const headline =
     vulnerableCount > 0
-      ? `${vulnerableCount} with known CVEs`
-      : `${itemCount} detected`;
+      ? t("swHeadlineVulnerable", { count: vulnerableCount })
+      : t("swHeadlineDetected", { count: itemCount });
 
   return (
     <div className="overflow-hidden">
@@ -66,7 +69,7 @@ export function SoftwareInventoryPanel({
             The row wraps now and the title wraps with it, so the width is
             found rather than taken out of the heading. */}
         <span className="min-w-0 flex-1 text-sm font-medium text-foreground">
-          Software inventory
+          {t("swTitle")}
         </span>
         <span
           className={cn(
@@ -79,7 +82,7 @@ export function SoftwareInventoryPanel({
           {headline}
         </span>
         <span className="hidden shrink-0 text-xs tabular-nums text-muted-foreground @xl:inline">
-          {itemCount} component{itemCount === 1 ? "" : "s"}
+          {t("swComponentCount", { count: itemCount })}
         </span>
         <ChevronDown
           aria-hidden
@@ -102,25 +105,17 @@ export function SoftwareInventoryPanel({
             </span>
             <span className="text-[11px] tabular-nums text-muted-foreground">
               {vulnerableCount > 0
-                ? `${vulnerableCount} component(s) run a version with known CVEs`
-                : "no version-to-CVE match on the components checked"}
+                ? t("swSummaryVulnerable", { count: vulnerableCount })
+                : t("swSummaryClean")}
             </span>
             <InfoHint
-              label="About this inventory"
+              label={t("swAbout")}
               size="lg"
               align="end"
               className="ml-auto"
             >
-              <span className="block">
-                Fingerprinted from the response headers and page markup this
-                scan already had. Only version-bearing components in a known
-                catalog are correlated to CVEs; a component shown without a CVE
-                verdict was listed but not looked up.
-              </span>
-              <span className="mt-2 block">
-                Confirm each CVE applies to your build: some vendors backport
-                fixes without changing the version string.
-              </span>
+              <span className="block">{t("swAboutBody1")}</span>
+              <span className="mt-2 block">{t("swAboutBody2")}</span>
             </InfoHint>
           </div>
 
@@ -161,7 +156,11 @@ function InventoryRow({
 }: {
   item: SoftwareInventoryEntry & { confidence?: number };
 }) {
+  const t = useTranslations("result");
+  const severityLabel = useSeverityLabel();
   const vulnerable = item.cveStatus === "vulnerable" && item.cve;
+  const isClean = item.cveStatus === "clean";
+  const isUnchecked = item.cveStatus === "unknown";
   const sourceLine = `${item.source}${
     vulnerable && item.cve!.cveIds.length > 0
       ? `: ${item.cve!.cveIds.slice(0, 6).join(", ")}${
@@ -191,11 +190,13 @@ function InventoryRow({
             </span>
           )}
           <span className="rounded-md border border-border bg-muted/60 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
-            {CATEGORY_LABEL[item.category] ?? item.category}
+            {item.category in CATEGORY_KEY
+              ? t(CATEGORY_KEY[item.category])
+              : item.category}
           </span>
           {isLikely(item.confidence) && (
             <span className="text-[10px] font-medium text-muted-foreground">
-              likely
+              {t("swLikely")}
             </span>
           )}
           {vulnerable && (
@@ -207,18 +208,20 @@ function InventoryRow({
                 SEVERITY_TONE[item.cve!.severity].text,
               )}
             >
-              {item.cve!.count} CVE{item.cve!.count === 1 ? "" : "s"},{" "}
-              {SEVERITY_TONE[item.cve!.severity].label}
+              {t("swCveBadge", {
+                count: item.cve!.count,
+                severity: severityLabel(item.cve!.severity),
+              })}
             </span>
           )}
-          {item.cveStatus === "clean" && (
+          {isClean && (
             <span className="text-[10px] font-medium text-[hsl(var(--success))]">
-              no known CVEs
+              {t("swNoKnownCves")}
             </span>
           )}
-          {item.cveStatus === "unknown" && (
+          {isUnchecked && (
             <span className="text-[10px] font-medium text-muted-foreground">
-              not checked
+              {t("swNotChecked")}
             </span>
           )}
         </div>
@@ -233,15 +236,16 @@ function InventoryRow({
   );
 }
 
-export const CATEGORY_LABEL: Record<SoftwareCategory, string> = {
-  server: "server",
-  language: "language",
-  runtime: "runtime",
-  framework: "framework",
-  cms: "CMS",
-  cdn: "CDN",
-  library: "library",
-  panel: "panel",
-  ecommerce: "e-commerce",
-  application: "web app",
-};
+/** The `result` message holding each category's word. */
+export const CATEGORY_KEY = {
+  server: "swCategoryServer",
+  language: "swCategoryLanguage",
+  runtime: "swCategoryRuntime",
+  framework: "swCategoryFramework",
+  cms: "swCategoryCms",
+  cdn: "swCategoryCdn",
+  library: "swCategoryLibrary",
+  panel: "swCategoryPanel",
+  ecommerce: "swCategoryEcommerce",
+  application: "swCategoryApplication",
+} as const satisfies Record<SoftwareCategory, string>;

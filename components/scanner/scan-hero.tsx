@@ -5,7 +5,7 @@ import { EXACT_CHECK_CATEGORY_COUNT } from "@/lib/config/check-stats.generated";
 export function ScanHero() {
   const t = useTranslations("scan");
   return (
-    <section aria-label="Scanner" className="pt-8 pb-5 sm:pt-10">
+    <section aria-label={t("heroAria")} className="pt-8 pb-5 sm:pt-10">
       <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-balance text-foreground">
         {t("heading")}
       </h1>

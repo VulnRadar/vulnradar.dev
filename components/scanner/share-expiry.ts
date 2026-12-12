@@ -38,17 +38,6 @@ const LONGEST_PRESET_DAYS = 90;
  *  genuinely longer expiry claim the 90-day preset. */
 const CLOCK_SKEW_GRACE_DAYS = 0.5;
 
-/** Human date for the "stops working on ..." line. */
-export function formatExpiry(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "an unknown date";
-  return date.toLocaleDateString(undefined, {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-  });
-}
-
 /**
  * Which preset to light up for a stored expiry. The API only stores the
  * resolved timestamp, so the original choice is not recoverable: this reports

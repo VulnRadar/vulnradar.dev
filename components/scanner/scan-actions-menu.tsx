@@ -2,6 +2,7 @@
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import dynamic from "next/dynamic";
+import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { cn, safeHref } from "@/lib/ui/utils";
 import {
@@ -47,7 +48,8 @@ import { groupScanActions } from "./scan-actions-groups";
 import { fetchAiInfo, isAiAvailable } from "@/components/shared/ai-info";
 import { useToast } from "@/components/ui/use-toast";
 import { downloadBlob } from "@/lib/ui/download";
-import { armScanAgain, describeScanAgainVisibility } from "@/lib/ui/scan-again";
+import { armScanAgain } from "@/lib/ui/scan-again";
+import { useApiErrorText } from "@/lib/ui/api-error-text";
 import type { AiVerificationOutcome } from "@/lib/ai/verify-findings";
 import {
   API,
@@ -60,10 +62,7 @@ import { apiDelete, apiPost, ApiError } from "@/lib/api/client";
 import { SignInLink, signInHrefOf } from "@/components/shared/sign-in-link";
 import { historyItemPath, parseScanId } from "@/lib/history/scan-id";
 import { useClientConfig } from "@/lib/hooks/use-client-config";
-import {
-  useAssignableTeams,
-  type TeamOption,
-} from "@/lib/hooks/use-assignable-teams";
+import { useAssignableTeams } from "@/lib/hooks/use-assignable-teams";
 import { useGithubConnected } from "@/lib/hooks/use-github-connected";
 import { isSurfaceEnabled } from "@/lib/config/feature-surfaces";
 import { OPEN_SHARE_EVENT } from "./share-request";
@@ -89,17 +88,27 @@ import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
  * connection's case, and an item that does nothing for a second reads as one
  * that was not pressed.
  */
-export function ModalLoading({ title }: { title: string }) {
+export function ModalLoading({
+  titleKey,
+}: {
+  titleKey: "amShare" | "amVerify" | "aisTitle";
+}) {
+  const t = useTranslations("scan");
+  const tResult = useTranslations("result");
   return (
     <Dialog open>
       <DialogContent size="sm">
         <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-          <DialogDescription className="sr-only">Loading</DialogDescription>
+          <DialogTitle>
+            {titleKey === "aisTitle" ? tResult("aisTitle") : t(titleKey)}
+          </DialogTitle>
+          <DialogDescription className="sr-only">
+            {t("amLoading")}
+          </DialogDescription>
         </DialogHeader>
         {/* The shape of what arrives: a labelled field, a labelled choice row
             and a switch row, as the share dialog draws them. */}
-        <SkeletonRegion label="Loading the dialog">
+        <SkeletonRegion label={t("amModalLoading")}>
           <div data-skeleton-section="body" className="flex flex-col gap-5">
             <div className="flex flex-col gap-2">
               <SkeletonBlock width={40} height={16} />
@@ -123,13 +132,13 @@ export function ModalLoading({ title }: { title: string }) {
 // ancestor, which on /history is the route's loading.tsx (see the note in
 // ./scan-result-detail.tsx).
 const ShareModal = dynamic(loadShareModal, {
-  loading: () => <ModalLoading title="Share this scan" />,
+  loading: () => <ModalLoading titleKey="amShare" />,
 });
 const AiVerifyResultModal = dynamic(loadAiVerifyModal, {
-  loading: () => <ModalLoading title="Verify with AI" />,
+  loading: () => <ModalLoading titleKey="amVerify" />,
 });
 const AiSummaryModal = dynamic(loadAiSummaryModal, {
-  loading: () => <ModalLoading title="AI summary" />,
+  loading: () => <ModalLoading titleKey="aisTitle" />,
 });
 
 /**
@@ -196,16 +205,6 @@ function hostOf(url: string): string | null {
   } catch {
     return null;
   }
-}
-
-/** Secondary line under a team's name in the picker, e.g. "4 members, you are
- *  an admin". Team roles are free-form enough (owner, admin, member, viewer)
- *  that the article is chosen from the word rather than hardcoded. */
-function teamPickerMeta(team: TeamOption): string {
-  const count = team.memberCount ?? 0;
-  const members = `${count} member${count === 1 ? "" : "s"}`;
-  const article = /^[aeiou]/i.test(team.role) ? "an" : "a";
-  return `${members}, you are ${article} ${team.role}`;
 }
 
 /**
@@ -329,6 +328,8 @@ export function ScanActionsMenu({
   // and /history passes the one it read from ?scan=. A value that is not an id
   // the API issues is treated like an unsaved scan: the per-scan actions hide.
   const scanId = parseScanId(scanIdProp);
+  const t = useTranslations("scan");
+  const apiErrorText = useApiErrorText();
   const { me, isLoading: authLoading } = useAuth();
   const viewerId = me?.userId ?? null;
   const router = useRouter();
@@ -645,15 +646,14 @@ export function ScanActionsMenu({
       const filename = await generate();
       toast({
         variant: "success",
-        title: "Report downloaded",
+        title: t("amReportDownloaded"),
         description: filename,
       });
     } catch {
       toast({
         variant: "error",
-        title: "Export failed",
-        description:
-          "The report could not be generated. Nothing was downloaded.",
+        title: t("amExportFailed"),
+        description: t("amExportFailedBody"),
       });
     } finally {
       setExporting(null);
@@ -685,15 +685,15 @@ export function ScanActionsMenu({
         // was identical to a menu item that did nothing.
         toast({
           variant: "error",
-          title: "Couldn't create a share link",
-          description: data.error || "The server refused the request.",
+          title: t("amShareFailed"),
+          description: apiErrorText(data, t("amShareRefused")),
         });
       }
     } catch {
       toast({
         variant: "error",
-        title: "Couldn't create a share link",
-        description: "Couldn't reach the server. Check your connection.",
+        title: t("amShareFailed"),
+        description: t("amNetworkCheck"),
       });
     } finally {
       setShareLoading(false);
@@ -728,10 +728,8 @@ export function ScanActionsMenu({
       setSharePubliclyListed(previous);
       toast({
         variant: "error",
-        title: "Public listing unchanged",
-        description: previous
-          ? "This scan is still listed in Public Scans."
-          : "This scan is still not listed in Public Scans.",
+        title: t("amListingUnchanged"),
+        description: previous ? t("amStillListed") : t("amStillNotListed"),
       });
     };
     try {
@@ -773,16 +771,16 @@ export function ScanActionsMenu({
         setShareExpiresAt(previous);
         toast({
           variant: "error",
-          title: "Link expiry unchanged",
-          description: data.error || "That change did not go through.",
+          title: t("amExpiryUnchanged"),
+          description: apiErrorText(data, t("amChangeFailed")),
         });
       }
     } catch {
       setShareExpiresAt(previous);
       toast({
         variant: "error",
-        title: "Link expiry unchanged",
-        description: "Couldn't reach the server. Try again in a moment.",
+        title: t("amExpiryUnchanged"),
+        description: t("amNetworkRetry"),
       });
     } finally {
       setUpdatingShareExpiry(false);
@@ -813,8 +811,8 @@ export function ScanActionsMenu({
     const teamName =
       changed.id === null
         ? null
-        : (assignableTeams.find((t) => t.id === changed.id)?.name ??
-          "that team");
+        : (assignableTeams.find((team) => team.id === changed.id)?.name ??
+          t("amThatTeam"));
     try {
       const res = await fetch(historyItemPath(scanId), {
         method: "PATCH",
@@ -832,29 +830,29 @@ export function ScanActionsMenu({
           variant: "success",
           title:
             changed.id === null
-              ? "Removed from every team"
+              ? t("amTeamRemovedAll")
               : changed.added
-                ? "Shared with team"
-                : "Removed from the team",
+                ? t("amTeamShared")
+                : t("amTeamRemoved"),
           description:
             changed.id === null
-              ? "This scan is back to being yours alone."
+              ? t("amTeamRemovedAllBody")
               : changed.added
-                ? `Everyone on ${teamName} can open this scan from their history.`
-                : `${teamName} can no longer open this scan.`,
+                ? t("amTeamSharedBody", { team: teamName ?? "" })
+                : t("amTeamRemovedBody", { team: teamName ?? "" }),
         });
       } else {
         toast({
           variant: "error",
-          title: "Team sharing unchanged",
-          description: data.error || "That change did not go through.",
+          title: t("amTeamUnchanged"),
+          description: apiErrorText(data, t("amChangeFailed")),
         });
       }
     } catch {
       toast({
         variant: "error",
-        title: "Team sharing unchanged",
-        description: "Couldn't reach the server. Try again in a moment.",
+        title: t("amTeamUnchanged"),
+        description: t("amNetworkRetry"),
       });
     } finally {
       setAssigningTeam(false);
@@ -877,7 +875,7 @@ export function ScanActionsMenu({
     const reportFailure = (description: string) =>
       toast({
         variant: "error",
-        title: "Visibility unchanged",
+        title: t("amVisibilityUnchanged"),
         description,
       });
     try {
@@ -891,17 +889,17 @@ export function ScanActionsMenu({
       } else {
         const data = await res.json().catch(() => ({}));
         reportFailure(
-          data.error ||
-            (currentIsPublic
-              ? "This scan is still public."
-              : "This scan is still private."),
+          apiErrorText(
+            data,
+            currentIsPublic ? t("amStillPublic") : t("amStillPrivate"),
+          ),
         );
       }
     } catch {
       reportFailure(
         currentIsPublic
-          ? "Couldn't reach the server. This scan is still public."
-          : "Couldn't reach the server. This scan is still private.",
+          ? t("amNetworkStillPublic")
+          : t("amNetworkStillPrivate"),
       );
     } finally {
       setTogglingPrivacy(false);
@@ -912,7 +910,7 @@ export function ScanActionsMenu({
     if (githubFiling || !scanId) return;
     const repo = githubRepo.trim();
     if (!/^[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+$/.test(repo)) {
-      setGithubError("Enter a repository as owner/name (e.g. octocat/site).");
+      setGithubError(t("amRepoInvalid"));
       return;
     }
     setGithubFiling(true);
@@ -927,9 +925,7 @@ export function ScanActionsMenu({
     } catch (err) {
       setGithubSignInHref(signInHrefOf(err));
       setGithubError(
-        err instanceof ApiError
-          ? err.message
-          : "Could not file the issue. Try again.",
+        err instanceof ApiError ? err.message : t("amIssueFailed"),
       );
     } finally {
       setGithubFiling(false);
@@ -955,14 +951,13 @@ export function ScanActionsMenu({
       const data = await res.json();
       if (!res.ok) {
         setViewError(
-          data?.error ||
-            `Could not start a browser session (HTTP ${res.status}).`,
+          apiErrorText(data, t("amBrowserFailed", { status: res.status })),
         );
         return;
       }
       const id = data?.session?.id;
       if (!id) {
-        setViewError("BrowserBase returned a session with no id.");
+        setViewError(t("amBrowserNoId"));
         return;
       }
       setViewOpen(false);
@@ -980,7 +975,7 @@ export function ScanActionsMenu({
       a.click();
       a.remove();
     } catch (err) {
-      setViewError(err instanceof Error ? err.message : "Unknown error.");
+      setViewError(err instanceof Error ? err.message : t("amUnknownError"));
     } finally {
       setViewOpening(false);
     }
@@ -1007,16 +1002,14 @@ export function ScanActionsMenu({
         setVerifiedFindings(data.findings);
         onVerified?.(data.findings);
       } else {
-        setVerifyError("AI verification did not return any findings.");
+        setVerifyError(t("amVerifyNoFindings"));
       }
     } catch (err) {
       // Closing the modal aborts the request rather than just hiding it --
       // that's an intentional cancellation, not a failure worth surfacing.
       if (err instanceof Error && err.name === "AbortError") return;
       setVerifyError(
-        err instanceof ApiError
-          ? err.message
-          : "Could not reach the AI verification service.",
+        err instanceof ApiError ? err.message : t("amVerifyUnreachable"),
       );
     } finally {
       setVerifying(false);
@@ -1055,16 +1048,14 @@ export function ScanActionsMenu({
         setSummaryText(data.summary);
         onSummaryGenerated?.(data.summary);
       } else {
-        setSummaryError("AI summary did not return any text.");
+        setSummaryError(t("amSummaryNoText"));
       }
     } catch (err) {
       // Closing the modal aborts the request rather than just hiding it --
       // that's an intentional cancellation, not a failure worth surfacing.
       if (err instanceof Error && err.name === "AbortError") return;
       setSummaryError(
-        err instanceof ApiError
-          ? err.message
-          : "Could not reach the AI summary service.",
+        err instanceof ApiError ? err.message : t("amSummaryUnreachable"),
       );
     } finally {
       setSummarizing(false);
@@ -1083,9 +1074,7 @@ export function ScanActionsMenu({
       // The dialog used to stay open with the spinner simply stopping, which
       // is indistinguishable from a slow delete that worked. Say what failed.
       setDeleteError(
-        err instanceof ApiError
-          ? err.message
-          : "Couldn't delete this scan. It is still in your history.",
+        err instanceof ApiError ? err.message : t("amDeleteFailed"),
       );
       setDeleting(false);
     }
@@ -1109,15 +1098,22 @@ export function ScanActionsMenu({
     assignedTeamIds.length === 0
       ? null
       : assignedTeamIds.length === 1
-        ? `Shared with ${assignableTeams.find((t) => t.id === assignedTeamIds[0])?.name ?? "1 team"}`
-        : `Shared with ${assignedTeamIds.length} teams`;
+        ? (() => {
+            const only = assignableTeams.find(
+              (team) => team.id === assignedTeamIds[0],
+            );
+            return only
+              ? t("amSharedWithTeam", { team: only.name })
+              : t("amSharedWithOneTeam");
+          })()
+        : t("amSharedWithTeams", { count: assignedTeamIds.length });
   // Teams the scan is shared with that the caller can no longer manage (they
   // were demoted, or left). They are still shown, checked and locked, rather
   // than left out: the picker would otherwise report a shared scan as shared
   // with nobody, and the PATCH gates removal on manage_scans in exactly the
   // same way it gates adding.
   const lockedTeamIds = assignedTeamIds.filter(
-    (id) => !assignableTeams.some((t) => t.id === id),
+    (id) => !assignableTeams.some((team) => team.id === id),
   );
   const showAiReview = canOfferAiReview({
     scanId,
@@ -1138,25 +1134,20 @@ export function ScanActionsMenu({
     generate: () => Promise<string> | string,
   ): PageActionEntry => ({
     key,
-    label: exporting === key ? "Exporting..." : label,
+    label: exporting === key ? t("amExporting") : label,
     icon: exporting === key ? Loader2 : icon,
     onSelect: () => runExport(key, generate),
     disabled: exporting !== null,
   });
 
   const items: PageActionEntry[] = [
-    exportItem("json", "Export as JSON", FileJson, exportJson),
-    exportItem("csv", "Export as CSV", FileSpreadsheet, exportCsv),
+    exportItem("json", t("amExportJson"), FileJson, exportJson),
+    exportItem("csv", t("amExportCsv"), FileSpreadsheet, exportCsv),
     ...(featurePdfReports
-      ? [exportItem("pdf", "Export as PDF", FileText, exportPdf)]
+      ? [exportItem("pdf", t("amExportPdf"), FileText, exportPdf)]
       : []),
-    exportItem(
-      "sarif",
-      "Export as SARIF (GitHub Code Scanning)",
-      FileCode2,
-      exportSarif,
-    ),
-    exportItem("markdown", "Export as Markdown", FileType, exportMarkdown),
+    exportItem("sarif", t("amExportSarif"), FileCode2, exportSarif),
+    exportItem("markdown", t("amExportMarkdown"), FileType, exportMarkdown),
     // Every sibling here says the format it produces, and this one did not,
     // so "Compliance report" read as a rendered document rather than the raw
     // Markdown file it downloads. The audience for a compliance crosswalk is
@@ -1164,7 +1155,7 @@ export function ScanActionsMenu({
     // they click.
     exportItem(
       "compliance",
-      "Export compliance crosswalk (Markdown)",
+      t("amExportCompliance"),
       ShieldCheck,
       exportCompliance,
     ),
@@ -1172,7 +1163,7 @@ export function ScanActionsMenu({
       ? ([
           {
             key: "share",
-            label: shareLoading ? "Sharing..." : "Share this scan",
+            label: shareLoading ? t("amSharing") : t("amShare"),
             icon: shareLoading ? Loader2 : Share2,
             onSelect: requestShare,
             disabled: shareLoading,
@@ -1189,7 +1180,7 @@ export function ScanActionsMenu({
       ? ([
           {
             key: "compare",
-            label: "Compare with previous scan",
+            label: t("amCompare"),
             icon: GitCompareArrows,
             onSelect: () =>
               router.push(
@@ -1208,13 +1199,21 @@ export function ScanActionsMenu({
       ? ([
           {
             key: "scan-again",
-            label: "Scan this site again",
+            label: t("amScanAgain"),
             icon: RefreshCw,
             onSelect: () =>
               confirm({
-                title: "Scan this site again?",
-                description: `${hostOf(result.url) ?? result.url} is scanned fresh, which spends one of today's scans. This result is kept. ${describeScanAgainVisibility(isPublic)}`,
-                confirmLabel: "Scan again",
+                title: t("amScanAgainTitle"),
+                description: t("amScanAgainBody", {
+                  host: hostOf(result.url) ?? result.url,
+                  visibility:
+                    isPublic === true
+                      ? t("amScanAgainPublic")
+                      : isPublic === false
+                        ? t("amScanAgainPrivate")
+                        : t("amScanAgainDefault"),
+                }),
+                confirmLabel: t("amScanAgainConfirm"),
                 // The grant is what lets the dashboard start this scan by
                 // itself. A bare ?scan= only prefills the form (see
                 // lib/ui/scan-again.ts), and this is the click that asked.
@@ -1238,7 +1237,7 @@ export function ScanActionsMenu({
             ? [
                 {
                   key: "schedule",
-                  label: "Scan this site on a schedule",
+                  label: t("amSchedule"),
                   icon: CalendarClock,
                   // The schedule starts from this scan's own settings, so a
                   // private scan does not become a public schedule. A missing
@@ -1258,22 +1257,24 @@ export function ScanActionsMenu({
           {
             key: "privacy",
             label: togglingPrivacy
-              ? "Updating..."
+              ? t("amUpdating")
               : currentIsPublic
-                ? "Make private"
-                : "Make public",
+                ? t("amMakePrivate")
+                : t("amMakePublic"),
             icon: togglingPrivacy ? Loader2 : currentIsPublic ? Lock : Globe,
             // Making a scan public puts its findings on /host/<hostname>
             // for anyone, and there is no un-seeing that window.
             onSelect: () =>
               confirm({
                 title: currentIsPublic
-                  ? "Make this scan private?"
-                  : "Make this scan public?",
+                  ? t("amMakePrivateTitle")
+                  : t("amMakePublicTitle"),
                 description: currentIsPublic
-                  ? "It stops appearing on the public page for this host. Anyone who already saw it, or saved it, still has what they saw."
-                  : "The findings for this scan go on the public page for this host, where anyone can read them, including whatever they say about how this site is configured.",
-                confirmLabel: currentIsPublic ? "Make private" : "Make public",
+                  ? t("amMakePrivateBody")
+                  : t("amMakePublicBody"),
+                confirmLabel: currentIsPublic
+                  ? t("amMakePrivate")
+                  : t("amMakePublic"),
                 danger: !currentIsPublic,
                 onConfirm: togglePrivacy,
               }),
@@ -1286,7 +1287,7 @@ export function ScanActionsMenu({
             ? [
                 {
                   key: "team-share",
-                  label: assignedTeamLabel ?? "Share with a team",
+                  label: assignedTeamLabel ?? t("amShareWithTeam"),
                   icon: assigningTeam ? Loader2 : Users,
                   onSelect: () => setTeamModalOpen(true),
                   disabled: assigningTeam,
@@ -1297,7 +1298,7 @@ export function ScanActionsMenu({
             ? [
                 {
                   key: "github-issue",
-                  label: "File as GitHub issue",
+                  label: t("amGithub"),
                   icon: CircleDot,
                   onSelect: () => {
                     setGithubError(null);
@@ -1313,7 +1314,7 @@ export function ScanActionsMenu({
       ? ([
           {
             key: "ai-review",
-            label: verifying ? "Verifying with AI..." : "Verify with AI",
+            label: verifying ? t("amVerifying") : t("amVerify"),
             icon: verifying ? Loader2 : BotMessageSquare,
             onSelect: handleVerify,
             disabled: verifying,
@@ -1325,10 +1326,10 @@ export function ScanActionsMenu({
           {
             key: "ai-summary",
             label: summarizing
-              ? "Summarizing..."
+              ? t("amSummarizing")
               : summaryText
-                ? "Regenerate AI summary"
-                : "Generate AI summary",
+                ? t("amRegenerate")
+                : t("amGenerate"),
             icon: summarizing ? Loader2 : ScrollText,
             onSelect: handleSummarize,
             disabled: summarizing,
@@ -1339,7 +1340,7 @@ export function ScanActionsMenu({
       ? ([
           {
             key: "view",
-            label: "View page in live browser",
+            label: t("amViewLive"),
             icon: Eye,
             onSelect: () => {
               setViewError(null);
@@ -1352,7 +1353,7 @@ export function ScanActionsMenu({
       ? ([
           {
             key: "delete",
-            label: "Delete scan",
+            label: t("amDelete"),
             icon: Trash2,
             onSelect: () => {
               setDeleteError(null);
@@ -1368,7 +1369,7 @@ export function ScanActionsMenu({
     <>
       <ActionMenu
         items={groupScanActions(items)}
-        label="Scan actions"
+        label={t("amActions")}
         onOpenChange={handleMenuOpenChange}
         trigger={
           <Button
@@ -1378,7 +1379,7 @@ export function ScanActionsMenu({
             // this is the way to most actions, the row's 36px above sm
             // (ledger 6m, which measured the round button sitting lower).
             className="h-11 w-11 shrink-0 self-center border-border/60 bg-muted/40 sm:h-9 sm:w-9"
-            aria-label="Scan actions"
+            aria-label={t("amActions")}
             data-primary-action
           >
             <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
@@ -1391,17 +1392,13 @@ export function ScanActionsMenu({
           open={shareModalOpen}
           onOpenChange={setShareModalOpen}
           shareUrl={shareUrl}
-          title={`${APP_NAME} Scan: ${result.url}`}
+          title={t("amShareText", { app: APP_NAME, url: result.url })}
           publiclyListed={sharePubliclyListed}
           onPubliclyListedChange={(next) =>
             confirm({
-              title: next
-                ? "List this scan in Public Scans?"
-                : "Remove this scan from Public Scans?",
-              description: next
-                ? "Anyone browsing the public directory can open this report and read its findings. The link itself already works for anyone who has it; this is about being findable by people who do not."
-                : "It stops appearing in the public directory. The share link keeps working for anyone who already has it.",
-              confirmLabel: next ? "List it publicly" : "Remove from the list",
+              title: next ? t("amListTitle") : t("amUnlistTitle"),
+              description: next ? t("amListBody") : t("amUnlistBody"),
+              confirmLabel: next ? t("amListConfirm") : t("amUnlistConfirm"),
               danger: next,
               onConfirm: () => toggleSharePubliclyListed(next),
             })
@@ -1422,21 +1419,15 @@ export function ScanActionsMenu({
           <DialogHeader>
             <div className="flex items-center gap-2.5">
               <Users aria-hidden className="h-4 w-4 shrink-0 text-primary" />
-              <DialogTitle>Share with a team</DialogTitle>
+              <DialogTitle>{t("amShareWithTeam")}</DialogTitle>
             </div>
-            <DialogDescription>
-              Pick as many teams as you like. Everyone on a team you tick can
-              open this scan from their own history. Only teams where your role
-              can manage scans are listed.
-            </DialogDescription>
+            <DialogDescription>{t("amTeamDialogDesc")}</DialogDescription>
           </DialogHeader>
 
           <DialogBody>
             {teamLoading ? (
               <div role="status" className="flex flex-col gap-1.5">
-                <span className="sr-only">
-                  Checking which team this scan is shared with
-                </span>
+                <span className="sr-only">{t("amTeamChecking")}</span>
                 {[0, 1].map((i) => (
                   <div
                     key={i}
@@ -1454,8 +1445,7 @@ export function ScanActionsMenu({
             ) : teamLoadFailed ? (
               <div className="flex flex-col items-center gap-3 rounded-lg border border-border bg-muted/30 px-4 py-6 text-center">
                 <p className="text-sm leading-relaxed text-muted-foreground">
-                  Couldn&apos;t check which team this scan is already on.
-                  Picking one now could quietly replace a share you cannot see.
+                  {t("amTeamLoadFailed")}
                 </p>
                 <Button
                   size="sm"
@@ -1464,25 +1454,23 @@ export function ScanActionsMenu({
                   onClick={() => setTeamReloadKey((k) => k + 1)}
                 >
                   <RefreshCw aria-hidden className="h-3.5 w-3.5" />
-                  Try again
+                  {t("amTryAgain")}
                 </Button>
               </div>
             ) : assignableTeams.length === 0 ? (
               <div className="flex flex-col items-center gap-2 rounded-lg border border-border bg-muted/30 px-4 py-6 text-center">
                 <Users aria-hidden className="h-5 w-5 text-muted-foreground" />
                 <p className="text-sm font-medium text-foreground">
-                  No team to share with
+                  {t("amNoTeamTitle")}
                 </p>
                 <p className="text-xs leading-relaxed text-muted-foreground">
-                  Handing a scan to a team needs a role that can manage scans.
-                  Ask an owner of one of your teams for it, or create a team of
-                  your own from the Teams page.
+                  {t("amNoTeamBody")}
                 </p>
               </div>
             ) : (
               <div
                 role="group"
-                aria-label="Teams"
+                aria-label={t("amTeamsAria")}
                 className="flex flex-col gap-1.5"
               >
                 {/* "Just me" is a row rather than a footer button so the list
@@ -1493,11 +1481,11 @@ export function ScanActionsMenu({
                     so it is inert once there is nothing left to clear. */}
                 <TeamPickerRow
                   icon={Lock}
-                  label="Just me"
+                  label={t("amJustMe")}
                   meta={
                     assignedTeamIds.length === 0
-                      ? "Not shared with any team."
-                      : "Stop sharing with every team below."
+                      ? t("amNotShared")
+                      : t("amStopSharing")
                   }
                   selected={assignedTeamIds.length === 0}
                   pending={assigningTeam && pendingTeamId === null}
@@ -1510,7 +1498,10 @@ export function ScanActionsMenu({
                     key={team.id}
                     icon={Users}
                     label={team.name}
-                    meta={teamPickerMeta(team)}
+                    meta={t("amTeamMeta", {
+                      count: team.memberCount ?? 0,
+                      role: team.role,
+                    })}
                     selected={assignedTeamIds.includes(team.id)}
                     pending={assigningTeam && pendingTeamId === team.id}
                     disabled={assigningTeam}
@@ -1522,8 +1513,8 @@ export function ScanActionsMenu({
                   <TeamPickerRow
                     key={`locked-${id}`}
                     icon={Users}
-                    label={`Team #${id}`}
-                    meta="Shared already. Your role there can no longer manage scans, so you cannot remove it."
+                    label={t("amTeamNumber", { id })}
+                    meta={t("amLockedMeta")}
                     selected
                     pending={false}
                     disabled
@@ -1536,15 +1527,13 @@ export function ScanActionsMenu({
           </DialogBody>
 
           <DialogFooter className="sm:items-center sm:justify-between">
-            <p className="text-xs text-muted-foreground">
-              Every tick saves straight away.
-            </p>
+            <p className="text-xs text-muted-foreground">{t("amAutoSaves")}</p>
             <Button
               variant="outline"
               disabled={assigningTeam}
               onClick={() => setTeamModalOpen(false)}
             >
-              Done
+              {t("amDone")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -1579,12 +1568,8 @@ export function ScanActionsMenu({
       <Dialog open={viewOpen} onOpenChange={setViewOpen}>
         <DialogContent size="sm">
           <DialogHeader>
-            <DialogTitle>Live browser session</DialogTitle>
-            <DialogDescription>
-              A secure remote browser opens and navigates to your target
-              automatically. Nothing is saved to your account. Starts at 1
-              minute, extendable to 5 minutes from the viewer.
-            </DialogDescription>
+            <DialogTitle>{t("amViewTitle")}</DialogTitle>
+            <DialogDescription>{t("amViewDesc")}</DialogDescription>
           </DialogHeader>
           {viewError && <InlineAlert tone="error">{viewError}</InlineAlert>}
           <DialogFooter>
@@ -1593,7 +1578,7 @@ export function ScanActionsMenu({
               onClick={() => setViewOpen(false)}
               disabled={viewOpening}
             >
-              Cancel
+              {t("amCancel")}
             </Button>
             <Button
               onClick={openBrowserSession}
@@ -1603,7 +1588,7 @@ export function ScanActionsMenu({
               {viewOpening && (
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
               )}
-              {viewOpening ? "Opening..." : "Open browser"}
+              {viewOpening ? t("amOpening") : t("amOpenBrowser")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -1614,18 +1599,16 @@ export function ScanActionsMenu({
       <Dialog open={githubOpen} onOpenChange={setGithubOpen}>
         <DialogContent variant="shell" size="sm">
           <DialogHeader>
-            <DialogTitle>File as GitHub issue</DialogTitle>
+            <DialogTitle>{t("amGithub")}</DialogTitle>
             <DialogDescription>
-              The VulnRadar GitHub Scanner opens an issue in one of your repos
-              summarizing this scan&apos;s findings. Uses your connected GitHub
-              account (repo access required).
+              {t("amGithubDesc", { app: APP_NAME })}
             </DialogDescription>
           </DialogHeader>
 
           <DialogBody>
             {githubResult ? (
               <InlineAlert tone="success">
-                <p className="text-foreground">Issue created.</p>
+                <p className="text-foreground">{t("amIssueCreated")}</p>
                 <a
                   href={safeHref(githubResult.url)}
                   target="_blank"
@@ -1641,7 +1624,7 @@ export function ScanActionsMenu({
                   htmlFor="gh-issue-repo"
                   className="text-sm font-medium text-foreground"
                 >
-                  Repository
+                  {t("amRepository")}
                 </label>
                 <Input
                   id="gh-issue-repo"
@@ -1663,7 +1646,9 @@ export function ScanActionsMenu({
 
           <DialogFooter>
             {githubResult ? (
-              <Button onClick={() => setGithubOpen(false)}>Done</Button>
+              <Button onClick={() => setGithubOpen(false)}>
+                {t("amDone")}
+              </Button>
             ) : (
               <>
                 <Button
@@ -1671,7 +1656,7 @@ export function ScanActionsMenu({
                   onClick={() => setGithubOpen(false)}
                   disabled={githubFiling}
                 >
-                  Cancel
+                  {t("amCancel")}
                 </Button>
                 <Button
                   onClick={fileGithubIssue}
@@ -1684,7 +1669,7 @@ export function ScanActionsMenu({
                       aria-hidden="true"
                     />
                   )}
-                  {githubFiling ? "Filing..." : "Create issue"}
+                  {githubFiling ? t("amFiling") : t("amCreateIssue")}
                 </Button>
               </>
             )}
@@ -1697,9 +1682,9 @@ export function ScanActionsMenu({
         danger
         busy={deleting}
         error={deleteError}
-        title="Delete this scan?"
-        description="This removes the scan, its findings, and any notes attached to it. This cannot be undone."
-        confirmLabel="Delete"
+        title={t("amDeleteTitle")}
+        description={t("amDeleteBody")}
+        confirmLabel={t("amDeleteConfirm")}
         onCancel={() => setConfirmDelete(false)}
         onConfirm={handleDelete}
       />

@@ -31,6 +31,10 @@ const GRADE_KEY = {
   low: "confidenceGradeLow",
 } as const satisfies Record<ConfidenceLabel, string>;
 
+/** The evidence factor is the baseline, so it shows no plus or minus. */
+const showsEffect = (f: { source: string; effect: number }) =>
+  f.source !== "evidence" && f.effect !== 0;
+
 /**
  * The factors behind a finding's confidence, in plain words, each with what it
  * added or took off, then one line on what that means for the grade.
@@ -64,7 +68,7 @@ export function ConfidenceReasons({ finding }: { finding: ConfidenceFinding }) {
           {factors.map((f, i) => (
             <li key={`${f.source}-${i}`} className="flex gap-2">
               <span className="min-w-0 flex-1">{f.reason}</span>
-              {f.source !== "evidence" && f.effect !== 0 && (
+              {showsEffect(f) && (
                 <span
                   className={cn(
                     "shrink-0 font-mono tabular-nums",

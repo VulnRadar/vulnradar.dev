@@ -8,7 +8,11 @@ import {
   RefreshCw,
   type LucideIcon,
 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/ui/utils";
+import { useFormatters } from "@/lib/i18n/hooks";
+import { useNow } from "@/lib/ui/clock";
+import { useApiErrorText } from "@/lib/ui/api-error-text";
 import { useAuth } from "@/components/providers/auth-provider";
 import {
   PremiumUpgradeModal,
@@ -19,7 +23,54 @@ import {
   panelControlsOffered,
   panelFreshness,
   refreshOutcome,
+  type RefreshAvailability,
 } from "./panel-freshness";
+
+/** The sentence for a refresh window, in the reader's language. */
+export function useAvailabilityText(): (a: RefreshAvailability) => string {
+  const t = useTranslations("result");
+  return (a) => {
+    switch (a.kind) {
+      case "now":
+        return t("availableNow");
+      case "underMinute":
+        return t("availableUnderMinute");
+      case "minutes":
+        return t("availableInMinutes", { minutes: a.minutes });
+      default:
+        return a.minutes > 0
+          ? t("availableInHoursMinutes", { hours: a.hours, minutes: a.minutes })
+          : t("availableInHours", { hours: a.hours });
+    }
+  };
+}
+
+/**
+ * "Fetched 3 hours ago. Available to refresh in 4 minutes." for a capture, or
+ * null when it carries no usable timestamp. `captured` words it "Captured"
+ * for a thing the scanner took (a screenshot) rather than fetched.
+ */
+export function usePanelAgeLine(
+  capturedAt: string | null | undefined,
+  cooldownMs?: number,
+  captured = false,
+): string | null {
+  const t = useTranslations("result");
+  const fmt = useFormatters();
+  const now = useNow();
+  const availabilityText = useAvailabilityText();
+  const freshness = panelFreshness(capturedAt, cooldownMs, now);
+  if (!freshness.capturedAt) return null;
+  const age = fmt.relativeTime(freshness.capturedAt, now);
+  if (!age) return null;
+  if (freshness.availability) {
+    return t("panelFetchedAvailability", {
+      age,
+      availability: availabilityText(freshness.availability),
+    });
+  }
+  return t(captured ? "panelCaptured" : "panelFetched", { age });
+}
 
 /**
  * The React half of the re-runnable result panel, paired with the pure rules in
@@ -85,6 +136,7 @@ export interface PanelRefresh {
 
 export function usePanelRefresh<T>(opts: PanelRefreshOptions<T>): PanelRefresh {
   const { me, isStaff } = useAuth();
+  const apiErrorText = useApiErrorText();
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [armed, setArmed] = useState(false);
@@ -118,7 +170,10 @@ export function usePanelRefresh<T>(opts: PanelRefreshOptions<T>): PanelRefresh {
       if (outcome.kind === "replace") {
         opts.onRefreshed?.(outcome.data);
       } else {
-        setError(outcome.error);
+        // The server's own sentence is English; its code is what translates.
+        setError(
+          res.ok ? outcome.error : apiErrorText(body, opts.failureMessage),
+        );
       }
     } catch {
       setError(opts.failureMessage);
@@ -180,8 +235,8 @@ function PanelRefreshControl({
   proLabel?: string;
   title: string;
 }) {
-  const upgradeTitle = "Premium feature, upgrade to Pro";
-  const accessible = state.canRefresh ? title : upgradeTitle;
+  const t = useTranslations("result");
+  const accessible = state.canRefresh ? title : t("panelUpgradeTitle");
   return (
     <button
       type="button"
@@ -226,6 +281,7 @@ function PanelCostConfirm({
   state: PanelRefresh;
   confirmLabel: string;
 }) {
+  const t = useTranslations("result");
   return (
     <div className="flex flex-wrap items-center justify-end gap-2">
       <span className="text-[11px] text-muted-foreground">
@@ -256,7 +312,7 @@ function PanelCostConfirm({
           "min-h-8 text-muted-foreground hover:bg-muted",
         )}
       >
-        Cancel
+        {t("cancel")}
       </button>
     </div>
   );
@@ -276,10 +332,10 @@ export function PanelActionBar({
   children,
   capturedAt,
   cooldownMs,
-  agePrefix = "Fetched",
-  refreshLabel = "Refresh",
+  captured = false,
+  refreshLabel,
   refreshTitle,
-  confirmLabel = "Confirm",
+  confirmLabel,
   className,
 }: {
   state: PanelRefresh;
@@ -288,13 +344,15 @@ export function PanelActionBar({
   capturedAt?: string | null;
   /** Server-side TTL, when the capture has one. */
   cooldownMs?: number;
-  agePrefix?: string;
+  /** Words the age line "Captured" rather than "Fetched". */
+  captured?: boolean;
   refreshLabel?: string;
   refreshTitle: string;
   confirmLabel?: string;
   className?: string;
 }) {
-  const { age, availability } = panelFreshness(capturedAt, cooldownMs);
+  const t = useTranslations("result");
+  const ageLine = usePanelAgeLine(capturedAt, cooldownMs, captured);
 
   return (
     <div
@@ -305,24 +363,26 @@ export function PanelActionBar({
     >
       {children}
       <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
-        {age && (
+        {ageLine && (
           // Shown at every width, not `hidden sm:inline-flex` as all three
           // copies had it. "How old is this" is the whole point of the line,
           // and hiding it below sm meant a phone got no answer at all. The bar
           // wraps instead.
           <span className="inline-flex min-w-0 items-center gap-1 text-[11px] text-muted-foreground">
             <Clock aria-hidden className="h-3 w-3 text-[hsl(var(--warning))]" />
-            {agePrefix} {age}
-            {availability && ` · ${availability}`}
+            {ageLine}
           </span>
         )}
         {state.offered &&
           (state.pendingCost ? (
-            <PanelCostConfirm state={state} confirmLabel={confirmLabel} />
+            <PanelCostConfirm
+              state={state}
+              confirmLabel={confirmLabel ?? t("panelConfirm")}
+            />
           ) : (
             <PanelRefreshControl
               state={state}
-              label={refreshLabel}
+              label={refreshLabel ?? t("panelRefresh")}
               title={refreshTitle}
             />
           ))}
@@ -348,7 +408,7 @@ export function PanelNotRunRow({
   actionLabel,
   proLabel,
   note,
-  confirmLabel = "Confirm",
+  confirmLabel,
   state,
 }: {
   icon: LucideIcon;
@@ -362,6 +422,7 @@ export function PanelNotRunRow({
   confirmLabel?: string;
   state: PanelRefresh;
 }) {
+  const t = useTranslations("result");
   return (
     <div className="overflow-hidden">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
@@ -377,7 +438,10 @@ export function PanelNotRunRow({
         </span>
         <span className="shrink-0 text-xs text-muted-foreground">{status}</span>
         {state.pendingCost ? (
-          <PanelCostConfirm state={state} confirmLabel={confirmLabel} />
+          <PanelCostConfirm
+            state={state}
+            confirmLabel={confirmLabel ?? t("panelConfirm")}
+          />
         ) : (
           <PanelRefreshControl
             state={state}

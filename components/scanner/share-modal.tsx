@@ -11,6 +11,8 @@ import {
   Globe,
   Share2,
 } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { useFormatters } from "@/lib/i18n/hooks";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
@@ -30,13 +32,15 @@ import {
   useCopyFeedback,
   CopiedAnnouncement,
 } from "@/components/shared/copy-feedback";
-import { EXPIRY_PRESETS, activePreset, formatExpiry } from "./share-expiry";
+import { EXPIRY_PRESETS, activePreset } from "./share-expiry";
 import { useNow } from "@/lib/ui/clock";
 
 interface ShareModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   shareUrl: string;
+  /** What a shared post or mail is called. Defaults to the product's own
+   *  "Scan Report", in the reader's language. */
   title?: string;
   /** Whether this share also appears in the public, unauthenticated
    *  /public-scans directory (findings and all) -- distinct from the link
@@ -120,8 +124,8 @@ const SHARE_OPTIONS = [
     label: "Email",
     icon: Mail,
     color: "bg-muted text-foreground hover:bg-muted/80",
-    getUrl: (url: string, title: string) =>
-      `mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(`Check out this ${APP_NAME} scan report:\n\n${url}`)}`,
+    getUrl: (url: string, title: string, body: string) =>
+      `mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(`${body}\n\n${url}`)}`,
   },
 ];
 
@@ -129,7 +133,7 @@ export function ShareModal({
   open,
   onOpenChange,
   shareUrl,
-  title = `${APP_NAME} Scan Report`,
+  title: titleProp,
   publiclyListed,
   onPubliclyListedChange,
   togglingPubliclyListed = false,
@@ -137,9 +141,14 @@ export function ShareModal({
   onExpiryChange,
   updatingExpiry = false,
 }: ShareModalProps) {
+  const t = useTranslations("result");
+  const fmt = useFormatters();
+  const title = titleProp ?? t("shareDefaultTitle", { app: APP_NAME });
   const { copied, copy } = useCopyFeedback();
   const selectedDays = activePreset(expiresAt);
   const now = useNow();
+  const canNativeShare =
+    typeof navigator !== "undefined" && "share" in navigator;
   const expired = Boolean(expiresAt && new Date(expiresAt).getTime() <= now);
 
   function handleCopy() {
@@ -163,7 +172,11 @@ export function ShareModal({
   });
 
   function handleShare(option: (typeof SHARE_OPTIONS)[number]) {
-    const url = option.getUrl(shareUrl, title);
+    const url = option.getUrl(
+      shareUrl,
+      title,
+      t("shareEmailBody", { app: APP_NAME }),
+    );
     window.open(url, "_blank", "noopener,noreferrer,width=600,height=400");
   }
 
@@ -178,11 +191,9 @@ export function ShareModal({
         <DialogHeader>
           <div className="flex items-center gap-2.5">
             <Share2 aria-hidden className="h-4 w-4 shrink-0 text-primary" />
-            <DialogTitle>Share this scan</DialogTitle>
+            <DialogTitle>{t("shareTitle")}</DialogTitle>
           </div>
-          <DialogDescription>
-            Anyone with this link can view the report. No account needed.
-          </DialogDescription>
+          <DialogDescription>{t("shareDesc")}</DialogDescription>
         </DialogHeader>
 
         <DialogBody
@@ -199,7 +210,7 @@ export function ShareModal({
               id="share-link-label"
               className="text-xs font-medium uppercase tracking-wide text-muted-foreground"
             >
-              Link
+              {t("shareLinkLabel")}
             </span>
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
               <div className="relative min-w-0 flex-1">
@@ -210,7 +221,7 @@ export function ShareModal({
                 <input
                   readOnly
                   value={shareUrl}
-                  aria-label="Share link"
+                  aria-label={t("shareLinkAria")}
                   className="w-full truncate rounded-md border border-input bg-muted/30 py-2.5 pl-9 pr-3 font-mono text-base sm:text-sm text-foreground focus-visible:outline-hidden focus-visible:border-foreground/35"
                   onClick={(e) => (e.target as HTMLInputElement).select()}
                 />
@@ -227,16 +238,16 @@ export function ShareModal({
                 {copied ? (
                   <>
                     <Check className="h-4 w-4" />
-                    Copied
+                    {t("copied")}
                   </>
                 ) : (
                   <>
                     <Copy className="h-4 w-4" />
-                    Copy
+                    {t("copy")}
                   </>
                 )}
               </Button>
-              <CopiedAnnouncement copied={copied} noun="link" />
+              <CopiedAnnouncement copied={copied} noun={t("shareLinkNoun")} />
             </div>
           </div>
 
@@ -254,7 +265,7 @@ export function ShareModal({
                   id="share-expiry-label"
                   className="text-xs font-medium uppercase tracking-wide text-muted-foreground"
                 >
-                  Link expires
+                  {t("shareExpiresLabel")}
                 </span>
                 {updatingExpiry && (
                   <Loader2
@@ -304,17 +315,19 @@ export function ShareModal({
                           : "border-input text-muted-foreground hover:bg-muted hover:text-foreground",
                       )}
                     >
-                      {preset.label}
+                      {preset.days === null
+                        ? t("shareExpiryNever")
+                        : t("shareExpiryDays", { count: preset.days })}
                     </button>
                   );
                 })}
               </div>
               <p className="text-xs leading-relaxed text-muted-foreground">
                 {expiresAt
-                  ? expired
-                    ? `This link stopped working on ${formatExpiry(expiresAt)}. Pick a window to issue a fresh one.`
-                    : `Stops working on ${formatExpiry(expiresAt)}. Picking a window restarts it from today, and Never keeps the link open until you revoke it.`
-                  : "This link keeps working until you revoke it."}
+                  ? t(expired ? "shareExpired" : "shareExpiring", {
+                      date: fmt.date(expiresAt) ?? t("shareUnknownDate"),
+                    })
+                  : t("shareNoExpiry")}
               </p>
             </div>
           )}
@@ -326,12 +339,10 @@ export function ShareModal({
                   htmlFor="share-publicly-listed"
                   className="text-sm font-medium text-foreground"
                 >
-                  List in Public Scans
+                  {t("sharePublicLabel")}
                 </Label>
                 <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-                  {publiclyListed
-                    ? "This scan's findings are also visible to anyone on the public Public Scans directory, not just people with this link."
-                    : "Off: only someone with this exact link can view the report."}
+                  {publiclyListed ? t("sharePublicOn") : t("sharePublicOff")}
                 </p>
               </div>
               <Switch
@@ -350,7 +361,7 @@ export function ShareModal({
               1.2:1 against the card it sits on. */}
           <div className="flex flex-col gap-2">
             <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              Or send it directly
+              {t("shareOrSend")}
             </span>
             <div className="flex flex-wrap gap-1.5">
               {SHARE_OPTIONS.map((option) => {
@@ -360,7 +371,7 @@ export function ShareModal({
                     key={option.id}
                     type="button"
                     onClick={() => handleShare(option)}
-                    aria-label={`Share via ${option.label}`}
+                    aria-label={t("shareVia", { name: option.label })}
                     className="group flex flex-1 basis-16 flex-col items-center gap-1.5 rounded-md border border-input py-2.5 transition-colors hover:bg-muted/40 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <span
@@ -381,7 +392,7 @@ export function ShareModal({
           </div>
 
           {/* Web share API button (if available) */}
-          {typeof navigator !== "undefined" && navigator.share && (
+          {canNativeShare && (
             <Button
               variant="outline"
               className="w-full gap-2 bg-transparent"
@@ -395,7 +406,7 @@ export function ShareModal({
               }}
             >
               <Globe className="h-4 w-4" />
-              More sharing options
+              {t("shareMore")}
             </Button>
           )}
         </DialogBody>
@@ -406,7 +417,7 @@ export function ShareModal({
             data-primary-action
             onClick={() => onOpenChange(false)}
           >
-            Done
+            {t("done")}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { RouteError } from "@/components/shared/route-error";
 
 export default function Error({
@@ -9,11 +10,12 @@ export default function Error({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const t = useTranslations("dashboard");
   return (
     <RouteError
       area="Dashboard"
-      title="Couldn’t load the scanner"
-      description="Something went wrong while loading the scanner. Any scan already running keeps going in the background."
+      title={t("routeErrorTitle")}
+      description={t("routeErrorBody")}
       error={error}
       reset={reset}
     />

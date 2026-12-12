@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { ChevronDown, ChevronRight, Server } from "lucide-react";
+import { useTranslations } from "next-intl";
 import type { ClosedPort, PortScanResult } from "@/lib/scanner/port-scan";
 import { API } from "@/lib/config/client-constants";
 import { cn } from "@/lib/ui/utils";
@@ -50,9 +51,10 @@ export function PortScanStatus({
   busy: boolean;
   message: string;
 }) {
+  const t = useTranslations("result");
   return (
     <div aria-live="polite" aria-busy={busy} className="sr-only">
-      <p role="status">{busy ? "Running the port sweep" : message}</p>
+      <p role="status">{busy ? t("portsRunning") : message}</p>
     </div>
   );
 }
@@ -75,6 +77,7 @@ export function PortScanPanel({
   scanId,
   onRefreshed,
 }: PortScanPanelProps) {
+  const t = useTranslations("result");
   const panelId = useId();
   const [expanded, setExpanded] = useState(false);
   const [finished, setFinished] = useState("");
@@ -89,11 +92,14 @@ export function PortScanPanel({
     endpoint: API.SCAN_REFRESH_PORTS,
     responseKey: "portScan",
     feature: PREMIUM_FEATURES.port_refetch,
-    failureMessage: "Could not refresh the port sweep.",
+    failureMessage: t("portsFailed"),
     onRefreshed: (fresh) => {
       if (!portScan) focusPanel.current = true;
       setFinished(
-        `Port sweep finished: ${fresh.open.length} open of ${fresh.portsScanned} checked.`,
+        t("portsFinished", {
+          open: fresh.open.length,
+          checked: fresh.portsScanned,
+        }),
       );
       onRefreshed?.(fresh);
     },
@@ -127,11 +133,11 @@ export function PortScanPanel({
         <PortScanStatus busy={refresh.refreshing} message={finished} />
         <PanelNotRunRow
           icon={Server}
-          title="Open ports"
-          status="Not scanned"
-          actionLabel="Run port sweep"
+          title={t("portsTitle")}
+          status={t("portsNotScanned")}
+          actionLabel={t("portsRunAction")}
           proLabel="Pro"
-          note="Probes a curated list of common service ports on this host. It spends no scan quota and no live-browser minutes, but the domain has to be verified on the Attack surface page first."
+          note={t("portsNote")}
           state={refresh}
         />
       </>
@@ -159,7 +165,7 @@ export function PortScanPanel({
             className="h-4 w-4 shrink-0 text-muted-foreground"
           />
           <span className="flex-1 text-sm font-medium text-foreground">
-            Open ports
+            {t("portsTitle")}
           </span>
           <span className="hidden flex-wrap items-center gap-1 @xl:flex">
             {portScan.open.slice(0, 8).map((p) => (
@@ -177,7 +183,10 @@ export function PortScanPanel({
             )}
           </span>
           <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-            {openCount} open / {portScan.portsScanned} checked
+            {t("portsOpenCount", {
+              open: openCount,
+              checked: portScan.portsScanned,
+            })}
           </span>
           <ChevronDown
             aria-hidden
@@ -197,7 +206,7 @@ export function PortScanPanel({
               state={refresh}
               capturedAt={portScan.scannedAt}
               cooldownMs={REFRESH_COOLDOWN_MS}
-              refreshTitle="Re-run the port sweep now"
+              refreshTitle={t("portsRefreshTitle")}
             >
               {/* min-w-0 + truncate: a hostname is one unbreakable token, so
                   without them a long host pushed the open count and the
@@ -208,7 +217,7 @@ export function PortScanPanel({
                 {portScan.host}
               </span>
               <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">
-                {openCount} open
+                {t("portsOpenHeader", { open: openCount })}
               </span>
             </PanelActionBar>
 
@@ -218,8 +227,10 @@ export function PortScanPanel({
 
             {openCount === 0 && closed.length === 0 ? (
               <p className="px-4 py-3 text-xs text-muted-foreground">
-                No open ports among the {portScan.portsScanned} common service
-                ports checked on {portScan.host}.
+                {t("portsNoneOpen", {
+                  checked: portScan.portsScanned,
+                  host: portScan.host,
+                })}
               </p>
             ) : (
               <>
@@ -238,7 +249,7 @@ export function PortScanPanel({
                               {p.service}
                             </span>
                             <span className="shrink-0 font-mono text-[11px] text-[hsl(var(--severity-medium))]">
-                              open
+                              {t("portOpen")}
                             </span>
                           </div>
                           {p.banner && (
@@ -270,6 +281,7 @@ export function PortScanPanel({
  * sweep probed and found closed/filtered.
  */
 function ClosedSection({ ports }: { ports: ClosedPort[] }) {
+  const t = useTranslations("result");
   const [show, setShow] = useState(false);
 
   return (
@@ -294,7 +306,7 @@ function ClosedSection({ ports }: { ports: ClosedPort[] }) {
         ) : (
           <ChevronRight className="h-3 w-3" />
         )}
-        {ports.length} closed
+        {t("portsClosedCount", { count: ports.length })}
       </button>
       {show && (
         <div className="mt-2 flex flex-col gap-1">
@@ -310,7 +322,7 @@ function ClosedSection({ ports }: { ports: ClosedPort[] }) {
                 {p.service}
               </span>
               <span className="shrink-0 font-mono text-[11px] text-muted-foreground">
-                closed
+                {t("portClosed")}
               </span>
             </div>
           ))}

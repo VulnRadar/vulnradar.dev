@@ -9,6 +9,7 @@ import {
   useState,
 } from "react";
 import { ChevronDown, KeyRound, Plus, X } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PasswordToggle } from "@/components/auth/password-toggle";
@@ -55,11 +56,11 @@ const FIELD_CLASS = cn(
 
 const LABEL_CLASS = "text-xs font-medium text-foreground";
 
-const METHODS: { id: InlineAuthMethod; label: string }[] = [
-  { id: "form", label: "Form login" },
-  { id: "header", label: "Header / token" },
-  { id: "cookie", label: "Cookie" },
-];
+const METHODS = [
+  { id: "form", labelKey: "authMethodForm" },
+  { id: "header", labelKey: "authMethodHeader" },
+  { id: "cookie", labelKey: "authMethodCookie" },
+] as const satisfies readonly { id: InlineAuthMethod; labelKey: string }[];
 
 interface CookieRow {
   id: number;
@@ -95,6 +96,7 @@ export const InlineAuthForm = forwardRef<
   InlineAuthFormHandle,
   InlineAuthFormProps
 >(function InlineAuthForm({ disabled, onChange }, ref) {
+  const t = useTranslations("scanForm");
   const idPrefix = useId();
   const [open, setOpen] = useState(false);
   const [method, setMethod] = useState<InlineAuthMethod>("form");
@@ -239,6 +241,9 @@ export const InlineAuthForm = forwardRef<
   }
 
   if (!SCAN_AUTH.ENABLED) return null;
+  const isForm = method === "form";
+  const isHeader = method === "header";
+  const isCookie = method === "cookie";
 
   return (
     <div className="border-t border-border">
@@ -258,10 +263,10 @@ export const InlineAuthForm = forwardRef<
           className="h-4 w-4 shrink-0 text-muted-foreground"
         />
         <span className="text-sm font-medium text-foreground">
-          Sign in first
+          {t("authTitle")}
         </span>
         <span className="hidden text-xs text-muted-foreground sm:inline">
-          Optional: scan the page as a logged-in user
+          {t("authSubtitle")}
         </span>
         <ChevronDown
           aria-hidden
@@ -288,23 +293,11 @@ export const InlineAuthForm = forwardRef<
                 origin, method and outcome to the audit record. */}
             <div className="flex items-center gap-1.5">
               <p className="min-w-0 flex-1 text-xs leading-relaxed text-muted-foreground">
-                Used once, for this scan only, and never saved.
+                {t("authPromise")}
               </p>
-              <InfoHint
-                label="About how sign-in details are handled"
-                size="lg"
-                align="end"
-              >
-                <span className="block">
-                  Not to this page, not to a draft, not anywhere, once you
-                  collapse this section or hit Scan.
-                </span>
-                <span className="mt-2 block">
-                  Nothing is stored on our side either. What you type here
-                  travels with this one request, stays in memory while the scan
-                  runs, and never reaches a database, a log line, or the saved
-                  result.
-                </span>
+              <InfoHint label={t("authHintLabel")} size="lg" align="end">
+                <span className="block">{t("authHint1")}</span>
+                <span className="mt-2 block">{t("authHint2")}</span>
               </InfoHint>
             </div>
 
@@ -326,13 +319,13 @@ export const InlineAuthForm = forwardRef<
                       FOCUS_RING,
                     )}
                   >
-                    {m.label}
+                    {t(m.labelKey)}
                   </button>
                 );
               })}
             </div>
 
-            {method === "form" && (
+            {isForm && (
               <div className="flex flex-col gap-3">
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div className="flex flex-col gap-1.5">
@@ -340,7 +333,7 @@ export const InlineAuthForm = forwardRef<
                       htmlFor={`${idPrefix}-username`}
                       className={LABEL_CLASS}
                     >
-                      Username or email
+                      {t("authUsername")}
                     </Label>
                     <Input
                       id={`${idPrefix}-username`}
@@ -360,7 +353,7 @@ export const InlineAuthForm = forwardRef<
                       htmlFor={`${idPrefix}-password`}
                       className={LABEL_CLASS}
                     >
-                      Password
+                      {t("authPassword")}
                     </Label>
                     <div className="relative">
                       <Input
@@ -377,7 +370,7 @@ export const InlineAuthForm = forwardRef<
                         shown={showPassword}
                         onToggle={() => setShowPassword((v) => !v)}
                         disabled={disabled}
-                        label="password"
+                        label={t("authPasswordNoun")}
                       />
                     </div>
                   </div>
@@ -402,7 +395,7 @@ export const InlineAuthForm = forwardRef<
                         advancedOpen && "rotate-180",
                       )}
                     />
-                    Advanced: login URL and field names
+                    {t("authAdvanced")}
                   </button>
                   {advancedOpen && (
                     <div
@@ -414,7 +407,7 @@ export const InlineAuthForm = forwardRef<
                           htmlFor={`${idPrefix}-login-url`}
                           className={LABEL_CLASS}
                         >
-                          Login page URL
+                          {t("authLoginUrl")}
                         </Label>
                         <Input
                           id={`${idPrefix}-login-url`}
@@ -433,13 +426,13 @@ export const InlineAuthForm = forwardRef<
                           htmlFor={`${idPrefix}-username-field`}
                           className={LABEL_CLASS}
                         >
-                          Username field name
+                          {t("authUsernameField")}
                         </Label>
                         <Input
                           id={`${idPrefix}-username-field`}
                           name="target-username-field"
                           type="text"
-                          placeholder="Auto-detected"
+                          placeholder={t("authAutoDetected")}
                           autoComplete="off"
                           value={usernameField}
                           onChange={(e) => setUsernameField(e.target.value)}
@@ -452,13 +445,13 @@ export const InlineAuthForm = forwardRef<
                           htmlFor={`${idPrefix}-password-field`}
                           className={LABEL_CLASS}
                         >
-                          Password field name
+                          {t("authPasswordField")}
                         </Label>
                         <Input
                           id={`${idPrefix}-password-field`}
                           name="target-password-field"
                           type="text"
-                          placeholder="Auto-detected"
+                          placeholder={t("authAutoDetected")}
                           autoComplete="off"
                           value={passwordField}
                           onChange={(e) => setPasswordField(e.target.value)}
@@ -472,14 +465,14 @@ export const InlineAuthForm = forwardRef<
               </div>
             )}
 
-            {method === "header" && (
+            {isHeader && (
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="flex flex-col gap-1.5">
                   <Label
                     htmlFor={`${idPrefix}-header-name`}
                     className={LABEL_CLASS}
                   >
-                    Header name
+                    {t("authHeaderName")}
                   </Label>
                   <Input
                     id={`${idPrefix}-header-name`}
@@ -497,7 +490,7 @@ export const InlineAuthForm = forwardRef<
                     htmlFor={`${idPrefix}-header-value`}
                     className={LABEL_CLASS}
                   >
-                    Header value
+                    {t("authHeaderValue")}
                   </Label>
                   <div className="relative">
                     <Input
@@ -505,7 +498,7 @@ export const InlineAuthForm = forwardRef<
                       name="target-header-value"
                       type={showHeaderValue ? "text" : "password"}
                       autoComplete="off"
-                      placeholder="Bearer eyJ..."
+                      placeholder={t("authBearerPlaceholder")}
                       value={headerValue}
                       onChange={(e) => setHeaderValue(e.target.value)}
                       disabled={disabled}
@@ -515,14 +508,14 @@ export const InlineAuthForm = forwardRef<
                       shown={showHeaderValue}
                       onToggle={() => setShowHeaderValue((v) => !v)}
                       disabled={disabled}
-                      label="header value"
+                      label={t("authHeaderValueNoun")}
                     />
                   </div>
                 </div>
               </div>
             )}
 
-            {method === "cookie" && (
+            {isCookie && (
               <div className="flex flex-col gap-2">
                 {cookies.map((row, i) => (
                   <div key={row.id} className="flex items-end gap-1.5">
@@ -531,7 +524,9 @@ export const InlineAuthForm = forwardRef<
                         htmlFor={`${idPrefix}-cookie-name-${row.id}`}
                         className={LABEL_CLASS}
                       >
-                        {i === 0 ? "Cookie name" : `Cookie name ${i + 1}`}
+                        {i === 0
+                          ? t("authCookieName")
+                          : t("authCookieNameN", { n: i + 1 })}
                       </Label>
                       <Input
                         id={`${idPrefix}-cookie-name-${row.id}`}
@@ -553,7 +548,9 @@ export const InlineAuthForm = forwardRef<
                         htmlFor={`${idPrefix}-cookie-value-${row.id}`}
                         className={LABEL_CLASS}
                       >
-                        {i === 0 ? "Cookie value" : `Cookie value ${i + 1}`}
+                        {i === 0
+                          ? t("authCookieValue")
+                          : t("authCookieValueN", { n: i + 1 })}
                       </Label>
                       <div className="relative">
                         <Input
@@ -574,7 +571,7 @@ export const InlineAuthForm = forwardRef<
                             updateCookieRow(row.id, { show: !row.show })
                           }
                           disabled={disabled}
-                          label="cookie value"
+                          label={t("authCookieValueNoun")}
                         />
                       </div>
                     </div>
@@ -582,7 +579,7 @@ export const InlineAuthForm = forwardRef<
                       type="button"
                       onClick={() => removeCookieRow(row.id)}
                       disabled={disabled || cookies.length <= 1}
-                      aria-label="Remove this cookie"
+                      aria-label={t("authRemoveCookie")}
                       className={cn(
                         "mb-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-destructive disabled:cursor-not-allowed disabled:opacity-30",
                         FOCUS_RING,
@@ -602,7 +599,7 @@ export const InlineAuthForm = forwardRef<
                   )}
                 >
                   <Plus className="h-3.5 w-3.5" aria-hidden />
-                  Add another cookie
+                  {t("authAddCookie")}
                 </button>
               </div>
             )}

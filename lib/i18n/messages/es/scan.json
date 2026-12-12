@@ -47,5 +47,303 @@
     "staffAllowlist": "Rechazado porque hay una lista de permitidos activa y este objetivo no está en ella.",
     "staffReason": "Motivo en la regla: {reason}",
     "staffOpen": "Abrir reglas de acceso"
-  }
+  },
+  "errorKind": {
+    "blocked": {
+      "title": "Ese destino está fuera de límites",
+      "body": "La URL se resuelve a un espacio de direcciones privado, de loopback o reservado. Analizarla alcanzaría infraestructura a la que el escáner no puede acceder. Usa en su lugar un nombre de host que se resuelva públicamente."
+    },
+    "network": {
+      "title": "El destino nunca respondió",
+      "body": "Sin conexión TCP, así que no se pudo comprobar nada. El host puede estar caído, tras un cortafuegos o descartando solicitudes que no reconoce. Confirma que carga en un navegador y vuelve a ejecutar el análisis."
+    },
+    "rate_limit": {
+      "title": "Has agotado los análisis de esta ventana",
+      "body": "El límite diario de análisis de tu plan está agotado. Se restablece en una ventana móvil, así que esperar funciona. Un plan superior sube el tope si lo necesitas antes.",
+      "bodySelfHost": "El límite de frecuencia de análisis de esta instalación está agotado. Se restablece en una ventana móvil, así que basta con esperar unos minutos."
+    },
+    "target_busy": {
+      "title": "Ese sitio se ha analizado mucho en la última hora",
+      "body": "No es tu límite: este cuenta todos los análisis de esa dirección, de todo el mundo, y existe para no saturar el sitio de otra persona. Se libera en menos de una hora. Analizar otra dirección sigue funcionando ahora y un plan superior no lo cambia."
+    },
+    "too_many_running": {
+      "title": "Ya tienes análisis en curso",
+      "body": "Tu plan permite un número fijo a la vez y todos están ocupados. Suelen terminar en menos de un minuto; este empezará en cuanto termine uno. No se ha perdido nada y no se ha cobrado nada."
+    },
+    "validation": {
+      "title": "El escáner rechazó esa entrada",
+      "body": "No pudimos validar esa URL o esas opciones de análisis. Un dominio simple como example.com funciona, y también un enlace completo https:// con ruta. Revisa la dirección y las opciones e inténtalo de nuevo."
+    },
+    "server": {
+      "title": "Falló el escáner, no tu destino",
+      "body": "Algo falló en el servidor a mitad de la ejecución. El error queda registrado con la referencia de abajo. Reintentar suele funcionar, porque casi siempre son fallos transitorios."
+    },
+    "auth_failed": {
+      "title": "El inicio de sesión falló antes del análisis",
+      "body": "No se pudo iniciar sesión, así que no se analizó nada. No se guardó nada parcial. Revisa los datos de acceso e inténtalo de nuevo."
+    },
+    "cancelled": {
+      "title": "Este análisis se canceló",
+      "body": "Se detuvo antes de terminar, así que no se guardó ningún resultado. Ejecútalo de nuevo cuando quieras."
+    },
+    "timeout": {
+      "title": "El análisis agotó su tiempo",
+      "body": "Superó su límite de tiempo y se detuvo. La causa habitual es un destino lento. Inténtalo de nuevo o ejecuta un análisis rápido con menos familias de comprobaciones."
+    },
+    "still_running": {
+      "title": "Este análisis sigue en curso",
+      "body": "Esta página dejó de esperarlo, pero el análisis sigue ejecutándose en el servidor y el resultado estará en tu historial cuando termine. Volver a iniciarlo gastaría otro análisis."
+    },
+    "generic": {
+      "title": "El análisis no terminó",
+      "body": "La ejecución se detuvo antes de poder reunir resultados. El mensaje del propio escáner está abajo y suele indicar la causa."
+    }
+  },
+  "errScannerOutput": "Salida del escáner",
+  "errCopyAria": "Copiar los detalles del error",
+  "errCopied": "Copiado",
+  "errCopy": "Copiar",
+  "errDetailsNoun": "detalles del error",
+  "errStack": "Detalles de la pila y de la solicitud",
+  "errViewHistory": "Ver en el historial",
+  "errTryAgain": "Intentar de nuevo",
+  "errBack": "Volver al escáner",
+  "errMailUs": "¿Crees que es un error? Escríbenos",
+  "siStep": {
+    "headers": "Leyendo las cabeceras de seguridad HTTP",
+    "ssl": "Validando la cadena de certificados SSL",
+    "tls": "Negociando versiones y cifrados TLS",
+    "content": "Analizando el contenido de la página en busca de contenido mixto y scripts en línea",
+    "cookies": "Inspeccionando los atributos de las cookies",
+    "configuration": "Sondeando la configuración del servidor",
+    "information-disclosure": "Buscando rutas, versiones y trazas de pila filtradas",
+    "dns": "Resolviendo registros DNS",
+    "email": "Comprobando SPF, DKIM y DMARC",
+    "api": "Mapeando la superficie de la API",
+    "code": "Ejecutando análisis estático sobre el código servido",
+    "secrets-extended": "Buscando claves y tokens en las respuestas",
+    "vibe-code": "Buscando patrones de código generado por IA",
+    "client-side": "Auditando el JavaScript del cliente",
+    "supply-chain": "Comprobando los artefactos de la cadena de suministro",
+    "host-validation": "Validando el manejo de host y origen",
+    "reputation": "Comprobando la reputación en inteligencia de amenazas",
+    "active-probes": "Sondeando formularios y endpoints en busca de XSS, SQLi, SSTI y más"
+  },
+  "siStepOpening": "Conectando con el destino",
+  "siStepClosing": "Puntuando y deduplicando los hallazgos",
+  "siMode": {
+    "quick": "Análisis rápido",
+    "deep": "Rastreo profundo",
+    "bulk": "Análisis masivo"
+  },
+  "siFamiliesProgress": "{done} de {total} familias de comprobaciones",
+  "siScanningTarget": "Analizando tu destino",
+  "siSubtitle": "{mode}, {families, plural, one {# familia de comprobaciones} other {# familias de comprobaciones}}. Iniciado a las {time}.",
+  "siStatusProgress": "{progress} completadas.",
+  "siStatusStarting": "El análisis está empezando.",
+  "siStatusFindings": "{count, plural, one {# hallazgo hasta ahora.} other {# hallazgos hasta ahora.}}",
+  "siProgressAria": "Progreso del análisis",
+  "siWaitingSlowest": "Esperando a las comprobaciones más lentas",
+  "siStepOf": "Paso {current} de {total}",
+  "siFamiliesDone": "<b>{done} de {total}</b> familias de comprobaciones terminadas",
+  "siElapsed": "<b>{time}</b> transcurridos",
+  "siFoundCount": "<b>{count}</b> encontrados hasta ahora",
+  "siLeave": "Puedes salir de esta página. El análisis sigue ejecutándose en nuestros servidores, aparece en el historial al terminar y puede enviarte un correo cuando acabe.",
+  "siNotifSettings": "Ajustes de notificaciones",
+  "siFoundHeading": "Encontrado hasta ahora",
+  "siFoundNote": "Lo más reciente primero. Son datos sin procesar: los duplicados se fusionan cuando termina la última familia, así que la lista final puede ser más corta. El resultado incluye las evidencias y las correcciones.",
+  "siFoundEmpty": "Todavía nada. Los hallazgos aparecen aquí a medida que termina cada familia.",
+  "siShowFewer": "Mostrar menos",
+  "siShowMore": "Mostrar {count} más",
+  "siFamiliesAside": "Familias de comprobaciones",
+  "siFamiliesTally": "{done} terminadas, {running} en curso, {queued} en cola",
+  "siGroupRunning": "En curso",
+  "siGroupQueued": "En cola",
+  "siGroupDone": "Terminadas",
+  "category": {
+    "headers": {
+      "label": "Cabeceras",
+      "blurb": "CSP, HSTS, X-Frame-Options, política de referrer, política de permisos."
+    },
+    "ssl": {
+      "label": "SSL",
+      "blurb": "Cadena de certificados, algoritmo de firma, emisor, fecha de caducidad."
+    },
+    "tls": {
+      "label": "TLS",
+      "blurb": "Versión del protocolo, suite de cifrado, negociación ALPN, OCSP stapling."
+    },
+    "content": {
+      "label": "Contenido",
+      "blurb": "Sumideros de XSS, parámetros reflejados, redirecciones abiertas, contenido mixto."
+    },
+    "cookies": {
+      "label": "Cookies",
+      "blurb": "Secure, HttpOnly, SameSite, ámbito, prefijos __Host- y __Secure-."
+    },
+    "configuration": {
+      "label": "Config",
+      "blurb": "Banner del servidor, huella del framework, endpoints de depuración expuestos."
+    },
+    "information-disclosure": {
+      "label": "Divulgación de información",
+      "blurb": "Source maps, archivos .env, exposición de .git, trazas de pila en errores."
+    },
+    "dns": {
+      "label": "DNS",
+      "blurb": "DNSSEC, registros CAA, CNAME colgantes, transferencias de zona abiertas."
+    },
+    "email": {
+      "label": "Correo",
+      "blurb": "Registros MX, TLS de SMTP, alineación SPF, superficie de suplantación."
+    },
+    "api": {
+      "label": "API",
+      "blurb": "Política CORS, cabeceras de límite de tasa, introspección de GraphQL, OpenAPI."
+    },
+    "code": {
+      "label": "Código",
+      "blurb": "Patrones de JS en línea, versiones vulnerables de bibliotecas, tokens filtrados."
+    },
+    "secrets-extended": {
+      "label": "Secretos",
+      "blurb": "Claves de AWS, Stripe, GitHub, OpenAI, cadenas genéricas de alta entropía."
+    },
+    "vibe-code": {
+      "label": "Código de IA",
+      "blurb": "Autenticación de relleno, verificación TLS desactivada, criptografía débil: las carencias con las que sale el código generado."
+    },
+    "client-side": {
+      "label": "Lado del cliente",
+      "blurb": "Sumideros de XSS en el DOM, comprobaciones de origen de postMessage, CSP con unsafe-inline, contaminación de prototipos."
+    },
+    "supply-chain": {
+      "label": "Cadena de suministro",
+      "blurb": "Archivos de bloqueo expuestos, manifiestos de dependencias, artefactos de compilación, source maps."
+    },
+    "host-validation": {
+      "label": "Validación de host",
+      "blurb": "Redirecciones abiertas, SSRF mediante la cabecera Host, indicios de toma de control de subdominios."
+    },
+    "reputation": {
+      "label": "Reputación",
+      "blurb": "Consulta a Google Web Risk sobre malware, phishing y software no deseado conocidos."
+    },
+    "active-probes": {
+      "label": "Sondeo activo",
+      "blurb": "Solo si lo activas: envía valores reales por los formularios descubiertos y señala XSS, inyección SQL y de plantillas, redirecciones abiertas y CORS a partir de la propia respuesta. Sin detección ciega ni basada en tiempo."
+    }
+  },
+  "siScanningHost": "Analizando <h>{host}</h>",
+  "amModalLoading": "Cargando el cuadro de diálogo",
+  "amLoading": "Cargando",
+  "amReportDownloaded": "Informe descargado",
+  "amExportFailed": "Falló la exportación",
+  "amExportFailedBody": "No se pudo generar el informe. No se descargó nada.",
+  "amShareFailed": "No se pudo crear un enlace para compartir",
+  "amShareRefused": "El servidor rechazó la solicitud.",
+  "amNetworkCheck": "No se pudo contactar con el servidor. Revisa tu conexión.",
+  "amNetworkRetry": "No se pudo contactar con el servidor. Inténtalo de nuevo en un momento.",
+  "amListingUnchanged": "El listado público no cambió",
+  "amStillListed": "Este análisis sigue apareciendo en Análisis públicos.",
+  "amStillNotListed": "Este análisis sigue sin aparecer en Análisis públicos.",
+  "amExpiryUnchanged": "La caducidad del enlace no cambió",
+  "amChangeFailed": "Ese cambio no se aplicó.",
+  "amTeamUnchanged": "El uso compartido con equipos no cambió",
+  "amTeamRemovedAll": "Quitado de todos los equipos",
+  "amTeamRemovedAllBody": "Este análisis vuelve a ser solo tuyo.",
+  "amTeamShared": "Compartido con el equipo",
+  "amTeamSharedBody": "Todos los de {team} pueden abrir este análisis desde su historial.",
+  "amTeamRemoved": "Quitado del equipo",
+  "amTeamRemovedBody": "{team} ya no puede abrir este análisis.",
+  "amThatTeam": "ese equipo",
+  "amVisibilityUnchanged": "La visibilidad no cambió",
+  "amStillPublic": "Este análisis sigue siendo público.",
+  "amStillPrivate": "Este análisis sigue siendo privado.",
+  "amNetworkStillPublic": "No se pudo contactar con el servidor. Este análisis sigue siendo público.",
+  "amNetworkStillPrivate": "No se pudo contactar con el servidor. Este análisis sigue siendo privado.",
+  "amRepoInvalid": "Introduce un repositorio como propietario/nombre (p. ej. octocat/site).",
+  "amIssueFailed": "No se pudo crear la incidencia. Inténtalo de nuevo.",
+  "amBrowserFailed": "No se pudo iniciar una sesión de navegador (HTTP {status}).",
+  "amBrowserNoId": "BrowserBase devolvió una sesión sin id.",
+  "amUnknownError": "Error desconocido.",
+  "amVerifyNoFindings": "La verificación con IA no devolvió ningún hallazgo.",
+  "amVerifyUnreachable": "No se pudo contactar con el servicio de verificación con IA.",
+  "amSummaryNoText": "El resumen de IA no devolvió ningún texto.",
+  "amSummaryUnreachable": "No se pudo contactar con el servicio de resúmenes de IA.",
+  "amDeleteFailed": "No se pudo eliminar este análisis. Sigue en tu historial.",
+  "amSharedWithTeam": "Compartido con {team}",
+  "amSharedWithOneTeam": "Compartido con 1 equipo",
+  "amSharedWithTeams": "Compartido con {count} equipos",
+  "amExporting": "Exportando...",
+  "amExportJson": "Exportar como JSON",
+  "amExportCsv": "Exportar como CSV",
+  "amExportPdf": "Exportar como PDF",
+  "amExportSarif": "Exportar como SARIF (GitHub Code Scanning)",
+  "amExportMarkdown": "Exportar como Markdown",
+  "amExportCompliance": "Exportar correspondencia de cumplimiento (Markdown)",
+  "amSharing": "Compartiendo...",
+  "amShare": "Compartir este análisis",
+  "amShareText": "Análisis de {app}: {url}",
+  "amCompare": "Comparar con el análisis anterior",
+  "amScanAgain": "Analizar este sitio de nuevo",
+  "amScanAgainTitle": "¿Analizar este sitio de nuevo?",
+  "amScanAgainBody": "{host} se analiza desde cero, lo que gasta uno de los análisis de hoy. Este resultado se conserva. {visibility}",
+  "amScanAgainPublic": "El nuevo análisis es público, como este.",
+  "amScanAgainPrivate": "El nuevo análisis se mantiene privado, como este.",
+  "amScanAgainDefault": "El nuevo análisis sigue el valor predeterminado de tu cuenta para privado o público.",
+  "amScanAgainConfirm": "Analizar de nuevo",
+  "amSchedule": "Analizar este sitio de forma programada",
+  "amUpdating": "Actualizando...",
+  "amMakePrivate": "Hacer privado",
+  "amMakePublic": "Hacer público",
+  "amMakePrivateTitle": "¿Hacer privado este análisis?",
+  "amMakePublicTitle": "¿Hacer público este análisis?",
+  "amMakePrivateBody": "Deja de aparecer en la página pública de este host. Quien ya lo vio o lo guardó conserva lo que vio.",
+  "amMakePublicBody": "Los hallazgos de este análisis pasan a la página pública de este host, donde cualquiera puede leerlos, incluido lo que digan sobre cómo está configurado este sitio.",
+  "amShareWithTeam": "Compartir con un equipo",
+  "amGithub": "Crear como incidencia de GitHub",
+  "amVerifying": "Verificando con IA...",
+  "amVerify": "Verificar con IA",
+  "amSummarizing": "Resumiendo...",
+  "amRegenerate": "Regenerar el resumen de IA",
+  "amGenerate": "Generar resumen de IA",
+  "amViewLive": "Ver la página en un navegador en vivo",
+  "amDelete": "Eliminar análisis",
+  "amActions": "Acciones del análisis",
+  "amListTitle": "¿Mostrar este análisis en Análisis públicos?",
+  "amUnlistTitle": "¿Quitar este análisis de Análisis públicos?",
+  "amListBody": "Cualquiera que navegue por el directorio público puede abrir este informe y leer sus hallazgos. El enlace ya funciona para quien lo tenga; esto trata de que lo encuentre quien no lo tiene.",
+  "amUnlistBody": "Deja de aparecer en el directorio público. El enlace para compartir sigue funcionando para quien ya lo tenga.",
+  "amListConfirm": "Mostrar públicamente",
+  "amUnlistConfirm": "Quitar de la lista",
+  "amTeamDialogDesc": "Elige tantos equipos como quieras. Todos los de un equipo marcado pueden abrir este análisis desde su propio historial. Solo aparecen los equipos donde tu rol puede gestionar análisis.",
+  "amTeamChecking": "Comprobando con qué equipo se comparte este análisis",
+  "amTeamLoadFailed": "No se pudo comprobar en qué equipo está ya este análisis. Elegir uno ahora podría reemplazar sin avisar un uso compartido que no ves.",
+  "amTryAgain": "Intentar de nuevo",
+  "amNoTeamTitle": "Ningún equipo con el que compartir",
+  "amNoTeamBody": "Pasar un análisis a un equipo requiere un rol que pueda gestionar análisis. Pídeselo al propietario de uno de tus equipos o crea un equipo propio desde la página Equipos.",
+  "amTeamsAria": "Equipos",
+  "amJustMe": "Solo yo",
+  "amNotShared": "No se comparte con ningún equipo.",
+  "amStopSharing": "Dejar de compartir con todos los equipos de abajo.",
+  "amTeamNumber": "Equipo #{id}",
+  "amLockedMeta": "Ya se comparte. Tu rol allí ya no puede gestionar análisis, así que no puedes quitarlo.",
+  "amTeamMeta": "{count, plural, one {# miembro} other {# miembros}}, eres {role, select, owner {propietario} admin {administrador} member {miembro} viewer {lector} other {{role}}}",
+  "amAutoSaves": "Cada marca se guarda al instante.",
+  "amDone": "Listo",
+  "amCancel": "Cancelar",
+  "amViewTitle": "Sesión de navegador en vivo",
+  "amViewDesc": "Se abre un navegador remoto seguro y navega solo hasta tu destino. No se guarda nada en tu cuenta. Empieza con 1 minuto y se puede ampliar hasta 5 minutos desde el visor.",
+  "amOpening": "Abriendo...",
+  "amOpenBrowser": "Abrir navegador",
+  "amGithubDesc": "El escáner de GitHub de {app} abre una incidencia en uno de tus repositorios con un resumen de los hallazgos de este análisis. Usa tu cuenta de GitHub conectada (se requiere acceso al repositorio).",
+  "amIssueCreated": "Incidencia creada.",
+  "amRepository": "Repositorio",
+  "amFiling": "Creando...",
+  "amCreateIssue": "Crear incidencia",
+  "amDeleteTitle": "¿Eliminar este análisis?",
+  "amDeleteBody": "Esto elimina el análisis, sus hallazgos y las notas asociadas. No se puede deshacer.",
+  "amDeleteConfirm": "Eliminar",
+  "heroAria": "Escáner"
 }

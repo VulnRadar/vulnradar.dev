@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
 import { ScanDetailSkeleton } from "@/components/scanner/scan-detail-skeleton";
 
@@ -10,9 +11,10 @@ import { ScanDetailSkeleton } from "@/components/scanner/scan-detail-skeleton";
  * below sm, at the loaded sizes.
  */
 export function SharedScanSkeleton() {
+  const t = useTranslations("result");
   return (
     <div className="flex flex-col gap-5">
-      <SkeletonRegion label="Loading report">
+      <SkeletonRegion label={t("loadingReport")}>
         <div
           data-skeleton-section="head"
           className="flex flex-wrap items-center gap-x-2.5 gap-y-2 sm:flex-nowrap sm:gap-3.5"

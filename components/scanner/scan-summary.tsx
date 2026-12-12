@@ -449,7 +449,7 @@ export function ScanSummary({
         : VERDICT.clean
       : VERDICT[getSafetyRating(result.findings)];
   const aiSummary = result.aiSummary;
-  const fixFirst = fixFirstLine(fixFirstTitles(result.findings));
+  const fixFirst = fixFirstLine(fixFirstTitles(result.findings), t);
 
   const counts = {
     critical: result.summary.critical || 0,
@@ -579,7 +579,7 @@ export function ScanSummary({
           coloured thing before anything is read. */}
       <section
         {...tourAnchor("scanVerdict")}
-        aria-label="Verdict"
+        aria-label={t("verdict")}
         data-skeleton-section="verdict"
         className="overflow-hidden rounded-xl border border-border bg-card"
       >

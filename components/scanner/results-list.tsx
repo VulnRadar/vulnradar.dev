@@ -23,6 +23,7 @@ import {
   CircleHelp,
   FileCode2,
 } from "lucide-react";
+import { useSeverityLabel } from "@/lib/i18n/hooks";
 import {
   SEVERITY_ORDER,
   SEVERITY_TONE,
@@ -31,7 +32,6 @@ import type { Severity, Vulnerability, Category } from "@/lib/scanner/types";
 import {
   REMEDIATION_BADGE,
   REMEDIATION_STATUSES,
-  REMEDIATION_LABELS,
   type RemediationStatus,
   type FindingRemediation,
 } from "@/lib/scanner/remediation";
@@ -40,11 +40,11 @@ import { confidenceLabel } from "@/lib/scanner/confidence";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/ui/utils";
 import { tourAnchor } from "@/lib/tour/anchors";
-import { plural, pluralize } from "@/lib/ui/plural";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/shared/empty-state";
 import { API } from "@/lib/config/client-constants";
-import { categoryLabel } from "./finding-search";
+import { useCategoryLabel } from "./use-category-label";
+import { useRemediationLabel } from "./issue-detail";
 import { pruneSelectionToVisible } from "./finding-selection";
 import {
   FINDING_ROW_CAP,
@@ -132,24 +132,32 @@ function listKey(findings: Vulnerability[]): string {
 
 const AI_VERDICT: Record<
   NonNullable<Vulnerability["aiVerdict"]>,
-  { label: string; chip: string; icon: typeof Check }
+  { labelKey: string; chip: string; icon: typeof Check }
 > = {
   confirmed: {
-    label: "Confirmed",
+    labelKey: "rlAiConfirmed",
     chip: "bg-primary/10 text-primary border-primary/20",
     icon: Check,
   },
   possible_fp: {
-    label: "Possible false positive",
+    labelKey: "rlAiPossibleFp",
     chip: "bg-muted text-muted-foreground border-border",
     icon: CircleHelp,
   },
   uncertain: {
-    label: "Unverified",
+    labelKey: "rlAiUnverified",
     chip: "bg-muted text-muted-foreground border-border",
     icon: CircleHelp,
   },
 };
+
+/** The `result` message for each non-open status's compact list badge. */
+const BADGE_LABEL_KEY = {
+  in_progress: "remInProgress",
+  fixed: "remFixed",
+  accepted_risk: "rlBadgeAccepted",
+  wont_fix: "remWontFix",
+} as const;
 
 const FOCUS_RING =
   "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring";
@@ -162,8 +170,6 @@ export interface BulkRemediationDraft {
 }
 
 export const BULK_DEFAULT_STATUS: RemediationStatus = "in_progress";
-
-export const BULK_APPLY_FAILED = "Couldn't apply that. Try again.";
 
 /** The bulk POST body for the given finding ids. */
 export function bulkRemediationBody(
@@ -252,6 +258,7 @@ function FindingSearchBox({
   /** Writes the query to the URL; null removes the param. */
   onQueryChange: (value: string | null) => void;
 }) {
+  const t = useTranslations("result");
   // The box types into local state and lands in the URL on a short delay.
   // Writing the param per keystroke would be one history.replaceState per
   // character, which Safari rate-limits (roughly 100 calls per 30 seconds) and
@@ -272,8 +279,8 @@ function FindingSearchBox({
   // below instead, so this only ever runs behind live typing.
   useEffect(() => {
     if (searchInput === query) return;
-    const t = setTimeout(() => onQueryChange(searchInput || null), 250);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => onQueryChange(searchInput || null), 250);
+    return () => clearTimeout(timer);
   }, [searchInput, query, onQueryChange]);
 
   // A Back/Forward, a shared link or "Reset filters" changes the param without
@@ -294,10 +301,10 @@ function FindingSearchBox({
       <input
         {...tourAnchor("findingSearch")}
         type="search"
-        placeholder="Search findings or check IDs"
+        placeholder={t("rlSearchPlaceholder")}
         value={searchInput}
         onChange={(e) => setSearchInput(e.target.value)}
-        aria-label="Search findings by keyword, check id or category"
+        aria-label={t("rlSearchAria")}
         className={cn(
           "w-full h-9 pl-9 pr-9 rounded-md border border-border bg-card text-base sm:text-sm text-foreground text-ellipsis placeholder:text-muted-foreground",
           "focus-visible:outline-hidden focus-visible:border-foreground/35",
@@ -310,7 +317,7 @@ function FindingSearchBox({
             setSearchInput("");
             onQueryChange(null);
           }}
-          aria-label="Clear filter"
+          aria-label={t("rlClearFilter")}
           className={cn(
             // Same trick as components/scanner/inline-auth-form.tsx: the
             // after: overlay widens the tap area to 44px without growing
@@ -333,6 +340,9 @@ export function ResultsList({
   scanUrl,
   severityFilter = "tiles",
 }: ResultsListProps) {
+  const t = useTranslations("result");
+  const severityLabel = useSeverityLabel();
+  const categoryLabel = useCategoryLabel();
   // Every filter is URL-backed. They used to be plain useState, and selecting
   // a finding swaps this whole list out for IssueDetail on both host pages, so
   // pressing Back remounted ResultsList with every filter reset to its default
@@ -472,10 +482,10 @@ export function ResultsList({
   async function applyBulk(
     draft: BulkRemediationDraft,
   ): Promise<string | null> {
-    if (!scanUrl || visibleSelected.size === 0) return BULK_APPLY_FAILED;
+    if (!scanUrl || visibleSelected.size === 0) return t("rlBulkFailed");
     const ids = [...visibleSelected];
     if (!(await postBulkRemediation(ids, scanUrl, draft))) {
-      return BULK_APPLY_FAILED;
+      return t("rlBulkFailed");
     }
     const assignee = draft.assignee.trim();
 
@@ -603,6 +613,9 @@ export function ResultsList({
     };
   }, [findings]);
   const hasConfidenceSpread = confidenceCounts.high < findings.length;
+  const showSeverityTiles = severityFilter === "tiles";
+  const confidenceBarShown =
+    hasConfidenceSpread || confidence !== "all" || sortBy === "confidence";
 
   const aiCounts = useMemo(() => {
     let verified = 0;
@@ -702,7 +715,7 @@ export function ResultsList({
       // overflow-clip, not -hidden: the bulk bar at the end is sticky, and a
       // hidden overflow would make this panel its scroll container.
       className="overflow-clip rounded-xl border border-border bg-card"
-      aria-label="Scan findings"
+      aria-label={t("rlListAria")}
     >
       {/* Search + view controls */}
       <div className="flex flex-wrap items-center gap-2 border-b border-border p-3">
@@ -733,18 +746,14 @@ export function ResultsList({
                 screen reader said the opposite of the screen and a voice user
                 saying the visible words matched nothing (SC 2.5.3). The
                 visible text is the name; the prefix says what it controls. */}
-            <span className="sr-only">Sort by severity: </span>
-            {sortAsc ? "Least severe first" : "Most severe first"}
+            <span className="sr-only">{t("rlSortPrefix")} </span>
+            {sortAsc ? t("rlSortLeast") : t("rlSortMost")}
           </button>
 
           <button
             type="button"
             onClick={() => setGrouped(!grouped)}
-            aria-label={
-              grouped
-                ? "Grouped by severity. Switch to a flat list."
-                : "Flat list. Group by severity."
-            }
+            aria-label={grouped ? t("rlGroupedAria") : t("rlFlatAria")}
             className={cn(
               "inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-md border text-xs font-medium transition-colors",
               grouped
@@ -768,7 +777,7 @@ export function ResultsList({
                 a control whose visible text is a state, and it replaces
                 aria-pressed: both at once announced "Flat list. Group by
                 severity, not pressed". */}
-            {grouped ? "Grouped" : "Flat list"}
+            {grouped ? t("rlGrouped") : t("rlFlat")}
           </button>
 
           {selectable && (
@@ -788,14 +797,14 @@ export function ResultsList({
               )}
             >
               <ListChecks className="h-3.5 w-3.5" />
-              {selectMode ? "Done" : "Select"}
+              {selectMode ? t("done") : t("rlSelect")}
             </button>
           )}
         </div>
       </div>
 
       {/* Severity filter. Doubles as the legend: colour, name and count together. */}
-      {severityFilter === "tiles" && (
+      {showSeverityTiles && (
         <div
           {...tourAnchor("scanSeverity")}
           className="flex overflow-x-auto border-b border-border divide-x divide-border"
@@ -840,7 +849,7 @@ export function ResultsList({
                   {count}
                 </span>
                 <span className="mt-1 block text-[11px] text-muted-foreground">
-                  {tone.label}
+                  {severityLabel(sev)}
                 </span>
               </button>
             );
@@ -865,7 +874,7 @@ export function ResultsList({
                 FOCUS_RING,
               )}
             >
-              Show only new
+              {t("rlShowOnlyNew")}
               <span className="tabular-nums opacity-70">{newCount}</span>
             </button>
           )}
@@ -883,7 +892,7 @@ export function ResultsList({
                   FOCUS_RING,
                 )}
               >
-                All categories
+                {t("rlAllCategories")}
                 <span className="tabular-nums opacity-70">
                   {findings.length}
                 </span>
@@ -916,9 +925,7 @@ export function ResultsList({
         </div>
       )}
 
-      {(hasConfidenceSpread ||
-        confidence !== "all" ||
-        sortBy === "confidence") && (
+      {confidenceBarShown && (
         <ConfidenceBar
           confidence={confidence}
           onConfidence={setConfidence}
@@ -935,7 +942,10 @@ export function ResultsList({
           and costs no gap. */}
       <p className="sr-only" aria-live="polite">
         {isFiltered
-          ? `Showing ${filtered.length} of ${pluralize(findings.length, "finding")}`
+          ? t("rlShowingLive", {
+              shown: filtered.length,
+              total: findings.length,
+            })
           : ""}
       </p>
 
@@ -947,12 +957,16 @@ export function ResultsList({
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-border px-4 py-2 text-xs">
           {isFiltered && (
             <p className="text-muted-foreground">
-              Showing{" "}
-              <span className="font-semibold text-foreground tabular-nums">
-                {filtered.length}
-              </span>{" "}
-              of <span className="tabular-nums">{findings.length}</span>{" "}
-              {plural(findings.length, "finding")}
+              {t.rich("rlShowing", {
+                shown: filtered.length,
+                total: findings.length,
+                b: (chunks) => (
+                  <span className="font-semibold text-foreground tabular-nums">
+                    {chunks}
+                  </span>
+                ),
+                n: (chunks) => <span className="tabular-nums">{chunks}</span>,
+              })}
             </p>
           )}
           {aiCounts.verified > 0 && (
@@ -961,19 +975,17 @@ export function ResultsList({
                 aria-hidden
                 className="h-3.5 w-3.5 text-primary"
               />
-              AI checked{" "}
-              <span className="font-medium text-foreground tabular-nums">
-                {aiCounts.verified}
-              </span>{" "}
-              against the live site
-              {aiCounts.falsePositive > 0 && (
-                <>
-                  {", "}
-                  <span className="font-medium text-foreground tabular-nums">
-                    {aiCounts.falsePositive}
-                  </span>{" "}
-                  may not apply
-                </>
+              {t.rich(
+                aiCounts.falsePositive > 0 ? "rlAiCheckedMay" : "rlAiChecked",
+                {
+                  verified: aiCounts.verified,
+                  fp: aiCounts.falsePositive,
+                  b: (chunks) => (
+                    <span className="font-medium text-foreground tabular-nums">
+                      {chunks}
+                    </span>
+                  ),
+                },
               )}
             </p>
           )}
@@ -986,8 +998,8 @@ export function ResultsList({
           <EmptyState
             icon={Search}
             size="sm"
-            title="Nothing matches those filters"
-            description={`${pluralize(findings.length, "finding")} ${findings.length === 1 ? "is" : "are"} hidden. Clear the search box or turn a severity back on.`}
+            title={t("rlNoMatchTitle")}
+            description={t("rlNoMatchBody", { count: findings.length })}
             action={
               <Button
                 variant="outline"
@@ -1001,7 +1013,7 @@ export function ResultsList({
                   setActiveSeverities(new Set(SEVERITY_ORDER));
                 }}
               >
-                Reset filters
+                {t("rlReset")}
               </Button>
             }
           />
@@ -1020,7 +1032,7 @@ export function ResultsList({
                     )}
                   />
                   <h3 className="text-[13px] font-semibold text-foreground">
-                    {SEVERITY_TONE[group.severity].label}
+                    {severityLabel(group.severity)}
                   </h3>
                   <span className="text-[13px] tabular-nums text-muted-foreground">
                     {group.total}
@@ -1068,8 +1080,10 @@ export function ResultsList({
               className="m-3 self-center bg-transparent"
               onClick={() => setRowLimit((n) => n + FINDING_ROW_CAP)}
             >
-              Show {Math.min(hiddenCount, FINDING_ROW_CAP)} more of{" "}
-              {hiddenCount} hidden
+              {t("rlShowMore", {
+                shown: Math.min(hiddenCount, FINDING_ROW_CAP),
+                hidden: hiddenCount,
+              })}
             </Button>
           )}
         </div>
@@ -1099,7 +1113,7 @@ export function ResultsList({
               />
             </span>
             <span className="text-sm font-medium text-foreground">
-              {visibleSelected.size} selected
+              {t("rlSelected", { count: visibleSelected.size })}
             </span>
           </span>
           {/* The actions sit right, after an auto margin, so the bar reads
@@ -1113,17 +1127,17 @@ export function ResultsList({
               onClick={() => setBulkOpen(true)}
               className="h-8 gap-1.5"
             >
-              Set status
+              {t("rlSetStatus")}
             </Button>
             <Button
               variant="ghost"
               size="sm"
               onClick={clearSelection}
-              aria-label="Clear selection"
+              aria-label={t("rlClearSelection")}
               className="h-8 gap-1.5"
             >
               <X className="h-3.5 w-3.5" aria-hidden />
-              <span className="hidden sm:inline">Cancel</span>
+              <span className="hidden sm:inline">{t("cancel")}</span>
             </Button>
           </span>
         </div>
@@ -1183,9 +1197,9 @@ function ConfidenceBar({
           onClick={() => onConfidence(value)}
         >
           {t(key)}
-          {value !== "all" && (
+          {value !== "all" ? (
             <span className="tabular-nums opacity-70">{counts[value]}</span>
-          )}
+          ) : null}
         </ChipButton>
       ))}
       <ChipButton
@@ -1248,13 +1262,15 @@ export const FindingRow = memo(function FindingRow({
 }: FindingRowData & {
   onSelect: (issue: Vulnerability) => void;
 }) {
+  const t = useTranslations("result");
+  const severityLabel = useSeverityLabel();
+  const categoryLabel = useCategoryLabel();
   const tone = SEVERITY_TONE[issue.severity] ?? SEVERITY_TONE.info;
   const verdict = issue.aiVerdict ? AI_VERDICT[issue.aiVerdict] : null;
   const VerdictIcon = verdict?.icon;
-  const remediationBadge =
-    remediation && remediation.status !== "open"
-      ? REMEDIATION_BADGE[remediation.status]
-      : null;
+  const badgeStatus =
+    remediation && remediation.status !== "open" ? remediation.status : null;
+  const remediationBadge = badgeStatus ? REMEDIATION_BADGE[badgeStatus] : null;
   // Findings the user has closed out (fixed / accepted / won't fix) dim
   // slightly so the still-open work stands out, but stay fully visible and
   // clickable. In-progress is active work, so it is not dimmed.
@@ -1265,6 +1281,7 @@ export const FindingRow = memo(function FindingRow({
   const demoted = issue.aiVerdict === "possible_fp" || resolved;
   const locationLabel = findingLocationLabel(issue.location);
   const confidenceTag = confidenceLabel(shownConfidence(issue));
+  const isLowerConfidence = confidenceTag !== "high";
 
   return (
     <button
@@ -1331,7 +1348,7 @@ export const FindingRow = memo(function FindingRow({
                   tone.text,
                 )}
               >
-                {tone.label}
+                {severityLabel(issue.severity)}
               </span>
             )}
             <span
@@ -1355,10 +1372,10 @@ export const FindingRow = memo(function FindingRow({
         <div className="flex flex-wrap items-center gap-1.5 sm:max-w-[22rem] sm:justify-end">
           {isNew && (
             <span className="inline-flex items-center rounded-md border border-primary/20 bg-primary/10 px-1.5 py-0.5 text-[11px] font-medium text-primary">
-              New
+              {t("rlNew")}
             </span>
           )}
-          {confidenceTag !== "high" && <ConfidenceChip label={confidenceTag} />}
+          {isLowerConfidence && <ConfidenceChip label={confidenceTag} />}
           {remediationBadge && (
             <span
               className={cn(
@@ -1366,7 +1383,7 @@ export const FindingRow = memo(function FindingRow({
                 remediationBadge.className,
               )}
             >
-              {remediationBadge.label}
+              {badgeStatus && t(BADGE_LABEL_KEY[badgeStatus])}
             </span>
           )}
           {verdict && VerdictIcon && (
@@ -1378,7 +1395,7 @@ export const FindingRow = memo(function FindingRow({
               title={issue.aiReason}
             >
               <VerdictIcon aria-hidden className="h-2.5 w-2.5" />
-              AI: {verdict.label}
+              {t("rlAiTag", { label: t(verdict.labelKey) })}
             </span>
           )}
           <span className="inline-flex items-center rounded-md bg-muted px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground">
@@ -1422,6 +1439,8 @@ export function BulkRemediationDialog({
   onClose: () => void;
   returnFocusRef?: React.RefObject<HTMLElement | null>;
 }) {
+  const t = useTranslations("result");
+  const remediationLabel = useRemediationLabel();
   const [status, setStatus] = useState<RemediationStatus>(BULK_DEFAULT_STATUS);
   const [assignee, setAssignee] = useState("");
   const [dueAt, setDueAt] = useState("");
@@ -1431,7 +1450,6 @@ export function BulkRemediationDialog({
   const assigneeListId = useId();
   const draft = { status, assignee, dueAt };
   const clearing = status === "open";
-  const findings = pluralize(count, "finding");
 
   return (
     <EditDialog
@@ -1439,9 +1457,9 @@ export function BulkRemediationDialog({
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
-      title={`Set status for ${findings}`}
-      description="Every selected finding gets this status, replacing whatever it had."
-      saveLabel={`Apply to ${findings}`}
+      title={t("rlBulkTitle", { count })}
+      description={t("rlBulkDesc")}
+      saveLabel={t("rlBulkApply", { count })}
       size="md"
       destructive={clearing}
       dirty={bulkDraftDirty(draft)}
@@ -1450,7 +1468,7 @@ export function BulkRemediationDialog({
     >
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor={statusFieldId}>Status</Label>
+          <Label htmlFor={statusFieldId}>{t("rlBulkStatus")}</Label>
           <select
             id={statusFieldId}
             value={status}
@@ -1463,21 +1481,20 @@ export function BulkRemediationDialog({
           >
             {REMEDIATION_STATUSES.map((s) => (
               <option key={s} value={s}>
-                {REMEDIATION_LABELS[s]}
+                {remediationLabel(s)}
               </option>
             ))}
           </select>
         </div>
         {clearing ? (
           <InlineAlert tone="warning" live="polite">
-            Setting them back to Open also clears the note, assignee and due
-            date saved on each of them. That text is not kept anywhere else.
+            {t("rlBulkClearWarn")}
           </InlineAlert>
         ) : (
           <>
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor={assigneeFieldId}>Assignee (optional)</Label>
+                <Label htmlFor={assigneeFieldId}>{t("remAssigneeLabel")}</Label>
                 <Input
                   id={assigneeFieldId}
                   list={teammates.length > 0 ? assigneeListId : undefined}
@@ -1487,22 +1504,22 @@ export function BulkRemediationDialog({
                   autoComplete="off"
                   placeholder={
                     teammates.length > 0
-                      ? "Pick a teammate or type"
-                      : "name or handle"
+                      ? t("remAssigneePick")
+                      : t("remAssigneeType")
                   }
                 />
                 {teammates.length > 0 && (
                   <datalist id={assigneeListId}>
-                    {teammates.map((t) => (
+                    {teammates.map((mate) => (
                       // A datalist option's value is the text it shows.
                       // oxlint-disable-next-line jsx-a11y/control-has-associated-label
-                      <option key={t.id} value={t.name || t.email} />
+                      <option key={mate.id} value={mate.name || mate.email} />
                     ))}
                   </datalist>
                 )}
               </div>
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor={dueFieldId}>Due date (optional)</Label>
+                <Label htmlFor={dueFieldId}>{t("remDueLabel")}</Label>
                 <Input
                   id={dueFieldId}
                   type="date"
@@ -1511,10 +1528,7 @@ export function BulkRemediationDialog({
                 />
               </div>
             </div>
-            <p className="text-xs text-muted-foreground">
-              Left empty, the assignee and due date stay as each finding already
-              has them.
-            </p>
+            <p className="text-xs text-muted-foreground">{t("rlBulkKeep")}</p>
           </>
         )}
       </div>

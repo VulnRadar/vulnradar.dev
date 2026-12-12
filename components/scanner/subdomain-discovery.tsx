@@ -18,7 +18,12 @@ import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { cn, safeHref } from "@/lib/ui/utils";
 import { API, ROUTES } from "@/lib/config/client-constants";
-import { formatAge, formatRefreshAvailability } from "@/lib/ui/relative-time";
+import { useTranslations } from "next-intl";
+import { useFormatters } from "@/lib/i18n/hooks";
+import { useNow } from "@/lib/ui/clock";
+import { useApiErrorText } from "@/lib/ui/api-error-text";
+import { refreshAvailability } from "./panel-freshness";
+import { useAvailabilityText } from "./panel-refresh";
 import { armScanAgain } from "@/lib/ui/scan-again";
 import { useAuth } from "@/components/providers/auth-provider";
 import {
@@ -97,13 +102,13 @@ function statusBucket(code?: number): string {
 // Mirrors the real stage names the server reports from
 // lib/scanner/discovery-progress.ts -- this is a label lookup, not a
 // simulation. The stage/stageIndex driving the bar comes from the server.
-const DISCOVERY_STAGE_LABEL: Record<string, string> = {
-  queued: "Starting discovery...",
-  querying_sources: "Querying Certificate Transparency logs and passive DNS...",
-  brute_force: "Running common prefix brute-force...",
-  dns_resolution: "Resolving DNS records...",
-  reachability: "Verifying reachability...",
-  done: "Finalizing results...",
+const DISCOVERY_STAGE_KEY: Record<string, string> = {
+  queued: "sdStageQueued",
+  querying_sources: "sdStageQueryingSources",
+  brute_force: "sdStageBruteForce",
+  dns_resolution: "sdStageDnsResolution",
+  reachability: "sdStageReachability",
+  done: "sdStageDone",
 };
 
 const PROGRESS_POLL_MS = 700;
@@ -146,6 +151,7 @@ export function DiscoverCard({
   error: string | null;
   onDiscover: () => void;
 }) {
+  const t = useTranslations("result");
   return (
     <div className="p-4">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -153,12 +159,9 @@ export function DiscoverCard({
           <LeadingIcon icon={Globe} className="text-muted-foreground" />
           <div>
             <h3 className="text-sm font-semibold text-foreground">
-              Subdomain discovery
+              {t("sdTitle")}
             </h3>
-            <p className="text-xs text-muted-foreground">
-              Find related subdomains using CT logs, passive DNS, and common
-              prefix brute-force
-            </p>
+            <p className="text-xs text-muted-foreground">{t("sdDesc")}</p>
           </div>
         </div>
         {/* aria-disabled rather than disabled: a button that disables itself
@@ -176,7 +179,7 @@ export function DiscoverCard({
           ) : (
             <Search aria-hidden className="h-3.5 w-3.5" />
           )}
-          Discover subdomains
+          {t("sdDiscover")}
         </Button>
       </div>
       <div aria-live="polite" aria-busy={loading}>
@@ -189,7 +192,7 @@ export function DiscoverCard({
                   : "sr-only",
               )}
             >
-              Discovering subdomains
+              {t("sdDiscovering")}
             </p>
             {showProgressUi && (
               <>
@@ -199,11 +202,11 @@ export function DiscoverCard({
                 <div className="mt-3 w-full max-w-xs">
                   <Progress
                     value={progress}
-                    aria-label="Subdomain discovery progress"
+                    aria-label={t("sdProgressAria")}
                     className="h-2"
                   />
                   <p className="mt-1.5 font-mono text-[11px] tabular-nums text-muted-foreground">
-                    {progress}% complete
+                    {t("sdPercent", { percent: progress })}
                   </p>
                 </div>
               </>
@@ -227,6 +230,11 @@ export function SubdomainDiscovery({
   cachedResult = null,
   initialResult = null,
 }: SubdomainDiscoveryProps) {
+  const t = useTranslations("result");
+  const fmt = useFormatters();
+  const now = useNow();
+  const availabilityText = useAvailabilityText();
+  const apiErrorText = useApiErrorText();
   const router = useRouter();
   const { me, isStaff } = useAuth();
   const [loading, setLoading] = useState(false);
@@ -303,7 +311,7 @@ export function SubdomainDiscovery({
    */
   function startProgressPolling(progressToken: string) {
     setProgress(0);
-    setProgressMessage(DISCOVERY_STAGE_LABEL.queued);
+    setProgressMessage(t("sdStageQueued"));
 
     progressInterval.current = setInterval(async () => {
       try {
@@ -316,7 +324,9 @@ export function SubdomainDiscovery({
         );
         setProgress(pct);
         setProgressMessage(
-          DISCOVERY_STAGE_LABEL[data.stage] ?? "Discovering subdomains...",
+          Object.hasOwn(DISCOVERY_STAGE_KEY, data.stage)
+            ? t(DISCOVERY_STAGE_KEY[data.stage])
+            : t("sdStageUnknown"),
         );
       } catch {
         // A missed poll just leaves the bar briefly stale, not wrong.
@@ -368,22 +378,20 @@ export function SubdomainDiscovery({
       const data = await res.json();
       if (!res.ok) {
         if (res.status === 401) {
-          setError(
-            "You need to be logged in to use Subdomain Discovery. Create a free account to unlock this feature.",
-          );
+          setError(t("sdNeedLogin"));
         } else {
-          setError(data.error || "Discovery failed");
+          setError(apiErrorText(data, t("sdFailed")));
         }
       } else {
         if (!forceRefresh) focusResult.current = true;
         setManualResult(data);
         setExpanded(true);
         setAnnouncement(
-          `Subdomain discovery finished: ${data.total} found, ${data.reachable} reachable.`,
+          t("sdFinished", { total: data.total, reachable: data.reachable }),
         );
       }
     } catch {
-      setError("Failed to discover subdomains");
+      setError(t("sdRequestFailed"));
     } finally {
       if (loadingUiTimer.current) {
         clearTimeout(loadingUiTimer.current);
@@ -427,6 +435,13 @@ export function SubdomainDiscovery({
     );
   }
 
+  const cachedAge = effectiveResult.cachedAt
+    ? fmt.relativeTime(effectiveResult.cachedAt, now)
+    : null;
+  const availability =
+    effectiveResult.cached && effectiveResult.expiresAt
+      ? refreshAvailability(effectiveResult.expiresAt, now)
+      : null;
   const reachable = effectiveResult.subdomains.filter((s) => s.reachable);
   const unreachable = effectiveResult.subdomains.filter((s) => !s.reachable);
 
@@ -462,11 +477,13 @@ export function SubdomainDiscovery({
             className="h-4 w-4 shrink-0 text-muted-foreground"
           />
           <span className="text-sm font-semibold text-foreground flex-1">
-            Subdomain discovery
+            {t("sdTitle")}
           </span>
           <span className="text-xs text-muted-foreground">
-            {effectiveResult.reachable} reachable / {effectiveResult.total}{" "}
-            found
+            {t("sdReachableOfFound", {
+              reachable: effectiveResult.reachable,
+              total: effectiveResult.total,
+            })}
           </span>
           {expanded ? (
             <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0" />
@@ -480,16 +497,22 @@ export function SubdomainDiscovery({
             {/* Stats bar */}
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 bg-muted/30 border-b border-border">
               <span className="text-xs text-muted-foreground">
-                Domain:{" "}
-                <span className="font-medium text-foreground">
-                  {effectiveResult.domain}
-                </span>
+                {t.rich("sdDomain", {
+                  domain: effectiveResult.domain,
+                  b: (chunks) => (
+                    <span className="font-medium text-foreground">
+                      {chunks}
+                    </span>
+                  ),
+                })}
               </span>
               <span className="text-xs text-[hsl(var(--success))]">
-                {effectiveResult.reachable} reachable
+                {t("sdReachableCount", { count: effectiveResult.reachable })}
               </span>
               <span className="text-xs text-muted-foreground">
-                {effectiveResult.total - effectiveResult.reachable} unreachable
+                {t("sdUnreachableCount", {
+                  count: effectiveResult.total - effectiveResult.reachable,
+                })}
               </span>
 
               {/* Freshness + refresh. Always shown (even for a snapshot older
@@ -499,14 +522,14 @@ export function SubdomainDiscovery({
                 <div className="flex items-center gap-1.5">
                   <Clock className="h-3.5 w-3.5 text-[hsl(var(--warning))]" />
                   <span className="text-xs text-muted-foreground">
-                    {formatAge(effectiveResult.cachedAt)
-                      ? `Fetched ${formatAge(effectiveResult.cachedAt)}`
-                      : "Latest known result"}
-                    {effectiveResult.cached && effectiveResult.expiresAt && (
+                    {cachedAge
+                      ? t("panelFetched", { age: cachedAge })
+                      : t("sdLatestKnown")}
+                    {availability && (
                       <>
-                        {" · "}
+                        {" "}
                         <span className="font-medium text-foreground">
-                          {formatRefreshAvailability(effectiveResult.expiresAt)}
+                          {availabilityText(availability)}
                         </span>
                       </>
                     )}
@@ -525,13 +548,13 @@ export function SubdomainDiscovery({
                     )}
                     title={
                       canRefreshDNS
-                        ? "Force refresh cache now"
-                        : "Premium feature, upgrade to Pro"
+                        ? t("sdForceRefresh")
+                        : t("panelUpgradeTitle")
                     }
                     aria-label={
                       canRefreshDNS
-                        ? "Force refresh cache now"
-                        : "Premium feature, upgrade to Pro"
+                        ? t("sdForceRefresh")
+                        : t("panelUpgradeTitle")
                     }
                   >
                     {refreshing ? (
@@ -545,7 +568,7 @@ export function SubdomainDiscovery({
                       <Crown aria-hidden className="h-3.5 w-3.5" />
                     )}
                     <span className="hidden @xl:inline">
-                      {canRefreshDNS ? "Refresh now" : "Pro"}
+                      {canRefreshDNS ? t("sdRefreshNow") : "Pro"}
                     </span>
                   </button>
                 )}
@@ -556,7 +579,7 @@ export function SubdomainDiscovery({
             {effectiveResult.sources && (
               <div className="flex flex-wrap items-center gap-2 px-4 py-2 border-b border-border">
                 <span className="text-[11px] uppercase tracking-wider text-muted-foreground font-medium">
-                  Sources:
+                  {t("sdSources")}
                 </span>
                 {Object.entries(effectiveResult.sources).map(
                   ([source, count]) => (
@@ -579,7 +602,7 @@ export function SubdomainDiscovery({
             {reachable.length > 0 && (
               <div className="px-4 py-3 border-b border-border">
                 <p className="text-[11px] font-medium text-[hsl(var(--success))] uppercase tracking-wider mb-2">
-                  Reachable
+                  {t("sdReachable")}
                 </p>
                 <div className="flex flex-col gap-1">
                   {reachable.map((sub) => (
@@ -614,6 +637,7 @@ function SubdomainRow({
   onScanSubdomain?: (url: string) => void;
   router: ReturnType<typeof useRouter>;
 }) {
+  const t = useTranslations("result");
   function handleScanClick() {
     if (onScanSubdomain) {
       onScanSubdomain(sub.url);
@@ -668,7 +692,7 @@ function SubdomainRow({
         href={safeHref(sub.url)}
         target="_blank"
         rel="noopener noreferrer"
-        aria-label={`Open ${sub.subdomain} in a new tab`}
+        aria-label={t("sdOpenAria", { name: sub.subdomain })}
         // The anchor had no box at all: just a 12px glyph, a 12x12 target in
         // a list that can run to dozens of rows. The icon keeps its size, the
         // hit area does not.
@@ -683,7 +707,7 @@ function SubdomainRow({
         className="h-9 px-2 text-[11px] gap-1 shrink-0 sm:h-6"
       >
         <Radar className="h-3 w-3" />
-        Scan
+        {t("sdScan")}
       </Button>
     </div>
   );
@@ -694,6 +718,7 @@ function UnreachableSection({
 }: {
   subdomains: DiscoveredSubdomain[];
 }) {
+  const t = useTranslations("result");
   const [show, setShow] = useState(false);
 
   return (
@@ -715,7 +740,7 @@ function UnreachableSection({
         ) : (
           <ChevronRight className="h-3 w-3" />
         )}
-        {subdomains.length} unreachable
+        {t("sdUnreachableCount", { count: subdomains.length })}
       </button>
       {show && (
         <div className="flex flex-col gap-1 mt-2">

@@ -47,5 +47,303 @@
     "staffAllowlist": "許可リストが有効で、この対象がリストにないため拒否されました。",
     "staffReason": "ルールに記載された理由: {reason}",
     "staffOpen": "アクセスルールを開く"
-  }
+  },
+  "errorKind": {
+    "blocked": {
+      "title": "このターゲットはスキャンできません",
+      "body": "この URL はプライベート、ループバック、またはその他の予約済みアドレス空間に解決されます。スキャンすると、スキャナーが到達を許されていないインフラに接続することになります。代わりに、公開 DNS で解決できるホスト名を指定してください。"
+    },
+    "network": {
+      "title": "ターゲットから応答がありませんでした",
+      "body": "TCP 接続ができなかったため、何も確認できませんでした。ホストが停止している、ファイアウォールの内側にある、または見慣れないリクエストを破棄している可能性があります。ブラウザーで開けることを確認してから、もう一度スキャンしてください。"
+    },
+    "rate_limit": {
+      "title": "この期間のスキャン枠を使い切りました",
+      "body": "ご利用のプランの 1 日あたりのスキャン上限に達しました。上限は一定の期間をさかのぼって再計算されるので、待てば回復します。早く必要な場合は、上位プランで上限が上がります。",
+      "bodySelfHost": "このデプロイのスキャン頻度の上限に達しました。上限は一定の期間をさかのぼって再計算されるので、数分待てば十分です。"
+    },
+    "target_busy": {
+      "title": "このサイトは直近 1 時間に何度もスキャンされています",
+      "body": "あなた個人の上限ではありません。この上限は、そのアドレスに対する全ユーザーのスキャンを合算しており、他人のサイトに負荷をかけないためのものです。1 時間以内に解除されます。別のアドレスなら今すぐスキャンでき、上位プランでもこの上限は変わりません。"
+    },
+    "too_many_running": {
+      "title": "すでにスキャンが実行中です",
+      "body": "ご利用のプランでは同時に実行できる数が決まっていて、すべて使用中です。通常は 1 分以内に終わり、1 件終わりしだいこのスキャンが始まります。失われたものも、請求されたものもありません。"
+    },
+    "validation": {
+      "title": "スキャナーがその入力を受け付けませんでした",
+      "body": "この URL またはスキャンオプションを検証できませんでした。example.com のようなドメインだけでも、パス付きの完全な https:// リンクでも使えます。アドレスとオプションをもう一度確認してから、再試行してください。"
+    },
+    "server": {
+      "title": "問題はターゲットではなく、スキャナー側で発生しました",
+      "body": "実行の途中でサーバー側に問題が発生しました。エラーは下の参照番号で記録されています。ほとんどが一時的なものなので、再試行すればたいてい成功します。"
+    },
+    "auth_failed": {
+      "title": "スキャン前のログインに失敗しました",
+      "body": "ログインできなかったため、何もスキャンされていません。途中までの結果も保存されていません。ログイン情報を確認して、もう一度お試しください。"
+    },
+    "cancelled": {
+      "title": "このスキャンは中止されました",
+      "body": "完了する前に停止されたため、結果は保存されていません。いつでもまた実行できます。"
+    },
+    "timeout": {
+      "title": "スキャンが時間切れになりました",
+      "body": "制限時間を超えたため停止されました。原因はたいてい、ターゲットの応答が遅いことです。もう一度試すか、チェック項目を減らしてクイックスキャンを実行してください。"
+    },
+    "still_running": {
+      "title": "このスキャンはまだ実行中です",
+      "body": "このページは待機をやめましたが、スキャンはサーバー上で続いており、完了すると結果が履歴に追加されます。もう一度開始すると、スキャンをさらに 1 回分消費します。"
+    },
+    "generic": {
+      "title": "スキャンが完了しませんでした",
+      "body": "結果をまとめる前に実行が止まりました。スキャナー自身のメッセージを下に表示しています。たいてい原因が書かれています。"
+    }
+  },
+  "errScannerOutput": "スキャナーの出力",
+  "errCopyAria": "エラーの詳細をコピー",
+  "errCopied": "コピーしました",
+  "errCopy": "コピー",
+  "errDetailsNoun": "エラーの詳細",
+  "errStack": "スタックとリクエストの詳細",
+  "errViewHistory": "履歴で見る",
+  "errTryAgain": "もう一度試す",
+  "errBack": "スキャナーに戻る",
+  "errMailUs": "間違いだと思いますか？ メールでお知らせください",
+  "siStep": {
+    "headers": "HTTP セキュリティヘッダーを読み取っています",
+    "ssl": "SSL 証明書チェーンを検証しています",
+    "tls": "TLS のバージョンと暗号スイートをネゴシエートしています",
+    "content": "ページの内容を解析し、混在コンテンツとインラインスクリプトを調べています",
+    "cookies": "Cookie の属性を調べています",
+    "configuration": "サーバー設定をプローブしています",
+    "information-disclosure": "漏えいしているパス、バージョン、スタックトレースを探しています",
+    "dns": "DNS レコードを解決しています",
+    "email": "SPF、DKIM、DMARC を確認しています",
+    "api": "API の公開範囲を洗い出しています",
+    "code": "配信されているソースコードを静的解析しています",
+    "secrets-extended": "レスポンスから鍵やトークンを検索しています",
+    "vibe-code": "AI が生成したコードのパターンを照合しています",
+    "client-side": "クライアント側の JavaScript を監査しています",
+    "supply-chain": "サプライチェーンの成果物を確認しています",
+    "host-validation": "ホストとオリジンの扱いを検証しています",
+    "reputation": "脅威インテリジェンスでの評判を確認しています",
+    "active-probes": "フォームとエンドポイントに対して XSS、SQLi、SSTI などをプローブしています"
+  },
+  "siStepOpening": "ターゲットに接続しています",
+  "siStepClosing": "検出の採点と重複の整理をしています",
+  "siMode": {
+    "quick": "クイックスキャン",
+    "deep": "ディープクロール",
+    "bulk": "一括スキャン"
+  },
+  "siFamiliesProgress": "{total} 件のチェック項目のうち {done} 件",
+  "siScanningTarget": "ターゲットをスキャン中",
+  "siSubtitle": "{mode}、{families, plural, other {# 件のチェック項目}}。開始: {time}。",
+  "siStatusProgress": "{progress} が完了しました。",
+  "siStatusStarting": "スキャンを開始しています。",
+  "siStatusFindings": "{count, plural, other {これまでに # 件の検出があります。}}",
+  "siProgressAria": "スキャンの進捗",
+  "siWaitingSlowest": "最も遅いチェックを待っています",
+  "siStepOf": "ステップ {current}/{total}",
+  "siFamiliesDone": "チェック項目 <b>{total} 件中 {done} 件</b>が完了",
+  "siElapsed": "経過時間 <b>{time}</b>",
+  "siFoundCount": "これまでに <b>{count}</b> 件を検出",
+  "siLeave": "このページは閉じても構いません。スキャンは当社のサーバーで続行され、完了すると履歴に追加され、完了時にメールでもお知らせできます。",
+  "siNotifSettings": "通知設定",
+  "siFoundHeading": "これまでの検出",
+  "siFoundNote": "新しい順です。これは未処理のデータで、最後のチェック項目が終わると重複がまとめられるため、最終的な一覧はもっと短くなることがあります。根拠と修正方法は結果画面にあります。",
+  "siFoundEmpty": "まだありません。各チェック項目が終わるたびに、検出がここに表示されます。",
+  "siShowFewer": "表示を減らす",
+  "siShowMore": "さらに {count} 件を表示",
+  "siFamiliesAside": "チェック項目",
+  "siFamiliesTally": "完了 {done}、実行中 {running}、待機中 {queued}",
+  "siGroupRunning": "実行中",
+  "siGroupQueued": "待機中",
+  "siGroupDone": "完了",
+  "category": {
+    "headers": {
+      "label": "ヘッダー",
+      "blurb": "CSP、HSTS、X-Frame-Options、リファラーポリシー、パーミッションポリシー。"
+    },
+    "ssl": {
+      "label": "SSL",
+      "blurb": "証明書チェーン、署名アルゴリズム、発行者、有効期限。"
+    },
+    "tls": {
+      "label": "TLS",
+      "blurb": "プロトコルバージョン、暗号スイート、ALPN ネゴシエーション、OCSP ステープリング。"
+    },
+    "content": {
+      "label": "コンテンツ",
+      "blurb": "XSS のシンク、反射されるパラメーター、オープンリダイレクト、混在コンテンツ。"
+    },
+    "cookies": {
+      "label": "Cookie",
+      "blurb": "Secure、HttpOnly、SameSite、スコープ、__Host- と __Secure- プレフィックス。"
+    },
+    "configuration": {
+      "label": "設定",
+      "blurb": "サーバーバナー、フレームワークのフィンガープリント、公開されたデバッグエンドポイント。"
+    },
+    "information-disclosure": {
+      "label": "情報漏えい",
+      "blurb": "ソースマップ、.env ファイル、.git の露出、エラー内のスタックトレース。"
+    },
+    "dns": {
+      "label": "DNS",
+      "blurb": "DNSSEC、CAA レコード、宙に浮いた CNAME、開放されたゾーン転送。"
+    },
+    "email": {
+      "label": "メール",
+      "blurb": "MX レコード、SMTP の TLS、SPF アラインメント、なりすましの攻撃対象領域。"
+    },
+    "api": {
+      "label": "API",
+      "blurb": "CORS ポリシー、レート制限ヘッダー、GraphQL のイントロスペクション、OpenAPI。"
+    },
+    "code": {
+      "label": "コード",
+      "blurb": "インライン JS のパターン、脆弱なライブラリのバージョン、漏えいしたトークン。"
+    },
+    "secrets-extended": {
+      "label": "シークレット",
+      "blurb": "AWS のキー、Stripe、GitHub、OpenAI、一般的な高エントロピー文字列。"
+    },
+    "vibe-code": {
+      "label": "AI 生成コード",
+      "blurb": "仮の認証、無効化された TLS 検証、弱い暗号: 生成されたコードがそのまま持ち込む穴。"
+    },
+    "client-side": {
+      "label": "クライアント側",
+      "blurb": "DOM XSS のシンク、postMessage のオリジン検証、unsafe-inline の CSP、プロトタイプ汚染。"
+    },
+    "supply-chain": {
+      "label": "サプライチェーン",
+      "blurb": "公開されたロックファイル、依存関係のマニフェスト、ビルド成果物、ソースマップ。"
+    },
+    "host-validation": {
+      "label": "ホスト検証",
+      "blurb": "オープンリダイレクト、Host ヘッダー経由の SSRF、サブドメイン乗っ取りの兆候。"
+    },
+    "reputation": {
+      "label": "評判",
+      "blurb": "Google Web Risk で、既知のマルウェア、フィッシング、不要なソフトウェアとして登録されていないか照会します。"
+    },
+    "active-probes": {
+      "label": "アクティブプローブ",
+      "blurb": "オプトイン専用: 見つかったフォームに実際の値を送信し、レスポンスそのものから XSS、SQL とテンプレートのインジェクション、オープンリダイレクト、CORS を検出します。ブラインド型や時間差型の検出は行いません。"
+    }
+  },
+  "siScanningHost": "<h>{host}</h> をスキャン中",
+  "amModalLoading": "ダイアログを読み込んでいます",
+  "amLoading": "読み込み中",
+  "amReportDownloaded": "レポートをダウンロードしました",
+  "amExportFailed": "エクスポートに失敗しました",
+  "amExportFailedBody": "レポートを生成できませんでした。ダウンロードされたものはありません。",
+  "amShareFailed": "共有リンクを作成できませんでした",
+  "amShareRefused": "サーバーがリクエストを拒否しました。",
+  "amNetworkCheck": "サーバーに接続できませんでした。接続を確認してください。",
+  "amNetworkRetry": "サーバーに接続できませんでした。しばらくしてからもう一度お試しください。",
+  "amListingUnchanged": "公開掲載は変更されていません",
+  "amStillListed": "このスキャンは引き続き公開スキャンに掲載されています。",
+  "amStillNotListed": "このスキャンは引き続き公開スキャンに掲載されていません。",
+  "amExpiryUnchanged": "リンクの有効期限は変更されていません",
+  "amChangeFailed": "その変更は反映されませんでした。",
+  "amTeamUnchanged": "チーム共有は変更されていません",
+  "amTeamRemovedAll": "すべてのチームから外しました",
+  "amTeamRemovedAllBody": "このスキャンはあなただけのものに戻りました。",
+  "amTeamShared": "チームと共有しました",
+  "amTeamSharedBody": "{team} の全員が、自分の履歴からこのスキャンを開けます。",
+  "amTeamRemoved": "チームから外しました",
+  "amTeamRemovedBody": "{team} はこのスキャンを開けなくなりました。",
+  "amThatTeam": "そのチーム",
+  "amVisibilityUnchanged": "公開設定は変更されていません",
+  "amStillPublic": "このスキャンは引き続き公開されています。",
+  "amStillPrivate": "このスキャンは引き続き非公開です。",
+  "amNetworkStillPublic": "サーバーに接続できませんでした。このスキャンは引き続き公開されています。",
+  "amNetworkStillPrivate": "サーバーに接続できませんでした。このスキャンは引き続き非公開です。",
+  "amRepoInvalid": "リポジトリは owner/name の形式で入力してください（例: octocat/site）。",
+  "amIssueFailed": "Issue を作成できませんでした。もう一度お試しください。",
+  "amBrowserFailed": "ブラウザーセッションを開始できませんでした（HTTP {status}）。",
+  "amBrowserNoId": "BrowserBase が ID のないセッションを返しました。",
+  "amUnknownError": "不明なエラーです。",
+  "amVerifyNoFindings": "AI による検証から検出結果が返りませんでした。",
+  "amVerifyUnreachable": "AI 検証サービスに接続できませんでした。",
+  "amSummaryNoText": "AI による要約からテキストが返りませんでした。",
+  "amSummaryUnreachable": "AI 要約サービスに接続できませんでした。",
+  "amDeleteFailed": "このスキャンを削除できませんでした。履歴には残っています。",
+  "amSharedWithTeam": "{team} と共有中",
+  "amSharedWithOneTeam": "1 チームと共有中",
+  "amSharedWithTeams": "{count} チームと共有中",
+  "amExporting": "エクスポート中...",
+  "amExportJson": "JSON でエクスポート",
+  "amExportCsv": "CSV でエクスポート",
+  "amExportPdf": "PDF でエクスポート",
+  "amExportSarif": "SARIF でエクスポート（GitHub Code Scanning）",
+  "amExportMarkdown": "Markdown でエクスポート",
+  "amExportCompliance": "コンプライアンス対応表をエクスポート（Markdown）",
+  "amSharing": "共有中...",
+  "amShare": "このスキャンを共有",
+  "amShareText": "{app} スキャン: {url}",
+  "amCompare": "前回のスキャンと比較",
+  "amScanAgain": "このサイトをもう一度スキャン",
+  "amScanAgainTitle": "このサイトをもう一度スキャンしますか？",
+  "amScanAgainBody": "{host} を新しくスキャンするため、本日のスキャン 1 回分を消費します。この結果は残ります。{visibility}",
+  "amScanAgainPublic": "新しいスキャンは、このスキャンと同じく公開されます。",
+  "amScanAgainPrivate": "新しいスキャンは、このスキャンと同じく非公開のままです。",
+  "amScanAgainDefault": "新しいスキャンは、アカウントの既定の公開設定に従います。",
+  "amScanAgainConfirm": "もう一度スキャン",
+  "amSchedule": "このサイトを定期的にスキャン",
+  "amUpdating": "更新中...",
+  "amMakePrivate": "非公開にする",
+  "amMakePublic": "公開する",
+  "amMakePrivateTitle": "このスキャンを非公開にしますか？",
+  "amMakePublicTitle": "このスキャンを公開しますか？",
+  "amMakePrivateBody": "このホストの公開ページには表示されなくなります。すでに見た人や保存した人の手元には、見た内容が残ります。",
+  "amMakePublicBody": "このスキャンの検出結果がこのホストの公開ページに載り、誰でも読めるようになります。サイトの設定について書かれた内容も含まれます。",
+  "amShareWithTeam": "チームと共有",
+  "amGithub": "GitHub の Issue として登録",
+  "amVerifying": "AI で検証中...",
+  "amVerify": "AI で検証",
+  "amSummarizing": "要約中...",
+  "amRegenerate": "AI 要約を再生成",
+  "amGenerate": "AI 要約を生成",
+  "amViewLive": "ライブブラウザーでページを表示",
+  "amDelete": "スキャンを削除",
+  "amActions": "スキャンの操作",
+  "amListTitle": "このスキャンを公開スキャンに掲載しますか？",
+  "amUnlistTitle": "このスキャンを公開スキャンから外しますか？",
+  "amListBody": "公開ディレクトリを見た人は誰でも、このレポートを開いて検出結果を読めるようになります。リンクはすでに持っている人には使えており、今回の設定は、リンクを持たない人にも見つけられるようにするものです。",
+  "amUnlistBody": "公開ディレクトリには表示されなくなります。共有リンクは、すでに持っている人には引き続き使えます。",
+  "amListConfirm": "公開で掲載する",
+  "amUnlistConfirm": "一覧から外す",
+  "amTeamDialogDesc": "チームはいくつでも選べます。チェックを付けたチームの全員が、自分の履歴からこのスキャンを開けます。表示されるのは、あなたの権限でスキャンを管理できるチームだけです。",
+  "amTeamChecking": "このスキャンの共有先チームを確認しています",
+  "amTeamLoadFailed": "このスキャンがすでにどのチームにあるか確認できませんでした。今チームを選ぶと、見えていない共有を気付かないうちに置き換えてしまうおそれがあります。",
+  "amTryAgain": "もう一度試す",
+  "amNoTeamTitle": "共有できるチームがありません",
+  "amNoTeamBody": "スキャンをチームに渡すには、スキャンを管理できる権限が必要です。所属チームのオーナーに依頼するか、チームのページから自分のチームを作成してください。",
+  "amTeamsAria": "チーム",
+  "amJustMe": "自分のみ",
+  "amNotShared": "どのチームとも共有していません。",
+  "amStopSharing": "下のすべてのチームとの共有を停止します。",
+  "amTeamNumber": "チーム #{id}",
+  "amLockedMeta": "すでに共有済みです。そのチームでのあなたの権限ではスキャンを管理できなくなったため、共有を外すことはできません。",
+  "amTeamMeta": "{count, plural, other {# 人のメンバー}}、あなたの役割: {role, select, owner {オーナー} admin {管理者} member {メンバー} viewer {閲覧者} other {{role}}}",
+  "amAutoSaves": "チェックを付けるたびに、すぐ保存されます。",
+  "amDone": "完了",
+  "amCancel": "キャンセル",
+  "amViewTitle": "ライブブラウザーセッション",
+  "amViewDesc": "安全なリモートブラウザーが開き、ターゲットに自動で移動します。アカウントには何も保存されません。最初は 1 分で、ビューアーから最大 5 分まで延長できます。",
+  "amOpening": "開いています...",
+  "amOpenBrowser": "ブラウザーを開く",
+  "amGithubDesc": "{app} の GitHub スキャナーが、このスキャンの検出結果をまとめた Issue をあなたのリポジトリの 1 つに作成します。連携済みの GitHub アカウントを使います（リポジトリへのアクセス権が必要です）。",
+  "amIssueCreated": "Issue を作成しました。",
+  "amRepository": "リポジトリ",
+  "amFiling": "作成中...",
+  "amCreateIssue": "Issue を作成",
+  "amDeleteTitle": "このスキャンを削除しますか？",
+  "amDeleteBody": "スキャン、その検出結果、関連付けられたメモがすべて削除されます。元に戻すことはできません。",
+  "amDeleteConfirm": "削除",
+  "heroAria": "スキャナー"
 }
