@@ -82,3 +82,13 @@ describe("normalizeLocale", () => {
     expect(normalizeLocale(42)).toBe("en");
   });
 });
+
+describe("getUserLocale", () => {
+  it("negotiates a stored regional tag the same way the mail sender does", async () => {
+    const { getUserLocale } = await import("@/lib/i18n/translate");
+    query.mockResolvedValueOnce({ rows: [{ locale: "de-DE" }] });
+    await expect(getUserLocale(7)).resolves.toBe("de");
+    await expect(getUserLocale(null)).resolves.toBe("en");
+    expect(query).toHaveBeenCalledTimes(1);
+  });
+});
