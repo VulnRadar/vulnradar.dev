@@ -542,10 +542,14 @@ function ProfileContent() {
     }
   }, [router, setError, setApiKeys, setLoadFailed, setLoading, t, locale]);
 
+  // Mount only. fetchData changes identity with the language (it reads `t`), and
+  // a language switch refreshes the route, which must not reload the account
+  // underneath a tab with unsaved changes.
   useEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect -- fetch-on-mount: setState only fires after the request resolves, not synchronously in this effect
     fetchData();
-  }, [fetchData]);
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Retry for the failed API keys list, without reloading the rest of the
   // page (which would reset every other tab's unsaved state).

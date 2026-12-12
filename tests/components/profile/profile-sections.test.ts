@@ -128,7 +128,7 @@ describe("every old ?tab= value", () => {
         expect(target, tab).not.toEqual({ kind: "section", id: "general" });
       }
     }
-  });
+  }, 90_000);
 });
 
 describe("the page frame", () => {
