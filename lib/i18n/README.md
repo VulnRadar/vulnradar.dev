@@ -150,6 +150,11 @@ Every language writes the rule for its own forms but pluralises on the same
 (`pluralize(3, "member")`) is the English-only version for a surface that has
 not moved to `t()`; do not use it under a translated heading.
 
+Away from a request (a mail builder, a worker, a webhook) there is one
+translator: `const t = await getTranslator(locale)` from `translate.ts`, with
+the recipient's locale and the full key (`t("email.verify.subject", { app })`).
+There is no second, namespaced one to pick from.
+
 ## Formatting dates, times and numbers
 
 `lib/ui/format-date.ts`, `relative-time.ts` and `plural.ts` print US English on
