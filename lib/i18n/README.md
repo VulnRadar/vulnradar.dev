@@ -90,12 +90,14 @@ baseline only goes down: a translated surface reads its words from `t()`.
 
 ## URLs and search
 
-The 4.0.0 decision: **one URL per page, in every language.** Only the interface
-is translated (see `messages/en/`: the navigation, footer, scan form, results
-summary and dashboard). The documentation, the check guides, pricing and the
-legal text stay in English. A `/es/` copy of a page would therefore be the
-English page with a Spanish menu, which Google folds back into the original, so
-it would add a URL to maintain and no result in Spanish.
+The 4.0.0 decision: **one URL per page, in every language.** The interface is
+translated (every namespace under `messages/en/`), but the documentation and the
+check guides, which carry most of the text a search engine indexes, stay in
+English (see "What stays English in 4.0"). A `/es/` copy of those pages would
+be the English page with a Spanish menu, which Google folds back into the
+original, so it would add a URL to maintain and no result in Spanish. A
+translated page is still served at its one URL, in the reader's saved
+language.
 
 - **Crawlers always get English.** They send no cookie and no `Accept-Language`,
   so negotiation (`config.ts`) lands on English for them without a special case.
