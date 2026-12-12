@@ -29,6 +29,10 @@ const STALE_PHRASES: [RegExp, string][] = [
     /ready for the badge builder/,
     "the badge builder shipped in the same release",
   ],
+  [
+    /backups until they are pruned, which is up to 90 days/,
+    "the 14 and 90 day windows are server defaults and an off-site copy follows its own storage retention, newest copy kept (0f16a38d)",
+  ],
 ];
 
 describe("the unreleased changelog", () => {

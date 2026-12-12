@@ -2261,7 +2261,7 @@ The largest release since 3.0, and a pass over the whole product rather than one
 - [Newspaper] **[IMPROVED]** **Changelog reads like a release page**
   Release cards now open with the version, a Latest or Highlights tag and the date, show their change types as chips, and preview the first group of a very large release with a button that opens every change. Releases have a side list on wide screens, a numbered pager, and a list of change types on each release's own page.
 - [FileText] **[CHANGED]** **Legal pages get tabs and a contents list**
-  The six legal documents are one row of tabs, and each page has an On this page list beside it on wide screens that marks the clause you are reading, and a picker on phones. The privacy policy now says that deleted data stays in encrypted backups until they are pruned, which is up to 90 days.
+  The six legal documents are one row of tabs, and each page has an On this page list beside it on wide screens that marks the clause you are reading, and a picker on phones. The privacy policy now says that deleted data stays in encrypted backups until they are pruned: the server keeps scheduled backups 14 days and pre-upgrade backups 90 days by default, and a copy in off-site storage follows the retention set for that storage, with the newest copy always kept.
 - [ScanSearch] **[IMPROVED]** **Check catalogue is easier to browse and tap**
   The checks index has a category list beside it (or a scrolling row on phones), every check is a full-width row with its severity, and a search that matches nothing now says so and offers a way out.
 - [BookOpen] **[IMPROVED]** **Demo and docs menu match the new design**

@@ -6964,7 +6964,7 @@ const CHANGELOG: Release[] = [
       {
         icon: FileText,
         label: "Legal pages get tabs and a contents list",
-        desc: "The six legal documents are one row of tabs, and each page has an On this page list beside it on wide screens that marks the clause you are reading, and a picker on phones. The privacy policy now says that deleted data stays in encrypted backups until they are pruned, which is up to 90 days.",
+        desc: "The six legal documents are one row of tabs, and each page has an On this page list beside it on wide screens that marks the clause you are reading, and a picker on phones. The privacy policy now says that deleted data stays in encrypted backups until they are pruned: the server keeps scheduled backups 14 days and pre-upgrade backups 90 days by default, and a copy in off-site storage follows the retention set for that storage, with the newest copy always kept.",
         category: "changed",
       },
       {
