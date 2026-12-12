@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
+import { withEnglish } from "./_english";
 
 /**
  * Three different refusals arrive as HTTP 429 and only one of them is about
@@ -24,15 +25,17 @@ import path from "node:path";
  * copy table are module-private by design; what has to hold is that the three
  * codes are distinguished and that only the plan one mentions upgrading.
  */
-const SRC = fs.readFileSync(
-  path.resolve(
-    __dirname,
-    "..",
-    "..",
-    "..",
-    "components/scanner/dashboard-error-state.tsx",
+const SRC = withEnglish(
+  fs.readFileSync(
+    path.resolve(
+      __dirname,
+      "..",
+      "..",
+      "..",
+      "components/scanner/dashboard-error-state.tsx",
+    ),
+    "utf8",
   ),
-  "utf8",
 );
 
 describe("scan failure screen: 429s are not one thing", () => {

@@ -9,13 +9,23 @@
  * make it count.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  fireEvent,
+  render as baseRender,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import "../../_helpers/dom";
 import type { ComponentProps } from "react";
 import { FindingFeedback } from "@/components/scanner/issue-detail";
 import { useSavedVerdict } from "@/components/scanner/use-saved-verdict";
 import { API } from "@/lib/config/client-constants";
 import { AI_FEEDBACK_NOTE } from "@/lib/scanner/feedback-source";
+import { Intl } from "../../_helpers/intl";
+const render = (
+  ui: Parameters<typeof baseRender>[0],
+  options?: Parameters<typeof baseRender>[1],
+) => baseRender(ui, { wrapper: Intl, ...options });
 
 /** Who wrote a stored row, as GET /scan/feedback reports it. */
 type Source = "ai" | "human";

@@ -4,9 +4,18 @@
  * keys, like the contact category selector.
  */
 import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import {
+  fireEvent,
+  render as baseRender,
+  screen,
+} from "@testing-library/react";
 import "../../_helpers/dom";
 import { ShareModal } from "@/components/scanner/share-modal";
+import { Intl } from "../../_helpers/intl";
+const render = (
+  ui: Parameters<typeof baseRender>[0],
+  options?: Parameters<typeof baseRender>[1],
+) => baseRender(ui, { wrapper: Intl, ...options });
 
 function inDays(days: number): string {
   return new Date(Date.now() + days * 86_400_000).toISOString();

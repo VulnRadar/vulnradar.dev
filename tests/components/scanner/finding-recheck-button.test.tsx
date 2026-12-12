@@ -9,12 +9,22 @@
  * on the page.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  fireEvent,
+  render as baseRender,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import "../../_helpers/dom";
 import { FindingRecheckButton } from "@/components/scanner/finding-recheck-button";
 import { IssueDetail } from "@/components/scanner/issue-detail";
 import { API } from "@/lib/config/client-constants";
 import type { Vulnerability } from "@/lib/scanner/types";
+import { Intl } from "../../_helpers/intl";
+const render = (
+  ui: Parameters<typeof baseRender>[0],
+  options?: Parameters<typeof baseRender>[1],
+) => baseRender(ui, { wrapper: Intl, ...options });
 
 const fetchMock =
   vi.fn<(url: string, init?: RequestInit) => Promise<Response>>();

@@ -5,9 +5,19 @@
  * how long ago each finding first showed up.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, render, screen, within } from "@testing-library/react";
+import {
+  act,
+  render as baseRender,
+  screen,
+  within,
+} from "@testing-library/react";
 import "../../_helpers/dom";
 import { ScanningIndicator } from "@/components/scanner/scanning-indicator";
+import { Intl } from "../../_helpers/intl";
+const render = (
+  ui: Parameters<typeof baseRender>[0],
+  options?: Parameters<typeof baseRender>[1],
+) => baseRender(ui, { wrapper: Intl, ...options });
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -55,7 +65,7 @@ describe("the elapsed clock", () => {
 });
 
 describe("how long ago a finding showed up", () => {
-  it("says just now, then counts seconds from the poll that brought it", () => {
+  it("says now, then counts minutes from the poll that brought it", () => {
     render(
       <ScanningIndicator
         url="https://example.test/"
@@ -66,12 +76,13 @@ describe("how long ago a finding showed up", () => {
         ]}
       />,
     );
-    expect(screen.getByText("just now")).toBeTruthy();
+    expect(screen.getByText("now")).toBeTruthy();
 
     act(() => {
-      vi.advanceTimersByTime(14_000);
+      // The shared formatter says "now" for anything under a minute.
+      vi.advanceTimersByTime(125_000);
     });
-    expect(screen.getByText("14 s ago")).toBeTruthy();
+    expect(screen.getByText("2 min. ago")).toBeTruthy();
   });
 });
 

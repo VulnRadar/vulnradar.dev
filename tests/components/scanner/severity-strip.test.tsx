@@ -6,7 +6,7 @@
  * the findings list below.
  */
 import { describe, expect, it } from "vitest";
-import { renderToStaticMarkup } from "react-dom/server";
+import { renderToStaticMarkup as baseRenderToStaticMarkup } from "react-dom/server";
 import type { Severity } from "@/lib/scanner/types";
 import { SeverityStrip } from "@/components/scanner/severity-strip";
 import {
@@ -15,6 +15,10 @@ import {
   serializeSeverityFilter,
 } from "@/components/scanner/severity-filter";
 import { SEVERITY_ORDER } from "@/components/scanner/severity-badge";
+import { Intl } from "../../_helpers/intl";
+import { createElement, type ReactElement } from "react";
+const renderToStaticMarkup = (node: ReactElement) =>
+  baseRenderToStaticMarkup(createElement(Intl, null, node));
 
 const counts = (over: Partial<Record<Severity, number>> = {}) => ({
   critical: 0,

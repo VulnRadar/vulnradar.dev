@@ -6,22 +6,55 @@
  */
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
+import { createTranslator } from "next-intl";
 import {
-  SCORE_HINT_COPY,
+  SCORE_HINT_ANCHOR,
   ScoreHint,
   docsHrefFor,
   type ScoreHintKey,
 } from "@/components/scanner/score-hint";
+import { CATALOG } from "@/lib/i18n/messages/catalog";
+import { Intl } from "../../_helpers/intl";
 import { CONFIDENCE_MAX, CONFIDENCE_MIN } from "@/lib/scanner/confidence";
 import { GRADE_THRESHOLDS } from "@/lib/scanner/site-grade";
 import { fixFirstLine, fixFirstTitles } from "@/components/scanner/fix-first";
 import { toc } from "@/components/docs/toc/results";
 
-const KEYS = Object.keys(SCORE_HINT_COPY) as ScoreHintKey[];
+const KEYS = Object.keys(SCORE_HINT_ANCHOR) as ScoreHintKey[];
+
+/** The English copy, read from the catalog the component reads it from. */
+const RESULT = CATALOG.en.result as Record<string, string>;
+const hintMessage = (key: ScoreHintKey, part: string) =>
+  RESULT[`hint${key[0].toUpperCase()}${key.slice(1)}${part}`];
+const SCORE_HINT_COPY = Object.fromEntries(
+  KEYS.map((key) => {
+    const label = hintMessage(key, "Label");
+    const body1 = hintMessage(key, "Body1");
+    const body2 = hintMessage(key, "Body2");
+    return [
+      key,
+      {
+        label,
+        title: hintMessage(key, "Title")
+          .replace("{min}", String(CONFIDENCE_MIN))
+          .replace("{max}", String(CONFIDENCE_MAX)),
+        body: [body1, body2],
+        anchor: SCORE_HINT_ANCHOR[key],
+      },
+    ];
+  }),
+) as Record<
+  ScoreHintKey,
+  { label: string; title: string; body: string[]; anchor: string }
+>;
 
 describe("ScoreHint", () => {
   it.each(KEYS)("%s renders an InfoHint with text and a docs link", (key) => {
-    const html = renderToStaticMarkup(<ScoreHint hint={key} />);
+    const html = renderToStaticMarkup(
+      <Intl>
+        <ScoreHint hint={key} />
+      </Intl>,
+    );
     expect(html).toContain(`aria-label="${SCORE_HINT_COPY[key].label}"`);
     // The panel text is in the hidden description InfoHint keeps for screen readers.
     expect(html).toContain(SCORE_HINT_COPY[key].title);
@@ -32,7 +65,11 @@ describe("ScoreHint", () => {
   it.each(KEYS)(
     "%s has a docs link a keyboard can reach, outside the panel",
     (key) => {
-      const html = renderToStaticMarkup(<ScoreHint hint={key} />);
+      const html = renderToStaticMarkup(
+        <Intl>
+          <ScoreHint hint={key} />
+        </Intl>,
+      );
       // The InfoHint panel is not focusable, so the link that works from the
       // keyboard is the sibling that appears on focus.
       const sibling = html.slice(html.lastIndexOf("</span><a"));
@@ -113,6 +150,12 @@ describe("ScoreHint", () => {
 });
 
 describe("the fix first line", () => {
+  const t = createTranslator({
+    locale: "en",
+    messages: CATALOG.en,
+    namespace: "result",
+  });
+
   const f = (
     id: string,
     severity: string,
@@ -128,7 +171,7 @@ describe("the fix first line", () => {
       f("weak-tls", "high", "Weak TLS"),
     ]);
     expect(titles).toEqual(["Weak TLS", "SQL patterns"]);
-    expect(fixFirstLine(titles)).toBe(
+    expect(fixFirstLine(titles, t)).toBe(
       "Fix first: Weak TLS, then SQL patterns.",
     );
   });
@@ -138,12 +181,12 @@ describe("the fix first line", () => {
       f("a", "critical", "Closed", { status: "fixed" }),
       f("b", "high", "Still open"),
     ]);
-    expect(fixFirstLine(titles)).toBe("Fix first: Still open.");
+    expect(fixFirstLine(titles, t)).toBe("Fix first: Still open.");
   });
 
   it("says nothing for a scan with only low and info findings", () => {
     expect(
-      fixFirstLine(fixFirstTitles([f("a", "low"), f("b", "info")])),
+      fixFirstLine(fixFirstTitles([f("a", "low"), f("b", "info")]), t),
     ).toBeNull();
   });
 });

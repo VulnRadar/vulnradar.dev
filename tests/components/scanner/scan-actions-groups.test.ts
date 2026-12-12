@@ -7,11 +7,14 @@ import {
   groupScanActions,
 } from "@/components/scanner/scan-actions-groups";
 import type { PageActionEntry } from "@/components/shared/page-actions-menu";
+import { withEnglish } from "./_english";
 
 const ROOT = path.resolve(__dirname, "../../..");
-const menu = fs.readFileSync(
-  path.join(ROOT, "components/scanner/scan-actions-menu.tsx"),
-  "utf8",
+const menu = withEnglish(
+  fs.readFileSync(
+    path.join(ROOT, "components/scanner/scan-actions-menu.tsx"),
+    "utf8",
+  ),
 );
 
 const item = (key: string, extra: object = {}): PageActionEntry => ({

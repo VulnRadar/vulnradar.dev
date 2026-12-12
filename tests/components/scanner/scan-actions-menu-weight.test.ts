@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
+import { withEnglish } from "./_english";
 
 /**
  * What the scan actions menu is allowed to put in the chunk of every page that
@@ -19,8 +20,7 @@ import path from "node:path";
 const ROOT = path.resolve(__dirname, "../../..");
 
 function code(rel: string): string {
-  return fs
-    .readFileSync(path.join(ROOT, rel), "utf8")
+  return withEnglish(fs.readFileSync(path.join(ROOT, rel), "utf8"))
     .replace(/\/\*[\s\S]*?\*\//g, "")
     .replace(/(^|[^:])\/\/.*$/gm, "$1");
 }

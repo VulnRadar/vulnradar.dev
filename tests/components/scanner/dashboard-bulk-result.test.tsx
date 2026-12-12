@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { renderToStaticMarkup } from "react-dom/server";
+import { renderToStaticMarkup as baseRenderToStaticMarkup } from "react-dom/server";
 import { DashboardBulkResult } from "@/components/scanner/dashboard-bulk-result";
+import { Intl } from "../../_helpers/intl";
+import { createElement, type ReactElement } from "react";
+const renderToStaticMarkup = (node: ReactElement) =>
+  baseRenderToStaticMarkup(createElement(Intl, null, node));
 
 /**
  * The summary under the bulk form counts what the request sent. v4's bulk

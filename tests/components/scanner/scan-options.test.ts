@@ -1,8 +1,16 @@
 import { describe, expect, it } from "vitest";
+import { createTranslator } from "next-intl";
+import { CATALOG } from "@/lib/i18n/messages/catalog";
 import {
   changedOptions,
   type ScanOptionsState,
 } from "@/components/scanner/scan-options";
+
+const t = createTranslator({
+  locale: "en",
+  messages: CATALOG.en,
+  namespace: "scanForm",
+});
 
 const BASE: ScanOptionsState = {
   keepPrivate: false,
@@ -17,11 +25,11 @@ const BASE: ScanOptionsState = {
 };
 
 const ids = (over: Partial<ScanOptionsState>) =>
-  changedOptions({ ...BASE, ...over }).map((o) => o.id);
+  changedOptions({ ...BASE, ...over }, t).map((o) => o.id);
 
 describe("changedOptions", () => {
   it("is empty when nothing differs from the defaults", () => {
-    expect(changedOptions(BASE)).toEqual([]);
+    expect(changedOptions(BASE, t)).toEqual([]);
   });
 
   it("names each option that was changed", () => {
@@ -47,12 +55,15 @@ describe("changedOptions", () => {
   });
 
   it("labels a privacy change by what it now is", () => {
-    const on = changedOptions({ ...BASE, keepPrivate: true });
-    const off = changedOptions({
-      ...BASE,
-      keepPrivate: false,
-      defaultPrivate: true,
-    });
+    const on = changedOptions({ ...BASE, keepPrivate: true }, t);
+    const off = changedOptions(
+      {
+        ...BASE,
+        keepPrivate: false,
+        defaultPrivate: true,
+      },
+      t,
+    );
     expect(on[0].label).toBe("Private");
     expect(off[0].label).toBe("Public");
   });
@@ -66,10 +77,10 @@ describe("changedOptions", () => {
   });
 
   it("says how many probes with the right plural", () => {
-    expect(changedOptions({ ...BASE, activeProbes: 1 })[0].label).toBe(
+    expect(changedOptions({ ...BASE, activeProbes: 1 }, t)[0].label).toBe(
       "1 active probe",
     );
-    expect(changedOptions({ ...BASE, activeProbes: 4 })[0].label).toBe(
+    expect(changedOptions({ ...BASE, activeProbes: 4 }, t)[0].label).toBe(
       "4 active probes",
     );
   });

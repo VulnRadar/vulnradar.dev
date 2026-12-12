@@ -13,6 +13,7 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import {
   panelControlsOffered,
   panelFreshness,
+  refreshAvailability,
   refreshOutcome,
 } from "@/components/scanner/panel-freshness";
 
@@ -27,54 +28,61 @@ function at(offsetMs: number): string {
 }
 
 describe("panelFreshness", () => {
-  it("reports the age of a capture", () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(NOW);
-    expect(panelFreshness(at(-3 * 60 * 60 * 1000)).age).toBe("3 hours ago");
+  const now = NOW.getTime();
+
+  it("keeps the capture time when it parses", () => {
+    const captured = at(-3 * 60 * 60 * 1000);
+    expect(panelFreshness(captured, undefined, now).capturedAt).toBe(captured);
   });
 
-  it("has no availability line without a cooldown window", () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(NOW);
+  it("has no availability without a cooldown window", () => {
     // The screenshot panel passes no cooldown: every capture spends
     // live-browser minutes, so there is no cached answer to wait out and a
     // countdown would be inventing one.
-    expect(panelFreshness(at(-60_000)).availability).toBeNull();
+    expect(panelFreshness(at(-60_000), undefined, now).availability).toBeNull();
   });
 
   it("counts down to the end of the cooldown window", () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(NOW);
-    const oneMinuteAgo = at(-60_000);
-    expect(panelFreshness(oneMinuteAgo, 5 * 60 * 1000).availability).toBe(
-      "Available to refresh in 4m",
-    );
+    expect(
+      panelFreshness(at(-60_000), 5 * 60 * 1000, now).availability,
+    ).toEqual({ kind: "minutes", minutes: 4 });
+  });
+
+  it("splits a longer wait into hours and minutes", () => {
+    expect(
+      refreshAvailability(at(2 * 60 * 60 * 1000 + 10 * 60 * 1000), now),
+    ).toEqual({ kind: "hours", hours: 2, minutes: 10 });
+    expect(refreshAvailability(at(30_000), now)).toEqual({
+      kind: "underMinute",
+    });
   });
 
   it("says a refresh is available once the window has passed", () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(NOW);
-    const tenMinutesAgo = at(-10 * 60 * 1000);
-    expect(panelFreshness(tenMinutesAgo, 5 * 60 * 1000).availability).toBe(
-      "Available to refresh",
-    );
+    expect(
+      panelFreshness(at(-10 * 60 * 1000), 5 * 60 * 1000, now).availability,
+    ).toEqual({ kind: "now" });
   });
 
   it("returns nulls for a missing timestamp instead of a label", () => {
-    expect(panelFreshness(undefined, 5 * 60 * 1000)).toEqual({
-      age: null,
+    expect(panelFreshness(undefined, 5 * 60 * 1000, now)).toEqual({
+      capturedAt: null,
       availability: null,
     });
-    expect(panelFreshness(null)).toEqual({ age: null, availability: null });
+    expect(panelFreshness(null, undefined, now)).toEqual({
+      capturedAt: null,
+      availability: null,
+    });
   });
 
   it("survives an unparseable timestamp rather than throwing", () => {
     // The hand-written copies this replaced built the label as
     // `new Date(new Date(x).getTime() + COOLDOWN).toISOString()`, which throws
     // RangeError on NaN and took the whole panel down with it.
-    expect(() => panelFreshness("not-a-date", 5 * 60 * 1000)).not.toThrow();
-    expect(panelFreshness("not-a-date", 5 * 60 * 1000)).toEqual({
-      age: null,
+    expect(() =>
+      panelFreshness("not-a-date", 5 * 60 * 1000, now),
+    ).not.toThrow();
+    expect(panelFreshness("not-a-date", 5 * 60 * 1000, now)).toEqual({
+      capturedAt: null,
       availability: null,
     });
   });

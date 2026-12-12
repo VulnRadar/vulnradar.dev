@@ -12,10 +12,13 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { englishFor, withEnglish } from "./_english";
 
-const src = fs.readFileSync(
-  path.join(process.cwd(), "components/scanner/issue-detail.tsx"),
-  "utf8",
+const src = withEnglish(
+  fs.readFileSync(
+    path.join(process.cwd(), "components/scanner/issue-detail.tsx"),
+    "utf8",
+  ),
 );
 const view = src.slice(src.indexOf("export function IssueDetail("));
 const at = (needle: string) => {
@@ -79,9 +82,12 @@ describe("IssueDetail's layout", () => {
       expect(src, text).toContain(text);
     }
     // Confirmed, False positive and Not applicable, and the five statuses.
-    expect(src).toContain('label: "Confirmed"');
-    expect(src).toContain('label: "False positive"');
-    expect(src).toContain('label: "Not applicable"');
+    expect(src).toContain('labelKey: "issueVerdictConfirmed"');
+    expect(src).toContain('labelKey: "issueVerdictFalsePositive"');
+    expect(src).toContain('labelKey: "issueVerdictNotApplicable"');
+    expect(englishFor("issueVerdictConfirmed")).toBe("Confirmed");
+    expect(englishFor("issueVerdictFalsePositive")).toBe("False positive");
+    expect(englishFor("issueVerdictNotApplicable")).toBe("Not applicable");
     expect(src).toContain("REMEDIATION_STATUSES.map");
   });
 

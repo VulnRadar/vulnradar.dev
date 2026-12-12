@@ -5,10 +5,19 @@
  * actions sized for a thumb.
  */
 import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import {
+  fireEvent,
+  render as baseRender,
+  screen,
+} from "@testing-library/react";
 import "../../_helpers/dom";
 import { AiChoiceModal } from "@/components/scanner/ai-choice-modal";
 import type { Vulnerability } from "@/lib/scanner/types";
+import { Intl } from "../../_helpers/intl";
+const render = (
+  ui: Parameters<typeof baseRender>[0],
+  options?: Parameters<typeof baseRender>[1],
+) => baseRender(ui, { wrapper: Intl, ...options });
 
 const finding = (severity: string) =>
   ({ severity }) as unknown as Vulnerability;

@@ -7,8 +7,12 @@
  * only: what matters is which nodes exist and what they say.
  */
 import { describe, expect, it } from "vitest";
-import { renderToStaticMarkup } from "react-dom/server";
+import { renderToStaticMarkup as baseRenderToStaticMarkup } from "react-dom/server";
 import { DiscoverCard } from "@/components/scanner/subdomain-discovery";
+import { Intl } from "../../_helpers/intl";
+import { createElement, type ReactElement } from "react";
+const renderToStaticMarkup = (node: ReactElement) =>
+  baseRenderToStaticMarkup(createElement(Intl, null, node));
 
 function card(over: Partial<Parameters<typeof DiscoverCard>[0]> = {}) {
   return renderToStaticMarkup(

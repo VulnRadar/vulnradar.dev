@@ -150,11 +150,11 @@ describe("button target size under components/scanner", () => {
     const clear = named("components/scanner/scan-form.tsx", /tf\("clear"\)/);
     const selectAll = named(
       "components/scanner/crawl-url-selector.tsx",
-      /Select all/,
+      /crawlSelectAll/,
     );
     const copy = named(
       "components/scanner/dashboard-error-state.tsx",
-      /Copy|copied/,
+      /errCopy|errCopied|copied/,
     );
     for (const group of [enableAll, spec, clear, selectAll, copy]) {
       expect(group.length).toBeGreaterThan(0);

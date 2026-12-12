@@ -6,8 +6,12 @@
  * is the real panel. Node environment, markup only.
  */
 import { describe, expect, it, vi } from "vitest";
-import { renderToStaticMarkup } from "react-dom/server";
+import { renderToStaticMarkup as baseRenderToStaticMarkup } from "react-dom/server";
 import type { PanelRefresh } from "@/components/scanner/panel-refresh";
+import { Intl } from "../../_helpers/intl";
+import { createElement, type ReactElement } from "react";
+const renderToStaticMarkup = (node: ReactElement) =>
+  baseRenderToStaticMarkup(createElement(Intl, null, node));
 
 const state = vi.hoisted(() => ({ current: null as unknown }));
 

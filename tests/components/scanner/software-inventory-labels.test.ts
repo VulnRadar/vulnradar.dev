@@ -7,11 +7,12 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
-  CATEGORY_LABEL,
+  CATEGORY_KEY,
   LIKELY_BELOW,
   LIKELY_MIN,
   isLikely,
 } from "@/components/scanner/software-inventory-panel";
+import { CATALOG } from "@/lib/i18n/messages/catalog";
 import { BRANDS } from "@/components/scanner/tech-icon";
 import {
   CERTAIN_CONFIDENCE,
@@ -43,12 +44,22 @@ const canonical = new Set<string>([
 ]);
 
 describe("software inventory panel labels", () => {
-  it("labels every category the engine can emit", () => {
-    for (const category of CATEGORY_PRIORITY) {
-      expect(CATEGORY_LABEL[category], category).toBeTruthy();
-    }
-    for (const f of TABLES) {
-      expect(CATEGORY_LABEL[f.category], f.name).toBeTruthy();
+  // The words live in the catalog, one per language; "swCategoryServer"
+  // is looked up in result.json.
+  const labelled = (category: string, locale: keyof typeof CATALOG) => {
+    const key = CATEGORY_KEY[category as keyof typeof CATEGORY_KEY];
+    const messages = CATALOG[locale].result as Record<string, string>;
+    return key ? messages[key] : undefined;
+  };
+
+  it("labels every category the engine can emit, in every language", () => {
+    for (const locale of Object.keys(CATALOG) as (keyof typeof CATALOG)[]) {
+      for (const category of CATEGORY_PRIORITY) {
+        expect(labelled(category, locale), category).toBeTruthy();
+      }
+      for (const f of TABLES) {
+        expect(labelled(f.category, locale), f.name).toBeTruthy();
+      }
     }
   });
 

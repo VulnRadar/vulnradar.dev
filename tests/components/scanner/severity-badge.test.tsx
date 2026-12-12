@@ -3,11 +3,15 @@
  * chip for headers and cells, and the quiet dot-and-word line for lists.
  */
 import { describe, expect, it } from "vitest";
-import { renderToStaticMarkup } from "react-dom/server";
+import { renderToStaticMarkup as baseRenderToStaticMarkup } from "react-dom/server";
 import {
   SEVERITY_ORDER,
   SeverityBadge,
 } from "@/components/scanner/severity-badge";
+import { Intl } from "../../_helpers/intl";
+import { createElement, type ReactElement } from "react";
+const renderToStaticMarkup = (node: ReactElement) =>
+  baseRenderToStaticMarkup(createElement(Intl, null, node));
 
 describe("SeverityBadge", () => {
   it.each(SEVERITY_ORDER)("%s names itself in both forms", (severity) => {

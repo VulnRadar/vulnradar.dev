@@ -1,6 +1,9 @@
 import { createElement } from "react";
 import { describe, it, expect } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
+import { createTranslator } from "next-intl";
+import { CATALOG } from "@/lib/i18n/messages/catalog";
+import { Intl } from "../../_helpers/intl";
 import { ALL_CATEGORIES } from "@/lib/scanner/types";
 import {
   ScanningIndicator,
@@ -14,22 +17,32 @@ function render(
   extra: Record<string, unknown> = {},
 ): string {
   return renderToStaticMarkup(
-    createElement(ScanningIndicator, {
-      url: "https://example.com/",
-      categoriesCompleted: done,
-      categoriesTotal: total,
-      ...extra,
-    }),
+    createElement(
+      Intl,
+      null,
+      createElement(ScanningIndicator, {
+        url: "https://example.com/",
+        categoriesCompleted: done,
+        categoriesTotal: total,
+        ...extra,
+      }),
+    ),
   );
 }
 
+const t = createTranslator({
+  locale: "en",
+  messages: CATALOG.en,
+  namespace: "scan",
+});
+
 describe("familiesProgressText", () => {
   it("counts families, never checks", () => {
-    expect(familiesProgressText(4, 20)).toBe("4 of 20 check families");
+    expect(familiesProgressText(4, 20, t)).toBe("4 of 20 check families");
   });
 
   it("never reads past the total", () => {
-    expect(familiesProgressText(25, 20)).toBe("20 of 20 check families");
+    expect(familiesProgressText(25, 20, t)).toBe("20 of 20 check families");
   });
 });
 

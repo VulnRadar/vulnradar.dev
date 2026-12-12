@@ -11,22 +11,19 @@
  * props handed to EditDialog recorded so the save and close paths can be
  * driven without a DOM.
  */
-import type { ReactNode } from "react";
+import { type ReactNode, createElement, type ReactElement } from "react";
 import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
-
-// The shared components read their words from the provider; no provider here,
-// so the hooks answer from the English catalog.
-vi.mock("next-intl", async (importOriginal) =>
-  (await import("../shared/_intl")).englishIntl(await importOriginal()),
-);
-
-import { renderToStaticMarkup } from "react-dom/server";
+import { renderToStaticMarkup as baseRenderToStaticMarkup } from "react-dom/server";
 import type { EditDialogProps } from "@/components/shared/edit-dialog";
 import {
   editCloseDecision,
   interpretEditSave,
 } from "@/components/shared/edit-dialog-outcome";
 import { API } from "@/lib/config/client-constants";
+import { CATALOG } from "@/lib/i18n/messages/catalog";
+import { Intl } from "../../_helpers/intl";
+const renderToStaticMarkup = (node: ReactElement) =>
+  baseRenderToStaticMarkup(createElement(Intl, null, node));
 
 vi.mock("@/components/ui/dialog", () => {
   const Pass = ({ children }: { children?: ReactNode }) => <>{children}</>;
@@ -62,8 +59,10 @@ const {
   remediationDetailsBody,
   remediationDraftDirty,
   postRemediationDetails,
-  DETAILS_SAVE_FAILED,
 } = await import("@/components/scanner/issue-detail");
+
+/** The message the dialog shows when the server did not take the details. */
+const DETAILS_SAVE_FAILED = CATALOG.en.result.issueDetailsSaveFailed;
 
 function lastProps(): EditDialogProps {
   const props = captured.props.at(-1);

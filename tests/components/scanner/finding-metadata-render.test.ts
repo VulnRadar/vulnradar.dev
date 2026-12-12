@@ -15,24 +15,23 @@
  */
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
+import { withEnglish } from "./_english";
 
-const ISSUE_DETAIL = readFileSync(
-  "components/scanner/issue-detail.tsx",
-  "utf8",
+const ISSUE_DETAIL = withEnglish(
+  readFileSync("components/scanner/issue-detail.tsx", "utf8"),
 );
 const RESULTS_LIST = readFileSync(
   "components/scanner/results-list.tsx",
   "utf8",
 );
-const SCANNING_INDICATOR = readFileSync(
-  "components/scanner/scanning-indicator.tsx",
-  "utf8",
+const SCANNING_INDICATOR = withEnglish(
+  readFileSync("components/scanner/scanning-indicator.tsx", "utf8"),
 );
 
 /** The finding header's metadata row, which already carried confidence, KEV,
  *  EPSS and CVSS. */
 const METADATA_ROW = ISSUE_DETAIL.slice(
-  ISSUE_DETAIL.indexOf("{tone.label}"),
+  ISSUE_DETAIL.indexOf("{severityLabel(issue.severity)}"),
   // The finding's title, which is the view's h1 and follows the metadata row.
   ISSUE_DETAIL.indexOf("<h1"),
 );
@@ -66,15 +65,15 @@ describe("issue detail: corroboration", () => {
     // dedupe.ts has written this since it shipped and its own header says it
     // exists "so the UI can show 'also detected by 2 other checks'". The only
     // references repo-wide were the producer, the type and that comment.
-    expect(ISSUE_DETAIL).toContain("corroborationLabel(issue.alsoReportedBy)");
-    expect(METADATA_ROW).toContain("{corroboration &&");
+    expect(ISSUE_DETAIL).toContain("corroborationCount(issue.alsoReportedBy)");
+    expect(METADATA_ROW).toContain("{corroborationOthers > 0 &&");
   });
 
   it("renders nothing at all when nothing was merged", () => {
-    // The guard is the whole mechanism: corroborationLabel returns null for
-    // an absent or empty list (proved in the finding-display suite), and the
-    // `&&` means no separator and no empty row.
-    expect(METADATA_ROW).toMatch(/\{corroboration && \(/);
+    // The guard is the whole mechanism: corroborationCount is 0 for an absent
+    // or empty list (proved in the finding-display suite), and the `&&` means
+    // no separator and no empty row.
+    expect(METADATA_ROW).toMatch(/\{corroborationOthers > 0 && \(/);
   });
 });
 
@@ -118,7 +117,8 @@ describe("scanning indicator: findings so far", () => {
   it("bounds how many are named, so the card does not grow all scan", () => {
     expect(SCANNING_INDICATOR).toContain("PARTIAL_FINDINGS_SHOWN");
     expect(SCANNING_INDICATOR).toContain("slice(0, PARTIAL_FINDINGS_SHOWN)");
-    expect(SCANNING_INDICATOR).toContain("Show ${hiddenCount} more");
+    expect(SCANNING_INDICATOR).toContain("hiddenCount");
+    expect(SCANNING_INDICATOR).toContain("Show {count} more");
   });
 
   it("does not announce each finding as it lands", () => {

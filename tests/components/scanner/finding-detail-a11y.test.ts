@@ -11,9 +11,11 @@
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
+import { withEnglish } from "./_english";
 
 const ROOT = path.resolve(__dirname, "../../..");
-const read = (rel: string) => fs.readFileSync(path.join(ROOT, rel), "utf8");
+const read = (rel: string) =>
+  withEnglish(fs.readFileSync(path.join(ROOT, rel), "utf8"));
 
 /** Source with comments removed, so prose about a bug does not match it. */
 function code(source: string): string {
@@ -30,7 +32,7 @@ describe("finding view heading", () => {
   it("has one h1, and it is the finding's title", () => {
     expect(DETAIL.match(/<h1\b/g)).toHaveLength(1);
     expect(DETAIL).toMatch(
-      /<h1\s+ref=\{titleRef\}\s+tabIndex=\{-1\}[\s\S]*?>\s*\{issue\.title\}\s*<\/h1>/,
+      /<h1\s+ref=\{titleRef\}\s+tabIndex=\{-1\}[\s\S]*?>\s*\{title\}\s*<\/h1>/,
     );
   });
 

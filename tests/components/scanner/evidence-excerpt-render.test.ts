@@ -18,8 +18,11 @@
  */
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
+import { withEnglish } from "./_english";
 
-const SOURCE = readFileSync("components/scanner/issue-detail.tsx", "utf8");
+const SOURCE = withEnglish(
+  readFileSync("components/scanner/issue-detail.tsx", "utf8"),
+);
 
 describe("issue-detail evidence excerpts", () => {
   it("renders the excerpts that every page check has always produced", () => {

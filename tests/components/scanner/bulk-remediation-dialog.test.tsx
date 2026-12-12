@@ -10,24 +10,22 @@
  * driven without a DOM. The dialog's status is its first useState, so the
  * Open case is rendered by seeding that one call.
  */
-import type { ReactNode } from "react";
+import { type ReactNode, createElement, type ReactElement } from "react";
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
-
-// The shared components read their words from the provider; no provider here,
-// so the hooks answer from the English catalog.
-vi.mock("next-intl", async (importOriginal) =>
-  (await import("../shared/_intl")).englishIntl(await importOriginal()),
-);
-
-import { renderToStaticMarkup } from "react-dom/server";
+import { renderToStaticMarkup as baseRenderToStaticMarkup } from "react-dom/server";
 import type { EditDialogProps } from "@/components/shared/edit-dialog";
 import {
   editCloseDecision,
   interpretEditSave,
 } from "@/components/shared/edit-dialog-outcome";
 import { API } from "@/lib/config/client-constants";
+import { CATALOG } from "@/lib/i18n/messages/catalog";
 import { pruneSelectionToVisible } from "@/components/scanner/finding-selection";
+import { Intl } from "../../_helpers/intl";
+import { withEnglish } from "./_english";
+const renderToStaticMarkup = (node: ReactElement) =>
+  baseRenderToStaticMarkup(createElement(Intl, null, node));
 
 vi.mock("@/components/ui/dialog", () => {
   const Pass = ({ children }: { children?: ReactNode }) => <>{children}</>;
@@ -78,9 +76,11 @@ const {
   bulkRemediationBody,
   bulkDraftDirty,
   postBulkRemediation,
-  BULK_APPLY_FAILED,
   BULK_DEFAULT_STATUS,
 } = await import("@/components/scanner/results-list");
+
+/** The message the dialog shows when the server did not take the change. */
+const BULK_APPLY_FAILED = CATALOG.en.result.rlBulkFailed;
 
 function lastProps(): EditDialogProps {
   const props = captured.props.at(-1);
@@ -330,7 +330,9 @@ describe("the bulk save", () => {
 describe("the sticky bar (source)", () => {
   // The bar renders only with a live selection, which needs state this suite
   // cannot drive, so its markup is read from the source.
-  const source = readFileSync("components/scanner/results-list.tsx", "utf8");
+  const source = withEnglish(
+    readFileSync("components/scanner/results-list.tsx", "utf8"),
+  );
   const start = source.indexOf(
     "{showCheckboxes && visibleSelected.size > 0 && (",
   );
@@ -348,7 +350,7 @@ describe("the sticky bar (source)", () => {
   });
 
   it("holds the count, Set status and Cancel, and no fields", () => {
-    expect(bar).toContain("{visibleSelected.size} selected");
+    expect(bar).toContain("{count} selected");
     expect(bar).toMatch(
       /<Button\s+size="sm"\s+onClick=\{\(\) => setBulkOpen\(true\)\}\s+className="h-8 gap-1\.5"\s*>\s*Set status\s*<\/Button>/,
     );

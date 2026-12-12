@@ -7,10 +7,13 @@
 import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
+import { withEnglish } from "./_english";
 
-const SRC = fs.readFileSync(
-  path.resolve(__dirname, "../../../components/scanner/issue-detail.tsx"),
-  "utf8",
+const SRC = withEnglish(
+  fs.readFileSync(
+    path.resolve(__dirname, "../../../components/scanner/issue-detail.tsx"),
+    "utf8",
+  ),
 );
 
 describe("issue-detail's text and headings", () => {

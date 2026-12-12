@@ -11,9 +11,11 @@
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
+import { withEnglish } from "./_english";
 
 const ROOT = path.resolve(__dirname, "../../..");
-const read = (rel: string) => fs.readFileSync(path.join(ROOT, rel), "utf8");
+const read = (rel: string) =>
+  withEnglish(fs.readFileSync(path.join(ROOT, rel), "utf8"));
 
 const INDICATOR = read("components/scanner/scanning-indicator.tsx");
 const ERROR_STATE = read("components/scanner/dashboard-error-state.tsx");
@@ -75,7 +77,7 @@ describe("failure screen", () => {
 
   it("announces itself by the same title the heading carries", () => {
     expect(c).toContain("export function describeFailure(");
-    expect(c).toMatch(/return \{ kind, title: ERROR_META\[kind\]\.title \}/);
+    expect(c).toMatch(/return \{ kind, titleKey: ERROR_META\[kind\]\.title \}/);
   });
 });
 
@@ -103,7 +105,7 @@ describe("dashboard page", () => {
     expect(regions).toHaveLength(1);
     const at = c.indexOf('role="status"');
     // Before the first branch that mounts and unmounts with `status`...
-    expect(at).toBeLessThan(c.indexOf('status === "idle" &&'));
+    expect(at).toBeLessThan(c.indexOf("{isIdle && ("));
     // ...and not itself conditional: the nearest thing before the element is
     // the fragment opening, not an `&&` or a ternary arm.
     expect(c.slice(Math.max(0, at - 40), at)).toMatch(/<>\s*<p\s*$/);

@@ -169,7 +169,7 @@ describe("an AI allowance refusal", () => {
       PAGE.indexOf("function handleViewNow"),
     );
     expect(deep).not.toContain("setShowLimitModal");
-    expect(deep).toContain("data.error ||");
+    expect(deep).toContain("apiErrorText(data");
     expect(deep).toContain("setAiError(message)");
   });
 });

@@ -259,7 +259,7 @@ describe("every host panel is still reachable from the Host tab", () => {
     ["hostGroupPorts", "<SoftwareInventoryPanel"],
     ["hostGroupOutside", "<ThirdPartyLookupsPanel"],
     ["hostGroupOutside", "<ThreatIntelPanel"],
-    ["hostGroupOutside", "Preview social cards"],
+    ["hostGroupOutside", 't("previewSocial")'],
   ])("puts %s around %s", (title, needle) => {
     expect(hostStart).toBeGreaterThan(-1);
     expect(group(title)).toContain(needle);
@@ -280,7 +280,11 @@ describe("every host panel is still reachable from the Host tab", () => {
 });
 
 describe("the loading picture", () => {
-  const out = renderToStaticMarkup(<ScanResultSkeleton />);
+  const out = renderToStaticMarkup(
+    <NextIntlClientProvider locale="en" messages={MESSAGES} timeZone="UTC">
+      <ScanResultSkeleton />
+    </NextIntlClientProvider>,
+  );
 
   it("is one busy status region with a label", () => {
     expect(out).toMatch(/role="status"[^>]*aria-busy="true"/);

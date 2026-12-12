@@ -8,8 +8,9 @@
  * west of UTC and one east of it.
  */
 import { afterEach, describe, expect, it } from "vitest";
+import { createFormatters } from "@/lib/i18n/format";
 import {
-  formatDueDate,
+  dueDateAsLocalDay,
   isOverdue,
   localDateString,
   toDateInputValue,
@@ -46,7 +47,13 @@ describe.each(ZONES)("in %s", (zone) => {
 
   it("shows the picked day on the card, not the day before", () => {
     inZone();
-    expect(formatDueDate(toDateInputValue(STORED))).toBe("Dec 1, 2026");
+    expect(
+      // The formatter keeps one Intl instance per zone, so the zone under test is
+      // named rather than read from the runtime after it changed.
+      createFormatters("en", { timeZone: process.env.TZ }).date(
+        dueDateAsLocalDay(toDateInputValue(STORED)),
+      ),
+    ).toBe("Dec 1, 2026");
   });
 
   it("is not overdue on its own day, whatever time it is there", () => {

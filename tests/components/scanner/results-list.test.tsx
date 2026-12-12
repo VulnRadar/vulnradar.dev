@@ -14,8 +14,13 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import React from "react";
-import { renderToStaticMarkup } from "react-dom/server";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { renderToStaticMarkup as baseRenderToStaticMarkup } from "react-dom/server";
+import {
+  act,
+  fireEvent,
+  render as baseRender,
+  screen,
+} from "@testing-library/react";
 import "../../_helpers/dom";
 import type { Vulnerability } from "@/lib/scanner/types";
 import {
@@ -26,6 +31,15 @@ import {
   type FindingFilters,
 } from "@/components/scanner/finding-list";
 import { SEVERITY_ORDER } from "@/components/scanner/severity-badge";
+import { createElement, type ReactElement } from "react";
+import { Intl } from "../../_helpers/intl";
+const renderToStaticMarkup = (node: ReactElement) =>
+  baseRenderToStaticMarkup(createElement(Intl, null, node));
+
+const render = (
+  ui: Parameters<typeof baseRender>[0],
+  options?: Parameters<typeof baseRender>[1],
+) => baseRender(ui, { wrapper: Intl, ...options });
 
 vi.mock("@/components/scanner/use-teammates", () => ({
   useTeammates: () => [],

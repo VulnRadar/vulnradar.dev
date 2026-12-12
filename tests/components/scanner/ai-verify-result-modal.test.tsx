@@ -7,11 +7,14 @@
  * that flag, so it reported the stop as the AI service not answering and said
  * to try again in a minute, which runs straight into the same stop.
  */
-import type { ReactNode } from "react";
+import { type ReactNode, createElement, type ReactElement } from "react";
 import { describe, it, expect, vi } from "vitest";
-import { renderToStaticMarkup } from "react-dom/server";
+import { renderToStaticMarkup as baseRenderToStaticMarkup } from "react-dom/server";
 import type { Vulnerability } from "@/lib/scanner/types";
 import type { AiVerificationOutcome } from "@/lib/ai/verify-findings";
+import { Intl } from "../../_helpers/intl";
+const renderToStaticMarkup = (node: ReactElement) =>
+  baseRenderToStaticMarkup(createElement(Intl, null, node));
 
 // The dialog renders through a portal, which renderToStaticMarkup leaves
 // empty; only the copy is under test here.

@@ -5,10 +5,19 @@
  * and a Done button in the footer. The choices are the ones it offered before.
  */
 import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import {
+  fireEvent,
+  render as baseRender,
+  screen,
+} from "@testing-library/react";
 import "../../_helpers/dom";
 import { ShareModal } from "@/components/scanner/share-modal";
 import { EXPIRY_PRESETS } from "@/components/scanner/share-expiry";
+import { Intl } from "../../_helpers/intl";
+const render = (
+  ui: Parameters<typeof baseRender>[0],
+  options?: Parameters<typeof baseRender>[1],
+) => baseRender(ui, { wrapper: Intl, ...options });
 
 function renderModal(extra: Record<string, unknown> = {}) {
   const onOpenChange = vi.fn();

@@ -7,6 +7,7 @@
  * width on a phone.
  */
 import fs from "node:fs";
+import { englishFor } from "./_english";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -50,8 +51,11 @@ describe("host rows", () => {
 
   it("keeps the status of a security headers row to its count, with the full words for a screen reader", () => {
     const src = read("components/scanner/response-headers.tsx");
-    expect(src).toContain("{present.length} of {SECURITY_HEADERS.length}");
-    expect(src).toContain("security headers set");
+    // The count and the sentence for a screen reader are two messages.
+    expect(src).toContain('t("headersSetCount"');
+    expect(src).toContain('t("headersSetCountAria"');
+    expect(englishFor("headersSetCount")).toBe("{present} of {total}");
+    expect(englishFor("headersSetCountAria")).toContain("security headers set");
   });
 
   it("lays the lookup links in two columns only when the rail is wide", () => {

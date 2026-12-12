@@ -5,8 +5,12 @@
  * page in a list of 800.
  */
 import { describe, it, expect, vi } from "vitest";
-import { renderToStaticMarkup } from "react-dom/server";
+import { renderToStaticMarkup as baseRenderToStaticMarkup } from "react-dom/server";
 import type { Vulnerability } from "@/lib/scanner/types";
+import { Intl } from "../../_helpers/intl";
+import { createElement, type ReactElement } from "react";
+const renderToStaticMarkup = (node: ReactElement) =>
+  baseRenderToStaticMarkup(createElement(Intl, null, node));
 
 vi.mock("@/components/scanner/use-teammates", () => ({
   useTeammates: () => ({ teammates: [], loading: false }),

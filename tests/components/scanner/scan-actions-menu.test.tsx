@@ -22,6 +22,7 @@ vi.mock("next-intl", async (importOriginal) =>
 import React from "react";
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { Intl } from "../../_helpers/intl";
 import { act, render } from "@testing-library/react";
 import "../../_helpers/dom";
 import { API } from "@/lib/config/client-constants";
@@ -167,6 +168,7 @@ async function mount(scanId: string, extra: Record<string, unknown> = {}) {
         onDeleted={() => {}}
         {...extra}
       />,
+      { wrapper: Intl },
     );
   });
   return view;
@@ -241,7 +243,11 @@ describe("the three modals' chunks", () => {
   });
 
   it("show the dialog, titled, with a labelled skeleton of its body while one is still arriving", () => {
-    const out = renderToStaticMarkup(<ModalLoading title="Share this scan" />);
+    const out = renderToStaticMarkup(
+      <Intl>
+        <ModalLoading titleKey="amShare" />
+      </Intl>,
+    );
     expect(out).toContain("Share this scan");
     expect(out).toMatch(/<div[^>]*role="status"[^>]*aria-busy="true"/);
     expect(out).toContain("Loading the dialog");

@@ -1,4 +1,6 @@
 import { describe, it, expect } from "vitest";
+import { createTranslator } from "next-intl";
+import { CATALOG } from "@/lib/i18n/messages/catalog";
 import {
   crawlInfoFromV4,
   hasUnreadPages,
@@ -60,26 +62,40 @@ describe("unreachablePages", () => {
 });
 
 describe("unreadSummary", () => {
+  const t = createTranslator({
+    locale: "en",
+    messages: CATALOG.en,
+    namespace: "result",
+  });
+
   it("is null when every discovered page was read", () => {
-    expect(unreadSummary({ pagesSkipped: 0, pagesUnreachable: [] })).toBeNull();
-    expect(unreadSummary({})).toBeNull();
+    expect(
+      unreadSummary({ pagesSkipped: 0, pagesUnreachable: [] }, t),
+    ).toBeNull();
+    expect(unreadSummary({}, t)).toBeNull();
   });
 
   it("names pages that were not read before pages that were skipped", () => {
     expect(
-      unreadSummary({
-        pagesSkipped: 5,
-        pagesUnreachable: [{ url: blocked.url, reason: "bot challenge" }],
-      }),
+      unreadSummary(
+        {
+          pagesSkipped: 5,
+          pagesUnreachable: [{ url: blocked.url, reason: "bot challenge" }],
+        },
+        t,
+      ),
     ).toBe("1 not read, 5 skipped");
   });
 
   it("omits whichever half is zero", () => {
-    expect(unreadSummary({ pagesSkipped: 3 })).toBe("3 skipped");
+    expect(unreadSummary({ pagesSkipped: 3 }, t)).toBe("3 skipped");
     expect(
-      unreadSummary({
-        pagesUnreachable: [{ url: blocked.url, reason: "unreachable" }],
-      }),
+      unreadSummary(
+        {
+          pagesUnreachable: [{ url: blocked.url, reason: "unreachable" }],
+        },
+        t,
+      ),
     ).toBe("1 not read");
   });
 });
