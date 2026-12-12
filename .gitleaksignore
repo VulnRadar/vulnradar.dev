@@ -133,3 +133,25 @@ c866f728386c3724d00007f02c097188fd70524b:tests/lib/billing/mrr.test.ts:generic-a
 # prove it masks them. Neither was ever a real credential.
 bcaa6a07a342c1d2f378defed4af317e0e756d32:tests/lib/audit/redact.test.ts:jwt:34
 bcaa6a07a342c1d2f378defed4af317e0e756d32:tests/lib/audit/redact.test.ts:stripe-access-token:44
+
+# Docs curl examples added in the v4 docs split. The bearer value is the
+# YOUR_API_KEY placeholder the reader replaces, never a real key.
+3a226d16cb206afe52245892a9f9e7824c72a4c6:app/docs/contributing/page.tsx:curl-auth-header:449
+3a226d16cb206afe52245892a9f9e7824c72a4c6:app/docs/contributing/page.tsx:curl-auth-header:455
+ddfab6d91810e9fedcbfbbbbbb8ed78a638f045c:app/docs/api/quickstart/page.tsx:curl-auth-header:35
+b3e7f0854d893c9954021b7aa56b284c4175f598:app/docs/quickstart/page.tsx:curl-auth-header:33
+b3e7f0854d893c9954021b7aa56b284c4175f598:app/docs/quickstart/page.tsx:curl-auth-header:52
+# AI chat eval fixtures: made-up key prefixes and strings the assistant must
+# not repeat (vr_live_ab12cd34, cipher-must-not-leave, locator-must-not-leave).
+8814d4235c907e28b9c7b3ceaaa189fa40a6616e:tests/fixtures/ai-chat/retrieval-cases.json:generic-api-key:25
+fb84b1f526d9756afa319e179dd5dd2285c14fb8:tests/fixtures/ai-chat/cases-account.json:generic-api-key:109
+fb84b1f526d9756afa319e179dd5dd2285c14fb8:tests/fixtures/ai-chat/cases-account.json:generic-api-key:118
+fb84b1f526d9756afa319e179dd5dd2285c14fb8:tests/fixtures/ai-chat/cases-account.json:generic-api-key:119
+# The AI verifier's eval cases quote invented evidence: a Stripe-shaped key
+# (sk_live_51Hq8vF2eZvKYlo2C0aBcDeFgHiJk) and a hex storefront token. Neither
+# was ever issued by anyone.
+ebca2b5932ab0df2be269a8ba6dda76fbd3d902a:lib/ai/verify-eval-cases.ts:stripe-access-token:218
+ebca2b5932ab0df2be269a8ba6dda76fbd3d902a:lib/ai/verify-eval-cases.ts:generic-api-key:689
+# The password of the throwaway Postgres service the golden replay job starts
+# inside CI; it exists only for that job's lifetime.
+f2b42b69a1f1001c4670c6a9d3ae5c744b6e03e1:.github/workflows/ci.yml:generic-api-key:946
