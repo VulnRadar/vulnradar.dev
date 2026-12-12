@@ -35,6 +35,7 @@ let swapError: (Error & { code?: string }) | null = null;
 let addressOwnerRow: { id: number } | null = null;
 let pendingDroppedCalls: unknown[][] = [];
 let prefsRow: Record<string, boolean> | null = null;
+let localeRow: { locale: string } | null = null;
 
 const mockQuery = vi.fn(async (sql: string, params: unknown[] = []) => {
   const s = sql.trim();
@@ -75,6 +76,9 @@ const mockQuery = vi.fn(async (sql: string, params: unknown[] = []) => {
     tokenUsedCalls.push(params);
     return { rows: [] };
   }
+  if (s === "SELECT locale FROM users WHERE id = $1") {
+    return { rows: localeRow ? [localeRow] : [] };
+  }
   if (s.includes("FROM notification_preferences WHERE user_id")) {
     return { rows: prefsRow ? [prefsRow] : [] };
   }
@@ -99,7 +103,12 @@ vi.mock("next/headers", () => ({
   cookies: async () => ({ get: () => undefined }),
 }));
 
-const sentMail: { to: string; subject: string; text: string }[] = [];
+const sentMail: {
+  to: string;
+  subject: string;
+  text: string;
+  locale?: string;
+}[] = [];
 vi.mock("@/lib/email/email", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/email/email")>();
   return {
@@ -108,6 +117,7 @@ vi.mock("@/lib/email/email", async (importOriginal) => {
       to: string;
       subject: string;
       text: string;
+      locale?: string;
     }) => {
       sentMail.push(params);
     },
@@ -166,6 +176,7 @@ beforeEach(() => {
   addressOwnerRow = null;
   pendingDroppedCalls = [];
   prefsRow = null;
+  localeRow = null;
   sentMail.length = 0;
 });
 
@@ -411,6 +422,20 @@ describe("POST /api/v3/auth/verify-email for a pending address", () => {
     expect(toOld[0].subject).toMatch(/email was changed/i);
     expect(toOld[0].text).toContain("moved@example.com");
     expect(sentMail.some((m) => m.to === "moved@example.com")).toBe(true);
+  });
+
+  // By the time the notice goes out the old address belongs to no account, so
+  // the language has to come from the user id.
+  it("writes the notice to the old address in the account's language", async () => {
+    tokenRow = pendingToken();
+    localeRow = { locale: "de-DE" };
+
+    await POST(verifyPostRequest({ token: "pending-token" }));
+    await flushMail();
+
+    const toOld = sentMail.filter((m) => m.to === "old@example.com");
+    expect(toOld).toHaveLength(1);
+    expect(toOld[0].locale).toBe("de");
   });
 
   it("refuses a link for a pending address that was replaced since", async () => {

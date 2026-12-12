@@ -1864,6 +1864,38 @@ describe("PATCH /api/v3/admin — delete_account transaction", () => {
     expect(mockClientQuery.mock.calls[0][0]).toBe("BEGIN");
   }, 20000);
 
+  it("sends the deleted account's notice in that account's language, which no address lookup can find any more", async () => {
+    stripeForDelete(vi.fn().mockResolvedValue({}));
+    queueRole("admin");
+    queueTarget({
+      email: "gone@example.com",
+      role: "user",
+      name: "Gone",
+      unsubscribe_token: null,
+      locale: "de-DE",
+    });
+    queueAdminPassword(adminHash);
+    mockQuery.mockResolvedValueOnce({
+      rows: [{ stripe_subscription_id: null, stripe_customer_id: null }],
+    });
+
+    const res = await PATCH(
+      patchRequest({
+        action: "delete",
+        userId: 5,
+        currentAdminPassword: ADMIN_PASSWORD,
+        notifyUser: true,
+      }),
+    );
+
+    expect(res.status).toBe(200);
+    expect(mockSendEmail).toHaveBeenCalledTimes(1);
+    expect(mockSendEmail.mock.calls[0][0]).toMatchObject({
+      to: "gone@example.com",
+      locale: "de",
+    });
+  }, 20000);
+
   it("cancels nothing for a request that fails the admin's password check", async () => {
     const cancel = vi.fn().mockResolvedValue({});
     stripeForDelete(cancel);

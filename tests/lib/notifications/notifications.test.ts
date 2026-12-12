@@ -162,6 +162,46 @@ describe("sendNotificationEmail", () => {
     expect(mockSendEmail).not.toHaveBeenCalled();
   });
 
+  it("hands sendEmail the account's language by id, since the address may no longer map to it", async () => {
+    const row = Object.fromEntries(ALL_COLUMNS.map((c) => [c, true]));
+    mockQuery
+      .mockResolvedValueOnce({ rows: [] }) // FEATURE_EMAIL_NOTIFICATIONS settings lookup
+      .mockResolvedValueOnce({ rows: [row] })
+      .mockResolvedValueOnce({ rows: [VERIFIED_ACCOUNT] })
+      .mockResolvedValueOnce({ rows: [{ locale: "de-DE" }] }); // locale by id
+
+    await sendNotificationEmail({
+      userId: 7,
+      userEmail: "old@example.com",
+      type: "team_changes",
+      emailContent,
+    });
+
+    expect(mockQuery).toHaveBeenLastCalledWith(
+      "SELECT locale FROM users WHERE id = $1",
+      [7],
+    );
+    expect(mockSendEmail.mock.calls[0][0].locale).toBe("de");
+  });
+
+  it("keeps a locale the caller already resolved", async () => {
+    const row = Object.fromEntries(ALL_COLUMNS.map((c) => [c, true]));
+    mockQuery
+      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({ rows: [row] })
+      .mockResolvedValueOnce({ rows: [VERIFIED_ACCOUNT] });
+
+    await sendNotificationEmail({
+      userId: 7,
+      userEmail: "old@example.com",
+      type: "team_changes",
+      emailContent: { ...emailContent, locale: "fr" },
+    });
+
+    expect(mockSendEmail.mock.calls[0][0].locale).toBe("fr");
+    expect(mockQuery).toHaveBeenCalledTimes(3);
+  });
+
   it("sends when the user has team_changes enabled", async () => {
     const row = Object.fromEntries(ALL_COLUMNS.map((c) => [c, true]));
     mockQuery

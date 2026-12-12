@@ -45,6 +45,7 @@ import {
 } from "@/lib/auth/team-ownership-guard";
 import { cancelSubscriptionsBeforeDeletion } from "@/lib/billing/cancel-before-deletion";
 import { sendEmailVerification } from "@/lib/auth/email-verification";
+import type { Locale } from "@/lib/i18n/config";
 import { normalizeLocale } from "@/lib/i18n/recipient-locale";
 import { resolveCurrentWindow } from "@/lib/billing/ai-usage";
 import { getPaidPlans, getPlanById } from "@/lib/billing/catalog";
@@ -108,10 +109,13 @@ async function sendNotificationIfEnabled(
   to: string,
   emailPayload: { subject: string; text: string; html: string },
   unsubscribeToken?: string,
+  locale?: Locale,
 ) {
   if (shouldSend !== false) {
     // default to true if not specified
-    sendEmail({ to, ...emailPayload, unsubscribeToken }).catch(console.error);
+    sendEmail({ to, ...emailPayload, unsubscribeToken, locale }).catch(
+      console.error,
+    );
   }
 }
 
@@ -2689,7 +2693,14 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
         ],
         timestamp: new Date(),
       });
-      await sendNotificationIfEnabled(notifyUser, userEmail, emailPayloadDel);
+      // The account is gone, so sendEmail cannot look its language up.
+      await sendNotificationIfEnabled(
+        notifyUser,
+        userEmail,
+        emailPayloadDel,
+        undefined,
+        normalizeLocale(targetUser.locale),
+      );
 
       return NextResponse.json({ success: true });
     }

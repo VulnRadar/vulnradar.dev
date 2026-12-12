@@ -1,6 +1,7 @@
 import pool from "@/lib/database/db";
 import type { Locale } from "@/lib/i18n/config";
 import { sendEmail } from "@/lib/email/email";
+import { resolveRecipientLocale } from "@/lib/i18n/recipient-locale";
 import { getSetting } from "@/lib/config/runtime-config";
 import {
   ALL_COLUMNS,
@@ -129,9 +130,13 @@ export async function sendNotificationEmail({
   const unsubscribeToken =
     accountResult?.rows[0]?.unsubscribe_token ?? undefined;
 
+  // By id, not by address: a notice about the address changing (or the
+  // account going) is sent to an address that no longer maps to the account,
+  // and sendEmail's own lookup by `to` would miss and fall back to English.
   await sendEmail({
     to: userEmail,
     ...emailContent,
+    locale: emailContent.locale ?? (await resolveRecipientLocale({ userId })),
     unsubscribeToken,
     // The one-click header turns off this message's own category and nothing
     // else. Without a token there is nothing to scope, so none is passed.
