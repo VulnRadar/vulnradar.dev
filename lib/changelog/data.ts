@@ -143,7 +143,7 @@ interface Release {
 const CHANGELOG: Release[] = [
   {
     version: "3.9.5",
-    date: "December 6, 2026",
+    date: "December 12, 2026",
     title: "Dependency Advisories Cleared",
     highlights: false,
     summary:

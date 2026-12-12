@@ -18,7 +18,7 @@ and full description.
 
 ---
 
-## v3.9.5 - December 6, 2026
+## v3.9.5 - December 12, 2026
 **Dependency Advisories Cleared**
 
 Every dependency is now on its latest version within its current major, and npm audit reports no advisories, including the development tools. Before this, it reported sixteen: one critical, three high and twelve moderate. The app's behavior is unchanged. The legal pages also change: the Terms and the Acceptable Use Policy say plainly that permission to scan a target, and the liability for scanning one without it, are yours, and the privacy policy covers ModMail support tickets and the browser extension 0.3.0. The Terms page shows the new date and signed-in users see a one-time notice about it, but nobody is asked to accept again. If you self-host, pull v3.9.5 or rebuild from source. No database migration is needed.
@@ -2394,5 +2394,5 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 
 - **Total releases:** 76
 - **Total changes documented:** 876
-- **Latest:** v3.9.5 (December 6, 2026) - Dependency Advisories Cleared
+- **Latest:** v3.9.5 (December 12, 2026) - Dependency Advisories Cleared
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release
