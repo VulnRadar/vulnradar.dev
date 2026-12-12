@@ -697,7 +697,7 @@
           "403",
           "No",
           "Scan creation",
-          "The target may not be scanned. details.reason says why. The target is not allowed. details.reason says why, and details.reasonCode names the kind of rule: BLOCKED_BY_OWNER, BLOCKED_BY_ADMIN, NOT_ON_ALLOWLIST or RULES_UNAVAILABLE. Do not retry the same target, except after RULES_UNAVAILABLE, which clears on its own."
+          "The target may not be scanned. details.reason says why. The target is not allowed. details.reason says why, and details.reasonCode names the kind of rule: BLOCKED_BY_OWNER, BLOCKED_BY_ADMIN, NOT_ON_ALLOWLIST or RULES_UNAVAILABLE. Do not retry the same target, except after RULES_UNAVAILABLE, which clears on its own. A refused row of a bulk scan carries the same reasonCode beside its code."
         ],
         [
           "DOMAIN_NOT_VERIFIED",
