@@ -1,6 +1,7 @@
 "use client";
 
 import { Download, RefreshCw, Tag, Trash2 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/ui/utils";
@@ -39,6 +40,7 @@ export function HistorySelectBar({
   onDelete: () => void;
   onCancel: () => void;
 }) {
+  const th = useTranslations("history");
   const none = count === 0;
   const all = count > 0 && count >= pageCount;
   return (
@@ -52,9 +54,9 @@ export function HistorySelectBar({
         <Checkbox
           checked={all ? true : none ? false : "indeterminate"}
           onCheckedChange={() => (all ? onClearSelection() : onSelectAll())}
-          aria-label={all ? "Clear the selection" : "Select every row shown"}
+          aria-label={all ? th("barClearSelection") : th("barSelectAll")}
         />
-        <span aria-live="polite">{count} selected</span>
+        <span aria-live="polite">{th("barSelected", { count })}</span>
       </label>
       <Button
         variant="outline"
@@ -63,7 +65,7 @@ export function HistorySelectBar({
         onClick={onRescan}
       >
         <RefreshCw aria-hidden className="h-4 w-4" />
-        Rescan
+        {th("rescan")}
       </Button>
       <Button
         variant="outline"
@@ -72,11 +74,11 @@ export function HistorySelectBar({
         onClick={onAddTag}
       >
         <Tag aria-hidden className="h-4 w-4" />
-        Add tag
+        {th("addTag")}
       </Button>
       <Button variant="outline" size="sm" disabled={none} onClick={onExport}>
         <Download aria-hidden className="h-4 w-4" />
-        Export
+        {th("export")}
       </Button>
       <Button
         variant="outline"
@@ -86,10 +88,10 @@ export function HistorySelectBar({
         className="border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive"
       >
         <Trash2 aria-hidden className="h-4 w-4" />
-        Delete
+        {th("delete")}
       </Button>
       <Button variant="ghost" size="sm" onClick={onCancel}>
-        Cancel
+        {th("cancel")}
       </Button>
     </div>
   );

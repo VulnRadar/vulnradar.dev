@@ -33,8 +33,6 @@ import {
   type HistoryTypeFilter,
 } from "@/components/history/history-filter-utils";
 
-const ALL_TAGS_LABEL = "All tags";
-
 interface HistoryFiltersProps {
   query: HistoryQuery;
   onChange: (patch: Partial<HistoryQuery>) => void;
@@ -77,6 +75,11 @@ export function HistoryFilters({
 }: HistoryFiltersProps) {
   const th = useTranslations("history");
   const typeName = useTargetTypeName();
+  const labelled = <K extends string>(keys: Record<K, string>) =>
+    Object.fromEntries(
+      Object.entries<string>(keys).map(([value, key]) => [value, th(key)]),
+    ) as Record<K, string>;
+  const allTagsLabel = th("tagFilterAll");
   const typeLabels = Object.fromEntries(
     HISTORY_TYPE_FILTERS.map((key) => [
       key,
@@ -133,8 +136,8 @@ export function HistoryFilters({
               setDraft(search);
               writer.current?.call(search);
             }}
-            placeholder="Search by URL..."
-            label="Filter scan history by URL"
+            placeholder={th("searchPlaceholder")}
+            label={th("searchLabel")}
           />
         </div>
 
@@ -152,10 +155,8 @@ export function HistoryFilters({
                     className={filterTriggerClass(!!query.tag)}
                   >
                     <Filter aria-hidden className="h-4 w-4" />
-                    <span className="sr-only">
-                      Filter scan history by tag:{" "}
-                    </span>
-                    <span>{query.tag || ALL_TAGS_LABEL}</span>
+                    <span className="sr-only">{th("tagFilterLabel")} </span>
+                    <span>{query.tag || allTagsLabel}</span>
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
@@ -166,7 +167,7 @@ export function HistoryFilters({
                     onValueChange={(tag) => onChange({ tag: tag || null })}
                   >
                     <DropdownMenuRadioItem value="">
-                      {ALL_TAGS_LABEL}
+                      {allTagsLabel}
                     </DropdownMenuRadioItem>
                     {allTags.map((tag) => (
                       <DropdownMenuRadioItem key={tag} value={tag}>
@@ -180,18 +181,18 @@ export function HistoryFilters({
 
             <FilterDropdown
               icon={LevelBarsIcon}
-              label="Filter scan history by severity"
+              label={th("severityFilterLabel")}
               value={query.severity}
-              labels={SEVERITY_FILTER_LABELS}
+              labels={labelled(SEVERITY_FILTER_LABELS)}
               active={query.severity !== "any"}
               onChange={(severity) => onChange({ severity })}
             />
 
             <FilterDropdown
               icon={Calendar}
-              label="Filter scan history by date"
+              label={th("dateFilterLabel")}
               value={query.date}
-              labels={DATE_FILTER_LABELS}
+              labels={labelled(DATE_FILTER_LABELS)}
               active={query.date !== "any"}
               onChange={(date) => onChange({ date })}
             />
@@ -207,9 +208,9 @@ export function HistoryFilters({
 
             <FilterDropdown
               icon={ArrowUpDown}
-              label="Sort scan history"
+              label={th("sortLabel")}
               value={query.sort}
-              labels={SORT_LABELS}
+              labels={labelled(SORT_LABELS)}
               active={query.sort !== "newest"}
               onChange={(sort) => onChange({ sort })}
             />
@@ -234,7 +235,7 @@ export function HistoryFilters({
             >
               {selecting && <Check className="h-3 w-3" />}
             </span>
-            Select
+            {th("selectMode")}
           </Button>
         )}
       </ListFilterBar>

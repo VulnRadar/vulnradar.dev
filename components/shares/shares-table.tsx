@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import type { Share } from "./shares-types";
 import { SharesRow } from "./shares-row";
 
@@ -18,6 +19,7 @@ export function SharesTable({
   onOpenShareModal,
   onTogglePubliclyListed,
 }: SharesTableProps) {
+  const t = useTranslations("shares");
   return (
     <div
       data-skeleton-section="table"
@@ -29,11 +31,11 @@ export function SharesTable({
           (tests/components/shared/list-table-breakpoints.test.ts). */}
       <div className="hidden grid-cols-[36px_minmax(0,1fr)_130px_76px] gap-3 border-b border-border px-4 py-2 text-xs text-muted-foreground sm:grid lg:grid-cols-[36px_minmax(0,1fr)_190px_110px_150px_76px]">
         <span aria-hidden />
-        <span>Report</span>
-        <span className="hidden lg:block">Verdict</span>
-        <span className="hidden lg:block">Scanned</span>
-        <span>Expires</span>
-        <span className="sr-only">Actions</span>
+        <span>{t("colReport")}</span>
+        <span className="hidden lg:block">{t("colVerdict")}</span>
+        <span className="hidden lg:block">{t("colScanned")}</span>
+        <span>{t("colExpires")}</span>
+        <span className="sr-only">{t("colActions")}</span>
       </div>
 
       <div className="divide-y divide-border">

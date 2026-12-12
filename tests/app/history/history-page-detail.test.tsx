@@ -19,6 +19,11 @@ import { render, screen, waitFor } from "@testing-library/react";
 import "../../_helpers/dom";
 import { API } from "@/lib/config/client-constants";
 
+// The page reads its words from the catalog; no provider is mounted here.
+vi.mock("next-intl", async (original) =>
+  (await import("../../_helpers/intl-hooks")).intlHooks(await original()),
+);
+
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
   usePathname: () => "/history",

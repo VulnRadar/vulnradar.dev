@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { DOCS_PAGES } from "@/components/docs/docs-nav";
 import { MOVED_ANCHORS, resolveMovedAnchor } from "@/lib/docs/moved-anchors";
+import { CATALOG } from "@/lib/i18n/messages/catalog";
 
 const read = (file: string) => readFileSync(file, "utf8");
 const page = read("app/docs/triage/page.tsx");
@@ -65,8 +66,17 @@ describe("#compare moved in from sharing", () => {
 
   it("names the four groups the Compare page really shows", () => {
     const list = read("components/compare/compare-findings-list.tsx");
-    for (const label of ["New", "Fixed", "Severity changed", "Unchanged"]) {
-      expect(list).toMatch(new RegExp(`heading="${label}"|>${label}</h3>`));
+    const groups = {
+      New: "groupNew",
+      Fixed: "groupFixed",
+      "Severity changed": "groupChanged",
+      Unchanged: "groupUnchanged",
+    };
+    for (const [label, key] of Object.entries(groups)) {
+      expect(CATALOG.en.compare[key as keyof typeof CATALOG.en.compare]).toBe(
+        label,
+      );
+      expect(list).toContain(`t("${key}")`);
       expect(flat).toContain(`group: "${label}"`);
     }
   });

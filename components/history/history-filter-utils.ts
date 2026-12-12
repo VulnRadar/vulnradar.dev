@@ -63,26 +63,31 @@ export const DEFAULT_HISTORY_QUERY: HistoryQuery = {
   sort: "newest",
 };
 
-export const SEVERITY_FILTER_LABELS: Record<HistorySeverityFilter, string> = {
-  any: "Any severity",
-  critical: "Has a critical",
-  high: "High and above",
-  clean: "Clean",
-};
+/**
+ * Which `history` message names each option, written out so a search for the
+ * key finds its user. The words are translated where the menus are drawn
+ * (history-filters.tsx); these tables also say which URL values are valid.
+ */
+export const SEVERITY_FILTER_LABELS = {
+  any: "severityFilterAny",
+  critical: "severityFilterCritical",
+  high: "severityFilterHigh",
+  clean: "severityFilterClean",
+} as const satisfies Record<HistorySeverityFilter, string>;
 
-export const DATE_FILTER_LABELS: Record<HistoryDateFilter, string> = {
-  any: "Any time",
-  "7d": "Last 7 days",
-  "30d": "Last 30 days",
-};
+export const DATE_FILTER_LABELS = {
+  any: "dateFilterAny",
+  "7d": "dateFilter7d",
+  "30d": "dateFilter30d",
+} as const satisfies Record<HistoryDateFilter, string>;
 
-export const SORT_LABELS: Record<HistorySort, string> = {
-  newest: "Newest first",
-  oldest: "Oldest first",
-  severity: "Worst severity",
-  findings: "Most findings",
-  host: "Host A to Z",
-};
+export const SORT_LABELS = {
+  newest: "sortNewest",
+  oldest: "sortOldest",
+  severity: "sortSeverity",
+  findings: "sortFindings",
+  host: "sortHost",
+} as const satisfies Record<HistorySort, string>;
 
 /**
  * The URL form of a history query. Only non-default values are written, so a

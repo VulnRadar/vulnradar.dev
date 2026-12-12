@@ -21,6 +21,11 @@ import { SharesRow } from "@/components/shares/shares-row";
 
 beforeEach(() => copyMock.mockClear());
 
+// The component reads its words from the catalog; no provider is mounted here.
+vi.mock("next-intl", async (original) =>
+  (await import("../../_helpers/intl-hooks")).intlHooks(await original()),
+);
+
 describe("SharesRow copy button", () => {
   it("announces the copy without changing its name or using aria-pressed", async () => {
     render(

@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { useSeverityLabel } from "@/lib/i18n/hooks";
 import { severityRows } from "./compare-diff-view";
 import { severityTone } from "@/components/scanner/severity-badge";
 import { cn } from "@/lib/ui/utils";
@@ -11,6 +13,8 @@ import type { DiffResult } from "./compare-types";
  * fall is the good direction, so it is the one drawn green.
  */
 export function CompareSeverityTable({ result }: { result: DiffResult }) {
+  const t = useTranslations("compare");
+  const severityLabel = useSeverityLabel();
   const rows = severityRows(result.scanA.summary, result.scanB.summary);
 
   return (
@@ -20,20 +24,20 @@ export function CompareSeverityTable({ result }: { result: DiffResult }) {
     >
       <header className="flex flex-wrap items-baseline justify-between gap-x-3 border-b border-border px-4 py-3 sm:px-5">
         <h2 className="text-base font-semibold tracking-tight text-foreground">
-          Findings by severity
+          {t("severityHeading")}
         </h2>
         <span className="text-xs text-muted-foreground">
-          base, against, change
+          {t("severityColumns")}
         </span>
       </header>
       <table className="w-full border-collapse text-[13.5px]">
         <thead>
           <tr className="text-xs text-muted-foreground">
             <th scope="col" className="sr-only">
-              Severity
+              {t("severityColSeverity")}
             </th>
             <th scope="col" className="sr-only">
-              Bar
+              {t("severityColBar")}
             </th>
             <th
               scope="col"
@@ -51,7 +55,7 @@ export function CompareSeverityTable({ result }: { result: DiffResult }) {
               scope="col"
               className="w-11 py-1.5 pl-1 pr-4 text-right font-normal sm:w-14 sm:pr-5"
             >
-              Change
+              {t("severityColChange")}
             </th>
           </tr>
         </thead>
@@ -69,7 +73,7 @@ export function CompareSeverityTable({ result }: { result: DiffResult }) {
                       aria-hidden
                       className={cn("size-2 shrink-0 rounded-full", tone.solid)}
                     />
-                    {tone.label}
+                    {severityLabel(row.severity)}
                   </span>
                 </th>
                 <td aria-hidden="true" className="w-full py-2 pr-3">

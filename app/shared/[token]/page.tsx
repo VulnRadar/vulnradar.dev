@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { ArrowRight, CircleAlert, ScanSearch, Tag, User } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { PublicPageShell } from "@/components/shared/public-page-shell";
 import { IssueDetail } from "@/components/scanner/issue-detail";
@@ -38,6 +39,7 @@ import { ReportHead } from "@/components/host/report-head";
 export default function SharedScanPage() {
   const params = useParams();
   const token = params.token as string;
+  const t = useTranslations("shares");
 
   const [result, setResult] = useState<ScanResult | null>(null);
   const [scannedBy, setScannedBy] = useState("");
@@ -127,16 +129,19 @@ export default function SharedScanPage() {
     setAttempt((n) => n + 1);
   }
 
+  const linkGone = !loading && failure === "gone";
+  const loadFailed = !loading && failure === "unavailable";
+
   return (
     <PublicPageShell
-      badge="Shared Report"
+      badge={t("sharedBadge")}
       maxWidth="max-w-5xl"
       padding="py-6 sm:py-8"
     >
       <div className="flex flex-col gap-6">
         {loading && <SharedScanSkeleton />}
 
-        {!loading && failure === "gone" && (
+        {linkGone && (
           <div
             role="alert"
             className="flex flex-col items-center gap-5 py-20 text-center"
@@ -144,23 +149,22 @@ export default function SharedScanPage() {
             <CircleAlert aria-hidden className="h-8 w-8 text-destructive" />
             <div className="flex max-w-sm flex-col gap-2">
               <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-balance text-foreground">
-                This link no longer works
+                {t("sharedGoneTitle")}
               </h1>
               <p className="text-sm leading-relaxed text-muted-foreground">
-                The person who shared it may have revoked it or let it expire,
-                or the link was copied wrong.
+                {t("sharedGoneBody")}
               </p>
             </div>
             <Button asChild className="gap-2">
               <Link href={ROUTES.SIGNUP}>
-                Scan your own site with {APP_NAME}
+                {t("sharedGoneCta", { app: APP_NAME })}
                 <ArrowRight aria-hidden className="h-4 w-4" />
               </Link>
             </Button>
           </div>
         )}
 
-        {!loading && failure === "unavailable" && (
+        {loadFailed && (
           <div
             role="alert"
             className="flex flex-col items-center gap-5 py-20 text-center"
@@ -168,15 +172,14 @@ export default function SharedScanPage() {
             <CircleAlert aria-hidden className="h-8 w-8 text-destructive" />
             <div className="flex max-w-sm flex-col gap-2">
               <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-balance text-foreground">
-                We could not load this report
+                {t("sharedUnavailableTitle")}
               </h1>
               <p className="text-sm leading-relaxed text-muted-foreground">
-                The link itself is probably fine. Check your connection, then
-                try again.
+                {t("sharedUnavailableBody")}
               </p>
             </div>
             <Button type="button" onClick={retry}>
-              Try again
+              {t("sharedTryAgain")}
             </Button>
           </div>
         )}
@@ -226,10 +229,14 @@ export default function SharedScanPage() {
                             />
                           )}
                           <span className="text-xs text-muted-foreground">
-                            Shared by{" "}
-                            <span className="font-medium text-foreground">
-                              {scannedBy}
-                            </span>
+                            {t.rich("sharedBy", {
+                              name: scannedBy,
+                              b: (chunks) => (
+                                <span className="font-medium text-foreground">
+                                  {chunks}
+                                </span>
+                              ),
+                            })}
                           </span>
                           {scannedByRole !== STAFF_ROLES.USER &&
                             ROLE_BADGE_STYLES[scannedByRole] && (
@@ -258,14 +265,13 @@ export default function SharedScanPage() {
                         </div>
                       )}
                       <p className="text-xs text-muted-foreground">
-                        A {APP_NAME} security report, shared as a read-only
-                        link. No account needed to view it.
+                        {t("sharedNote", { app: APP_NAME })}
                       </p>
                     </>
                   }
                   siteUrl={result.url}
                   ctaHref={ROUTES.SIGNUP}
-                  ctaLabel="Scan a URL"
+                  ctaLabel={t("sharedCtaLabel")}
                   onBack={handleBack}
                   menu={<ScanActionsMenu result={result} isOwner={false} />}
                 />
@@ -289,7 +295,7 @@ export default function SharedScanPage() {
                       {scanNotes && (
                         <div className="p-4">
                           <h2 className="text-base font-semibold tracking-tight text-foreground">
-                            Note from the person who shared this
+                            {t("sharedNoteHeading")}
                           </h2>
                           <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground">
                             {scanNotes}
@@ -299,7 +305,7 @@ export default function SharedScanPage() {
                       {tags.length > 0 && (
                         <div className="p-4">
                           <h2 className="mb-2 text-base font-semibold tracking-tight text-foreground">
-                            Tags
+                            {t("sharedTagsHeading")}
                           </h2>
                           <ScanTags
                             scanId={token}
@@ -330,11 +336,10 @@ export default function SharedScanPage() {
                     />
                     <div>
                       <p className="text-sm font-semibold text-foreground">
-                        Run this against your own site
+                        {t("sharedPromoTitle")}
                       </p>
                       <p className="mt-0.5 text-sm text-muted-foreground">
-                        {TOTAL_CHECKS_LABEL} checks, no signup required to see
-                        the first result.
+                        {t("sharedPromoBody", { checks: TOTAL_CHECKS_LABEL })}
                       </p>
                     </div>
                   </div>
@@ -345,7 +350,7 @@ export default function SharedScanPage() {
                     data-primary-action
                   >
                     <Link href={ROUTES.SIGNUP}>
-                      Scan a URL
+                      {t("sharedCtaLabel")}
                       <ArrowRight aria-hidden className="h-4 w-4" />
                     </Link>
                   </Button>

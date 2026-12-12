@@ -1,6 +1,8 @@
 "use client";
 
 import { ChevronRight } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
+import { useSeverityLabel } from "@/lib/i18n/hooks";
 import { StatSummary } from "@/components/shared/stat-summary";
 import { cn } from "@/lib/ui/utils";
 import { describeChange } from "./compare-diff-view";
@@ -8,10 +10,11 @@ import type { DiffResult } from "./compare-types";
 
 /** The base or against scan's finding count, as the tile the verdict opens with. */
 function CountTile({ count, label }: { count: number; label: string }) {
+  const t = useTranslations("compare");
   return (
     <span
       className="flex h-12 min-w-12 flex-col items-center justify-center rounded-lg border border-border bg-muted/40 px-2"
-      aria-label={`${label}: ${count} findings`}
+      aria-label={t("verdictCountLabel", { label, count })}
     >
       <span className="text-lg font-semibold leading-none tabular-nums text-foreground">
         {count}
@@ -31,7 +34,14 @@ function CountTile({ count, label }: { count: number; label: string }) {
  * quiet remainder.
  */
 export function CompareVerdict({ result }: { result: DiffResult }) {
-  const { headline, detail } = describeChange(result);
+  const t = useTranslations("compare");
+  const locale = useLocale();
+  const severityLabel = useSeverityLabel();
+  const { headline, detail } = describeChange(result, {
+    t,
+    locale,
+    severityLabel,
+  });
   const { added, removed, unchanged, changed } = result.diff.summary;
   const delta = result.scanB.findings_count - result.scanA.findings_count;
   const compared = added + removed + unchanged + changed;
@@ -43,12 +53,18 @@ export function CompareVerdict({ result }: { result: DiffResult }) {
     >
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-4 sm:px-5">
         <span className="flex items-center gap-2.5">
-          <CountTile count={result.scanA.findings_count} label="Base" />
+          <CountTile
+            count={result.scanA.findings_count}
+            label={t("pickerBase")}
+          />
           <ChevronRight
             className="h-4 w-4 text-muted-foreground"
             aria-hidden="true"
           />
-          <CountTile count={result.scanB.findings_count} label="Against" />
+          <CountTile
+            count={result.scanB.findings_count}
+            label={t("pickerAgainst")}
+          />
         </span>
         <p
           className={cn(
@@ -74,21 +90,31 @@ export function CompareVerdict({ result }: { result: DiffResult }) {
         layout="summary"
         bordered={false}
         total={compared}
-        totalLabel="findings compared"
-        label={`${compared} findings compared`}
+        totalLabel={t("verdictCompared", { count: compared })}
+        label={t("verdictComparedLabel", { count: compared })}
         className="border-t border-border px-4 pb-3.5 pt-3 sm:px-5"
         parts={[
-          { key: "new", label: "new", count: added, tone: "destructive" },
-          { key: "fixed", label: "fixed", count: removed, tone: "success" },
+          {
+            key: "new",
+            label: t("partNew"),
+            count: added,
+            tone: "destructive",
+          },
+          {
+            key: "fixed",
+            label: t("partFixed"),
+            count: removed,
+            tone: "success",
+          },
           {
             key: "changed",
-            label: "severity changed",
+            label: t("partChanged"),
             count: changed,
             tone: "warning",
           },
           {
             key: "unchanged",
-            label: "unchanged",
+            label: t("partUnchanged"),
             count: unchanged,
             tone: "severity-info",
           },

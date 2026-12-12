@@ -2,6 +2,7 @@
 
 import { useId, useState } from "react";
 import { Pencil } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -10,17 +11,16 @@ import { EditDialog } from "@/components/shared/edit-dialog";
 /** Same cap the PATCH route and the old inline textarea enforced. */
 export const NOTES_MAX_LENGTH = 2000;
 
-export const NOTES_KEPT_SENTENCE =
-  "Your text is still here, nothing was saved.";
-
 /** Resolves to null when the note saved, or to the message the dialog shows
- *  while it stays open with the draft in it. */
+ *  while it stays open with the draft in it. `kept` is the sentence that
+ *  tells the reader their text is still there (history.notesKept). */
 export async function saveNotesDraft(
   onSave: (notes: string) => Promise<string | null>,
   draft: string,
+  kept: string,
 ): Promise<string | null> {
   const error = await onSave(draft);
-  return error ? `${error} ${NOTES_KEPT_SENTENCE}` : null;
+  return error ? `${error} ${kept}` : null;
 }
 
 interface HistoryNotesProps {
@@ -33,16 +33,17 @@ interface HistoryNotesProps {
 }
 
 export function HistoryNotes({ notes, isOwner, onSave }: HistoryNotesProps) {
+  const th = useTranslations("history");
   // The card renders the prop, never a copy of it. The copy this replaced was
   // seeded once and never re-synced, so the card could go on showing a note
   // the scan no longer had.
   const [editing, setEditing] = useState(false);
 
   return (
-    <section aria-label="Notes" className="px-4 py-4">
+    <section aria-label={th("notesHeading")} className="px-4 py-4">
       <div className="mb-3 flex items-center justify-between gap-2">
         <h2 className="text-base font-semibold tracking-tight text-foreground">
-          Notes
+          {th("notesHeading")}
         </h2>
         {isOwner && (
           <Button
@@ -52,7 +53,7 @@ export function HistoryNotes({ notes, isOwner, onSave }: HistoryNotesProps) {
             className="h-11 sm:h-7 text-xs gap-1.5 text-muted-foreground"
           >
             <Pencil className="h-3 w-3" />
-            {notes ? "Edit" : "Add note"}
+            {notes ? th("notesEdit") : th("notesAdd")}
           </Button>
         )}
       </div>
@@ -63,9 +64,7 @@ export function HistoryNotes({ notes, isOwner, onSave }: HistoryNotesProps) {
         </p>
       ) : (
         <p className="text-xs text-muted-foreground/60 italic">
-          {isOwner
-            ? "No notes yet. Add one so the next person reading this report knows what state the host was in."
-            : "No notes for this scan."}
+          {isOwner ? th("notesEmptyOwner") : th("notesEmptyViewer")}
         </p>
       )}
 
@@ -94,6 +93,7 @@ export function NotesDialog({
   onSave: (notes: string) => Promise<string | null>;
   onClose: () => void;
 }) {
+  const th = useTranslations("history");
   const [draft, setDraft] = useState(notes);
   const fieldId = useId();
 
@@ -103,19 +103,19 @@ export function NotesDialog({
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
-      title="Notes on this scan"
-      saveLabel="Save note"
+      title={th("notesDialogTitle")}
+      saveLabel={th("notesSave")}
       size="md"
       dirty={draft !== notes}
-      onSave={() => saveNotesDraft(onSave, draft)}
+      onSave={() => saveNotesDraft(onSave, draft, th("notesKept"))}
     >
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor={fieldId}>Scan notes</Label>
+        <Label htmlFor={fieldId}>{th("notesField")}</Label>
         <Textarea
           id={fieldId}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
-          placeholder="Add notes about this scan..."
+          placeholder={th("notesPlaceholder")}
           maxLength={NOTES_MAX_LENGTH}
           autoFocus
           className="min-h-[140px] resize-y"

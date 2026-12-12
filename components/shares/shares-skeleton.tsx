@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { AppPageShell } from "@/components/shared/app-page-shell";
 import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
 import { StatSummarySkeleton } from "@/components/shared/stat-summary";
@@ -99,8 +100,9 @@ function TableSkeleton() {
  * branch renders while that block is already on screen.
  */
 export function SharesDataSkeleton() {
+  const t = useTranslations("shares");
   return (
-    <SkeletonRegion label="Loading your shared reports">
+    <SkeletonRegion label={t("skeletonLabel")}>
       <div className="flex flex-col gap-5">
         <SummarySkeleton />
         <FiltersSkeleton />

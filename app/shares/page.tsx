@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useToast } from "@/components/ui/use-toast";
 import { AlertTriangle, Search, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -43,6 +44,7 @@ const scanKey = (share: Share): string | number => share.public_id ?? share.id;
 
 export default function SharesPage() {
   const { toast } = useToast();
+  const t = useTranslations("shares");
   const [shares, setShares] = useState<Share[]>([]);
   // Set when the server held back shares past its cap, so the list and its
   // search are not mistaken for every link on file.
@@ -124,12 +126,12 @@ export default function SharesPage() {
   // are no share links. For a page whose whole subject is which of your scan
   // reports are reachable by a URL you handed out, "you have none" is the
   // most dangerous thing it could say when the truth is "we could not check".
-  async function fetchShares() {
+  const fetchShares = useCallback(async () => {
     setLoading(true);
     try {
       const res = await fetch(API.SHARES);
       if (!res.ok) {
-        setListError("Couldn't load your share links.");
+        setListError(t("listFailed"));
         return;
       }
       const data = await res.json();
@@ -138,16 +140,16 @@ export default function SharesPage() {
       setTruncatedAt(data.truncated ? data.limit : null);
     } catch (err) {
       console.error("Failed to fetch shares:", err);
-      setListError("Couldn't reach the server to load your share links.");
+      setListError(t("listOffline"));
     } finally {
       setLoading(false);
     }
-  }
+  }, [t]);
 
   useEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect -- fetch-on-mount: fetchShares' setState calls only fire after its async request resolves, not synchronously in this effect
     fetchShares();
-  }, []);
+  }, [fetchShares]);
 
   // Revoking withdraws data someone may be reading, so it asks first. The
   // failure toasts live in revokeShare, so the dialog closes either way.
@@ -155,16 +157,14 @@ export default function SharesPage() {
     const share = shares.find((s) => s.id === scanId);
     if (!share) return;
     confirm({
-      title: "Revoke this shared link?",
-      description: (
-        <>
-          The link for{" "}
-          <span className="font-medium text-foreground">{share.url}</span> stops
-          working immediately. Anyone who already has it, including people you
-          sent it to, loses access.
-        </>
-      ),
-      confirmLabel: "Revoke link",
+      title: t("revokeTitle"),
+      description: t.rich("revokeBody", {
+        url: share.url,
+        b: (chunks) => (
+          <span className="font-medium text-foreground">{chunks}</span>
+        ),
+      }),
+      confirmLabel: t("revokeConfirm"),
       danger: true,
       onConfirm: () => revokeShare(share),
     });
@@ -177,13 +177,9 @@ export default function SharesPage() {
   function confirmTogglePubliclyListed(share: Share) {
     const next = !share.publiclyListed;
     confirm({
-      title: next
-        ? "List this report in Public Scans?"
-        : "Remove this report from Public Scans?",
-      description: next
-        ? "Anyone browsing the public directory can open it and read its findings."
-        : "It stops appearing in the directory. The share link keeps working for anyone who already has it.",
-      confirmLabel: next ? "List it publicly" : "Remove from the list",
+      title: next ? t("listTitle") : t("unlistTitle"),
+      description: next ? t("listBody") : t("unlistBody"),
+      confirmLabel: next ? t("listConfirm") : t("unlistConfirm"),
       danger: next,
       onConfirm: () => togglePubliclyListed(share),
     });
@@ -211,23 +207,17 @@ export default function SharesPage() {
         // Same silent-failure shape as revokeShare: the toggle snapped back
         // with no explanation, so a report the user believed they had just
         // unlisted stayed publicly listed.
-        const data = await res.json().catch(() => ({}));
         toast({
-          title: next
-            ? "Could not list that report publicly"
-            : "Could not unlist that report",
-          description:
-            data.error ||
-            "Nothing changed, the report is still exactly as it was. Try again in a moment.",
+          title: next ? t("toastListFailed") : t("toastUnlistFailed"),
+          description: t("toastListFailedBody"),
           variant: "error",
         });
       }
     } catch (err) {
       console.error("Failed to update public listing:", err);
       toast({
-        title: "Could not change that report's visibility",
-        description:
-          "Nothing changed. Check your connection and try the switch again.",
+        title: t("toastVisibilityFailed"),
+        description: t("toastVisibilityOffline"),
         variant: "error",
       });
     } finally {
@@ -252,10 +242,8 @@ export default function SharesPage() {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         toast({
-          title: "Could not change when this link expires",
-          description:
-            data.error ||
-            "Nothing changed, the link still expires when it did. Try again in a moment.",
+          title: t("toastExpiryFailed"),
+          description: t("toastExpiryFailedBody"),
           variant: "error",
         });
         return;
@@ -271,8 +259,8 @@ export default function SharesPage() {
     } catch (err) {
       console.error("Failed to change share expiry:", err);
       toast({
-        title: "Could not change when this link expires",
-        description: "Check your connection and try again.",
+        title: t("toastExpiryFailed"),
+        description: t("toastExpiryOffline"),
         variant: "error",
       });
     } finally {
@@ -309,19 +297,17 @@ export default function SharesPage() {
         // to tell a failed revoke from a successful one. On a control whose
         // whole purpose is withdrawing access to a security report, "looks
         // like it worked" is the worst possible outcome.
-        const data = await res.json().catch(() => ({}));
         toast({
-          title: "Could not revoke that share link",
-          description:
-            data.error || "The link is still active. Please try again.",
+          title: t("toastRevokeFailed"),
+          description: t("toastRevokeFailedBody"),
           variant: "error",
         });
       }
     } catch (err) {
       console.error("Failed to revoke share:", err);
       toast({
-        title: "Could not revoke that share link",
-        description: "The link is still active. Check your connection.",
+        title: t("toastRevokeFailed"),
+        description: t("toastRevokeOffline"),
         variant: "error",
       });
     } finally {
@@ -342,18 +328,13 @@ export default function SharesPage() {
         <div className="min-w-0">
           <div className="flex items-center gap-2">
             <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-balance text-foreground">
-              Shared reports
+              {t("title")}
             </h1>
-            <InfoHint label="About shared reports" size="md">
-              Anyone with a link below can read that report without logging in.
-              Revoke a link and it stops working immediately. Listing a report
-              publicly also puts it in the Public Scans directory.
+            <InfoHint label={t("hintLabel")} size="md">
+              {t("hintBody")}
             </InfoHint>
           </div>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Anyone with a link below can read that report without logging in.
-            Revoke it and it stops working at once.
-          </p>
+          <p className="mt-1 text-sm text-muted-foreground">{t("subtitle")}</p>
         </div>
         {/* Whether this button belongs here depends on the data, and below sm
             it wraps onto its own line, so it is reserved rather than left out:
@@ -374,7 +355,7 @@ export default function SharesPage() {
             >
               <Link href="/history">
                 <Share2 className="h-4 w-4" aria-hidden="true" />
-                Share another scan
+                {t("shareAnother")}
               </Link>
             </Button>
           )
@@ -389,8 +370,7 @@ export default function SharesPage() {
 
           {truncatedAt !== null && (
             <InlineAlert tone="info" live="off">
-              Showing your {truncatedAt} most recent share links. Older ones
-              still work, but search only covers this list.
+              {t("truncated", { count: truncatedAt })}
             </InlineAlert>
           )}
 
@@ -419,7 +399,7 @@ export default function SharesPage() {
               icon={AlertTriangle}
               tone="error"
               title={listError}
-              description="Any links you created are still live. This page just could not read the list."
+              description={t("listFailedBody")}
               action={
                 <Button
                   variant="outline"
@@ -427,7 +407,7 @@ export default function SharesPage() {
                   className="bg-transparent"
                   onClick={fetchShares}
                 >
-                  Retry
+                  {t("retry")}
                 </Button>
               }
             />
@@ -439,8 +419,8 @@ export default function SharesPage() {
             <EmptyState
               icon={Search}
               size="sm"
-              title="No links match those filters"
-              description="Search matches on the scanned URL."
+              title={t("noMatchTitle")}
+              description={t("noMatchBody")}
               action={
                 <Button
                   variant="outline"
@@ -448,7 +428,7 @@ export default function SharesPage() {
                   onClick={() => updateQuery(SHARE_QUERY_DEFAULTS)}
                   className="bg-transparent"
                 >
-                  Clear filters
+                  {t("clearFilters")}
                 </Button>
               }
             />
@@ -489,7 +469,7 @@ export default function SharesPage() {
           open={shareModalOpen}
           onOpenChange={setShareModalOpen}
           shareUrl={getShareUrl(selectedShare.token)}
-          title={`${APP_NAME} Scan: ${selectedShare.url}`}
+          title={t("modalTitle", { app: APP_NAME, url: selectedShare.url })}
           expiresAt={selectedShare.expiresAt ?? null}
           onExpiryChange={(days) => changeShareExpiry(selectedShare, days)}
           updatingExpiry={updatingExpiry}

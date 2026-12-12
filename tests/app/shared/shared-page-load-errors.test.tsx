@@ -10,6 +10,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import React from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import "../../_helpers/dom";
+import { setIntlLocale } from "../../_helpers/intl-hooks";
+import { CATALOG } from "@/lib/i18n/messages/catalog";
+
+// The component reads its words from the catalog; no provider is mounted here.
+vi.mock("next-intl", async (original) =>
+  (await import("../../_helpers/intl-hooks")).intlHooks(await original()),
+);
 
 vi.mock("next/navigation", () => ({
   useParams: () => ({ token: "a".repeat(64) }),
@@ -99,5 +106,35 @@ describe("/shared/[token] when the report does not load", () => {
     ).toBeTruthy();
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(fetchMock.mock.calls[1][0]).toBe(fetchMock.mock.calls[0][0]);
+  });
+});
+
+describe("/shared/[token] in German", () => {
+  afterEach(() => setIntlLocale("en"));
+
+  it("words the dead-link and retry states from the catalog", async () => {
+    setIntlLocale("de");
+    fetchMock.mockResolvedValueOnce(json(410, {}));
+    const dead = render(<SharedScanPage />);
+    expect(
+      await screen.findByRole("heading", {
+        name: CATALOG.de.shares.sharedGoneTitle,
+      }),
+    ).toBeTruthy();
+    expect(document.body.textContent).not.toContain(
+      "This link no longer works",
+    );
+    expect(document.body.textContent).toContain(
+      CATALOG.de.shares.sharedGoneCta.replace("{app}", "VulnRadar"),
+    );
+    dead.unmount();
+
+    fetchMock.mockResolvedValueOnce(json(503, {}));
+    render(<SharedScanPage />);
+    expect(
+      await screen.findByRole("button", {
+        name: CATALOG.de.shares.sharedTryAgain,
+      }),
+    ).toBeTruthy();
   });
 });

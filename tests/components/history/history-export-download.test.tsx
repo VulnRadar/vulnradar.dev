@@ -12,6 +12,11 @@ import { useHistorySelection } from "@/components/history/use-history-selection"
 import { scansToCsv } from "@/components/history/history-export";
 import type { ScanRecord } from "@/components/history/history-types";
 
+// The component reads its words from the catalog; no provider is mounted here.
+vi.mock("next-intl", async (original) =>
+  (await import("../../_helpers/intl-hooks")).intlHooks(await original()),
+);
+
 vi.mock("@/components/ui/use-toast", () => ({
   useToast: () => ({ toast: vi.fn() }),
 }));

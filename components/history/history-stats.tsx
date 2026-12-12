@@ -1,11 +1,11 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { getDomain, scanRowState, type ScanRecord } from "./history-types";
 import {
   StatSummary,
   type StatSummaryPart,
 } from "@/components/shared/stat-summary";
-import { plural } from "@/lib/ui/plural";
 
 interface HistoryStatsProps {
   scans: ScanRecord[];
@@ -22,6 +22,7 @@ interface HistoryStatsProps {
  * entry that stays out of it, since it counts findings, not scans.
  */
 export function HistoryStats({ scans, capped }: HistoryStatsProps) {
+  const th = useTranslations("history");
   const totalScans = scans.length;
   // Same rule the rows use (scanRowState): a pending, abandoned or failed scan
   // has findingsCount 0 because it never produced a result, so counting it as
@@ -34,16 +35,16 @@ export function HistoryStats({ scans, capped }: HistoryStatsProps) {
   if (totalScans === 0) return null;
 
   const parts: StatSummaryPart[] = [
-    { key: "clean", label: "came back clean", count: cleanScans, tone: "ok" },
+    { key: "clean", label: th("statsClean"), count: cleanScans, tone: "ok" },
     {
       key: "findings",
-      label: "had findings",
+      label: th("statsFindings"),
       count: issueScans,
       tone: "warn",
     },
     {
       key: "total",
-      label: "findings total",
+      label: th("statsFindingsTotal"),
       count: totalIssues,
       tone: "severity-medium",
       inBar: false,
@@ -55,7 +56,7 @@ export function HistoryStats({ scans, capped }: HistoryStatsProps) {
       <StatSummary
         parts={parts}
         total={hosts}
-        totalLabel={plural(hosts, "host")}
+        totalLabel={th("statsHosts", { count: hosts })}
       />
       {/* Only the host and findings numbers were ever fixed for the row cap.
           The heading above states the real account total, so on a capped
@@ -63,8 +64,7 @@ export function HistoryStats({ scans, capped }: HistoryStatsProps) {
           nothing saying so. */}
       {capped && (
         <p className="text-xs text-muted-foreground">
-          Counted across the {totalScans} scans loaded here, not the whole
-          account.
+          {th("statsCapped", { count: totalScans })}
         </p>
       )}
     </div>

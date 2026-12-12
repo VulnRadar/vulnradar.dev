@@ -104,31 +104,12 @@ export function scanRowState(scan: {
   return "findings";
 }
 
-/** What a row says in place of a verdict when it has no clean result to claim. */
-export const SCAN_ROW_STATE_LABEL = {
-  running: "Running",
-  cancelled: "Cancelled",
-  unfinished: "Did not finish",
-  partial: "Partly checked",
-} as const;
-
-/** Why "Partly checked", for the hover title: the row has no room for it. */
-export const PARTIAL_SCAN_HINT =
-  "Part of this host was never checked, so nothing found does not mean nothing is there. Open the scan to see which areas.";
-
-// Canonical relative-time formatter (see lib/ui/relative-time.ts).
-export { formatRelativeTime } from "@/lib/ui/relative-time";
-
-// A history row shows date and time; an invalid date reads "Unknown date".
-export { formatDateTime as formatDate } from "@/lib/ui/format-date";
-
 /**
  * Whether a scan happened inside the last day, which is what the history row
  * uses to give a fresh scan full-strength type instead of the same muted
  * micro-text every other row gets.
  *
- * Lives here rather than inline in the row for the same reason
- * formatRelativeTime does: reading the clock is impure, and the React Compiler
+ * Lives here rather than inline in the row: reading the clock is impure, and the React Compiler
  * lint (react-hooks/purity) refuses a bare Date.now() in a render body. Both
  * functions are equally "wrong" by that rule and equally fine in practice --
  * the value is re-derived on every render from a prop, and a row that crosses

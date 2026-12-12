@@ -1,7 +1,10 @@
 "use client";
 
+import { useLocale, useTranslations } from "next-intl";
+import { useSeverityLabel } from "@/lib/i18n/hooks";
 import { cn } from "@/lib/ui/utils";
 import { severityTone } from "@/components/scanner/severity-badge";
+import type { SeverityName } from "@/lib/config/client-constants";
 
 interface SeverityPillProps {
   severity: string;
@@ -9,9 +12,14 @@ interface SeverityPillProps {
 }
 
 export function SeverityPill({ severity, count }: SeverityPillProps) {
+  const locale = useLocale();
+  const th = useTranslations("history");
+  const severityLabel = useSeverityLabel();
   if (count === 0) return null;
   const tone = severityTone(severity);
-  const name = tone.label.toLowerCase();
+  const name = severityLabel(severity as SeverityName).toLocaleLowerCase(
+    locale,
+  );
 
   // The severity used to live in the dot's colour alone, so a row with two
   // criticals and five mediums read to a screen reader as "2 5", and to anyone
@@ -23,7 +31,7 @@ export function SeverityPill({ severity, count }: SeverityPillProps) {
   // thing. Fixed here, it fixes every list that renders the pill.
   return (
     <span
-      title={`${count} ${name}`}
+      title={th("severityPillLabel", { count, severity: name })}
       className={cn(
         "inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[11px] font-medium tabular-nums",
         tone.surface,

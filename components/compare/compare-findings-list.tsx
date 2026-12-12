@@ -1,6 +1,9 @@
 "use client";
 
 import { useId, useState } from "react";
+import { useTranslations } from "next-intl";
+import { useSeverityLabel } from "@/lib/i18n/hooks";
+import type { SeverityName } from "@/lib/config/client-constants";
 import { cn } from "@/lib/ui/utils";
 import { focus } from "@/lib/ui/animations";
 import { severityTone } from "@/components/scanner/severity-badge";
@@ -30,7 +33,10 @@ function FindingRow({
   previousSeverity?: string;
   variant: Variant;
 }) {
+  const t = useTranslations("compare");
+  const severityLabel = useSeverityLabel();
   const tone = severityTone(severity);
+  const label = (value: string) => severityLabel(value as SeverityName);
   return (
     <li className="flex flex-wrap items-center gap-x-3 gap-y-0.5 px-4 py-2.5 text-[13.5px] sm:px-5">
       <span
@@ -58,8 +64,13 @@ function FindingRow({
       </span>
       {previousSeverity ? (
         <span className="whitespace-nowrap text-[12.5px] text-muted-foreground">
-          {severityTone(previousSeverity).label} to{" "}
-          <b className={cn("font-semibold", tone.text)}>{tone.label}</b>
+          {t.rich("severityShift", {
+            from: label(previousSeverity),
+            to: label(severity),
+            b: (chunks) => (
+              <b className={cn("font-semibold", tone.text)}>{chunks}</b>
+            ),
+          })}
         </span>
       ) : (
         <span
@@ -69,7 +80,7 @@ function FindingRow({
             tone.text,
           )}
         >
-          {tone.label}
+          {label(severity)}
         </span>
       )}
     </li>
@@ -119,6 +130,7 @@ function Group({
  * list when it is open.
  */
 export function CompareFindingsList({ diff }: CompareFindingsListProps) {
+  const t = useTranslations("compare");
   const [showUnchanged, setShowUnchanged] = useState(false);
   const unchangedId = useId();
   const moved =
@@ -129,20 +141,21 @@ export function CompareFindingsList({ diff }: CompareFindingsListProps) {
       data-skeleton-section="findings"
       className="overflow-hidden rounded-xl border border-border bg-card"
     >
-      <h2 className="sr-only">Findings</h2>
+      <h2 className="sr-only">{t("findingsHeading")}</h2>
       {!moved && (
         <div className="px-4 py-4 sm:px-5">
-          <p className="text-sm font-semibold text-foreground">Nothing moved</p>
+          <p className="text-sm font-semibold text-foreground">
+            {t("nothingMovedTitle")}
+          </p>
           <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-            Both scans returned the same findings. Nothing was introduced and
-            nothing was closed between them.
+            {t("nothingMovedBody")}
           </p>
         </div>
       )}
 
       {diff.added.length > 0 && (
         <Group
-          heading="New"
+          heading={t("groupNew")}
           count={diff.added.length}
           tone="text-destructive"
           variant="added"
@@ -152,7 +165,7 @@ export function CompareFindingsList({ diff }: CompareFindingsListProps) {
 
       {diff.removed.length > 0 && (
         <Group
-          heading="Fixed"
+          heading={t("groupFixed")}
           count={diff.removed.length}
           tone="text-[hsl(var(--success))]"
           variant="removed"
@@ -162,7 +175,7 @@ export function CompareFindingsList({ diff }: CompareFindingsListProps) {
 
       {diff.changed.length > 0 && (
         <Group
-          heading="Severity changed"
+          heading={t("groupChanged")}
           count={diff.changed.length}
           tone="text-foreground"
           variant="changed"
@@ -178,10 +191,13 @@ export function CompareFindingsList({ diff }: CompareFindingsListProps) {
               moved && "border-t border-border",
             )}
           >
-            <h3 className="text-sm font-semibold text-foreground">Unchanged</h3>
+            <h3 className="text-sm font-semibold text-foreground">
+              {t("groupUnchanged")}
+            </h3>
             <span className="text-[13px] text-muted-foreground">
-              {diff.unchanged.length}
-              {showUnchanged ? "" : ", shown collapsed"}
+              {showUnchanged
+                ? diff.unchanged.length
+                : t("unchangedCollapsed", { count: diff.unchanged.length })}
             </span>
             <button
               type="button"
@@ -193,7 +209,7 @@ export function CompareFindingsList({ diff }: CompareFindingsListProps) {
                 focus.ring,
               )}
             >
-              {showUnchanged ? "Hide" : "Show"}
+              {showUnchanged ? t("hide") : t("show")}
             </button>
           </div>
           <ul

@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowUpDown, CircleDot } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { getSafetyRating } from "@/lib/scanner/safety-rating";
 import {
   FilterDropdown,
@@ -26,18 +27,18 @@ export const SHARE_QUERY_DEFAULTS: ShareQuery = {
 
 // Declaration order is menu order, and the three verdicts are worded exactly
 // as the stat strip directly above the row words them.
-const STATUS_LABELS: Record<ShareStatus, string> = {
-  any: "Any status",
-  safe: "Clean",
-  caution: "Have warnings",
-  unsafe: "Exploitable",
-};
+const STATUS_KEYS = {
+  any: "statusAny",
+  safe: "statusSafe",
+  caution: "statusCaution",
+  unsafe: "statusUnsafe",
+} as const satisfies Record<ShareStatus, string>;
 
-const SORT_LABELS: Record<ShareSort, string> = {
-  newest: "Newest first",
-  oldest: "Oldest first",
-  expiring: "Expiring soonest",
-};
+const SORT_KEYS = {
+  newest: "sortNewest",
+  oldest: "sortOldest",
+  expiring: "sortExpiring",
+} as const satisfies Record<ShareSort, string>;
 
 /** A link with no expiry sorts last under "Expiring soonest": it is not
  *  overdue, it is never due. */
@@ -76,29 +77,34 @@ export function SharesFilters({
   /** Narrowing controls only. The search field is always rendered. */
   showDropdowns?: boolean;
 }) {
+  const t = useTranslations("shares");
+  const labelled = <K extends string>(keys: Record<K, string>) =>
+    Object.fromEntries(
+      Object.entries<string>(keys).map(([value, key]) => [value, t(key)]),
+    ) as Record<K, string>;
   return (
     <ListFilterBar>
       <ListSearchInput
         value={query.search}
         onChange={(search) => onChange({ search })}
-        placeholder="Search by URL..."
-        label="Filter shared reports by URL"
+        placeholder={t("searchPlaceholder")}
+        label={t("searchLabel")}
       />
       {showDropdowns && (
         <div className="flex flex-wrap items-center gap-2">
           <FilterDropdown
             icon={CircleDot}
-            label="Filter shared reports by verdict"
+            label={t("statusLabel")}
             value={query.status}
-            labels={STATUS_LABELS}
+            labels={labelled(STATUS_KEYS)}
             active={query.status !== SHARE_QUERY_DEFAULTS.status}
             onChange={(status) => onChange({ status })}
           />
           <FilterDropdown
             icon={ArrowUpDown}
-            label="Sort shared reports"
+            label={t("sortLabel")}
             value={query.sort}
-            labels={SORT_LABELS}
+            labels={labelled(SORT_KEYS)}
             active={query.sort !== SHARE_QUERY_DEFAULTS.sort}
             onChange={(sort) => onChange({ sort })}
           />

@@ -18,11 +18,17 @@ vi.mock("next-intl", async (importOriginal) =>
 );
 
 import { renderToStaticMarkup } from "react-dom/server";
+import { CATALOG } from "@/lib/i18n/messages/catalog";
 import type { EditDialogProps } from "@/components/shared/edit-dialog";
 import {
   editCloseDecision,
   interpretEditSave,
 } from "@/components/shared/edit-dialog-outcome";
+
+// The component reads its words from the catalog; no provider is mounted here.
+vi.mock("next-intl", async (original) =>
+  (await import("../../_helpers/intl-hooks")).intlHooks(await original()),
+);
 
 vi.mock("@/components/ui/dialog", () => {
   const Pass = ({ children }: { children?: ReactNode }) => <>{children}</>;
@@ -38,6 +44,8 @@ vi.mock("@/components/ui/dialog", () => {
   };
 });
 
+const KEPT = CATALOG.en.history.notesKept;
+
 const captured = vi.hoisted(() => ({ props: [] as EditDialogProps[] }));
 
 vi.mock("@/components/shared/edit-dialog", async (importOriginal) => {
@@ -52,7 +60,7 @@ vi.mock("@/components/shared/edit-dialog", async (importOriginal) => {
   };
 });
 
-const { HistoryNotes, NotesDialog, saveNotesDraft, NOTES_KEPT_SENTENCE } =
+const { HistoryNotes, NotesDialog, saveNotesDraft } =
   await import("@/components/history/history-notes");
 
 function lastProps(): EditDialogProps {
@@ -161,22 +169,20 @@ describe("NotesDialog", () => {
 
   it("sends an edited draft and accepts an empty note as a save", async () => {
     const onSave = vi.fn(async (_notes: string) => null);
-    expect(await saveNotesDraft(onSave, "Patched in 4.2")).toBeNull();
+    expect(await saveNotesDraft(onSave, "Patched in 4.2", KEPT)).toBeNull();
     expect(onSave).toHaveBeenLastCalledWith("Patched in 4.2");
-    expect(await saveNotesDraft(onSave, "")).toBeNull();
+    expect(await saveNotesDraft(onSave, "", KEPT)).toBeNull();
     expect(onSave).toHaveBeenLastCalledWith("");
   });
 
   it("keeps the dialog open on a failed save and says the text is still there", async () => {
     const onSave = vi.fn(async () => "Couldn't save these notes.");
-    const outcome = await saveNotesDraft(onSave, "Patched in 4.2");
-    expect(outcome).toBe(`Couldn't save these notes. ${NOTES_KEPT_SENTENCE}`);
-    expect(NOTES_KEPT_SENTENCE).toBe(
-      "Your text is still here, nothing was saved.",
-    );
+    const outcome = await saveNotesDraft(onSave, "Patched in 4.2", KEPT);
+    expect(outcome).toBe(`Couldn't save these notes. ${KEPT}`);
+    expect(KEPT).toBe(CATALOG.en.history.notesKept);
     expect(interpretEditSave(outcome)).toEqual({
       kind: "failed",
-      message: `Couldn't save these notes. ${NOTES_KEPT_SENTENCE}`,
+      message: `Couldn't save these notes. ${KEPT}`,
     });
   });
 

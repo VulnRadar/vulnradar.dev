@@ -46,12 +46,12 @@ export function HistoryScanList({
         {/* The checkbox rides in the first cell beside the icon chip, so the
             spacer grows by the same box and the columns stay lined up. */}
         <span className={cn("w-9", selecting && "w-[3.875rem]")} aria-hidden />
-        <span>Target</span>
+        <span>{th("colTarget")}</span>
         <span className="hidden lg:block text-center w-20">
           {th("typeColumn")}
         </span>
-        <span className="text-center w-32 lg:w-40">Findings</span>
-        <span className="text-right w-20">Scanned</span>
+        <span className="text-center w-32 lg:w-40">{th("colFindings")}</span>
+        <span className="text-right w-20">{th("colScanned")}</span>
         <span className="w-12" aria-hidden></span>
       </div>
 

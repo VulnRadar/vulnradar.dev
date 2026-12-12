@@ -1,18 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { formatDate } from "@/components/history/history-types";
-import {
-  formatDate as compareDate,
-  formatTime,
-} from "@/components/compare/compare-types";
+import { createFormatters } from "@/lib/i18n/format";
 
-describe("history and compare date formatters", () => {
-  it("history rows read date and time, and an invalid date reads Unknown date", () => {
-    expect(formatDate("2026-09-16T08:07:00")).toBe("Sep 16, 2026, 08:07 AM");
-    expect(formatDate("garbage")).toBe("Unknown date");
+describe("history and compare dates", () => {
+  it("history rows and compare read the date and time from the formatters, in the reader's language", () => {
+    const en = createFormatters("en", { timeZone: "UTC" });
+    const de = createFormatters("de", { timeZone: "UTC" });
+    expect(en.dateTime("2026-09-16T08:07:00Z")).toBe("Sep 16, 2026, 08:07 AM");
+    expect(de.dateTime("2026-09-16T08:07:00Z")).toContain("2026");
+    expect(de.dateTime("2026-09-16T08:07:00Z")).toContain("16.");
   });
 
-  it("compare re-exports the canonical date and time", () => {
-    expect(compareDate("2026-09-16T08:07:00")).toBe("Sep 16, 2026");
-    expect(formatTime("2026-09-16T08:07:00")).toBe("08:07 AM");
+  it("an unreadable date is null, so the caller supplies the words", () => {
+    expect(createFormatters("en").dateTime("garbage")).toBeNull();
   });
 });

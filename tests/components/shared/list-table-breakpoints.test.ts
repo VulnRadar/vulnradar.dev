@@ -164,8 +164,8 @@ describe.each([
 describe("the dropped cells", () => {
   it("shares moves the verdict under the report and drops Scanned between sm and lg, in header, row and skeleton", () => {
     const table = read(SHARES[0]);
-    expect(table).toContain('hidden lg:block">Verdict');
-    expect(table).toContain('hidden lg:block">Scanned');
+    expect(table).toContain('hidden lg:block">{t("colVerdict")}');
+    expect(table).toContain('hidden lg:block">{t("colScanned")}');
     const row = read(SHARES[1]);
     // The verdict sits on the report's second line from sm, in its own column from lg.
     expect(row).toContain(

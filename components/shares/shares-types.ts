@@ -28,13 +28,23 @@ export interface Share {
   findingsCount: number;
 }
 
+/** A translator scoped to the `shares` messages. */
+export type SharesTranslator = (
+  key: string,
+  values?: Record<string, string | number>,
+) => string;
+
 /** The two forms the shares list needs for one expiry: `label` for the
  *  "Expires" column, which already names the fact, and `spoken` for the
  *  accessible name of the control in that cell, which is read on its own
  *  with no column header for context. Callers only ever see a live share
  *  (an expired one is filtered out server-side), so this never needs to
  *  describe an already-expired state. */
-export function formatExpiry(expiresAt: string | null | undefined): {
+export function formatExpiry(
+  expiresAt: string | null | undefined,
+  t: SharesTranslator,
+  now: number,
+): {
   label: string;
   spoken: string;
   /** Three days or fewer: the pill turns warning-coloured (shares.html). */
@@ -42,29 +52,26 @@ export function formatExpiry(expiresAt: string | null | undefined): {
 } {
   if (!expiresAt)
     return {
-      label: "Never expires",
-      spoken: "This link never expires",
+      label: t("expiryNever"),
+      spoken: t("expiryNeverSpoken"),
       soon: false,
     };
-  const diffMs = new Date(expiresAt).getTime() - Date.now();
+  const diffMs = new Date(expiresAt).getTime() - now;
   const diffDays = Math.ceil(diffMs / 86400000);
   if (diffDays <= 1)
     return {
-      label: "Expires today",
-      spoken: "This link expires today",
+      label: t("expiryToday"),
+      spoken: t("expiryTodaySpoken"),
       soon: true,
     };
   return {
-    label: `Expires in ${diffDays} days`,
-    spoken: `This link expires in ${diffDays} days`,
+    label: t("expiryDays", { days: diffDays }),
+    spoken: t("expiryDaysSpoken", { days: diffDays }),
     soon: diffDays <= 3,
   };
 }
 
-// Canonical relative-time formatter (see lib/ui/relative-time.ts).
-export { formatRelativeTime } from "@/lib/ui/relative-time";
-
-/** `rail` is the full-strength fill for the 3px severity strip down the left
+/** `labelKey` is the `shares` message that holds the verdict word. `rail` is the full-strength fill for the 3px severity strip down the left
  *  edge of a row, and `bg` the 10% tint used behind larger surfaces. The row
  *  used to derive the rail from the tint with `bg.replace("/10", "")`, which
  *  only worked for as long as every tint here happened to end in exactly
@@ -74,20 +81,20 @@ export function getSeverityInfo(share: Share) {
   const rating = getSafetyRating(share.findings);
   if (rating === "unsafe")
     return {
-      label: "Exploitable",
+      labelKey: "verdictExploitable",
       color: "text-[hsl(var(--severity-critical))]",
       bg: "bg-[hsl(var(--severity-critical))]/10",
       rail: "bg-[hsl(var(--severity-critical))]",
     };
   if (rating === "caution")
     return {
-      label: "Warnings",
+      labelKey: "verdictWarnings",
       color: "text-[hsl(var(--severity-medium))]",
       bg: "bg-[hsl(var(--severity-medium))]/10",
       rail: "bg-[hsl(var(--severity-medium))]",
     };
   return {
-    label: "Clean",
+    labelKey: "verdictClean",
     color: "text-[hsl(var(--success))]",
     bg: "bg-[hsl(var(--success))]/10",
     rail: "bg-[hsl(var(--success))]",

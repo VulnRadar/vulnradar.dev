@@ -16,6 +16,11 @@ import { ScanTags } from "@/components/history/scan-tags";
 import { AssetRowItem } from "@/components/assets/asset-row";
 import type { AssetRow } from "@/components/assets/assets-types";
 
+// The rows read their words from the catalog; no provider is mounted here.
+vi.mock("next-intl", async (original) =>
+  (await import("../../_helpers/intl-hooks")).intlHooks(await original()),
+);
+
 const share = (publiclyListed: boolean) => ({
   id: 1,
   url: "https://example.com",

@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { AppPageShell } from "@/components/shared/app-page-shell";
 import { SkeletonBlock, SkeletonRegion } from "@/components/shared/skeleton";
 import { HistoryStatsSkeleton } from "./history-stats-skeleton";
@@ -130,8 +131,9 @@ function HistoryScanListSkeleton() {
  * places.
  */
 export function HistoryDataSkeleton() {
+  const th = useTranslations("history");
   return (
-    <SkeletonRegion label="Loading your scan history">
+    <SkeletonRegion label={th("skeletonList")}>
       <div className="flex flex-col gap-5">
         <HistoryStatsSkeleton />
         <HistoryFiltersSkeleton />

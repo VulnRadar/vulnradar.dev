@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowLeft, Globe, Lock } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { ScanActionsMenu } from "@/components/scanner/scan-actions-menu";
 import { AuthenticatedBadge } from "@/components/scanner/authenticated-badge";
 import { ResultProgressLines } from "@/components/scanner/result-next-steps";
@@ -30,6 +31,7 @@ export function HistoryDetailHeader({
   onSummaryGenerated,
   onPrivacyChanged,
 }: HistoryDetailHeaderProps) {
+  const th = useTranslations("history");
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
@@ -37,7 +39,7 @@ export function HistoryDetailHeader({
           <button
             type="button"
             onClick={onBack}
-            aria-label="Back to history"
+            aria-label={th("backToHistory")}
             // 44px below sm: this is the only way back out of a scan detail
             // on a phone and at 28px it was under the touch minimum, sitting
             // right beside the URL button it is easy to hit by mistake.
@@ -81,7 +83,7 @@ export function HistoryDetailHeader({
             ) : (
               <Lock aria-hidden className="h-3.5 w-3.5 text-muted-foreground" />
             )}
-            {isPublic ? "Public" : "Private"}
+            {isPublic ? th("visibilityPublic") : th("visibilityPrivate")}
           </span>
           <span className="hidden min-w-0 break-all font-mono text-[12.5px] leading-5 sm:inline">
             {scanDetail.url}

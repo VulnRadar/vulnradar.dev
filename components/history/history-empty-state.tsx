@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { ScanSearch, Search } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ROUTES } from "@/lib/config/client-constants";
@@ -22,17 +23,18 @@ export function HistoryEmptyState({
   hasResults,
   onClearFilters,
 }: HistoryEmptyStateProps) {
+  const th = useTranslations("history");
   if (!hasScans) {
     return (
       <EmptyState
         icon={ScanSearch}
-        title="No scans recorded yet"
-        description="Every scan you run gets saved here automatically: findings, tags, notes, kept for as long as your plan allows."
+        title={th("emptyNoneTitle")}
+        description={th("emptyNoneBody")}
         action={
           <Button asChild size="sm">
             <Link href={ROUTES.DASHBOARD}>
               <ScanSearch aria-hidden className="mr-2 h-3.5 w-3.5" />
-              Run your first scan
+              {th("emptyFirstScan")}
             </Link>
           </Button>
         }
@@ -45,8 +47,8 @@ export function HistoryEmptyState({
       <EmptyState
         icon={Search}
         size="sm"
-        title="Nothing matches that filter"
-        description="Try a different URL fragment or tag."
+        title={th("emptyFilteredTitle")}
+        description={th("emptyFilteredBody")}
         action={
           <Button
             variant="outline"
@@ -54,7 +56,7 @@ export function HistoryEmptyState({
             onClick={onClearFilters}
             className="bg-transparent"
           >
-            Clear filters
+            {th("clearFilters")}
           </Button>
         }
       />

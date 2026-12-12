@@ -8,6 +8,7 @@ import {
   Link2,
   MoreHorizontal,
 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import {
   ActionMenu,
   type ActionMenuEntry,
@@ -25,6 +26,7 @@ import { todayStamp } from "@/lib/ui/clock";
  * header menu and the rail's Actions list, so the two cannot drift.
  */
 export function useCompareActions(result: DiffResult | null) {
+  const t = useTranslations("compare");
   const [copied, setCopied] = useState(false);
 
   const hostname = result
@@ -78,14 +80,14 @@ export function useCompareActions(result: DiffResult | null) {
       setTimeout(() => setCopied(false), 2000);
       toast({
         variant: "success",
-        title: "Comparison link copied",
-        description: "Paste it anywhere to reopen this comparison.",
+        title: t("toastLinkCopied"),
+        description: t("toastLinkCopiedBody"),
       });
     } else {
       toast({
         variant: "error",
-        title: "Could not copy the link",
-        description: "Copy it from the address bar instead.",
+        title: t("toastCopyFailed"),
+        description: t("toastCopyFailedBody"),
       });
     }
   }
@@ -97,23 +99,24 @@ export type CompareActions = ReturnType<typeof useCompareActions>;
 
 /** Export and link, the header menu of a completed comparison. */
 export function CompareActionsMenu({ actions }: { actions: CompareActions }) {
+  const t = useTranslations("compare");
   const items: ActionMenuEntry[] = [
     {
       key: "json",
-      label: "Export diff as JSON",
+      label: t("actionExportJson"),
       icon: FileJson,
       onSelect: actions.exportJson,
     },
     {
       key: "csv",
-      label: "Export diff as CSV",
+      label: t("actionExportCsv"),
       icon: FileSpreadsheet,
       onSelect: actions.exportCsv,
     },
     { separator: true },
     {
       key: "copy-link",
-      label: actions.copied ? "Link copied" : "Copy comparison link",
+      label: actions.copied ? t("menuLinkCopied") : t("actionCopyLink"),
       icon: actions.copied ? Check : Link2,
       onSelect: actions.copyLink,
     },
@@ -121,12 +124,12 @@ export function CompareActionsMenu({ actions }: { actions: CompareActions }) {
 
   return (
     <ActionMenu
-      label="Comparison actions"
+      label={t("menuLabel")}
       items={items}
       trigger={
         <Button variant="outline" size="sm" className="h-8 gap-1.5">
           <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
-          Export and link
+          {t("menuTrigger")}
         </Button>
       }
     />

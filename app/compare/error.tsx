@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { RouteError } from "@/components/shared/route-error";
 
 export default function Error({
@@ -9,11 +10,12 @@ export default function Error({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const t = useTranslations("compare");
   return (
     <RouteError
       area="Compare"
-      title="Couldn’t load the comparison"
-      description="Something went wrong while loading this page. Your scans are unaffected."
+      title={t("errorTitle")}
+      description={t("errorBody")}
       error={error}
       reset={reset}
     />

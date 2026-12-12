@@ -1,10 +1,10 @@
 "use client";
 
 import { useCallback, useMemo, useState, type Dispatch } from "react";
+import { useTranslations } from "next-intl";
 import { useToast } from "@/components/ui/use-toast";
 import { API } from "@/lib/config/client-constants";
 import { downloadBlob } from "@/lib/ui/download";
-import { pluralize } from "@/lib/ui/plural";
 import { scansToCsv } from "./history-export";
 import type { ScanRecord, TagMutationResult } from "./history-types";
 
@@ -38,6 +38,7 @@ export function useHistorySelection({
   addTag: (scanId: string | number, tag: string) => TagMutationResult;
 }) {
   const { toast } = useToast();
+  const th = useTranslations("history");
   const [selecting, setSelecting] = useState(false);
   const [ids, setIds] = useState<ReadonlySet<string>>(new Set());
   const [busy, setBusy] = useState(false);
@@ -77,10 +78,10 @@ export function useHistorySelection({
     );
     toast({
       variant: "success",
-      title: `Exported ${pluralize(selected.length, "scan")}`,
-      description: "A CSV of the rows you ticked, with their severity counts.",
+      title: th("exportedTitle", { count: selected.length }),
+      description: th("exportedBody"),
     });
-  }, [selected, toast]);
+  }, [selected, toast, th]);
 
   const deleteSelected = useCallback(async () => {
     setBusy(true);
@@ -100,9 +101,7 @@ export function useHistorySelection({
       setBusy(false);
     }
     if (gone.size === 0) {
-      throw new Error(
-        "Nothing was deleted. Check your connection and try again.",
-      );
+      throw new Error(th("deleteNone"));
     }
     setScans((prev) => prev.filter((s) => !gone.has(s.id)));
     setTotalScans((n) => Math.max(0, n - gone.size));
@@ -111,17 +110,20 @@ export function useHistorySelection({
     if (gone.size === selected.length) {
       toast({
         variant: "success",
-        title: `Deleted ${pluralize(gone.size, "scan")}`,
-        description: "Their findings and notes went with them.",
+        title: th("deletedTitle", { count: gone.size }),
+        description: th("deletedBody"),
       });
     } else {
       toast({
         variant: "warning",
-        title: `Deleted ${gone.size} of ${selected.length} scans`,
-        description: "The rest are still in your history. Try those again.",
+        title: th("deletedSomeTitle", {
+          done: gone.size,
+          total: selected.length,
+        }),
+        description: th("deletedSomeBody"),
       });
     }
-  }, [selected, setScans, setTotalScans, setMatchedScans, toast]);
+  }, [selected, setScans, setTotalScans, setMatchedScans, toast, th]);
 
   const rescanSelected = useCallback(async () => {
     setBusy(true);
@@ -139,16 +141,12 @@ export function useHistorySelection({
             started += 1;
             continue;
           }
-          const data = await res.json().catch(() => ({}));
           refused =
-            data.error ||
-            (res.status === 429
-              ? "You have hit your scan limit for today."
-              : "The scanner refused the request.");
+            res.status === 429 ? th("rescanLimit") : th("rescanRefused");
           // The limit applies to the next one too, so stop spending attempts.
           if (res.status === 429) break;
         } catch {
-          refused = "Couldn't reach the scanner. Check your connection.";
+          refused = th("rescanOffline");
           break;
         }
       }
@@ -156,21 +154,24 @@ export function useHistorySelection({
       setBusy(false);
     }
     if (started === 0) {
-      throw new Error(refused ?? "No rescan was started.");
+      throw new Error(refused ?? th("rescanNone"));
     }
     await fetchHistory();
     toast({
       variant: started === selected.length ? "success" : "warning",
       title:
         started === selected.length
-          ? `Started ${pluralize(started, "rescan")}`
-          : `Started ${started} of ${selected.length} rescans`,
+          ? th("rescanBatchTitle", { count: started })
+          : th("rescanBatchSomeTitle", {
+              done: started,
+              total: selected.length,
+            }),
       description:
         started === selected.length
-          ? "They show at the top of the list and fill in when they finish."
+          ? th("rescanBatchBody")
           : (refused ?? undefined),
     });
-  }, [selected, fetchHistory, toast]);
+  }, [selected, fetchHistory, toast, th]);
 
   /** Resolves to the reason it failed, or null, which is what EditDialog takes. */
   const tagSelected = useCallback(
@@ -190,12 +191,12 @@ export function useHistorySelection({
       if (failed && done === 0) return failed;
       toast({
         variant: failed ? "warning" : "success",
-        title: `Tagged ${done} of ${selected.length} scans`,
+        title: th("taggedTitle", { done, total: selected.length }),
         description: failed ?? undefined,
       });
       return null;
     },
-    [selected, addTag, toast],
+    [selected, addTag, toast, th],
   );
 
   return {

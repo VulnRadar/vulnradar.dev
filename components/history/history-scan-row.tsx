@@ -12,7 +12,7 @@ import {
   ChevronRight,
   AlertTriangle,
 } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -23,7 +23,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/ui/utils";
 import { tourAnchor } from "@/lib/tour/anchors";
-import { plural } from "@/lib/ui/plural";
+import { useFormatters, useSeverityLabel } from "@/lib/i18n/hooks";
+import { useNow } from "@/lib/ui/clock";
 import { SEVERITY_LEVELS } from "@/lib/config/client-constants";
 import { severityTone } from "@/components/scanner/severity-badge";
 import {
@@ -35,14 +36,10 @@ import { SeverityPill } from "./severity-pill";
 import { ScanTags } from "./scan-tags";
 import {
   type ScanRecord,
-  formatRelativeTime,
-  formatDate,
   getDomain,
   displayUrl,
   isRecentScan,
   scanRowState,
-  SCAN_ROW_STATE_LABEL,
-  PARTIAL_SCAN_HINT,
   type TagMutationResult,
 } from "./history-types";
 
@@ -71,6 +68,12 @@ export function HistoryScanRow({
   onSelectedChange,
 }: HistoryScanRowProps) {
   const th = useTranslations("history");
+  const locale = useLocale();
+  const fmt = useFormatters();
+  const severityLabel = useSeverityLabel();
+  const now = useNow();
+  const scannedTitle = fmt.dateTime(scan.scannedAt) ?? th("unknownDate");
+  const scannedAgo = fmt.relativeTime(scan.scannedAt, now) ?? th("unknownDate");
   // The type column: a short label, or a dash for a scan that was never
   // classified. The source (web or API key) moved to the icon's tooltip.
   const typeKey = rowTypeKey(scan as ScanRecord & RowWithType);
@@ -95,10 +98,10 @@ export function HistoryScanRow({
   const isPartial = state === "partial";
   const isUnfinished = state === "unfinished" || isCancelled || isPartial;
   const unfinishedLabel = isCancelled
-    ? SCAN_ROW_STATE_LABEL.cancelled
+    ? th("stateCancelled")
     : isPartial
-      ? SCAN_ROW_STATE_LABEL.partial
-      : SCAN_ROW_STATE_LABEL.unfinished;
+      ? th("statePartial")
+      : th("stateUnfinished");
   // Every non-result state borrows ScanSummary's partial-verdict hue rather
   // than inventing another palette: an incomplete scan is a warning, not a
   // severity. "Partly checked" is one of them because the scan finished with
@@ -186,7 +189,7 @@ export function HistoryScanRow({
               <Checkbox
                 checked={selected}
                 onCheckedChange={(on) => onSelectedChange?.(on === true)}
-                aria-label={`Select ${domain}`}
+                aria-label={th("selectRowLabel", { domain })}
               />
             </label>
           )}
@@ -232,7 +235,7 @@ export function HistoryScanRow({
               that gets focus. */}
           <button
             type="button"
-            title={isPartial ? PARTIAL_SCAN_HINT : undefined}
+            title={isPartial ? th("partialHint") : undefined}
             onClick={() =>
               selecting ? onSelectedChange?.(!selected) : onView(scan)
             }
@@ -290,12 +293,12 @@ export function HistoryScanRow({
             ) : (
               <Loader2 className="h-3 w-3 animate-spin" />
             )}
-            {isUnfinished ? unfinishedLabel : SCAN_ROW_STATE_LABEL.running}
+            {isUnfinished ? unfinishedLabel : th("stateRunning")}
           </span>
         ) : isClean ? (
           <span className="inline-flex items-center gap-1.5 rounded-md border border-[hsl(var(--success))]/20 bg-[hsl(var(--success))]/10 px-2.5 py-1 text-xs font-semibold text-[hsl(var(--success))]">
             <CircleCheck className="h-3 w-3" />
-            Clean
+            {th("clean")}
           </span>
         ) : (
           <div className="flex items-center gap-1 flex-wrap justify-center">
@@ -334,9 +337,9 @@ export function HistoryScanRow({
             "text-xs tabular-nums",
             recent ? "font-medium text-foreground" : "text-muted-foreground",
           )}
-          title={formatDate(scan.scannedAt)}
+          title={scannedTitle}
         >
-          {formatRelativeTime(scan.scannedAt)}
+          {scannedAgo}
         </span>
       </div>
 
@@ -356,7 +359,7 @@ export function HistoryScanRow({
             <Button
               variant="ghost"
               size="sm"
-              aria-label="Scan actions"
+              aria-label={th("rowActionsLabel")}
               className="h-11 w-11 p-0 transition-opacity sm:h-8 sm:w-8 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 sm:focus-visible:opacity-100 sm:data-[state=open]:opacity-100"
             >
               <MoreHorizontal className="h-4 w-4" />
@@ -365,7 +368,7 @@ export function HistoryScanRow({
           <DropdownMenuContent align="end">
             <DropdownMenuItem onClick={() => onView(scan)}>
               <ChevronRight className="h-3.5 w-3.5 mr-2" />
-              View details
+              {th("rowViewDetails")}
             </DropdownMenuItem>
             <DropdownMenuItem
               disabled={rescanning}
@@ -377,11 +380,11 @@ export function HistoryScanRow({
               <RefreshCw
                 className={cn("h-3.5 w-3.5 mr-2", rescanning && "animate-spin")}
               />
-              {rescanning ? "Rescanning..." : "Rescan"}
+              {rescanning ? th("rescanning") : th("rescan")}
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => window.open(scan.url, "_blank")}>
               <ExternalLink className="h-3.5 w-3.5 mr-2" />
-              Open URL
+              {th("rowOpenUrl")}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -404,9 +407,9 @@ export function HistoryScanRow({
             "tabular-nums",
             recent && "font-medium text-foreground",
           )}
-          title={formatDate(scan.scannedAt)}
+          title={scannedTitle}
         >
-          {formatRelativeTime(scan.scannedAt)}
+          {scannedAgo}
         </span>
         {inconclusive ? (
           <span className="flex items-center gap-1 font-medium text-[hsl(var(--warning))]">
@@ -415,17 +418,22 @@ export function HistoryScanRow({
             ) : (
               <Loader2 className="h-3 w-3 animate-spin" />
             )}
-            {isUnfinished ? unfinishedLabel : SCAN_ROW_STATE_LABEL.running}
+            {isUnfinished ? unfinishedLabel : th("stateRunning")}
           </span>
         ) : isClean ? (
           <span className="flex items-center gap-1 text-[hsl(var(--success))]">
             <CircleCheck className="h-3 w-3" />
-            Clean
+            {th("clean")}
           </span>
         ) : (
           <span className={cn("font-medium", tone.text)}>
-            {scan.findingsCount} {plural(scan.findingsCount, "finding")}
-            {worstCount > 0 && `, ${worstCount} ${worst}`}
+            {worstCount > 0
+              ? th("rowFindingsWorst", {
+                  count: scan.findingsCount,
+                  worstCount,
+                  worst: severityLabel(worst).toLocaleLowerCase(locale),
+                })
+              : th("rowFindings", { count: scan.findingsCount })}
           </span>
         )}
       </div>

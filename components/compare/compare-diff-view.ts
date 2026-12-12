@@ -2,7 +2,7 @@
  * What the diff view says, as plain functions so the words are testable
  * without a DOM: the verdict card's sentence and the severity table's rows.
  */
-import { plural } from "@/lib/ui/plural";
+import type { SeverityName } from "@/lib/config/client-constants";
 import type { DiffResult } from "./compare-types";
 
 export const SEVERITY_ROWS = [
@@ -47,13 +47,31 @@ export function severityRows(
   });
 }
 
-function countBySeverity(list: { severity: string }[]): string {
-  return SEVERITY_ROWS.map((s) => {
-    const n = list.filter((f) => f.severity.toLowerCase() === s).length;
-    return n > 0 ? `${n} ${s}` : null;
-  })
-    .filter((p): p is string => p !== null)
-    .join(", ");
+/** What describeChange needs to speak in the reader's language. */
+export interface ChangeContext {
+  /** A translator scoped to the `compare` messages. */
+  t: (key: string, values?: Record<string, string | number>) => string;
+  locale: string;
+  /** The word for a severity, from `result.severity*`. */
+  severityLabel: (severity: SeverityName) => string;
+}
+
+function countBySeverity(
+  list: { severity: string }[],
+  { t, locale, severityLabel }: ChangeContext,
+): string {
+  const parts = SEVERITY_ROWS.map((s) => {
+    const count = list.filter((f) => f.severity.toLowerCase() === s).length;
+    return count > 0
+      ? t("breakdownItem", {
+          count,
+          severity: severityLabel(s).toLocaleLowerCase(locale),
+        })
+      : null;
+  }).filter((p): p is string => p !== null);
+  return new Intl.ListFormat(locale, { type: "unit", style: "short" }).format(
+    parts,
+  );
 }
 
 export interface ChangeSentence {
@@ -66,29 +84,41 @@ export interface ChangeSentence {
  * and the detail says what moved underneath it, which the net hides: three
  * closed and two opened reads as "1 fewer" and nothing else.
  */
-export function describeChange(result: DiffResult): ChangeSentence {
+export function describeChange(
+  result: DiffResult,
+  ctx: ChangeContext,
+): ChangeSentence {
+  const { t } = ctx;
   const delta = result.scanB.findings_count - result.scanA.findings_count;
   const { added, removed, changed } = result.diff;
   const moved = Math.abs(delta);
   const headline =
     delta === 0
-      ? "The same number of findings."
-      : `${moved} ${delta < 0 ? "fewer" : "more"} ${plural(moved, "finding")}.`;
+      ? t("changeSame")
+      : t(delta < 0 ? "changeFewer" : "changeMore", { count: moved });
   const sentences: string[] = [];
   if (removed.length > 0) {
-    sentences.push(`${removed.length} closed (${countBySeverity(removed)}).`);
+    sentences.push(
+      t("changeClosed", {
+        count: removed.length,
+        breakdown: countBySeverity(removed, ctx),
+      }),
+    );
   }
   if (added.length > 0) {
-    sentences.push(`${added.length} new (${countBySeverity(added)}).`);
+    sentences.push(
+      t("changeNew", {
+        count: added.length,
+        breakdown: countBySeverity(added, ctx),
+      }),
+    );
   }
   if (changed.length > 0) {
-    sentences.push(`${changed.length} changed severity.`);
+    sentences.push(t("changeSeverity", { count: changed.length }));
   }
   return {
     headline,
-    detail:
-      sentences.length > 0
-        ? sentences.join(" ")
-        : "Both scans returned the same findings.",
+    // Sentences are joined with a plain space, which Japanese reads fine.
+    detail: sentences.length > 0 ? sentences.join(" ") : t("changeNothing"),
   };
 }

@@ -18,6 +18,11 @@ import type { ScanTag } from "@/components/history/history-types";
 
 const slots = vi.hoisted(() => ({ values: [] as unknown[], cursor: 0 }));
 
+// The component reads its words from the catalog; no provider is mounted here.
+vi.mock("next-intl", async (original) =>
+  (await import("../../_helpers/intl-hooks")).intlHooks(await original()),
+);
+
 vi.mock("react", async (importOriginal) => {
   const actual = await importOriginal<typeof import("react")>();
   return {

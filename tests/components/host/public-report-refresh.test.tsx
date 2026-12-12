@@ -11,6 +11,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import "../../_helpers/dom";
 import { ReportHead } from "@/components/host/report-head";
 import { DomainTakedownLine } from "@/components/host/domain-takedown-line";
+import { CATALOG } from "@/lib/i18n/messages/catalog";
 
 const ROOT = path.resolve(__dirname, "../../..");
 const read = (rel: string) => fs.readFileSync(path.join(ROOT, rel), "utf8");
@@ -122,7 +123,10 @@ describe.each([
 describe("the shared scan page", () => {
   it("keeps the owner's note, the tags and the takedown line in the Notes tab", () => {
     const footer = SHARED.slice(SHARED.indexOf("panelFooter="));
-    expect(footer).toContain("Note from the person who shared this");
+    expect(footer).toContain('t("sharedNoteHeading")');
+    expect(CATALOG.en.shares.sharedNoteHeading).toBe(
+      "Note from the person who shared this",
+    );
     expect(footer).toContain("<ScanTags");
     expect(footer).toContain("<DomainTakedownLine />");
   });
@@ -130,7 +134,7 @@ describe("the shared scan page", () => {
   it("keeps who shared it: avatar, name, role tag and badges", () => {
     for (const piece of [
       "scannedByAvatar",
-      "Shared by",
+      't.rich("sharedBy"',
       "ROLE_BADGE_STYLES",
       "scannedByBadges",
     ]) {
@@ -139,7 +143,8 @@ describe("the shared scan page", () => {
   });
 
   it("keeps the read-only line a visitor sees", () => {
-    expect(SHARED).toContain("shared as a read-only");
+    expect(SHARED).toContain('t("sharedNote"');
+    expect(CATALOG.en.shares.sharedNote).toContain("shared as a read-only");
   });
 });
 

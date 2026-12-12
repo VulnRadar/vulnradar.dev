@@ -189,7 +189,7 @@ describe("History row (components/history/history-scan-row.tsx)", () => {
 
   it("puts the partial-scan hint on the overlay button, where a pointer can reach it", () => {
     const withHint = elements(file).filter((el) =>
-      attr(el, "title")?.getText().includes("PARTIAL_SCAN_HINT"),
+      attr(el, "title")?.getText().includes("partialHint"),
     );
     // The overlay is what the pointer hits anywhere in the row, so a title on
     // an element beneath it (the status pill) never shows. The button's own
@@ -224,7 +224,7 @@ describe("History row (components/history/history-scan-row.tsx)", () => {
   });
 
   it("says a partly checked scan is partly checked, not clean", () => {
-    expect(file.getFullText()).toContain("SCAN_ROW_STATE_LABEL.partial");
+    expect(file.getFullText()).toContain("statePartial");
     const states = stringLiterals(file);
     expect(states).toContain("partial");
   });
@@ -263,9 +263,10 @@ describe("SeverityPill (components/history/severity-pill.tsx)", () => {
     );
     expect(srOnly, "a visually hidden severity label").toBeDefined();
     expect(srOnly!.getText()).toContain("{name}");
-    // The name is the tone's own label, lowercased, so the pill and the badge
-    // everywhere else name a severity the same way.
-    expect(file.getFullText()).toContain("tone.label.toLowerCase()");
+    // The name is the severity's word from the catalog, lowercased for the
+    // reader's language, so the pill reads in the page's language.
+    expect(file.getFullText()).toContain("useSeverityLabel");
+    expect(file.getFullText()).toContain("toLocaleLowerCase(");
   });
 
   it("gives sighted hover users the same words in a title", () => {
@@ -308,7 +309,7 @@ describe("filter triggers", () => {
   it("the history tag filter follows the same recipe", () => {
     const file = parse("components/history/history-filters.tsx");
     const tagTrigger = elements(file).find(
-      (el) => tagOf(el) === "Button" && el.getText().includes("by tag"),
+      (el) => tagOf(el) === "Button" && el.getText().includes("tagFilterLabel"),
     );
     expect(tagTrigger, "the tag filter trigger").toBeDefined();
     expect(attr(tagTrigger!, "aria-label")).toBeUndefined();

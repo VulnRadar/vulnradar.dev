@@ -13,6 +13,11 @@ import type { ScanRecord } from "@/components/history/history-types";
 import { API } from "@/lib/config/client-constants";
 
 const toast = vi.hoisted(() => vi.fn());
+// The component reads its words from the catalog; no provider is mounted here.
+vi.mock("next-intl", async (original) =>
+  (await import("../../_helpers/intl-hooks")).intlHooks(await original()),
+);
+
 vi.mock("@/components/ui/use-toast", () => ({ useToast: () => ({ toast }) }));
 
 const scan = (id: string): ScanRecord => ({
@@ -137,7 +142,7 @@ describe("select mode", () => {
       expect.objectContaining({
         variant: "warning",
         title: "Started 1 of 3 rescans",
-        description: "Daily limit reached.",
+        description: "You have hit your scan limit for today.",
       }),
     );
   });

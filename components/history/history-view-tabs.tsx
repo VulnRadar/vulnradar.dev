@@ -3,6 +3,7 @@
 import { useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { ROUTES } from "@/lib/config/client-constants";
 import { cn } from "@/lib/ui/utils";
 import { toggles } from "@/lib/ui/animations";
@@ -19,18 +20,19 @@ import {
 
 const TABS: {
   href: string;
+  /** Key in the history messages. */
   label: string;
   /** Client feature flag this destination depends on, if any. */
   feature?: FeatureSurface;
 }[] = [
-  { href: ROUTES.HISTORY, label: "My History" },
-  { href: ROUTES.ASSETS, label: "Assets" },
+  { href: ROUTES.HISTORY, label: "tabHistory" },
+  { href: ROUTES.ASSETS, label: "tabAssets" },
   {
     href: ROUTES.ATTACK_SURFACE,
-    label: "Attack Surface",
+    label: "tabAttackSurface",
     feature: "domainVerification",
   },
-  { href: ROUTES.PUBLIC_SCANS, label: "Public Scans" },
+  { href: ROUTES.PUBLIC_SCANS, label: "tabPublicScans" },
 ];
 
 /**
@@ -44,6 +46,7 @@ const TABS: {
  * history" rather than a distinct top-level feature.
  */
 export function HistoryViewTabs() {
+  const th = useTranslations("history");
   const pathname = usePathname();
   const stripRef = useRef<HTMLDivElement>(null);
   useScrollActiveIntoView(stripRef, pathname);
@@ -95,7 +98,7 @@ export function HistoryViewTabs() {
                   : "border-transparent text-muted-foreground hover:text-foreground",
               )}
             >
-              {tab.label}
+              {th(tab.label)}
             </Link>
           );
         })}

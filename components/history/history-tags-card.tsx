@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { ScanTags } from "./scan-tags";
 import type { ScanTag, TagMutationResult } from "./history-types";
 
@@ -27,12 +28,13 @@ export function HistoryTagsCard({
   onRemove,
   readOnly = false,
 }: HistoryTagsCardProps) {
+  const th = useTranslations("history");
   if (readOnly && tags.length === 0) return null;
 
   return (
-    <section aria-label="Tags" className="px-4 py-4">
+    <section aria-label={th("tagsHeading")} className="px-4 py-4">
       <h2 className="mb-3 text-base font-semibold tracking-tight text-foreground">
-        Tags
+        {th("tagsHeading")}
       </h2>
       <ScanTags
         scanId={scanId}

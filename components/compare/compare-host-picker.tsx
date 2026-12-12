@@ -2,8 +2,10 @@
 
 import Link from "next/link";
 import { Globe, ChevronRight, AlertTriangle } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { useFormatters } from "@/lib/i18n/hooks";
+import { useNow } from "@/lib/ui/clock";
 import { cn } from "@/lib/ui/utils";
-import { pluralize } from "@/lib/ui/plural";
 import { focus } from "@/lib/ui/animations";
 import { isComparable } from "@/lib/history/compare-eligibility";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -11,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { SkeletonRegion, SkeletonRow } from "@/components/shared/skeleton";
 import { tourAnchor } from "@/lib/tour/anchors";
 import { ROUTES } from "@/lib/config/client-constants";
-import { type HostGroup, getRelativeTime } from "./compare-types";
+import type { HostGroup } from "./compare-types";
 
 const ROW_COUNT = 5;
 
@@ -37,11 +39,14 @@ export function CompareHostPicker({
   loadFailed = false,
   onSelect,
 }: CompareHostPickerProps) {
+  const t = useTranslations("compare");
+  const fmt = useFormatters();
+  const now = useNow();
   if (loading) {
     // Same panel, row height and two-line rows as the loaded list, so the
     // hosts arrive without anything moving.
     return (
-      <SkeletonRegion label="Loading your hosts">
+      <SkeletonRegion label={t("hostsLoading")}>
         <div
           data-skeleton-section="hosts"
           className="divide-y divide-border/50 overflow-hidden rounded-xl border border-border bg-card"
@@ -65,8 +70,8 @@ export function CompareHostPicker({
       <EmptyState
         tone="error"
         icon={AlertTriangle}
-        title="Your scan history could not be loaded"
-        description="This is a problem on our side, not an empty history. Refresh the page to try again."
+        title={t("hostsFailedTitle")}
+        description={t("hostsFailedBody")}
       />
     );
   }
@@ -74,20 +79,12 @@ export function CompareHostPicker({
     return (
       <EmptyState
         icon={Globe}
-        title={
-          searchActive
-            ? "No hosts match that filter"
-            : "No hosts to compare yet"
-        }
-        description={
-          searchActive
-            ? "Try a different search, or clear it to see every host with more than one scan."
-            : "Compare needs two finished scans of the same URL. Run one now, and another after your next deploy."
-        }
+        title={searchActive ? t("hostsNoMatchTitle") : t("hostsNoneTitle")}
+        description={searchActive ? t("hostsNoMatchBody") : t("hostsNoneBody")}
         action={
           searchActive ? undefined : (
             <Button asChild size="sm">
-              <Link href={ROUTES.DASHBOARD}>Scan a host</Link>
+              <Link href={ROUTES.DASHBOARD}>{t("hostsScanAHost")}</Link>
             </Button>
           )
         }
@@ -107,7 +104,7 @@ export function CompareHostPicker({
               <button
                 type="button"
                 onClick={() => onSelect(host)}
-                aria-label={`Compare scans for ${host}`}
+                aria-label={t("hostRowLabel", { host })}
                 // Every row, not just the first: the tour resolves an anchor
                 // to the first copy with a real box, and the row it lands on
                 // is whichever the host filter has left on screen. Its absence
@@ -125,8 +122,14 @@ export function CompareHostPicker({
                     {host}
                   </span>
                   <span className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
-                    <span>{pluralize(scans.length, "scan")}</span>
-                    <span>latest {getRelativeTime(scans[0].scanned_at)}</span>
+                    <span>{t("hostScanCount", { count: scans.length })}</span>
+                    <span>
+                      {t("hostLatest", {
+                        when:
+                          fmt.relativeTime(scans[0].scanned_at, now) ??
+                          scans[0].scanned_at,
+                      })}
+                    </span>
                   </span>
                 </span>
                 <ChevronRight

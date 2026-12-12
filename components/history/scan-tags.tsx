@@ -2,6 +2,7 @@
 
 import { useId, useState } from "react";
 import { Tag, Sparkles, Plus, X } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/ui/utils";
 import { tourAnchor } from "@/lib/tour/anchors";
 import { CONFIG_MAX_TAG_LENGTH } from "@/lib/config/config-values";
@@ -37,40 +38,42 @@ export const TAG_INPUT_MAX_LENGTH = Math.min(
   MAX_CLIENT_TAG_LENGTH,
 );
 
+/** Why a tag was not sent: the dialog says it in the reader's language. */
+export type TagCheckError = "tooLong" | "duplicate";
+
 /**
  * The two checks that run before a tag is sent. Returns the trimmed tag, or
- * the sentence the dialog shows instead of sending it.
+ * the reason the dialog shows instead of sending it.
  */
 export function checkNewTag(
   input: string,
   tags: ScanTag[],
-): { ok: true; tag: string } | { ok: false; error: string } {
+): { ok: true; tag: string } | { ok: false; error: TagCheckError } {
   const trimmed = input.trim();
   if (trimmed.length > SERVER_TAG_LENGTH) {
-    return {
-      ok: false,
-      error: `Tags are shortened to ${SERVER_TAG_LENGTH} characters when saved.`,
-    };
+    return { ok: false, error: "tooLong" };
   }
   const userTagNames = new Set(
     tags.filter((t) => t.source === "user").map((t) => t.tag.toLowerCase()),
   );
   if (userTagNames.has(trimmed.toLowerCase())) {
-    return { ok: false, error: "That tag is already on this scan." };
+    return { ok: false, error: "duplicate" };
   }
   return { ok: true, tag: trimmed };
 }
 
 /** The add dialog's save: null when the tag stuck, otherwise the message to
- *  show while the dialog stays open with the text in it. */
+ *  show while the dialog stays open with the text in it. `describe` turns a
+ *  failed check into that message. */
 export async function submitNewTag(
   scanId: string | number,
   input: string,
   tags: ScanTag[],
   onAdd: ScanTagsProps["onAdd"],
+  describe: (error: TagCheckError) => string,
 ): Promise<string | null> {
   const checked = checkNewTag(input, tags);
-  if (!checked.ok) return checked.error;
+  if (!checked.ok) return describe(checked.error);
   return (await onAdd(scanId, checked.tag)) || null;
 }
 
@@ -126,6 +129,7 @@ export function ScanTags({
   showHint = true,
   className,
 }: ScanTagsProps) {
+  const th = useTranslations("history");
   const [adding, setAdding] = useState(false);
   const [removeError, setRemoveError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -156,7 +160,7 @@ export function ScanTags({
           >
             <Sparkles className="h-2.5 w-2.5 text-primary" aria-hidden />
             {/* The sparkle is the only sighted cue that a tag is automatic. */}
-            <span className="sr-only">Automatic tag: </span>
+            <span className="sr-only">{th("tagAutoPrefix")}</span>
             {t.tag}
             {/* after:-inset-2 widens the hit area without growing the box.
                 The visible control is a 10px X with no padding, so the
@@ -169,8 +173,8 @@ export function ScanTags({
               <button
                 type="button"
                 disabled={pending}
-                aria-label={`Dismiss auto tag ${t.tag}: not accurate for this scan`}
-                title="Tell us this tag is wrong for this scan"
+                aria-label={th("tagDismissLabel", { tag: t.tag })}
+                title={th("tagDismissTitle")}
                 className="relative z-10 ml-0.5 after:absolute after:-inset-2 hover:text-destructive disabled:opacity-50"
                 onClick={() => removeTag(t.tag)}
               >
@@ -189,7 +193,7 @@ export function ScanTags({
               <button
                 type="button"
                 disabled={pending}
-                aria-label={`Remove tag ${t.tag}`}
+                aria-label={th("tagRemoveLabel", { tag: t.tag })}
                 className="relative z-10 ml-0.5 after:absolute after:-inset-2 hover:text-destructive disabled:opacity-50"
                 onClick={() => removeTag(t.tag)}
               >
@@ -202,21 +206,18 @@ export function ScanTags({
 
       {hasAutoTag && showHint && (
         <InfoHint
-          label="About automatic tags"
+          label={th("tagHintLabel")}
           size="sm"
           className="relative z-10 -my-1"
         >
-          Tags with a sparkle were added automatically from this scan&apos;s
-          findings.
-          {!readOnly &&
-            " Dismiss one with its X if it is wrong for this scan, and the rule that added it gets flagged."}
+          {readOnly ? th("tagHintBody") : th("tagHintBodyDismiss")}
         </InfoHint>
       )}
 
       {!readOnly && (
         <button
           type="button"
-          aria-label="Add tag"
+          aria-label={th("addTag")}
           className={cn(
             // a11y (target size): min-h-6 lifts the 18px-tall chip the
             // comment below already measured up to the 24px floor without
@@ -240,7 +241,7 @@ export function ScanTags({
           {/* Text label only where the button has room to breathe (the
               "More about this host" tags card) -- the dense history-row
               list keeps the icon-only, hover-revealed version. */}
-          {!revealOnHover && "Add tag"}
+          {!revealOnHover && th("addTag")}
         </button>
       )}
 
@@ -281,6 +282,7 @@ export function AddTagDialog({
   onAdd: ScanTagsProps["onAdd"];
   onClose: () => void;
 }) {
+  const th = useTranslations("history");
   const [draft, setDraft] = useState("");
   const fieldId = useId();
 
@@ -290,22 +292,28 @@ export function AddTagDialog({
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
-      title="Add a tag"
-      saveLabel="Add tag"
+      title={th("tagDialogTitle")}
+      saveLabel={th("addTag")}
       tier="compact"
       size="sm"
       dirty={draft.trim() !== ""}
       canSave={draft.trim() !== ""}
-      onSave={() => submitNewTag(scanId, draft, tags, onAdd)}
+      onSave={() =>
+        submitNewTag(scanId, draft, tags, onAdd, (error) =>
+          error === "tooLong"
+            ? th("tagTooLong", { max: SERVER_TAG_LENGTH })
+            : th("tagDuplicate"),
+        )
+      }
     >
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor={fieldId}>Tag</Label>
+        <Label htmlFor={fieldId}>{th("tagField")}</Label>
         <Input
           id={fieldId}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           maxLength={TAG_INPUT_MAX_LENGTH}
-          placeholder="e.g. staging"
+          placeholder={th("tagPlaceholder")}
           autoComplete="off"
           autoFocus
         />

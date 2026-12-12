@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { AppPageShell } from "@/components/shared/app-page-shell";
 import {
   SkeletonBlock,
@@ -23,8 +24,9 @@ const SEVERITY_ROWS = 5;
  * static and stay on screen, so they are not drawn here.
  */
 export function CompareDataSkeleton() {
+  const t = useTranslations("compare");
   return (
-    <SkeletonRegion label="Loading the comparison">
+    <SkeletonRegion label={t("skeletonLabel")}>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="flex min-w-0 flex-col gap-4">
           <section

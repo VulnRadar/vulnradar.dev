@@ -1,10 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { EditDialog } from "@/components/shared/edit-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { pluralize } from "@/lib/ui/plural";
 import { TAG_INPUT_MAX_LENGTH } from "./scan-tags";
 
 /**
@@ -21,6 +21,7 @@ export function HistoryBulkTagDialog({
   onSave: (tag: string) => Promise<string | null>;
   onClose: () => void;
 }) {
+  const th = useTranslations("history");
   const [tag, setTag] = useState("");
   return (
     <EditDialog
@@ -28,16 +29,16 @@ export function HistoryBulkTagDialog({
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
-      title="Add a tag"
-      description={`The tag goes on the ${pluralize(count, "scan")} you ticked. Scans that already have it are left as they are.`}
+      title={th("tagDialogTitle")}
+      description={th("tagBulkBody", { count })}
       size="sm"
       dirty={tag.trim() !== ""}
       canSave={tag.trim() !== ""}
-      saveLabel="Add tag"
+      saveLabel={th("addTag")}
       onSave={() => onSave(tag.trim())}
     >
       <div className="flex flex-col gap-2">
-        <Label htmlFor="bulk-tag">Tag</Label>
+        <Label htmlFor="bulk-tag">{th("tagField")}</Label>
         <Input
           id="bulk-tag"
           value={tag}

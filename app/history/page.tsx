@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import dynamic from "next/dynamic";
 import { useIsomorphicLayoutEffect } from "@/lib/ui/use-isomorphic-layout-effect";
 import { AlertTriangle, Trash2 } from "lucide-react";
@@ -18,7 +19,6 @@ import {
   usePagination,
 } from "@/components/ui/pagination-control";
 import { API, BILLING_HISTORY_RETENTION } from "@/lib/config/client-constants";
-import { plural, pluralize } from "@/lib/ui/plural";
 import { worthFiltering } from "@/components/shared/list-filter-bar";
 import {
   getQueryParam,
@@ -121,15 +121,14 @@ const SubdomainDiscovery = dynamic(
   },
 );
 
-const SCAN_NOT_FOUND =
-  "This scan could not be found. It may have been deleted, or fallen outside your retention window.";
-const SCAN_LOAD_FAILED =
-  "This scan could not be loaded. The server returned an error.";
+/** Why the open scan could not be shown. Words live in history.detail*. */
+type DetailError = "notFound" | "loadFailed" | "offline";
 
 export default function HistoryPage() {
   const router = useRouter();
   const { me, isLoading: authLoading } = useAuth();
   const { toast } = useToast();
+  const th = useTranslations("history");
 
   // List state. The rows, their counts and every way they are refreshed live
   // in useHistoryList, below the query they depend on.
@@ -170,7 +169,7 @@ export default function HistoryPage() {
   const [selectedScanId, setSelectedScanId] = useState<ScanId | null>(null);
   const [scanDetail, setScanDetail] = useState<ScanResult | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
-  const [detailError, setDetailError] = useState<string | null>(null);
+  const [detailError, setDetailError] = useState<DetailError | null>(null);
   const [selectedIssue, setSelectedIssue] = useState<Vulnerability | null>(
     null,
   );
@@ -272,7 +271,7 @@ export default function HistoryPage() {
         if (access) {
           if (access.kind !== "ok") {
             setDetailError(
-              access.kind === "notFound" ? SCAN_NOT_FOUND : SCAN_LOAD_FAILED,
+              access.kind === "notFound" ? "notFound" : "loadFailed",
             );
             return;
           }
@@ -293,9 +292,7 @@ export default function HistoryPage() {
           // address bar and making the designed error state below unreachable
           // on every failure path: a dead deep link, a deleted scan and a 500
           // all looked like the click had simply been ignored.
-          setDetailError(
-            res.status === 404 ? SCAN_NOT_FOUND : SCAN_LOAD_FAILED,
-          );
+          setDetailError(res.status === 404 ? "notFound" : "loadFailed");
           return;
         }
         const detail = parseHistoryDetail((await res.json()) as V4Scan);
@@ -309,7 +306,7 @@ export default function HistoryPage() {
         setScanDetailTags(detail.tags);
       } catch {
         if (!isStale()) {
-          setDetailError("Couldn't reach the server to load this scan.");
+          setDetailError("offline");
         }
       } finally {
         if (!isStale()) setDetailLoading(false);
@@ -527,30 +524,28 @@ export default function HistoryPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ url: scan.url }),
       });
-      const data = await res.json().catch(() => ({}));
       if (res.ok) {
         toast({
           variant: "success",
-          title: "Rescan started",
-          description: `${getDomain(scan.url)} is scanning now. It shows at the top of this list and fills in when it finishes, in a minute or so.`,
+          title: th("toastRescanStarted"),
+          description: th("toastRescanStartedBody", {
+            domain: getDomain(scan.url),
+          }),
         });
         await fetchHistory();
       } else {
         toast({
           variant: "error",
-          title: "Rescan not started",
+          title: th("toastRescanFailed"),
           description:
-            data.error ||
-            (res.status === 429
-              ? "You have hit your scan limit for today."
-              : "The scanner refused the request."),
+            res.status === 429 ? th("rescanLimit") : th("rescanRefused"),
         });
       }
     } catch {
       toast({
         variant: "error",
-        title: "Rescan not started",
-        description: "Couldn't reach the scanner. Check your connection.",
+        title: th("toastRescanFailed"),
+        description: th("rescanOffline"),
       });
     } finally {
       setRescanning(null);
@@ -575,10 +570,10 @@ export default function HistoryPage() {
         setShowClearConfirm(false);
         setClearConfirmText("");
       } else {
-        setClearError("Couldn't clear history. Try again.");
+        setClearError(th("clearFailed"));
       }
     } catch {
-      setClearError("Couldn't clear history. Try again.");
+      setClearError(th("clearFailed"));
     }
     setClearing(false);
   };
@@ -605,10 +600,7 @@ export default function HistoryPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ scanId, tag: tag.trim() }),
       });
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        return data.error || "Couldn't add that tag.";
-      }
+      if (!res.ok) return th("tagAddFailed");
       const data = await res.json();
       applyUpdatedTags(scanId, data.tags);
       if (!allTags.includes(tag.trim().toLowerCase())) {
@@ -616,7 +608,7 @@ export default function HistoryPage() {
       }
       return null;
     } catch {
-      return "Couldn't reach the server to add that tag.";
+      return th("tagAddOffline");
     }
   };
 
@@ -630,15 +622,12 @@ export default function HistoryPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ scanId, tag, action: "remove" }),
       });
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        return data.error || "Couldn't remove that tag.";
-      }
+      if (!res.ok) return th("tagRemoveFailed");
       const data = await res.json();
       applyUpdatedTags(scanId, data.tags);
       return null;
     } catch {
-      return "Couldn't reach the server to remove that tag.";
+      return th("tagRemoveOffline");
     }
   };
 
@@ -721,7 +710,7 @@ export default function HistoryPage() {
   // !res.ok branch and no catch at all here, so a rejected PATCH was an
   // unhandled promise rejection and the editor closed as if it had worked.
   const handleSaveNotes = async (notes: string): Promise<string | null> => {
-    if (!selectedScanId) return "This scan is no longer open.";
+    if (!selectedScanId) return th("notesNoScan");
     try {
       const res = await fetch(historyItemPath(selectedScanId), {
         method: "PATCH",
@@ -732,10 +721,9 @@ export default function HistoryPage() {
         setScanNotes(notes);
         return null;
       }
-      const data = await res.json().catch(() => ({}));
-      return data.error || "Couldn't save these notes.";
+      return th("notesSaveFailed");
     } catch {
-      return "Couldn't reach the server to save these notes.";
+      return th("notesSaveOffline");
     }
   };
 
@@ -806,6 +794,9 @@ export default function HistoryPage() {
     fetchHistory,
     addTag: handleAddTag,
   });
+
+  // A 404 will not resolve on a retry, so only the other failures offer one.
+  const canRetryDetail = detailError !== null && detailError !== "notFound";
 
   return (
     <AppPageShell className="flex flex-col gap-5">
@@ -935,28 +926,32 @@ export default function HistoryPage() {
           {!detailPending && !scanDetail && (
             <div className="flex flex-col items-center gap-4 py-16 text-center">
               <p className="text-sm text-muted-foreground">
-                {detailError ??
-                  "This scan could not be loaded. It may have been deleted or fallen outside your retention window."}
+                {detailError === "notFound"
+                  ? th("detailNotFound")
+                  : detailError === "loadFailed"
+                    ? th("detailLoadFailed")
+                    : detailError === "offline"
+                      ? th("detailOffline")
+                      : th("detailFallback")}
               </p>
               <div className="flex flex-wrap items-center justify-center gap-2">
                 {/* A 404 will not resolve on a retry, so only the server
                       errors and the network case offer one. */}
-                {detailError &&
-                  !detailError.startsWith("This scan could not be found") && (
-                    <Button
-                      variant="outline"
-                      onClick={() => loadScanDetail(selectedScanId)}
-                      className="bg-transparent"
-                    >
-                      Retry
-                    </Button>
-                  )}
+                {canRetryDetail && (
+                  <Button
+                    variant="outline"
+                    onClick={() => loadScanDetail(selectedScanId)}
+                    className="bg-transparent"
+                  >
+                    {th("retry")}
+                  </Button>
+                )}
                 <Button
                   variant="outline"
                   onClick={handleBackToList}
                   className="bg-transparent"
                 >
-                  Back to history
+                  {th("backToHistory")}
                 </Button>
               </div>
             </div>
@@ -976,9 +971,9 @@ export default function HistoryPage() {
                 type-DELETE confirmation added with the danger section is what
                 keeps it from being a one-click mistake. */}
           <div className="mb-1 flex flex-col gap-3 pb-2 pt-6 sm:flex-row sm:items-start sm:justify-between sm:pt-8">
-            <div aria-label="Scan history">
+            <div aria-label={th("pageLabel")}>
               <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-balance text-foreground">
-                History
+                {th("pageTitle")}
               </h1>
               {/* The subtitle is three counts about the account, and every
                     one of them is 0 until the fetch lands. Rendering it early
@@ -989,19 +984,24 @@ export default function HistoryPage() {
                 <SkeletonBlock className="mt-1 h-5 w-64 max-w-full" />
               ) : (
                 <p className="mt-1 text-sm text-muted-foreground">
-                  {pluralize(totalScans, "scan")} on record
-                  {/* Only while nothing is being searched. With a search on,
-                      the loaded rows are the matches for it, not "the most
-                      recent", and the notice below the filters says so
-                      properly. */}
-                  {!serverFiltering && scans.length < totalScans
-                    ? `, showing the ${scans.length} most recent`
-                    : ""}
-                  {retentionKnown
-                    ? retentionDays === -1
-                      ? ", kept for as long as your account exists"
-                      : `, kept for ${pluralize(retentionDays, "day")}`
-                    : ""}
+                  {/* "Showing the N most recent" only while nothing is being
+                      searched. With a search on, the loaded rows are the
+                      matches for it, not "the most recent", and the notice
+                      below the filters says so properly. */}
+                  {th("subtitle", {
+                    total: totalScans,
+                    capped:
+                      !serverFiltering && scans.length < totalScans
+                        ? "yes"
+                        : "no",
+                    shown: scans.length,
+                    retention: !retentionKnown
+                      ? "unknown"
+                      : retentionDays === -1
+                        ? "forever"
+                        : "days",
+                    days: retentionDays,
+                  })}
                 </p>
               )}
             </div>
@@ -1025,7 +1025,7 @@ export default function HistoryPage() {
                   className="shrink-0 self-start border-destructive/40 bg-transparent text-destructive hover:bg-destructive/10 hover:text-destructive"
                 >
                   <Trash2 aria-hidden className="mr-2 h-4 w-4" />
-                  {clearing ? "Clearing..." : "Clear all history"}
+                  {clearing ? th("clearing") : th("clearAll")}
                 </Button>
               )
             )}
@@ -1049,8 +1049,8 @@ export default function HistoryPage() {
             <EmptyState
               icon={AlertTriangle}
               tone="error"
-              title={listError}
-              description="Your scans have not been deleted. This is a problem reading them, not a change to them."
+              title={th("listFailed")}
+              description={th("listFailedBody")}
               action={
                 <Button
                   variant="outline"
@@ -1061,17 +1061,14 @@ export default function HistoryPage() {
                     loadList();
                   }}
                 >
-                  Retry
+                  {th("retry")}
                 </Button>
               }
             />
           ) : (
             <>
               {listError && (
-                <InlineAlert tone="error">
-                  {listError} These rows are from the last successful load and
-                  may be out of date.
-                </InlineAlert>
+                <InlineAlert tone="error">{th("listStale")}</InlineAlert>
               )}
 
               {/* Against the matched set while a search is on, since that is
@@ -1127,10 +1124,19 @@ export default function HistoryPage() {
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span>
                       {serverFiltering
-                        ? `${matchedScans} scans match. Showing the ${scans.length} most recent of them.`
+                        ? th("noticeMatches", {
+                            matched: matchedScans,
+                            shown: scans.length,
+                          })
                         : hasFilters
-                          ? `Filtering the ${scans.length} most recent scans, not all ${totalScans} on this account. Search by URL or tag to look through all of them, or load older scans.`
-                          : `Showing the ${scans.length} most recent of ${totalScans} scans.`}
+                          ? th("noticeFiltering", {
+                              shown: scans.length,
+                              total: totalScans,
+                            })
+                          : th("noticeRecent", {
+                              shown: scans.length,
+                              total: totalScans,
+                            })}
                     </span>
                     {hasOlder && (
                       <Button
@@ -1140,7 +1146,7 @@ export default function HistoryPage() {
                         disabled={loadingOlder}
                         onClick={loadOlder}
                       >
-                        {loadingOlder ? "Loading..." : "Load older scans"}
+                        {loadingOlder ? th("loading") : th("loadOlder")}
                       </Button>
                     )}
                   </div>
@@ -1160,9 +1166,11 @@ export default function HistoryPage() {
                   onViewScan={handleViewScan}
                   onRescan={(scan) =>
                     confirm({
-                      title: "Scan this site again?",
-                      description: `${getDomain(scan.url)} is scanned fresh, which spends one of today's scans. The result you already have is kept.`,
-                      confirmLabel: "Scan again",
+                      title: th("rescanConfirmTitle"),
+                      description: th("rescanConfirmBody", {
+                        domain: getDomain(scan.url),
+                      }),
+                      confirmLabel: th("rescanConfirmLabel"),
                       onConfirm: () => handleRescan(scan),
                     })
                   }
@@ -1184,18 +1192,21 @@ export default function HistoryPage() {
                         onAddTag={() => setBulkTagOpen(true)}
                         onRescan={() =>
                           confirm({
-                            title: `Scan ${pluralize(selection.selected.length, "site")} again?`,
-                            description: `Each one is scanned fresh and spends one of today's scans. The results you already have are kept.`,
-                            confirmLabel: "Scan again",
+                            title: th("bulkRescanTitle", {
+                              count: selection.selected.length,
+                            }),
+                            description: th("bulkRescanBody"),
+                            confirmLabel: th("rescanConfirmLabel"),
                             onConfirm: selection.rescanSelected,
                           })
                         }
                         onDelete={() =>
                           confirm({
-                            title: `Delete ${pluralize(selection.selected.length, "scan")}?`,
-                            description:
-                              "Their findings and notes are deleted with them. This cannot be undone.",
-                            confirmLabel: "Delete",
+                            title: th("bulkDeleteTitle", {
+                              count: selection.selected.length,
+                            }),
+                            description: th("bulkDeleteBody"),
+                            confirmLabel: th("delete"),
                             danger: true,
                             onConfirm: selection.deleteSelected,
                           })
@@ -1239,17 +1250,15 @@ export default function HistoryPage() {
         danger
         busy={clearing}
         error={clearError}
-        title="Clear all scan history?"
-        description={
-          <>
-            This deletes all{" "}
-            <span className="font-medium text-foreground">{totalScans}</span>{" "}
-            {plural(totalScans, "scan")} on this account, findings and notes
-            included, not just the {scans.length} shown here. This cannot be
-            undone.
-          </>
-        }
-        confirmLabel="Clear history"
+        title={th("clearTitle")}
+        description={th.rich("clearBody", {
+          total: totalScans,
+          shown: scans.length,
+          b: (chunks) => (
+            <span className="font-medium text-foreground">{chunks}</span>
+          ),
+        })}
+        confirmLabel={th("clearConfirm")}
         confirmDisabled={clearConfirmText.trim().toUpperCase() !== "DELETE"}
         onCancel={() => {
           setShowClearConfirm(false);
@@ -1263,11 +1272,14 @@ export default function HistoryPage() {
             htmlFor="clear-history-confirm"
             className="text-sm text-muted-foreground"
           >
-            Type{" "}
-            <span className="font-mono font-medium text-foreground">
-              DELETE
-            </span>{" "}
-            to confirm.
+            {th.rich("clearType", {
+              word: "DELETE",
+              code: (chunks) => (
+                <span className="font-mono font-medium text-foreground">
+                  {chunks}
+                </span>
+              ),
+            })}
           </label>
           <Input
             id="clear-history-confirm"

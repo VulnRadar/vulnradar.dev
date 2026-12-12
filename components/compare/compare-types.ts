@@ -65,11 +65,3 @@ export function getDomain(url: string) {
     return url;
   }
 }
-
-// Canonical absolute-date formatter (see lib/ui/format-date.ts). Used to be a
-// local copy here that had drifted from the app's other eight.
-export { formatDate, formatTime } from "@/lib/ui/format-date";
-
-// Canonical relative-time formatter (see lib/ui/relative-time.ts) -- fixes the
-// old "0m ago" (no "just now" guard) this local copy produced.
-export { formatRelativeTime as getRelativeTime } from "@/lib/ui/relative-time";

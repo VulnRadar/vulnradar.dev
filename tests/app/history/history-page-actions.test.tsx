@@ -147,7 +147,7 @@ describe("Rescan", () => {
     expect(listCalls.length).toBeGreaterThanOrEqual(2);
   });
 
-  it("shows the server's message for a refusal, by whatever code it carries", async () => {
+  it("says the daily limit is reached in the catalog's words, not the server's sentence", async () => {
     serve(429, {
       error: "You have used today's scans.",
       code: "DAILY_LIMIT",
@@ -168,7 +168,7 @@ describe("Rescan", () => {
       expect(toast).toHaveBeenCalledWith(
         expect.objectContaining({
           title: "Rescan not started",
-          description: "You have used today's scans.",
+          description: "You have hit your scan limit for today.",
         }),
       ),
     );

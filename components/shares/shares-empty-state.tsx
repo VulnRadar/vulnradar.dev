@@ -1,17 +1,19 @@
 import Link from "next/link";
 import { Share2 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/shared/empty-state";
 
 export function SharesEmptyState() {
+  const t = useTranslations("shares");
   return (
     <EmptyState
       icon={Share2}
-      title="Nothing shared yet"
-      description="Open a scan in your history and hit Share to hand out a read-only link. Anyone with it sees the findings, no account required."
+      title={t("emptyTitle")}
+      description={t("emptyBody")}
       action={
         <Button asChild size="sm">
-          <Link href="/history">Go to history</Link>
+          <Link href="/history">{t("emptyAction")}</Link>
         </Button>
       }
     />

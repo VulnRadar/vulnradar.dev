@@ -7,11 +7,12 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import "../../_helpers/dom";
 import { SharesStats } from "@/components/shares/shares-stats";
 import type { Share } from "@/components/shares/shares-types";
+import { CATALOG } from "@/lib/i18n/messages/catalog";
 
 const ROOT = path.resolve(__dirname, "../../..");
 const read = (rel: string) => fs.readFileSync(path.join(ROOT, rel), "utf8");
@@ -29,6 +30,11 @@ function share(id: number): Share {
     findingsCount: 0,
   };
 }
+
+// The component reads its words from the catalog; no provider is mounted here.
+vi.mock("next-intl", async (original) =>
+  (await import("../../_helpers/intl-hooks")).intlHooks(await original()),
+);
 
 describe("the summary", () => {
   it("is a StatSummary: the total as text, a bar and a dot legend", () => {
@@ -69,17 +75,21 @@ describe("the filters", () => {
   });
 
   it("keeps the three verdicts and the three sorts", () => {
-    for (const label of [
-      "Any status",
-      "Clean",
-      "Have warnings",
-      "Exploitable",
-      "Newest first",
-      "Oldest first",
-      "Expiring soonest",
+    // The words are catalog keys; each one has to exist in English.
+    for (const key of [
+      "statusAny",
+      "statusSafe",
+      "statusCaution",
+      "statusUnsafe",
+      "sortNewest",
+      "sortOldest",
+      "sortExpiring",
     ]) {
-      expect(src).toContain(`"${label}"`);
+      expect(src).toContain(`"${key}"`);
+      expect(CATALOG.en.shares).toHaveProperty(key);
     }
+    expect(CATALOG.en.shares.statusCaution).toBe("Have warnings");
+    expect(CATALOG.en.shares.sortExpiring).toBe("Expiring soonest");
   });
 });
 
@@ -106,9 +116,12 @@ describe("the row menu", () => {
     for (const key of ["share", "view", "list", "revoke"]) {
       expect(src).toContain(`key: "${key}"`);
     }
-    expect(src).toContain('"List publicly"');
-    expect(src).toContain('"Unlist"');
-    expect(src).toContain("Revoke link");
+    expect(src).toContain('t("rowList")');
+    expect(src).toContain('t("rowUnlist")');
+    expect(src).toContain('t("rowRevoke")');
+    expect(CATALOG.en.shares.rowList).toBe("List publicly");
+    expect(CATALOG.en.shares.rowUnlist).toBe("Unlist");
+    expect(CATALOG.en.shares.rowRevoke).toBe("Revoke link");
   });
 
   it("marks Revoke as the dangerous row", () => {
@@ -126,11 +139,12 @@ describe("the page", () => {
   it("revokes through useConfirm, with the one dangerous confirm label", () => {
     expect(src).toContain("useConfirm");
     expect(src).not.toContain("ConfirmDialog");
-    expect(src).toMatch(/confirmLabel: "Revoke link",\s*danger: true/);
+    expect(src).toMatch(/confirmLabel: t\("revokeConfirm"\),\s*danger: true/);
   });
 
   it("puts the long explanation behind an InfoHint beside the heading", () => {
-    expect(src).toMatch(/<InfoHint label="About shared reports"/);
+    expect(src).toMatch(/<InfoHint label=\{t\("hintLabel"\)\}/);
+    expect(CATALOG.en.shares.hintLabel).toBe("About shared reports");
     const h1 = src.slice(src.indexOf("<h1"), src.indexOf("</h1>"));
     expect(h1).not.toContain("InfoHint");
   });

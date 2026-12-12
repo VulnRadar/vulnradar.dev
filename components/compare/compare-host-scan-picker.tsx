@@ -1,18 +1,14 @@
 "use client";
 
 import { Loader2, RefreshCw } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { useFormatters } from "@/lib/i18n/hooks";
+import { useNow } from "@/lib/ui/clock";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/ui/utils";
 import { focus } from "@/lib/ui/animations";
-import { pluralize } from "@/lib/ui/plural";
 import { isComparable } from "@/lib/history/compare-eligibility";
-import {
-  type ScanOption,
-  formatDate,
-  formatTime,
-  getRelativeTime,
-  parseUrl,
-} from "./compare-types";
+import { type ScanOption, parseUrl } from "./compare-types";
 
 interface CompareHostScanPickerProps {
   host: string;
@@ -26,17 +22,24 @@ interface CompareHostScanPickerProps {
 }
 
 /**
- * Why a scan cannot be picked, or null when it can. A failed or running scan
- * is stored with zero findings, and a scan with an area that never ran has
- * fewer than it should, so diffing either one reports fixes that never
- * happened.
+ * Why a scan cannot be picked, or null when it can: the key of the
+ * `compare` message that says so. A failed or running scan is stored with
+ * zero findings, and a scan with an area that never ran has fewer than it
+ * should, so diffing either one reports fixes that never happened.
  */
-export function unavailableReason(scan: ScanOption): string | null {
+export function unavailableReason(
+  scan: ScanOption,
+):
+  | "unavailableIncomplete"
+  | "unavailableFailed"
+  | "unavailableCancelled"
+  | "unavailableUnfinished"
+  | null {
   if (isComparable(scan)) return null;
-  if (scan.status === "completed") return "Some checks did not run";
-  if (scan.status === "failed") return "Scan failed";
-  if (scan.status === "cancelled") return "Scan cancelled";
-  return "Scan did not finish";
+  if (scan.status === "completed") return "unavailableIncomplete";
+  if (scan.status === "failed") return "unavailableFailed";
+  if (scan.status === "cancelled") return "unavailableCancelled";
+  return "unavailableUnfinished";
 }
 
 /**
@@ -55,6 +58,9 @@ export function CompareHostScanPicker({
   onCompare,
   loading,
 }: CompareHostScanPickerProps) {
+  const t = useTranslations("compare");
+  const fmt = useFormatters();
+  const now = useNow();
   const selectableCount = scans.filter(isComparable).length;
   const bothPicked = selectedA !== null && selectedB !== null;
   // Look up both scans without a non-null assertion: a cross-host deep link can
@@ -84,11 +90,7 @@ export function CompareHostScanPicker({
             <span className="break-all font-mono">{host}</span>
           </h2>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            {selectableCount === 2
-              ? "Only two finished scans of this host exist, comparing them now."
-              : selectableCount === 1
-                ? "1 finished scan on record. Compare needs two."
-                : `${selectableCount} finished scans on record. Pick two, the older one becomes the base.`}
+            {t("pickerSubtitle", { count: selectableCount })}
           </p>
         </div>
         <button
@@ -99,7 +101,7 @@ export function CompareHostScanPicker({
             focus.ring,
           )}
         >
-          Change host
+          {t("pickerChangeHost")}
         </button>
       </header>
 
@@ -109,8 +111,8 @@ export function CompareHostScanPicker({
           const tag =
             bothPicked && isSelected
               ? scan.id === olderId
-                ? "Base"
-                : "Against"
+                ? t("pickerBase")
+                : t("pickerAgainst")
               : null;
           const path = parseUrl(scan.url).path;
           const unavailable = unavailableReason(scan);
@@ -135,8 +137,7 @@ export function CompareHostScanPicker({
                 <span className="min-w-0 flex-1">
                   <span className="flex flex-wrap items-baseline gap-x-2">
                     <span className="font-mono text-[13.5px] font-semibold">
-                      {formatDate(scan.scanned_at)},{" "}
-                      {formatTime(scan.scanned_at)}
+                      {fmt.dateTime(scan.scanned_at) ?? scan.scanned_at}
                     </span>
                     {path && (
                       <span className="truncate font-mono text-xs text-muted-foreground">
@@ -145,12 +146,15 @@ export function CompareHostScanPicker({
                     )}
                   </span>
                   <span className="mt-0.5 flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground">
-                    <span>{getRelativeTime(scan.scanned_at)}</span>
+                    <span>
+                      {fmt.relativeTime(scan.scanned_at, now) ??
+                        scan.scanned_at}
+                    </span>
                     {unavailable ? (
-                      <span>{unavailable}</span>
+                      <span>{t(unavailable)}</span>
                     ) : (
                       <span className="tabular-nums">
-                        {pluralize(scan.findings_count, "finding")}
+                        {t("pickerFindings", { count: scan.findings_count })}
                       </span>
                     )}
                   </span>
@@ -179,7 +183,7 @@ export function CompareHostScanPicker({
 
       <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-3.5 sm:px-5">
         <p className="m-0 text-[13px] text-muted-foreground">
-          Picking a third scan replaces the first pick.
+          {t("pickerHint")}
         </p>
         <Button
           onClick={onCompare}
@@ -193,7 +197,7 @@ export function CompareHostScanPicker({
           ) : (
             <RefreshCw className="h-4 w-4" aria-hidden="true" />
           )}
-          Compare
+          {t("pickerCompare")}
         </Button>
       </footer>
     </section>

@@ -10,6 +10,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { CATALOG } from "@/lib/i18n/messages/catalog";
 import {
   ROOT,
   findInfoHints,
@@ -101,13 +102,6 @@ const ROWS: Row[] = [
     ],
   },
   {
-    id: "UP-08",
-    file: COMPARE,
-    label: "About comparing scans",
-    moved: ["Because finding IDs do not change"],
-    kept: ["Two scans of one host: what appeared, what you closed"],
-  },
-  {
     id: "UP-09",
     file: REPOS,
     label: "About repo scanning",
@@ -174,6 +168,28 @@ describe.each(ROWS)("$id in $file", (row) => {
     const hint = hints.find((h) => h.label === row.label);
     const inside = flat((hint?.childText ?? []).join(" "));
     for (const text of row.inside ?? []) expect(inside).toContain(text);
+  });
+});
+
+// The compare page reads its words from the catalog, so the hint's label and
+// text are keys here and the sentences are checked where they live.
+describe("UP-08 in app/compare/page.tsx", () => {
+  const source = fs.readFileSync(path.join(ROOT, COMPARE), "utf8");
+  const words = CATALOG.en.compare;
+
+  it("has the hint, named for what it explains", () => {
+    expect(source).toMatch(/<InfoHint label=\{t\("hintLabel"\)\}/);
+    expect(words.hintLabel).toBe("About comparing scans");
+  });
+
+  it("keeps the explanation in the hint and one short line visible", () => {
+    expect(source).toContain('t("hintBody")');
+    expect(words.hintBody.startsWith("Because finding IDs do not change")).toBe(
+      true,
+    );
+    expect(source).toContain('t("subtitle")');
+    expect(words.subtitle.startsWith("Two scans of one host")).toBe(true);
+    expect(words.subtitle).not.toContain("Because finding IDs");
   });
 });
 

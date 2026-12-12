@@ -14,6 +14,11 @@ vi.mock("next-intl", async (importOriginal) =>
 import { renderToStaticMarkup } from "react-dom/server";
 import type { ScanResult } from "@/lib/scanner/types";
 
+// The component reads its words from the catalog; no provider is mounted here.
+vi.mock("next-intl", async (original) =>
+  (await import("../../_helpers/intl-hooks")).intlHooks(await original()),
+);
+
 vi.mock("@/components/scanner/scan-actions-menu", () => ({
   ScanActionsMenu: () => <i data-menu="yes" />,
 }));

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
+import { useTranslations } from "next-intl";
 import { useIsomorphicLayoutEffect } from "@/lib/ui/use-isomorphic-layout-effect";
 // AppPageShell, not PublicPageShell. /compare diffs two scans out of the
 // caller's own history, so it has no meaning signed out and is not in
@@ -44,6 +45,7 @@ import { InlineAlert } from "@/components/shared/inline-alert";
 import { ListSearchInput } from "@/components/shared/list-filter-bar";
 
 export default function ComparePage() {
+  const t = useTranslations("compare");
   // Hosts with two or more scans that can be diffed, from the server's own
   // grouped query. Built from the first history page this used to miss any
   // host whose scans were not among the newest, and offered failed scans.
@@ -107,44 +109,42 @@ export default function ComparePage() {
   const lastRunRef = useRef<{ a: string | null; b: string } | null>(null);
   const requestRef = useRef(0);
 
-  const runCompare = useCallback(async (a: string | null, b: string) => {
-    const ticket = ++requestRef.current;
-    lastRunRef.current = { a, b };
-    setLoading(true);
-    setDiffResult(null);
-    setCompareError(null);
-    try {
-      const res = await fetch(
-        `${API.COMPARE}?${a ? `a=${encodeURIComponent(a)}&` : ""}b=${encodeURIComponent(b)}`,
-      );
-      const data = (await res.json().catch(() => null)) as {
-        error?: string;
-      } | null;
-      if (ticket !== requestRef.current) return;
-      if (res.ok) {
-        setDiffResult(data as DiffResult);
-      } else {
-        // Every failure used to land in exactly the same place: the spinner
-        // stopped, no diff appeared, and the picker came back with Compare
-        // live again. A 403 on someone else's scans, a 404 on a deleted one
-        // and a 500 were indistinguishable from nothing having happened.
-        setCompareError(
-          data?.error ||
-            (res.status === 403
-              ? "You do not have access to one of those scans."
-              : res.status === 404
-                ? "One of those scans no longer exists."
-                : "That comparison could not be run. Try again in a moment."),
+  const runCompare = useCallback(
+    async (a: string | null, b: string) => {
+      const ticket = ++requestRef.current;
+      lastRunRef.current = { a, b };
+      setLoading(true);
+      setDiffResult(null);
+      setCompareError(null);
+      try {
+        const res = await fetch(
+          `${API.COMPARE}?${a ? `a=${encodeURIComponent(a)}&` : ""}b=${encodeURIComponent(b)}`,
         );
+        const data = (await res.json().catch(() => null)) as DiffResult | null;
+        if (ticket !== requestRef.current) return;
+        if (res.ok) {
+          setDiffResult(data);
+        } else {
+          // Every failure used to land in exactly the same place: the spinner
+          // stopped, no diff appeared, and the picker came back with Compare
+          // live again. A 403 on someone else's scans, a 404 on a deleted one
+          // and a 500 were indistinguishable from nothing having happened.
+          setCompareError(
+            res.status === 403
+              ? t("errNoAccess")
+              : res.status === 404
+                ? t("errGone")
+                : t("errFailed"),
+          );
+        }
+      } catch {
+        if (ticket !== requestRef.current) return;
+        setCompareError(t("errOffline"));
       }
-    } catch {
-      if (ticket !== requestRef.current) return;
-      setCompareError(
-        "Could not reach the server, so the comparison did not run. Check your connection and try again.",
-      );
-    }
-    setLoading(false);
-  }, []);
+      setLoading(false);
+    },
+    [t],
+  );
 
   // An old /compare?a=456&b=789 link names scans by their numeric ids. Each
   // all-digit side goes through the resolver, the address bar is rewritten to
@@ -167,9 +167,7 @@ export default function ComparePage() {
       );
       if (refused) {
         setCompareError(
-          refused.kind === "notFound"
-            ? "One of those scans no longer exists."
-            : "That comparison could not be run. Try again in a moment.",
+          refused.kind === "notFound" ? t("errGone") : t("errFailed"),
         );
         setLoading(false);
         return;
@@ -182,7 +180,7 @@ export default function ComparePage() {
       setQueryParams({ a: nextA, b: nextB }, { replace: true });
       runCompare(nextA, nextB);
     },
-    [runCompare],
+    [runCompare, t],
   );
 
   const handleCompare = useCallback(() => {
@@ -426,6 +424,10 @@ export default function ComparePage() {
   }
 
   const actions = useCompareActions(diffResult);
+  const showDiff = region === "diff";
+  const showSkeleton = region === "skeleton";
+  const showHosts = region === "hosts";
+  const showScans = region === "scans";
 
   return (
     <AppPageShell padding="py-8 sm:py-10" className="flex flex-col gap-6">
@@ -433,35 +435,28 @@ export default function ComparePage() {
         <div className="min-w-0 max-w-2xl">
           <div className="flex items-center gap-2">
             <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-balance text-foreground">
-              Compare
+              {t("title")}
             </h1>
-            <InfoHint label="About comparing scans">
-              Because finding IDs do not change between runs, the difference is
-              real: what appeared, what you closed, and what has been sitting
-              there the whole time.
-            </InfoHint>
+            <InfoHint label={t("hintLabel")}>{t("hintBody")}</InfoHint>
           </div>
           <p className="text-muted-foreground mt-2 leading-relaxed">
-            Two scans of one host: what appeared, what you closed, what has been
-            there the whole time.
+            {t("subtitle")}
           </p>
         </div>
-        {region === "diff" && diffResult && (
-          <CompareActionsMenu actions={actions} />
-        )}
+        {showDiff && diffResult && <CompareActionsMenu actions={actions} />}
       </header>
 
       {compareError && <InlineAlert tone="error">{compareError}</InlineAlert>}
 
-      {region === "skeleton" && <CompareDataSkeleton />}
+      {showSkeleton && <CompareDataSkeleton />}
 
-      {region === "hosts" && (
+      {showHosts && (
         <div {...tourAnchor("compareHosts")} className="flex flex-col gap-6">
           <ListSearchInput
             value={searchQuery}
             onChange={setSearchQuery}
-            placeholder="Filter by host"
-            label="Filter hosts by name"
+            placeholder={t("filterPlaceholder")}
+            label={t("filterLabel")}
             className="max-w-sm flex-none"
           />
 
@@ -475,7 +470,7 @@ export default function ComparePage() {
         </div>
       )}
 
-      {region === "scans" && selectedGroup && selectedHost && (
+      {showScans && selectedGroup && selectedHost && (
         <div {...tourAnchor("comparePicker")}>
           <CompareHostScanPicker
             host={selectedHost}
@@ -490,7 +485,7 @@ export default function ComparePage() {
         </div>
       )}
 
-      {region === "diff" && diffResult && (
+      {showDiff && diffResult && (
         <div
           {...tourAnchor("compareDiff")}
           className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]"

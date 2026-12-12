@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ScanDetailSkeleton } from "@/components/scanner/scan-detail-skeleton";
 
@@ -14,12 +15,13 @@ import { ScanDetailSkeleton } from "@/components/scanner/scan-detail-skeleton";
  * to draw.
  */
 export function HistoryDetailSkeleton() {
+  const th = useTranslations("history");
   return (
     <div
       className="flex flex-col gap-4"
       role="status"
       aria-live="polite"
-      aria-label="Loading scan"
+      aria-label={th("skeletonDetail")}
     >
       {/* HistoryDetailHeader. The back control is a 44px touch target below
           sm and shrinks to 28px above it, which the flat h-7 placeholder got

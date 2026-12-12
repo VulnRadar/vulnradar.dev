@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { RouteError } from "@/components/shared/route-error";
 
 export default function Error({
@@ -9,11 +10,12 @@ export default function Error({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const t = useTranslations("shares");
   return (
     <RouteError
       area="Shares"
-      title="Couldn’t load shared scans"
-      description="Something went wrong while loading your shared scans. The share links themselves still work."
+      title={t("errorTitle")}
+      description={t("errorBody")}
       error={error}
       reset={reset}
     />

@@ -28,6 +28,11 @@ import {
 import { CONFIG_MAX_TAG_LENGTH } from "@/lib/config/config-values";
 import type { ScanTag } from "@/components/history/history-types";
 
+// The component reads its words from the catalog; no provider is mounted here.
+vi.mock("next-intl", async (original) =>
+  (await import("../../_helpers/intl-hooks")).intlHooks(await original()),
+);
+
 vi.mock("@/components/ui/dialog", () => {
   const Pass = ({ children }: { children?: ReactNode }) => <>{children}</>;
   return {
@@ -208,21 +213,39 @@ describe("AddTagDialog", () => {
   });
 });
 
+const describeTagError = (error: "tooLong" | "duplicate") =>
+  error === "tooLong"
+    ? `Tags are shortened to ${CONFIG_MAX_TAG_LENGTH} characters when saved.`
+    : "That tag is already on this scan.";
+
 describe("the add-tag save", () => {
   it("refuses a tag longer than the server keeps, before sending it", async () => {
     const onAdd = vi.fn();
     const long = "x".repeat(CONFIG_MAX_TAG_LENGTH + 1);
-    const outcome = await submitNewTag("abc", long, TAGS, onAdd);
+    const outcome = await submitNewTag(
+      "abc",
+      long,
+      TAGS,
+      onAdd,
+      describeTagError,
+    );
     expect(outcome).toBe(
       `Tags are shortened to ${CONFIG_MAX_TAG_LENGTH} characters when saved.`,
     );
+    expect(checkNewTag(long, TAGS)).toEqual({ ok: false, error: "tooLong" });
     expect(onAdd).not.toHaveBeenCalled();
     expect(interpretEditSave(outcome).kind).toBe("failed");
   });
 
   it("refuses a tag already on the scan, ignoring case, before sending it", async () => {
     const onAdd = vi.fn();
-    const outcome = await submitNewTag("abc", "  production ", TAGS, onAdd);
+    const outcome = await submitNewTag(
+      "abc",
+      "  production ",
+      TAGS,
+      onAdd,
+      describeTagError,
+    );
     expect(outcome).toBe("That tag is already on this scan.");
     expect(onAdd).not.toHaveBeenCalled();
   });
@@ -236,7 +259,13 @@ describe("the add-tag save", () => {
 
   it("sends the trimmed tag and closes when it sticks", async () => {
     const onAdd = vi.fn(async () => null);
-    const outcome = await submitNewTag(42, "  staging  ", TAGS, onAdd);
+    const outcome = await submitNewTag(
+      42,
+      "  staging  ",
+      TAGS,
+      onAdd,
+      describeTagError,
+    );
     expect(onAdd).toHaveBeenCalledWith(42, "staging");
     expect(outcome).toBeNull();
     expect(interpretEditSave(outcome)).toEqual({ kind: "saved" });
@@ -244,7 +273,13 @@ describe("the add-tag save", () => {
 
   it("stays open with the server's message when the add fails", async () => {
     const onAdd = vi.fn(async () => "You have reached the tag limit.");
-    const outcome = await submitNewTag("abc", "staging", TAGS, onAdd);
+    const outcome = await submitNewTag(
+      "abc",
+      "staging",
+      TAGS,
+      onAdd,
+      describeTagError,
+    );
     expect(interpretEditSave(outcome)).toEqual({
       kind: "failed",
       message: "You have reached the tag limit.",

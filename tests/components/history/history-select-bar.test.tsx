@@ -29,7 +29,11 @@ function bar(over: Partial<Parameters<typeof HistorySelectBar>[0]> = {}) {
     onCancel: vi.fn(),
     ...over,
   };
-  render(<HistorySelectBar {...props} />);
+  render(
+    <Intl>
+      <HistorySelectBar {...props} />
+    </Intl>,
+  );
   return props;
 }
 
@@ -114,17 +118,19 @@ describe("the history summary", () => {
 
   it("reads clean and findings as parts of one whole, hosts and findings beside them", () => {
     render(
-      <HistoryStats
-        scans={[
-          scan({ id: "1" }),
-          scan({ id: "2", url: "https://b.example.test/", findingsCount: 4 }),
-        ]}
-      />,
+      <Intl>
+        <HistoryStats
+          scans={[
+            scan({ id: "1" }),
+            scan({ id: "2", url: "https://b.example.test/", findingsCount: 4 }),
+          ]}
+        />
+      </Intl>,
     );
     expect(screen.getByText("came back clean")).toBeTruthy();
     expect(screen.getByText("had findings")).toBeTruthy();
     expect(screen.getByText("findings total")).toBeTruthy();
-    expect(screen.getByText("hosts")).toBeTruthy();
+    expect(screen.getByText("hosts scanned")).toBeTruthy();
   });
 });
 
