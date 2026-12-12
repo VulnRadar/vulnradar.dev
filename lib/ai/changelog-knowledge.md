@@ -2290,6 +2290,10 @@ The largest release since 3.0, and a pass over the whole product rather than one
   The Members count in the admin Teams table now lines up on the right like the other numeric columns.
 - [Smartphone] **[ADMIN]** **Phone admin section picker shows the group**
   On a phone, the admin section picker now reads the group before the open tab, for example People / Users, matching how the desktop sidebar files each tab.
+- [Mail] **[IMPROVED]** **Email in your own language**
+  Every email now uses the language saved on the account it is sent to, never the language of whoever triggered it, whether that is an admin, a teammate or a scheduled job. Addresses with no account get English.
+- [Bell] **[CHANGED]** **Notifications ready for translation**
+  In-app notifications can now be stored with a translation key and its values alongside the English text, so the bell can later show them in the reader's language. For now the bell still shows the English text, and older notifications keep their original text.
 
 ---
 
@@ -4598,6 +4602,6 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 ## Quick reference
 
 - **Total releases:** 73
-- **Total changes documented:** 1991
+- **Total changes documented:** 1993
 - **Latest:** v4.0.0 (Unreleased) - The Things That Were Written Down Twice
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release
