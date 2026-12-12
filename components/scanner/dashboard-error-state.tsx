@@ -29,7 +29,7 @@ import { focus } from "@/lib/ui/animations";
 import { useFocusOnMount } from "@/lib/hooks/use-focus-on-mount";
 import { EmailLink } from "@/components/shared/email-link";
 import { InlineAlert } from "@/components/shared/inline-alert";
-import type { AccessRefusalCode } from "@/lib/scanner/access-refusal";
+import { isAccessRefusalCode } from "@/lib/scanner/access-refusal-codes";
 import {
   useCopyFeedback,
   CopiedAnnouncement,
@@ -334,16 +334,6 @@ export function describeFailure(
   return { kind, title: ERROR_META[kind].title };
 }
 
-// The reasonCode values the server sends (lib/scanner/access-refusal.ts),
-// each a key under scan.refusal. Typed against the union so a renamed code
-// fails the typecheck here rather than falling back to the generic text.
-const REFUSAL_CODES: readonly string[] = [
-  "BLOCKED_BY_ADMIN",
-  "BLOCKED_BY_OWNER",
-  "NOT_ON_ALLOWLIST",
-  "RULES_UNAVAILABLE",
-] satisfies readonly AccessRefusalCode[];
-
 export function DashboardErrorState({
   error,
   details,
@@ -356,17 +346,19 @@ export function DashboardErrorState({
   onBack,
   forcedKind,
 }: DashboardErrorStateProps) {
-  const t = useTranslations("scan.refusal");
+  const t = useTranslations("scan");
   const { copied, copy } = useCopyFeedback();
   const headingRef = useFocusOnMount<HTMLHeadingElement>();
   const { kind } = describeFailure(error, status, code, forcedKind);
   const meta = ERROR_META[kind];
   const Icon = meta.icon;
+  // Each code is a key under scan.refusal, named by a template so the list
+  // stays the one the server and the API schemas read.
   const refusalKey =
-    kind === "blocked" && reasonCode && REFUSAL_CODES.includes(reasonCode)
-      ? reasonCode
-      : null;
-  const description = refusalKey ? t(refusalKey) : meta.description;
+    kind === "blocked" && isAccessRefusalCode(reasonCode) ? reasonCode : null;
+  const description = refusalKey
+    ? t(`refusal.${refusalKey}`)
+    : meta.description;
 
   function copyDetails() {
     const text = [
@@ -461,15 +453,15 @@ export function DashboardErrorState({
           )}
 
           {kind === "blocked" && rule && (
-            <InlineAlert tone="info" title={t("staffTitle")}>
+            <InlineAlert tone="info" title={t("refusal.staffTitle")}>
               <p>
                 {rule.type === "whitelist"
-                  ? t("staffAllowlist")
-                  : t("staffBlocklist", { value: rule.value ?? "" })}
+                  ? t("refusal.staffAllowlist")
+                  : t("refusal.staffBlocklist", { value: rule.value ?? "" })}
               </p>
               {rule.reason && (
                 <p className="mt-1 wrap-break-word">
-                  {t("staffReason", { reason: rule.reason })}
+                  {t("refusal.staffReason", { reason: rule.reason })}
                 </p>
               )}
               <Link
@@ -479,7 +471,7 @@ export function DashboardErrorState({
                   focus.ring,
                 )}
               >
-                {t("staffOpen")}
+                {t("refusal.staffOpen")}
               </Link>
             </InlineAlert>
           )}

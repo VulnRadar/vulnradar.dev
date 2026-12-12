@@ -14,6 +14,7 @@ import {
   type AccessRuleDetail,
 } from "@/components/scanner/dashboard-error-state";
 import en from "@/lib/i18n/messages/en/scan.json";
+import { ACCESS_REFUSAL_CODES } from "@/lib/scanner/access-refusal-codes";
 
 function mount(reasonCode?: string, rule?: AccessRuleDetail) {
   return render(
@@ -33,12 +34,7 @@ function mount(reasonCode?: string, rule?: AccessRuleDetail) {
 }
 
 describe("DashboardErrorState for an access-rule refusal", () => {
-  it.each([
-    "BLOCKED_BY_ADMIN",
-    "BLOCKED_BY_OWNER",
-    "NOT_ON_ALLOWLIST",
-    "RULES_UNAVAILABLE",
-  ] as const)("shows the text mapped to %s", (code) => {
+  it.each(ACCESS_REFUSAL_CODES)("shows the text mapped to %s", (code) => {
     mount(code);
     expect(screen.getByText(en.refusal[code])).toBeTruthy();
     expect(screen.queryByText(/loopback/)).toBeNull();
@@ -78,5 +74,17 @@ describe("DashboardErrorState for an access-rule refusal", () => {
       adminUrl: "/admin?tab=access-rules",
     });
     expect(screen.getByText(en.refusal.staffAllowlist)).toBeTruthy();
+  });
+});
+
+describe("the refusal list", () => {
+  it("is the shared one, not a second hand-typed copy", async () => {
+    const { readFileSync } = await import("node:fs");
+    const src = readFileSync(
+      "components/scanner/dashboard-error-state.tsx",
+      "utf8",
+    );
+    expect(src).toContain("isAccessRefusalCode");
+    expect(src).not.toMatch(/"BLOCKED_BY_ADMIN"/);
   });
 });

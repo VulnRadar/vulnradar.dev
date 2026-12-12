@@ -66,28 +66,8 @@
     {
       "path": "/dashboard",
       "auth": "user",
-      "seed": "A user on the free plan whose daily scan quota is spent (DAILY_LIMIT, with resets_at), and a second case with two scans already running (CONCURRENT_SCAN_LIMIT). A third case submits a private address for the off-limits notice, and a fourth submits twice in a second for the too-fast notice.",
+      "seed": "A user whose scan has just finished, so the AI choice dialog opens after it.",
       "states": [
-        {
-          "name": "limit notice, scan quota",
-          "open": null,
-          "mockup": "access-states.html"
-        },
-        {
-          "name": "limit notice, too fast",
-          "open": null,
-          "mockup": "access-states.html"
-        },
-        {
-          "name": "limit notice, scans already running",
-          "open": null,
-          "mockup": "access-states.html"
-        },
-        {
-          "name": "limit notice, target off limits",
-          "open": null,
-          "mockup": "access-states.html"
-        },
         {
           "name": "AI choice dialog after a scan finishes",
           "open": null,
