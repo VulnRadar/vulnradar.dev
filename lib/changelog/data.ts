@@ -7045,6 +7045,12 @@ const CHANGELOG: Release[] = [
         desc: "The Members count in the admin Teams table now lines up on the right like the other numeric columns.",
         category: "admin",
       },
+      {
+        icon: Smartphone,
+        label: "Phone admin section picker shows the group",
+        desc: "On a phone, the admin section picker now reads the group before the open tab, for example People / Users, matching how the desktop sidebar files each tab.",
+        category: "admin",
+      },
     ],
   },
   {

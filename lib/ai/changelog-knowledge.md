@@ -2288,6 +2288,8 @@ The largest release since 3.0, and a pass over the whole product rather than one
   The loading placeholders for Backups, Updater, Revenue, Site Notifications, Staff, support tickets, contact messages, email logs, engine feedback, account history and the user detail panel now match the real panels, so nothing moves when the data arrives. Screen readers hear one 'Loading ...' status, and the pulse stops for people who ask for less motion.
 - [Table2] **[ADMIN]** **Teams table Members column is right-aligned**
   The Members count in the admin Teams table now lines up on the right like the other numeric columns.
+- [Smartphone] **[ADMIN]** **Phone admin section picker shows the group**
+  On a phone, the admin section picker now reads the group before the open tab, for example People / Users, matching how the desktop sidebar files each tab.
 
 ---
 
@@ -4596,6 +4598,6 @@ Our biggest release yet. Added paid subscription plans, the ability to link your
 ## Quick reference
 
 - **Total releases:** 73
-- **Total changes documented:** 1990
+- **Total changes documented:** 1991
 - **Latest:** v4.0.0 (Unreleased) - The Things That Were Written Down Twice
 - **Earliest in file:** v1.0.0 (February 9, 2026) - First Release
